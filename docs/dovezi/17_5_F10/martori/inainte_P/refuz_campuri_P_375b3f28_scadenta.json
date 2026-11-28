@@ -1,0 +1,28 @@
+{
+ "603x590": {
+  "motive": [],
+  "modal": false,
+  "buton": [
+   401,
+   512,
+   571,
+   564
+  ],
+  "rezultat": "Data scadenței e înaintea datei emiterii — factura nu poate fi scadentă înainte să existe. Alege o scadență egală sau după data emiterii.",
+  "status": 422,
+  "erori_campuri": null
+ },
+ "1366x768": {
+  "motive": [],
+  "modal": false,
+  "buton": [
+   1164,
+   690,
+   1334,
+   742
+  ],
+  "rezultat": "Data scadenței e înaintea datei emiterii — factura nu poate fi scadentă înainte să existe. Alege o scadență egală sau după data emiterii.",
+  "status": 422,
+  "erori_campuri": null
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "module": [
+  "http://127.0.0.1:8019/static/js/app.js?v=3f69c48ae1"
+ ],
+ "api": "http://127.0.0.1:8019/static/js/api.js?v=9db96fb332",
+ "raspuns": {
+  "ok": false,
+  "mesaj": "Cererea nu poate fi acceptată: randuri — lipsește."
+ },
+ "fereastra": {
+  "ruta": "/tenants/105779/parteneri",
+  "text": "Cererea nu poate fi acceptată: randuri — lipsește.\nAm înțeles",
+  "buton": true
+ }
+}

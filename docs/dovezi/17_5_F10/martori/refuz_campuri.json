@@ -1,0 +1,112 @@
+{
+ "603x590": {
+  "motive": [
+   {
+    "mesaj": "Cantitatea e negativă (-1). Pe o factură de emis cantitatea trebuie să fie mai mare decât zero; pentru o stornare se emite o factură de corecție.",
+    "copii": [
+     "SPAN.msg-eroare#eroare-em-l0-cantitate",
+     "LI.#"
+    ]
+   },
+   {
+    "mesaj": "Prețul unitar lipsește. Scrie prețul liniei; nu se presupune niciunul.",
+    "copii": [
+     "SPAN.msg-eroare#eroare-em-l0-pret_unitar",
+     "LI.#"
+    ]
+   }
+  ],
+  "modal": false,
+  "buton": [
+   401,
+   512,
+   571,
+   564
+  ],
+  "rezultat": "",
+  "status": 422,
+  "detaliu": {
+   "cod": "LINII_INCOMPLETE",
+   "mesaj": "Liniile facturii nu sunt bune: Linia 1: cantitate — Cantitatea e negativă (-1). Pe o factură de emis cantitatea trebuie să fie mai mare decât zero; pentru o stornare se emite o factură de corecție.; Linia 1: preț unitar — Prețul unitar lipsește. Scrie prețul liniei; nu se presupune niciunul.",
+   "campuri": [
+    {
+     "camp": "em-l0-cantitate",
+     "eticheta": "Linia 1: cantitate",
+     "mesaj": "Cantitatea e negativă (-1). Pe o factură de emis cantitatea trebuie să fie mai mare decât zero; pentru o stornare se emite o factură de corecție."
+    },
+    {
+     "camp": "em-l0-pret_unitar",
+     "eticheta": "Linia 1: preț unitar",
+     "mesaj": "Prețul unitar lipsește. Scrie prețul liniei; nu se presupune niciunul."
+    }
+   ]
+  },
+  "erori_campuri": [
+   {
+    "camp": "em-l0-cantitate",
+    "eticheta": "Linia 1: cantitate",
+    "mesaj": "Cantitatea e negativă (-1). Pe o factură de emis cantitatea trebuie să fie mai mare decât zero; pentru o stornare se emite o factură de corecție."
+   },
+   {
+    "camp": "em-l0-pret_unitar",
+    "eticheta": "Linia 1: preț unitar",
+    "mesaj": "Prețul unitar lipsește. Scrie prețul liniei; nu se presupune niciunul."
+   }
+  ]
+ },
+ "1366x768": {
+  "motive": [
+   {
+    "mesaj": "Cantitatea e negativă (-1). Pe o factură de emis cantitatea trebuie să fie mai mare decât zero; pentru o stornare se emite o factură de corecție.",
+    "copii": [
+     "SPAN.msg-eroare#eroare-em-l0-cantitate",
+     "LI.#"
+    ]
+   },
+   {
+    "mesaj": "Prețul unitar lipsește. Scrie prețul liniei; nu se presupune niciunul.",
+    "copii": [
+     "SPAN.msg-eroare#eroare-em-l0-pret_unitar",
+     "LI.#"
+    ]
+   }
+  ],
+  "modal": false,
+  "buton": [
+   1164,
+   690,
+   1334,
+   742
+  ],
+  "rezultat": "",
+  "status": 422,
+  "detaliu": {
+   "cod": "LINII_INCOMPLETE",
+   "mesaj": "Liniile facturii nu sunt bune: Linia 1: cantitate — Cantitatea e negativă (-1). Pe o factură de emis cantitatea trebuie să fie mai mare decât zero; pentru o stornare se emite o factură de corecție.; Linia 1: preț unitar — Prețul unitar lipsește. Scrie prețul liniei; nu se presupune niciunul.",
+   "campuri": [
+    {
+     "camp": "em-l0-cantitate",
+     "eticheta": "Linia 1: cantitate",
+     "mesaj": "Cantitatea e negativă (-1). Pe o factură de emis cantitatea trebuie să fie mai mare decât zero; pentru o stornare se emite o factură de corecție."
+    },
+    {
+     "camp": "em-l0-pret_unitar",
+     "eticheta": "Linia 1: preț unitar",
+     "mesaj": "Prețul unitar lipsește. Scrie prețul liniei; nu se presupune niciunul."
+    }
+   ]
+  },
+  "erori_campuri": [
+   {
+    "camp": "em-l0-cantitate",
+    "eticheta": "Linia 1: cantitate",
+    "mesaj": "Cantitatea e negativă (-1). Pe o factură de emis cantitatea trebuie să fie mai mare decât zero; pentru o stornare se emite o factură de corecție."
+   },
+   {
+    "camp": "em-l0-pret_unitar",
+    "eticheta": "Linia 1: preț unitar",
+    "mesaj": "Prețul unitar lipsește. Scrie prețul liniei; nu se presupune niciunul."
+   }
+  ]
+ }
+}

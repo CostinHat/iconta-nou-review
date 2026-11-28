@@ -1,0 +1,334 @@
+{
+  "e.1": {
+    "1366x768": {
+      "title": "Emite factură",
+      "button": "Emite factură",
+      "shown": true,
+      "firm": "F1 Comert Stoc SRL",
+      "header": "F1 Comert Stoc SRL· CUI 401002001›Emite factură F1 Comert Stoc SRL · CUI 401002001 › Emite factură",
+      "captura": "e.1_1366x768.png",
+      "sha256": "cfd415358ad03d04d65d470152f7e798576861e18080fde5d56264122d218daf",
+      "viewport": [
+        1366,
+        768
+      ]
+    },
+    "603x590": {
+      "title": "Emite factură",
+      "button": "Emite factură",
+      "shown": true,
+      "firm": "F1 Comert Stoc SRL",
+      "header": "F1 Comert Stoc SRL· CUI 401002001›Emite factură F1 Comert Stoc SRL · CUI 401002001 › Emite factură",
+      "captura": "e.1_603x590.png",
+      "sha256": "4d0aa2626c3c41c3d1a872c45741a3edb83969055d1507e916beffd035cd2ac3",
+      "viewport": [
+        603,
+        590
+      ]
+    }
+  },
+  "e.2": {
+    "1366x768": {
+      "fields": {
+        "cui": {
+          "label": "CUI beneficiar*",
+          "required": true,
+          "value": ""
+        },
+        "nume": {
+          "label": "Denumire beneficiar*",
+          "required": true,
+          "value": ""
+        },
+        "adresa": {
+          "label": "Adresă beneficiar (art. 319)*",
+          "required": true,
+          "value": ""
+        }
+      },
+      "inactive": true,
+      "reason": "Completează: CUI beneficiar, Denumire beneficiar, Adresă beneficiar (art. 319)",
+      "captura": "e.2_1366x768.png",
+      "sha256": "cfd415358ad03d04d65d470152f7e798576861e18080fde5d56264122d218daf",
+      "viewport": [
+        1366,
+        768
+      ]
+    },
+    "603x590": {
+      "fields": {
+        "cui": {
+          "label": "CUI beneficiar*",
+          "required": true,
+          "value": ""
+        },
+        "nume": {
+          "label": "Denumire beneficiar*",
+          "required": true,
+          "value": ""
+        },
+        "adresa": {
+          "label": "Adresă beneficiar (art. 319)*",
+          "required": true,
+          "value": ""
+        }
+      },
+      "inactive": true,
+      "reason": "Completează: CUI beneficiar, Denumire beneficiar, Adresă beneficiar (art. 319)",
+      "captura": "e.2_603x590.png",
+      "sha256": "19632d1fb094d9a2ca23717ed8968ea96b11f7ec54c036be9d1e290709aa8743",
+      "viewport": [
+        603,
+        590
+      ]
+    }
+  },
+  "e.3": {
+    "1366x768": {
+      "initial": {
+        "count": 1,
+        "checked": false,
+        "blocked": false,
+        "required": true,
+        "reason": ""
+      },
+      "on": {
+        "count": 1,
+        "checked": true,
+        "blocked": true,
+        "required": false,
+        "reason": "Partenerul e persoană fizică fără cod fiscal: codul fiscal nu se cere. Partenerul e persoană fizică fără cod fiscal: codul fiscal nu se cere. Partener persoană fizică fără cod fiscal"
+      },
+      "off": {
+        "count": 1,
+        "checked": false,
+        "blocked": false,
+        "required": true,
+        "reason": ""
+      },
+      "negative": true,
+      "negative_status": 422,
+      "default_negative": true,
+      "default_status": 422,
+      "captura": "e.3_1366x768.png",
+      "sha256": "aff99f5a89cc66bf4f33e7e7e8224415f1d8717723f0e05328095158a2beec7e",
+      "viewport": [
+        1366,
+        768
+      ],
+      "positive": true,
+      "positive_status": 200,
+      "from_ui": true,
+      "wire": true,
+      "facturi_inainte": 21,
+      "facturi_dupa": 22,
+      "factura_id": 77
+    },
+    "603x590": {
+      "initial": {
+        "count": 1,
+        "checked": false,
+        "blocked": false,
+        "required": true,
+        "reason": ""
+      },
+      "on": {
+        "count": 1,
+        "checked": true,
+        "blocked": true,
+        "required": false,
+        "reason": "Partenerul e persoană fizică fără cod fiscal: codul fiscal nu se cere. Partenerul e persoană fizică fără cod fiscal: codul fiscal nu se cere. Partener persoană fizică fără cod fiscal"
+      },
+      "off": {
+        "count": 1,
+        "checked": false,
+        "blocked": false,
+        "required": true,
+        "reason": ""
+      },
+      "negative": true,
+      "negative_status": 422,
+      "default_negative": true,
+      "default_status": 422,
+      "captura": "e.3_603x590.png",
+      "sha256": "fd50bb0edf644266ec264f0f4972709326a1457a67184302d85bfe067340f6e7",
+      "viewport": [
+        603,
+        590
+      ],
+      "positive": true,
+      "positive_status": 200,
+      "from_ui": true,
+      "wire": true,
+      "facturi_inainte": 23,
+      "facturi_dupa": 24,
+      "factura_id": 79
+    }
+  },
+  "e.4": {
+    "1366x768": {
+      "occurrences": 1,
+      "fullShown": true,
+      "near": true,
+      "modal": false,
+      "totals": {
+        "Bază": {
+          "value": "100,00 RON",
+          "seen": true
+        },
+        "TVA": {
+          "value": "21,00 RON",
+          "seen": true
+        },
+        "Total": {
+          "value": "121,00 RON",
+          "seen": true
+        }
+      },
+      "status": 422,
+      "mesaj": "Data scadenței e înaintea datei emiterii — factura nu poate fi scadentă înainte să existe. Alege o scadență egală sau după data emiterii.",
+      "captura": "e.4_1366x768.png",
+      "sha256": "16b17d4db378d7e0acc41c099b3e4d5e9d207ee20ae934cb4a2ff4d827a01f82",
+      "viewport": [
+        1366,
+        768
+      ]
+    },
+    "603x590": {
+      "occurrences": 1,
+      "fullShown": true,
+      "near": true,
+      "modal": false,
+      "totals": {
+        "Bază": {
+          "value": "100,00 RON",
+          "seen": true
+        },
+        "TVA": {
+          "value": "21,00 RON",
+          "seen": true
+        },
+        "Total": {
+          "value": "121,00 RON",
+          "seen": true
+        }
+      },
+      "status": 422,
+      "mesaj": "Data scadenței e înaintea datei emiterii — factura nu poate fi scadentă înainte să existe. Alege o scadență egală sau după data emiterii.",
+      "captura": "e.4_603x590.png",
+      "sha256": "4dab1b82e57b8fb93e74c90a0bc4c80cfbc936c912523c14f90d82b61b65f3f0",
+      "viewport": [
+        603,
+        590
+      ]
+    }
+  },
+  "e.5": {
+    "1366x768": {
+      "issued_series": "F1A",
+      "issued_number": "F1A20",
+      "reference": {
+        "serie": "F1A",
+        "urmator_numar": 21
+      },
+      "refresh": true,
+      "line": "F1A · următorul număr: 21",
+      "heading": "Seria F1A · nr. 21",
+      "line_visible": true,
+      "heading_visible": true,
+      "factura_id": 76,
+      "data_emitere": "2026-11-03",
+      "ruta_numerotare": "/tenants/105779/facturi/numerotare",
+      "captura": "e.5_1366x768.png",
+      "sha256": "729ff012de0767a8580d263b001ece9254bd3f450ecdc4aa839b00d3fc4081e2",
+      "viewport": [
+        1366,
+        768
+      ]
+    },
+    "603x590": {
+      "issued_series": "F1A",
+      "issued_number": "F1A22",
+      "reference": {
+        "serie": "F1A",
+        "urmator_numar": 23
+      },
+      "refresh": true,
+      "line": "F1A · următorul număr: 23",
+      "heading": "Seria F1A · nr. 23",
+      "line_visible": true,
+      "heading_visible": true,
+      "factura_id": 78,
+      "data_emitere": "2026-11-03",
+      "ruta_numerotare": "/tenants/105779/facturi/numerotare",
+      "captura": "e.5_603x590.png",
+      "sha256": "9f61df0b636b74f6be853f6af6269bc038f0dafa03ae5e42171c583440d89d30",
+      "viewport": [
+        603,
+        590
+      ]
+    }
+  },
+  "e.6": {
+    "1366x768": {
+      "value": "2026-12-03",
+      "visible": false,
+      "lateral": false,
+      "display": "12/03/2026",
+      "fits": true,
+      "expected": "2026-12-03",
+      "captura": "e.6_1366x768.png",
+      "sha256": "4fd97322d8f8572d66466b96e1ae4fbf314a3199869a7842a357cbcb66451824",
+      "viewport": [
+        1366,
+        768
+      ]
+    },
+    "603x590": {
+      "value": "2026-12-03",
+      "visible": false,
+      "lateral": false,
+      "display": "12/03/2026",
+      "fits": true,
+      "expected": "2026-12-03",
+      "captura": "e.6_603x590.png",
+      "sha256": "bda54553e4ca7980dc7010da6c1ba4a8452e18a887a235aa0d02ab4e7becd3fd",
+      "viewport": [
+        603,
+        590
+      ]
+    }
+  },
+  "e.7": {
+    "1366x768": {
+      "shown": true,
+      "name": "F1 Comert Stoc SRL",
+      "cuiSeen": true,
+      "title": "F1 Comert Stoc SRL · CUI 401002001",
+      "truncated": false,
+      "nameVisible": true,
+      "ellipsis": true,
+      "captura": "e.7_1366x768.png",
+      "sha256": "b79e75f70baedfbdd2ff53ed6da305a4a9f6dacf8b3078f67091679cc54ab76d",
+      "viewport": [
+        1366,
+        768
+      ]
+    },
+    "603x590": {
+      "shown": true,
+      "name": "F1 Comert Stoc SRL",
+      "cuiSeen": true,
+      "title": "F1 Comert Stoc SRL · CUI 401002001",
+      "truncated": false,
+      "nameVisible": true,
+      "ellipsis": true,
+      "captura": "e.7_603x590.png",
+      "sha256": "193c022f3ad0f81fe4a8a74be0f64acab811c516c21fc8d8812b782ebb5b9be6",
+      "viewport": [
+        603,
+        590
+      ]
+    }
+  }
+}

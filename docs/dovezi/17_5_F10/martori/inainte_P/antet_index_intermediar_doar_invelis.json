@@ -1,0 +1,534 @@
+{
+ "normal_cabinet_603x590": {
+  "lat": 603,
+  "fir": "Cabinet Test Sesiunea B SRL — copie de dovadă\n· CUI 12345674\nFirme",
+  "title_fir": "Cabinet Test Sesiunea B SRL — copie de dovadă · CUI 12345674 › Firme",
+  "title_firma": "Cabinet Test Sesiunea B SRL — copie de dovadă · CUI 12345674",
+  "nume": {
+   "text": "Cabinet Test Sesiunea B SRL — copie de dovadă",
+   "r": [
+    42,
+    34,
+    270,
+    49
+   ],
+   "vis": true,
+   "scurtat": true,
+   "title": "Cabinet Test Sesiunea B SRL — copie de dovadă · CUI 12345674",
+   "elipsa": "ellipsis"
+  },
+  "cui": {
+   "text": "· CUI 12345674",
+   "r": [
+    274,
+    34,
+    375,
+    49
+   ],
+   "vis": true,
+   "strans": false,
+   "taiat_de": null,
+   "lovit": true
+  },
+  "antet": [
+   16,
+   21,
+   587,
+   77
+  ],
+  "inaltime": 56,
+  "lateral": false,
+  "asteptat": {
+   "nume": "Cabinet Test Sesiunea B SRL — copie de dovadă",
+   "cui": "12345674"
+  }
+ },
+ "normal_firma_603x590": {
+  "lat": 603,
+  "fir": "F1 Comert Stoc SRL\n· CUI 401002001",
+  "title_fir": "F1 Comert Stoc SRL · CUI 401002001",
+  "title_firma": "F1 Comert Stoc SRL · CUI 401002001",
+  "nume": {
+   "text": "F1 Comert Stoc SRL",
+   "r": [
+    94,
+    42,
+    239,
+    57
+   ],
+   "vis": true,
+   "scurtat": false,
+   "title": "F1 Comert Stoc SRL · CUI 401002001",
+   "elipsa": "ellipsis"
+  },
+  "cui": {
+   "text": "· CUI 401002001",
+   "r": [
+    243,
+    42,
+    363,
+    57
+   ],
+   "vis": true,
+   "strans": false,
+   "taiat_de": null,
+   "lovit": true
+  },
+  "antet": [
+   16,
+   22,
+   587,
+   78
+  ],
+  "inaltime": 56,
+  "lateral": false,
+  "asteptat": {
+   "nume": "F1 Comert Stoc SRL",
+   "cui": "401002001"
+  }
+ },
+ "normal_emite_603x590": {
+  "lat": 603,
+  "fir": "F1 Comert Stoc SRL\n· CUI 401002001\nEmite factură",
+  "title_fir": "F1 Comert Stoc SRL · CUI 401002001 › Emite factură",
+  "title_firma": "F1 Comert Stoc SRL · CUI 401002001",
+  "nume": {
+   "text": "F1 Comert Stoc SRL",
+   "r": [
+    94,
+    29,
+    223,
+    44
+   ],
+   "vis": true,
+   "scurtat": false,
+   "title": "F1 Comert Stoc SRL · CUI 401002001",
+   "elipsa": "ellipsis"
+  },
+  "cui": {
+   "text": "· CUI 401002001",
+   "r": [
+    227,
+    29,
+    336,
+    44
+   ],
+   "vis": true,
+   "strans": false,
+   "taiat_de": null,
+   "lovit": true
+  },
+  "antet": [
+   16,
+   16,
+   587,
+   72
+  ],
+  "inaltime": 56,
+  "lateral": false,
+  "asteptat": {
+   "nume": "F1 Comert Stoc SRL",
+   "cui": "401002001"
+  }
+ },
+ "normal_cabinet_1366x768": {
+  "lat": 1366,
+  "fir": "Cabinet Test Sesiunea B SRL — copie de dovadă\n· CUI 12345674\n›\nFirme",
+  "title_fir": "Cabinet Test Sesiunea B SRL — copie de dovadă · CUI 12345674 › Firme",
+  "title_firma": "Cabinet Test Sesiunea B SRL — copie de dovadă · CUI 12345674",
+  "nume": {
+   "text": "Cabinet Test Sesiunea B SRL — copie de dovadă",
+   "r": [
+    42,
+    42,
+    356,
+    57
+   ],
+   "vis": true,
+   "scurtat": false,
+   "title": "Cabinet Test Sesiunea B SRL — copie de dovadă · CUI 12345674",
+   "elipsa": "ellipsis"
+  },
+  "cui": {
+   "text": "· CUI 12345674",
+   "r": [
+    360,
+    42,
+    461,
+    57
+   ],
+   "vis": true,
+   "strans": false,
+   "taiat_de": null,
+   "lovit": true
+  },
+  "antet": [
+   16,
+   22,
+   1350,
+   78
+  ],
+  "inaltime": 56,
+  "lateral": false,
+  "asteptat": {
+   "nume": "Cabinet Test Sesiunea B SRL — copie de dovadă",
+   "cui": "12345674"
+  }
+ },
+ "normal_firma_1366x768": {
+  "lat": 1366,
+  "fir": "F1 Comert Stoc SRL\n· CUI 401002001",
+  "title_fir": "F1 Comert Stoc SRL · CUI 401002001",
+  "title_firma": "F1 Comert Stoc SRL · CUI 401002001",
+  "nume": {
+   "text": "F1 Comert Stoc SRL",
+   "r": [
+    94,
+    44,
+    239,
+    59
+   ],
+   "vis": true,
+   "scurtat": false,
+   "title": "F1 Comert Stoc SRL · CUI 401002001",
+   "elipsa": "ellipsis"
+  },
+  "cui": {
+   "text": "· CUI 401002001",
+   "r": [
+    243,
+    44,
+    363,
+    59
+   ],
+   "vis": true,
+   "strans": false,
+   "taiat_de": null,
+   "lovit": true
+  },
+  "antet": [
+   16,
+   24,
+   1350,
+   80
+  ],
+  "inaltime": 56,
+  "lateral": false,
+  "asteptat": {
+   "nume": "F1 Comert Stoc SRL",
+   "cui": "401002001"
+  }
+ },
+ "normal_emite_1366x768": {
+  "lat": 1366,
+  "fir": "F1 Comert Stoc SRL\n· CUI 401002001\n›\nEmite factură",
+  "title_fir": "F1 Comert Stoc SRL · CUI 401002001 › Emite factură",
+  "title_firma": "F1 Comert Stoc SRL · CUI 401002001",
+  "nume": {
+   "text": "F1 Comert Stoc SRL",
+   "r": [
+    94,
+    36,
+    223,
+    51
+   ],
+   "vis": true,
+   "scurtat": false,
+   "title": "F1 Comert Stoc SRL · CUI 401002001",
+   "elipsa": "ellipsis"
+  },
+  "cui": {
+   "text": "· CUI 401002001",
+   "r": [
+    227,
+    36,
+    336,
+    51
+   ],
+   "vis": true,
+   "strans": false,
+   "taiat_de": null,
+   "lovit": true
+  },
+  "antet": [
+   16,
+   16,
+   1350,
+   72
+  ],
+  "inaltime": 56,
+  "lateral": false,
+  "asteptat": {
+   "nume": "F1 Comert Stoc SRL",
+   "cui": "401002001"
+  }
+ },
+ "lung_cabinet_603x590": {
+  "lat": 603,
+  "fir": "Cabinet Expertiza Contabila Audit Financiar si Consultanta Fiscala Integrata SRL\n· CUI 12345674\nFirme",
+  "title_fir": "Cabinet Expertiza Contabila Audit Financiar si Consultanta Fiscala Integrata SRL · CUI 12345674 › Firme",
+  "title_firma": "Cabinet Expertiza Contabila Audit Financiar si Consultanta Fiscala Integrata SRL · CUI 12345674",
+  "nume": {
+   "text": "Cabinet Expertiza Contabila Audit Financiar si Consultanta Fiscala Integrata SRL",
+   "r": [
+    42,
+    34,
+    270,
+    49
+   ],
+   "vis": true,
+   "scurtat": true,
+   "title": "Cabinet Expertiza Contabila Audit Financiar si Consultanta Fiscala Integrata SRL · CUI 12345674",
+   "elipsa": "ellipsis"
+  },
+  "cui": {
+   "text": "· CUI 12345674",
+   "r": [
+    274,
+    34,
+    375,
+    49
+   ],
+   "vis": true,
+   "strans": false,
+   "taiat_de": null,
+   "lovit": true
+  },
+  "antet": [
+   16,
+   21,
+   587,
+   77
+  ],
+  "inaltime": 56,
+  "lateral": false,
+  "asteptat": {
+   "nume": "Cabinet Expertiza Contabila Audit Financiar si Consultanta Fiscala Integrata SRL",
+   "cui": "12345674"
+  }
+ },
+ "lung_firma_603x590": {
+  "lat": 603,
+  "fir": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL\n· CUI 401002001",
+  "title_fir": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL · CUI 401002001",
+  "title_firma": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL · CUI 401002001",
+  "nume": {
+   "text": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL",
+   "r": [
+    94,
+    41,
+    676,
+    56
+   ],
+   "vis": true,
+   "scurtat": false,
+   "title": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL · CUI 401002001",
+   "elipsa": "ellipsis"
+  },
+  "cui": {
+   "text": "· CUI 401002001",
+   "r": [
+    680,
+    41,
+    800,
+    56
+   ],
+   "vis": true,
+   "strans": false,
+   "taiat_de": "fereastra-fir",
+   "lovit": false
+  },
+  "antet": [
+   16,
+   21,
+   587,
+   77
+  ],
+  "inaltime": 56,
+  "lateral": false,
+  "asteptat": {
+   "nume": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL",
+   "cui": "401002001"
+  }
+ },
+ "lung_emite_603x590": {
+  "lat": 603,
+  "fir": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL\n· CUI 401002001\nEmite factură",
+  "title_fir": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL · CUI 401002001 › Emite factură",
+  "title_firma": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL · CUI 401002001",
+  "nume": {
+   "text": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL",
+   "r": [
+    94,
+    29,
+    262,
+    44
+   ],
+   "vis": true,
+   "scurtat": true,
+   "title": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL · CUI 401002001",
+   "elipsa": "ellipsis"
+  },
+  "cui": {
+   "text": "· CUI 401002001",
+   "r": [
+    266,
+    29,
+    375,
+    44
+   ],
+   "vis": true,
+   "strans": false,
+   "taiat_de": null,
+   "lovit": true
+  },
+  "antet": [
+   16,
+   16,
+   587,
+   72
+  ],
+  "inaltime": 56,
+  "lateral": false,
+  "asteptat": {
+   "nume": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL",
+   "cui": "401002001"
+  }
+ },
+ "lung_cabinet_1366x768": {
+  "lat": 1366,
+  "fir": "Cabinet Expertiza Contabila Audit Financiar si Consultanta Fiscala Integrata SRL\n· CUI 12345674\n›\nFirme",
+  "title_fir": "Cabinet Expertiza Contabila Audit Financiar si Consultanta Fiscala Integrata SRL · CUI 12345674 › Firme",
+  "title_firma": "Cabinet Expertiza Contabila Audit Financiar si Consultanta Fiscala Integrata SRL · CUI 12345674",
+  "nume": {
+   "text": "Cabinet Expertiza Contabila Audit Financiar si Consultanta Fiscala Integrata SRL",
+   "r": [
+    42,
+    44,
+    562,
+    59
+   ],
+   "vis": true,
+   "scurtat": false,
+   "title": "Cabinet Expertiza Contabila Audit Financiar si Consultanta Fiscala Integrata SRL · CUI 12345674",
+   "elipsa": "ellipsis"
+  },
+  "cui": {
+   "text": "· CUI 12345674",
+   "r": [
+    565,
+    44,
+    666,
+    59
+   ],
+   "vis": true,
+   "strans": false,
+   "taiat_de": null,
+   "lovit": true
+  },
+  "antet": [
+   16,
+   24,
+   1350,
+   80
+  ],
+  "inaltime": 56,
+  "lateral": false,
+  "asteptat": {
+   "nume": "Cabinet Expertiza Contabila Audit Financiar si Consultanta Fiscala Integrata SRL",
+   "cui": "12345674"
+  }
+ },
+ "lung_firma_1366x768": {
+  "lat": 1366,
+  "fir": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL\n· CUI 401002001",
+  "title_fir": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL · CUI 401002001",
+  "title_firma": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL · CUI 401002001",
+  "nume": {
+   "text": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL",
+   "r": [
+    94,
+    44,
+    676,
+    59
+   ],
+   "vis": true,
+   "scurtat": false,
+   "title": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL · CUI 401002001",
+   "elipsa": "ellipsis"
+  },
+  "cui": {
+   "text": "· CUI 401002001",
+   "r": [
+    680,
+    44,
+    800,
+    59
+   ],
+   "vis": true,
+   "strans": false,
+   "taiat_de": null,
+   "lovit": true
+  },
+  "antet": [
+   16,
+   24,
+   1350,
+   80
+  ],
+  "inaltime": 56,
+  "lateral": false,
+  "asteptat": {
+   "nume": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL",
+   "cui": "401002001"
+  }
+ },
+ "lung_emite_1366x768": {
+  "lat": 1366,
+  "fir": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL\n· CUI 401002001\n›\nEmite factură",
+  "title_fir": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL · CUI 401002001 › Emite factură",
+  "title_firma": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL · CUI 401002001",
+  "nume": {
+   "text": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL",
+   "r": [
+    94,
+    36,
+    607,
+    51
+   ],
+   "vis": true,
+   "scurtat": false,
+   "title": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL · CUI 401002001",
+   "elipsa": "ellipsis"
+  },
+  "cui": {
+   "text": "· CUI 401002001",
+   "r": [
+    611,
+    36,
+    720,
+    51
+   ],
+   "vis": true,
+   "strans": false,
+   "taiat_de": null,
+   "lovit": true
+  },
+  "antet": [
+   16,
+   16,
+   1350,
+   72
+  ],
+  "inaltime": 56,
+  "lateral": false,
+  "asteptat": {
+   "nume": "F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL",
+   "cui": "401002001"
+  }
+ },
+ "abateri": [
+  "lung_firma_603x590: CUI-ul nu e întreg și vizibil ({'text': '· CUI 401002001', 'r': [680, 41, 800, 56], 'vis': True, 'strans': False, 'taiat_de': 'fereastra-fir', 'lovit': False})",
+  "lung_firma_603x590: numele lung nu e scurtat la 603 px ({'text': 'F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL', 'r': [94, 41, 676, 56], 'vis': True, 'scurtat': False, 'title': 'F1 Comert Stoc Distributie Materiale de Constructii si Amenajari Interioare SRL · CUI 401002001', 'elipsa': 'ellipsis'})"
+ ]
+}
