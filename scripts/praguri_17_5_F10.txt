@@ -1,0 +1,34 @@
+produs
+lot: 17.5-F10
+max hook 152
+max poarta_verificator 110
+max poarta_pytest 746
+max poarta_plasa 3844
+runde_verificator_max: 2
+sursa pragurilor 17.5-F10 (aceleași ca 17.5-F7): generate de scripts/praguri_automate.py la 2026-11-28T17:40:28+02:00 din .lot_jurnal.log; loturi folosite: 17.5-C9, 17.5-U2, 17.5-F9 (3)
+  hook: maxim 126 s (lotul 17.5-F9, rularea 3102723-1795860544659) din 17 rulari complete, 0 rulari «intrerupt» ignorate, prag 152 s
+  poarta_verificator: maxim 91 s (lotul 17.5-F9, rularea 3203364-1795864004998) din 4 rulari complete, 0 rulari «intrerupt» ignorate, prag 110 s
+  poarta_pytest: maxim 621 s (lotul 17.5-F9, rularea 3203364-1795864095528) din 4 rulari complete, 0 rulari «intrerupt» ignorate, prag 746 s
+  poarta_plasa: maxim 3203 s (lotul 17.5-F9, rularea 3203364-1795864716449) din 4 rulari complete, 0 rulari «intrerupt» ignorate, prag 3844 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+fisiere_permise:
+  CLAUDE.md (pct. 10b: numai înlocuirea rândului F9 din §10, cu registrele, cel târziu pe C)
+  DEFICIENTE.md (AC203–AC207, 792.1, C248, C249)
+  DECIZII.md (numai deciziile loturilor F7 și F10)
+  PREDARE_LANT.md (numai rândurile loturilor F7 și F10)
+  DESIGN_SYSTEM.md (pct. 7: regula antetului sub 700 px; pct. 2/4 dacă regula refuzului sau a obligatoriilor se scrie)
+  verificator_conformitate.py (pct. 7: garda regulii antetului)
+  main.py (pct. 3: câmpul tert_pf în EmitereIn)
+  core/uc_tenants.py (pct. 3: transmiterea tert_pf până la emite_factura)
+  core/facturi_api.py (pct. 3: numai dacă transmiterea o cere)
+  core/test_emitere_17_5_F7.py (nou, pct. 3 și 5: ruta cu și fără bifă, numerotarea după emitere)
+  static/js/ (pct. 2–7: emitere_ecran.js, api.js, cadru.js și importatorii ale căror jetoane ?v= se schimbă, pct. 10b)
+  static/stil.css (pct. 6 și 7: regula câmpurilor de tip dată și antetul sub 700 px)
+  static/index.html (numai jetoanele de versiune ale modulelor schimbate)
+  static/spv_callback.html (numai jetonul de versiune al stil.css)
+  frontend_test/e2e/e2e_fundatie_17_5_F7.py (nou, proba REAL a arhitectului, octet cu octet)
+  scripts/plasa_16_2.manifest (adaugă e2e_fundatie_17_5_F7.py; actualizează SHA-urile testelor modificate)
+  scripts/praguri_17_5_F10.txt (nou, pragurile calificate, octet cu octet)
+  scripts/scan_selecturi_ecrane.py (C249: numai clasificarea bifei em-pf în CASUTE)
+  docs/dovezi/17_5_F7/ (dovezile F7 aduse din ramura lucru/lot17-5f7)
+  docs/dovezi/17_5_F10/ (nou, dovezile F10)
