@@ -52,9 +52,9 @@ window.addEventListener("error", (e) => _bannerEroareGlobala(e.error || e.messag
 window.addEventListener("unhandledrejection", (e) => _bannerEroareGlobala(e.reason));
 
 import { sesiune } from "./sesiune.js?v=898215e0ee";
-import { api, arataMesaj, esc } from "./api.js?v=3c07c7414f";
+import { api, arataMesaj, esc } from "./api.js?v=9db96fb332";
 import { ecranLogin } from "./ecrane/login.js?v=8e035df5b3";
-import { creeazaNavigator, deschideDinAdresa } from "./navigator.js?v=688fe3bebc";
+import { creeazaNavigator, deschideDinAdresa } from "./navigator.js?v=fbf5315df7";
 import { desktopCabinet } from "./ecrane/cabinet.js?v=88271d07cd";
 import { desktopAsistent } from "./ecrane/asistent.js?v=330ff8c229";
 import { desktopPortal } from "./ecrane/portal.js?v=343b1f065e";

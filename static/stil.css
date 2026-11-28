@@ -2624,6 +2624,10 @@ select.camp-invalid, textarea.camp-invalid { border-color: #a3231c !important; }
 .fir-firma { display: inline-flex; align-items: baseline; flex: 0 1 auto; }
 .fir-firma .fir-firma-nume { flex: 0 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fir-firma-cui { flex: 0 0 auto; white-space: nowrap; margin-left: .3em; }
+/* [17.5-F10, C250] entitatea ca fereastră curentă (fereastra firmei): piesa stă în `.fir-acum`, care nu iese din lățimea firului (altfel ia lățimea numelui
+   nerupt și împinge CUI-ul afară), iar piesa nu iese din `.fir-acum`: numele se scurtează cu „…”, CUI-ul rămâne întreg */
+.fir-acum:has(> .fir-firma) { max-width: 100%; min-width: 0; }
+.fir-acum > .fir-firma { max-width: 100%; }
 /* [STANDARD_BUTON_ACTIV] starea "apasat/deschis" pentru butoane cu zone toggle */
 .buton-activ { background: #1a5a94 !important; color: #fff !important; border-color: #1a5a94 !important;
   box-shadow: inset 0 2px 5px rgba(0,0,0,0.25) !important; transform: none !important; }

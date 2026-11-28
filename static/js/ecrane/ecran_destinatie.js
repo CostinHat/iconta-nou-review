@@ -16,7 +16,7 @@ import { ecranClienti, ecranFurnizori } from "./clienti_ecran.js?v=c0842ec709"; 
 import { panouIntocmitor } from "./intocmitor_bilant.js?v=5d705395fe";            // [lotul 11, decizia 10.3] întocmitorul bilanțului
 import { meniuMigrarePerFirma } from "./migrare.js?v=fe96cc60fb";   // [lotul 14, 683 / 695] importul balanței cu rulajele anului
 import { sesiune } from "../sesiune.js?v=898215e0ee";
-import { api } from "../api.js?v=3c07c7414f";
+import { api } from "../api.js?v=9db96fb332";
 
 export const ECRANE = {
   date_firma: {

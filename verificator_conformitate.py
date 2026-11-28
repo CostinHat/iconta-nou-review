@@ -3403,6 +3403,15 @@ def reguli_f7(css, nav):
         out.append(("static/stil.css", ln, "F7-ANTET", "numele entității nu se scurtează cu „…” (.fir-firma .fir-firma-nume)"))
     if not re.search(r'class="fir-firma" title="\$\{esc\(_titluFirma\)\}">\$\{_entitateHtml\(_titluFirma\)\}', nav) or "fir-firma-cui" not in nav:
         out.append(("static/js/navigator.js", 0, "F7-ANTET", "antetul nu desenează entitatea în zonele nume / CUI, cu numele întreg în title"))
+    # [17.5-F10, C250] entitatea se desenează numai prin piesa `.fir-firma` (cu `title`), oriunde stă în antet, și în fereastra curentă: o chemare a lui
+    # `_entitateHtml` în afara învelișului lasă numele lung să se rupă pe rânduri și să împingă CUI-ul sub bară
+    chemari = len(re.findall(r"_entitateHtml\(", nav)) - len(re.findall(r"function _entitateHtml\(", nav))
+    invelite = len(re.findall(r'class="fir-firma" title="\$\{esc\(_titluFirma\)\}">\$\{_entitateHtml\(_titluFirma\)\}', nav))
+    if chemari != invelite:
+        out.append(("static/js/navigator.js", 0, "F7-ANTET", "entitatea e desenată și în afara piesei .fir-firma (%d chemări, %d în piesă)" % (chemari, invelite)))
+    if not (re.search(r"\.fir-acum\s*>\s*\.fir-firma\s*\{[^}]*max-width\s*:\s*100%", css)
+            and re.search(r"\.fir-acum:has\(\s*>\s*\.fir-firma\s*\)\s*\{[^}]*max-width\s*:\s*100%", css)):
+        out.append(("static/stil.css", 0, "F7-ANTET", "entitatea din fereastra curentă (.fir-acum > .fir-firma) poate ieși din lățimea antetului"))
     return out
 
 

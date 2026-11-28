@@ -320,10 +320,14 @@ function _refuzNevazut(eroare, metoda, cale) {
   if (eroare && eroare.detaliu && /^INTREABA_/.test(String(eroare.detaliu.cod || ""))) return;
   const m = String((eroare && eroare.mesaj) || "").trim();
   if (!m) return;
+  // [17.5-F10, AC203 / C251] eroarea de câmp e scrisă pe ecran cu minusul tipografic (`eroareCamp` -> `minusReal`: „(−1)”), serverul o trimite cu cratimă
+  // („(-1)”): comparată pe text brut, un refuz arătat întreg (lângă câmp și în „NU s-a salvat.”) părea nevăzut și deschidea și fereastra „Am înțeles”, peste
+  // totaluri. Ambele părți se compară cu minusul pus la fel.
+  const _cmp = (t) => _faraSpatii(minusReal(t));
   setTimeout(() => {
-    const text = _faraSpatii(document.body ? document.body.innerText : "");
-    const campuri = ((eroare && eroare.erori_campuri) || []).map((c) => _faraSpatii(c && c.mesaj)).filter(Boolean);
-    if (text.indexOf(_faraSpatii(m)) >= 0 || (campuri.length && campuri.every((c) => text.indexOf(c) >= 0))) return;   // arătat — nu dublăm
+    const text = _cmp(document.body ? document.body.innerText : "");
+    const campuri = ((eroare && eroare.erori_campuri) || []).map((c) => _cmp(c && c.mesaj)).filter(Boolean);
+    if (text.indexOf(_cmp(m)) >= 0 || (campuri.length && campuri.every((c) => text.indexOf(c) >= 0))) return;   // arătat — nu dublăm
     _bannerRefuz(m, cale);
   }, _REFUZ_ASTEPTARE_MS);
 }
