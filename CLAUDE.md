@@ -253,7 +253,7 @@ R8. Nicio reparație de aspect cu stil scris direct în ecran (inline style, sed
 - Proba funcțională reală (apel cu date), nu doar verificare de sintaxă; SQL testat pe Postgres.
 - Reparație reală: fără cod mort, fără logică dublată; se repară clasa, nu instanța.
 - La commit, fișierele se pun pe nume, niciodată git add -A.
-- Un commit are cel mult 40 de fișiere verificate de hook (JS și Python) (17.5-F9).
+- Commiturile se grupează după modificare. Când se schimbă jetonul `?v=` al unui modul JS, toate importurile relative către aceeași cale rezolvată se actualizează în același commit (IMPORT_VERSIUNE), oricâte fișiere ar fi. Hook-ul pornește după joburile cron de la fiecare multiplu de cinci minute (pe ceasul serverului, aproximativ primele 40 s; de exemplu la :X0:45 sau :X5:45), cu timp pentru durata recentă a hook-ului până la următoarea pornire cron. Fiecare rulare a hook-ului (și cea urmată de refuzul mesajului, și cea a commitului de dovezi) se confruntă cu `max hook` din scripts/praguri_<lot>.txt; peste 120 s se verifică imediat pragul, iar o depășire a lui se consemnează și oprește lotul (17.5-F10, înlocuiește regula F9 a celor 40 de fișiere).
 - Exit-code-ul real al lui pytest, nu al ultimei comenzi din pipe.
 - Mutație: revert din copie de backup, nu git checkout; după mutație se șterge __pycache__.
 - Fixture-urile pe tabele partajate folosesc perioade sintetice (2099), în rollback.

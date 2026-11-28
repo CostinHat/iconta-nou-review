@@ -1,0 +1,17 @@
+     23 static/js/ecrane/firme.js
+     16 static/js/ecrane/declaratii.js
+      6 static/js/ecrane/date_firma.js
+      5 static/js/ecrane/facturi_ecran.js
+      3 static/js/ecrane/flux_concediu.js
+      3 static/js/ecrane/emitere_ecran.js
+      2 static/js/ecrane/migrare.js
+      2 static/js/ecrane/control_verdict.js
+      2 static/js/api.js
+      1 static/js/ecrane/rip_ecran.js
+      1 static/js/ecrane/operatiuni_ecran.js
+      1 static/js/ecrane/mijloace_ecran.js
+      1 static/js/ecrane/mf_din_factura.js
+      1 static/js/ecrane/consultanta_ecran.js
+      1 static/js/ecrane/compensari_ecran.js
+      1 static/js/ecrane/borderou_ecran.js
+      1 static/js/ecrane/admin.js

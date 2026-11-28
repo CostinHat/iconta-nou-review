@@ -1,0 +1,1012 @@
+{
+ "1366x768_gol": {
+  "corp": {
+   "sus": 0,
+   "sh": 700,
+   "ch": 680,
+   "r": [
+    16,
+    72,
+    1350,
+    752
+   ]
+  },
+  "bare": [
+   {
+    "cls": "bara-fixa fj-gol",
+    "r": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "pos": "sticky",
+    "text": "\n      \n    "
+   }
+  ],
+  "jos": [
+   16,
+   680,
+   1350,
+   752
+  ],
+  "buton": {
+   "r": [
+    1164,
+    691,
+    1334,
+    743
+   ],
+   "parinte": "fj-butoane",
+   "pct": [
+    [
+     1166,
+     693,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1166,
+     717,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1166,
+     741,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1249,
+     693,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1249,
+     717,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1249,
+     741,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1332,
+     693,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1332,
+     717,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1332,
+     741,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ]
+   ]
+  },
+  "refuz": [
+   {
+    "cls": "em-rezultat",
+    "id": "em-rezultat",
+    "hidden": false,
+    "r": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "text": ""
+   }
+  ],
+  "total": [
+   [
+    "Bază 0,00 RON",
+    [
+     1014,
+     444,
+     1334,
+     470
+    ]
+   ],
+   [
+    "TVA 0,00 RON",
+    [
+     1014,
+     470,
+     1334,
+     496
+    ]
+   ],
+   [
+    "Total 0,00 RON",
+    [
+     1014,
+     500,
+     1334,
+     534
+    ]
+   ]
+  ],
+  "date": [
+   {
+    "id": "em-data",
+    "r": [
+     290,
+     289,
+     465,
+     329
+    ],
+    "w": 175,
+    "pad": "12px 12px",
+    "font": "15px",
+    "parinte": "camp",
+    "golibila": false
+   },
+   {
+    "id": "em-scadenta",
+    "r": [
+     479,
+     289,
+     618,
+     329
+    ],
+    "w": 139,
+    "pad": "12px 12px",
+    "font": "15px",
+    "parinte": "data-golibila",
+    "golibila": true
+   }
+  ],
+  "modal": false,
+  "latime": [
+   1366,
+   768
+  ]
+ },
+ "1366x768_refuz": {
+  "corp": {
+   "sus": 0,
+   "sh": 823,
+   "ch": 680,
+   "r": [
+    16,
+    72,
+    1350,
+    752
+   ]
+  },
+  "bare": [
+   {
+    "cls": "bara-fixa",
+    "r": [
+     16,
+     611,
+     1350,
+     680
+    ],
+    "pos": "sticky",
+    "text": "Data scadenței e înaintea datei emiterii — factura nu poate fi scadentă înainte să existe. Alege o scadență egală sau după data emiterii."
+   }
+  ],
+  "jos": [
+   16,
+   680,
+   1350,
+   752
+  ],
+  "buton": {
+   "r": [
+    1164,
+    690,
+    1334,
+    742
+   ],
+   "parinte": "fj-butoane",
+   "pct": [
+    [
+     1166,
+     692,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1166,
+     716,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1166,
+     740,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1249,
+     692,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1249,
+     716,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1249,
+     740,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1332,
+     692,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1332,
+     716,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     1332,
+     740,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ]
+   ]
+  },
+  "refuz": [
+   {
+    "cls": "em-rezultat em-rau",
+    "id": "em-rezultat",
+    "hidden": true,
+    "r": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "text": "Data scadenței e înaintea datei emiterii — factura nu poate fi scadentă înainte să existe. Alege o scadență egală sau du"
+   },
+   {
+    "cls": "refuz-salvare",
+    "id": "",
+    "hidden": false,
+    "r": [
+     32,
+     622,
+     1334,
+     666
+    ],
+    "text": "Data scadenței e înaintea datei emiterii — factura nu poate fi scadentă înainte să existe. Alege o scadență egală sau du"
+   }
+  ],
+  "total": [
+   [
+    "Bază 100,00 RON",
+    [
+     1014,
+     556,
+     1334,
+     582
+    ]
+   ],
+   [
+    "TVA 21,00 RON",
+    [
+     1014,
+     582,
+     1334,
+     608
+    ]
+   ],
+   [
+    "Total 121,00 RON",
+    [
+     1014,
+     612,
+     1334,
+     646
+    ]
+   ]
+  ],
+  "date": [
+   {
+    "id": "em-data",
+    "r": [
+     290,
+     343,
+     465,
+     383
+    ],
+    "w": 175,
+    "pad": "12px 12px",
+    "font": "15px",
+    "parinte": "camp",
+    "golibila": false
+   },
+   {
+    "id": "em-scadenta",
+    "r": [
+     479,
+     343,
+     618,
+     383
+    ],
+    "w": 139,
+    "pad": "12px 12px",
+    "font": "15px",
+    "parinte": "data-golibila",
+    "golibila": true
+   }
+  ],
+  "modal": false,
+  "latime": [
+   1366,
+   768
+  ]
+ },
+ "1366x768_masura_refuz": {
+  "occurrences": 1,
+  "fullShown": true,
+  "near": false,
+  "modal": false,
+  "totals": {
+   "Bază": {
+    "value": "100,00 RON",
+    "seen": true
+   },
+   "TVA": {
+    "value": "21,00 RON",
+    "seen": true
+   },
+   "Total": {
+    "value": "121,00 RON",
+    "seen": false
+   }
+  }
+ },
+ "1366x768_near_detaliu": {
+  "msg": "SPAN.refuz-salvare-motiv",
+  "n": 1,
+  "rects": [
+   [
+    63,
+    636,
+    1220,
+    654
+   ]
+  ],
+  "b": [
+   1163.875,
+   689.5,
+   1334,
+   741.5,
+   52
+  ],
+  "fs": "16px",
+  "hits": false,
+  "btn": "em-emite.buton-primar em-emite fj-principal",
+  "b0": true,
+  "raza": "6px",
+  "puncte": [
+   [
+    1165,
+    691,
+    "BUTTON.buton-primar em-emite fj-princ",
+    true
+   ],
+   [
+    1165,
+    716,
+    "BUTTON.buton-primar em-emite fj-princ",
+    true
+   ],
+   [
+    1165,
+    741,
+    "SPAN.fj-butoane",
+    false
+   ],
+   [
+    1249,
+    691,
+    "BUTTON.buton-primar em-emite fj-princ",
+    true
+   ],
+   [
+    1249,
+    716,
+    "BUTTON.buton-primar em-emite fj-princ",
+    true
+   ],
+   [
+    1249,
+    741,
+    "BUTTON.buton-primar em-emite fj-princ",
+    true
+   ],
+   [
+    1333,
+    691,
+    "SPAN.fj-butoane",
+    false
+   ],
+   [
+    1333,
+    716,
+    "BUTTON.buton-primar em-emite fj-princ",
+    true
+   ],
+   [
+    1333,
+    741,
+    "SPAN.fj-butoane",
+    false
+   ]
+  ]
+ },
+ "1366x768_data": {
+  "value": "2026-12-03",
+  "visible": false,
+  "lateral": false,
+  "display": "12/03/2026",
+  "fits": true
+ },
+ "1366x768_data_descrie": [
+  {
+   "id": "em-data",
+   "r": [
+    290,
+    343,
+    465,
+    383
+   ],
+   "w": 175,
+   "pad": "12px 12px",
+   "font": "15px",
+   "parinte": "camp",
+   "golibila": false
+  },
+  {
+   "id": "em-scadenta",
+   "r": [
+    479,
+    343,
+    618,
+    383
+   ],
+   "w": 139,
+   "pad": "12px 12px",
+   "font": "15px",
+   "parinte": "data-golibila",
+   "golibila": true
+  }
+ ],
+ "603x590_gol": {
+  "corp": {
+   "sus": 0,
+   "sh": 1426,
+   "ch": 502,
+   "r": [
+    16,
+    72,
+    587,
+    574
+   ]
+  },
+  "bare": [
+   {
+    "cls": "bara-fixa fj-gol",
+    "r": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "pos": "sticky",
+    "text": "\n      \n    "
+   }
+  ],
+  "jos": [
+   16,
+   502,
+   587,
+   574
+  ],
+  "buton": {
+   "r": [
+    401,
+    513,
+    571,
+    565
+   ],
+   "parinte": "fj-butoane",
+   "pct": [
+    [
+     403,
+     515,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     403,
+     539,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     403,
+     563,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     486,
+     515,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     486,
+     539,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     486,
+     563,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     569,
+     515,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     569,
+     539,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     569,
+     563,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ]
+   ]
+  },
+  "refuz": [
+   {
+    "cls": "em-rezultat",
+    "id": "em-rezultat",
+    "hidden": false,
+    "r": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "text": ""
+   }
+  ],
+  "total": [
+   [
+    "Bază 100,00 RON",
+    [
+     251,
+     1272,
+     571,
+     1298
+    ]
+   ],
+   [
+    "TVA 21,00 RON",
+    [
+     251,
+     1298,
+     571,
+     1324
+    ]
+   ],
+   [
+    "Total 121,00 RON",
+    [
+     251,
+     1328,
+     571,
+     1362
+    ]
+   ]
+  ],
+  "date": [
+   {
+    "id": "em-data",
+    "r": [
+     240,
+     463,
+     390,
+     503
+    ],
+    "w": 150,
+    "pad": "12px 12px",
+    "font": "15px",
+    "parinte": "camp",
+    "golibila": false
+   },
+   {
+    "id": "em-scadenta",
+    "r": [
+     404,
+     463,
+     518,
+     503
+    ],
+    "w": 114,
+    "pad": "12px 12px",
+    "font": "15px",
+    "parinte": "data-golibila",
+    "golibila": true
+   }
+  ],
+  "modal": false,
+  "latime": [
+   603,
+   590
+  ]
+ },
+ "603x590_refuz": {
+  "corp": {
+   "sus": 156,
+   "sh": 1538,
+   "ch": 502,
+   "r": [
+    16,
+    72,
+    587,
+    574
+   ]
+  },
+  "bare": [
+   {
+    "cls": "bara-fixa",
+    "r": [
+     16,
+     390,
+     587,
+     502
+    ],
+    "pos": "sticky",
+    "text": "Data scadenței e înaintea datei emiterii — factura nu poate fi scadentă înainte să existe. Alege o scadență egală sau după data emiterii."
+   }
+  ],
+  "jos": [
+   16,
+   502,
+   587,
+   574
+  ],
+  "buton": {
+   "r": [
+    401,
+    512,
+    571,
+    564
+   ],
+   "parinte": "fj-butoane",
+   "pct": [
+    [
+     403,
+     514,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     403,
+     538,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     403,
+     562,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     486,
+     514,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     486,
+     538,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     486,
+     562,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     569,
+     514,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     569,
+     538,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ],
+    [
+     569,
+     562,
+     "BUTTON.buton-primar em-emite fj-principal#em-emite",
+     true
+    ]
+   ]
+  },
+  "refuz": [
+   {
+    "cls": "em-rezultat em-rau",
+    "id": "em-rezultat",
+    "hidden": true,
+    "r": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "text": "Data scadenței e înaintea datei emiterii — factura nu poate fi scadentă înainte să existe. Alege o scadență egală sau du"
+   },
+   {
+    "cls": "refuz-salvare",
+    "id": "",
+    "hidden": false,
+    "r": [
+     32,
+     401,
+     571,
+     488
+    ],
+    "text": "Data scadenței e înaintea datei emiterii — factura nu poate fi scadentă înainte să existe. Alege o scadență egală sau du"
+   }
+  ],
+  "total": [
+   [
+    "Bază 100,00 RON",
+    [
+     251,
+     1116,
+     571,
+     1142
+    ]
+   ],
+   [
+    "TVA 21,00 RON",
+    [
+     251,
+     1142,
+     571,
+     1168
+    ]
+   ],
+   [
+    "Total 121,00 RON",
+    [
+     251,
+     1172,
+     571,
+     1206
+    ]
+   ]
+  ],
+  "date": [
+   {
+    "id": "em-data",
+    "r": [
+     240,
+     307,
+     390,
+     347
+    ],
+    "w": 150,
+    "pad": "12px 12px",
+    "font": "15px",
+    "parinte": "camp",
+    "golibila": false
+   },
+   {
+    "id": "em-scadenta",
+    "r": [
+     404,
+     307,
+     518,
+     347
+    ],
+    "w": 114,
+    "pad": "12px 12px",
+    "font": "15px",
+    "parinte": "data-golibila",
+    "golibila": true
+   }
+  ],
+  "modal": false,
+  "latime": [
+   603,
+   590
+  ]
+ },
+ "603x590_masura_refuz": {
+  "occurrences": 1,
+  "fullShown": true,
+  "near": false,
+  "modal": false,
+  "totals": {
+   "Bază": {
+    "value": "100,00 RON",
+    "seen": false
+   },
+   "TVA": {
+    "value": "21,00 RON",
+    "seen": false
+   },
+   "Total": {
+    "value": "121,00 RON",
+    "seen": false
+   }
+  }
+ },
+ "603x590_near_detaliu": {
+  "msg": "SPAN.refuz-salvare-motiv",
+  "n": 3,
+  "rects": [
+   [
+    63,
+    415,
+    513,
+    433
+   ],
+   [
+    63,
+    437,
+    511,
+    455
+   ],
+   [
+    63,
+    458,
+    312,
+    476
+   ]
+  ],
+  "b": [
+   400.875,
+   511.5,
+   571,
+   563.5,
+   52
+  ],
+  "fs": "16px",
+  "hits": false,
+  "btn": "em-emite.buton-primar em-emite fj-principal",
+  "b0": true,
+  "raza": "6px",
+  "puncte": [
+   [
+    402,
+    513,
+    "BUTTON.buton-primar em-emite fj-princ",
+    true
+   ],
+   [
+    402,
+    538,
+    "BUTTON.buton-primar em-emite fj-princ",
+    true
+   ],
+   [
+    402,
+    563,
+    "SPAN.fj-butoane",
+    false
+   ],
+   [
+    486,
+    513,
+    "BUTTON.buton-primar em-emite fj-princ",
+    true
+   ],
+   [
+    486,
+    538,
+    "BUTTON.buton-primar em-emite fj-princ",
+    true
+   ],
+   [
+    486,
+    563,
+    "BUTTON.buton-primar em-emite fj-princ",
+    true
+   ],
+   [
+    570,
+    513,
+    "SPAN.fj-butoane",
+    false
+   ],
+   [
+    570,
+    538,
+    "BUTTON.buton-primar em-emite fj-princ",
+    true
+   ],
+   [
+    570,
+    563,
+    "SPAN.fj-butoane",
+    false
+   ]
+  ]
+ },
+ "603x590_data": {
+  "value": "2026-12-03",
+  "visible": false,
+  "lateral": false,
+  "display": "12/03/2026",
+  "fits": false
+ },
+ "603x590_data_descrie": [
+  {
+   "id": "em-data",
+   "r": [
+    240,
+    307,
+    390,
+    347
+   ],
+   "w": 150,
+   "pad": "12px 12px",
+   "font": "15px",
+   "parinte": "camp",
+   "golibila": false
+  },
+  {
+   "id": "em-scadenta",
+   "r": [
+    404,
+    307,
+    518,
+    347
+   ],
+   "w": 114,
+   "pad": "12px 12px",
+   "font": "15px",
+   "parinte": "data-golibila",
+   "golibila": true
+  }
+ ]
+}

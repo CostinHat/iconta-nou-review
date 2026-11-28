@@ -1,0 +1,6 @@
+[e2e] 3 failed, 38 passed in 205.61s (0:03:25) (224s; capturi în /home/costin/dovezi_17_5_F7/bloc_d_fisier_E/capturi)
+FAILED frontend_test/e2e/e2e_bloc_d.py::test_def_127_fereastra_cozii_spune_ce_contine
+FAILED frontend_test/e2e/e2e_bloc_d.py::test_def_114_clopotelul_ramane_vizibil_si_apasabil
+FAILED frontend_test/e2e/e2e_bloc_d.py::test_def_121_restantele_se_numara_de_la_luna_preluarii
+# inceput 2026-11-28T19:40:53+02:00 commit b3f4a7f44f9c7558f55ed8aca14cad83f7f0282e index 5af26aeb53faf1232176dcda1cda8443e729510d
+# sfarsit 2026-11-28T19:47:05+02:00 rc=1

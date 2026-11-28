@@ -1,0 +1,7 @@
+{"asertiuni":[
+{"id": "f.1", "pas": "emite", "operator": "text_vizibil", "valoare": "Emite factură", "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra h2.pf-titlu|text"},
+{"id": "f.2", "pas": "emite", "operator": "text_vizibil", "valoare": "F1 Comert Stoc SRL · CUI 401002001", "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra .fereastra-antet|text"},
+{"id": "f.3", "pas": "emite", "operator": "text_vizibil", "valoare": "Data scadenței", "cheie": "dom:.fereastra-overlay:not(.fundal) label.camp:has(#em-scadenta) .camp-eticheta|text"},
+{"id": "f.4", "pas": "emite", "operator": "text_vizibil", "valoare": "Denumire beneficiar", "cheie": "dom:.fereastra-overlay:not(.fundal) label[for=em-nume]|text"},
+{"id": "f.5", "pas": "emite", "operator": "text_vizibil", "valoare": "Seria F1A", "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra|text"},
+{"id": "f.6", "pas": "emite", "operator": "text_vizibil", "valoare": "Emite factură", "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra .fereastra-jos|text"}]}

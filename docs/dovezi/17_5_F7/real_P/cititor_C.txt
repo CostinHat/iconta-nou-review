@@ -1,0 +1,7 @@
+e.1 trece
+e.2 trece
+e.3 trece
+e.4 pica
+e.5 trece
+e.6 trece
+e.7 trece

@@ -1,0 +1,5 @@
+[e2e] 2 failed, 103 passed in 3013.82s (0:50:13) (3033s; capturi în /home/costin/dovezi_17_5_F7/plasa_diag_P/capturi)
+FAILED frontend_test/e2e/e2e_lot72_facturi.py::test_def_305_nota_cotei_si_localitatea_din_vies
+FAILED frontend_test/e2e/e2e_pozitii_validate.py::test_pozitie_f081_termenul_d112_e_25_ale_lunii_urmatoare_pe_zi_lucratoare
+# inceput 2026-11-28T19:47:25+02:00 commit 0dd1b23efeba857d8e8d01a76bdb013f6fa9eb57 index 55347dd6c891a7bef81a05562bbd70e1846f9b46
+# sfarsit 2026-11-28T20:40:23+02:00 rc=1

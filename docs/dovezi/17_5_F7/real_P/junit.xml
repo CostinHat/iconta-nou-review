@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="51.753" timestamp="2026-11-28T19:29:05.658335+02:00" hostname="iconta-prod"><testcase classname="e2e_fundatie_17_5_F7" name="test_fundatie_17_5_F7" time="51.469"><failure message="AssertionError: F7_EMITE_FACTURA&#10;assert False&#10; +  where False = all(dict_values([True, True, True, False, True, True, True]))&#10; +    where dict_values([True, True, True, False, True, True, True]) = &lt;built-in method values of dict object at 0x74a52a31bd80&gt;()&#10; +      where &lt;built-in method values of dict object at 0x74a52a31bd80&gt; = {'e.1': True, 'e.2': True, 'e.3': True, 'e.4': False, ...}.values">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/home/costin/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome&gt; version=151.0.7922.34&gt;
+capsys = &lt;_pytest.capture.CaptureFixture object at 0x74a52e1e4080&gt;
+
+    def test_fundatie_17_5_F7(browser,capsys):
+        from conftest import BAZA, CAPTURI, Ecran, sesiune, sql
+        from core.ceas_proba import MOMENT_REF
+        from e2e_ferestre_17_5_Q5 import origine_proba
+        origin = origine_proba(BAZA)
+        if sql("SELECT current_database()")[0][0]!="iconta_test":
+            raise ValueError("Proba de emitere cere iconta_test")
+        rows = sql('SELECT id,schema_name,cui FROM public.tenants WHERE nume=%s', (FIRMA,))
+        if len(rows)!=1 or str(rows[0][2])!=CUI_F1 or not re.fullmatch(r"tenant_[0-9]+",rows[0][1]):
+            raise ValueError("Identitatea F1 diferă de fixtură")
+        tid, schema, _ = rows[0]
+        folder = Path(CAPTURI) / LOT
+        folder.mkdir(parents=True, exist_ok=True)
+        store = {i: {} for i in IDS}
+        errors = {}
+        try:
+            for dim in DIM:
+                w, h = dim
+                ctx = browser.new_context(viewport={'width': w, 'height': h}, locale='ro-RO')
+                try:
+                    ctx.clock.set_fixed_time(MOMENT_REF)
+                    ctx.add_init_script(sesiune(CONT_PROBA))
+                    pg = ctx.new_page()
+                    Ecran(pg, 'f7').acasa()
+                    if origine_proba(pg.url)!=origin:
+                        raise ValueError("Originea paginii diferă de instanța izolată")
+                    measure(pg, sql, schema, origin, tid, folder, dim, dates(MOMENT_REF.date()), store)
+                finally:
+                    ctx.close()
+            verdict = valideaza(store, folder)
+        except Exception as exc:
+            errors['colectare'] = str(exc)[:500]
+            raise
+        finally:
+            for n,data in [("masuri",store),("erori",errors),("partiale",{k:list(v) for k,v in store.items() if len(v)!=2})]:
+                (folder / (n + '.json')).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+        with capsys.disabled():
+            for i,v in verdict.items():
+                print('VERDICT', i, 'trece' if v else 'pica', flush=True)
+&gt;       assert all(verdict.values()), "F7_EMITE_FACTURA"
+E       AssertionError: F7_EMITE_FACTURA
+E       assert False
+E        +  where False = all(dict_values([True, True, True, False, True, True, True]))
+E        +    where dict_values([True, True, True, False, True, True, True]) = &lt;built-in method values of dict object at 0x74a52a31bd80&gt;()
+E        +      where &lt;built-in method values of dict object at 0x74a52a31bd80&gt; = {'e.1': True, 'e.2': True, 'e.3': True, 'e.4': False, ...}.values
+
+frontend_test/e2e/e2e_fundatie_17_5_F7.py:602: AssertionError</failure></testcase></testsuite></testsuites>
