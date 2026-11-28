@@ -64,6 +64,7 @@ export async function randeazaEmitere(corp, nav, tenantId, opt = {}) {
 function configureazaNumerotare(corp, nav, tenantId, opt, tvaProfil = null, tvaIncasare = null) {
   if (nav && nav.setInapoi) nav.setInapoi(opt.inapoi || undefined);  // emitere_inapoi_v1
   const inapoi = opt.inapoi || (() => nav.inapoi());
+  corp.removeAttribute("data-formular");   // [17.5-F7, AC205] numai formularul facturii e formularul butonului „Emite factură”
   corp.innerHTML = `
 
     <h2 class="pf-titlu">Configurare emitere <span class="semne-ajutor">${semnAjutorGrup(["F048", "F180"], "Configurare emitere")}</span></h2>
@@ -427,6 +428,9 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   const optiuniTara = _optiuniTara();
   const inapoi = opt.inapoi || (() => nav.inapoi());
   const numarProxim = numarCuSerie(num.serie, String(num.urmator_numar));   // [lotul 11, 443] „F6 nr. 1”, nu „F61”
+  // [17.5-F7, AC205] fereastra e formularul butonului „Emite factură” (`data-formular`, piesa cadrului): câmpurile cerute (`required`) primesc „*”, iar cât unul
+  // vizibil și activ e gol, butonul e cenușiu cu „Completează: …” în bară (cadru.js `_lipsuri`); refuzul serverului rămâne plasa
+  corp.setAttribute("data-formular", "");
 
   corp.innerHTML = `
 
@@ -470,13 +474,14 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       <div class="em-client-grila">
       <div><label class="camp-eticheta" for="em-cui">CUI beneficiar</label>
       <div class="em-benef">
-        <input class="camp-input em-cui" id="em-cui" placeholder="ex: RO12345678" autocomplete="off">
+        <input class="camp-input em-cui" id="em-cui" placeholder="ex: RO12345678" autocomplete="off" required>
         <button class="buton-secundar em-buton-sec" id="em-verifica">Verifică</button>  <!-- [p114_buton_anaf: eticheta neutra, acopera ANAF+VIES] -->
-      </div></div>
+      </div>
+      <label class="set-bifa em-pf" for="em-pf"><input type="checkbox" id="em-pf"><span id="em-pf-et">Partener persoană fizică fără cod fiscal</span></label></div>
       <div><label class="camp-eticheta" for="em-nume">Denumire beneficiar<span class="oblig">*</span></label>
-      <input class="camp-input em-nume" id="em-nume" autocomplete="off"></div>
+      <input class="camp-input em-nume" id="em-nume" autocomplete="off" required></div>
       <div class="em-client-lat"><label class="camp-eticheta" for="em-adresa">Adresă beneficiar (art. 319)</label>
-      <textarea class="camp-input em-adresa" id="em-adresa" rows="1" autocomplete="off"></textarea></div>
+      <textarea class="camp-input em-adresa" id="em-adresa" rows="1" autocomplete="off" required></textarea></div>
       </div>
       <div class="em-cui-stare" id="em-cui-stare"></div>
     </div>
@@ -607,6 +612,11 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
         pastreazaCampulActiv(corp, deseneazaLinii);
       }
     } catch { if (!actuala()) return; /* rămâne starea de dinainte */ }
+  }
+  // [17.5-F7, AC206] după emitere: numai numărul următor (seria și numărul din antet și din rândul „Seria și numărul”); butonul emis rămâne inactiv
+  async function reincarcaNumarul() {
+    const data = (corp.querySelector("#em-data") || {}).value || dataIso();
+    try { aratăNumarul(await api.get(`/tenants/${tenantId}/facturi/numerotare?data=${encodeURIComponent(data)}`)); } catch { /* rămâne numărul de dinainte */ }
   }
   corp.addEventListener("nav:revenire", reincarcaPregatirea);
   corp.querySelector("#em-data").addEventListener("change", reincarcaPregatirea);
@@ -988,6 +998,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
                 scadentaScrisa, pleacaMarfa: pleacaMarfaCurent, semnMarfa, sesiuneMarfa: _SESIUNE_PAGINII, campuri: {},
                 stareCui: _st && !_st.dataset.seVerifica ? { text: _st.textContent, rau: _st.classList.contains("em-cui-rau") } : null };
     CAMPURI_CIORNA.forEach((id) => { const e = corp.querySelector("#" + id); if (e) c.campuri[id] = e.value; });
+    c.tertPf = !!(corp.querySelector("#em-pf") || {}).checked;   // [17.5-F7, AC204] bifa persoanei fizice fără cod fiscal
     scrieCiorna(tenantId, c);
   }
   const ciorna = citesteCiorna(tenantId);
@@ -995,6 +1006,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     ciorna.linii.forEach((l) => linii.push(Object.assign(linieNoua(), l)));
     Object.entries(ciorna.campuri || {}).forEach(([id, v]) => { const e = corp.querySelector("#" + id); if (e && v != null) e.value = v; });
     if (ciorna.moneda) { monedaSel = ciorna.moneda; const sm = corp.querySelector("#em-moneda"); if (sm) sm.value = monedaSel; }
+    if (ciorna.tertPf) corp.querySelector("#em-pf").checked = true;   // [17.5-F7, AC204] starea câmpului CUI o pune `aratăPf` mai jos
     if (ciorna.stareCui && ciorna.stareCui.text) {
       const st = corp.querySelector("#em-cui-stare");
       st.className = "em-cui-stare" + (ciorna.stareCui.rau ? " em-cui-rau pe-randuri" : "");   // ca la răspunsul verificării
@@ -1095,6 +1107,23 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   // [deficiența 303, comanda Costin 17.10.2026 7.2] „«Verifică» CUI nu arată nimic cât așteaptă ANAF; pare stricat”: butonul spune
   // „Se verifică…” și e blocat cât așteaptă; un ANAF care nu răspunde se spune cu mesajul serverului, nu cu „verificarea a eșuat”
   const bVerif = corp.querySelector("#em-verifica");
+  // [17.5-F7, AC204] bifa „Partener persoană fizică fără cod fiscal” = excepția explicită a serverului (`tert_pf`, `facturi_api.cere_cod_partener`): bifată,
+  // câmpul CUI devine inactiv, cu motivul, și nu mai e cerut (nici „*”, nici în „Completează: …”), iar emiterea trimite `tert_pf: true` cu CUI-ul gol, chiar dacă
+  // în câmp rămăsese un cod; debifată, câmpul redevine editabil și obligatoriu
+  const MOTIV_PF = "Partenerul e persoană fizică fără cod fiscal: codul fiscal nu se cere.";
+  const bifaPf = corp.querySelector("#em-pf"), inCui = corp.querySelector("#em-cui");
+  const ePf = () => !!(bifaPf && bifaPf.checked);
+  function aratăPf() {
+    const pf = ePf();
+    inCui.disabled = pf; inCui.required = !pf; bVerif.disabled = pf;
+    if (pf) {
+      inCui.title = MOTIV_PF; inCui.setAttribute("data-motiv-inactiv", MOTIV_PF); inCui.setAttribute("aria-describedby", "em-pf-et");   // motivul vizibil: bifa însăși
+      const et = corp.querySelector('label[for="em-cui"]');
+      if (et) et.querySelectorAll(".oblig").forEach((x) => x.remove());   // necerut: fără „*” (cadrul îl pune înapoi la debifare, `required`)
+    } else { inCui.removeAttribute("title"); inCui.removeAttribute("data-motiv-inactiv"); inCui.removeAttribute("aria-describedby"); }
+  }
+  aratăPf();
+  bifaPf.addEventListener("change", () => { curataRefuzulClientului(); aratăPf(); salveazaCiorna(); });
   bVerif.addEventListener("click", async () => {
     if (bVerif.disabled) return;
     bVerif.disabled = true; bVerif.setAttribute("aria-busy", "true"); bVerif.textContent = "Se verifică…";
@@ -1220,6 +1249,22 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     rez.textContent = "";
     arataRefuzul(corp, eris.length || (e && e.mesaj) ? e : { mesaj: "Emiterea a eșuat. Încearcă din nou." }, rez);
     rez.className = rez.textContent ? "em-rezultat em-rau" : "em-rezultat";
+    totaluriLaVedere();
+  }
+  // [17.5-F7, AC203] refuzul emiterii stă o singură dată, întreg, în zona lipită de lângă „Emite factură”; totalurile facturii (Bază, TVA, Total) rămân la
+  // vedere deasupra ei: corpul se derulează cât să le aducă deasupra zonei lipite (după ce refuzul s-a așezat și după reverificarea casetei din api.js, 700 ms)
+  function totaluriLaVedere() {
+    const aduce = () => {
+      const t = corp.querySelector("#em-total");
+      if (!t || !t.isConnected || !t.getClientRects().length) return;
+      const lipite = [...corp.querySelectorAll(".bara-fixa, .fereastra-jos")].filter((b) => /sticky|fixed/.test(getComputedStyle(b).position) && b.getClientRects().length);
+      const rc = corp.getBoundingClientRect(), rt = t.getBoundingClientRect();
+      const jos = Math.min(rc.bottom, ...lipite.map((b) => b.getBoundingClientRect().top));
+      if (rt.bottom > jos - 8) corp.scrollTop += rt.bottom - jos + 8;
+      else if (rt.top < rc.top + 8) corp.scrollTop -= rc.top + 8 - rt.top;
+    };
+    requestAnimationFrame(() => requestAnimationFrame(aduce));
+    setTimeout(aduce, 750);
   }
 
   async function trimiteEmitere(cursManual) {
@@ -1242,7 +1287,8 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       tert_oras: (corp.querySelector("#em-oras").value || "").trim() || null,
       tert_judet: ((corp.querySelector(corp.querySelector("#em-tara").value !== "RO" ? "#em-regiune" : "#em-judet") || {}).value || "").trim() || null,
       tert_nume: corp.querySelector("#em-nume").value.trim() || null,
-      tert_cui: corp.querySelector("#em-cui").value.trim() || null,
+      tert_cui: ePf() ? null : (corp.querySelector("#em-cui").value.trim() || null),   // [17.5-F7, AC204] bifată: fără cod, oricare ar fi textul rămas în câmp
+      tert_pf: ePf(),
       tert_adresa: corp.querySelector("#em-adresa").value.trim() || null,
       cere_adresa_beneficiar: true,   // [17.5-Q12, F045] serverul refuză factura fără adresa beneficiarului (art.319 alin.(20) lit.f), cu celelalte refuzuri
       moneda: monedaSel,
@@ -1279,6 +1325,8 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       if (r.vies_de_reverificat) reverificaVies(rez2, r.vies_de_reverificat);   // [lotul 13, C199 / 550] VIES n-a răspuns: reîncercarea
       // [17.5-Q3, F252] factura e emisă: butonul rămâne inactiv cu motivul lui (cadrul îl scrie în bară), nu cu „Completează datele cerute…” al unui formular necompletat
       if (btn) { btn.textContent = "Emisă ✓"; inactiv(btn, "Factura e emisă: o a doua emitere nu se oferă."); }
+      // [17.5-F7, AC206] rândul numerotării arată numărul care urmează efectiv, citit de la server (aceeași cerere ca reîncărcarea numerotării), nu cel dinaintea emiterii
+      reincarcaNumarul();
       stergeCiorna(tenantId);   // [lotul 07.10 pct.2] emisă: ciorna și-a terminat rostul
       { const zcEmisa = corp.querySelector("#em-ciorna"); if (zcEmisa) zcEmisa.innerHTML = ""; }   // [15.1, F-A.1] anunțul „Factura începută… a fost păstrată” nu rămâne după emitere
       ciornaPornita = false;

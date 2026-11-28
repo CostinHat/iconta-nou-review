@@ -8015,6 +8015,7 @@ def facturi_emite(tenant_id, date, ctx):
                 intreaba_dovada=True, dovada_transport=getattr(date, "dovada_transport", None),
                 vies=_vies,   # [lotul 13, C199] răspunsul VIES, cerut înaintea tranzacției
                 cere_adresa=bool(getattr(date, "cere_adresa_beneficiar", False)),   # [17.5-Q12, F045] numai ecranul de emitere
+                tert_pf=bool(getattr(date, "tert_pf", False)),   # [17.5-F7, AC204] bifa „Partener persoană fizică fără cod fiscal”
                 # [R130] „consemnat cine și când" — autorul vine din context, nu din corp: cine
                 # trimite cererea nu poate scrie în locul altcuiva cine a ales cursul.
                 curs_manual_de="utilizator %s" % ctx["uid"])

@@ -1523,6 +1523,9 @@ class EmitereIn(BaseModel):
     cere_adresa_beneficiar: bool = False
     tert_judet: Optional[str] = None     # [274b] regiunea clientului din afara României (BT-79)
     dovada_transport: Optional[bool] = None  # [lotul 12, C84] răspunsul la „Ai dovada transportului?” (livrarea intracomunitară de bunuri)
+    # [17.5-F7, AC204] bifa „Partener persoană fizică fără cod fiscal” din Emite factură: excepția explicită a lui
+    # `facturi_api.cere_cod_partener` (fără ea, factura fără codul fiscal al partenerului se refuză, ca înainte)
+    tert_pf: bool = False
 
 class NumerotareIn(BaseModel):
     serie: Optional[str] = None

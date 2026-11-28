@@ -3369,7 +3369,46 @@ def reguli_f5(fisiere):
     return out
 
 
+# ───────────────────────── [17.5-F7, AC207] antetul ferestrei poartă entitatea (DS v2.136) ─────────────────────────
+def _blocuri_media_700(css):
+    """Blocurile `@media (max-width: 700px) { … }` din stil.css (cu acoladele lor echilibrate), cu linia de început."""
+    out = []
+    for m in re.finditer(r"@media\s*\(\s*max-width\s*:\s*700px\s*\)\s*\{", css):
+        i, adanc = m.end(), 1
+        while i < len(css) and adanc:
+            adanc += {"{": 1, "}": -1}.get(css[i], 0)
+            i += 1
+        out.append((css[:m.start()].count("\n") + 1, css[m.end():i - 1]))
+    return out
+
+
+def reguli_f7(css, nav):
+    """[17.5-F7, AC207] F7-ANTET: antetul ferestrei poartă entitatea (cabinetul sau firma + CUI) la orice lățime. Sub 700 px nicio regulă nu ascunde
+    `.fir-firma` (se ascund numai veriga și separatorul); numele și CUI-ul au zone distincte: numele (`.fir-firma .fir-firma-nume`) se scurtează cu „…”,
+    CUI-ul (`.fir-firma-cui`) nu se strânge, nu se rupe și nu se taie; navigatorul desenează entitatea în cele două zone, cu numele întreg în `title`.
+    Constatările: (fișier, linie, ID regulă, motiv); lista goală = conform."""
+    out = []
+    for linie, bloc in _blocuri_media_700(css):
+        for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", bloc):
+            if ".fir-firma" in m.group(1) and re.search(r"display\s*:\s*none", m.group(2)):
+                out.append(("static/stil.css", linie + bloc[:m.start()].count("\n"), "F7-ANTET", "sub 700 px antetul ascunde entitatea (.fir-firma)"))
+    def _regula(sel):
+        m = re.search(r"(?:^|[}\s])" + re.escape(sel) + r"\s*\{([^}]*)\}", css)
+        return (m.group(1), css[:m.start()].count("\n") + 1) if m else ("", 0)
+    cui, ln = _regula(".fir-firma-cui")
+    if not (re.search(r"flex\s*:\s*0\s+0\s+auto", cui) and re.search(r"white-space\s*:\s*nowrap", cui)) or re.search(r"overflow\s*:\s*hidden|text-overflow", cui):
+        out.append(("static/stil.css", ln, "F7-ANTET", "CUI-ul din antet se poate strânge, rupe sau tăia (.fir-firma-cui fără flex: 0 0 auto / nowrap)"))
+    nume, ln = _regula(".fir-firma .fir-firma-nume")
+    if not re.search(r"text-overflow\s*:\s*ellipsis", nume):
+        out.append(("static/stil.css", ln, "F7-ANTET", "numele entității nu se scurtează cu „…” (.fir-firma .fir-firma-nume)"))
+    if not re.search(r'class="fir-firma" title="\$\{esc\(_titluFirma\)\}">\$\{_entitateHtml\(_titluFirma\)\}', nav) or "fir-firma-cui" not in nav:
+        out.append(("static/js/navigator.js", 0, "F7-ANTET", "antetul nu desenează entitatea în zonele nume / CUI, cu numele întreg în title"))
+    return out
+
+
 _INVENTAR = inventar_ecrane()
+rap["f7_antet"] = reguli_f7(open(os.path.join(BAZA_PY, "static", "stil.css"), encoding="utf-8").read(),
+                            open(os.path.join(BAZA_PY, "static", "js", "navigator.js"), encoding="utf-8").read())
 rap["pilot_c9"] = reguli_pilot_c9(fisiere)
 rap["f5"] = reguli_f5(fisiere)
 rap["inventar_ecrane"] = inventar_neacoperit(fisiere, _INVENTAR)

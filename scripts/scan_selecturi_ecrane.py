@@ -271,6 +271,9 @@ CASUTE = {
     "firme.js:c-avans": "[278] partea fără factură e avans: nota e aceeași (5311 = 4111 / 401 = 5311), se schimbă numai semnalul (termenul facturii de avans) — nu fapt fiscal ales",
     "validat.js:val-sel": "ce note se validează deodată (retest 08.10 pct.3) — selecție de lucru vizibilă; fiecare notă trece prin aceeași validare",
     "validat.js:val-sel-toate": "selectează toate notele din listă — selecție de lucru, nu fapt fiscal",
+    "emitere_ecran.js:em-pf": "[17.5-F7, AC204, decizia arhitectului] bifa „Partener persoană fizică fără cod fiscal” = excepția explicită a serverului "
+                              "(`tert_pf`, `facturi_api.cere_cod_partener`): nebifată nu răspunde în locul omului, ci cere codul fiscal (câmp obligatoriu, "
+                              "refuzat de server fără el); bifată, codul nu se mai cere — vizibilă lângă câmpul codului",
 }
 
 

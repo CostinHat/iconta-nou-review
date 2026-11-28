@@ -2018,6 +2018,8 @@ body:has(.fereastra-overlay) .sumar-toast { display: none; }
 .em-adresa { width:100%; }
 /* [ui11] eroarea de camp pe rand propriu, sa nu ocupe o coloana din grila/flexul beneficiarului */
 .em-benef .msg-eroare { flex-basis:100%; }
+/* [17.5-F7, AC204] codul fiscal necerut (bifa „Partener persoană fizică fără cod fiscal”) se vede inactiv: textul rămas în câmp nu pleacă la server */
+.em-benef > .camp-input:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
 .em-cui-stare { font-size: var(--text-mic); margin-top:6px; min-height:16px; color:var(--gri); }   /* [lotul 07.10 B] token canonic (axe color-contrast pe #64748b) */
 .em-cui-ok { color:#15803d; font-weight:600; }
 .em-cui-rau { color:#dc2626; }
@@ -2536,6 +2538,8 @@ select.camp-invalid, textarea.camp-invalid { border-color: #a3231c !important; }
 /* [DS cap.6 v2.99, lotul 11, 441] câmpul de dată opțional + butonul „×” care îl golește (api.dataGolibila): un rând, câmpul ia lățimea */
 .data-golibila { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .data-golibila > input { flex: 1 1 auto; min-width: 0; }
+/* [17.5-F7, 792.1] câmpul de dată golibil nu se strânge sub data întreagă (ZZ.LL.AAAA) plus pictograma calendarului: butonul „×” de alături nu mai acoperă anul */
+.data-golibila > input[type=date] { min-width: 9.4em; }
 .data-goleste { flex: 0 0 auto; width: 32px; height: 32px; border: 1px solid #b9c2cf; border-radius: var(--raza); background: var(--alb);
   color: var(--ardezie); font-size: var(--text); line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .data-goleste:hover { background: var(--rosu-fundal); color: #a3231c; }
@@ -2615,6 +2619,11 @@ select.camp-invalid, textarea.camp-invalid { border-color: #a3231c !important; }
 .fir-parinti { color: #5b6b7c; font-size: 13px; font-weight: 500; }  /* parintii in titlurile de panou */
 /* titlu-entitate eliminat v1.1: entitatea traieste in bara mare de sus */
 .fir-acum { color: #1d3a5f; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+/* [17.5-F7, AC207] antetul ferestrei poartă entitatea (firma sau cabinetul + CUI), în două zone: numele se scurtează cu „…” (numele întreg în `title`), CUI-ul
+   rămâne întreg, niciodată scurtat. `.fir-firma` nu are `overflow` propriu: lățimea ei minimă = 3 litere din nume + CUI-ul întreg (DS «Antetul ferestrei») */
+.fir-firma { display: inline-flex; align-items: baseline; flex: 0 1 auto; }
+.fir-firma .fir-firma-nume { flex: 0 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fir-firma-cui { flex: 0 0 auto; white-space: nowrap; margin-left: .3em; }
 /* [STANDARD_BUTON_ACTIV] starea "apasat/deschis" pentru butoane cu zone toggle */
 .buton-activ { background: #1a5a94 !important; color: #fff !important; border-color: #1a5a94 !important;
   box-shadow: inset 0 2px 5px rgba(0,0,0,0.25) !important; transform: none !important; }
@@ -3611,10 +3620,12 @@ textarea.em-l-den { field-sizing: content; min-height: 44px; max-height: 132px; 
 .fereastra-antet .cautare-in-fereastra { flex: 0 1 320px; width: 320px; min-width: 160px; }   /* [17.1, 790] păstrează 320 px și se strânge până la 160 px, fără flex-grow */
 .fereastra-antet .cautare-in-fereastra .cautare-camp { font-size: 14px; padding: 0 10px; }
 .fereastra-antet .cautare-in-fereastra .cautare-camp::placeholder { text-overflow: clip; }
-/* [17.3] sub 700 px calea arată numai fereastra curentă (veriga, firma și separatorul se ascund; calea întreagă e în `title`), nu se rupe pe a doua linie; căutarea se strânge la 120 px */
+/* [17.3] sub 700 px calea se strânge; căutarea se strânge la 120 px. [17.5-F7, AC207] se ascund numai veriga și separatorul: entitatea (firma sau cabinetul, cu CUI-ul
+   întreg) rămâne, pe rândul de sus, iar fereastra curentă dedesubt (calea întreagă e în `title`) */
 @media (max-width: 700px) {
-  .fereastra-fir .fir-veriga, .fereastra-fir .fir-firma, .fereastra-fir .fir-sep { display: none; }
-  .fereastra-fir { white-space: normal; }
+  .fereastra-fir .fir-veriga, .fereastra-fir .fir-sep { display: none; }
+  .fereastra-fir { white-space: normal; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+  .fereastra-fir .fir-firma { max-width: 100%; line-height: 15px; }
   .fir-acum { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 15px; }   /* titlul lung al ferestrei coboară pe linia a doua, în bara de 56 px */
   .fereastra-antet .cautare-in-fereastra { flex: 0 1 120px; width: 120px; min-width: 120px; }   /* după regula de 320 px de mai sus, ca să o înlocuiască */
   .firme-cautare { flex-wrap: wrap; }   /* [17.3-B] butoanele („+ Adaugă firmă”, „Firme dezactivate”, „Firme scoase”) trec pe a doua linie, nu se taie */
@@ -3666,7 +3677,7 @@ textarea.em-l-den { field-sizing: content; min-height: 44px; max-height: 132px; 
 .em-tip-rand .camp-eticheta { margin: 0; flex: 0 0 auto; }
 .em-tip-rand .alegere-butoane { min-height: 44px; }
 .em-tip-rand .alegere-butoane > button { height: 44px; }
-.em-date-rand { grid-template-columns: minmax(150px, 1.3fr) minmax(150px, 1fr) minmax(150px, 1fr); }   /* [17.5, 792] 3 × 150 px + goluri încape în 505 px: „Data scadenței” nu mai e tăiată la 603 px */
+.em-date-rand { grid-template-columns: minmax(120px, 1.3fr) minmax(150px, 1fr) minmax(184px, 1fr); }   /* [17.5, 792] eticheta „Data scadenței” încape la 603 px; [17.5-F7, 792.1] coloana scadenței ține câmpul cu data întreagă și „×” (120 + 150 + 184 px + goluri încape în 505 px) */
 .em-client-grila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 16px; }
 .em-client-lat { grid-column: 1 / -1; }
 textarea.em-adresa { overflow: hidden; }

@@ -59,6 +59,13 @@ function contextBara(u) {
 //   - `nav.titluCurent()` dă destinației numele formularului (`inapoiLa` implicit).
 // Gard: verificator INTOARCERE_DIN_REFUZ + `core/test_lot11_u0_intoarcere.py` (în browser) + e2e `test_def_445_*`.
 let _dinRefuz = 0;
+// [17.5-F7, AC207] entitatea din antetul ferestrei: „<nume> · CUI <cod>” = zona numelui + zona CUI-ului (separate, ca o scurtare a numelui să nu atingă
+// niciodată codul); fără „· CUI ” (ex. „Panou Admin”) = numai zona numelui
+function _entitateHtml(t) {
+  const m = String(t || "").match(/^(.*?)\s*(· CUI .+)$/);
+  return m ? `<span class="fir-firma-nume">${esc(m[1])}</span><span class="fir-firma-cui">${esc(m[2])}</span>` : `<span class="fir-firma-nume">${esc(t)}</span>`;
+}
+
 function _butonInapoi(sus, areInapoi) {
   const optiuni = sus.optiuni || {};
   if (optiuni.lat === "mic") return "";   // [AC143] fereastra mică de confirmare n-are „←”: renunțarea e „✕” sau „Renunță”
@@ -284,8 +291,10 @@ export function creeazaNavigator(radacina, desktopRandator) {
     const _curent = String(sus.titluCurent || sus.titlu || "");
     const _doarFirma = _titluFirma && (_curent === _titluFirma || /· CUI /.test(_curent));
     const _fereastraMica = _latSus === "mic" || _latSus === "nota";   // fereastra mică n-are firul firmei: numai numele ei
-    const drumHtml = (_titluFirma && !_doarFirma && !_fereastraMica ? `<span class="fir-firma">${esc(_titluFirma)}</span><span class="fir-sep" aria-hidden="true">›</span>` : "")
-      + `<span class="fir-acum" aria-current="page">${esc(_doarFirma ? _titluFirma : _curent)}</span>`;
+    // [17.5-F7, AC207] entitatea (firma sau cabinetul, „<nume> · CUI <cod>”) are două zone: numele, care se poate scurta cu „…” (numele întreg în `title`),
+    // și CUI-ul, întreg, niciodată scurtat (DS «Antetul ferestrei poartă entitatea»; gard: verificator_conformitate.py::reguli_f7)
+    const drumHtml = (_titluFirma && !_doarFirma && !_fereastraMica ? `<span class="fir-firma" title="${esc(_titluFirma)}">${_entitateHtml(_titluFirma)}</span><span class="fir-sep" aria-hidden="true">›</span>` : "")
+      + `<span class="fir-acum" aria-current="page">${_doarFirma ? _entitateHtml(_titluFirma) : esc(_curent)}</span>`;
     // [16.8, 759] bara de sus a ferestrei de lucru: „←” numai unde există un pas înapoi real, firma sau cabinetul, „›” fereastra curentă, căutarea și „✕” (închiderea,
     // 40 × 40, ultimul element din bară, pe orice fereastră: prima, deschisă peste alta, mare sau mică).
     fer.innerHTML = `
