@@ -60,7 +60,7 @@ export const ECRANE = {
   salarii: {
     titlu: "Salariați",
     // [17.5-F8 pct. 4, AC232] `per` = luna constatării ({an, luna}): statul se deschide pe ea
-    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=b621c62b03"); await deschideSalariati(nav, tenantId, per); },
+    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=6eb6d8aa0f"); await deschideSalariati(nav, tenantId, per); },
   },
   conectare_spv: {
     titlu: "Conectare SPV",

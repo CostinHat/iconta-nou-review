@@ -494,7 +494,7 @@ export function legaVerdict(corp, nav, firma) {
   // [D2, 14.3] o necunoaștere cu `ecran` (D398 „de lămurit”) are buton direct spre ecranul unde se lămurește (aceeași tabelă ca refuzurile)
   // [694.1 b, 14.3] „Regularizează TVA-ul perioadei”: Închidere lună, pe luna de sfârșit a perioadei fiscale
   corp.querySelectorAll("button.cf-regulariza-tva").forEach((b) => b.addEventListener("click", async () => {
-    const { deschideInchidereLuna } = await import("./firme.js?v=b621c62b03");
+    const { deschideInchidereLuna } = await import("./firme.js?v=6eb6d8aa0f");
     deschideInchidereLuna(nav, firma.tenant_id, Number(b.dataset.an), Number(b.dataset.luna));
   }));
   // [17.5-Q12, F183] ascultarea e delegată pe corp: secțiunea „Audit de preluare” își desenează divergențele (cu butoanele lor spre import) DUPĂ
@@ -528,7 +528,7 @@ export function legaVerdict(corp, nav, firma) {
   corp.__destinatieLegata = true;
   // [17.5-Q12, F169] nota în ciornă numită sub constatare: Registrul jurnal al firmei, pe luna notei, cu nota evidențiată
   corp.querySelectorAll("button.cf-nota").forEach((b) => b.addEventListener("click", async () => {
-    const { ecranJurnal } = await import("./firme.js?v=b621c62b03");
+    const { ecranJurnal } = await import("./firme.js?v=6eb6d8aa0f");
     const an = Number(b.dataset.an) || undefined, luna = Number(b.dataset.luna) || undefined;
     nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: firma.tenant_id }, { an, luna, evidentiaza: Number(b.dataset.nota) }), { lat: "tabel" });
   }));

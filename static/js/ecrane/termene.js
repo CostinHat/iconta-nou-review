@@ -3,7 +3,7 @@
 
 import { api, semnAjutor, semnAjutorGrup, cate, dupaNumar, dataRo, esc } from "../api.js?v=4f6430ecf1";
 import { tabelDS } from "../ds_piese.js?v=a658b0564a";   // [15.1-E3] lista scadențelor pe tabelul DS
-import { deschideFirma } from "./firme.js?v=b621c62b03";
+import { deschideFirma } from "./firme.js?v=6eb6d8aa0f";
 import { randeazaDeclaratii } from "./declaratii.js?v=784baa7262";   // [17.5-M, AC014] „Deschide declarația” din Detaliu termen; declaratii.js nu importă termene.js (fără ciclu)   // [P2] refolosim fisa firmei (firme.js:146), nu ruta noua; ?v=7 aliniat cu cabinet/asistent ca sa nu apara o a doua instanta a modulului
 
 // [P1c] anul se afiseaza pe eticheta de perioada DOAR cand difera de asta (fereastra de 60z poate trece in an+1).
@@ -84,7 +84,9 @@ function randeazaNeevaluate(corp, neeval) {
 }
 
 function detaliuTermen(corp, nav, grup, item) {
+  // [17.5-F11, AC238.a] titlul cu semnul «?» al funcției, ca fereastra «Termene» din care se deschide (F081, F093: un singur semn, AC202)
   corp.innerHTML = `
+    <h2 class="pf-titlu">Detaliu termen <span class="semne-ajutor">${semnAjutorGrup(["F081", "F093"], "Detaliu termen")}</span></h2>
     <p class="mig-intro"><b>${(item.tip||"").toUpperCase()}</b> · scadență ${dataRo(grup.termen, "lung")} · <b>${item.nr_firme}</b> ${dupaNumar(item.nr_firme, "firmă", "firme")}</p>
     <div class="mig-lista" id="term-firme"></div>
   `;

@@ -6,18 +6,18 @@ import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=60f4db5322";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=898215e0ee";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme, deschideFirma } from "./firme.js?v=b621c62b03";
+import { randeazaListaFirme } from "./firme.js?v=6eb6d8aa0f";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a63aa43511";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
 import { ecranOperatiuni } from "./operatiuni_ecran.js?v=471ceac7a5";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
 import { tabelDS } from "../ds_piese.js?v=a658b0564a";   // [17.5-F6] lista firmelor fiecărui card de consultanță
 import { randeazaMigrare } from "./migrare.js?v=fe96cc60fb";
-import { randeazaControl } from "./control.js?v=3b57221a4c";
+import { randeazaControl } from "./control.js?v=d2dc98938d";
 import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=80b751d073"; // [p17_activitate]
 import { randeazaSetari } from "./setari.js?v=e2b763d5aa"; // [p28_setari]
 import { randeazaRaporteaza } from "./raporteaza.js?v=1c7aa06881"; // [p34_raporteaza] din Sinteza zilei („sesizări noi”)
 import { paginaPrincipala, legaBenzile } from "./salut.js?v=f5a3ed7133"; // [225 + 231] banda de sus, aceeași la ambele roluri
 import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
-import { randeazaTermene, etichetaZile } from "./termene.js?v=3a14760004";
+import { randeazaTermene, etichetaZile } from "./termene.js?v=ed935d769a";
 import { randeazaValidat, titluCardCoada, noteDeValidatInCoada } from "./validat.js?v=98dd52b282";
 import { randeazaSupervizor } from "./supervizor.js?v=900f592ab2"; // [supervizor] rulare LA CERERE
 import { randeazaAsistenti } from "./asistenti.js?v=f5149c4025";
@@ -268,7 +268,7 @@ function _tFirma(f) {
   return { id: f.tenant_id, nume: f.nume, cui: f.cui, tip_firma: f.tip_firma, regim_contabil: f.regim_contabil };
 }
 
-// fereastra cardului (DS cap. 2a): lista firmelor; clic pe o firmă -> fereastra firmei, direct la funcție
+// fereastra cardului (DS cap. 2a): lista firmelor; clic pe o firmă -> funcția firmei, direct (fără fereastra firmei pe drum)
 function randeazaListaConsultanta(corp, nav, cheie, card) {
   const def = CARDURI_CONSULTANTA.find((c) => c.cheie === cheie);
   const n = card.n || 0;
@@ -277,10 +277,11 @@ function randeazaListaConsultanta(corp, nav, cheie, card) {
       <p class="pf-intro">Firmele tale cu profit nerepartizat disponibil la zi și fără hotărâre de distribuire a dividendelor în anul curent.</p>
       <div id="cc-lista"></div>`;
     const randuri = card.firme.map((f) => {
-      const intra = () => { deschideFirma(_tFirma(f), nav); nav.deschide("Operațiuni speciale", (c2) => ecranOperatiuni(c2, nav, _tFirma(f), { op: "asociati", operatie: "dividend" })); };
+      // [17.5-F11, AC237] direct la funcția firmei (`nav.deschideLaFirma`): fereastra firmei nu intră în stivă, iar «←» readuce lista «Hotărâri AGA»
+      const intra = () => nav.deschideLaFirma(_tFirma(f), "Operațiuni speciale", (c2) => ecranOperatiuni(c2, nav, _tFirma(f), { op: "asociati", operatie: "dividend" }));
       return { celule: { firma: `${f.nume} · CUI ${f.cui || ""}`, profit: bani(f.disponibil),
                          ultima: f.ultima ? `nr. ${f.ultima.numar} din ${dataRo(f.ultima.data)}` : "nefăcută" },
-               actiuni: [{ eticheta: "Deschide", laClic: intra, faraActiune: "navigare: fereastra firmei, la dividend" }], laClic: intra };
+               actiuni: [{ eticheta: "Deschide", laClic: intra, faraActiune: "navigare: Decontări asociați ale firmei, la dividend" }], laClic: intra };
     });
     tabelDS(corp.querySelector("#cc-lista"), { coloane: [{ cheie: "firma", titlu: "Firma" }, { cheie: "profit", titlu: "Profit disponibil (lei)", tip: "num" },
       { cheie: "ultima", titlu: "Ultima hotărâre" }, { tip: "actiuni", titlu: "" }], randuri,
@@ -291,10 +292,11 @@ function randeazaListaConsultanta(corp, nav, cheie, card) {
     <p class="pf-intro">Firmele tale cu cel puțin o măsură care se aplică. Economia adună numai economiile de impozit ale firmei (M3, M5), care se pot cumula.</p>
     <div id="cc-lista"></div>`;
   const randuri = card.firme.map((f) => {
-    const intra = () => { deschideFirma(_tFirma(f), nav); nav.deschide("Consultanță fiscală", (c2) => ecranConsultanta(c2, nav, _tFirma(f)), { lat: "larg" }); };
+    // [17.5-F11, AC239] direct la funcția firmei (`nav.deschideLaFirma`): «←» readuce lista «Consultanță fiscală» a cabinetului, nu fereastra firmei
+    const intra = () => nav.deschideLaFirma(_tFirma(f), "Consultanță fiscală", (c2) => ecranConsultanta(c2, nav, _tFirma(f)), { lat: "larg" });
     return { celule: { firma: `${f.nume} · CUI ${f.cui || ""}`, aplica: (f.se_aplica || []).map((m) => `${m.cod} ${m.nume}`).join(", "),
                        lipsesc: (f.lipsesc || []).map((m) => `${m.cod} ${m.stare}`).join(", ") || "—", economie: bani(f.economie) },
-             actiuni: [{ eticheta: "Deschide", laClic: intra, faraActiune: "navigare: fereastra firmei, la Consultanță fiscală" }], laClic: intra };
+             actiuni: [{ eticheta: "Deschide", laClic: intra, faraActiune: "navigare: Consultanța fiscală a firmei" }], laClic: intra };
   });
   tabelDS(corp.querySelector("#cc-lista"), { coloane: [{ cheie: "firma", titlu: "Firma" }, { cheie: "aplica", titlu: "Se aplică" },
     { cheie: "lipsesc", titlu: "Lipsesc date" }, { cheie: "economie", titlu: "Economie estimată (lei/an)", tip: "num" }, { tip: "actiuni", titlu: "" }], randuri,

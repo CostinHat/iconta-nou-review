@@ -187,3 +187,68 @@ def test_ANTI_VACUU_garda_vede_clasa_si_lasa_pasul_intern():
     m = surse[os.path.join("static", "js", "ecrane", "migrare.js")]
     assert {"pasInput"} <= _pe_loc(dict((n, m[a:b]) for n, a, b in _functii(m))["wizardFirme"])
     assert {"wizardSolduri", "importSolduriFirma", "meniuMigrarePerFirma", "randeazaMigrare", "ecranContracte"} <= tinte_ferestre(surse)
+
+
+# ── 3. [17.5-F11, AC237, DS v2.138 (1)] intrarea directă: pasul pus de ecran la prima desenare nu se readuce la „←” ──────────────────────
+# Defectul: Cabinet › Hotărâri AGA › «Deschide» deschidea Operațiuni speciale cu operația aleasă; ecranul desena lista și făcea imediat `nav.mergi` pe
+# formular, deci pasul memorat pe traseu era chiar randatorul ferestrei (cu operația în el): „←” (`_laPas`) îl rula din nou și ajungea tot pe formular,
+# oricâte apăsări. Regula: un pas pus pe traseu înainte de orice clic în pasul de dinainte (`auto`) nu e un pas văzut; „←” și „Renunță” îl sar (ultimul
+# pas văzut, altfel fereastra de dedesubt). Pasul cerut cu un clic (firmă › Operațiuni speciale › card) rămâne pas văzut. Comportamentul: e2e
+# `frontend_test/e2e/e2e_lot17_5_f11.py` și proba REAL `e2e_fundatie_17_5_F11.py` (g.1, g.2).
+def _metoda(arb, nume):
+    """Funcția metodei `nume(...) { … }` din obiectul `nav` (exact una)."""
+    m = [p["value"] for p in _aj.noduri(arb, "Property") if p["key"].get("name") == nume and p["value"]["type"] == "FunctionExpression"]
+    assert len(m) == 1, "metoda %s: %d" % (nume, len(m))
+    return m[0]
+
+
+def _obiect_push(fn, cod, tinta):
+    """Proprietățile obiectului dat lui `<tinta>.push({…})` din `fn`: {cheie: sursa valorii}."""
+    p = [c for c in _aj.noduri(fn, "CallExpression") if cod(c["callee"]) == tinta + ".push" and c["arguments"] and c["arguments"][0]["type"] == "ObjectExpression"]
+    assert len(p) == 1, "%s.push({…}): %d" % (tinta, len(p))
+    return {cod(x["key"]): cod(x["value"]) for x in p[0]["arguments"][0]["properties"] if x["type"] == "Property"}
+
+
+def _incalcari_intrare_directa(cale):
+    """Ce lipsește din navigator (calea dată) pentru regula intrării directe; lista goală = regula ținută."""
+    arb, cod = _aj.arbore_js(cale)
+    s = _citeste(cale)
+    out = []
+    # (1) pasul ține minte dacă pasul de dinainte a fost văzut: fereastra nouă și pasul nou pornesc „neatinse”, un clic le face văzute
+    if _obiect_push(_metoda(arb, "mergi"), cod, "sus.pasi").get("auto") != "!!sus.neatins":
+        out.append("pasul de pe traseu nu poartă marca `auto` (pasul de dinainte nevăzut)")
+    if _obiect_push(_metoda(arb, "deschide"), cod, "stiva").get("neatins") != "true":
+        out.append("fereastra nouă nu pornește neatinsă")
+    if ("sus.neatins", "true") not in [(cod(a["left"]), cod(a["right"])) for a in _aj.noduri(_metoda(arb, "mergi"), "AssignmentExpression")]:
+        out.append("pasul nou nu pornește neatins")
+    if ("sus.neatins", "false") not in [(cod(a["left"]), cod(a["right"])) for a in _aj.noduri(_aj.functia(arb, "_laPas"), "AssignmentExpression")]:
+        out.append("pasul la care se revine nu devine văzut")
+    clic = [c for c in _aj.noduri(arb, "CallExpression") if cod(c["callee"]) == "document.addEventListener" and c["arguments"]
+            and cod(c["arguments"][0]) == '"click"' and len(c["arguments"]) == 3 and cod(c["arguments"][2]) == "true"]
+    if not any("stiva[stiva.length - 1].neatins = false" in cod(c["arguments"][1]) for c in clic):
+        out.append("clicul nu face văzută fereastra de sus")
+    # (2) „←” sare pașii automați: ultimul pas văzut (`_pasVazut`), altfel fereastra de dedesubt; săgeata apare numai cu un pas văzut
+    if [cod(w["test"]) for w in _aj.noduri(_aj.functia(arb, "_pasVazut"), "WhileStatement")] != ["i >= 0 && sus.pasi[i].auto"]:
+        out.append("`_pasVazut` nu sare pașii automați")
+    h = _bucata(s, "const _pasInapoi = () => {", "\n    };\n")
+    if not (0 <= h.find("_pasVazut(sus)") < h.find("_laPas(sus, i)") < h.find("nav.inapoi()")):
+        out.append("„←” nu merge la ultimul pas văzut înaintea ferestrei de dedesubt")
+    if "_pasVazut(sus) >= 0" not in _bucata(s, "const _areInapoiReal = ", "\n"):
+        out.append("săgeata apare și fără niciun pas văzut")
+    return out
+
+
+def test_pasul_pus_la_prima_desenare_nu_se_readuce_la_sageata():
+    assert _incalcari_intrare_directa(NAV) == []
+
+
+def test_ANTI_VACUU_pasul_automat_fara_marca_e_prins(tmp_path):
+    """Mutația: fără marca `auto` pe pas, „←” ia ultimul pas de pe traseu (randatorul ferestrei, care pune din nou formularul) — prins."""
+    s = _citeste(NAV)
+    ancora = "auto: !!sus.neatins,"
+    assert s.count(ancora) == 1, "ANTI-VACUU: marca pasului lipsește din navigator"
+    rau = tmp_path / "navigator.js"
+    rau.write_text(s.replace(ancora, ""), encoding="utf-8")
+    assert _incalcari_intrare_directa(str(rau)) == ["pasul de pe traseu nu poartă marca `auto` (pasul de dinainte nevăzut)"]
+    rau.write_text(s.replace("while (i >= 0 && sus.pasi[i].auto) i -= 1;", ""), encoding="utf-8")
+    assert "`_pasVazut` nu sare pașii automați" in _incalcari_intrare_directa(str(rau))

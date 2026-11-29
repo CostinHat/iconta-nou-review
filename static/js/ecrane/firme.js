@@ -987,7 +987,7 @@ async function ecranVerificari(corp, nav, t) {
       </div>`;
     };
     corp.innerHTML = `
-      <h2 class="pf-titlu">Verific\u0103ri</h2>
+      <h2 class="pf-titlu">Verific\u0103ri ${semnAjutor("F101")}</h2>   <!-- [17.5-F11, AC238.a] semnul funcției (Verificatoare de coerență, F101) -->
       <p class="pf-intro">Luna ${dataRo(`${an}-${String(luna).padStart(2, "0")}-01`, "luna_an_numeric")}${r && r.note_luna != null ? " \u00b7 " + cate(r.note_luna, "not\u0103 validat\u0103 \u00een lun\u0103", "note validate \u00een lun\u0103") : ""}
         <button class="buton-secundar" id="vf-prev" style="margin-left:12px">\u2190 luna</button>
         <button class="buton-secundar" id="vf-next">luna \u2192</button></p>
@@ -3139,7 +3139,7 @@ async function ecranFisaCont(corp, nav, t) {
     }
 
     corp.innerHTML = `
-      <h2 class="pf-titlu">Cartea mare</h2>
+      <h2 class="pf-titlu">Cartea mare ${semnAjutor("F061")}</h2>   <!-- [17.5-F11, AC238.a] semnul funcției (Cartea mare și închiderea perioadei, F061) -->
       <p class="pf-intro">Fi\u0219\u0103 de cont pentru opera\u021biuni diverse, cod <b>${esc((d && d.formular) || "")}</b> \u2014 \u00eenlocuitorul legal al Registrului Cartea mare (OMFP 2634/2015, Anexa 2, cod 14-1-3).</p>
       <div class="rezumat-fix" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px">   <!-- [lotul 10, 421 / 424, DS cap.9 v2.97 pct.5] anul, perioada și contul rămân sus -->
         <label class="camp"><span class="camp-eticheta">An</span><input type="number" id="fc-an" class="camp-input" value="${an}" style="width:90px"></label>
@@ -3319,6 +3319,7 @@ async function ecranRegistruFiscal(corp, nav, t) {
     if (varianta === "profit") ajustari(corp.querySelector("#rf-ajustari"));
   };
 
+  // [17.5-F11, AC242, DS v2.128 (1)] «Adaugă ajustarea» e secundar, în corp, cu aceeași acțiune: singurul principal al ferestrei e «Descarcă PDF», în bara de jos
   // [deficiența 378, comanda Costin 8.2, 18.10.2026] AJUSTĂRILE FISCALE ale rezultatului (cheltuieli nedeductibile, venituri
   // neimpozabile, deduceri, pierderea din anii anteriori), scrise de contabil pe trimestrul lor și pe rândul D101: aceeași sursă pentru
   // D100 trimestrial (rezultatul fiscal cumulat de la 01.01) și pentru D101. Până azi nu aveau niciun ecran.
@@ -3357,7 +3358,7 @@ async function ecranRegistruFiscal(corp, nav, t) {
           <label class="camp"><span class="camp-eticheta">Descriere</span><input type="text" id="aj-descriere" class="camp-input"></label>
           <label class="camp"><span class="camp-eticheta">Document</span><input type="text" id="aj-document" class="camp-input"></label>
         </div>
-        <div class="bara-fixa" style="margin-top:12px"><button class="buton-primar" id="aj-adauga" data-actiune="POST /tenants/{tenant_id}/ajustari-fiscale">Adaug\u0103 ajustarea</button><div id="aj-mesaj"></div></div>`; });   // [lotul 11, \u201emesajele l\u00e2ng\u0103 buton\u201d \u2014 DS cap.9 v2.100] zona de mesaj l\u00e2ng\u0103 \u201eAdaug\u0103 ajustarea\u201d, nu sub tabel
+        <div class="bara-fixa" style="margin-top:12px"><button class="buton-secundar" id="aj-adauga" data-actiune="POST /tenants/{tenant_id}/ajustari-fiscale">Adaug\u0103 ajustarea</button><div id="aj-mesaj"></div></div>`; });   // [lotul 11, \u201emesajele l\u00e2ng\u0103 buton\u201d \u2014 DS cap.9 v2.100] zona de mesaj l\u00e2ng\u0103 \u201eAdaug\u0103 ajustarea\u201d, nu sub tabel
     // [lotul 14, 687] ce sunt ajustările fiscale (și citatul legal) stau în cardul lor, nu sub titlu
     siraCarduri(zona.querySelector("#aj-carduri"), [{ id: "ce-sunt", ton: "info", text: "Ce sunt ajustările fiscale și cum intră în D100 / D101", titlu: "Ce sunt ajustările fiscale",
       deschide: (c) => { c.innerHTML = `<h2 class="pf-titlu">Ce sunt ajustările fiscale</h2><p class="pf-intro">Ce face diferența dintre profitul contabil și cel impozabil (CF art.19 alin.(1)), pe trimestrul în care s-a produs. Intră cumulat în D100 pe trimestrele I–III și în D101. Pierderea din anii anteriori se scrie o dată pe an și se recuperează cel mult 70% din profit (CF art.31).</p>`; } }], nav);
@@ -3402,7 +3403,7 @@ async function ecranRegistruFiscal(corp, nav, t) {
         <label class="camp" id="rf-ch-camp"><span class="camp-eticheta">Cheltuieli deductibile</span><input type="number" step="0.01" id="rf-cheltuieli_deductibile" class="camp-input"></label>
       </div>
       <p class="pf-intro" id="rf-nota-ch"></p>
-      <div class="bara-fixa" style="margin-top:12px"><button class="buton-primar" id="rf-adauga" data-actiune="POST /tenants/{tenant_id}/registru-evidenta-fiscala">\u00censcrie \u00een registru</button></div>`;
+      <div class="bara-fixa" style="margin-top:12px"><button class="buton-secundar" id="rf-adauga" data-actiune="POST /tenants/{tenant_id}/registru-evidenta-fiscala">\u00censcrie \u00een registru</button></div>`;   // [17.5-F11, AC242 — aceeași regulă, varianta persoanelor fizice] secundar: principalul ferestrei e «Descarcă PDF», în bară
 
   const legaSelector = () => {
     const v = corp.querySelector("#rf-var"), a = corp.querySelector("#rf-an");

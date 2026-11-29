@@ -9,15 +9,15 @@
 import { api, ICOANE, CULORI_CARD } from "../api.js?v=4f6430ecf1";
 import { semaforCardControl } from "./semafor.js?v=60f4db5322";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=898215e0ee";
-import { randeazaControl } from "./control.js?v=3b57221a4c";
-import { randeazaTermene } from "./termene.js?v=3a14760004";
+import { randeazaControl } from "./control.js?v=d2dc98938d";
+import { randeazaTermene } from "./termene.js?v=ed935d769a";
 import { randeazaValidat } from "./validat.js?v=98dd52b282";
-import { randeazaListaFirme } from "./firme.js?v=b621c62b03";
+import { randeazaListaFirme } from "./firme.js?v=6eb6d8aa0f";
 import { paginaPrincipala, legaBenzile } from "./salut.js?v=f5a3ed7133"; // [225 + 231] banda de sus, aceeași la ambele roluri
 import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
 import { randeazaDeclaratii } from "./declaratii.js?v=784baa7262"; // [p44_declaratii]
 import { randeazaSetari } from "./setari.js?v=e2b763d5aa"; // [p28_setari] acces asistent: Date profil + Schimba parola (gating existent setari.js:8-19)
-import { sectiuneaConsultanta } from "./cabinet.js?v=88271d07cd";   // [17.5-F6, Cabinet 2] secțiunea «Consultanță», pe firmele asistentului
+import { sectiuneaConsultanta } from "./cabinet.js?v=042a23fa91";   // [17.5-F6, Cabinet 2] secțiunea «Consultanță», pe firmele asistentului
 
 function svg(nume, culoare) {
   return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${culoare}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICOANE[nume] || ""}</svg>`;

@@ -4,7 +4,7 @@
 
 import { tabelDS } from "../ds_piese.js?v=a658b0564a";   // [15.1-D] lista firmelor pe tabelul DS
 import { VERDICT_POZITIV } from "./verdict.js?v=fb322c8d48";  // [P13c] punctul unic de verdict
-import { api, esc, cate } from "../api.js?v=4f6430ecf1";  /* esc_nc27 */
+import { api, esc, cate, semnAjutor } from "../api.js?v=4f6430ecf1";  /* esc_nc27 */
 import { semaforPatruLumini, publicaSumarControl } from "./semafor.js?v=60f4db5322";  // [125 + 224] aceleași patru lumini ca ale cardului
 import { CULORI, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=18faec4b0c";  // renderer unic al verdictului (DS cap.20)
 
@@ -21,7 +21,9 @@ export async function randeazaControl(corp, nav, tidAuto) {
   const firme = date.firme || [];
   publicaSumarControl(date.sumar);   // [125 + 224] cardul care a deschis fereastra arată aceeași citire
 
+  // [17.5-F11, AC238, DS v2.138 (2)] titlul ferestrei cu semnul «?» al funcției (F022, același semn ca «Control fiscal» din fereastra firmei)
   corp.innerHTML = `
+    <h2 class="pf-titlu">Control fiscal ${semnAjutor("F022")}</h2>
     <p class="mig-intro">Starea fiscală a fiecărei firme: declarațiile datorate vs depuse (cu termenele ANAF) și coerența lor cu contabilitatea — TVA, salarii, operațiuni intracomunitare, cota facturilor emise, echilibru și trezorerie.</p>
     <div class="cf-sumar">
       <!-- [125 + 224, decizia Costin 11.10.2026] aceleași patru stări, cu aceleași numere, ca pe cardul care deschide fereastra:
@@ -74,9 +76,10 @@ export async function randeazaControl(corp, nav, tidAuto) {
 // [396, retestul 19.10.2026: „Bara «În lucru» rămâne pe F1 când Control fiscal arată auditul F5”] firma al cărei control se deschide
 // devine firma în lucru — ÎNAINTE de deschiderea ferestrei, ca la `deschideFirma` (bara se redesenează cu tot desktopul; chemată din
 // randarea ferestrei, ar redesena-o la nesfârșit)
+// [17.5-F11, AC240, DS v2.136 (1)] prin `nav.deschideLaFirma`: antetul «Detaliu firmă» poartă firma și CUI-ul ei și când firma era deja în lucru (până acum
+// fereastra se deschidea atunci fără firmă și antetul spunea cabinetul); firma se pune în lucru numai dacă e alta, deci bara nu se redesenează la nesfârșit [396]
 function deschideDetaliu(nav, f) {
-  if (nav.setFirmaInLucru && (!nav.firmaInLucruId || nav.firmaInLucruId() !== f.tenant_id)) nav.setFirmaInLucru(f.nume || "", f.tenant_id, f.cui || "");
-  nav.deschide("Detaliu firmă", (cc, nn) => detaliuFirma(cc, nn, f));
+  nav.deschideLaFirma({ id: f.tenant_id, nume: f.nume || "", cui: f.cui || "" }, "Detaliu firmă", (cc, nn) => detaliuFirma(cc, nn, f));
 }
 
 async function detaliuFirma(corp, nav, firma) {
@@ -91,8 +94,8 @@ async function detaliuFirma(corp, nav, firma) {
     return;
   }
   const col = CULORI[d.stare] || CULORI.gri;
-  corp.innerHTML =
-    `<p class="mig-intro"><b>${esc(firma.nume)}</b> · <span style="color:${col.dot}">${etichetaStare(d.stare)}</span></p>`
+  corp.innerHTML =   // [17.5-F11, AC238.a] titlul cu semnul «?» al funcției: detaliul pe firmă al semaforului de conformare (F022)
+    `<h2 class="pf-titlu">Detaliu firmă ${semnAjutor("F022")}</h2><p class="mig-intro"><b>${esc(firma.nume)}</b> · <span style="color:${col.dot}">${etichetaStare(d.stare)}</span></p>`
     + randeazaCorpVerdict(d, { mod: "detaliu" });
   legaVerdict(corp, nav, { tenant_id: firma.tenant_id, nume: firma.nume, cui: firma.cui, reincarca: () => detaliuFirma(corp, nav, firma) });
 }

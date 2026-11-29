@@ -40,3 +40,4 @@ frontend_test/e2e/e2e_fundatie_17_5_C9.py	d361557ea4f7921c02dd6750f6b83e94363e0e
 frontend_test/e2e/e2e_fundatie_17_5_F6.py	5c2b9e6c15ce60c8067f4c18fa3be7e765cd96770b969b1e73439cd28017ea45	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F6.py
 frontend_test/e2e/e2e_fundatie_17_5_F7.py	62cfecb82c9b022f54413a4c3a5d60ec914efdd7565b4b1189c327b8e35bd270	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F7.py
 frontend_test/e2e/e2e_fundatie_17_5_F8.py	6125992c9e400c196556dbdf37b6830a10557d50047c6292dbf30e412751ae53	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F8.py
+frontend_test/e2e/e2e_fundatie_17_5_F11.py	7a03840f0b0d87ef64b65e0ecf0328ec6e76d2d722b2fc1a3dad8961315c3cdb	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F11.py

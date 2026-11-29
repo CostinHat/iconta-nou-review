@@ -94,6 +94,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
   let firmaInLucruId = null;
   let firmaInLucruCui = "";
   let _firmaNoua = false;   // [15.1-E2] o firmă a fost pusă în lucru de la ultima fereastră deschisă: fereastra următoare e a ei (bara de sus)
+  let _firmaFereastra = null;   // [17.5-F11, AC240] firma ferestrei următoare, cerută explicit (`nav.deschideLaFirma`)
   try { const v = JSON.parse(sessionStorage.getItem(CHEIE_FIRMA_LUCRU) || "null"); if (v && v.nume) { firmaInLucru = v.nume; firmaInLucruId = v.id || null; firmaInLucruCui = v.cui || ""; } } catch { /* sesiune fără stocare: pornește fără firmă */ }
 
   function randeazaDesktop() {
@@ -235,7 +236,15 @@ export function creeazaNavigator(radacina, desktopRandator) {
   // ferestrele de lucru (DECIZII 04.10.2026). Garda: `core/test_lot12_inapoi_sageata.py` + e2e `test_def_c140_*`.
   // [16.8, 759] UNA singură condiția „←”: apare numai când există un pas înapoi real (altă fereastră dedesubt, pas intern al ecranului sau pas pe traseu);
   // altfel fereastra are numai „✕”. O folosesc și desenul barei, și actualizarea după `setInapoi`.
-  const _areInapoiReal = (sus) => stiva.length > 1 || typeof sus.inapoi === "function" || !!(sus.pasi && sus.pasi.length > 0);   // traseu_automat_v1
+  const _areInapoiReal = (sus) => stiva.length > 1 || typeof sus.inapoi === "function" || _pasVazut(sus) >= 0;   // traseu_automat_v1
+  // [17.5-F11, AC237, DS v2.138 (1)] „←” reface drumul parcurs de om: un pas pus pe traseu de ecran singur, la prima lui desenare, înainte de orice clic
+  // (`auto`: Operațiuni speciale deschise direct la o operație desenează lista și trec imediat în formular), nu e un pas pe care omul l-a văzut. Întoarcerea
+  // sare peste el: altfel „←” redesena ecranul, care punea din nou același pas (fereastra rămânea pe loc, oricâte apăsări). Indicele ultimului pas văzut, -1 = niciunul.
+  function _pasVazut(sus) {
+    let i = sus.pasi ? sus.pasi.length - 1 : -1;
+    while (i >= 0 && sus.pasi[i].auto) i -= 1;
+    return i;
+  }
   function _arataSageata() {
     const b = radacina.querySelector(".nav-inapoi");
     const sus = stiva[stiva.length - 1];
@@ -249,6 +258,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
     sus.scrollY = p.scrollY || 0;
     sus.pastrat = p.pastrat || null;   // [pct.1b]
     sus.inapoi = p.inapoi || null;     // [C140] pasul intern al pasului păstrat; `randeazaFerestre` îl scoate dacă pasul se redesenează
+    sus.neatins = false;               // [17.5-F11] un pas la care se revine a fost văzut: ce pune el pe traseu de aici înainte nu mai e automat
   }
 
   function randeazaFerestre() {
@@ -320,7 +330,8 @@ export function creeazaNavigator(radacina, desktopRandator) {
         // ferestre / pași venea din ecrane care-și declarau ca pas intern ecranul ferestrei de dedesubt; rădăcina unei ferestre sau a unui
         // pas nu-și declară pas intern (DS cap.3) — garda `core/test_lot12_inapoi_sageata.py` o face imposibilă.
         if (typeof sus.inapoi === "function") { const f = sus.inapoi; sus.inapoi = null; f(); _arataSageata(); return; }
-        if (sus.pasi && sus.pasi.length) { _laPas(sus, sus.pasi.length - 1); randeazaFerestre(); return; }
+        // [17.5-F11, AC237] pașii puși singuri la prima desenare (`auto`) se sar: întoarcerea merge la ultimul pas văzut sau, fără el, în fereastra de dedesubt
+        if (sus.pasi && sus.pasi.length) { const i = _pasVazut(sus); if (i >= 0) { _laPas(sus, i); randeazaFerestre(); return; } }
         nav.inapoi();
     };
     if (bInapoi) bInapoi.addEventListener("click", _pasInapoi);
@@ -609,6 +620,10 @@ export function creeazaNavigator(radacina, desktopRandator) {
         requestAnimationFrame(() => requestAnimationFrame(() => { const d = _derulant(); if (v > 0 && d.scrollTop === 0 && d.scrollHeight > v) d.scrollTop = v; }));
       }
     };
+    // [17.5-F11, AC237 / AC239, DS v2.138 (1)] fereastra la care se revine („←” din fereastra deschisă peste ea, redesenarea după firma pusă în lucru) își
+    // regăsește derularea: zona tabelului se face abia în `_lateste`, după desenare (punerea de mai sus cădea pe corp), deci derularea ținută se pune pe zonă
+    // pe același drum ca derularea de după un clic pe rând (acum sau, la ecranul care se încarcă, când conținutul sosește)
+    if (!pastrat && sus.scrollY > 0) { _susDeRefacut = sus.scrollY; _derulare(); }
     // [17.5-Q10, F011/F012 — clasă: orice ecran care își rescrie lista] un element mutat de `_noteInZona` în zona de derulare (cardurile, căutarea, notele) dispărea
     // când ecranul își rescria lista (innerHTML pe containerul zonei): la a doua redesenare ecranul nu-și mai găsea căutarea și arăta „Nu s-au putut încărca liniile.”.
     // Elementul scos astfel din pagină se pune la loc acolo de unde l-a luat cadrul (dacă locul lui e încă în fereastră), cu tot cu conținut și ascultători; apoi
@@ -644,6 +659,8 @@ export function creeazaNavigator(radacina, desktopRandator) {
   document.addEventListener("click", (e) => {
     const b = e.target instanceof Element ? e.target.closest("button, a, [role='tab']") : null;
     _pasApasat = b && b.matches(_NAVIGARE) ? { sel: _selectorPas(b), t: Date.now() } : null;
+    // [17.5-F11, AC237] un clic în fereastra de sus (al omului sau al unui drum care imită omul: căutarea, readucerea după F5) o face văzută: un pas pus de aici înainte nu e automat
+    if (stiva.length) stiva[stiva.length - 1].neatins = false;
   }, true);
   const _memoreazaDrum = () => {
     if (!stiva.length) return;
@@ -659,6 +676,8 @@ export function creeazaNavigator(radacina, desktopRandator) {
 
   const nav = {
     deschide(titlu, randator, optiuni) {
+      const firmaCeruta = _firmaFereastra;   // [17.5-F11] firma dată de `deschideLaFirma` (o singură deschidere)
+      _firmaFereastra = null;
       // [256] de pe pagina principală, cu o versiune nouă deja știută și fără formular început: întâi versiunea nouă (reîncărcare)
       if (!stiva.length && _versiune.reincarcaInLocDeDeschidere()) return;
       const c = document.querySelector(".fereastra-corp");
@@ -676,11 +695,12 @@ export function creeazaNavigator(radacina, desktopRandator) {
       const parinte = stiva.length ? stiva[stiva.length - 1] : null;   // [717, 14.3] luna ferestrei din care se deschide aceasta (dacă își știe luna; o fereastră fără lună, ca fereastra firmei, o lasă să treacă mai departe)
       // [15.1-E2] firma ferestrei (bara de sus): cea pusă în lucru chiar înainte de deschidere, altfel a ferestrei din care se deschide aceasta;
       // fereastra de cabinet (deschisă fără firmă) n-o are și bara spune cabinetul, nu ultima firmă lucrată
-      const firma = _firmaNoua && firmaInLucru ? { nume: firmaInLucru, cui: firmaInLucruCui } : (parinte && parinte.firma) || null;
+      // [17.5-F11, AC240] sau firma cerută explicit (`deschideLaFirma`), și când era deja în lucru
+      const firma = firmaCeruta || (_firmaNoua && firmaInLucru ? { nume: firmaInLucru, cui: firmaInLucruCui } : (parinte && parinte.firma) || null);
       _firmaNoua = false;
       const pasRestaurare = _pasApasat && Date.now() - _pasApasat.t < 3000 ? _pasApasat.sel : null;
       _pasApasat = null;
-      stiva.push({ pasRestaurare, titlu, randator, curent: randator, pasi: [], optiuni: optiuni || {}, intoarcere, firma, lunaParinte: parinte && (parinte.luna || parinte.lunaParinte) ? { ...(parinte.luna || parinte.lunaParinte) } : null }); randeazaFerestre(); _memoreazaDrum(); },
+      stiva.push({ pasRestaurare, titlu, randator, curent: randator, pasi: [], neatins: true, optiuni: optiuni || {}, intoarcere, firma, lunaParinte: parinte && (parinte.luna || parinte.lunaParinte) ? { ...(parinte.luna || parinte.lunaParinte) } : null }); randeazaFerestre(); _memoreazaDrum(); },
     // [717, 14.3] „Orice fereastră deschisă dintr-o altă fereastră păstrează luna din care vii”: fereastra cu lună o publică (`seteazaLuna`), cea nouă o citește
     // (`lunaParinte`) ca lună de pornire, dacă apelantul nu i-a dat una; ecranele fără lună nu se ating
     seteazaLuna(an, luna) { const s = stiva[stiva.length - 1]; if (s) s.luna = { an, luna }; },
@@ -715,7 +735,9 @@ export function creeazaNavigator(radacina, desktopRandator) {
       sus.pasi.push({ randator: sus.curent || sus.randator, scrollY: c ? (c.querySelector(".zona-derulare") || c).scrollTop : 0,
                       titlu: sus.titluCurent || sus.titlu || "",
                       pastrat: p ? Object.assign(p, { pentru: sus.curent || sus.randator }) : null,
+                      auto: !!sus.neatins,   // [17.5-F11, AC237] pasul de dinainte n-a primit niciun clic de la desenare: omul nu l-a văzut, „←” îl sare
                       inapoi: p ? sus.inapoi : null });   // [C140] pasul intern merge cu elementul păstrat
+      sus.neatins = true;   // [17.5-F11] pasul nou e desenat acum, încă fără niciun clic
       sus.curent = fn;
       sus.titluCurent = titlu || "";
       sus.scrollY = 0;
@@ -731,7 +753,19 @@ export function creeazaNavigator(radacina, desktopRandator) {
     setFirmaInLucru(nume, id = null, cui = "") {
       firmaInLucru = nume; firmaInLucruId = nume ? id : null; firmaInLucruCui = nume ? String(cui || "") : ""; _firmaNoua = !!nume;
       try { if (nume) sessionStorage.setItem(CHEIE_FIRMA_LUCRU, JSON.stringify({ nume, id: firmaInLucruId, cui: firmaInLucruCui })); else sessionStorage.removeItem(CHEIE_FIRMA_LUCRU); } catch { /* fără stocare */ }
+      // [17.5-F11, AC237 / AC239] desktopul se redesenează cu fereastra de sus: derularea ei se ține, ca fereastra redesenată (și „←” de mai târziu) s-o regăsească
+      const sus = stiva[stiva.length - 1], c = [...radacina.querySelectorAll(".fereastra-overlay:not(.fundal) .fereastra-corp")].pop();
+      if (sus && c) sus.scrollY = (c.querySelector(".zona-derulare") || c).scrollTop;
       randeazaDesktop();
+    },
+    // [17.5-F11, AC237 / AC239 / AC240, DS v2.138 (1)] o funcție a unei firme deschisă direct dintr-o fereastră de cabinet (Hotărâri AGA, Consultanță fiscală,
+    // Control fiscal): firma devine firma în lucru (bara «În lucru»), iar fereastra nouă îi poartă numele și CUI-ul în antet, oricare era firma în lucru înainte
+    // (pusă din nou numai dacă e alta: redesenarea barei nu se repetă — [396]). Fereastra firmei nu se pune în stivă: omul n-a văzut-o, deci „←” readuce fereastra
+    // de cabinet din care a plecat, cu derularea și conținutul ei. `t` = { id, nume, cui }.
+    deschideLaFirma(t, titlu, randator, optiuni) {
+      if (String(firmaInLucruId) !== String(t.id) || firmaInLucru !== t.nume || firmaInLucruCui !== String(t.cui || "")) nav.setFirmaInLucru(t.nume || "", t.id, t.cui || "");
+      _firmaFereastra = { nume: t.nume || "", cui: String(t.cui || "") };
+      nav.deschide(titlu, randator, optiuni);
     },
     firmaInLucruId() { return firmaInLucruId; },
   };
@@ -959,7 +993,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             if (!Number.isFinite(tid)) { console.warn("[clopot] link jurnal malformat:", n.link); return; }
             try {
               const { api } = await import("./api.js?v=4f6430ecf1");
-              const { ecranJurnal } = await import("./ecrane/firme.js?v=b621c62b03");
+              const { ecranJurnal } = await import("./ecrane/firme.js?v=6eb6d8aa0f");
               const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tid);
               if (!t) { console.warn("[clopot] firma notificării nu e în lista ta:", tid); return; }
               window._navGlobal.acasa();
@@ -974,7 +1008,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             const tid = parseInt(n.link.slice("control-fiscal:".length), 10);
             if (!Number.isFinite(tid)) { console.warn("[clopot] link control-fiscal malformat:", n.link); return; }
             try {
-              const { randeazaControl } = await import("./ecrane/control.js?v=3b57221a4c");  // ?v=1 aliniat cu cabinet/asistent — fara versiune ar instantia o a doua copie a modulului
+              const { randeazaControl } = await import("./ecrane/control.js?v=d2dc98938d");  // ?v=1 aliniat cu cabinet/asistent — fara versiune ar instantia o a doua copie a modulului
               window._navGlobal.deschide("Control fiscal", (corp, nn) => randeazaControl(corp, nn, tid), { nivel: "cabinet", lat: "lucru" });
             } catch (e) { console.warn("[clopot] nu s-a putut deschide control fiscal:", e); }
           }

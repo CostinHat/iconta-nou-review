@@ -3458,6 +3458,109 @@ def reguli_f8(css, app, api, firme, control, piese, facturi):
     return out
 
 
+# ───────────────────────── [17.5-F11] DS v2.138 ─────────────────────────
+#: [17.5-F11, pct. 5, AC238 / AC238.a] ferestrele listei AC238 a căror funcționalitate are rând în FUNCTIONALITATI.csv: (fișierul care desenează titlul, titlul) ->
+#: ID-urile funcționalității. Cât ID-urile au text în coloana «ajutor», titlul (`<h2 class="pf-titlu">`) poartă exact un semn «?» cu exact acele ID-uri
+#: (`semnAjutor` / `semnAjutorGrup`); fără text, niciun semn. Celelalte ferestre ale listei n-au rând propriu în catalog: `FARA_AJUTOR_F11`, fără semn.
+AJUTOR_TITLURI_F11 = {
+    ("static/js/ecrane/control.js", "Control fiscal"): ("F022",),          # Acces UI: «Control fiscal (cabinet + per firma + asistent)»
+    ("static/js/ecrane/control.js", "Detaliu firmă"): ("F022",),           # detaliul pe firmă al aceluiași semafor (fereastra firmei: «Control fiscal» F022)
+    ("static/js/ecrane/termene.js", "Detaliu termen"): ("F081", "F093"),   # copilul ferestrei «Termene», care poartă grupul F081 + F093
+    ("static/js/ecrane/firme.js", "Verificări"): ("F101",),                # Acces UI: «Verificari / Control fiscal»
+    ("static/js/ecrane/firme.js", "Cartea mare"): ("F061",),               # numele funcționalității: «Cartea mare și închiderea perioadei»
+}
+#: ferestrele listei AC238 fără funcționalitate proprie în FUNCTIONALITATI.csv (fără semn; lista pentru arhitect, raportul F11 pct. 5)
+FARA_AJUTOR_F11 = {
+    "Firme": "nicio funcționalitate a listei firmelor cabinetului (F188 e precompletarea la adăugarea unei firme)",
+    "Setări cont": "fereastră-meniu; funcționalitățile ei (F005, F176, F204, F205, F257, F261) au semnul în pașii lor",
+    "Recomandă": "fără rând în catalog", "Supervizor": "fără rând în catalog",
+    "Activitate": "fereastră-meniu; F094 / F120 sunt ale filei «Tipare de erori»",
+    "Consolidare": "fără rând în catalog", "Hotărâri AGA": "fără rând în catalog (funcția 501)",
+    "Consultanță fiscală": "fără rând în catalog (funcția 502), nici în cabinet, nici în fereastra firmei",
+    "Solicitări client": "fără rând în catalog",
+    "Operațiuni speciale": "fereastră-meniu; operațiile au fiecare semnul lor în formular (`_OP_AJUTOR`)",
+    "Balanță de verificare": "fără rând în catalog (F267 e balanța de deschidere)", "Plan de conturi": "fără rând în catalog",
+    "Registrul de evidență fiscală": "fără rând în catalog", "Registrul-inventar": "fără rând în catalog",
+    "Registre art. 321": "fără rând în catalog",
+    "Închidere lună": "fără rând propriu (F264 e pasul «Reevaluare valută», F061 cartea mare)",
+    "Acces client": "zona «Conturi client» poartă deja semnul F197; titlul n-are funcționalitate proprie (F107 e intrarea în portal)",
+    "Date firmă": "fără rând propriu; F182, F255, F265, F266 sunt secțiuni ale formularului",
+}
+
+
+def _decodeaza_js(s):
+    """Escapările `\\uXXXX` din sursa JS, ca text (titlurile din firme.js sunt scrise cu ele)."""
+    return re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), s)
+
+
+def _ids_semne(text):
+    """ID-urile fiecărui semn «?» dintr-un fragment de sursă: [(ID, …), …] (`semnAjutor("F022")`, `semnAjutorGrup(["F081", "F093"], …)`)."""
+    out = []
+    for m in re.finditer(r"""semnAjutor\(\s*["']([^"']*)["']\s*\)|semnAjutorGrup\(\s*\[([^\]]*)\]""", text):
+        out.append((m.group(1),) if m.group(1) is not None else tuple(re.findall(r"""["']([^"']+)["']""", m.group(2))))
+    return out
+
+
+def reguli_f11(fisiere_rel, cadru, catalog_csv, titluri=None):
+    """[17.5-F11, DS v2.138] Gărzile regulilor de UI ale lotului; constatările: (fișier, linie, ID regulă, motiv); lista goală = conform.
+    F11-AJUTOR (pct. 5, AC238 / AC238.a, DS r.1629 + v2.135): (a) titlul unei ferestre din `AJUTOR_TITLURI_F11` a cărei funcționalitate are text de ajutor
+    în catalog are exact un semn «?», cu exact ID-urile ei (un semn lipsă, un semn cu alt ID, două semne = constatare); fără text, niciun semn; (b) oriunde în
+    sursă, un semn cu un ID scris de mână al cărui rând din catalog n-are text de ajutor (sau lipsește) e constatare (semn cu ID greșit).
+    F11-PRINCIPAL (pct. 4, AC242, DS v2.128 (1)): în ferestrele de export (`EXPORT_PDF` din cadru.js) principalul e «Descarcă PDF», în bara de jos; un alt buton
+    `buton-primar` în ecranul ferestrei (funcția dată lui `nav.deschide` cu acel titlu) ar fi al doilea buton cu aspect de principal.
+    `fisiere_rel` = {cale relativă la rădăcină: sursa}; `catalog_csv` = textul FUNCTIONALITATI.csv; `titluri` = harta (implicit `AJUTOR_TITLURI_F11`)."""
+    import csv as _csv
+    import io as _io
+    out = []
+    cat = {r["ID"]: (r.get("ajutor") or "").strip() for r in _csv.DictReader(_io.StringIO(catalog_csv))}
+    surse = {k: _decodeaza_js(v) for k, v in fisiere_rel.items()}
+    for (fis, titlu), ids in sorted((titluri if titluri is not None else AJUTOR_TITLURI_F11).items()):
+        s = surse.get(fis)
+        if s is None:
+            out.append((fis, 0, "F11-AJUTOR", "fișierul ferestrei «%s» lipsește" % titlu))
+            continue
+        h2 = list(re.finditer(r"<h2 class=\"pf-titlu\">\s*%s(?=[\s$<])(.*?)</h2>" % re.escape(titlu), s, re.S))
+        cu_text = all(cat.get(i) for i in ids)
+        if not h2:
+            out.append((fis, 0, "F11-AJUTOR", "titlul ferestrei «%s» nu e desenat de ecran: semnul «?» n-are unde sta" % titlu))
+            continue
+        for m in h2:
+            nr, semne = s[:m.start()].count("\n") + 1, _ids_semne(m.group(1))
+            if cu_text and semne != [tuple(ids)]:
+                out.append((fis, nr, "F11-AJUTOR", "«%s»: se cere exact un semn «?» cu %s (text de ajutor în catalog), găsit %s" % (titlu, "+".join(ids), semne)))
+            elif not cu_text and semne:
+                out.append((fis, nr, "F11-AJUTOR", "«%s»: semn «?» fără text de ajutor în catalog pentru %s" % (titlu, "+".join(ids))))
+    for fis, s in sorted(surse.items()):
+        for linie_nr, linie in enumerate(s.splitlines(), 1):
+            if linie.lstrip().startswith(("//", "/*", "*")):
+                continue
+            for ids in _ids_semne(linie):
+                for i in ids:
+                    if not cat.get(i):
+                        out.append((fis, linie_nr, "F11-AJUTOR", "semn «?» cu ID-ul %s, fără text de ajutor în catalog (ID greșit sau rând lipsă)" % i))
+    m = re.search(r"export const EXPORT_PDF = /\^\(([^)]*)\)\$/", cadru)
+    export = set(_decodeaza_js(m.group(1)).split("|")) if m else set()
+    if not export:
+        out.append(("static/js/cadru.js", 0, "F11-PRINCIPAL", "lista ferestrelor de export (EXPORT_PDF) nu se mai citește"))
+    for fis, s in sorted(surse.items()):
+        ecrane = {mm.group(2): mm.group(1) for mm in re.finditer(r'nav\.deschide\(\s*"([^"]+)"\s*,\s*\([^)]*\)\s*=>\s*\{?\s*([\w$]+)\(', s) if mm.group(1) in export}
+        if not ecrane:
+            continue
+        poz = [(x.group(1), x.start()) for x in re.finditer(r"^(?:export )?(?:async )?function ([\w$]+)\(", s, re.M)]
+        for k, (fn, a) in enumerate(poz):
+            if fn not in ecrane:
+                continue
+            b = poz[k + 1][1] if k + 1 < len(poz) else len(s)
+            for j, linie in enumerate(s[a:b].splitlines()):
+                if linie.lstrip().startswith(("//", "/*", "*")):
+                    continue
+                for bm in re.finditer(r"<button\b[^>]*\bclass=\"[^\"]*\bbuton-primar\b[^>]*>([^<]*)<", linie):
+                    if bm.group(1).strip() != "Descarcă PDF":
+                        out.append((fis, s[:a].count("\n") + j + 1, "F11-PRINCIPAL", "«%s»: «%s» are aspect de principal lângă «Descarcă PDF» din bară (secundar: buton-secundar)"
+                                    % (ecrane[fn], bm.group(1).strip())))
+    return out
+
+
 _INVENTAR = inventar_ecrane()
 rap["f7_antet"] = reguli_f7(open(os.path.join(BAZA_PY, "static", "stil.css"), encoding="utf-8").read(),
                             open(os.path.join(BAZA_PY, "static", "js", "navigator.js"), encoding="utf-8").read())
@@ -3468,6 +3571,10 @@ rap["f8"] = reguli_f8(_cit("static", "stil.css"), _cit("static", "js", "app.js")
                       _cit("static", "js", "ecrane", "control_verdict.js"), _cit("static", "js", "ds_piese.js"),
                       _cit("static", "js", "ecrane", "facturi_ecran.js"))
 rap["inventar_ecrane"] = inventar_neacoperit(fisiere, _INVENTAR)
+import glob as _glob_f11   # noqa: E402 — [17.5-F11] sursele gărzilor F11 (toate ecranele JS, cu calea relativă la rădăcină)
+rap["f11"] = reguli_f11({os.path.relpath(_p, BAZA_PY): open(_p, encoding="utf-8").read()
+                         for _p in sorted(_glob_f11.glob(os.path.join(BAZA_PY, "static", "js", "**", "*.js"), recursive=True))},
+                        _cit("static", "js", "cadru.js"), _cit("FUNCTIONALITATI.csv"))
 if __name__ == "__main__":
     import sys as _sys_c9
     if _sys_c9.argv[1:2] == ["--inventar"]:

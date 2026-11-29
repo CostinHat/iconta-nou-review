@@ -3686,8 +3686,10 @@ textarea.em-l-den { field-sizing: content; min-height: 44px; max-height: 132px; 
 
 /* [15.1-E3, 674.1 / 163] PIESA „BUTON”: orice acțiune scrisă ca text apăsabil e buton. `.btn-link` (peste tot în aplicație) și titlurile de pliere (`summary`) arată ca butonul XS al DS
    (28 px, colțuri 8 px, chenar); o regulă, toate ecranele o iau. */
+/* [17.5-F11, AC219.1, DS v2.138 (4)] Eticheta care nu încape pe un rând (font mai lat, casetă strânsă) se rupe ÎN buton, iar butonul crește odată cu ea: înălțimea e minimă
+   (28 px pe un rând: 18 px de rând + 2 × 4 px + chenarul), nu fixă — cu înălțimea fixă textul rupt ieșea din casetă (31 px într-un buton de 28 px, la 603 × 590, Segoe UI). */
 .btn-link:not(.cautare-item), .fereastra-corp details > summary {
-  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; box-sizing: border-box; font-size: 13px; font-weight: 500; line-height: 1;
+  display: inline-flex; align-items: center; gap: 6px; height: auto; min-height: 28px; padding: 4px 10px; box-sizing: border-box; font-size: 13px; font-weight: 500; line-height: 18px;
   color: var(--ardezie); background: var(--alb); border: 1px solid var(--linie); border-radius: 8px; text-decoration: none; cursor: pointer; list-style: none; }
 .fereastra-corp details > summary::-webkit-details-marker { display: none; }
 .fereastra-corp details > summary::before { content: "▾"; font-size: 12px; }
