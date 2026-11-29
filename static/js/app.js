@@ -78,7 +78,7 @@ window.addEventListener("unhandledrejection", (e) => {
 });
 
 import { sesiune } from "./sesiune.js?v=898215e0ee";
-import { api, arataMesaj, esc } from "./api.js?v=88d62c450d";
+import { api, arataMesaj, esc } from "./api.js?v=4f6430ecf1";
 import { ecranLogin } from "./ecrane/login.js?v=8e035df5b3";
 import { creeazaNavigator, deschideDinAdresa } from "./navigator.js?v=915fdf513e";
 import { desktopCabinet } from "./ecrane/cabinet.js?v=88271d07cd";

@@ -1547,7 +1547,8 @@ export function butonDeGenerat(buton) {
 }
 /** Rândurile unei note: [{debit, credit, suma}] -> HTML „debit = credit · 1.234,56 lei”, un rând pe linie. */
 export function liniiNotaHtml(linii) {
-  return (linii || []).map((l) => `${esc(l.debit)} = ${esc(l.credit)} · ${bani(l.suma)} lei`).join("<br>");
+  // [17.5-F8 pct. 12 a, AC221] suma negativă a rândului (nota storno) cu minusul tipografic, prin formatul comun cu semn (`baniSemn`)
+  return (linii || []).map((l) => `${esc(l.debit)} = ${esc(l.credit)} · ${baniSemn(l.suma)} lei`).join("<br>");
 }
 /**
  * Confirmarea unei note generate. `zona` primește caseta (conținutul ei se înlocuiește); `buton` = butonul de generare (sau null, când
@@ -1661,9 +1662,7 @@ export function deschideLupa(u, rotInit) {  // bon_flux_e9_v1
 export function bani(v) {
   const n = Number(v);
   if (v === null || v === undefined || v === "" || !isFinite(n)) return v ?? "";
-  // [17.5-F8 pct. 12 a, AC221; DS v2.133 (1)] funcția UNICĂ de format al sumelor afișate scrie minusul tipografic U+2212 („−1,00”), nu cratima pe care
-  // o pune `toLocaleString`; zero și sumele pozitive rămân neschimbate. Câmpurile editabile și valorile de API / export nu trec prin ea.
-  return n.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/^-/, "\u2212");
+  return n.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 /* [17.5-Q12, F015, decizia lui Costin] MINUSUL AFIȘAT: o singură reprezentare a semnului „minus” în textul pe care îl citește contabilul, semnul
    tipografic U+2212 („−6.000,00”), nu cratima pe care o pune `toLocaleString` („-6.000,00”). `baniSemn` = `bani` cu minusul real (zero și valorile
@@ -1794,8 +1793,6 @@ export function numarCuSerie(serie, numar) {
 // [17.5-F8 pct. 12 c, AC233] SCADENȚA RELATIVĂ, o singură funcție pentru locurile care o afișează: `zile` = data scadenței − ziua aplicației
 // (serverul o calculează, `core/scadentar.py`). 0 → „scade azi”, 1 → „scade mâine”, −1 → „a fost scadentă ieri”, mai multe → „scade în 5 zile” /
 // „12 zile de întârziere”; fără scadență (null) → „fără scadență în sistem”. Nu mai apare „scade în 0 zile”.
-// [17.5-F8, AC221] minusul tipografic U+2212 în locul cratimei pe care o pune `toLocaleString` (bani, cantitate, preț unitar)
-function _cuMinus(s) { return String(s).replace(/^-/, "\u2212"); }
 export function scadentaRelativa(zile) {
   if (zile === null || zile === undefined || zile === "" || !Number.isFinite(Number(zile))) return "fără scadență în sistem";
   const z = Math.trunc(Number(zile));
@@ -1808,13 +1805,12 @@ export function cantitate(v, um) {
   const n = Number(v);
   if (v === null || v === undefined || v === "" || !isFinite(n)) return v ?? "";
   const opt = { maximumFractionDigits: 3 };
-  // [17.5-F8, AC221] cantitatea negativă (fișa storno) cu minusul tipografic, ca suma
-  return um ? `${_cuMinus(n.toLocaleString("ro-RO", opt))} ${um}` : _cuMinus(n.toLocaleString("ro-RO", opt));
+  return um ? `${n.toLocaleString("ro-RO", opt)} ${um}` : n.toLocaleString("ro-RO", opt);
 }
 export function pretUnitar(v) {
   const n = Number(v);
   if (v === null || v === undefined || v === "" || !isFinite(n)) return v ?? "";
-  return n.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 4 }).replace(/^-/, "\u2212");   // [17.5-F8, AC221]
+  return n.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 }
 
 // cursValutar(v) — SINGURUL formator al cursului valutar: cum îl dă BNR, pe unitate (valoarea / multiplicatorul), 4–6 zecimale —

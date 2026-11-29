@@ -1,7 +1,7 @@
 // termene.js — restantele (termen trecut, nedepuse) si scadentele fiscale viitoare pe portofoliu (orizont 60 zile).
 // Grupate pe data-termen; click pe o declaratie -> firmele; click pe o firma -> fisa firmei.
 
-import { api, semnAjutor, semnAjutorGrup, cate, dupaNumar, dataRo, esc } from "../api.js?v=88d62c450d";
+import { api, semnAjutor, semnAjutorGrup, cate, dupaNumar, dataRo, esc } from "../api.js?v=4f6430ecf1";
 import { tabelDS } from "../ds_piese.js?v=a658b0564a";   // [15.1-E3] lista scadențelor pe tabelul DS
 import { deschideFirma } from "./firme.js?v=b621c62b03";
 import { randeazaDeclaratii } from "./declaratii.js?v=784baa7262";   // [17.5-M, AC014] „Deschide declarația” din Detaliu termen; declaratii.js nu importă termene.js (fără ciclu)   // [P2] refolosim fisa firmei (firme.js:146), nu ruta noua; ?v=7 aliniat cu cabinet/asistent ca sa nu apara o a doua instanta a modulului

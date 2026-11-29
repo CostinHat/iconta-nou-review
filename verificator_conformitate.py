@@ -3415,7 +3415,7 @@ def reguli_f7(css, nav):
     return out
 
 
-def reguli_f8(css, app, api, firme, control, piese):
+def reguli_f8(css, app, api, firme, control, piese, facturi):
     """[17.5-F8, DS v2.137] Gărzile regulilor de UI ale lotului; constatările: (fișier, linie, ID regulă, motiv); lista goală = conform.
     F8-EROARE (pct. 3, AC231): avertismentele de buclă ResizeObserver (mesajele exacte) nu ridică bara globală (`eroareBenigna`, `_BENIGNE`), iar bara
     stă deasupra barei de jos a ferestrei active (`#eroare-globala` cu `bottom: var(--eroare-jos …)` în stil.css, fără stil scris pe element).
@@ -3423,8 +3423,8 @@ def reguli_f8(css, app, api, firme, control, piese):
     F8-ZEBRA (pct. 9 b, AC215): zebra se numără pe rândurile vizibile (`nth-child(odd of …)`), nu pe toate (`table tbody tr:nth-child(odd) td`).
     F8-ALEGE (pct. 10, AC217 / AC218): „Contează selectate” se desenează inactiv cu motiv (`MOTIV_FARA_BIFA`), caseta de alegere are cel
     puțin 24 × 24 px (`#bk-pk-tabel input[data-fid]`), iar rândul (`tr.bk-pk-rand`) e ținta clicului.
-    F8-MINUS (pct. 12 a, AC221): funcția unică de format (`bani` din api.js) scrie minusul U+2212; piesele semnal / rezumat și textele serverului din
-    Control fiscal trec prin `minusReal`."""
+    F8-MINUS (pct. 12 a, AC221): în ecranele constatării (fișa facturii storno, fereastra notei, Facturi primite SPV, Control fiscal) sumele trec prin
+    formatul comun cu semn (`baniSemn`, `minusReal`), iar piesele semnal / rezumat și textele serverului din Control fiscal prin `minusReal` (`escm`)."""
     out = []
     if not (re.search(r"_BENIGNE\s*=\s*new Set\(\[", app) and "ResizeObserver loop completed with undelivered notifications." in app
             and "ResizeObserver loop limit exceeded" in app and re.search(r"if \(eroareBenigna\(e\)\)", app)):
@@ -3445,9 +3445,12 @@ def reguli_f8(css, app, api, firme, control, piese):
     dim = [int(x) for x in re.findall(r"min-(?:width|height)\s*:\s*(\d+)px", m.group(1))] if m else []
     if len(dim) < 2 or min(dim) < 24:
         out.append(("static/stil.css", 0, "F8-ALEGE", "ținta casetei de alegere e sub 24 × 24 px (#bk-pk-tabel input[data-fid])"))
-    _bani = re.search(r"export function bani\(v\)\s*\{(.*?)\n\}", api, re.S)
-    if not (_bani and '.replace(/^-/, "\\u2212")' in _bani.group(1)):
-        out.append(("static/js/api.js", 0, "F8-MINUS", "funcția unică de format a sumelor (`bani`) nu scrie minusul tipografic U+2212"))
+    if '${baniSemn(l.suma)} lei' not in api:
+        out.append(("static/js/api.js", 0, "F8-MINUS", "rândurile notei (liniiNotaHtml) nu folosesc formatul cu minus tipografic (`baniSemn`)"))
+    if not re.search(r"const _bani = \(x, mon\) => \{[^}]*baniSemn\(x\)", facturi) or "baniSemn(p.total)" not in facturi or "minusReal(cantitate(cant))" not in facturi:
+        out.append(("static/js/ecrane/facturi_ecran.js", 0, "F8-MINUS", "fișa facturii / lista SPV nu scriu sumele și cantitățile negative cu minusul tipografic"))
+    for m in re.finditer(r"\bbani\(", control):
+        out.append(("static/js/ecrane/control_verdict.js", control[:m.start()].count("\n") + 1, "F8-MINUS", "sumă din Control fiscal formatată fără semnul tipografic (bani în loc de baniSemn)"))
     if len(re.findall(r"const t = minusReal\(String\(text \|\| \"\"\)\)", piese)) < 2:
         out.append(("static/js/ds_piese.js", 0, "F8-MINUS", "textul pieselor semnal / rezumat nu trece prin `minusReal`"))
     for m in re.finditer(r"\besc\((c\.mesaj|c\.temei|r\.cauza|r\.actiune|cs\[0\]\.temei|deFacut)\b", control):
@@ -3462,7 +3465,8 @@ rap["pilot_c9"] = reguli_pilot_c9(fisiere)
 rap["f5"] = reguli_f5(fisiere)
 _cit = lambda *p: open(os.path.join(BAZA_PY, *p), encoding="utf-8").read()   # noqa: E731 — [17.5-F8] sursele gărzilor F8
 rap["f8"] = reguli_f8(_cit("static", "stil.css"), _cit("static", "js", "app.js"), _cit("static", "js", "api.js"), _cit("static", "js", "ecrane", "firme.js"),
-                      _cit("static", "js", "ecrane", "control_verdict.js"), _cit("static", "js", "ds_piese.js"))
+                      _cit("static", "js", "ecrane", "control_verdict.js"), _cit("static", "js", "ds_piese.js"),
+                      _cit("static", "js", "ecrane", "facturi_ecran.js"))
 rap["inventar_ecrane"] = inventar_neacoperit(fisiere, _INVENTAR)
 if __name__ == "__main__":
     import sys as _sys_c9

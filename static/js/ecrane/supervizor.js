@@ -17,8 +17,8 @@
 // însemna că n-a fost ce compara, sau că verificarea n-a rulat deloc. Ecranul le ține despărțite,
 // fiindcă exact aici se naște cifra validă și falsă.
 
-import { api, esc, dupaNumar, dataRo } from "../api.js?v=88d62c450d";
-import { randA as randConstatare } from "./control_verdict.js?v=5a649ac526";
+import { api, esc, dupaNumar, dataRo } from "../api.js?v=4f6430ecf1";
+import { randA as randConstatare } from "./control_verdict.js?v=18faec4b0c";
 import { semnalHtml, legaSemnale } from "../ds_piese.js?v=a658b0564a";   // [15.1-E3] semnale pe rând
 
 function perioada(r) {

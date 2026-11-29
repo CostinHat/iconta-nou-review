@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""[17.5-F8, DS v2.137] Garda `verificator_conformitate.py::reguli_f8` (pct. 3, 9, 10, 12 a): pe sursele lotului nu are constatări; fiecare regulă
-pică pe forma veche (proba negativă), iar zero și sumele pozitive nu sunt atinse de minusul tipografic (proba pozitivă a formatului).
+"""[17.5-F8, DS v2.137] Garda `verificator_conformitate.py::reguli_f8` (pct. 3, 9, 10, 12 a): pe sursele lotului nu are constatări (proba pozitivă);
+fiecare regulă pică pe forma veche (proba negativă).
 Funcția se scoate cu `ast` din verificator (ca F5), fără să ruleze scanarea întregului depozit."""
 import ast
 import os
@@ -24,7 +24,7 @@ def _reguli_f8():
 def _surse():
     return dict(css=_citeste("static", "stil.css"), app=_citeste("static", "js", "app.js"), api=_citeste("static", "js", "api.js"),
                 firme=_citeste("static", "js", "ecrane", "firme.js"), control=_citeste("static", "js", "ecrane", "control_verdict.js"),
-                piese=_citeste("static", "js", "ds_piese.js"))
+                piese=_citeste("static", "js", "ds_piese.js"), facturi=_citeste("static", "js", "ecrane", "facturi_ecran.js"))
 
 
 def _id(out):
@@ -64,7 +64,10 @@ def test_alegerea_fara_motiv_sau_cu_tinta_mica_pica():
 
 def test_minusul_cu_cratima_pica():
     s = _surse()
-    s["api"] = s["api"].replace('maximumFractionDigits: 2 }).replace(/^-/, "\\u2212");', "maximumFractionDigits: 2 });", 1)
+    s["facturi"] = s["facturi"].replace("baniSemn(p.total)", "bani(p.total)", 1)
+    assert _id(_reguli_f8()(**s)) == ["F8-MINUS"]
+    s = _surse()
+    s["control"] = s["control"].replace("esc(baniSemn(n.suma))", "esc(bani(n.suma))", 1)
     assert _id(_reguli_f8()(**s)) == ["F8-MINUS"]
     s = _surse()
     s["control"] = s["control"].replace("escm(c.temei)", "esc(c.temei)", 1)

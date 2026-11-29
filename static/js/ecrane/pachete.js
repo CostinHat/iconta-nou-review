@@ -3,7 +3,7 @@
 // Backend: GET /tenants, GET /pachete/{tid}/rezumat, POST /pachete/{tid}/genereaza,
 //          GET+POST /pachete/{tid}/poveste, POST /pachete/{tid}/trimite.
 
-import { api, semnAjutor, ultimaCerere, dataRo, esc, arataMesaj, cate, confirmaCaseta, baniSemn } from "../api.js?v=88d62c450d";
+import { api, semnAjutor, ultimaCerere, dataRo, esc, arataMesaj, cate, confirmaCaseta, baniSemn } from "../api.js?v=4f6430ecf1";
 
 // LUNI = pentru pickerul de luna (<option>); etichetele luna-an trec prin dataRo("luna_an"). [G3 23.07]
 const LUNI = ["ianuarie","februarie","martie","aprilie","mai","iunie",

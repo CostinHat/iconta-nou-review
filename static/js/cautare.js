@@ -15,7 +15,7 @@
 // singur); fiecare rezultat e un buton (DS cap.2a, 674); alegerea (clic / Enter) deschide fereastra potrivită PESTE ce e deschis — ce s-a
 // tastat într-o fereastră de dedesubt se păstrează (DS cap.3, `nav` păstrează corpul ferestrei). Operațiunile refuzate rolului nu apar (`permis`).
 // Gard: `core/test_lot13_ds_cautare.py` (server + structură) + e2e `frontend_test/e2e/e2e_lot13_ds.py::test_def_681_*`.
-import { api, esc, ultimaCerere } from "./api.js?v=88d62c450d";
+import { api, esc, ultimaCerere } from "./api.js?v=4f6430ecf1";
 import { permis } from "./drepturi.js?v=34d0fb0afd";
 import { sesiune } from "./sesiune.js?v=898215e0ee";   // [17.5-F8, AC235] rolul, pentru destinațiile numai ale administratorului
 

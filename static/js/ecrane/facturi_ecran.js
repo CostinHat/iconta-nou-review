@@ -4,7 +4,7 @@
 //   Detalii / Storno / Model se adauga in pasii urmatori.
 // Apelare: randeazaFacturi(corp, nav, tenantId, { inapoi, titluInapoi })
 import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748";   // [15.1, 725.1]
-import { inactiv, activ, noteGenerate, liniiNotaHtml, api, ultimaCerere, cate, cursValutar, dataRo, arataMesaj, confirmaCaseta, esc, bani, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, dataIso, cantitate, selectDaNu, daNu, cereAlegerile, focusFaraSalt, refuzPeRand, stareNota, numarCuSerie, arataRefuzul, cereCompletate, ALEGE, pastreazaCampulActiv, atributeInactiv, baniSemn, scadentaRelativa } from "../api.js?v=88d62c450d";  /* esc_nc27 */
+import { inactiv, activ, noteGenerate, liniiNotaHtml, api, ultimaCerere, cate, cursValutar, dataRo, arataMesaj, confirmaCaseta, esc, bani, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, dataIso, cantitate, selectDaNu, daNu, cereAlegerile, focusFaraSalt, refuzPeRand, stareNota, numarCuSerie, arataRefuzul, cereCompletate, ALEGE, pastreazaCampulActiv, atributeInactiv, baniSemn, scadentaRelativa, minusReal } from "../api.js?v=4f6430ecf1";  /* esc_nc27 */
 import { centreActive, htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul de cost al liniei
 import { randeazaStareSpv } from "./spv_stare.js?v=d5bf61132b";  /* [lotul 6: 273, 275] */
 import { sesiune } from "../sesiune.js?v=898215e0ee";
@@ -236,7 +236,7 @@ export async function primiteSPV(corp, nav, tenantId, opt, mesaj = null) {
           <div class="pf-frand-nume">${esc(p.furnizor || p.cif_emitent || "—")}${p.numar ? " · " + esc(p.numar) : ""}</div>
           <div class="pf-frand-sub">${p.data ? dataRo(p.data) : ""}${p.parsabila ? "" : ' · <span style="color:var(--rosu)">neparsabilă</span>'}${p.de_completat && p.de_completat.length ? ' · de completat: ' + esc(p.de_completat.join(", ")) : ""}</div>
         </div>
-        <span class="pf-frand-suma">${p.total ? bani(p.total) + " " + (p.moneda || "lei") : ""}</span>
+        <span class="pf-frand-suma">${p.total ? baniSemn(p.total) + " " + (p.moneda || "lei") : ""}</span>
       </button>`).join("")}</div>`;
   corp.querySelectorAll(".fac-primita-btn").forEach((b) => b.addEventListener("click", () => {
     const p = lista.find((x) => String(x.id) === b.dataset.id);
@@ -963,9 +963,10 @@ function emiteFactura(corp, nav, tenantId, opt) {
 }
 
 // ---------- DETALII factura ----------
+// [17.5-F8 pct. 12 a, AC221] sumele fișei facturii (storno: negative) cu minusul tipografic, prin formatul comun cu semn (`baniSemn`)
 const _bani = (x, mon) => {
   if (x == null || x === "") return "";
-  return mon ? `${bani(x)} ${mon}` : bani(x);
+  return mon ? `${baniSemn(x)} ${mon}` : baniSemn(x);
 };
 
 // [lotul 12, 252] detaliul facturii deschise preluate: numărul, starea încasării, data și scadența, partenerul, restul de la preluare
@@ -1131,7 +1132,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
     return `
       <tr>
         <td class="fd-td-den">${esc(l.descriere)}</td>
-        <td>${cantitate(cant)}</td>
+        <td>${minusReal(cantitate(cant))}</td>
         <td class="fd-td-um">${esc(l.um || "buc")}</td>
         <td class="fd-td-num">${_bani(pret)}</td>
         <td>${cota}%${cota === 0 && l.categorie_tva_eticheta ? `<div class="tip-micut fd-categorie">${esc(l.categorie_tva_eticheta)}</div>` : ""}</td>

@@ -6,7 +6,7 @@
 // Regula DS cap.20: sectiunile pot diferi intre ecrane, cheile dintr-o sectiune randata NU. Garda
 // VERDICT_PARITATE (verificator) impune paritatea prin inventarul declarat VC_RANDATE de mai jos.
 import { VERDICT_POZITIV } from "./verdict.js?v=fb322c8d48";  // [P13c] punctul unic de verdict
-import { api, semnAjutor, semnAjutorGrup, ultimaCerere, pastreazaCampulActiv, cate, esc, dataRo, confirmaCaseta, arataMesaj, bani, focusFaraSalt, refuzPeRand, atributeInactiv, minusReal } from "../api.js?v=88d62c450d";
+import { api, semnAjutor, semnAjutorGrup, ultimaCerere, pastreazaCampulActiv, cate, esc, dataRo, confirmaCaseta, arataMesaj, bani, focusFaraSalt, refuzPeRand, atributeInactiv, minusReal, baniSemn } from "../api.js?v=4f6430ecf1";
 import { semnalHtml, rezumatHtml, tabelDSHtml, legaSemnale } from "../ds_piese.js?v=a658b0564a";   // [15.1-E3] semnale pe rând, card-rezumat, tabel DS
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { ECRANE as ECRANE_DESTINATIE } from "./ecran_destinatie.js?v=7df7a2dfc2";   // [D2, 14.3] butonul „de lămurit” spre Date firmă
@@ -103,7 +103,7 @@ function semnalConstatare(c) {
   const note = (c.ciorne || []);
   const loc = { in_decont: "în decont", raport_z: "raport Z nevalidat — nu e în decont", exclusa: "factură exclusă din decont", fara_document: "fără document de decont" };
   const lista = note.length ? `<ul class="cf-ciorne-lista">${note.map((n) => `<li><button type="button" class="btn-link cf-nota" data-nota="${esc(String(n.nota_id))}" data-an="${esc(String(n.an || ""))}" data-luna="${esc(String(n.luna || ""))}"
-      data-fara-actiune="deschide nota în Registrul jurnal">${esc(n.eticheta_nota || "nota")}</button> · ${esc(n.document || n.descriere || "")} · ${esc(n.sens || "")} ${esc(bani(n.suma))} lei · ${esc(loc[n.fel] || "")}</li>`).join("")}</ul>` : "";
+      data-fara-actiune="deschide nota în Registrul jurnal">${esc(n.eticheta_nota || "nota")}</button> · ${esc(n.document || n.descriere || "")} · ${esc(n.sens || "")} ${esc(baniSemn(n.suma))} lei · ${esc(loc[n.fel] || "")}</li>`).join("")}</ul>` : "";
   // rândul vizibil rămâne explicația ciornelor (prima propoziție: câte note, ce sumă); reconcilierea și notele, una câte una, stau în detaliile lui
   return semnal + (c.explicatie_ciorne && !c.diferenta_neexplicata ? semnalHtml({ ton: "info", text: c.explicatie_ciorne,
     detaliiHtml: (c.reconciliere_ciorne ? `<p class="cf-incr-temei pe-randuri">${escm(c.reconciliere_ciorne)}</p>` : "") + lista }) : "");
@@ -359,13 +359,13 @@ export function randeazaCorpVerdict(d, opt = {}) {
     const sursa = c27 && c27.sursa_declarat === "depus" ? "depus (rândurile salvate la depunere)" : "generat azi din documentele perioadei";
     const rand = (x) => `<p class="cf-incr-temei pe-randuri">${x}</p>`;
     const detalii = np && col != null && c27 && c26 ? [
-      rand(`Balanța${la} (note validate, cumulat): 4427 credit ${esc(bani(col))} lei − 4426 debit ${esc(bani(ded))} lei = ${fel(t.rezultat)} ${esc(bani(t.suma || 0))} lei.`),
-      rand(`D300 ${esc(per)} (${esc(sursa)}): colectată ${esc(bani(c27.declarat))} lei (rd.19), deductibilă ${esc(bani(c26.declarat))} lei (rd.30), rezultat ${fel(np.rezultat)} ${esc(bani(np.declarat))} lei.`),
-      rand(`În balanță, perioada ${esc(per)}: 4427 ${esc(bani(c27.contabil))} lei, 4426 ${esc(bani(c26.contabil))} lei; din perioadele dinainte, nereglat prin nota de regularizare a TVA: 4427 ${esc(bani(col - Number(c27.contabil)))} lei, 4426 ${esc(bani(ded - Number(c26.contabil)))} lei. Contul 4423 / 4424 primește rezultatul abia la închiderea lunii.`),
+      rand(`Balanța${la} (note validate, cumulat): 4427 credit ${esc(baniSemn(col))} lei − 4426 debit ${esc(baniSemn(ded))} lei = ${fel(t.rezultat)} ${esc(baniSemn(t.suma || 0))} lei.`),
+      rand(`D300 ${esc(per)} (${esc(sursa)}): colectată ${esc(baniSemn(c27.declarat))} lei (rd.19), deductibilă ${esc(baniSemn(c26.declarat))} lei (rd.30), rezultat ${fel(np.rezultat)} ${esc(baniSemn(np.declarat))} lei.`),
+      rand(`În balanță, perioada ${esc(per)}: 4427 ${esc(baniSemn(c27.contabil))} lei, 4426 ${esc(baniSemn(c26.contabil))} lei; din perioadele dinainte, nereglat prin nota de regularizare a TVA: 4427 ${esc(baniSemn(col - Number(c27.contabil)))} lei, 4426 ${esc(baniSemn(ded - Number(c26.contabil)))} lei. Contul 4423 / 4424 primește rezultatul abia la închiderea lunii.`),
       rand(`Diferența pe perioadă (decont față de notele validate) se închide cu notele în ciornă numite la rândurile 4427 și 4426 din «Declarație vs contabilitate».`),
     ].join("") : "";
-    const det = `${fel(t.rezultat)} ${bani(t.suma || 0)} lei`
-      + (np ? ` — decontul D300 ${np.perioada ? np.perioada + " " : ""}declară ${fel(np.rezultat)} ${bani(np.declarat)} lei; cifrele, cu perioada și proveniența fiecăreia, în detalii` : "");
+    const det = `${fel(t.rezultat)} ${baniSemn(t.suma || 0)} lei`
+      + (np ? ` — decontul D300 ${np.perioada ? np.perioada + " " : ""}declară ${fel(np.rezultat)} ${baniSemn(np.declarat)} lei; cifrele, cu perioada și proveniența fiecăreia, în detalii` : "");
     return grup("Coerență TVA (balanță)", `<div class="cf-decl">${semnalHtml({ ton: ok ? "ok" : "avertisment", text: `TVA vs sold balanță${la}: ${det}`.replace(/\s+/g, " ").trim(), detaliiHtml: detalii })}</div>`);
   })();
 
