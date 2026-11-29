@@ -1,0 +1,13 @@
+[haiku, instanța 1] cod 0
+Am citit cele șase capturi și le-am judecat doar după descrierile aserțiunilor.
+
+- **f.1**: titlul „Emite factură” apare în antetul ferestrei.
+- **f.2**: antetul afișează „F1 Comert Stoc SRL · CUI 401002001”.
+- **f.3**: eticheta „Data scadenței” apare deasupra câmpului cu data 12/03/2026.
+- **f.4**: eticheta „Denumire beneficiar” apare deasupra câmpului din dreapta, cu asteriscul de obligativitate.
+- **f.5**: rândul seriei arată „Seria F1A · nr. 20” și „F1A · următorul număr: 20”.
+- **f.6**: bara de jos are butonul „Emite factură”, deși este inactiv (gri).
+
+[{"id": "f.1", "raspuns": "corespunde", "motiv": "Titlul ferestrei este „Emite factură”, afișat în antet."}, {"id": "f.2", "raspuns": "corespunde", "motiv": "Antetul afișează „F1 Comert Stoc SRL · CUI 401002001”, adică firma F1 și CUI-ul ei."}, {"id": "f.3", "raspuns": "corespunde", "motiv": "Câmpul cu data scadenței (12/03/2026) are eticheta „Data scadenței”."}, {"id": "f.4", "raspuns": "corespunde", "motiv": "Câmpul denumirii beneficiarului are eticheta „Denumire beneficiar”."}, {"id": "f.5", "raspuns": "corespunde", "motiv": "Rândul seriei arată „Seria F1A · nr. 20” și „F1A · următorul număr: 20”."}, {"id": "f.6", "raspuns": "corespunde", "motiv": "Bara de jos are butonul „Emite factură”, deși apare inactiv (gri)."}]
+⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors
+răspunsuri: f.1=corespunde; f.2=corespunde; f.3=corespunde; f.4=corespunde; f.5=corespunde; f.6=corespunde | nejudecabile: 0 din 6
