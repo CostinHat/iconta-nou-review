@@ -1,0 +1,16 @@
+VERDICT g.1 trece
+MOTIVE g.1 {"1366x768": [], "603x590": []}
+VERDICT g.2 trece
+MOTIVE g.2 {"1366x768": [], "603x590": []}
+VERDICT g.3 trece
+MOTIVE g.3 {"1366x768": [], "603x590": []}
+VERDICT g.4 trece
+MOTIVE g.4 {"1366x768": [], "603x590": []}
+VERDICT g.5 trece
+MOTIVE g.5 {"1366x768": [], "603x590": []}
+VERDICT g.6 trece
+MOTIVE g.6 {"1366x768": [], "603x590": []}
+VERDICT g.7 trece
+MOTIVE g.7 {"1366x768": [], "603x590": []}
+VERDICT g.8 trece
+MOTIVE g.8 {"1366x768": [], "603x590": []}

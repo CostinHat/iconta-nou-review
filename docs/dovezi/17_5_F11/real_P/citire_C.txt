@@ -1,0 +1,8 @@
+g.1 trece
+g.2 trece
+g.3 trece
+g.4 trece
+g.5 trece
+g.6 trece
+g.7 trece
+g.8 trece

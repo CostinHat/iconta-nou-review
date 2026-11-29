@@ -1,0 +1,3 @@
+FAILED frontend_test/e2e/e2e_lot72_facturi.py::test_def_305_nota_cotei_si_localitatea_din_vies
+FAILED frontend_test/e2e/e2e_pozitii_validate.py::test_pozitie_f081_termenul_d112_e_25_ale_lunii_urmatoare_pe_zi_lucratoare
+[e2e] 2 failed, 106 passed, 1 warning in 3333.78s (0:55:33) (3353s; capturi în /home/costin/dovezi_17_5_F11/plasa_P/capturi)

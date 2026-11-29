@@ -8,4 +8,4 @@ FAILED frontend_test/e2e/e2e_lot17_5_f11.py::test_ac238a_semne_in_ferestrele_cu_
 FAILED frontend_test/e2e/e2e_lot17_5_f11.py::test_ac238a_semne_in_ferestrele_cu_text_de_ajutor[603x590]
 FAILED frontend_test/e2e/e2e_lot17_5_f11.py::test_ac242_ajustarea_secundara_cu_refuzul_la_camp[1366x768]
 FAILED frontend_test/e2e/e2e_lot17_5_f11.py::test_ac242_ajustarea_secundara_cu_refuzul_la_camp[603x590]
-[e2e] 10 failed, 4 passed in 80.61s (0:01:20) (99s; capturi în /tmp/claude-1000/-home-costin-iconta-nou/8adb9069-22bc-4fcf-a283-f13dd71f4a43/scratchpad/tinte_E/capturi)
+[e2e] 10 failed, 4 passed in 84.82s (0:01:24) (104s; capturi în /tmp/claude-1000/-home-costin-iconta-nou/8adb9069-22bc-4fcf-a283-f13dd71f4a43/scratchpad/tinte_E2/capturi)

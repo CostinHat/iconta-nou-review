@@ -1,0 +1,16 @@
+VERDICT g.1 trece
+MOTIVE g.1 {"1366x768": [], "603x590": []}
+VERDICT g.2 pica
+MOTIVE g.2 {"1366x768": ["«←» duce în «Decontări asociați (455/457)» / «F1 Comert Stoc SRL· CUI 401002001», nu în lista «Hotărâri AGA»"], "603x590": ["«←» duce în «Decontări asociați (455/457)» / «F1 Comert Stoc SRL· CUI 401002001», nu în lista «Hotărâri AGA»"]}
+VERDICT g.3 pica
+MOTIVE g.3 {"1366x768": ["«←» duce în «F1 Comert Stoc SRL · CUI 401002001» / «F1 Comert Stoc SRL· CUI 401002001», nu în lista «Consultanță fiscală»"], "603x590": ["«←» duce în «F1 Comert Stoc SRL · CUI 401002001» / «F1 Comert Stoc SRL· CUI 401002001», nu în lista «Consultanță fiscală»"]}
+VERDICT g.4 pica
+MOTIVE g.4 {"1366x768": ["aceeasi_firma_in_lucru: antetul «← Cabinet Test Sesiunea B SRL — copie de dovadă· CUI 12345674›Detaliu firmă ✕», în lucru «F1 Comert Stoc SRL»"], "603x590": ["aceeasi_firma_in_lucru: antetul «← Cabinet Test Sesiunea B SRL — copie de dovadă· CUI 12345674›Detaliu firmă ✕», în lucru «F1 Comert Stoc SRL»"]}
+VERDICT g.5 pica
+MOTIVE g.5 {"1366x768": ["butoane cu aspect de principal: [('Adaugă ajustarea', False), ('Descarcă PDF', True)]", "«Adaugă ajustarea»: {'exista': True, 'vizibil': True, 'text': 'Adaugă ajustarea', 'secundar': False, 'primar': True, 'in_corp': True, 'in_bara': False, 'activ': True, 'actiune': 'POST /tenants/{tenant_id}/ajustari-fiscale', 'handler': True}"], "603x590": ["butoane cu aspect de principal: [('Adaugă ajustarea', False), ('Descarcă PDF', True)]", "«Adaugă ajustarea»: {'exista': True, 'vizibil': True, 'text': 'Adaugă ajustarea', 'secundar': False, 'primar': True, 'in_corp': True, 'in_bara': False, 'activ': True, 'actiune': 'POST /tenants/{tenant_id}/ajustari-fiscale', 'handler': True}"]}
+VERDICT g.6 pica
+MOTIVE g.6 {"1366x768": ["semne «?» vizibile în titlu: [] (se cere exact unul, F022)"], "603x590": ["semne «?» vizibile în titlu: [] (se cere exact unul, F022)"]}
+VERDICT g.7 pica
+MOTIVE g.7 {"1366x768": ["strâns: textul iese din buton (text 84×41, buton 113×28)"], "603x590": ["strâns: textul iese din buton (text 84×41, buton 113×28)"]}
+VERDICT g.8 trece
+MOTIVE g.8 {"1366x768": [], "603x590": []}
