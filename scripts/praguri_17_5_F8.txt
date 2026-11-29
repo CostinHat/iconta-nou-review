@@ -1,0 +1,33 @@
+produs
+lot: 17.5-F8
+max hook 152
+max poarta_verificator 110
+max poarta_pytest 746
+max poarta_plasa 3844
+runde_verificator_max: 2
+sursa pragurilor 17.5-F8: generate de scripts/praguri_automate.py la 2026-11-29T03:11:15+02:00 din .lot_jurnal.log; loturi folosite: 17.5-U2, 17.5-F9, 17.5-F10 (3)
+  hook: maxim 126 s (lotul 17.5-F9, rularea 3102723-1795860544659) din 16 rulari complete, 0 rulari «intrerupt» ignorate, prag 152 s
+  poarta_verificator: maxim 91 s (lotul 17.5-F9, rularea 3203364-1795864004998) din 3 rulari complete, 0 rulari «intrerupt» ignorate, prag 110 s
+  poarta_pytest: maxim 621 s (lotul 17.5-F9, rularea 3203364-1795864095528) din 3 rulari complete, 0 rulari «intrerupt» ignorate, prag 746 s
+  poarta_plasa: maxim 3203 s (lotul 17.5-F9, rularea 3203364-1795864716449) din 3 rulari complete, 0 rulari «intrerupt» ignorate, prag 3844 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+fisiere_permise:
+  core/ (pct. 2–12: modulele de stoc, validare, facturi, salariați, Control fiscal, jurnal și migrarea de probă; fiecare fișier numit în raport cu punctul lui)
+  main.py (pct. 2 e, 4, 5, 7: rutele fișei, ale stocurilor, emiterii, ciornei și remediilor)
+  tenant_template.sql (pct. 2 d: numai dacă urma ștergerilor cere tabel; migrarea prin core/migrare_*)
+  DESIGN_SYSTEM.md (pct. 3, 9, 10, 12 a: regulile noi de UI)
+  verificator_conformitate.py (pct. 3, 9, 10, 12 a: gărzile regulilor noi, în același commit cu DS)
+  DEFICIENTE.md (AC214–AC236)
+  DECIZII.md (pct. 2: metoda CMP, rotunjirea, stoc fizic față de stoc în evidență)
+  PREDARE_LANT.md (numai rândurile lotului F8)
+  CLAUDE.md (numai lecțiile lotului F8, cu # diff-citit)
+  static/js/ (pct. 3–12: ecranele și piesele comune atinse, cu jetoanele ?v= ale importatorilor)
+  static/stil.css (pct. 6, 8, 9: regulile globale)
+  static/index.html (numai jetoanele de versiune ale modulelor schimbate)
+  static/spv_callback.html (numai jetonul de versiune al stil.css)
+  frontend_test/e2e/e2e_fundatie_17_5_F8.py (nou, proba REAL a arhitectului, octet cu octet)
+  frontend_test/e2e/e2e_lot17_5_f8.py (nou; exclus din plasa: probele țintite ale lotului, pct. 3–12, rulate de Code pe candidat ca dovadă; plasa poartă proba REAL)
+  scripts/plasa_16_2.manifest (adaugă e2e_fundatie_17_5_F8.py; actualizează SHA-urile testelor modificate)
+  scripts/praguri_17_5_F8.txt (nou, pragurile calificate, octet cu octet)
+  scripts/scan_ (numai clasificarea elementelor noi ale lotului în registrele scanerelor, fără relaxarea regulilor)
+  docs/dovezi/17_5_F8/ (nou, dovezile F8)
