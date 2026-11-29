@@ -1,0 +1,15 @@
+[lacat_test] lacăt preluat de la pid 2356810 (mort sau refolosit)
+([('f.1', 'trece', ''), ('f.2', 'trece', ''), ('f.3', 'trece', ''), ('f.4', 'trece', ''), ('f.5', 'trece', ''), ('f.6', 'trece', '')], 'trece')
+[haiku, instanța 1] cod 0
+Toate cele șase capturi arată aceeași fereastră „Emite factură”, deci judec fiecare aserțiune separat:
+
+- **f.1**: titlul din antet este „Emite factură”.
+- **f.2**: antetul afișează „F1 Comert Stoc SRL · CUI 401002001”. Rezoluția 1366×768 nu se vede în captură, dar dimensiunea imaginii o confirmă, iar aserțiunea despre firmă și CUI se verifică.
+- **f.3**: eticheta „Data scadenței” apare deasupra câmpului cu data 12/03/2026.
+- **f.4**: eticheta „Denumire beneficiar*” apare deasupra câmpului gol. Asteriscul este doar marcajul de câmp obligatoriu.
+- **f.5**: rândul seriei arată „F1A · următorul număr: 20”, iar în colțul din dreapta sus „Seria F1A · nr. 20”.
+- **f.6**: butonul din colțul din dreapta jos are textul „Emite factură”. Este vizibil dezactivat (gri), dar descrierea nu cere nimic despre stare.
+
+[{"id": "f.1", "raspuns": "corespunde", "motiv": "Titlul ferestrei din antet este „Emite factură”."}, {"id": "f.2", "raspuns": "corespunde", "motiv": "Antetul afișează „F1 Comert Stoc SRL · CUI 401002001”, adică firma F1 și CUI-ul ei."}, {"id": "f.3", "raspuns": "corespunde", "motiv": "Eticheta „Data scadenței” apare deasupra câmpului de scadență."}, {"id": "f.4", "raspuns": "corespunde", "motiv": "Eticheta „Denumire beneficiar” apare deasupra câmpului denumirii (cu asterisc de obligatoriu)."}, {"id": "f.5", "raspuns": "corespunde", "motiv": "Rândul seriei arată „F1A · următorul număr: 20” și „Seria F1A · nr. 20”."}, {"id": "f.6", "raspuns": "corespunde", "motiv": "Bara de jos are butonul „Emite factură” (în stare dezactivată, ceea ce descrierea nu contestă)."}]
+⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors
+răspunsuri: f.1=corespunde; f.2=corespunde; f.3=corespunde; f.4=corespunde; f.5=corespunde; f.6=corespunde | nejudecabile: 0 din 6
