@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="19" skipped="0" tests="22" time="91.551" timestamp="2026-11-29T04:54:30.769578+02:00" hostname="iconta-prod"><testcase classname="e2e_lot17_5_f8" name="test_ac231_bara_globala[1366x768]" time="5.161"><failure message="AssertionError: avertismentul benign ridică bara: ResizeObserver loop completed with undelivered notifications.&#10;assert not True">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac231_bara_globala(pg):
+        firma(pg, F1, "#fa-jurnal")
+        pg.locator(TOP + "#j-nota-noua").wait_for(state="visible")
+        for m in ("ResizeObserver loop completed with undelivered notifications.", "ResizeObserver loop limit exceeded"):
+            pg.evaluate("(m) =&gt; window.dispatchEvent(new ErrorEvent('error', {message: m}))", m)
+            pg.wait_for_timeout(200)
+&gt;           assert not _bara(pg)["viz"], "avertismentul benign ridică bara: " + m
+E           AssertionError: avertismentul benign ridică bara: ResizeObserver loop completed with undelivered notifications.
+E           assert not True
+
+frontend_test/e2e/e2e_lot17_5_f8.py:60: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac231_bara_globala[603x590]" time="3.566"><failure message="AssertionError: avertismentul benign ridică bara: ResizeObserver loop completed with undelivered notifications.&#10;assert not True">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac231_bara_globala(pg):
+        firma(pg, F1, "#fa-jurnal")
+        pg.locator(TOP + "#j-nota-noua").wait_for(state="visible")
+        for m in ("ResizeObserver loop completed with undelivered notifications.", "ResizeObserver loop limit exceeded"):
+            pg.evaluate("(m) =&gt; window.dispatchEvent(new ErrorEvent('error', {message: m}))", m)
+            pg.wait_for_timeout(200)
+&gt;           assert not _bara(pg)["viz"], "avertismentul benign ridică bara: " + m
+E           AssertionError: avertismentul benign ridică bara: ResizeObserver loop completed with undelivered notifications.
+E           assert not True
+
+frontend_test/e2e/e2e_lot17_5_f8.py:60: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac214_grila_aliniata_cu_mesajul[1366x768]" time="3.235"><failure message="AssertionError: câmpuri dezaliniate pe același rând: [['237', [335, 261, 261, 261, 335]], ['385', [505, 505, 409]]]&#10;assert [['237', [335...5, 505, 409]]] == []&#10;  &#10;  Left contains 2 more items, first extra item: ['237', [335, 261, 261, 261, 335]]&#10;  Use -v to get more diff">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac214_grila_aliniata_cu_mesajul(pg):
+        firma(pg, F1, "#fa-raportz")
+        pg.wait_for_timeout(800)
+        b = pg.locator(TOP + ".fereastra-jos button.buton-primar")
+        b.first.click()
+        pg.wait_for_timeout(800)
+        mesaje = pg.locator(TOP + ".grila-campuri .msg-eroare").count()
+        rau = pg.evaluate("() =&gt; { const top = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) .fereastra')].pop(); const out = [];"
+                          " for (const g of top.querySelectorAll('.grila-campuri')) { const rand = {}; for (const c of g.children) { const i = c.querySelector('input, select');"
+                          " if (!i) continue; const k = Math.round(c.getBoundingClientRect().top); (rand[k] = rand[k] || []).push(Math.round(i.getBoundingClientRect().top)); }"
+                          " for (const [k, v] of Object.entries(rand)) if (new Set(v).size &gt; 1) out.push([k, v]); } return out; }")
+        assert mesaje &gt;= 1, "refuzul nu a pus niciun mesaj sub câmpuri (proba n-ar reproduce constatarea)"
+&gt;       assert rau == [], "câmpuri dezaliniate pe același rând: %s" % rau
+E       AssertionError: câmpuri dezaliniate pe același rând: [['237', [335, 261, 261, 261, 335]], ['385', [505, 505, 409]]]
+E       assert [['237', [335...5, 505, 409]]] == []
+E         
+E         Left contains 2 more items, first extra item: ['237', [335, 261, 261, 261, 335]]
+E         Use -v to get more diff
+
+frontend_test/e2e/e2e_lot17_5_f8.py:92: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac214_grila_aliniata_cu_mesajul[603x590]" time="3.179"><failure message="AssertionError: câmpuri dezaliniate pe același rând: [['-473', [-396, -449]], ['-146', [-48, -122]]]&#10;assert [['-473', [-3... [-48, -122]]] == []&#10;  &#10;  Left contains 2 more items, first extra item: ['-473', [-396, -449]]&#10;  Use -v to get more diff">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac214_grila_aliniata_cu_mesajul(pg):
+        firma(pg, F1, "#fa-raportz")
+        pg.wait_for_timeout(800)
+        b = pg.locator(TOP + ".fereastra-jos button.buton-primar")
+        b.first.click()
+        pg.wait_for_timeout(800)
+        mesaje = pg.locator(TOP + ".grila-campuri .msg-eroare").count()
+        rau = pg.evaluate("() =&gt; { const top = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) .fereastra')].pop(); const out = [];"
+                          " for (const g of top.querySelectorAll('.grila-campuri')) { const rand = {}; for (const c of g.children) { const i = c.querySelector('input, select');"
+                          " if (!i) continue; const k = Math.round(c.getBoundingClientRect().top); (rand[k] = rand[k] || []).push(Math.round(i.getBoundingClientRect().top)); }"
+                          " for (const [k, v] of Object.entries(rand)) if (new Set(v).size &gt; 1) out.push([k, v]); } return out; }")
+        assert mesaje &gt;= 1, "refuzul nu a pus niciun mesaj sub câmpuri (proba n-ar reproduce constatarea)"
+&gt;       assert rau == [], "câmpuri dezaliniate pe același rând: %s" % rau
+E       AssertionError: câmpuri dezaliniate pe același rând: [['-473', [-396, -449]], ['-146', [-48, -122]]]
+E       assert [['-473', [-3... [-48, -122]]] == []
+E         
+E         Left contains 2 more items, first extra item: ['-473', [-396, -449]]
+E         Use -v to get more diff
+
+frontend_test/e2e/e2e_lot17_5_f8.py:92: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac217_ac218_alegerea_facturilor[1366x768]" time="4.368"><failure message="AssertionError: «Contează selectate» activ fără bifă&#10;assert (False)&#10; +  where False = &lt;function test_ac217_ac218_alegerea_facturilor.&lt;locals&gt;.&lt;lambda&gt; at 0x74ef84191ee0&gt;()">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac217_ac218_alegerea_facturilor(pg):
+        firma(pg, F1, "#fa-banca")
+        pg.locator(TOP + "#bk-alege").wait_for(state="attached", timeout=30000)
+        with pg.expect_response(lambda r: "/banca/reconciliere/import" in r.url and r.request.method == "POST", timeout=60000):
+            pg.set_input_files(TOP + "#bk-fisier", {"name": "extras_t8.csv", "mimeType": "text/csv",
+                                                    "buffer": "Data;Detalii;Suma\n26.10.2026;Incasare proba T8;40,00\n".encode("utf-8")})
+        pg.wait_for_timeout(2000)
+        pg.locator(TOP + "tr.tn-rand", has_text="proba T8").locator("[data-alege]").first.click()
+        ok = pg.locator(TOP + "#bk-pk-ok")
+        ok.wait_for(state="attached", timeout=30000)
+        inactiv = lambda: ok.get_attribute("aria-disabled") == "true"   # noqa: E731
+&gt;       assert inactiv() and (ok.get_attribute("title") or "").startswith("Bifează"), "«Contează selectate» activ fără bifă"
+E       AssertionError: «Contează selectate» activ fără bifă
+E       assert (False)
+E        +  where False = &lt;function test_ac217_ac218_alegerea_facturilor.&lt;locals&gt;.&lt;lambda&gt; at 0x74ef84191ee0&gt;()
+
+frontend_test/e2e/e2e_lot17_5_f8.py:107: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac217_ac218_alegerea_facturilor[603x590]" time="5.193"><failure message="AssertionError: «Contează selectate» activ fără bifă&#10;assert (False)&#10; +  where False = &lt;function test_ac217_ac218_alegerea_facturilor.&lt;locals&gt;.&lt;lambda&gt; at 0x74ef848c34c0&gt;()">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac217_ac218_alegerea_facturilor(pg):
+        firma(pg, F1, "#fa-banca")
+        pg.locator(TOP + "#bk-alege").wait_for(state="attached", timeout=30000)
+        with pg.expect_response(lambda r: "/banca/reconciliere/import" in r.url and r.request.method == "POST", timeout=60000):
+            pg.set_input_files(TOP + "#bk-fisier", {"name": "extras_t8.csv", "mimeType": "text/csv",
+                                                    "buffer": "Data;Detalii;Suma\n26.10.2026;Incasare proba T8;40,00\n".encode("utf-8")})
+        pg.wait_for_timeout(2000)
+        pg.locator(TOP + "tr.tn-rand", has_text="proba T8").locator("[data-alege]").first.click()
+        ok = pg.locator(TOP + "#bk-pk-ok")
+        ok.wait_for(state="attached", timeout=30000)
+        inactiv = lambda: ok.get_attribute("aria-disabled") == "true"   # noqa: E731
+&gt;       assert inactiv() and (ok.get_attribute("title") or "").startswith("Bifează"), "«Contează selectate» activ fără bifă"
+E       AssertionError: «Contează selectate» activ fără bifă
+E       assert (False)
+E        +  where False = &lt;function test_ac217_ac218_alegerea_facturilor.&lt;locals&gt;.&lt;lambda&gt; at 0x74ef848c34c0&gt;()
+
+frontend_test/e2e/e2e_lot17_5_f8.py:107: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac225_ac226_salariat_nou[1366x768]" time="4.414"><failure message="AssertionError: assert (False)&#10; +  where False = is_visible()&#10; +    where is_visible = &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:8019/'&gt; selector='.fereastra-overlay:not(.fundal) #sn-renunta'&gt;.is_visible&#10; +      where &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:8019/'&gt; selector='.fereastra-overlay:not(.fundal) #sn-renunta'&gt; = locator(('.fereastra-overlay:not(.fundal) ' + '#sn-renunta'))&#10; +        where locator = &lt;Page url='http://127.0.0.1:8019/'&gt;.locator">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac225_ac226_salariat_nou(pg):
+        id5, _s5 = _tid(F5)
+        salvat = int(MOMENT_REF.timestamp() * 1000) - 3600 * 1000
+        lung = "1" * 39
+        assert _api(pg, "PUT", "/tenants/%d/ciorne-formular/salariat_nou" % id5,
+                    {"continut": {"v": 1, "salvat_la": salvat, "campuri": {"sn-nume": "Proba", "sn-cnp": lung}}})["status"] in (200, 201)
+        firma(pg, F5, "#fa-salariati")
+        pg.locator(TOP + "#sp-salariat-nou").click()
+        cnp = pg.locator(TOP + "#sn-cnp")
+        cnp.wait_for(state="visible")
+        pg.wait_for_timeout(1500)
+&gt;       assert pg.locator(TOP + "#sn-renunta").is_visible() and "păstrat" in pg.locator(TOP + "#sn-ciorna").inner_text()
+E       AssertionError: assert (False)
+E        +  where False = is_visible()
+E        +    where is_visible = &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:8019/'&gt; selector='.fereastra-overlay:not(.fundal) #sn-renunta'&gt;.is_visible
+E        +      where &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:8019/'&gt; selector='.fereastra-overlay:not(.fundal) #sn-renunta'&gt; = locator(('.fereastra-overlay:not(.fundal) ' + '#sn-renunta'))
+E        +        where locator = &lt;Page url='http://127.0.0.1:8019/'&gt;.locator
+
+frontend_test/e2e/e2e_lot17_5_f8.py:141: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac225_ac226_salariat_nou[603x590]" time="4.891"><failure message="AssertionError: assert (False)&#10; +  where False = is_visible()&#10; +    where is_visible = &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:8019/'&gt; selector='.fereastra-overlay:not(.fundal) #sn-renunta'&gt;.is_visible&#10; +      where &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:8019/'&gt; selector='.fereastra-overlay:not(.fundal) #sn-renunta'&gt; = locator(('.fereastra-overlay:not(.fundal) ' + '#sn-renunta'))&#10; +        where locator = &lt;Page url='http://127.0.0.1:8019/'&gt;.locator">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac225_ac226_salariat_nou(pg):
+        id5, _s5 = _tid(F5)
+        salvat = int(MOMENT_REF.timestamp() * 1000) - 3600 * 1000
+        lung = "1" * 39
+        assert _api(pg, "PUT", "/tenants/%d/ciorne-formular/salariat_nou" % id5,
+                    {"continut": {"v": 1, "salvat_la": salvat, "campuri": {"sn-nume": "Proba", "sn-cnp": lung}}})["status"] in (200, 201)
+        firma(pg, F5, "#fa-salariati")
+        pg.locator(TOP + "#sp-salariat-nou").click()
+        cnp = pg.locator(TOP + "#sn-cnp")
+        cnp.wait_for(state="visible")
+        pg.wait_for_timeout(1500)
+&gt;       assert pg.locator(TOP + "#sn-renunta").is_visible() and "păstrat" in pg.locator(TOP + "#sn-ciorna").inner_text()
+E       AssertionError: assert (False)
+E        +  where False = is_visible()
+E        +    where is_visible = &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:8019/'&gt; selector='.fereastra-overlay:not(.fundal) #sn-renunta'&gt;.is_visible
+E        +      where &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:8019/'&gt; selector='.fereastra-overlay:not(.fundal) #sn-renunta'&gt; = locator(('.fereastra-overlay:not(.fundal) ' + '#sn-renunta'))
+E        +        where locator = &lt;Page url='http://127.0.0.1:8019/'&gt;.locator
+
+frontend_test/e2e/e2e_lot17_5_f8.py:141: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac236_esc_un_nivel[1366x768]" time="3.194"><failure message="AssertionError: titlul «Primii pași» de 3 ori&#10;assert 3 == 1">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac236_esc_un_nivel(pg):
+        acasa(pg)
+        stiva = "() =&gt; { const o = [...document.querySelectorAll('.fereastra-overlay:not(.fundal)')]; const t = o[o.length - 1]; return [o.length, t ? (t.querySelector('.fereastra-antet') || t).textContent.replace(/\\s+/g, ' ').trim() : null]; }"
+        for _ in range(2):   # și după o revenire
+            pg.locator("#nav-ghid").click()
+            pg.locator(TOP + "[data-card='ans-card-inceput']").click()
+            pg.wait_for_timeout(1200)
+            n0, a0 = pg.evaluate(stiva)
+            assert "Primii pași" in (a0 or "")
+            titluri = pg.evaluate("() =&gt; { const top = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) .fereastra')].pop(); return [...top.querySelectorAll('h1, h2, h3, .fereastra-titlu, .fereastra-antet *')].filter(e =&gt; e.getClientRects().length &amp;&amp; !e.children.length &amp;&amp; e.textContent.trim() === 'Primii pași').length; }")
+&gt;           assert titluri == 1, "titlul «Primii pași» de %d ori" % titluri
+E           AssertionError: titlul «Primii pași» de 3 ori
+E           assert 3 == 1
+
+frontend_test/e2e/e2e_lot17_5_f8.py:177: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac236_esc_un_nivel[603x590]" time="3.197"><failure message="AssertionError: titlul «Primii pași» de 3 ori&#10;assert 3 == 1">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac236_esc_un_nivel(pg):
+        acasa(pg)
+        stiva = "() =&gt; { const o = [...document.querySelectorAll('.fereastra-overlay:not(.fundal)')]; const t = o[o.length - 1]; return [o.length, t ? (t.querySelector('.fereastra-antet') || t).textContent.replace(/\\s+/g, ' ').trim() : null]; }"
+        for _ in range(2):   # și după o revenire
+            pg.locator("#nav-ghid").click()
+            pg.locator(TOP + "[data-card='ans-card-inceput']").click()
+            pg.wait_for_timeout(1200)
+            n0, a0 = pg.evaluate(stiva)
+            assert "Primii pași" in (a0 or "")
+            titluri = pg.evaluate("() =&gt; { const top = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) .fereastra')].pop(); return [...top.querySelectorAll('h1, h2, h3, .fereastra-titlu, .fereastra-antet *')].filter(e =&gt; e.getClientRects().length &amp;&amp; !e.children.length &amp;&amp; e.textContent.trim() === 'Primii pași').length; }")
+&gt;           assert titluri == 1, "titlul «Primii pași» de %d ori" % titluri
+E           AssertionError: titlul «Primii pași» de 3 ori
+E           assert 3 == 1
+
+frontend_test/e2e/e2e_lot17_5_f8.py:177: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac233_scadenta_relativa[1366x768]" time="4.247"><failure message="AssertionError: ['&#10;          &#10;          &#10;            F1A nr. 5 · GOOGLE IRELAND LIMITED&#10;            scade în 0 zile&#10;          &#10;          1.0...   &#10;            F1A nr. 14 · DANTE INTERNATIONAL SA&#10;            1 zi de întârziere&#10;          &#10;          60,50 EUR&#10;        ']&#10;assert ('scade azi' in '\n        \n        \n          F1A nr. 5 · GOOGLE IRELAND LIMITED\n          scade în 0 zile\n        \n        1.000,00 lei\n      ')">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac233_scadenta_relativa(pg):
+        id1, s1 = _tid(F1)
+        sc = _api(pg, "GET", "/tenants/%d/scadentar" % id1)
+        linii = [l for l in ((sc["date"] or {}).get("linii") or []) if l.get("id")]
+        assert len(linii) &gt;= 3, "scadențarul F1 are prea puține facturi pentru probă"
+        azi = datetime.date.today()
+        for l, zile in zip(linii, (0, 1, -1)):
+            sql('UPDATE "%s".facturi SET data_scadenta = %%s WHERE id = %%s' % s1, (azi + datetime.timedelta(days=zile), l["id"]))
+        firma(pg, F1, "#fa-facturi")
+        pg.locator(TOP + "#fac-scadentar").click()
+        texte = []
+        for l in linii[:3]:
+            r = pg.locator(TOP + ".sc-fact-btn[data-id='%s']" % l["id"])
+            r.first.wait_for(state="attached", timeout=30000)
+            texte.append(r.first.text_content())
+&gt;       assert "scade azi" in texte[0] and "scade mâine" in texte[1] and "a fost scadentă ieri" in texte[2], texte
+E       AssertionError: ['
+E                 
+E                 
+E                   F1A nr. 5 · GOOGLE IRELAND LIMITED
+E                   scade în 0 zile
+E                 
+E                 1.0...   
+E                   F1A nr. 14 · DANTE INTERNATIONAL SA
+E                   1 zi de întârziere
+E                 
+E                 60,50 EUR
+E               ']
+E       assert ('scade azi' in '\n        \n        \n          F1A nr. 5 · GOOGLE IRELAND LIMITED\n          scade în 0 zile\n        \n        1.000,00 lei\n      ')
+
+frontend_test/e2e/e2e_lot17_5_f8.py:204: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac233_scadenta_relativa[603x590]" time="2.671"><failure message="AssertionError: ['&#10;          &#10;          &#10;            F1A nr. 16 · DANTE INTERNATIONAL SA&#10;            scade în 0 zile&#10;          &#10;          1....  &#10;            F1A nr. 17 · DANTE INTERNATIONAL SA&#10;            1 zi de întârziere&#10;          &#10;          121,00 lei&#10;        ']&#10;assert ('scade azi' in '\n        \n        \n          F1A nr. 16 · DANTE INTERNATIONAL SA\n          scade în 0 zile\n        \n        1.210,00 lei\n      ')">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac233_scadenta_relativa(pg):
+        id1, s1 = _tid(F1)
+        sc = _api(pg, "GET", "/tenants/%d/scadentar" % id1)
+        linii = [l for l in ((sc["date"] or {}).get("linii") or []) if l.get("id")]
+        assert len(linii) &gt;= 3, "scadențarul F1 are prea puține facturi pentru probă"
+        azi = datetime.date.today()
+        for l, zile in zip(linii, (0, 1, -1)):
+            sql('UPDATE "%s".facturi SET data_scadenta = %%s WHERE id = %%s' % s1, (azi + datetime.timedelta(days=zile), l["id"]))
+        firma(pg, F1, "#fa-facturi")
+        pg.locator(TOP + "#fac-scadentar").click()
+        texte = []
+        for l in linii[:3]:
+            r = pg.locator(TOP + ".sc-fact-btn[data-id='%s']" % l["id"])
+            r.first.wait_for(state="attached", timeout=30000)
+            texte.append(r.first.text_content())
+&gt;       assert "scade azi" in texte[0] and "scade mâine" in texte[1] and "a fost scadentă ieri" in texte[2], texte
+E       AssertionError: ['
+E                 
+E                 
+E                   F1A nr. 16 · DANTE INTERNATIONAL SA
+E                   scade în 0 zile
+E                 
+E                 1....  
+E                   F1A nr. 17 · DANTE INTERNATIONAL SA
+E                   1 zi de întârziere
+E                 
+E                 121,00 lei
+E               ']
+E       assert ('scade azi' in '\n        \n        \n          F1A nr. 16 · DANTE INTERNATIONAL SA\n          scade în 0 zile\n        \n        1.210,00 lei\n      ')
+
+frontend_test/e2e/e2e_lot17_5_f8.py:204: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac220_refuzul_emiterii_deodata[1366x768]" time="0.416"><failure message="AssertionError: (422, ['em-l1-descriere', 'em-l1-cantitate'])&#10;assert (422 == 422 and {'em-adresa',...l1-descriere'} &lt;= {'em-l1-canti...l1-descriere'}&#10;  &#10;  Extra items in the left set:&#10;  'em-cui'&#10;  'em-adresa')">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac220_refuzul_emiterii_deodata(pg):
+        id1, s1 = _tid(F1)
+        inainte = sql('SELECT count(*) FROM "%s".facturi' % s1)[0][0]
+        r = _api(pg, "POST", "/tenants/%d/facturi/emite" % id1, {"tip": "factura", "linii": [{"descriere": "proba T8", "cantitate": 1, "pret_unitar": 10, "cota_tva": 21},
+                                                                                          {"descriere": "", "cantitate": 0, "pret_unitar": 5, "cota_tva": 21}],
+                                                               "tert_nume": "Client T8", "cere_adresa_beneficiar": True})
+        det = (r["date"] or {}).get("detail") or {}
+        campuri = [c.get("camp") for c in det.get("campuri") or []]
+&gt;       assert r["status"] == 422 and {"em-cui", "em-adresa", "em-l1-descriere", "em-l1-cantitate"} &lt;= set(campuri), (r["status"], campuri)
+E       AssertionError: (422, ['em-l1-descriere', 'em-l1-cantitate'])
+E       assert (422 == 422 and {'em-adresa',...l1-descriere'} &lt;= {'em-l1-canti...l1-descriere'}
+E         
+E         Extra items in the left set:
+E         'em-cui'
+E         'em-adresa')
+
+frontend_test/e2e/e2e_lot17_5_f8.py:217: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac220_refuzul_emiterii_deodata[603x590]" time="0.411"><failure message="AssertionError: (422, ['em-l1-descriere', 'em-l1-cantitate'])&#10;assert (422 == 422 and {'em-adresa',...l1-descriere'} &lt;= {'em-l1-canti...l1-descriere'}&#10;  &#10;  Extra items in the left set:&#10;  'em-cui'&#10;  'em-adresa')">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac220_refuzul_emiterii_deodata(pg):
+        id1, s1 = _tid(F1)
+        inainte = sql('SELECT count(*) FROM "%s".facturi' % s1)[0][0]
+        r = _api(pg, "POST", "/tenants/%d/facturi/emite" % id1, {"tip": "factura", "linii": [{"descriere": "proba T8", "cantitate": 1, "pret_unitar": 10, "cota_tva": 21},
+                                                                                          {"descriere": "", "cantitate": 0, "pret_unitar": 5, "cota_tva": 21}],
+                                                               "tert_nume": "Client T8", "cere_adresa_beneficiar": True})
+        det = (r["date"] or {}).get("detail") or {}
+        campuri = [c.get("camp") for c in det.get("campuri") or []]
+&gt;       assert r["status"] == 422 and {"em-cui", "em-adresa", "em-l1-descriere", "em-l1-cantitate"} &lt;= set(campuri), (r["status"], campuri)
+E       AssertionError: (422, ['em-l1-descriere', 'em-l1-cantitate'])
+E       assert (422 == 422 and {'em-adresa',...l1-descriere'} &lt;= {'em-l1-canti...l1-descriere'}
+E         
+E         Extra items in the left set:
+E         'em-cui'
+E         'em-adresa')
+
+frontend_test/e2e/e2e_lot17_5_f8.py:217: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac215_zebra_dupa_filtrare[1366x768]" time="2.459"><failure message="AssertionError: ['rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', ...]&#10;assert (8 &gt;= 3 and False)&#10; +  where 8 = len(['rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', ...])&#10; +  and   False = all(&lt;generator object test_ac215_zebra_dupa_filtrare.&lt;locals&gt;.&lt;genexpr&gt; at 0x74ef84994040&gt;)">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac215_zebra_dupa_filtrare(pg):
+        firma(pg, F1, "#fa-banca")
+        pg.locator(TOP + "#bk-alege").wait_for(state="attached", timeout=30000)
+        pg.wait_for_timeout(800)
+        zebra = "() =&gt; { const r = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) tr.tn-rand')].filter(x =&gt; x.getClientRects().length).slice(0, 8).map(x =&gt; getComputedStyle(x.querySelector('td')).backgroundColor); return r; }"
+        z = pg.evaluate(zebra)
+&gt;       assert len(z) &gt;= 3 and all(z[i] != z[i - 1] for i in range(1, len(z))), z
+E       AssertionError: ['rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', ...]
+E       assert (8 &gt;= 3 and False)
+E        +  where 8 = len(['rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', ...])
+E        +  and   False = all(&lt;generator object test_ac215_zebra_dupa_filtrare.&lt;locals&gt;.&lt;genexpr&gt; at 0x74ef84994040&gt;)
+
+frontend_test/e2e/e2e_lot17_5_f8.py:228: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac215_zebra_dupa_filtrare[603x590]" time="2.339"><failure message="AssertionError: ['rgb(243, 246, 250)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', ...]&#10;assert (8 &gt;= 3 and False)&#10; +  where 8 = len(['rgb(243, 246, 250)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', ...])&#10; +  and   False = all(&lt;generator object test_ac215_zebra_dupa_filtrare.&lt;locals&gt;.&lt;genexpr&gt; at 0x74ef841c0f20&gt;)">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac215_zebra_dupa_filtrare(pg):
+        firma(pg, F1, "#fa-banca")
+        pg.locator(TOP + "#bk-alege").wait_for(state="attached", timeout=30000)
+        pg.wait_for_timeout(800)
+        zebra = "() =&gt; { const r = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) tr.tn-rand')].filter(x =&gt; x.getClientRects().length).slice(0, 8).map(x =&gt; getComputedStyle(x.querySelector('td')).backgroundColor); return r; }"
+        z = pg.evaluate(zebra)
+&gt;       assert len(z) &gt;= 3 and all(z[i] != z[i - 1] for i in range(1, len(z))), z
+E       AssertionError: ['rgb(243, 246, 250)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', ...]
+E       assert (8 &gt;= 3 and False)
+E        +  where 8 = len(['rgb(243, 246, 250)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', 'rgb(214, 228, 245)', ...])
+E        +  and   False = all(&lt;generator object test_ac215_zebra_dupa_filtrare.&lt;locals&gt;.&lt;genexpr&gt; at 0x74ef841c0f20&gt;)
+
+frontend_test/e2e/e2e_lot17_5_f8.py:228: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac234_nir_o_singura_derulare_si_ac219_seria[1366x768]" time="6.429" /><testcase classname="e2e_lot17_5_f8" name="test_ac234_nir_o_singura_derulare_si_ac219_seria[603x590]" time="6.186" /><testcase classname="e2e_lot17_5_f8" name="test_ac232_remediul_statului[1366x768]" time="3.445"><failure message="AssertionError: &#10;        Salariați ?&#10;        Stat de plată · Luna 11/2026&#10;          &#10;          &#10;          &#10;          &#10;          &#10;          &#10;          ← lunaluna →+ Salariat nouFișier plată card (SEPA)Chei REGESRăspunsuri REGES&#10;        &#10;  &#10;assert None&#10; +  where None = &lt;function search at 0x74ef86a05440&gt;('Luna 10/2026', '\n      Salariați ?\n      Stat de plată · Luna 11/2026\n        \n        \n        \n        \n        \n        \n        ← lunaluna →+ Salariat nouFișier plată card (SEPA)Chei REGESRăspunsuri REGES\n      \n      \n      ')&#10; +    where &lt;function search at 0x74ef86a05440&gt; = re.search">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac232_remediul_statului(pg):
+        pg.clock.set_fixed_time(datetime.datetime(2026, 12, 15, 10, 0, 0))
+        firma(pg, F5, "#fa-control")
+        pg.wait_for_selector(TOP + "#cf-luna-comparata", state="attached", timeout=60000)
+        val = pg.evaluate("() =&gt; { const s = document.querySelector('" + TOP + "#cf-luna-comparata'); const o = [...s.options].find(x =&gt; /^2026-0?10$/.test(x.value)); return o ? o.value : null; }")
+        if val and pg.locator(TOP + "#cf-luna-comparata").input_value() != val:
+            pg.locator(TOP + "#cf-luna-comparata").select_option(val)
+            pg.wait_for_timeout(1500)
+        b = pg.locator(TOP + "[data-ecran-destinatie]").filter(has_text="Contabilizează statul")
+        assert b.count(), "remediul lipsește pe constatarea 10/2026"
+        note0 = sql("SELECT count(*) FROM public.tenants")[0][0]
+        b.first.click()
+        pg.locator(TOP + "#sp-prev").wait_for(state="visible", timeout=30000)
+        pg.wait_for_timeout(800)
+        antet = pg.evaluate("() =&gt; { const t = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) .fereastra')].pop(); return t.querySelector('.fereastra-antet').textContent; }")
+        luna = pg.evaluate("() =&gt; { const e = document.querySelector('" + TOP + "#sp-prev'); const p = e &amp;&amp; e.closest('.rezumat-fix, .card-rezumat, div'); return p ? p.textContent : ''; }")
+        assert "F5 SRL Salariati SRL" in antet and "40510009" in antet, antet
+&gt;       assert re.search(r"Luna 10/2026", luna), luna[:200]
+E       AssertionError: 
+E               Salariați ?
+E               Stat de plată · Luna 11/2026
+E                 
+E                 
+E                 
+E                 
+E                 
+E                 
+E                 ← lunaluna →+ Salariat nouFișier plată card (SEPA)Chei REGESRăspunsuri REGES
+E               
+E         
+E       assert None
+E        +  where None = &lt;function search at 0x74ef86a05440&gt;('Luna 10/2026', '\n      Salariați ?\n      Stat de plată · Luna 11/2026\n        \n        \n        \n        \n        \n        \n        ← lunaluna →+ Salariat nouFișier plată card (SEPA)Chei REGESRăspunsuri REGES\n      \n      \n      ')
+E        +    where &lt;function search at 0x74ef86a05440&gt; = re.search
+
+frontend_test/e2e/e2e_lot17_5_f8.py:274: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac232_remediul_statului[603x590]" time="3.368"><failure message="AssertionError: &#10;        Salariați ?&#10;        Stat de plată · Luna 11/2026&#10;          &#10;          &#10;          &#10;          &#10;          &#10;          &#10;          ← lunaluna →+ Salariat nouFișier plată card (SEPA)Chei REGESRăspunsuri REGES&#10;        &#10;  &#10;assert None&#10; +  where None = &lt;function search at 0x74ef86a05440&gt;('Luna 10/2026', '\n      Salariați ?\n      Stat de plată · Luna 11/2026\n        \n        \n        \n        \n        \n        \n        ← lunaluna →+ Salariat nouFișier plată card (SEPA)Chei REGESRăspunsuri REGES\n      \n      \n      ')&#10; +    where &lt;function search at 0x74ef86a05440&gt; = re.search">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac232_remediul_statului(pg):
+        pg.clock.set_fixed_time(datetime.datetime(2026, 12, 15, 10, 0, 0))
+        firma(pg, F5, "#fa-control")
+        pg.wait_for_selector(TOP + "#cf-luna-comparata", state="attached", timeout=60000)
+        val = pg.evaluate("() =&gt; { const s = document.querySelector('" + TOP + "#cf-luna-comparata'); const o = [...s.options].find(x =&gt; /^2026-0?10$/.test(x.value)); return o ? o.value : null; }")
+        if val and pg.locator(TOP + "#cf-luna-comparata").input_value() != val:
+            pg.locator(TOP + "#cf-luna-comparata").select_option(val)
+            pg.wait_for_timeout(1500)
+        b = pg.locator(TOP + "[data-ecran-destinatie]").filter(has_text="Contabilizează statul")
+        assert b.count(), "remediul lipsește pe constatarea 10/2026"
+        note0 = sql("SELECT count(*) FROM public.tenants")[0][0]
+        b.first.click()
+        pg.locator(TOP + "#sp-prev").wait_for(state="visible", timeout=30000)
+        pg.wait_for_timeout(800)
+        antet = pg.evaluate("() =&gt; { const t = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) .fereastra')].pop(); return t.querySelector('.fereastra-antet').textContent; }")
+        luna = pg.evaluate("() =&gt; { const e = document.querySelector('" + TOP + "#sp-prev'); const p = e &amp;&amp; e.closest('.rezumat-fix, .card-rezumat, div'); return p ? p.textContent : ''; }")
+        assert "F5 SRL Salariati SRL" in antet and "40510009" in antet, antet
+&gt;       assert re.search(r"Luna 10/2026", luna), luna[:200]
+E       AssertionError: 
+E               Salariați ?
+E               Stat de plată · Luna 11/2026
+E                 
+E                 
+E                 
+E                 
+E                 
+E                 
+E                 ← lunaluna →+ Salariat nouFișier plată card (SEPA)Chei REGESRăspunsuri REGES
+E               
+E         
+E       assert None
+E        +  where None = &lt;function search at 0x74ef86a05440&gt;('Luna 10/2026', '\n      Salariați ?\n      Stat de plată · Luna 11/2026\n        \n        \n        \n        \n        \n        \n        ← lunaluna →+ Salariat nouFișier plată card (SEPA)Chei REGESRăspunsuri REGES\n      \n      \n      ')
+E        +    where &lt;function search at 0x74ef86a05440&gt; = re.search
+
+frontend_test/e2e/e2e_lot17_5_f8.py:274: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac222_bara_fisei_dupa_nota_si_rezolutie[1366x768]" time="8.909"><failure message="AssertionError: înapoi la 1366x768: ['Emite chitanță']&#10;assert ['Emite chitanță'] == ['Trimite pe email']&#10;  &#10;  At index 0 diff: 'Emite chitanță' != 'Trimite pe email'&#10;  Use -v to get more diff">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac222_bara_fisei_dupa_nota_si_rezolutie(pg):
+        w, h = pg.viewport_size["width"], pg.viewport_size["height"]
+        alt = (603, 590) if w == 1366 else (1366, 768)
+        firma(pg, F1, "#fa-facturi")
+        pg.locator(TOP + "#fac-istoric").click()
+        fisa = pg.locator(TOP + ".fac-frand-btn[data-doc='F1A9']")
+        for _ in range(6):
+            pg.wait_for_timeout(1500)
+            if fisa.count():
+                break
+            mai = pg.locator(TOP + "#fac-mai-multe")
+            (mai if mai.count() else pg.locator(TOP + "#fac-prev")).click()
+        fisa.first.click()
+        pg.locator(TOP + "#fd-vezi-nota").wait_for(state="attached", timeout=30000)
+        principal = "() =&gt; { const top = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) .fereastra')].pop(); const j = top &amp;&amp; top.querySelector('.fereastra-jos'); const b = j ? [...j.querySelectorAll('button.buton-primar')].filter(x =&gt; x.getClientRects().length) : []; return b.map(x =&gt; x.textContent.trim()); }"
+        assert pg.evaluate(principal) == ["Trimite pe email"]
+        pg.locator(TOP + "#fd-vezi-nota").click()
+        pg.locator(TOP + "#fd-nota-linii").wait_for(state="visible", timeout=30000)
+        pg.set_viewport_size({"width": alt[0], "height": alt[1]})
+        pg.wait_for_timeout(500)
+        pg.locator(TOP + ".nav-inapoi").first.click()
+        pg.wait_for_timeout(800)
+        assert pg.evaluate(principal) == ["Trimite pe email"], "după ← la %s: %s" % (alt, pg.evaluate(principal))
+        pg.set_viewport_size({"width": w, "height": h})
+        pg.wait_for_timeout(800)
+&gt;       assert pg.evaluate(principal) == ["Trimite pe email"], "înapoi la %dx%d: %s" % (w, h, pg.evaluate(principal))
+E       AssertionError: înapoi la 1366x768: ['Emite chitanță']
+E       assert ['Emite chitanță'] == ['Trimite pe email']
+E         
+E         At index 0 diff: 'Emite chitanță' != 'Trimite pe email'
+E         Use -v to get more diff
+
+frontend_test/e2e/e2e_lot17_5_f8.py:304: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f8" name="test_ac222_bara_fisei_dupa_nota_si_rezolutie[603x590]" time="9.684" /></testsuite></testsuites>

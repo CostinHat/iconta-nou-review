@@ -1,0 +1,1 @@
+[e2e] 3 passed in 198.62s (0:03:18) (218s; capturi în /home/costin/dovezi_17_5_F8/diag_P2/capturi)
