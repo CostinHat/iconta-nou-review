@@ -74,6 +74,24 @@ def valideaza_cnp(cnp):
     return (ctrl == int(s[12])), ("ok" if ctrl == int(s[12]) else "cifra de control greșită")
 
 
+def mesaj_cnp_formular(cnp):
+    """[17.5-F8 pct. 7, AC226] Refuzul CNP-ului din formularul salariatului (creare și editare), sau None dacă e bun. Aceeași formulare ca ecranul
+    (`static/js/ecrane/firme.js::mesajCnp`): lungimea greșită numără cifrele REALE („CNP-ul are 12 cifre; trebuie 13.”), iar la 13 cifre cu
+    control greșit numește controlul. Golul nu e treaba ei (obligativitatea o spune apelantul)."""
+    s = str(cnp or "").strip()
+    if not s:
+        return None
+    if s.isdigit() and len(s) != 13:
+        from core.common import cate   # „o cifră”, „12 cifre”, „22 de cifre”
+        return "CNP-ul are %s; trebuie 13." % cate(len(s), "cifră", "cifre")
+    ok, motiv = valideaza_cnp(s)
+    if ok:
+        return None
+    if motiv == "cifra de control greșită":
+        return "CNP invalid: cifra de control (a 13-a) nu se potrivește cu celelalte cifre. Verifică CNP-ul în actul de identitate."
+    return "CNP invalid: %s." % motiv
+
+
 def valideaza_cif(cif):
     """CIF partener = CUI (persoana juridica) SAU CNP (persoana fizica). (valid, tip, motiv) unde
     tip in {cui, cnp, ?}. Un cod de 13 cifre cu prima 1-9 e incercat intai ca CNP; altfel ca CUI."""

@@ -334,9 +334,14 @@ def sterge_z(conn, schema, nota_id, user_id=None, tenant_id=None):
         if plan["miscari"]:
             # stornarea la respingere (`anuleaza_id`) arată spre ieșirea stornată: legătura cade întâi, apoi ieșirile, apoi stornările
             # (în ordinea asta stocul nu trece niciodată sub zero — `regula_stoc_nenegativ`)
+            # [17.5-F8 pct. 2 d] urma durabilă a fiecărei mișcări șterse, scrisă înainte (cu legătura de stornare încă vizibilă)
+            from core import stocuri_lant as _sl
+            _sterse = _sl.urma(cur, schema, plan["miscari"], "ștergerea raportului Z %s" % int(nota_id))
             cur.execute(f"UPDATE {p}miscari_stoc SET anuleaza_id = NULL WHERE id = ANY(%s) AND anuleaza_id IS NOT NULL", (plan["miscari"],))
             cur.execute(f"DELETE FROM {p}miscari_stoc WHERE id = ANY(%s) AND cantitate > 0", (plan["miscari"],))
             cur.execute(f"DELETE FROM {p}miscari_stoc WHERE id = ANY(%s)", (plan["miscari"],))
+            _sl.dupa_scriere(cur, schema, {r["articol_id"] for r in _sterse}, min(str(r["data"])[:10] for r in _sterse) if _sterse else None,
+                             "ștergerea raportului Z")
         if plan["note_iesiri"]:
             cur.execute(f"DELETE FROM {p}inregistrari WHERE id = ANY(%s) AND status = 'ciorna'", (plan["note_iesiri"],))
         if plan["rip"]:

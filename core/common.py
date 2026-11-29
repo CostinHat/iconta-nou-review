@@ -371,7 +371,8 @@ CODURI = {
         "Notă neechilibrată: debit {debit} ≠ credit {credit}.",
         "OMFP 1802/2014 — principiul partidei duble"),
     "TREZORERIE_NEGATIVA": (
-        "Cont de trezorerie {cont} cu sold creditor {sold} — nu poți avea bani negativi în casă/cont.",
+        # [17.5-F8 pct. 12 a, AC221] soldul creditor se spune fără dublă negație („sold creditor 20.000,00 lei”, nu „-20.000,00”): `sold` e mărimea lui
+        "Cont de trezorerie {cont} cu sold creditor {sold} lei: nu poți avea bani negativi în casă sau în cont.",
         "OMFP 1802/2014 — conturi de trezorerie (clasa 5)"),
     # — TVA —
     "TVA_COTA_GRESITA": (

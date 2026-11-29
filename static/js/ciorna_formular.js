@@ -11,7 +11,7 @@
 // server). Transportul (`ciornaPeServer`) e același pentru ciorna facturii (`emitere_ecran.js`). Înregistrarea cabinetului rămâne în
 // browser: înaintea contului nu există utilizator pe server. Gard: core/test_ciorna_formular.py, core/test_lot12_emit_ciorna.py + e2e
 // test_def_267_*, test_def_495_*.
-import { api } from "./api.js?v=9db96fb332";
+import { api } from "./api.js?v=88d62c450d";
 import { sesiune } from "./sesiune.js?v=898215e0ee";
 
 const PASTRARE_ZILE = 7;
@@ -72,6 +72,16 @@ export function ciornaPeServer(cheie, url) {
       _stergeLocal(cheie);
       if (cuServer) laServer(() => api.del(url));
     },
+    // [17.5-F8 pct. 7, AC225] „Renunță”: scrierea amânată nu mai pleacă, se așteaptă cererile în zbor, apoi ciorna (a utilizatorului, pe firma
+    // aceasta) se șterge din browser și de pe server; promisiunea cade dacă ștergerea de pe server nu reușește (ecranul arată refuzul și o poate relua)
+    async renunta() {
+      clearTimeout(ceas);
+      await coada;
+      _stergeLocal(cheie);
+      const p = coada.then(() => api.del(url));
+      coada = p.catch(() => {});
+      await p;
+    },
   };
   _transporturi.set(id, t);
   return t;
@@ -114,6 +124,7 @@ export function ciornaFormular(radacina, cheie, campuri, server = null) {
   if (c && !local) _stergeLocal(cheie);   // mai veche de PASTRARE_ZILE: nu se reface și nu urcă pe server
   const refacuta = local ? umple(local) : false;
   let exista = !!local;
+  let salvatLa = refacuta ? local.salvat_la : null;   // [17.5-F8, AC225] momentul ciornei refăcute (anunțul îl spune)
   let atins = false;   // omul a scris deja: ciorna sosită de pe server nu-i mai înlocuiește ce a scris
   const salveaza = () => {
     atins = true;
@@ -139,15 +150,24 @@ export function ciornaFormular(radacina, cheie, campuri, server = null) {
   const gata = !t ? Promise.resolve(false) : t.incarca().then((s) => {
     if (!s || atins || !_proaspata(s) || (local && s.salvat_la === local.salvat_la)) return false;
     exista = true;
-    return umple(s);
+    const ceva = umple(s);
+    if (ceva) salvatLa = s.salvat_la;
+    return ceva;
   });
   radacina.addEventListener("input", salveaza);
   radacina.addEventListener("change", salveaza);
   return {
     refacuta,
     gata,
+    salvatLa: () => salvatLa,
     sterge: () => {
       if (t) { t.sterge(true); exista = false; return; }
+      try { localStorage.removeItem(cheie); } catch { /* idem */ }
+    },
+    // [17.5-F8, AC225] „Renunță”: golirea ciornei (browser + server); câmpurile le golește ecranul
+    renunta: async () => {
+      exista = false; atins = true; salvatLa = null;
+      if (t) { await t.renunta(); return; }
       try { localStorage.removeItem(cheie); } catch { /* idem */ }
     },
   };

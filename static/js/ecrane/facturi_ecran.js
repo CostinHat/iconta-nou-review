@@ -4,7 +4,7 @@
 //   Detalii / Storno / Model se adauga in pasii urmatori.
 // Apelare: randeazaFacturi(corp, nav, tenantId, { inapoi, titluInapoi })
 import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748";   // [15.1, 725.1]
-import { inactiv, activ, noteGenerate, liniiNotaHtml, api, ultimaCerere, cate, cursValutar, dataRo, arataMesaj, confirmaCaseta, esc, bani, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, dataIso, cantitate, selectDaNu, daNu, cereAlegerile, focusFaraSalt, refuzPeRand, stareNota, numarCuSerie, arataRefuzul, cereCompletate, ALEGE, pastreazaCampulActiv, atributeInactiv, baniSemn } from "../api.js?v=9db96fb332";  /* esc_nc27 */
+import { inactiv, activ, noteGenerate, liniiNotaHtml, api, ultimaCerere, cate, cursValutar, dataRo, arataMesaj, confirmaCaseta, esc, bani, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, dataIso, cantitate, selectDaNu, daNu, cereAlegerile, focusFaraSalt, refuzPeRand, stareNota, numarCuSerie, arataRefuzul, cereCompletate, ALEGE, pastreazaCampulActiv, atributeInactiv, baniSemn, scadentaRelativa } from "../api.js?v=88d62c450d";  /* esc_nc27 */
 import { centreActive, htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul de cost al liniei
 import { randeazaStareSpv } from "./spv_stare.js?v=d5bf61132b";  /* [lotul 6: 273, 275] */
 import { sesiune } from "../sesiune.js?v=898215e0ee";
@@ -343,7 +343,7 @@ function primitaDetaliu(corp, nav, tenantId, p, opt, categorii331 = []) {
           const bn = document.createElement("button");
           bn.type = "button"; bn.className = "buton-secundar"; bn.id = "pr-vezi-nota"; bn.textContent = "Vezi nota în Registrul jurnal";
           bn.addEventListener("click", async () => {
-            const { ecranJurnal } = await import("./firme.js?v=ed86d220b8");   // dinamic, ca „nota …” din detaliul facturii
+            const { ecranJurnal } = await import("./firme.js?v=b621c62b03");   // dinamic, ca „nota …” din detaliul facturii
             const [an, luna] = String(p.data || dataIso()).slice(0, 10).split("-").map(Number);
             nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: tenantId }, { an, luna, evidentiaza: ct.inregistrare_id }), { lat: "tabel" });
           });
@@ -832,9 +832,9 @@ export async function scadentarEcran(corp, nav, tenantId, opt) {
   const solduriText = (sl, camp) => (sl || []).filter((x) => Number(x[camp]) > 0).map((x) => cuMoneda(x[camp], x.moneda)).join(" + ");
   const randFactura = (l) => {
     const s = SEM[l.stare] || SEM.fara_scadenta;
-    const sub = l.stare === "restanta" ? `${cate(-l.zile, "zi de întârziere", "zile de întârziere")}`
-      : l.stare === "scade_curand" ? `scade în ${cate(l.zile, "zi", "zile")}`
-      : l.stare === "fara_scadenta" ? "fără scadență în sistem"
+    // [17.5-F8, AC233] restanța și scadența apropiată prin funcția comună (`scadentaRelativa`: azi / mâine / ieri, fără „0 zile”)
+    const sub = l.stare === "restanta" || l.stare === "scade_curand" ? scadentaRelativa(l.zile)
+      : l.stare === "fara_scadenta" ? scadentaRelativa(null)
       : `scadență ${dataRo(l.data_scadenta)}`;
     // [lotul 12, 252] factura deschisă adusă la preluare (din programul vechi) se spune pe rând
     const preluata = l.tip === "preluata" ? " · preluată din programul vechi" : "";
@@ -1020,11 +1020,19 @@ function aseazaAntetul(corp) {
   sus.querySelectorAll(":scope > button.buton-secundar").forEach((b) => deMutat.push([b, (el) => rand.appendChild(el)]));
   ZONE_ACTIUNI.forEach((s) => deMutat.push([antet.querySelector(":scope > " + s), (el) => bara.appendChild(el)]));
   if (!scund) {
+    // [17.5-F8 pct. 11, AC222] un buton mutat aici și urcat apoi de cadru în bara de jos a ferestrei (acțiunea principală, „Trimite pe email”) nu mai e în
+    // rândul de butoane: rămâne în bară, iar urma lui de cadru (locul în care se întoarce) se pune la locul lui din antet — altfel ar pleca odată cu rândul
+    // gol și cadrul ar scoate butonul din fereastră, lăsând bara altei acțiuni (`cadru.js`: acțiunea cu locul de origine dispărut e veche)
+    (corp._fdMutate || []).forEach((el) => {
+      if (el._fdLoc && el.closest(".fereastra-jos") && el.__origine) { el._fdLoc.replaceWith(el.__origine); el._fdLoc = null; }
+    });
     // înapoi: fiecare nod în locul lui din antet (semnul lăsat la plecare), rândul de butoane gol iese din bară
     [...scurt.children, ...rand.children, ...bara.children].forEach((el) => { if (el._fdLoc) { el._fdLoc.replaceWith(el); el._fdLoc = null; } });
     rand.remove();
+    corp._fdMutate = [];
   } else {
-    deMutat.forEach(([el, pune]) => { if (!el) return; el._fdLoc = document.createComment("fd-loc"); el.before(el._fdLoc); pune(el); });
+    corp._fdMutate = [];
+    deMutat.forEach(([el, pune]) => { if (!el) return; el._fdLoc = document.createComment("fd-loc"); el.before(el._fdLoc); pune(el); corp._fdMutate.push(el); });
   }
   scurt.hidden = !scund;
   scurt.classList.toggle("rezumat-fix", scund);   // rezumatul lipit sus (navigatorul îl măsoară: `--rezumat-h`) e rândul scurt
@@ -1123,7 +1131,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
     return `
       <tr>
         <td class="fd-td-den">${esc(l.descriere)}</td>
-        <td>${cant.toLocaleString("ro-RO")}</td>
+        <td>${cantitate(cant)}</td>
         <td class="fd-td-um">${esc(l.um || "buc")}</td>
         <td class="fd-td-num">${_bani(pret)}</td>
         <td>${cota}%${cota === 0 && l.categorie_tva_eticheta ? `<div class="tip-micut fd-categorie">${esc(l.categorie_tva_eticheta)}</div>` : ""}</td>
@@ -1219,7 +1227,9 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         ${statusTxt ? `<span class="fd-stare">${esc(statusTxt)}</span>` : ""}
         ${opt.client || (dinBon && !nc) ? "" : `<button class="btn-link" id="fd-vezi-nota" data-context-q7="tip-document"${nc ? "" : atributeInactiv("Factura n-are încă notă contabilă: nota se propune la contare.")}>${nc ? "nota " + esc(nc.eticheta || "") : "nota contabilă"}</button>`}
         <button class="buton-secundar em-buton-sec fd-pdf-btn" id="fd-pdf">PDF factur\u0103</button>
-        ${doarEmisa(`<button data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/email" class="buton-secundar em-buton-sec fd-email-btn" id="fd-email"${inactivDaca(motiv.trimiteEmail)}>Trimite pe email</button>`)}
+        <!-- [17.5-F8 pct. 11, AC222] „Trimite pe email” e acțiunea principală a fișei facturii emise, marcată: bara de jos o reface identic după
+             închiderea notei, la orice schimbare de rezoluție (nu o mai alege din catalog, unde „Emite chitanță” se potrivește la fel) -->
+        ${doarEmisa(`<button data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/email" data-actiune-principala class="buton-secundar em-buton-sec fd-email-btn" id="fd-email"${inactivDaca(motiv.trimiteEmail)}>Trimite pe email</button>`)}
         ${opt.client || emisa ? "" : `<button data-actiune="DELETE /tenants/{tenant_id}/facturi/{factura_id}" class="buton-secundar em-buton-sec" id="fd-sterge" data-context-q7="tip-document"${inactivDaca(motiv.sterge)}>Șterge factura</button>`}
         ${opt.client ? "" : doarEmisa(`<button data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/storno" class="buton-secundar em-buton-sec fd-storno-btn" id="fd-storno"${inactivDaca(motiv.storno)}>Storneaz\u0103</button>`)}
         ${eFactura || !f.tip || f.transformat_in_id ? "" : doarEmisa(`<button class="buton-secundar em-buton-sec" id="fd-transforma" data-context-q7="tip-document" data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/transforma"${inactivDaca(motiv.transforma)}>Transform\u0103 \u00een factur\u0103</button>`)}
@@ -1523,7 +1533,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         <div id="fd-nota-linii" class="fd-nota-linii">${nota && nota.linii.length ? liniiNotaHtml(nota.linii) : "Nota n-are rânduri de afișat."}</div>
         <p style="margin-top:12px"><button type="button" class="buton-secundar" id="fd-nota-jurnal" data-fara-actiune="navigare la Registrul jurnal; validarea de acolo poartă acțiunea">Deschide în Registrul jurnal</button></p>`;
       c2.querySelector("#fd-nota-jurnal").addEventListener("click", async () => {
-        const { ecranJurnal } = await import("./firme.js?v=ed86d220b8");   // dinamic: firme.js importă deja ecranul facturilor
+        const { ecranJurnal } = await import("./firme.js?v=b621c62b03");   // dinamic: firme.js importă deja ecranul facturilor
         const [an, luna] = String(nc.data).split("-").map(Number);
         nav.deschide("Registru jurnal", (c3) => ecranJurnal(c3, nav, { id: tenantId }, { an, luna, evidentiaza: nc.id }), { lat: "tabel" });   // [394] [470] pe nota facturii
       });

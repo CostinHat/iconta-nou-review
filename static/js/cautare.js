@@ -15,8 +15,9 @@
 // singur); fiecare rezultat e un buton (DS cap.2a, 674); alegerea (clic / Enter) deschide fereastra potrivită PESTE ce e deschis — ce s-a
 // tastat într-o fereastră de dedesubt se păstrează (DS cap.3, `nav` păstrează corpul ferestrei). Operațiunile refuzate rolului nu apar (`permis`).
 // Gard: `core/test_lot13_ds_cautare.py` (server + structură) + e2e `frontend_test/e2e/e2e_lot13_ds.py::test_def_681_*`.
-import { api, esc, ultimaCerere } from "./api.js?v=9db96fb332";
+import { api, esc, ultimaCerere } from "./api.js?v=88d62c450d";
 import { permis } from "./drepturi.js?v=34d0fb0afd";
+import { sesiune } from "./sesiune.js?v=898215e0ee";   // [17.5-F8, AC235] rolul, pentru destinațiile numai ale administratorului
 
 const ASTEPTARE_MS = 200;
 const TEXT_FARA_FIRMA = "Alege întâi firma în lucru (Firme › Firme existente), apoi caută din nou.";
@@ -52,7 +53,7 @@ async function _firmaInLucru(nav) {
 async function _fereastraFirmei(nav, t) {
   const sus = _fereastraSus();
   if (sus && sus.querySelector('[id^="fa-"]') && String(sus.getAttribute("aria-label") || "").startsWith(String(t.nume || ""))) return;
-  const { deschideFirma } = await import("./ecrane/firme.js?v=ed86d220b8");
+  const { deschideFirma } = await import("./ecrane/firme.js?v=b621c62b03");
   deschideFirma(t, nav);
   await _asteapta('[id^="fa-"]');
 }
@@ -98,6 +99,15 @@ async function _pasiiEcranului(pasi) {
 // alegerea unui rezultat: fereastra potrivită, pe firma în lucru
 export async function deschideRezultatul(x, nav) {
   if (x.fel === "ecran" && !x.firma) { await _pasiiEcranului(x.pasi); return; }   // ecranele cabinetului nu cer o firmă în lucru
+  if (x.fel === "destinatie") {   // [17.5-F8, AC235] destinația butonului „Deschide …” (ecran_destinatie.ECRANE), cu drepturile ei (numai administratorul, ca la refuz)
+    const { ECRANE } = await import("./ecrane/ecran_destinatie.js?v=7df7a2dfc2");
+    const e = ECRANE[x.cheie];
+    if (!e) throw new Error("Fereastra nu mai există.");
+    const rol = (sesiune.user() || {}).rol;
+    if (e.numaiAdmin && rol !== "admin_firma" && rol !== "superadmin") throw new Error(e.faraDrept);
+    e.deschide(nav, (nav.firmaInLucruId && nav.firmaInLucruId()) || null, null, null, null);
+    return;
+  }
   const t = await _firmaInLucru(nav);
   if (!t) throw new Error(TEXT_FARA_FIRMA);
   if (x.fel === "ecran") { await _fereastraFirmei(nav, t); await _pasiiEcranului(x.pasi); return; }

@@ -10,10 +10,10 @@
 
 import { uitaFereastra, memoreazaFereastra, memoreazaCampul } from "./restaurare.js?v=2e679a8748";   // [15.1, 725; 15.1-E3, 725.3]
 import { sesiune } from "./sesiune.js?v=898215e0ee";
-import { esc, inchidereDialog, cate, ultimaCerere, dataRo, semnAjutor, semnAjutorGrup } from "./api.js?v=9db96fb332";  // esc canonic (cap.10): strip-html data-lossy inlocuit
-import { deschideAnsamblu } from "./ecrane/ansamblu.js?v=8196abbaa6";  // [bun_venit_v1] "?" general (ansamblu)
+import { esc, inchidereDialog, cate, ultimaCerere, dataRo, semnAjutor, semnAjutorGrup } from "./api.js?v=88d62c450d";  // esc canonic (cap.10): strip-html data-lossy inlocuit
+import { deschideAnsamblu } from "./ecrane/ansamblu.js?v=14de9f4f58";  // [bun_venit_v1] "?" general (ansamblu)
 import { baraDeJos } from "./cadru.js?v=d1095ef641";   // [15.1-E2, pct.3] bara de jos a ferestrei de lucru
-import { puneCautarea } from "./cautare.js?v=3001002077";   // [lotul 13, 681] căutarea globală din antet (versiunea o pune `versioneaza_assets.py --scrie`)
+import { puneCautarea } from "./cautare.js?v=a23ddd5e5f";   // [lotul 13, 681] căutarea globală din antet (versiunea o pune `versioneaza_assets.py --scrie`)
 import * as _coaja from "./coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
 import * as _versiune from "./versiune.js?v=9a0ee2174b";      // [R129] anunta o publicare noua, fara sa intrerupa
 import { numeDeSalut } from "./ecrane/salut.js?v=f5a3ed7133";   // [269] numele din salut, același loc ca pagina principală
@@ -146,7 +146,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
         const sumarAdmin = subbara.querySelector("[data-sumar-admin]");
         // [lotul 13, 644 a — clasa 286] „După suspendare bara de sus rămâne «2 cabinete active» până la reîncărcare”: centralizatorul se
         // recitește după orice scriere reușită pe un cabinet (`iconta:schimbare` din api.js, cu căile scrise), ca pagina principală (286)
-        const citesteSumarAdmin = () => import("./api.js?v=9db96fb332").then(({ api }) => api.get("/admin/activitate/cabinete")).then((r) => {
+        const citesteSumarAdmin = () => import("./api.js?v=88d62c450d").then(({ api }) => api.get("/admin/activitate/cabinete")).then((r) => {
           const cabinete = (r && r.cabinete) || [];
           const active = cabinete.filter((c) => c.activ).length;
           const firme = cabinete.reduce((s2, c) => s2 + (c.nr_firme || 0), 0);
@@ -363,7 +363,8 @@ export function creeazaNavigator(radacina, desktopRandator) {
       // panou — „Conectare SPV” apărea de două ori); clasa: orice ecran care se încarcă într-un copil și își pune singur titlul
       const pus = _corp.querySelector(":scope > h2[data-titlu-pus]");
       if (pus && _corp.querySelectorAll("h2").length > 1) pus.remove();
-      if (!_corp.querySelector("h2") && (sus.titluCurent || sus.titlu) && [..._corp.children].some((x) => !x.matches(".fereastra-jos"))) {
+      // [17.5-F8 pct. 12 e, AC236] fereastra de citit care își poartă numele numai în antet (`data-fara-titlu`: cardurile prezentării) nu primește și titlul în corp
+      if (!_corp.querySelector("h2, [data-fara-titlu]") && (sus.titluCurent || sus.titlu) && [..._corp.children].some((x) => !x.matches(".fereastra-jos"))) {
         const h = document.createElement("h2");
         h.dataset.titluPus = "navigator";
         h.className = "pf-titlu";
@@ -796,7 +797,7 @@ export function urmaresteBara3(bara3) {
     const actuala = cerereNoua();
     const _azi = new Date(), _de = `${_azi.getFullYear()}-${String(_azi.getMonth() + 1).padStart(2, "0")}-01`;
     let cal = null;
-    try { const { api } = await import("./api.js?v=9db96fb332"); cal = await api.get(`/eu/calitate?de=${_de}`); } catch { cal = null; }
+    try { const { api } = await import("./api.js?v=88d62c450d"); cal = await api.get(`/eu/calitate?de=${_de}`); } catch { cal = null; }
     if (!actuala()) return;
     // [p26_motivationale] iteram peste lista din backend - oricate, flexibil
     const lista = (cal && cal.ok && cal.motivationale) || [];
@@ -827,7 +828,7 @@ async function _clopotActualizeazaBadge(container) {  // [p66_badge_ref]
     }
   } catch {}
   try {
-    const { api } = await import("./api.js?v=9db96fb332");
+    const { api } = await import("./api.js?v=88d62c450d");
     const r = await api.get("/notificari/contor");
     // [17.5-S, 563] insigna numără și notele de validat (aceeași N ca cifra cardului); coada care nu se poate citi nu ascunde nimic: insigna arată necititele
     let deValidat = 0;
@@ -918,7 +919,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
     panou.id = "nav-clopot-panou";
     panou.innerHTML = `<div class="clopot-cap"><span>Notificări</span><span class="semne-ajutor">${semnAjutorGrup(["F062", "F115", "F164"], "Notificări")}</span></div><div id="clopot-note-loc"></div><div class="clopot-lista" id="clopot-lista"><div class="clopot-gol">Se încarcă…</div></div>`;
     ecran.appendChild(panou);
-    const { api } = await import("./api.js?v=9db96fb332");
+    const { api } = await import("./api.js?v=88d62c450d");
     const lista = panou.querySelector("#clopot-lista");
     // [422] lista deschisă se reumple la o schimbare (o notificare rezolvată de validarea de alături, una nouă de la un coleg)
     const umple = async () => {
@@ -957,8 +958,8 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             const [, tid, nid, an, luna] = n.link.split(":").map((x) => parseInt(x, 10));
             if (!Number.isFinite(tid)) { console.warn("[clopot] link jurnal malformat:", n.link); return; }
             try {
-              const { api } = await import("./api.js?v=9db96fb332");
-              const { ecranJurnal } = await import("./ecrane/firme.js?v=ed86d220b8");
+              const { api } = await import("./api.js?v=88d62c450d");
+              const { ecranJurnal } = await import("./ecrane/firme.js?v=b621c62b03");
               const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tid);
               if (!t) { console.warn("[clopot] firma notificării nu e în lista ta:", tid); return; }
               window._navGlobal.acasa();
@@ -973,7 +974,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             const tid = parseInt(n.link.slice("control-fiscal:".length), 10);
             if (!Number.isFinite(tid)) { console.warn("[clopot] link control-fiscal malformat:", n.link); return; }
             try {
-              const { randeazaControl } = await import("./ecrane/control.js?v=c027ce0ad1");  // ?v=1 aliniat cu cabinet/asistent — fara versiune ar instantia o a doua copie a modulului
+              const { randeazaControl } = await import("./ecrane/control.js?v=3b57221a4c");  // ?v=1 aliniat cu cabinet/asistent — fara versiune ar instantia o a doua copie a modulului
               window._navGlobal.deschide("Control fiscal", (corp, nn) => randeazaControl(corp, nn, tid), { nivel: "cabinet", lat: "lucru" });
             } catch (e) { console.warn("[clopot] nu s-a putut deschide control fiscal:", e); }
           }
@@ -1010,7 +1011,7 @@ function _sumarTextTip(tip, n) {
 async function _sumarLogin(ecran) {
   try {
     if (sessionStorage.getItem("iconta_sumar_aratat") === "1") return;
-    const { api } = await import("./api.js?v=9db96fb332");
+    const { api } = await import("./api.js?v=88d62c450d");
     const r = await api.get("/notificari/sumar");
     const total = (r && r.necitite) || 0;
     sessionStorage.setItem("iconta_sumar_aratat", "1");
@@ -1046,7 +1047,7 @@ async function _anunturiBanner(ecran) {
   if (u.rol === "client" || u.rol === "superadmin") return;
   let d;
   try {
-    const { api } = await import("./api.js?v=9db96fb332");
+    const { api } = await import("./api.js?v=88d62c450d");
     d = await api.get("/eu/anunturi");
   } catch { return; }
   const lista = (d && d.anunturi) || [];
@@ -1073,7 +1074,7 @@ async function _anunturiBanner(ecran) {
     // citirea — un X care închide fără confirmare ar fi o ușă înapoi spre același anunț la intrarea următoare.
     const confirma = async () => {
       try {
-        const { api } = await import("./api.js?v=9db96fb332");
+        const { api } = await import("./api.js?v=88d62c450d");
         await api.post(`/eu/anunturi/${a.id}/confirma`, {});
         el.remove();
       } catch (e) {

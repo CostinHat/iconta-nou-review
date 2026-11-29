@@ -3415,11 +3415,54 @@ def reguli_f7(css, nav):
     return out
 
 
+def reguli_f8(css, app, api, firme, control, piese):
+    """[17.5-F8, DS v2.137] Gărzile regulilor de UI ale lotului; constatările: (fișier, linie, ID regulă, motiv); lista goală = conform.
+    F8-EROARE (pct. 3, AC231): avertismentele de buclă ResizeObserver (mesajele exacte) nu ridică bara globală (`eroareBenigna`, `_BENIGNE`), iar bara
+    stă deasupra barei de jos a ferestrei active (`#eroare-globala` cu `bottom: var(--eroare-jos …)` în stil.css, fără stil scris pe element).
+    F8-GRILA (pct. 9 a, AC214): grila de câmpuri cu un mesaj de eroare trece pe trei rânduri comune (`grid-template-rows: subgrid`).
+    F8-ZEBRA (pct. 9 b, AC215): zebra se numără pe rândurile vizibile (`nth-child(odd of …)`), nu pe toate (`table tbody tr:nth-child(odd) td`).
+    F8-ALEGE (pct. 10, AC217 / AC218): „Contează selectate” se desenează inactiv cu motiv (`MOTIV_FARA_BIFA`), caseta de alegere are cel
+    puțin 24 × 24 px (`#bk-pk-tabel input[data-fid]`), iar rândul (`tr.bk-pk-rand`) e ținta clicului.
+    F8-MINUS (pct. 12 a, AC221): funcția unică de format (`bani` din api.js) scrie minusul U+2212; piesele semnal / rezumat și textele serverului din
+    Control fiscal trec prin `minusReal`."""
+    out = []
+    if not (re.search(r"_BENIGNE\s*=\s*new Set\(\[", app) and "ResizeObserver loop completed with undelivered notifications." in app
+            and "ResizeObserver loop limit exceeded" in app and re.search(r"if \(eroareBenigna\(e\)\)", app)):
+        out.append(("static/js/app.js", 0, "F8-EROARE", "avertismentul benign ResizeObserver poate ridica bara globală (lipsește filtrul exact `eroareBenigna`)"))
+    if re.search(r"b\.style\.cssText\s*=\s*\"position:fixed;left:0;right:0;bottom:0", app):
+        out.append(("static/js/app.js", 0, "F8-EROARE", "bara globală își scrie stilul pe element, lipită de marginea de jos (acoperă bara ferestrei)"))
+    if not re.search(r"#eroare-globala\s*\{[^}]*bottom\s*:\s*var\(--eroare-jos", css):
+        out.append(("static/stil.css", 0, "F8-EROARE", "bara globală nu stă deasupra barei de jos a ferestrei active (#eroare-globala fără bottom: var(--eroare-jos))"))
+    if not re.search(r"\.grila-campuri:has\([^{]*msg-eroare[^{]*\{[^}]*grid-template-rows\s*:\s*subgrid", css):
+        out.append(("static/stil.css", 0, "F8-GRILA", "grila de câmpuri cu mesaj de eroare nu-și păstrează coloanele aliniate (lipsește subgrid)"))
+    for m in re.finditer(r"(^|[}\s])table tbody tr:nth-child\((odd|even)\) td\s*\{", css):
+        out.append(("static/stil.css", css[:m.start()].count("\n") + 1, "F8-ZEBRA", "zebra numără și rândurile ascunse (nth-child(%s) fără „of”)" % m.group(2)))
+    if not (re.search(r"nth-child\(odd of :where\(:not\(\[hidden\]\):not\(\.tn-detaliu\)\)\)", css) and re.search(r"tbody\.tn-nota:nth-child\(odd of \.tn-nota:not\(\[hidden\]\)\)", css)):
+        out.append(("static/stil.css", 0, "F8-ZEBRA", "alternanța pe rândurile vizibile lipsește (tabelele obișnuite sau tabelul de note)"))
+    if not re.search(r'id="bk-pk-ok"[^>]*\$\{atributeInactiv\(facturi\.length \? MOTIV_FARA_BIFA', firme) or '<tr class="bk-pk-rand">' not in firme:
+        out.append(("static/js/ecrane/firme.js", 0, "F8-ALEGE", "„Contează selectate” nu e inactiv cu motiv până la prima bifă, sau caseta n-are ținta mărită"))
+    m = re.search(r"#bk-pk-tabel input\[data-fid\]\s*\{([^}]*)\}", css)
+    dim = [int(x) for x in re.findall(r"min-(?:width|height)\s*:\s*(\d+)px", m.group(1))] if m else []
+    if len(dim) < 2 or min(dim) < 24:
+        out.append(("static/stil.css", 0, "F8-ALEGE", "ținta casetei de alegere e sub 24 × 24 px (#bk-pk-tabel input[data-fid])"))
+    _bani = re.search(r"export function bani\(v\)\s*\{(.*?)\n\}", api, re.S)
+    if not (_bani and '.replace(/^-/, "\\u2212")' in _bani.group(1)):
+        out.append(("static/js/api.js", 0, "F8-MINUS", "funcția unică de format a sumelor (`bani`) nu scrie minusul tipografic U+2212"))
+    if len(re.findall(r"const t = minusReal\(String\(text \|\| \"\"\)\)", piese)) < 2:
+        out.append(("static/js/ds_piese.js", 0, "F8-MINUS", "textul pieselor semnal / rezumat nu trece prin `minusReal`"))
+    for m in re.finditer(r"\besc\((c\.mesaj|c\.temei|r\.cauza|r\.actiune|cs\[0\]\.temei|deFacut)\b", control):
+        out.append(("static/js/ecrane/control_verdict.js", control[:m.start()].count("\n") + 1, "F8-MINUS", "textul serverului (%s) fără minusul tipografic (escm)" % m.group(1)))
+    return out
+
+
 _INVENTAR = inventar_ecrane()
 rap["f7_antet"] = reguli_f7(open(os.path.join(BAZA_PY, "static", "stil.css"), encoding="utf-8").read(),
                             open(os.path.join(BAZA_PY, "static", "js", "navigator.js"), encoding="utf-8").read())
 rap["pilot_c9"] = reguli_pilot_c9(fisiere)
 rap["f5"] = reguli_f5(fisiere)
+_cit = lambda *p: open(os.path.join(BAZA_PY, *p), encoding="utf-8").read()   # noqa: E731 — [17.5-F8] sursele gărzilor F8
+rap["f8"] = reguli_f8(_cit("static", "stil.css"), _cit("static", "js", "app.js"), _cit("static", "js", "api.js"), _cit("static", "js", "ecrane", "firme.js"),
+                      _cit("static", "js", "ecrane", "control_verdict.js"), _cit("static", "js", "ds_piese.js"))
 rap["inventar_ecrane"] = inventar_neacoperit(fisiere, _INVENTAR)
 if __name__ == "__main__":
     import sys as _sys_c9

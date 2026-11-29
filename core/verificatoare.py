@@ -129,6 +129,7 @@ def verifica_trezorerie(bal, conturi=("5121", "5124", "5311", "5314")):
     probleme = []
     for ct in conturi:
         if ct in bal and bal[ct]["sold"] < 0:
+            # [17.5-F8, AC221] „creditor” spune deja sensul: mărimea soldului, fără semn
             probleme.append(c.problema("TREZORERIE_NEGATIVA", nivel=c.BLOCANT,
-                                       cont=ct, sold=bal[ct]["sold"]))
+                                       cont=ct, sold=abs(bal[ct]["sold"])))
     return probleme

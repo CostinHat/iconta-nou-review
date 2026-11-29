@@ -270,6 +270,10 @@ def cere_cod_partener(tert_cui, tert_pf=False, tert_nume=None):
         "cel care a emis-o (Cod fiscal art. 319 alin. 20)." % cine)
 
 
+#: [17.5-F8 pct. 5, AC220] lipsa codului fiscal al beneficiarului, ca refuz de CÂMP (cheia ecranului Emite factură: `em-cui`), strâns cu celelalte
+COD_PARTENER = "COD_FISCAL_PARTENER"
+
+
 MESAJ_SCADENTA_INAINTE_DE_EMITERE = ("Data scadenței e înaintea datei emiterii — factura nu poate fi scadentă înainte să "
                                      "existe. Alege o scadență egală sau după data emiterii.")
 
@@ -1623,13 +1627,30 @@ def emite_factura(conn, linii, client_id=None, intreaba_marfa=False, tert_nume=N
     import datetime
     if not linii:
         raise ValueError("Factura trebuie să aibă cel puțin o linie.")
+    # [17.5-F8 pct. 5, AC220; DS cap.6 „toate erorile deodată”] lipsurile ANTETULUI (codul fiscal, adresa) se judecă pe datele primite și se strâng
+    # cu cele ale liniilor într-un singur refuz structurat, înaintea oricărei întrebări și a rezervării numărului. O linie incompletă nu se mai
+    # judecă mai departe (categoria ei ar fi o eroare în cascadă); antetul se spune oricum. Excepția PF declarată și proforma / avizul (fără
+    # adresă cerută) rămân neschimbate.
+    _antet = []
+    try:
+        cere_cod_partener(tert_cui, tert_pf, tert_nume)
+    except ValueError as _e:   # aceeași regulă (PF declarată trece), ca refuz de câmp
+        _antet.append({"camp": "em-cui", "eticheta": "CUI beneficiar", "cod": COD_PARTENER, "mesaj": str(_e)})
+    if cere_adresa and tip == "factura" and not str(tert_adresa or "").strip() and not str(tert_oras or "").strip():
+        # [17.5-Q12, F045] factura obișnuită cuprinde denumirea ȘI adresa beneficiarului (Cod fiscal art.319 alin.(20) lit.f)
+        _antet.append({"camp": "em-adresa", "eticheta": "Adresă beneficiar (art. 319)", "cod": COD_ADRESA_BENEFICIAR, "mesaj": MESAJ_ADRESA_BENEFICIAR})
     _lipsa = linii_campuri_lipsa(linii)   # [cap.24 3b] validare per-linie field-keyed (autoritatea)
     if _lipsa:
-        raise LiniiIncomplete(_lipsa)
-    cere_cod_partener(tert_cui, tert_pf, tert_nume)
+        raise LiniiIncomplete(_lipsa + _antet)
     data_emitere = data_emitere or datetime.date.today().isoformat()
 
-    linii = _potriveste_linii(conn, linii, platitor_tva=platitor_tva, raspunsuri_ai=raspunsuri_ai)   # R193: modelul, întrebat înainte
+    try:
+        linii = _potriveste_linii(conn, linii, platitor_tva=platitor_tva, raspunsuri_ai=raspunsuri_ai)   # R193: modelul, întrebat înainte
+    except ValueError as _e:
+        # [17.5-F8, AC220] refuzul unei linii (cota sau contul de venit nedeterminat) e independent de lipsurile antetului: vin în același refuz
+        if not _antet or isinstance(_e, LiniiIncomplete):
+            raise
+        raise LiniiIncomplete([{"camp": "", "eticheta": "Liniile facturii", "cod": "LINIE_NEDETERMINATA", "mesaj": str(_e)}] + _antet)
     # [274b] categoria fiecărei linii cu 0%, pe câmpul ei (em-l{i}-categorie), înainte să se rezerve vreun număr. Marca de stornare
     # istorică (`categorie_istoric`) nu vine niciodată din cerere: o pune numai `storneaza`.
     for _l in linii:
@@ -1642,12 +1663,8 @@ def emite_factura(conn, linii, client_id=None, intreaba_marfa=False, tert_nume=N
     if not _rele and not categorie_331 and any(_l.get("categorie_tva") == "taxare_inversa" for _l in linii):
         _rele = [{"camp": "em-c331", "eticheta": "Categoria produsului (art.331)", "cod": "CATEGORIE_331_DE_COMPLETAT",
                   "mesaj": "Factura are linii cu taxare inversă (art.331): alege categoria produsului (D394 o declară cu codul ei)."}]
-    if cere_adresa and tip == "factura" and not str(tert_adresa or "").strip() and not str(tert_oras or "").strip():
-        # [17.5-Q12, F045] factura obișnuită cuprinde denumirea ȘI adresa beneficiarului (Cod fiscal art.319 alin.(20) lit.f): fără adresă (nici
-        # stradă, nici localitate) nu se emite. Refuzul vine cu celelalte refuzuri ale facturii (după ale liniilor, ex. „țara clientului: RO”,
-        # 304), lângă câmpul adresei, înaintea oricărei întrebări și a rezervării numărului. Proforma și avizul nu o cer.
-        _rele = list(_rele) + [{"camp": "em-adresa", "eticheta": "Adresă beneficiar (art. 319)", "cod": COD_ADRESA_BENEFICIAR,
-                                "mesaj": MESAJ_ADRESA_BENEFICIAR}]
+    # [17.5-F8 pct. 5, AC220] refuzurile antetului (codul fiscal, adresa) vin în ACELAȘI refuz cu ale liniilor, după ele (ordinea ecranului)
+    _rele = [x for x in _rele if x.get("camp") not in {a["camp"] for a in _antet}] + _antet
     if _rele:
         raise LiniiIncomplete(_rele)
     if intreaba_marfa and pleaca_marfa is None:

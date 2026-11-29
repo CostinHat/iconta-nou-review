@@ -204,10 +204,12 @@ def valideaza_salariat(date, la_creare=False):
         # din salariati_import_api - aceeasi cheie 279146358279 ca la import si cnp_ingrijit.
         # Inainte: doar _CNP (13 cifre) => un CNP cu cifra de control gresita intra tacut si strica
         # D112 (respins de DUK: cnpAsig invalid). Vezi GARZI 07.08 + E1E12_GASITE DEFECT-2.
+        # [17.5-F8 pct. 7, AC226] aceeași formulare ca ecranul: lungimea greșită cu cifrele numărate, controlul numit (`identitate.mesaj_cnp_formular`)
         from core.salariati_import_api import valideaza_cnp as _vcnp
+        from core.identitate import mesaj_cnp_formular as _mcnp
         _ok_cnp, _motiv_cnp = _vcnp(str(cnp))
         if not _ok_cnp:
-            erori.append(("cnp", "CNP invalid: %s" % _motiv_cnp))
+            erori.append(("cnp", _mcnp(str(cnp)) or "CNP invalid: %s" % _motiv_cnp))
     elif la_creare:
         # [lotul 11, deficiența 454] CNP-ul e obligatoriu la creare: D112 identifică asiguratul după el (`d112.pull` refuză salariatul
         # fără CNP: „Completează-l în fisa salariatului, nu se emite D112 invalid”), deci un salariat salvat fără el oprește declarația

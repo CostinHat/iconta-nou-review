@@ -3,8 +3,8 @@
 // vezi cota + justificarea -> salvezi. Cota se poate corecta manual: [lotul 12, 472] pe rândul produsului salvat, „Corectează cota”
 // (PUT /produse/{id}, consemnat în `produse_cota_jurnal`); [471] articolele din stoc fără produs vin cu cota propusă (NIR / potrivire).
 // Apelare: randeazaProduse(corp, nav, tenantId, { inapoi })
-import { api, semnAjutor, semnAjutorGrup, ultimaCerere, arataMesaj, confirmaCaseta, esc, bani, focusFaraSalt, eroareCamp, curataEroriCamp, arataRefuzul, cereCompletate } from "../api.js?v=9db96fb332";  /* cap6_catch_v1b + investigatie_identitate_v1 */
-import { meniuActiuni } from "../ds_piese.js?v=9cf04e8fc6";
+import { api, semnAjutor, semnAjutorGrup, ultimaCerere, arataMesaj, confirmaCaseta, esc, bani, focusFaraSalt, eroareCamp, curataEroriCamp, arataRefuzul, cereCompletate } from "../api.js?v=88d62c450d";  /* cap6_catch_v1b + investigatie_identitate_v1 */
+import { meniuActiuni } from "../ds_piese.js?v=a658b0564a";
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [lotul 12, 471] propunerea automată a cotei, numai cu dreptul ei */
 
 const SVG_BACK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
@@ -271,7 +271,7 @@ function formularAdauga(corp, tenantId, reincarca, cat) {
         <select class="camp-input pr-mic" id="pr-c331" aria-label="Bunul cu taxare inversă (art.331)" hidden>${optC331(cat)}</select>
       </div>
       <div class="pr-form-actiuni">
-        <button class="buton-primar" id="pr-salveaza" data-actiune="POST /tenants/{tenant_id}/produse">Salveaz\u0103</button>
+        <button class="buton-primar" id="pr-salveaza" data-actiune-principala data-actiune="POST /tenants/{tenant_id}/produse">Salveaz\u0103</button>
         <button class="buton-secundar pr-anuleaza" id="pr-anuleaza">Renun\u021b\u0103</button>
       </div>
     </div>
@@ -309,11 +309,21 @@ function formularAdauga(corp, tenantId, reincarca, cat) {
     }, 600);
   });
 
-  // [17.5-Q8, DS.2 / F070] cu formularul deschis, acțiunea principală e „Salvează”: „+ Adaugă produs” trece secundar până se închide formularul
+  // [17.5-F8 pct. 6, AC224; DS v2.128 (1)] cu formularul deschis, singura acțiune principală e „Salvează”, în bara de jos (`data-actiune-principala`):
+  // „+ Adaugă produs” nu mai stă nici în bară, nici în pagină până se închide formularul (se ascunde: bara îl întoarce la locul lui); la închidere
+  // reapare și redevine acțiunea principală. Mesajul formularului („există deja”) stă în zona de mesaje de deasupra formularului (#pr-mesaj).
+  // Zona de mesaje a ferestrei (#pr-mesaj) urcă în capul formularului cât e deschis (partea fixă, deasupra listei care derulează): mesajul formularului
+  // se vede fără derulare la ambele rezoluții; la închidere se întoarce la locul ei.
   const bAdd = corp.querySelector("#pr-add");
-  if (bAdd) { bAdd.classList.replace("buton-primar", "buton-secundar"); }
-  const laInchidere = () => { if (bAdd && bAdd.isConnected) bAdd.classList.replace("buton-secundar", "buton-primar"); };
-  zona.querySelector("#pr-anuleaza").addEventListener("click", () => { zona.innerHTML = ""; laInchidere(); });
+  if (bAdd) bAdd.hidden = true;
+  const mesaj = corp.querySelector("#pr-mesaj");
+  const locMesaj = document.createComment("pr-mesaj");
+  if (mesaj) { mesaj.before(locMesaj); zona.querySelector(".pr-form").prepend(mesaj); arataMesaj(mesaj, "Produs nou: scrie denumirea, iar cota de TVA se propune singură. Salvezi din bara de jos.", "info"); }
+  const laInchidere = () => {
+    if (mesaj && locMesaj.isConnected) { locMesaj.replaceWith(mesaj); mesaj.textContent = ""; mesaj.className = ""; }
+    if (bAdd && bAdd.isConnected) bAdd.hidden = false;
+  };
+  zona.querySelector("#pr-anuleaza").addEventListener("click", () => { laInchidere(); zona.innerHTML = ""; });
   zona.querySelector("#pr-salveaza").addEventListener("click", async () => {
     curataEroriCamp(zona);
     const denumire = inputDen.value.trim();
@@ -338,11 +348,10 @@ function formularAdauga(corp, tenantId, reincarca, cat) {
       // [17.5-Q8, FINAL.6 / F070] denumirea există deja (și scrisă fără diacritice): serverul întoarce produsul existent, fără dublură;
       // formularul spune asta, cu denumirea din listă, în loc să se închidă tăcut
       if (r && r.existent) {
-        let m = zona.querySelector("#pr-existent");
-        if (!m) { m = document.createElement("div"); m.id = "pr-existent"; zona.querySelector(".pr-form-actiuni").before(m); }
-        arataMesaj(m, `Produsul există deja în listă: „${r.denumire}”. Nu s-a adăugat altul; caută-l în listă ca să-i corectezi cota.`, "avert");
+        arataMesaj(mesaj || zona, `Produsul există deja în listă: „${r.denumire}”. Nu s-a adăugat altul; caută-l în listă ca să-i corectezi cota.`, "avert");
         return;
       }
+      laInchidere();
       zona.innerHTML = "";
       reincarca();
     } catch (e) {

@@ -12,7 +12,7 @@
 // ca butoanele. Asistentului fără firme i se spune asta, nu i se arată un fir pe care nu-l poate parcurge.
 // [pct.7] Termenul de rezolvare („se rezolvă în maximum 48 de ore”) a ieșit din fraza despre Suport: nu e un angajament
 // decis (Costin). Fraza rămâne, fără termen.
-import { api, esc, semnAjutor, cate } from "../api.js?v=9db96fb332";
+import { api, esc, semnAjutor, cate } from "../api.js?v=88d62c450d";
 import { STRATURI } from "./migrare.js?v=fe96cc60fb";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
 import { sesiune } from "../sesiune.js?v=898215e0ee";
@@ -58,8 +58,8 @@ export const PAS_CONECTARE_SPV = "Conectează cabinetul la SPV: Setări cont →
   + "cele de la furnizori nu vin automat.";
 
 function _sectiuneSpv() {
+  // [17.5-F8, AC236] numele ferestrei („Primul pas al cabinetului”) stă numai în antet: secțiunea nu-l mai repetă
   return `<section class="ans-sectiune" id="ans-spv">` +
-    `<h3 class="ans-sec-titlu">Primul pas al cabinetului</h3>` +
     `<p class="ans-fir-unde">${esc(PAS_CONECTARE_SPV)}</p>` +
   `</section>`;
 }
@@ -90,13 +90,14 @@ async function _corpAnsamblu(corp) {
   // în fereastra lor (aceleași elemente, aceleași id-uri); numai catalogul de funcții derulează, în zona lui.
   const carduri = [];
   if (!asistent) carduri.push({ id: "ans-card-spv", ton: "info", text: "Primul pas al cabinetului: conectarea la SPV", titlu: "Primul pas al cabinetului",
-    deschide: (c) => { c.innerHTML = `<div class="ans-continut">${_sectiuneSpv()}</div>`; } });
+    deschide: (c) => { _copiiPrezentare.add(c); c.innerHTML = `<div class="ans-continut" data-fara-titlu>${_sectiuneSpv()}</div>`; } });
   if (!asistent && !faraFirme) carduri.push({ id: "ans-card-fir", ton: "info", text: `Firul de intrare: ${cate(pasi.length, "pas", "pași")}, în ordine`, titlu: "Firul de intrare",
-    deschide: (c) => { c.innerHTML = `<div class="ans-continut">${_sectiuneFir(pasi)}</div>`; } });
+    deschide: (c) => { _copiiPrezentare.add(c); c.innerHTML = `<div class="ans-continut" data-fara-titlu>${_sectiuneFir(pasi)}</div>`; } });
   carduri.push({ id: "ans-card-inceput", ton: "info", text: "Primii pași în aplicație", titlu: "Primii pași",
     deschide: (c) => {
-      c.innerHTML = `<div class="ans-continut"><section class="ans-sec" id="ans-inceput"></section></div>`;
-      import("./inceput.js?v=f1338e89f2").then((m) => m.ghidulDeInceput(c.querySelector("#ans-inceput"))).catch(() => {});
+      _copiiPrezentare.add(c);
+      c.innerHTML = `<div class="ans-continut" data-fara-titlu><section class="ans-sec" id="ans-inceput"></section></div>`;
+      import("./inceput.js?v=35ccefe2f3").then((m) => m.ghidulDeInceput(c.querySelector("#ans-inceput"))).catch(() => {});
     } });
   corp.innerHTML =
     `<div class="ans-continut">` +
@@ -131,15 +132,28 @@ async function _corpAnsamblu(corp) {
 // nici fereastra de reautentificare) -> se închide ca prin ✕. Butonul de jos „Închide prezentarea” e secundar (`data-in-bara`): prezentarea
 // n-are acțiune principală.
 let _corpPrezentare = null;
+// [17.5-F8 pct. 12 e, AC236] ferestrele de citit deschise din cardurile prezentării (Primii pași, Primul pas al cabinetului, Firul de intrare): un Esc pe
+// una din ele închide exact acel nivel și readuce prezentarea; abia un al doilea Esc, distinct, închide prezentarea
+const _copiiPrezentare = new Set();
 function _legaInchiderea(corp) {
   _corpPrezentare = corp;
 }
 if (typeof document !== "undefined") document.addEventListener("keydown", (e) => {
   const corp = _corpPrezentare;
-  if (e.key !== "Escape" || !corp || !corp.isConnected || !window._navGlobal || document.querySelector(".reaut-overlay")) return;
-  const ov = corp.closest(".fereastra-overlay");
+  // dialogurile suprapuse (confirmarea DS) și reautentificarea au prioritate: Esc-ul lor nu închide fereastra de dedesubt
+  if (e.key !== "Escape" || !window._navGlobal || document.querySelector(".reaut-overlay, .ds-confirmare-fundal")) return;
   const toate = [...document.querySelectorAll(".fereastra-overlay")];
-  if (!ov || ov.classList.contains("fundal") || toate[toate.length - 1] !== ov) return;
+  const sus = toate[toate.length - 1];
+  for (const c of [..._copiiPrezentare]) if (!c.isConnected) _copiiPrezentare.delete(c);
+  if (sus && !sus.classList.contains("fundal") && [..._copiiPrezentare].some((c) => sus.contains(c))) {
+    e.preventDefault();
+    e.stopPropagation();
+    window._navGlobal.inapoi();   // copilul de citit se închide; prezentarea rămâne fereastra de sus
+    return;
+  }
+  if (!corp || !corp.isConnected) return;
+  const ov = corp.closest(".fereastra-overlay");
+  if (!ov || ov.classList.contains("fundal") || sus !== ov) return;
   e.preventDefault();
   e.stopPropagation();   // capturat pe document: Esc nu mai ajunge la stiva dialogurilor (un singur strat se închide)
   window._navGlobal.inapoi();

@@ -3,7 +3,7 @@
 // «Detalii»: pașii de calcul, ipotezele, condițiile, temeiul (act, articol, citat scurt, data de aplicare) și ce poate face contabilul.
 // Fereastra doar citește (`GET /tenants/{id}/consultanta-fiscala`): nimic nu se scrie, nimic nu se trimite.
 
-import { api, esc, bani, baniSemn, dataRo, arataMesaj } from "../api.js?v=9db96fb332";
+import { api, esc, bani, baniSemn, dataRo, arataMesaj } from "../api.js?v=88d62c450d";
 
 const TON = { "Se aplică": "ok", "Nu se aplică": "info", "Lipsesc date": "avertisment", "Lipsesc date — temei neverificat": "eroare" };
 const REGIM = { micro: "microîntreprindere", profit: "impozit pe profit" };

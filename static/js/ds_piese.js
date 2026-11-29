@@ -2,7 +2,7 @@
 // grupurile formularului (Document, Furnizor / Client, Sume, Descriere), lățimea câmpului după rol (XS 9, S 16, M 38, L jumătate, XL
 // toată lățimea) și cardul-rezumat de un rând cu detaliile pliate. Dimensiunile sunt în stil.css (`.ds-*`); aici stă numai alegerea
 // clasei, ca ecranele să nu mai aleagă singure lățimi și grupuri.
-import { esc, focusFaraSalt, cate } from "./api.js?v=9db96fb332";
+import { esc, focusFaraSalt, cate, minusReal } from "./api.js?v=88d62c450d";
 
 export const GRUPURI_FORMULAR = ["Document", "Furnizor / Client", "Sume", "Descriere"];
 
@@ -403,7 +403,7 @@ export function meniuActiuni(butoane, { clasa = "", titlu = "Acțiuni", id = "" 
 const _butonPlie = (clasa) => `<button type="button" class="buton-secundar ${clasa}" aria-expanded="false" data-fara-actiune="plierea / arătarea detaliilor în fereastra curentă">▾ detalii</button>`;
 
 export function semnalHtml({ ton = "avertisment", text, detaliiHtml = "", actiuneHtml = "" }) {
-  const t = String(text || "");
+  const t = minusReal(String(text || ""));   // [17.5-F8, AC221] textul gata formatat al serverului: suma negativă cu minusul tipografic
   const scurt = textSemnal(t);
   const are = detaliiHtml || t.trim() !== scurt.trim();
   const detalii = (detaliiHtml || "") + (t.trim() !== scurt.trim() ? `<p class="ds-semnal-intreg">${esc(t)}</p>` : "");
@@ -450,7 +450,7 @@ export function tabelDSHtml({ coloane, randuri, subsol = "", randCls = "" }) {
 
 /** Card-rezumat ca text HTML (aceleași clase ca `cardRezumat`): o linie de 44 px, banda din stânga după ton, butonul S (`actiuneHtml`) în dreapta, detaliile pliate. */
 export function rezumatHtml({ ton = "avertisment", text, detaliiHtml = "", actiuneHtml = "", intreg = false }) {
-  const t = String(text || "");
+  const t = minusReal(String(text || ""));   // [17.5-F8, AC221]
   const scurt = !intreg && t.length > 90 ? t.slice(0, 89) + "…" : t;   // [17.5-Q4, 853] `intreg`: ca la `cardRezumat`
   return `<div class="ds-rezumat-cutie"><div class="ds-rezumat ds-rezumat-${esc(ton)}" role="status"><span class="ds-rezumat-text" title="${esc(t)}">${esc(scurt)}</span>${actiuneHtml}${
     detaliiHtml ? _butonPlie("ds-rezumat-plie") : ""}</div>${

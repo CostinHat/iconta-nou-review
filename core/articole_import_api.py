@@ -318,5 +318,7 @@ def importa(conn, schema, articole, data_sold=None):
                 cur.execute(f"""INSERT INTO {schema}.miscari_stoc (articol_id, data, tip, cantitate, pret_unitar, valoare, document)
                                 VALUES (%s,%s,'intrare',%s,%s,%s,'sold initial (import)')""",
                             (aid, d, a["cantitate"], a["pret"], float(_valoare(a))))
+                from core import stocuri_lant as _sl   # [17.5-F8 pct. 2 c] soldul preluat schimbă baza lanțului articolului
+                _sl.dupa_scriere(cur, schema, [aid], d, "import sold inițial")
             create += 1
     return {"create": create, "sarite": sarite, "respinse": er}

@@ -309,7 +309,16 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
   transition: background 0.15s, color 0.15s;
 }
 .nav-x:hover { background: var(--rosu-fundal); color: var(--rosu); }
-/* [16.8, 786] „✕” al bannerului de eroare: în dreapta, centrat pe verticală (bannerul e fix la marginea de jos, min-height 64 px) */
+/* [17.5-F8 pct. 3, AC231] bara globală de eroare: fixă, DEASUPRA barei de jos a ferestrei active (--eroare-jos = înălțimea de la marginea
+   barei de jos până la marginea ecranului, pusă de app.js::_asazaBara; 0 fără fereastră), deci nu acoperă acțiunea principală */
+#eroare-globala {
+  position: fixed; left: 0; right: 0; bottom: var(--eroare-jos, 0px); z-index: 99999;
+  background: #fdf3f3; border-top: 2px solid #d98c8c; border-bottom: 2px solid #d98c8c; color: #7a2020;
+  padding: 12px 64px; min-height: 64px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--text-mic); text-align: center;
+}
+/* [16.8, 786] „✕” al bannerului de eroare: în dreapta, centrat pe verticală (min-height 64 px) */
 #eroare-globala .nav-x { position: absolute; right: 12px; top: 12px; }
 
 .fereastra-corp { padding: 24px; overflow-y: auto; }
@@ -2704,16 +2713,28 @@ table tbody .btn-link, table tbody details > summary, table tbody .dec-xml > sum
 .firme-rand-linie > .firme-rand,
 .firme-rand-linie > .firme-rand:hover { background: none !important; }
 .firme-rand:hover { background: #dce7f3 !important; }
-table tbody tr:nth-child(odd) td { background: var(--albastru-clar);
+/* [17.5-F8 pct. 9 b, AC215] zebra se numără pe rândurile VIZIBILE: rândurile ascunse (filtrate, detaliul închis `.tn-detaliu`) nu intră în alternanță
+   (`:nth-child(… of S)`, cu S în `:where` ca specificitatea să rămână a regulii vechi). Tabelul de note (`.tn-tabel`, un `<tbody>` pe notă) alternează pe
+   note — tbody-urile vizibile —, iar rândul de detaliu ține de nota lui (regula de mai jos, după STANDARD_ZEBRA). */
+table:where(:not(.tn-tabel)) tbody tr:nth-child(odd of :where(:not([hidden]):not(.tn-detaliu))) td { background: var(--albastru-clar);
   /* [08.10.2026, DS cap.15 v2.82] verdele de text pe rândul zebră: --verde dă 4,13:1 pe --albastru-clar (axe pe Balanță, „● se
      închide”); --verde-inchis dă 4,53:1. Tokenul se redefinește pe celulă, deci îl preiau și stilurile inline și clasele din ea. */
   --verde: var(--verde-inchis); }
-table tbody tr:nth-child(even) td { background: var(--alb); }
+table:where(:not(.tn-tabel)) tbody tr:nth-child(even of :where(:not([hidden]):not(.tn-detaliu))) td { background: var(--alb); }
+:where(.tn-tabel > tbody.tn-nota:nth-child(odd of .tn-nota:not([hidden]))) > tr.tn-rand > td { background: var(--albastru-clar); --verde: var(--verde-inchis); }
+:where(.tn-tabel > tbody.tn-nota:nth-child(even of .tn-nota:not([hidden]))) > tr.tn-rand > td { background: var(--alb); }
 /* ============ sfarsit STANDARD_ZEBRA ============ */
 
 /* grila_campuri_v1 - Design System v1.1 (#61): grila de campuri, casete aliniate jos */
 .grila-campuri { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; max-width: 1000px; }
 .grila-campuri .camp { justify-content: flex-end; }
+/* [17.5-F8 pct. 9 a, AC214] cu un mesaj de eroare sub un câmp, câmpurile rândului rămân aliniate pe coloane: grila trece fiecare câmp pe trei
+   rânduri comune (eticheta, controlul, mesajul — `subgrid`), deci mesajul crește numai rândul mesajelor; eticheta mai scurtă stă jos în rândul ei.
+   Numai pe grila făcută din câmpuri simple (cel mult trei copii: eticheta, controlul, mesajul); altfel rămâne aranjarea de mai sus. */
+.grila-campuri:has(> .camp .msg-eroare):not(:has(> :not(.camp))):not(:has(> .camp > :nth-child(4))) > .camp {
+  display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 6px; }
+.grila-campuri:has(> .camp .msg-eroare):not(:has(> :not(.camp))):not(:has(> .camp > :nth-child(4))) > .camp > :first-child { align-self: end; }
+.grila-campuri:has(> .camp .msg-eroare):not(:has(> :not(.camp))):not(:has(> .camp > :nth-child(4))) > .camp > .msg-eroare { grid-row: 3; align-self: start; margin: 0; }
 .grila-campuri-compacta { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 8px; padding: 8px; background: var(--alb); border: 1px solid #b9c2cf; border-radius: var(--raza); }
 /* [fd_stare_v1] eticheta de stare pe detaliu factura (DS cap.6) */
 .fd-stare { font-size: 12px; color: #5b6572; background: var(--gri-fundal-semafor); border-radius: 10px; padding: 2px 10px; white-space: nowrap; }
@@ -3881,3 +3902,7 @@ table.ds-tabel-proba :is(th, td) { overflow-wrap: normal !important; word-break:
   .fereastra-antet .nav-sageata.nav-inapoi-la { flex: 0 1 auto; min-width: 40px; height: auto; min-height: 40px; white-space: normal; line-height: 15px; text-align: left; }
   .fereastra-antet .fereastra-fir { flex: 1 1 0; min-width: 96px; }
 }
+
+/* [17.5-F8 pct. 10, AC218] alegerea facturilor din Bancă: tot rândul e ținta (clic = bifă), iar caseta însăși are cel puțin 24 × 24 px */
+#bk-pk-tabel tbody tr.bk-pk-rand { cursor: pointer; }
+#bk-pk-tabel input[data-fid] { min-width: 24px; min-height: 24px; width: 24px; height: 24px; margin: 0; cursor: pointer; }

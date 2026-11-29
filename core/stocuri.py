@@ -14,7 +14,13 @@ from decimal import Decimal, ROUND_HALF_UP
 MODUL = "stocuri"
 REGULI = "2026.1"
 TEMEI_GV = "OMFP 1802/2014 - metoda prețului cu amănuntul"
-TEMEI_COST = "OMFP 1802/2014 pct.286 alin.(1), pct.287 alin.(1)-(2) - evaluare la cost, aplicată cu consecvență"
+#: [17.5-F8 pct. 2, AC228] temeiul INTRĂRII prin NIR de cumpărare (marfa intră la costul de achiziție). Verificat în
+#: anaf_surse/omfp_1802_2014_reglementari_consolidat.html: pct. 75 alin. (1) lit. a) „la cost de achiziție - pentru bunurile procurate cu
+#: titlu oneros”; pct. 8 subpct. 6 „cost de achiziție înseamnă prețul datorat și eventualele cheltuieli conexe minus eventualele reduceri”.
+#: Citarea veche („pct.286 alin.(1), pct.287 alin.(1)-(2)”) e a metodei de evaluare la ieșire, nu a intrării.
+TEMEI_COST = "OMFP 1802/2014, pct. 75 alin. (1) lit. a) și pct. 8 subpct. 6 — intrarea la cost de achiziție"
+#: temeiul IEȘIRII la cost mediu ponderat (`stocuri_cv.TEMEI_CMP`, `stocuri_lant.TEMEI`): pct. 96 alin. (1) lit. a) și alin. (2), pct. 287
+TEMEI_IESIRE_CMP = "OMFP 1802/2014, anexa, pct. 96 alin. (1) lit. a) și alin. (2); pct. 287 alin. (1)–(2) — ieșirea la cost mediu ponderat"
 
 
 def _d(v):
@@ -97,8 +103,11 @@ def nir_cost(linii, transport=0, taxe=0, cont_transport="401", cont_taxe="446", 
              cota_tva_transport=None):
     """[lotul 07.10 B, C10] NIR la firma cu stocul la COST (cantitativ-valoric, CMP — `core.metoda_stoc`): marfa intră la costul
     de achiziție (cu accesoriul repartizat), fără adaos și fără TVA neexigibilă — prețul de raft nu se cere și nu se verifică.
-    Temei: OMFP 1802/2014 pct.286 alin.(1) — ieșirile se evaluează la cost (CMP / FIFO), iar pct.287 alin.(1)-(2): „Metoda aleasă
-    trebuie aplicată cu consecvență”, deci intrarea se evaluează pe aceeași bază ca ieșirea (607=371 la CMP). Note:
+    Temeiul INTRĂRII [17.5-F8 pct. 2]: OMFP 1802/2014, pct. 75 alin. (1) lit. a) — bunurile procurate cu titlu oneros se înregistrează la
+    cost de achiziție; pct. 8 subpct. 6 — costul de achiziție e prețul datorat și cheltuielile conexe minus reducerile: prețul din factură
+    plus costurile direct atribuibile (transportul, taxele nerecuperabile), repartizate pe articole; TVA-ul deductibil nu intră în cost.
+    IEȘIREA, separat: la cost mediu ponderat (`TEMEI_IESIRE_CMP`: pct. 96 alin. (1) lit. a) și alin. (2), pct. 287 alin. (1)–(2)) —
+    `stocuri_cv.fisa_magazie`, 607 = 371. Note:
       371 = 401  (cost de bază) · 4426 = 401 (TVA deductibilă) · 371 = cont_transport / cont_taxe (accesoriu capitalizat)."""
     baze, reparti, transport, taxe = _repartizeaza(linii, transport, taxe)
     linii_out, tva_ded = [], Decimal("0")

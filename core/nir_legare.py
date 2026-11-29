@@ -325,14 +325,22 @@ def scrie_ajustari_cv(cur, schema, plan, data, inregistrare_id, nir_id, factura_
     respinsă) ajustarea veche a fost stornată în roșu la respingere (`stocuri_anulare.storneaza`) și rămâne în fișă ca istoric; cea
     rămasă VIE fără nota ei (ștearsă de `note_derivate.sterge_respinsa`, fără stornare) se scoate — o diferență de preț intră o dată."""
     s = _p(schema)
-    cur.execute("DELETE FROM %smiscari_stoc m WHERE m.tip = 'ajustare' AND m.nir_id = %%s AND m.factura_id = %%s AND m.anuleaza_id IS NULL "
-                "AND NOT EXISTS (SELECT 1 FROM %smiscari_stoc r WHERE r.anuleaza_id = m.id) "
+    # [17.5-F8 pct. 2 d] ajustarea veche (fără notă) se șterge cu urmă durabilă
+    from core import stocuri_lant as _lant
+    cur.execute("SELECT m.id, m.articol_id, m.data FROM %smiscari_stoc m WHERE m.tip = 'ajustare' AND m.nir_id = %%s AND m.factura_id = %%s "
+                "AND m.anuleaza_id IS NULL AND NOT EXISTS (SELECT 1 FROM %smiscari_stoc r WHERE r.anuleaza_id = m.id) "
                 "AND NOT EXISTS (SELECT 1 FROM %sinregistrari i WHERE i.id = m.inregistrare_id)" % (s, s, s), (int(nir_id), factura_id))
+    _vechi = [tuple(r.values()) if isinstance(r, dict) else tuple(r) for r in cur.fetchall()]
+    _lant.sterge(cur, schema, [x[0] for x in _vechi], "legarea NIR-ului de factură: ajustarea de preț se rescrie")
     for aid, suma, in_stoc in plan:
         if in_stoc and suma:
             cur.execute("INSERT INTO %smiscari_stoc (articol_id, data, tip, cantitate, pret_unitar, valoare, document, inregistrare_id, "
                         "nir_id, factura_id) VALUES (%%s, %%s, 'ajustare', 0, NULL, %%s, %%s, %%s, %%s, %%s)" % s,
                         (aid, str(data)[:10], suma, document[:100], inregistrare_id, int(nir_id), factura_id))
+    # [17.5-F8 pct. 2 c] ajustarea de preț (cu semnul ei) și ștergerea celei vechi reevaluează ieșirile în ciornă de după ele
+    _art = {x[1] for x in _vechi} | {aid for aid, suma, in_stoc in plan if in_stoc and suma}
+    if _art:
+        _lant.dupa_scriere(cur, schema, _art, min([str(x[2])[:10] for x in _vechi] + [str(data)[:10]]), "ajustare de preț NIR")
 
 
 def leaga_forma_noua(cur, schema, nir_id, f):

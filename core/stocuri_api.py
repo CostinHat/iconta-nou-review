@@ -374,6 +374,8 @@ def adauga_nir(conn, schema, nir, cere_decizia=False):
                             (aid, nir["data"], Decimal(str(l["cantitate"])),
                              (l["cost"] / Decimal(str(l["cantitate"]))).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
                              l["cost"], document, nid))
+                from core import stocuri_lant as _lant   # [17.5-F8 pct. 2 c] NIR-ul antedatat (sau refăcut) reevaluează ieșirile în ciornă de după el
+                _lant.dupa_scriere(cur, schema, [aid], nir["data"], "NIR")
             cur.execute(f"""INSERT INTO {schema}.nir_linii
                             (nir_id, denumire, cantitate, pret_achizitie, pret_vanzare, cota_tva, articol_id)
                             VALUES (%s,%s,%s,%s,%s,%s,%s)""",

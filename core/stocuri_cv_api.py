@@ -37,7 +37,10 @@ def articole(conn, schema):
             else:
                 cant = val = Decimal("0"); cmp = None
             # stocul validat: fișa doar pe mișcările în evidență / fără notă; ce rămâne din ciorne e diferența, exact
-            valide = [m for m in miscari if clasa.get(m["id"], "fara_nota") != "ciorna"]
+            # [17.5-F8 pct. 2 e] în evidență intră numai ce are suport contabil: nota validată sau soldul preluat dovedit (`stocuri_lant.in_evidenta`);
+            # mișcarea unui document fără notă rămâne în stocul fizic, nu și în cel validat
+            from core import stocuri_lant as _sl
+            valide = [m for m in _sl.miscari(cur, schema, a["id"]) if _sl.in_evidenta(m, clasa)]
             try:
                 fv = _m.fisa_magazie(valide)
             except ValueError:   # ieșire din ciornă care ar depăși stocul validat: fără fișă validată (se spune, nu se ascunde)
@@ -58,6 +61,9 @@ def articole(conn, schema):
                         "valoare_ciorna": None if val_v is None else str(Decimal(str(val)) - Decimal(str(val_v))),
                         "miscari_ciorna": sum(1 for m in miscari if clasa.get(m["id"]) == "ciorna"),
                         "miscari_gresite": [{"data": str(x.get("data")), "eroare": x["eroare"]} for x in fisa if x.get("eroare")],
+                        # [17.5-F8 pct. 2 e] contractul măsurat: stocul ÎN EVIDENȚĂ (validat + soldul preluat dovedit), același calcul ca fișa
+                        "validat": None if cant_v is None else {"cantitate": str(cant_v), "valoare": str(val_v)},
+                        "cu_ciornele": {"cantitate": str(cant), "valoare": str(val)},
                         "locatii": locatii.get(a["id"], [])})
         lex = _lexicon()
         for o in out:
@@ -204,9 +210,22 @@ def fisa(conn, schema, articol_id):
         a = cur.fetchone()
         if not a:
             return None
-        linii = _m.fisa_magazie(_miscari(cur, schema, articol_id), tolerant=True)   # [17.5-Q7, STOC.1] mișcarea peste stoc e semnalată pe rândul ei
+        from core import stocuri_lant as _sl
+        mis = _sl.miscari(cur, schema, articol_id)
+        linii = _m.fisa_magazie(mis, tolerant=True)   # [17.5-Q7, STOC.1] mișcarea peste stoc e semnalată pe rândul ei
         doc = documente_fisa(cur, schema, linii)
+        clasa = _sl.clasa(cur, schema)
+        validat = _sl.sold_validat(mis, clasa)
+        dupa_id = {m["id"]: m for m in mis}
+        sterse = _sl.urma_stergerilor(cur, schema, articol_id)   # [17.5-F8 pct. 2 d] urma ștergerilor, citită de contabilul care vede fișa
+    # [17.5-F8 pct. 2 e] fiecare rând spune dacă e în evidență: «validată», «ciornă» sau «fără notă» (cu originea lui)
+    stare = lambda l: _sl.STARI[clasa.get(l.get("id"), "fara_nota")]   # noqa: E731
     return {"articol": {"id": a["id"], "denumire": a["denumire"], "um": a["um"]},
+            "total_validat": validat,
+            "sterse": [{k: x.get(k) for k in ("moment", "autor", "data", "tip", "document", "nota_id", "cantitate", "valoare_cu_semn", "motiv",
+                                              "miscare_id")} for x in sterse],
+            "total_fizic": {"cantitate": str(linii[-1]["sold_cantitate"]), "valoare": str(linii[-1]["sold_valoare"])} if linii
+            else {"cantitate": "0", "valoare": "0.00"},
             "linii": [{"data": str(l["data"]), "tip": l["tip"], "document": doc.get(l.get("id"), l.get("document")),
                        "cantitate": str(l["cantitate"]),
                        "pret_unitar": str(l["pret_unitar"]) if l.get("pret_unitar") else None,
@@ -215,7 +234,9 @@ def fisa(conn, schema, articol_id):
                        "storno": bool(l.get("anuleaza_id")),
                        "sold_valoare": str(l["sold_valoare"]),
                        "cmp": str(l["cmp"]) if l["cmp"] is not None else None,
-                       "eroare": l.get("eroare")}
+                       "eroare": l.get("eroare"),
+                       "stare": stare(l),
+                       "origine": _sl.origine_fara_nota(dupa_id[l["id"]]) if clasa.get(l.get("id"), "fara_nota") == "fara_nota" and l.get("id") in dupa_id else None}
                       for l in linii]}
 
 
@@ -270,6 +291,8 @@ def intrare(conn, schema, corp, factura_id=None):
                     (aid, corp["data"], cant, pret, val, corp.get("document"),
                      corp.get("locatie") or None, factura_id))
         mid = cur.fetchone()["id"]
+        from core import stocuri_lant as _sl   # [17.5-F8 pct. 2 c] o intrare antedatată reevaluează ieșirile în ciornă de după ea
+        _sl.dupa_scriere(cur, schema, [aid], corp["data"], "intrare manuală")
     return {"id": mid, "articol_id": aid, "valoare": str(val)}
 
 
@@ -570,6 +593,8 @@ def iesire(conn, schema, corp, factura_id=None):
                     (a["id"], corp["data"], Decimal(str(corp["cantitate"])), r["valoare"],
                      document[:100] if document else None, iid, corp.get("locatie") or None, factura_id, z_id))
         mid = cur.fetchone()["id"]
+        from core import stocuri_lant as _sl   # [17.5-F8 pct. 2 c] o ieșire antedatată reevaluează ieșirile în ciornă de după ea
+        _sl.dupa_scriere(cur, schema, [a["id"]], corp["data"], "ieșire")
         if z_id:
             _zd.deblocat(z_id)   # [368] Z-ul descărcat: la PFA nota lui se reîncearcă la validarea internă
     return {"id": mid, "cmp": str(r["cmp"]), "valoare": str(r["valoare"]),
@@ -655,6 +680,8 @@ def retur_la_stornare(conn, schema, factura_id, storno_id, data, document):
                                 VALUES (%s,%s,'iesire',%s,%s,%s,%s,%s,%s,%s,%s)""",
                             (m["articol_id"], data, -cant, m.get("pret_unitar"), -val, document[:100], iid, m.get("locatie"), storno_id,
                              m["id"]))
+            from core import stocuri_lant as _sl   # [17.5-F8 pct. 2 c] returul legat de original: ieșirile în ciornă de după el, reevaluate
+            _sl.dupa_scriere(cur, schema, [m["articol_id"]], data, "retur la stornare")
             out.append({"articol": m["denumire"], "cantitate": str(cant), "um": m["um"], "valoare": str(val), "inregistrare_id": iid})
     return out
 
@@ -724,6 +751,8 @@ def inventar(conn, schema, corp):
                             VALUES (%s,%s,%s,%s,%s,%s,'inventar',%s)""",
                         (a["id"], corp["data"], tip, abs(dif),
                          cmp if tip == "intrare" else None, val, iid))
+            from core import stocuri_lant as _sl   # [17.5-F8 pct. 2 c] plusul / minusul de inventar mută CMP-ul ieșirilor în ciornă de după el
+            _sl.dupa_scriere(cur, schema, [a["id"]], corp["data"], "inventar")
             ajustare = None
             if dif < 0 and _lipsa.get("nedeductibil"):
                 # [deficiența 404, decizia Costin 19.10.2026 „Da, automat”] cheltuiala + TVA-ul ajustat trec singure la ajustările fiscale
@@ -1035,6 +1064,8 @@ def transfer(conn, schema, corp):
                         (articol_id, data, tip, cantitate, pret_unitar, valoare, document, locatie)
                         VALUES (%s,%s,'intrare',%s,%s,%s,%s,%s)""",
                     (a["id"], corp["data"], cant, r["cmp"], r["valoare"], doc, catre))
+        from core import stocuri_lant as _sl   # [17.5-F8 pct. 2 c] transferul (ieșire + intrare la aceeași valoare) păstrează lanțul
+        _sl.dupa_scriere(cur, schema, [a["id"]], corp["data"], "transfer")
     return {"articol_id": a["id"], "denumire": a["denumire"], "cantitate": str(cant),
             "cmp": str(r["cmp"]), "valoare": str(r["valoare"]),
             "din_locatie": din or "(nespecificat)", "in_locatie": catre or "(nespecificat)"}

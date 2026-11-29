@@ -187,11 +187,11 @@ def _erori_linii(conn, schema, linii, er):
                 # Se vedea NUMAI pe un cont plauzibil: pentru o santinela fara vecini in plan
                 # lista iese goala si ramura nici nu se executa. De-aia etapa 1, care apasa cu
                 # `«»@#$%%`, a primit de aici un mesaj bun — iar etapa 2, cu `7015`, un 500.
+                # [17.5-F8 pct. 12 b, AC223] refuzul se încheie cu ce are de făcut contabilul (propoziția lui `randeaza`: contul, cele apropiate,
+                # unde se adaugă și reluarea); comentariul despre evidență, fără diacritice, nu mai intră în mesaj
                 d = e.detalii if hasattr(e, "detalii") else {}
                 er.adauga(
-                    "linia %d: %s Iar o nota cu un cont inexistent nu e evidenta, e un rand "
-                    "care arata ca evidenta"
-                    % (i, _cv.randeaza(d) if d else str(e)),
+                    "linia %d: %s" % (i, _cv.randeaza(d) if d else str(e)),
                     TEMEI_PARTIDA_DUBLA, camp=camp_linie(cheie, i), linia=i)
         # [440] o sumă care nu e număr (lipsă, text) ieșea 500 din `Decimal(...)`: acum e o problemă a liniei, printre celelalte
         try:
@@ -427,6 +427,12 @@ def valideaza(conn, schema, nota_id):
             _r = _cs.refuz_iesire(cur, schema, _c, n["data"], -_var[_c], doar_validate=True, ce="Nota")
             if _r:
                 return {**_refuz(_r, _cs.TEMEI), "cod": _cs.COD}
+        # [17.5-F8 pct. 2 b, AC228 / AC229] ieșirea la CMP nu intră în evidență cât o intrare dinaintea ei nu e în evidență, iar valoarea ei
+        # trebuie să fie cea justificată de evidență la aceeași poziție (recitit sub blocarea articolului)
+        from core import stocuri_lant as _sl
+        _l = _sl.refuz_validare(conn, schema, nota_id)
+        if _l:
+            return {**_refuz(_l["mesaj"], _l["temei"]), "cod": _l["cod"], "documente": _l["documente"]}
         cur.execute(f"UPDATE {schema}.inregistrari SET status='validata' WHERE id=%s", (nota_id,))
         # ai_invatare_v1: invatare din validare (context = descriere, cont = contrapartida trezoreriei pe prima linie — [479] pe o
         # încasare 5121 = 4111 se învață 4111, nu 5121: `ai_incredere.cont_de_invatat`)

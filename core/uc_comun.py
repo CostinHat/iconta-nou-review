@@ -1767,7 +1767,8 @@ def _construieste_contabil(schema, tid, ctx, an, luna, regim_tva_anaf):
         tz_probleme = tz if isinstance(tz, list) else ([tz] if isinstance(tz, dict) and not tz.get("ok", True) else [])
         if tz_probleme:   # [15.1-D, 3c] o singură constatare „Solduri creditoare trezorerie”, cu toate conturile ei, nu una pe cont (apărea de două ori la F5)
             nivel = max((p.get("nivel") for p in tz_probleme), key=lambda n: {BLOCANT: 2, AVERTISMENT: 1}.get(n, 0))
-            mesaj = tz_probleme[0].get("mesaj") if len(tz_probleme) == 1 else "; ".join(str(p.get("mesaj") or "") for p in tz_probleme)
+            # [17.5-F8, AC221] constatările se despart cu „; ” fără punctul fiecăreia (nu „.;”), iar fraza întreagă se încheie cu un punct
+            mesaj = tz_probleme[0].get("mesaj") if len(tz_probleme) == 1 else "; ".join(str(p.get("mesaj") or "").rstrip(". ") for p in tz_probleme) + "."
             contabil.append(_flag_constatare(stare_din_nivel(nivel), "Solduri creditoare trezorerie", mesaj, tz_probleme[0].get("temei"), an, luna))
         # [control_incrucisat_v1 + F163_ui] declaratie vs evidenta. Constatarea INTREAGA e in «Declaratie vs
         # contabilitate»; aici doar sumarul (eticheta + temei). Etichete = EXACT cele filtrate in control.js.

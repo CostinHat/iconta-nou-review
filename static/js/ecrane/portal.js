@@ -1,8 +1,8 @@
 // portal.js  // [p93_facturi] — desktopul clientului (rol 'client'), READ-ONLY.
 // Landing: panou status ANAF (semafor + scadente) sus + carduri de navigatie.
-import { api, dataRo, arataMesaj, confirmaCaseta, deschideLupa, esc, bani, CULORI_CARD, semnAjutor, descarca, cate, refuzPeRand, atributeInactiv } from "../api.js?v=9db96fb332";  /* generalizare_zi_v1 */
+import { api, dataRo, arataMesaj, confirmaCaseta, deschideLupa, esc, bani, CULORI_CARD, semnAjutor, descarca, cate, refuzPeRand, atributeInactiv } from "../api.js?v=88d62c450d";  /* generalizare_zi_v1 */
 import { sesiune } from "../sesiune.js?v=898215e0ee";
-import { randeazaFacturi, monedaScrisa } from "./facturi_ecran.js?v=8a2c533c5c";  // [p116_facturi_modul]; [lotul 13, 559] moneda scrisă ca în Scadențar
+import { randeazaFacturi, monedaScrisa } from "./facturi_ecran.js?v=7313a49134";  // [p116_facturi_modul]; [lotul 13, 559] moneda scrisă ca în Scadențar
 
 const SVG = (d, c) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
@@ -60,7 +60,7 @@ export function desktopPortal(continut, nav) {
 
   const grila = continut.querySelector(".cab-grila");
   // [deficiența 320] clientul din portal: cardul lui de început (telefonul, canalul, ce primește); nu în previzualizare
-  if (!sesiune.estePreview()) import("./inceput.js?v=f1338e89f2").then((m) => m.cardurileDeInceput(continut.querySelector("#inceput-carduri"), nav)).catch(() => {});
+  if (!sesiune.estePreview()) import("./inceput.js?v=35ccefe2f3").then((m) => m.cardurileDeInceput(continut.querySelector("#inceput-carduri"), nav)).catch(() => {});
   {
     const c = CARD_BON;
     const card = document.createElement("button");

@@ -8024,7 +8024,8 @@ def facturi_emite(tenant_id, date, ctx):
             # „Completează" despre un camp care e completat gresit. Mesajele per camp ajung tot
             # langa casetele lor (api.js:41 -> eroareCamp); asta e doar rezumatul de deasupra.
             # [17.5-Q12, F045] refuzul adresei beneficiarului nu e al unei linii: rezumatul spune „Factura nu s-a emis” când îl cuprinde
-            _cap = ("Factura nu s-a emis: " if any(x.get("cod") == facturi_api.COD_ADRESA_BENEFICIAR for x in e.campuri)
+            # [17.5-F8, AC220] la fel când cuprinde codul fiscal al beneficiarului (orice câmp al antetului, nu al unei linii `em-l<i>-…`)
+            _cap = ("Factura nu s-a emis: " if any(not str(x.get("camp") or "").startswith("em-l") for x in e.campuri)
                     else "Liniile facturii nu sunt bune: ")
             raise _erori.DateInvalide({"cod": "LINII_INCOMPLETE",
                 "mesaj": _cap + "; ".join(

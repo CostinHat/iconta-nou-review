@@ -198,6 +198,8 @@ def descarca(conn, schema, corp):
                             (articol_id, data, tip, cantitate, valoare, document, inregistrare_id, z_inregistrare_id)
                             VALUES (%s,%s,'iesire',%s,%s,%s,%s,%s)""",
                         (l["articol_id"], d, c["cantitate"], c["valoare"], (doc_z or "reteta")[:100], iid, z_id))
+            from core import stocuri_lant as _sl   # [17.5-F8 pct. 2 c] ieșirea pe rețetă, antedatată, reevaluează ieșirile în ciornă de după ea
+            _sl.dupa_scriere(cur, schema, [l["articol_id"]], d, "rețetă")
         for (deb, cred, centru), suma in pe_cont.items():
             cur.execute(f"""INSERT INTO {schema}.inregistrari_linii
                             (inregistrare_id, cont_debit, cont_credit, suma, centru_cost_id)

@@ -2,16 +2,16 @@
 // Banda de salut cu „Recomandă” și „Suport” (salut.js, aceeași la asistent) + cardurile pastel, fiecare cu sinteza lui.
 // Click pe card -> deschide fereastra/funcția corespunzătoare.
 
-import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD, arataMesaj, dataIso, cate, dupaNumar } from "../api.js?v=9db96fb332";  /* esc_nc27 */
+import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD, arataMesaj, dataIso, cate, dupaNumar } from "../api.js?v=88d62c450d";  /* esc_nc27 */
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=60f4db5322";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=898215e0ee";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme, deschideFirma } from "./firme.js?v=ed86d220b8";
+import { randeazaListaFirme, deschideFirma } from "./firme.js?v=b621c62b03";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a63aa43511";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
 import { ecranOperatiuni } from "./operatiuni_ecran.js?v=471ceac7a5";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
-import { tabelDS } from "../ds_piese.js?v=9cf04e8fc6";   // [17.5-F6] lista firmelor fiecărui card de consultanță
+import { tabelDS } from "../ds_piese.js?v=a658b0564a";   // [17.5-F6] lista firmelor fiecărui card de consultanță
 import { randeazaMigrare } from "./migrare.js?v=fe96cc60fb";
-import { randeazaControl } from "./control.js?v=c027ce0ad1";
+import { randeazaControl } from "./control.js?v=3b57221a4c";
 import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=80b751d073"; // [p17_activitate]
 import { randeazaSetari } from "./setari.js?v=e2b763d5aa"; // [p28_setari]
 import { randeazaRaporteaza } from "./raporteaza.js?v=1c7aa06881"; // [p34_raporteaza] din Sinteza zilei („sesizări noi”)

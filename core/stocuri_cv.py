@@ -114,6 +114,8 @@ def fisa_magazie(miscari, stoc_initial=None, um="", recalculeaza=False, tolerant
             # nerotunjit (122 × 51,1905… ≠ nota rotunjită la ban); mișcarea ipotetică (fără `id`) se evaluează la CMP, ca până acum
             if not recalculeaza and m.get("id") is not None and m.get("valoare") is not None:
                 v = _q(m["valoare"])
+            elif c == cant:
+                v = _q(val)   # [17.5-F8 pct. 2 a] epuizarea stocului descarcă valoarea rămasă (fără împărțire și fără rest de ban)
             else:
                 v = _q(c * cmp_curent)
             cant -= c
@@ -174,5 +176,5 @@ def valoare_iesire(miscari, stoc_initial, cantitate, um=""):
     if c > cant:
         raise ValueError(mesaj_peste_stoc(c, cant, um))
     cmp_curent = val / cant
-    return {"cantitate": c, "cmp": _q4(cmp_curent), "valoare": _q(c * cmp_curent),
+    return {"cantitate": c, "cmp": _q4(cmp_curent), "valoare": _q(val) if c == cant else _q(c * cmp_curent),   # [17.5-F8 pct. 2 a] epuizarea: valoarea rămasă
             "temei": TEMEI_CMP, "modul": MODUL, "reguli": REGULI}

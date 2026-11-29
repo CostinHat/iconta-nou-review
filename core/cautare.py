@@ -40,6 +40,12 @@ _RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SURSA_CARDURI = os.path.join(_RAD, "static", "js", "ecrane", "firme.js")
 SURSA_OPERATIUNI = os.path.join(_RAD, "static", "js", "ecrane", "operatiuni_ecran.js")
 SURSA_CATALOG = os.path.join(_RAD, "core", "catalog_ecrane.json")
+SURSA_DESTINATII = os.path.join(_RAD, "static", "js", "ecrane", "ecran_destinatie.js")
+#: [17.5-F8 pct. 12 d, AC235] destinațiile din tabela `ECRANE` (`ecran_destinatie.js`, butonul „Deschide <titlu>” al refuzurilor) care nu sunt nici card al
+#: ferestrei firmei, nici ecran din catalog — căutarea le găsește după titlul lor și după cuvintele de aici, o singură intrare pe destinație; drepturile
+#: (numai administratorul) le aplică ecranul, ca la butonul refuzului. Numele funcției din registru: F176 „Conectarea la SPV (ANAF)”.
+DESTINATII_CAUTARE = {"conectare_spv": {"titlu": "Conectarea la SPV (ANAF)", "unde": "Cabinet › Setări cont", "cuvinte": ["spv", "anaf", "autorizare"]}}
+_RE_DESTINATIE = re.compile(r"^  ([a-z_]+): \{\s*\n\s*titlu:\s*" + r'"((?:[^"\\]|\\.)*)"', re.M)
 
 #: cuvântul contabilului -> cardul ferestrei firmei unde se face lucrul (nu e un titlu de card)
 SINONIME = {
@@ -106,6 +112,20 @@ def ecrane_catalog():
             continue
         out.append({"id": e["nume"], "titlu": c["titlu"], "unde": c["unde"], "cuvinte": c.get("cuvinte", []), "regim": c.get("regim", "ambele"),
                     "firma": bool(c.get("firma")), "pasi": e["pasi"], "inlocuieste_card": c.get("inlocuieste_card")})
+    return out
+
+
+def destinatii():
+    """[17.5-F8, AC235] Destinațiile căutabile din `ECRANE` (`ecran_destinatie.js`): [{cheie, titlu, titlu_ecran, unde, cuvinte}] — numai cele din
+    `DESTINATII_CAUTARE` care există în tabelă (o cheie scoasă din tabelă iese și din căutare)."""
+    t = _citeste(SURSA_DESTINATII)
+    i = t.find("export const ECRANE = {")
+    corp = t[i:t.find("\n};", i)] if i >= 0 else ""
+    out = []
+    for cheie, titlu in _RE_DESTINATIE.findall(corp):
+        d = DESTINATII_CAUTARE.get(cheie)
+        if d:
+            out.append({"cheie": cheie, "titlu": d["titlu"], "titlu_ecran": _sir_js(titlu), "unde": d["unde"], "cuvinte": d["cuvinte"]})
     return out
 
 
@@ -200,6 +220,11 @@ def cauta(q, firma=None):
             s += 3 if normalizeaza(e["titlu"]) == qn else 0
             rez.append((s + 1, {"fel": "ecran", "id": e["id"], "titlu": e["titlu"], "unde": e["unde"], "pasi": e["pasi"], "firma": e["firma"],
                                 "actiune": None}))
+    for d in destinatii():   # [17.5-F8, AC235] „Conectare SPV” / „SPV” -> conectarea la SPV (destinația butonului „Deschide Conectare SPV”)
+        s = _potriveste(cuvinte, d["titlu"], d["titlu_ecran"], d["unde"], " ".join(d["cuvinte"]))
+        if s:
+            s += 6 if qn in [normalizeaza(x) for x in d["cuvinte"]] or qn == normalizeaza(d["titlu_ecran"]) else 0
+            rez.append((s + 1, {"fel": "destinatie", "cheie": d["cheie"], "titlu": d["titlu"], "unde": d["unde"], "actiune": None}))
     if regim in (None, "dubla"):   # operațiunile speciale sunt ale partidei duble (cardul `operatiuni`, regim „dubla”)
         for o in operatiuni():
             s = _potriveste(cuvinte, o["titlu"], o["cat"], " ".join(o["campuri"]))

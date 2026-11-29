@@ -6,13 +6,13 @@
 // principală are aceeași structură la ambele roluri.” PIVOT pe [p90_arbore 06.09.2026] (arborele de navigare din stânga): banda de
 // sus și benzile „Recomandă” / „Suport” vin din salut.js, ca la cabinet; dedesubt, numai grila de carduri.
 
-import { api, ICOANE, CULORI_CARD } from "../api.js?v=9db96fb332";
+import { api, ICOANE, CULORI_CARD } from "../api.js?v=88d62c450d";
 import { semaforCardControl } from "./semafor.js?v=60f4db5322";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=898215e0ee";
-import { randeazaControl } from "./control.js?v=c027ce0ad1";
+import { randeazaControl } from "./control.js?v=3b57221a4c";
 import { randeazaTermene } from "./termene.js?v=3a14760004";
 import { randeazaValidat } from "./validat.js?v=98dd52b282";
-import { randeazaListaFirme } from "./firme.js?v=ed86d220b8";
+import { randeazaListaFirme } from "./firme.js?v=b621c62b03";
 import { paginaPrincipala, legaBenzile } from "./salut.js?v=f5a3ed7133"; // [225 + 231] banda de sus, aceeași la ambele roluri
 import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
 import { randeazaDeclaratii } from "./declaratii.js?v=784baa7262"; // [p44_declaratii]

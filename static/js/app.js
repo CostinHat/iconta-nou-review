@@ -1,21 +1,41 @@
 // app.js — punctul de pornire. Login -> navigator cu desktopul rolului.
 
 // [handler_global_erori_v1] Design System: nicio tacere la eroare, nici la nivel de aplicatie.
+// [17.5-F8 pct. 3, AC231] Bara stă DEASUPRA barei de jos a ferestrei active (nu peste acțiunea principală), cu aspectul în stil.css
+// (#eroare-globala), iar avertismentele benigne ale ResizeObserver (mesajele exacte de buclă, cunoscute) merg numai în consolă.
+const _BENIGNE = new Set([
+  "ResizeObserver loop completed with undelivered notifications.",
+  "ResizeObserver loop limit exceeded",
+]);
+export function eroareBenigna(e) {
+  const m = e && (e.message || (e.error && e.error.message) || (typeof e === "string" ? e : ""));
+  const t = String(m || "").replace(/^Uncaught\s+/, "").trim();
+  return _BENIGNE.has(t) || _BENIGNE.has(t + ".");
+}
+function _asazaBara(b) {
+  const ferestre = [...document.querySelectorAll(".fereastra-overlay:not(.fundal) .fereastra")];
+  const jos = ferestre.length ? ferestre[ferestre.length - 1].querySelector(".fereastra-jos") : null;
+  const r = jos && jos.getClientRects().length ? jos.getBoundingClientRect() : null;
+  b.style.setProperty("--eroare-jos", r && r.top > 0 && r.top < innerHeight ? Math.round(innerHeight - r.top) + "px" : "0px");
+}
 function _bannerEroareGlobala(detaliu) {
   if (document.getElementById("eroare-globala")) return;  // un singur banner o data
   const b = document.createElement("div");
   b.id = "eroare-globala";
-  b.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#fdf3f3;border-top:2px solid #d98c8c;color:#7a2020;padding:12px 64px;min-height:64px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:var(--text-mic);font-family:'Segoe UI',system-ui,sans-serif;text-align:center;";
+  b.setAttribute("role", "alert");
   const t = document.createElement("span");
-  t.textContent = "A ap\u0103rut o eroare nea\u0219teptat\u0103. Reinc\u0103rca\u021bi pagina (Ctrl+F5). Dac\u0103 problema persist\u0103, anun\u021ba\u021bi.";
+  t.textContent = "A ap\u0103rut o eroare nea\u0219teptat\u0103. Re\u00eencarc\u0103 pagina (Ctrl+F5). Dac\u0103 problema persist\u0103, anun\u021b\u0103-ne.";
   b.appendChild(t);
   // [16.8, 786] bannerul se poate închide: „✕” de 40 × 40 în dreapta (clasa .nav-x, o dimensiune); o eroare nouă după închidere îl arată din nou
   const x = document.createElement("button");
   x.type = "button"; x.className = "nav-x"; x.title = "Închide"; x.setAttribute("aria-label", "Închide");
   x.innerHTML = '<span aria-hidden="true">\u2715</span>';
-  x.addEventListener("click", () => b.remove());
+  const asaza = () => _asazaBara(b);
+  x.addEventListener("click", () => { b.remove(); removeEventListener("resize", asaza); });
   b.appendChild(x);
   document.body.appendChild(b);
+  asaza();
+  addEventListener("resize", asaza);
   console.error("[eroare_globala]", detaliu);
 }
 // [dialog_nativ_v1] DS cap.5: alert()/prompt()/confirm() native INTERZISE. Mesaj de eroare la boot (magic-login),
@@ -48,13 +68,19 @@ function _bannerLoginBine(txt) {
   setTimeout(() => { if (b.parentNode) b.remove(); }, 12000);
 }
 
-window.addEventListener("error", (e) => _bannerEroareGlobala(e.error || e.message));
-window.addEventListener("unhandledrejection", (e) => _bannerEroareGlobala(e.reason));
+window.addEventListener("error", (e) => {
+  if (eroareBenigna(e)) { console.warn("[avertisment benign]", e.message); return; }   // [17.5-F8, AC231] numai în consolă
+  _bannerEroareGlobala(e.error || e.message);
+});
+window.addEventListener("unhandledrejection", (e) => {
+  if (eroareBenigna(e.reason)) { console.warn("[avertisment benign]", e.reason && e.reason.message); return; }
+  _bannerEroareGlobala(e.reason);
+});
 
 import { sesiune } from "./sesiune.js?v=898215e0ee";
-import { api, arataMesaj, esc } from "./api.js?v=9db96fb332";
+import { api, arataMesaj, esc } from "./api.js?v=88d62c450d";
 import { ecranLogin } from "./ecrane/login.js?v=8e035df5b3";
-import { creeazaNavigator, deschideDinAdresa } from "./navigator.js?v=fbf5315df7";
+import { creeazaNavigator, deschideDinAdresa } from "./navigator.js?v=915fdf513e";
 import { desktopCabinet } from "./ecrane/cabinet.js?v=88271d07cd";
 import { desktopAsistent } from "./ecrane/asistent.js?v=330ff8c229";
 import { desktopPortal } from "./ecrane/portal.js?v=343b1f065e";
@@ -199,7 +225,7 @@ async function randeaza() {
   // [deficiența 320, comanda Costin 17.10.2026 7.2] „La prima intrare, fiecare utilizator își pune obligatoriu telefonul, canalul (WhatsApp
   // sau email) și bifele de notificări înainte să ajungă în aplicație.” Nu în previzualizarea portalului (nu e omul însuși).
   if (!(sesiune.estePreview && sesiune.estePreview())) {
-    const pi = await import("./ecrane/inceput.js?v=f1338e89f2");
+    const pi = await import("./ecrane/inceput.js?v=35ccefe2f3");
     if (await pi.primaIntrareDeFacut()) { pi.ecranPrimaIntrare(radacina, () => randeaza()); return; }
   }
 

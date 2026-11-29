@@ -113,6 +113,8 @@ def storneaza(conn, schema, grup, note_ids, motiv):
                                  -Decimal(str(m["valoare"])), doc, m.get("inregistrare_id"), m.get("locatie"), m.get("factura_id"),
                                  m.get("nir_id"), m["id"]))
                     noi.append(cur.fetchone()["id"])
+                    from core import stocuri_lant as _sl   # [17.5-F8 pct. 2 c] stornarea în roșu mută lanțul de la data ei
+                    _sl.dupa_scriere(cur, schema, [m["articol_id"]], d, "respingere / stornare")
             except _chei.CheieDublata as e:
                 cur.execute("ROLLBACK TO SAVEPOINT stornare")
                 return {"eroare": str(e), "cod": COD_DEJA_STORNAT}

@@ -5,7 +5,7 @@
 // butonul de ajutor (?).” + „La prima intrare, fiecare utilizator își pune obligatoriu telefonul, canalul (WhatsApp sau email) și bifele
 // de notificări înainte să ajungă în aplicație.”
 // Textul și starea fiecărui card vin de la server (`GET /eu/inceput`, `core/uc_inceput.py`): „făcut” e citit din bază, nu ținut aici.
-import { api, semnAjutor, esc, arataMesaj } from "../api.js?v=9db96fb332";
+import { api, semnAjutor, esc, arataMesaj } from "../api.js?v=88d62c450d";
 
 // [320] butoanele cardurilor: fiecare deschide ecranul REAL (aceleași funcții ca meniul aplicației)
 async function deschide(cheie, nav, laSchimbare) {
@@ -26,7 +26,7 @@ async function deschide(cheie, nav, laSchimbare) {
     const { randeazaAsistenti } = await import("./asistenti.js?v=f5149c4025");
     nav.deschide("Asistenți", (c) => randeazaAsistenti(c, nav), { nivel: "cabinet" });
   } else if (cheie === "firme") {
-    const { randeazaListaFirme } = await import("./firme.js?v=ed86d220b8");
+    const { randeazaListaFirme } = await import("./firme.js?v=b621c62b03");
     nav.deschide("Firmele tale alocate", (c) => randeazaListaFirme(c, nav, null), { nivel: "cabinet" });
   }
 }
@@ -91,7 +91,8 @@ export async function ghidulDeInceput(zona) {
   if (!zona) return;
   try {
     const r = await stareaCardurilor();
-    zona.innerHTML = (r.carduri || []).length ? `<h3 class="pf-subtitlu">Primii pași</h3><div class="inceput-grila">${r.carduri.map((c) => htmlCard(c, true)).join("")}</div>` : "";
+    // [17.5-F8 pct. 12 e, AC236] fereastra cardului poartă deja numele „Primii pași” în antet (și numele dialogului): corpul nu-l mai repetă
+    zona.innerHTML = (r.carduri || []).length ? `<div class="inceput-grila">${r.carduri.map((c) => htmlCard(c, true)).join("")}</div>` : "";
   } catch { zona.innerHTML = ""; }
 }
 

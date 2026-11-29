@@ -119,4 +119,6 @@ def storneaza_intrarea(cur, schema, m, data, document, storno_id, refuz):
                     (m["articol_id"], data, -Decimal(str(m["cantitate"])), m.get("pret_unitar"), -Decimal(str(m["valoare"])), document,
                      m.get("locatie"), storno_id, m["id"]))
         r = cur.fetchone()
+        from core import stocuri_lant as _sl   # [17.5-F8 pct. 2 c] stornarea borderoului mută lanțul de la data ei
+        _sl.dupa_scriere(cur, schema, [m["articol_id"]], data, "stornare borderou")
     return r["id"] if isinstance(r, dict) else r[0]
