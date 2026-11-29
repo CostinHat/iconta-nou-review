@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="10" skipped="0" tests="14" time="80.640" timestamp="2026-11-29T13:09:59.104314+02:00" hostname="iconta-prod"><testcase classname="e2e_lot17_5_f11" name="test_ac237_ac239_inapoi_dupa_intrarea_directa[1366x768-Hot\u0103r\xe2ri AGA-^Decont\u0103ri asocia\u021bi]" time="11.526"><failure message="AssertionError: prima «←» nu readuce lista cabinetului: {'nivel': 1, 'antet': '← F1 Comert Stoc SRL· CUI 401002001›Decontări asociați (455/457) ✕', 'titlu': 'Decontări asociați (455/457)'}&#10;assert ('Decontări a... (455/457) ✕') == ('Hotărâri AG...tărâri AGA ✕')&#10;  &#10;  At index 0 diff: 'Decontări asociați (455/457)' != 'Hotărâri AGA'&#10;  Use -v to get more diff">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;, card = 'Hotărâri AGA'
+deschis = '^Decontări asociați'
+
+    @pytest.mark.parametrize("card, deschis", [("Hotărâri AGA", r"^Decontări asociați"), ("Consultanță fiscală", r"^Consultanță fiscală$")])
+    def test_ac237_ac239_inapoi_dupa_intrarea_directa(pg, card, deschis):
+        _card(pg, card)
+        lista = _stare(pg)
+        assert lista["titlu"] == card and lista["nivel"] == 1, lista
+        _deschide_rand(pg, "#cc-lista")
+        d = _stare(pg)
+        assert re.search(deschis, d["titlu"]) and "· CUI" in d["antet"] and d["nivel"] == 1, d
+        i = _inapoi(pg)
+&gt;       assert (i["titlu"], i["antet"]) == (lista["titlu"], lista["antet"]), "prima «←» nu readuce lista cabinetului: %s" % i
+E       AssertionError: prima «←» nu readuce lista cabinetului: {'nivel': 1, 'antet': '← F1 Comert Stoc SRL· CUI 401002001›Decontări asociați (455/457) ✕', 'titlu': 'Decontări asociați (455/457)'}
+E       assert ('Decontări a... (455/457) ✕') == ('Hotărâri AG...tărâri AGA ✕')
+E         
+E         At index 0 diff: 'Decontări asociați (455/457)' != 'Hotărâri AGA'
+E         Use -v to get more diff
+
+frontend_test/e2e/e2e_lot17_5_f11.py:97: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f11" name="test_ac237_ac239_inapoi_dupa_intrarea_directa[1366x768-Consultan\u021b\u0103 fiscal\u0103-^Consultan\u021b\u0103 fiscal\u0103$]" time="9.645"><failure message="AssertionError: prima «←» nu readuce lista cabinetului: {'nivel': 1, 'antet': '← F1 Comert Stoc SRL· CUI 401002001 ✕', 'titlu': 'F1 Comert Stoc SRL · CUI 401002001'}&#10;assert ('F1 Comert S... 401002001 ✕') == ('Consultanță...ță fiscală ✕')&#10;  &#10;  At index 0 diff: 'F1 Comert Stoc SRL · CUI 401002001' != 'Consultanță fiscală'&#10;  Use -v to get more diff">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;, card = 'Consultanță fiscală'
+deschis = '^Consultanță fiscală$'
+
+    @pytest.mark.parametrize("card, deschis", [("Hotărâri AGA", r"^Decontări asociați"), ("Consultanță fiscală", r"^Consultanță fiscală$")])
+    def test_ac237_ac239_inapoi_dupa_intrarea_directa(pg, card, deschis):
+        _card(pg, card)
+        lista = _stare(pg)
+        assert lista["titlu"] == card and lista["nivel"] == 1, lista
+        _deschide_rand(pg, "#cc-lista")
+        d = _stare(pg)
+        assert re.search(deschis, d["titlu"]) and "· CUI" in d["antet"] and d["nivel"] == 1, d
+        i = _inapoi(pg)
+&gt;       assert (i["titlu"], i["antet"]) == (lista["titlu"], lista["antet"]), "prima «←» nu readuce lista cabinetului: %s" % i
+E       AssertionError: prima «←» nu readuce lista cabinetului: {'nivel': 1, 'antet': '← F1 Comert Stoc SRL· CUI 401002001 ✕', 'titlu': 'F1 Comert Stoc SRL · CUI 401002001'}
+E       assert ('F1 Comert S... 401002001 ✕') == ('Consultanță...ță fiscală ✕')
+E         
+E         At index 0 diff: 'F1 Comert Stoc SRL · CUI 401002001' != 'Consultanță fiscală'
+E         Use -v to get more diff
+
+frontend_test/e2e/e2e_lot17_5_f11.py:97: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f11" name="test_ac237_ac239_inapoi_dupa_intrarea_directa[603x590-Hot\u0103r\xe2ri AGA-^Decont\u0103ri asocia\u021bi]" time="9.164"><failure message="AssertionError: prima «←» nu readuce lista cabinetului: {'nivel': 1, 'antet': '← F1 Comert Stoc SRL· CUI 401002001›Decontări asociați (455/457) ✕', 'titlu': 'Decontări asociați (455/457)'}&#10;assert ('Decontări a... (455/457) ✕') == ('Hotărâri AG...tărâri AGA ✕')&#10;  &#10;  At index 0 diff: 'Decontări asociați (455/457)' != 'Hotărâri AGA'&#10;  Use -v to get more diff">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;, card = 'Hotărâri AGA'
+deschis = '^Decontări asociați'
+
+    @pytest.mark.parametrize("card, deschis", [("Hotărâri AGA", r"^Decontări asociați"), ("Consultanță fiscală", r"^Consultanță fiscală$")])
+    def test_ac237_ac239_inapoi_dupa_intrarea_directa(pg, card, deschis):
+        _card(pg, card)
+        lista = _stare(pg)
+        assert lista["titlu"] == card and lista["nivel"] == 1, lista
+        _deschide_rand(pg, "#cc-lista")
+        d = _stare(pg)
+        assert re.search(deschis, d["titlu"]) and "· CUI" in d["antet"] and d["nivel"] == 1, d
+        i = _inapoi(pg)
+&gt;       assert (i["titlu"], i["antet"]) == (lista["titlu"], lista["antet"]), "prima «←» nu readuce lista cabinetului: %s" % i
+E       AssertionError: prima «←» nu readuce lista cabinetului: {'nivel': 1, 'antet': '← F1 Comert Stoc SRL· CUI 401002001›Decontări asociați (455/457) ✕', 'titlu': 'Decontări asociați (455/457)'}
+E       assert ('Decontări a... (455/457) ✕') == ('Hotărâri AG...tărâri AGA ✕')
+E         
+E         At index 0 diff: 'Decontări asociați (455/457)' != 'Hotărâri AGA'
+E         Use -v to get more diff
+
+frontend_test/e2e/e2e_lot17_5_f11.py:97: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f11" name="test_ac237_ac239_inapoi_dupa_intrarea_directa[603x590-Consultan\u021b\u0103 fiscal\u0103-^Consultan\u021b\u0103 fiscal\u0103$]" time="9.054"><failure message="AssertionError: prima «←» nu readuce lista cabinetului: {'nivel': 1, 'antet': '← F1 Comert Stoc SRL· CUI 401002001 ✕', 'titlu': 'F1 Comert Stoc SRL · CUI 401002001'}&#10;assert ('F1 Comert S... 401002001 ✕') == ('Consultanță...ță fiscală ✕')&#10;  &#10;  At index 0 diff: 'F1 Comert Stoc SRL · CUI 401002001' != 'Consultanță fiscală'&#10;  Use -v to get more diff">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;, card = 'Consultanță fiscală'
+deschis = '^Consultanță fiscală$'
+
+    @pytest.mark.parametrize("card, deschis", [("Hotărâri AGA", r"^Decontări asociați"), ("Consultanță fiscală", r"^Consultanță fiscală$")])
+    def test_ac237_ac239_inapoi_dupa_intrarea_directa(pg, card, deschis):
+        _card(pg, card)
+        lista = _stare(pg)
+        assert lista["titlu"] == card and lista["nivel"] == 1, lista
+        _deschide_rand(pg, "#cc-lista")
+        d = _stare(pg)
+        assert re.search(deschis, d["titlu"]) and "· CUI" in d["antet"] and d["nivel"] == 1, d
+        i = _inapoi(pg)
+&gt;       assert (i["titlu"], i["antet"]) == (lista["titlu"], lista["antet"]), "prima «←» nu readuce lista cabinetului: %s" % i
+E       AssertionError: prima «←» nu readuce lista cabinetului: {'nivel': 1, 'antet': '← F1 Comert Stoc SRL· CUI 401002001 ✕', 'titlu': 'F1 Comert Stoc SRL · CUI 401002001'}
+E       assert ('F1 Comert S... 401002001 ✕') == ('Consultanță...ță fiscală ✕')
+E         
+E         At index 0 diff: 'F1 Comert Stoc SRL · CUI 401002001' != 'Consultanță fiscală'
+E         Use -v to get more diff
+
+frontend_test/e2e/e2e_lot17_5_f11.py:97: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f11" name="test_ac240_detaliu_firma_cu_firma_deja_in_lucru[1366x768]" time="8.592"><failure message="AssertionError: {'nivel': 1, 'antet': '← Cabinet Test Sesiunea B SRL — copie de dovadă· CUI 12345674›Detaliu firmă ✕', 'titlu': 'Detaliu firmă'}&#10;assert None&#10; +  where None = &lt;function match at 0x7e4ef9d6dd00&gt;(('^←?\\s*%s\\s*·\\s*CUI\\s*\\d+\\s*›\\s*Detaliu firmă' % 'F1\\ Comert\\ Stoc\\ SRL'), '← Cabinet Test Sesiunea B SRL — copie de dovadă· CUI 12345674›Detaliu firmă ✕')&#10; +    where &lt;function match at 0x7e4ef9d6dd00&gt; = re.match&#10; +    and   'F1\\ Comert\\ Stoc\\ SRL' = &lt;function escape at 0x7e4ef9c05a80&gt;('F1 Comert Stoc SRL')&#10; +      where &lt;function escape at 0x7e4ef9c05a80&gt; = re.escape">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac240_detaliu_firma_cu_firma_deja_in_lucru(pg):
+        firma(pg, F1, "#fa-facturi")
+        pg.wait_for_timeout(1500)
+        _card(pg, "Control fiscal")
+        rand = pg.locator(TOP + "#cf-lista tbody tr").filter(has=pg.get_by_role("cell", name=F1, exact=True))
+        assert rand.count() == 1, "F1 nu e pe un rând al Controlului fiscal"
+        rand.first.get_by_role("button", name="Deschide", exact=True).click()
+        pg.wait_for_timeout(3000)
+        s = _stare(pg)
+&gt;       assert re.match(r"^←?\s*%s\s*·\s*CUI\s*\d+\s*›\s*Detaliu firmă" % re.escape(F1), s["antet"]), s
+E       AssertionError: {'nivel': 1, 'antet': '← Cabinet Test Sesiunea B SRL — copie de dovadă· CUI 12345674›Detaliu firmă ✕', 'titlu': 'Detaliu firmă'}
+E       assert None
+E        +  where None = &lt;function match at 0x7e4ef9d6dd00&gt;(('^←?\\s*%s\\s*·\\s*CUI\\s*\\d+\\s*›\\s*Detaliu firmă' % 'F1\\ Comert\\ Stoc\\ SRL'), '← Cabinet Test Sesiunea B SRL — copie de dovadă· CUI 12345674›Detaliu firmă ✕')
+E        +    where &lt;function match at 0x7e4ef9d6dd00&gt; = re.match
+E        +    and   'F1\\ Comert\\ Stoc\\ SRL' = &lt;function escape at 0x7e4ef9c05a80&gt;('F1 Comert Stoc SRL')
+E        +      where &lt;function escape at 0x7e4ef9c05a80&gt; = re.escape
+
+frontend_test/e2e/e2e_lot17_5_f11.py:110: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f11" name="test_ac240_detaliu_firma_cu_firma_deja_in_lucru[603x590]" time="8.620"><failure message="AssertionError: {'nivel': 1, 'antet': '← Cabinet Test Sesiunea B SRL — copie de dovadă· CUI 12345674›Detaliu firmă ✕', 'titlu': 'Detaliu firmă'}&#10;assert None&#10; +  where None = &lt;function match at 0x7e4ef9d6dd00&gt;(('^←?\\s*%s\\s*·\\s*CUI\\s*\\d+\\s*›\\s*Detaliu firmă' % 'F1\\ Comert\\ Stoc\\ SRL'), '← Cabinet Test Sesiunea B SRL — copie de dovadă· CUI 12345674›Detaliu firmă ✕')&#10; +    where &lt;function match at 0x7e4ef9d6dd00&gt; = re.match&#10; +    and   'F1\\ Comert\\ Stoc\\ SRL' = &lt;function escape at 0x7e4ef9c05a80&gt;('F1 Comert Stoc SRL')&#10; +      where &lt;function escape at 0x7e4ef9c05a80&gt; = re.escape">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac240_detaliu_firma_cu_firma_deja_in_lucru(pg):
+        firma(pg, F1, "#fa-facturi")
+        pg.wait_for_timeout(1500)
+        _card(pg, "Control fiscal")
+        rand = pg.locator(TOP + "#cf-lista tbody tr").filter(has=pg.get_by_role("cell", name=F1, exact=True))
+        assert rand.count() == 1, "F1 nu e pe un rând al Controlului fiscal"
+        rand.first.get_by_role("button", name="Deschide", exact=True).click()
+        pg.wait_for_timeout(3000)
+        s = _stare(pg)
+&gt;       assert re.match(r"^←?\s*%s\s*·\s*CUI\s*\d+\s*›\s*Detaliu firmă" % re.escape(F1), s["antet"]), s
+E       AssertionError: {'nivel': 1, 'antet': '← Cabinet Test Sesiunea B SRL — copie de dovadă· CUI 12345674›Detaliu firmă ✕', 'titlu': 'Detaliu firmă'}
+E       assert None
+E        +  where None = &lt;function match at 0x7e4ef9d6dd00&gt;(('^←?\\s*%s\\s*·\\s*CUI\\s*\\d+\\s*›\\s*Detaliu firmă' % 'F1\\ Comert\\ Stoc\\ SRL'), '← Cabinet Test Sesiunea B SRL — copie de dovadă· CUI 12345674›Detaliu firmă ✕')
+E        +    where &lt;function match at 0x7e4ef9d6dd00&gt; = re.match
+E        +    and   'F1\\ Comert\\ Stoc\\ SRL' = &lt;function escape at 0x7e4ef9c05a80&gt;('F1 Comert Stoc SRL')
+E        +      where &lt;function escape at 0x7e4ef9c05a80&gt; = re.escape
+
+frontend_test/e2e/e2e_lot17_5_f11.py:110: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f11" name="test_ac238a_semne_in_ferestrele_cu_text_de_ajutor[1366x768]" time="2.790"><failure message="AssertionError: {'semne': [], 'text': {'sus': 84, 'jos': 108}}&#10;assert [] == ['F022']&#10;  &#10;  Right contains one more item: 'F022'&#10;  Use -v to get more diff">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac238a_semne_in_ferestrele_cu_text_de_ajutor(pg):
+        _card(pg, "Control fiscal")
+&gt;       _pe_rand(_semne(pg), "F022")
+
+frontend_test/e2e/e2e_lot17_5_f11.py:134: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+m = {'semne': [], 'text': {'sus': 84, 'jos': 108}}, ajutor = 'F022'
+
+    def _pe_rand(m, ajutor):
+        assert m and m["text"], "titlul ferestrei lipsește: %s" % m
+&gt;       assert [s["ajutor"] for s in m["semne"]] == [ajutor], m
+E       AssertionError: {'semne': [], 'text': {'sus': 84, 'jos': 108}}
+E       assert [] == ['F022']
+E         
+E         Right contains one more item: 'F022'
+E         Use -v to get more diff
+
+frontend_test/e2e/e2e_lot17_5_f11.py:127: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f11" name="test_ac238a_semne_in_ferestrele_cu_text_de_ajutor[603x590]" time="2.857"><failure message="AssertionError: {'semne': [], 'text': {'sus': 84, 'jos': 108}}&#10;assert [] == ['F022']&#10;  &#10;  Right contains one more item: 'F022'&#10;  Use -v to get more diff">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac238a_semne_in_ferestrele_cu_text_de_ajutor(pg):
+        _card(pg, "Control fiscal")
+&gt;       _pe_rand(_semne(pg), "F022")
+
+frontend_test/e2e/e2e_lot17_5_f11.py:134: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+m = {'semne': [], 'text': {'sus': 84, 'jos': 108}}, ajutor = 'F022'
+
+    def _pe_rand(m, ajutor):
+        assert m and m["text"], "titlul ferestrei lipsește: %s" % m
+&gt;       assert [s["ajutor"] for s in m["semne"]] == [ajutor], m
+E       AssertionError: {'semne': [], 'text': {'sus': 84, 'jos': 108}}
+E       assert [] == ['F022']
+E         
+E         Right contains one more item: 'F022'
+E         Use -v to get more diff
+
+frontend_test/e2e/e2e_lot17_5_f11.py:127: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f11" name="test_ac238a_fereastra_fara_text_de_ajutor_ramane_fara_semn[1366x768]" time="4.519" /><testcase classname="e2e_lot17_5_f11" name="test_ac238a_fereastra_fara_text_de_ajutor_ramane_fara_semn[603x590]" time="3.842" /><testcase classname="e2e_lot17_5_f11" name="test_ac242_ajustarea_secundara_cu_refuzul_la_camp[1366x768]" time="2.507"><failure message="assert False&#10; +  where False = evaluate(&quot;b =&gt; b.classList.contains('buton-secundar') &amp;&amp; !b.classList.contains('buton-primar') &amp;&amp; !b.closest('.fereastra-jos')&quot;)&#10; +    where evaluate = &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:8019/'&gt; selector='.fereastra-overlay:not(.fundal) #aj-adauga'&gt;.evaluate">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac242_ajustarea_secundara_cu_refuzul_la_camp(pg):
+        firma(pg, F1, "#fa-regfiscal")
+        b = pg.locator(TOP + "#aj-adauga")
+        b.wait_for(state="visible", timeout=20000)
+&gt;       assert b.evaluate("b =&gt; b.classList.contains('buton-secundar') &amp;&amp; !b.classList.contains('buton-primar') &amp;&amp; !b.closest('.fereastra-jos')")
+E       assert False
+E        +  where False = evaluate("b =&gt; b.classList.contains('buton-secundar') &amp;&amp; !b.classList.contains('buton-primar') &amp;&amp; !b.closest('.fereastra-jos')")
+E        +    where evaluate = &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:8019/'&gt; selector='.fereastra-overlay:not(.fundal) #aj-adauga'&gt;.evaluate
+
+frontend_test/e2e/e2e_lot17_5_f11.py:163: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f11" name="test_ac242_ajustarea_secundara_cu_refuzul_la_camp[603x590]" time="2.379"><failure message="assert False&#10; +  where False = evaluate(&quot;b =&gt; b.classList.contains('buton-secundar') &amp;&amp; !b.classList.contains('buton-primar') &amp;&amp; !b.closest('.fereastra-jos')&quot;)&#10; +    where evaluate = &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:8019/'&gt; selector='.fereastra-overlay:not(.fundal) #aj-adauga'&gt;.evaluate">pg = &lt;Page url='http://127.0.0.1:8019/'&gt;
+
+    def test_ac242_ajustarea_secundara_cu_refuzul_la_camp(pg):
+        firma(pg, F1, "#fa-regfiscal")
+        b = pg.locator(TOP + "#aj-adauga")
+        b.wait_for(state="visible", timeout=20000)
+&gt;       assert b.evaluate("b =&gt; b.classList.contains('buton-secundar') &amp;&amp; !b.classList.contains('buton-primar') &amp;&amp; !b.closest('.fereastra-jos')")
+E       assert False
+E        +  where False = evaluate("b =&gt; b.classList.contains('buton-secundar') &amp;&amp; !b.classList.contains('buton-primar') &amp;&amp; !b.closest('.fereastra-jos')")
+E        +    where evaluate = &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:8019/'&gt; selector='.fereastra-overlay:not(.fundal) #aj-adauga'&gt;.evaluate
+
+frontend_test/e2e/e2e_lot17_5_f11.py:163: AssertionError</failure></testcase><testcase classname="e2e_lot17_5_f11" name="test_ac219_1_schimba_seria_pe_un_rand_in_caseta_normala[1366x768]" time="2.613" /><testcase classname="e2e_lot17_5_f11" name="test_ac219_1_schimba_seria_pe_un_rand_in_caseta_normala[603x590]" time="2.088" /></testsuite></testsuites>

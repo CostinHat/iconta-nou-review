@@ -1,0 +1,35 @@
+produs
+lot: 17.5-F11
+max hook 152
+max poarta_verificator 110
+max poarta_pytest 746
+max poarta_plasa 3960
+runde_verificator_max: 2
+sursa pragurilor 17.5-F11: generate de scripts/praguri_automate.py la 2026-11-29T09:19:17+02:00 din .lot_jurnal.log; loturi folosite: 17.5-F9, 17.5-F10, 17.5-F8 (3)
+  hook: maxim 126 s (lotul 17.5-F9, rularea 3102723-1795860544659) din 19 rulari complete, 0 rulari «intrerupt» ignorate, prag 152 s
+  poarta_verificator: maxim 91 s (lotul 17.5-F8, rularea 1097860-1795930379935) din 3 rulari complete, 0 rulari «intrerupt» ignorate, prag 110 s
+  poarta_pytest: maxim 621 s (lotul 17.5-F9, rularea 3203364-1795864095528) din 3 rulari complete, 0 rulari «intrerupt» ignorate, prag 746 s
+  poarta_plasa: maxim 3300 s (lotul 17.5-F8, rularea 1097860-1795931055113) din 3 rulari complete, 0 rulari «intrerupt» ignorate, prag 3960 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+fisiere_permise:
+  static/js/ (pct. 2–6: cabinet.js, operatiuni_ecran.js, control.js, navigator.js, firme.js, emitere_ecran.js, ecranele care primesc semnul «?» și importatorii ale căror jetoane ?v= se schimbă)
+  static/stil.css (pct. 4–6: regulile globale)
+  static/index.html (numai jetoanele de versiune ale modulelor schimbate)
+  static/spv_callback.html (numai jetonul de versiune al stil.css)
+  DESIGN_SYSTEM.md (pct. 2 c, 5: regulile noi de UI)
+  verificator_conformitate.py (pct. 2, 4, 5: gărzile, în același commit cu DS)
+  core/test_lot12_inapoi_sageata.py (pct. 2 e: cazul intrării directe)
+  core/test_verificator_f11_17_5_F11.py (nou, probele gărzilor lotului)
+  DEFICIENTE.md (AC237, AC238, AC238.a, AC239, AC240, AC242, AC219.1)
+  DECIZII.md (numai deciziile lotului F11)
+  PREDARE_LANT.md (numai rândurile lotului F11)
+  CLAUDE.md (numai lecțiile lotului F11, cu # diff-citit)
+  frontend_test/e2e/e2e_fundatie_17_5_F11.py (nou, proba REAL a arhitectului, octet cu octet)
+  frontend_test/e2e/e2e_lot17_5_f11.py (nou; exclus din plasa: probele țintite ale lotului, rulate de Code pe candidat ca dovadă; plasa poartă proba REAL)
+  scripts/plasa_16_2.manifest (adaugă e2e_fundatie_17_5_F11.py; actualizează SHA-urile testelor modificate)
+  scripts/praguri_17_5_F11.txt (nou, pragurile calificate, octet cu octet)
+  scripts/scan_ds_verificator.py (numai clasificarea elementelor noi ale lotului, fără relaxarea regulilor)
+  scripts/scan_drepturi_ui.py (idem)
+  scripts/scan_trasee.py (idem: traseele «←» ale intrărilor directe din cabinet)
+  scripts/scan_refuzuri.py (idem)
+  docs/dovezi/17_5_F11/ (nou, dovezile F11)

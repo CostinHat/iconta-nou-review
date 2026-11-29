@@ -1,0 +1,8 @@
+g.1 trece
+g.2 pica
+g.3 pica
+g.4 pica
+g.5 pica
+g.6 pica
+g.7 pica
+g.8 trece
