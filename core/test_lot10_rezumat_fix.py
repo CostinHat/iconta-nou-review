@@ -78,7 +78,8 @@ def test_exceptiile_sunt_scrise_cu_motiv():
 # ── 2. mutațiile pe fișierele reale ─────────────────────────────────────────────────────────────────────────────────────────────────
 def test_balanta_fara_rezumat_e_prinsa(regula, reale):
     css, nav, fis = reale
-    ancora = '<div class="rezumat-fix">\n      <h2 class="pf-titlu">Balan\\u021b\\u0103 de verificare</h2>'
+    # [17.5-F12, AC238.b] titlul Balanței poartă semnul «?» (F279) din anexa arhitectului: ancora se oprește înaintea lui; aserțiunile rămân
+    ancora = '<div class="rezumat-fix">\n      <h2 class="pf-titlu">Balan\\u021b\\u0103 de verificare '
     assert fis["firme.js"].count(ancora) == 1, "ANTI-VACUU: ancora rezumatului Balanței lipsește din firme.js"
     rau = dict(fis, **{"firme.js": fis["firme.js"].replace(ancora, ancora.replace("rezumat-fix", "balanta-sus"))})
     assert _prinse(regula(css, nav, rau)) == {("firme.js", "ecranBalanta")}   # „rezumatul stă fix sus”, ca la Balanța de verificare
@@ -106,7 +107,9 @@ _FARA_REZUMAT = "„%s” desenează un tabel în fereastră fără rezumatul li
 
 @pytest.mark.parametrize("fisier, ancora, inlocuire, asteptat", [
     # [lotul 11] Tipare are acum rezumat (nu mai e excepție); exemplul excepției care capătă rezumat e formularul Operațiuni
-    ("operatiuni_ecran.js", """'<div id="op-propunere"></div>'""", """'<div id="op-propunere" class="rezumat-fix"></div>'""",
+    # [17.5-F12] ancora fără ghilimelele unui șir JS: zona propunerii e în șablonul formularului (`${… ? `<div id="op-propunere"></div>…` : ""}`),
+    # roșu și pe E_F11 (ancora lipsea); aceeași mutație, același mesaj așteptat
+    ("operatiuni_ecran.js", '<div id="op-propunere"></div>', '<div id="op-propunere" class="rezumat-fix"></div>',
      ["excepția „ecranOperatiuni” nu mai are obiect: are acum rezumatul lipit sus"]),
     # redenumită, funcția iese din excepție: e prinsă ea (și zona ei, `_legaTvaIncasare`), iar excepția rămasă fără obiect e numită
     ("date_firma.js", "export async function randeazaDateFirma(", "export async function randeazaDateleFirmei(",
@@ -281,9 +284,11 @@ def test_actiunea_din_zona_ferestrei_cu_tabel(regula, reale, nume, sursa, astept
     assert _actiuni(regula(css, nav, {"proba.js": sursa})) == asteptat, nume
 
 
+# [17.5-F12, pct. 11 a), h.22] ancorele lui aj-adauga / rf-adauga urmează clasa din firme.js după AC242 (17.5-F11: «Adaugă ajustarea» și
+# «Înscrie în registru» sunt secundare, principalul ferestrei e în bară); s-a schimbat strict clasa din ancoră, aserțiunile rămân aceleași
 @pytest.mark.parametrize("ancora, butonul", [
-    ('<div class="bara-fixa" style="margin-top:12px"><button class="buton-primar" id="aj-adauga"', "aj-adauga"),
-    ('<div class="bara-fixa" style="margin-top:12px"><button class="buton-primar" id="rf-adauga"', "rf-adauga"),
+    ('<div class="bara-fixa" style="margin-top:12px"><button class="buton-secundar" id="aj-adauga"', "aj-adauga"),
+    ('<div class="bara-fixa" style="margin-top:12px"><button class="buton-secundar" id="rf-adauga"', "rf-adauga"),
     ('<div class="bara-fixa"><button class="buton-secundar" id="bl-prec-salveaza"', "bl-prec-salveaza"),
 ])
 def test_bara_scoasa_de_pe_actiunile_din_zone_e_prinsa(regula, reale, ancora, butonul):

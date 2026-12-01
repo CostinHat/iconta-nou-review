@@ -1,0 +1,19 @@
+Clichetul citărilor verbatim (core/test_citate_verbatim.py::VERBATIM_BASELINE) 78 -> 86 — comanda F14 pct. 4 b
+Metoda: scan_citate.inventar() (aceeași funcție ca fixture-ul gărzii), citările cu verbatim True, cheia (temei, url, citat);
+  pragul 78 = commitul a2210057 (lotul 13, 26.10.2026), unde s-a fixat 78; E = b8307fd2 (17.5-F11); candidatul = arborele lotului F14.
+Numărători: la a2210057: 78; la E: 80; pe candidat: 86.
+
+A. Două citări verbatim intrate după fixarea pragului 78 și înainte de E (pe E: 80, sub marja de +4 a gărzii):
+  - COTE.plafon_cadou_ocazie[0][2] | CF art.76 alin.(4) lit.a | de la 2026-01-01 | anaf_surse/cod_fiscal_227_2015_consolidat.html | În cazul cadourilor în bani și/sau în natură, inclusiv tichetele cadou, oferite de angajatori, veniturile sunt neimpozabile, în măsura în ca
+  - COTE.plafon_micro_eur[0][2] | CF art.52 alin.(1) | de la 2026-01-01 | anaf_surse/cod_fiscal_227_2015_consolidat.html | Dacă în cursul unui an fiscal o microîntreprindere realizează venituri mai mari de 100.000 euro, aceasta datorează impozit pe profit începân
+
+B. Șase citări verbatim noi ale lotului F12 (preluate din S în F14):
+  - COTE.impozit_dividend_pj[0][2] | Legea 141/2025 art.II | de la 2026-01-01 | anaf_surse/legea_141_2025_consolidat.txt | Impozitul pe dividende se stabilește prin aplicarea unei cote de impozit de 16% asupra dividendului brut plătit unei persoane juridice român
+  - COTE.impozit_dividend_pj[1][2] | OUG 156/2024 art.LXIV | de la 2025-01-01 | anaf_surse/oug_156_2024_forma_initiala.txt | Impozitul pe dividende se stabilește prin aplicarea unei cote de impozit de 10% asupra dividendului brut plătit unei persoane juridice român
+  - COTE.impozit_dividend_pj[2][2] | OG 16/2022 art.I | de la 2023-01-01 | anaf_surse/og_16_2022_consolidat.txt | Impozitul pe dividende se stabilește prin aplicarea unei cote de impozit de 8% asupra dividendului brut plătit unei persoane juridice române
+  - COTE.impozit_dividend_pj[3][2] | OUG 50/2015 art.I | de la 2016-01-01 | anaf_surse/oug_50_2015_consolidat.txt | Impozitul pe dividende se stabileşte prin aplicarea unei cote de impozit de 5% asupra dividendului brut plătit unei persoane juridice române
+  - COTE.tichet_masa_plafon[0][2] | Ordin 1254/1188/2026 art.1 | de la 2026-10-01 | anaf_surse/ordin_mf_mmftss_1254_1188_2026_tichet_masa.txt | nu poate depăși cuantumul de 45 lei
+  - COTE.vouchere_vacanta_salarii_minime[0][2] | OUG 8/2009 art.1 alin.(4) | de la 2026-01-01 | anaf_surse/oug_8_2009_tichete_vacanta_consolidat.txt | contravaloarea a maximum șase salarii de bază minime brute pe țară, garantate în plată, pentru un salariat, în decursul unui an fiscal
+
+Citări verbatim de la pragul 78 care lipsesc pe candidat: 0
+Total: 2 + 6 = 8 = 86 - 78

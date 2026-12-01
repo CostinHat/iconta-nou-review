@@ -291,18 +291,26 @@ def test_beneficiar_ambiguu_sau_pj_nu_produce_hotarare(monkeypatch, cnp):
     _cu_profil(monkeypatch)
     with pytest.raises(H.LipsaDate) as e:
         H.date_document(_cur(), "s", _propunere(asociati=(("Ion Test", "1850101400017", "60"), ("Alfa", cnp, "40"))), dict(CORP))
+    if DA.persoana_juridica(cnp):
+        # [17.5-F12, contractul 501.1] actualizat: un CUI valid e persoană juridică, al cărei regim (impozabil / scutire dovedită) se alege în formular;
+        # fără el hotărârea e refuzată cu câmpul regimului, nu ca beneficiar neidentificat (înainte: „nu se calculează”, art. 43 alin. (4))
+        assert str(e.value) == "Alege regimul dividendului pentru Alfa și indică documentul justificativ." and e.value.camp == "op-pj-regim-" + DA.cheie_asociat(cnp)
+        assert "nu e identificat" not in str(e.value)
+        return
     assert "Alfa" in str(e.value) and "art. 43 alin. (4)" in str(e.value) and e.value.unde == "Date firmă → Asociați"
-    # [17.5-F6, corecția 1 pct.1] un CUI valid e o persoană juridică, spusă ca atare; un CNP lipsă sau invalid rămâne beneficiar neidentificat
-    assert ("e persoană juridică" in str(e.value)) is DA.persoana_juridica(cnp) and ("nu e identificat" in str(e.value)) is not DA.persoana_juridica(cnp)
+    # [17.5-F6, corecția 1 pct.1] un CNP lipsă sau invalid rămâne beneficiar neidentificat
+    assert "e persoană juridică" not in str(e.value) and "nu e identificat" in str(e.value)
 
 
 def test_f6c_beneficiarul_pj_cu_cui_valid_refuza_hotararea_ca_persoana_juridica(monkeypatch):
-    """[17.5-F6, corecția 1 pct.1] Asociatul cu CUI valid (14399840): hotărârea e refuzată cu motivul „persoană juridică”, nu „CNP invalid”."""
+    """[17.5-F6, corecția 1 pct.1] Asociatul cu CUI valid (14399840): hotărârea e refuzată ca persoană juridică, nu „CNP invalid”.
+    [17.5-F12, contractul 501.1] actualizat: refuzul cere regimul documentat al persoanei juridice (câmpul #op-pj-regim-<cheie>), nu mai spune că
+    regimul „nu se calculează”."""
     _cu_profil(monkeypatch)
     with pytest.raises(H.LipsaDate) as e:
         H.date_document(_cur(), "s", _propunere(asociati=(("Ion Test", "1850101400017", "60"), ("Proba Holding SRL", "14399840", "40"))), dict(CORP))
-    assert "«Proba Holding SRL» e persoană juridică (CUI 14399840)" in str(e.value) and "nu se calculează" in str(e.value)
-    assert "art. 43 alin. (4)" in str(e.value) and e.value.unde == "Date firmă → Asociați" and "CNP" not in str(e.value)
+    assert str(e.value) == "Alege regimul dividendului pentru Proba Holding SRL și indică documentul justificativ."
+    assert e.value.camp == "op-pj-regim-" + DA.cheie_asociat("14399840") and "CNP" not in str(e.value)
 
 
 @pytest.mark.parametrize("camp, lipsa", [("termen_plata", "op-termen_plata"), ("modalitate_plata", "op-modalitate_plata"),
@@ -584,13 +592,14 @@ def test_f6c_pj_propunerea_fara_impozit_net_si_total_iar_nota_refuzata(monkeypat
     p = uc_tenants.dividende_impartire(F2_TID, corp, ctx)
     pf, pj = {a["nume"]: a for a in p["asociati"]}["Ion Test"], {a["nume"]: a for a in p["asociati"]}["Proba Holding SRL"]
     cota = C.cota("impozit_dividend", dt.date(2026, 11, 20))[0]
-    assert pj["impozit"] is None and pj["net"] is None and pj["regim"] == DA.REGIM_PJ and pj["brut"] == "40.00", pj
-    assert "persoană juridică nu se calculează" in pj["regim"]
+    # [17.5-F12, contractul 501.1] actualizat: fără regimul documentat, rândul PJ cere alegerea (nu mai spune „nu se calculează”)
+    assert pj["impozit"] is None and pj["net"] is None and pj["brut"] == "40.00", pj
+    assert pj["regim"] == "Alege regimul dividendului pentru Proba Holding SRL și indică documentul justificativ.", pj
     assert pf["impozit"] == str(_q(Decimal("60") * cota)) and pf["net"] == str(Decimal("60.00") - _q(Decimal("60") * cota)) and "regim" not in pf
     assert p["impozit"] is None and p["net"] is None and p["regim_total"] == DA.TOTAL_FARA_PJ and p["brut"] == "100.00", p
     with pytest.raises(erori.DateInvalide) as e:
         uc_tenants.nota_asociati(F2_TID, corp, ctx)
-    assert "«Proba Holding SRL» e persoană juridică" in str(e.value.args[0]) and "nu se generează" in str(e.value.args[0])
+    assert "Alege regimul dividendului pentru Proba Holding SRL" in str(e.value.args[0])   # [17.5-F12, 501.1] actualizat: refuzul cere regimul
     with db.get_conn() as c, c.cursor() as cur:
         cur.execute('SELECT count(*) FROM "%s".inregistrari WHERE descriere = %%s' % sch, (text,))
         assert cur.fetchone()[0] == 0

@@ -55,7 +55,9 @@ from core import scan_citate
 #: registru — scăderea e numărul dublurilor, nu o citare devenită parafrază.
 # [lotul 13, 26.10.2026] 69 -> 78: nouă citări verbatim noi ale lotului 13 (registrul COTE: cotele / pragurile verificării de bun-simț,
 # zona decl; ORE_NORMA_INTREAGA, Legea 53/2003 art.112 alin.(1), zona migr), fiecare verificată în corpus
-VERBATIM_BASELINE = 78
+# [17.5-F12, 30.11.2026] 78 -> 86: opt citări verbatim noi ale lotului F12 în registrul COTE (impozit_dividend_pj 2026 / 2025 / 2023 / 2016,
+# vouchere_vacanta_salarii_minime, tichet_masa_plafon 2026-10 și celelalte valori datate ale contractelor 501 / 502), fiecare găsită în corpus
+VERBATIM_BASELINE = 86
 
 
 @pytest.fixture(scope="module")

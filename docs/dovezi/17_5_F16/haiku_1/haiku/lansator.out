@@ -1,0 +1,15 @@
+[lacat_test] lacăt preluat de la pid 1664376 (mort sau refolosit)
+([('f.1', 'trece', ''), ('f.2', 'trece', ''), ('f.3', 'trece', ''), ('f.4', 'trece', ''), ('f.5', 'trece', ''), ('f.6', 'trece', '')], 'trece')
+([('f.7', 'pica', "'−121,00 RON' nu apare în textul vizibil din fereastră: ''")], 'pica')
+([('f.8', 'pica', "'−121,00 EUR' nu apare în textul vizibil din fereastră: ''")], 'pica')
+[haiku, instanța 1] cod 0
+Verificare pe capturi (fără modificări):
+
+- **f.1–f.6** (ecranul „Emite factură”): titlul, antetul cu F1 Comert Stoc SRL și CUI 401002001, eticheta „Data scadenței”, eticheta „Denumire beneficiar”, „Seria F1A · nr. 20” și butonul „Emite factură” din bara de jos apar toate în captură.
+- **f.7 și f.8** (ecranul „Istoric facturi”): captura arată doar primele 5 din cele 20 de rânduri (F1A nr. 19, 18, 17, 16, LIC-73). Nu apare nici F1A11, nici F1A9, deci nu se poate judeca suma storno afișată pentru niciuna dintre ele. Singura sumă de 121,00 RON este la F1A nr. 17, dar aceasta nu e storno și nu e factura cerută.
+
+```json
+[{"id": "f.1", "raspuns": "corespunde", "motiv": "Titlul ferestrei „Emite factură” este vizibil în antet."}, {"id": "f.2", "raspuns": "corespunde", "motiv": "Antetul afișează „F1 Comert Stoc SRL · CUI 401002001”."}, {"id": "f.3", "raspuns": "corespunde", "motiv": "Eticheta câmpului scadenței este „Data scadenței”."}, {"id": "f.4", "raspuns": "corespunde", "motiv": "Eticheta câmpului denumirii este „Denumire beneficiar”."}, {"id": "f.5", "raspuns": "corespunde", "motiv": "Rândul afișează „Seria F1A · nr. 20”."}, {"id": "f.6", "raspuns": "corespunde", "motiv": "Butonul din bara de jos are textul „Emite factură”."}, {"id": "f.7", "raspuns": "nejudecabil", "motiv": "Captura arată doar primele 5 din 20 de rânduri din Istoric facturi și nu conține factura F1A11 cu suma storno."}, {"id": "f.8", "raspuns": "nejudecabil", "motiv": "Captura nu conține factura F1A9, deci suma storno în EUR nu poate fi verificată."}]
+```
+⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors
+răspunsuri: f.1=corespunde; f.2=corespunde; f.3=corespunde; f.4=corespunde; f.5=corespunde; f.6=corespunde; f.7=nejudecabil; f.8=nejudecabil | nejudecabile: 2 din 8

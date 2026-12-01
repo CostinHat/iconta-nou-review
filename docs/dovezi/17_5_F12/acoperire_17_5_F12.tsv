@@ -1,0 +1,214 @@
+id_REAL	nume_caz	rezultat_asteptat	masura_buna_sau_mutatia	ce_dovedeste	executie	stari
+h.1	storno_corect	TRECE	F1, luna L, documentul 71, storno_din_id=61, total=-125, total_de_plata=-121, moneda=RON. În rândul 71 se vede «−121,00 RON»; rândul 72 este pozitiv.	Câmp, semn, valoare, monedă și identitate independente.	lot	1366x768,603x590
+h.1	fallback_total	TRECE	Același caz cu total_de_plata=null și «−125,00 RON» pe rândul 71.	Exercită fallback-ul real.	lot	1366x768,603x590
+h.1	cratima_ascii	PICĂ	Pe rândul 71 apare «-121,00 RON».	U+002D în loc de U+2212.	calibrare_analize	1366x768,603x590
+h.1	semn_dublu	PICĂ	Pe rândul 71 apare «−−121,00 RON».	Prezența unui U+2212 nu dovedește formatul.	calibrare_analize	1366x768,603x590
+h.1	linie_lunga	PICĂ	Pe rând apare «–121,00 RON» (U+2013).	Linia de pauză seamănă vizual cu minusul.	lot	1366x768,603x590
+h.1	semn_lipsa	PICĂ	Pe rând apare «121,00 RON».	Comparația după valoarea absolută ar trece.	calibrare_analize	1366x768,603x590
+h.1	alt_camp	PICĂ	Pe rând apare «−125,00 RON» deși total_de_plata=-121.	Aceeași factură, valoare greșită.	lot	1366x768,603x590
+h.1	fractia_gresita	PICĂ	Pe rând apare «−121,01 RON».	Un ban diferit.	calibrare_analize	1366x768,603x590
+h.1	alta_moneda	PICĂ	Pe rând apare «−121,00 EUR».	Suma singură nu identifică moneda.	calibrare_analize	1366x768,603x590
+h.1	alt_rand_corect	PICĂ	71 este pozitiv ori are cratimă; numai 72 conține textul așteptat.	Căutarea în întreaga listă ar trece.	lot	1366x768,603x590
+h.1	semn_doar_ascuns	PICĂ	71 afișează cratima, dar are U+2212 în aria-label, atribut ori nod ascuns.	Se judecă textul monetar vizibil.	lot	1366x768,603x590
+h.1	factura_absenta	PICĂ	Fixture-ul nu are documentul storno necesar (60 sau 56 pe E). NEEXECUTAT înainte de analiza rândurilor.	Absență de produs observată.	lot	1366x768,603x590
+h.1	lipsa_storno	NEEXECUTAT	API răspunde cu o listă validă, dar nu există storno negativ eligibil în perioada pregătită.	Fără martor negativ.	lot	1366x768,603x590
+h.1	doar_factura_negativa	NEEXECUTAT	S-a selectat un total negativ pe un document care nu dovedește legătura storno.	Precondiție greșită.	lot	1366x768,603x590
+h.1	alta_perioada	NEEXECUTAT	F1/luna L nu pot fi stabilite din probe ori lista a rămas pe alt tenant/perioadă.	Scenă neidentificată.	lot	1366x768,603x590
+h.1	sursa_lipsa	NEEXECUTAT	Răspuns API neverificabil ori pagina relevantă nu s-a încărcat.	Lipsește referința sau gestul.	lot	1366x768,603x590
+h.2	consolidare_completa	TRECE	Sursă sintetică: F5=(1000,250,750,-5354.56), firma «A-12»=(0,250,-250,2329.56), Total=(1000,500,500,-3025). În ordinea Venituri/Cheltuieli/Profit/Cash se văd exact valorile corespunzătoare, inclusiv «1.000,00», «−5.354,56», «−250,00», «−3.025,00», «0,00».	Inventar nenul, mai multe negative, nume protejat, Total distinct.	lot	1366x768,603x590
+h.2	kpi_absent	TRECE	În plus există o firmă cu kpi=null și patru «—»; F5 și celelalte rămân măsurate.	Convenția de lipsă și cratima în «A-12» nu sunt defecte.	lot	1366x768,603x590
+h.2	un_minus_ascuns_prin_filtrare	PICĂ	F5 Cash devine «5.354,56».	Negativitatea vine din API, nu din caracterele găsite în DOM.	lot	1366x768,603x590
+h.2	cratima_total	PICĂ	Firmele sunt corecte, numai Cash Total are «-3.025,00».	Trebuie citită și bara totalului.	lot	1366x768,603x590
+h.2	cealalta_firma	PICĂ	F5 este corect; Profit la A-12 are «-250,00».	F5 singur nu închide inventarul.	lot	1366x768,603x590
+h.2	coloane_inversate	PICĂ	Aceleași tokenuri sunt în celule diferite, Cash și Profit schimbate la F5.	Mapare după coloană.	calibrare_analize	1366x768,603x590
+h.2	suma_aproximata	PICĂ	Cash F5 = «−5.354,55».	Valoarea se verifică până la ban.	lot	1366x768,603x590
+h.2	grupare_invalida	PICĂ	Cash F5 = «−53.54,56» sau «−5.354,5».	Ortografia unei sume întregi, nu doar un prefix.	lot	1366x768,603x590
+h.2	firma_dublata	PICĂ	După încărcare, ecranul repetă F5, sare A-12 sau adaugă o firmă străină.	Inventarul și multiplicitatea sunt cunoscute.	lot	1366x768,603x590
+h.2	zero_sau_lipsa_schimbate	PICĂ	Un zero numeric are «—» ori un kpi=null are «0,00».	Zero și lipsă au sens diferit.	lot	1366x768,603x590
+h.2	cratima_in_nume_rescrisa	PICĂ	Textul firmei devine «A−12».	Identitatea și caracterele tehnice sunt protejate.	lot	1366x768,603x590
+h.2	cash_f5_nenegativ	NEEXECUTAT	API identifică F5, dar Cash este pozitiv, zero ori lipsește.	Precondiția obligatorie nu e exercitată.	lot	1366x768,603x590
+h.2	identitate_ambigua	NEEXECUTAT	Două firme au același nume, iar observația nu permite asocierea cu tenantul așteptat.	Nu se alege primul șir care se potrivește.	lot	1366x768,603x590
+h.2	sursa_nemasurata	NEEXECUTAT	Lipsește răspunsul de succes pentru perioada ecranului sau măsura celulelor nu a fost colectată.	Nu se deduce conformitatea dintr-un tabel gol.	lot	1366x768,603x590
+h.3	nota_si_detaliu	TRECE	Nota N din tenantul T, secțiunea aleasă; sursa proprie conține liniile (4111,707,-121), (4427,707,-644.59), (5121,4111,100). Detaliul vizibil arată aceleași linii cu «−121,00», «−644,59», «100,00». Un document «NC-17» rămâne intact.	Date sintetice; perechi și sume păstrate cu multiplicitate, separat de sumar.	lot	1366x768,603x590
+h.3	storno_magnitudine	TRECE	Într-un sumar cu storno=121 ca magnitudine și rulaj pozitiv, apare un singur «−» la stornare, iar detaliile continuă să corespundă valorilor lor semnate.	Acoperă semnul construit în piesa tabelului.	lot	1366x768,603x590
+h.3	sumar_bun_detaliu_rau	PICĂ	Sumarul e corect, în detaliul deschis prima sumă are «-121,00».	Un sumar verde nu dovedește liniile.	calibrare_analize	1366x768,603x590
+h.3	a_doua_linie	PICĂ	Prima sumă e corectă, a doua devine «644,59».	Nu se oprește analiza după primul negativ.	lot	1366x768,603x590
+h.3	linii_inversate	PICĂ	Sumele corecte au fost atribuite celuilalt debit/credit ori altei note dintr-un grup.	Aceleași numere, alte linii.	lot	1366x768,603x590
+h.3	multiplicitate	PICĂ	Sursa conține două linii egale; ecranul afișează una. Sau adaugă un duplicat.	Comparația prin mulțimi ar trece.	lot	1366x768,603x590
+h.3	dublu_in_sumar	PICĂ	Rulajul/stornarea afișează «−−121,00» într-un sumar pentru care sursa cere un singur semn.	Nu combina semnul literal cu o sumă deja semnată.	lot	1366x768,603x590
+h.3	pozitiv_inrosit	PICĂ	O linie de 100 apare «−100,00»; toate negativele sunt corecte.	Trebuie verificat și sensul celorlalte valori.	lot	1366x768,603x590
+h.3	detaliu_eronat_dupa_gest	PICĂ	Clic corect și datele notei sosite; aplicația afișează o altă notă sau omite liniile așteptate.	Efect greșit al gestului dovedit.	lot	1366x768,603x590
+h.3	fara_linie_negativa	NEEXECUTAT	Suma țintă e doar în descriere; API nu are nicio linie negativă eligibilă.	Lipsește condiția contabilă.	calibrare_analize	1366x768,603x590
+h.3	ramura_gresita	NEEXECUTAT	Referința provine din Consolidare, alt tenant, altă lună ori altă secțiune; observația nu poate identifica nota.	Sursă nerelevantă.	lot	1366x768,603x590
+h.3	nedeschis_sau_neincarcat	NEEXECUTAT	Nu s-a putut deschide detaliul ori jurnalul/conținutul nu a furnizat liniile.	Un sumar desenat nu completează măsura.	lot	1366x768,603x590
+h.4	valoare_editata_si_persistata	TRECE	Notă nouă F1 în ciornă, 12,34 → 56,78. Compară editor, PUT și recitire SQL. Separat, −12,34 este refuzat (400).	Se dovedesc independent afișarea editabilă, canonicul, transmisia și persistența.	lot	1366x768,603x590
+h.4	vizual_schimbat	PICĂ	Schimbă numai textul vizibil al editorului față de martorul de pe E.	Doar citirea .value ar ascunde regresia.	lot	1366x768,603x590
+h.4	canonic_schimbat	PICĂ	Valoarea canonică pe date admise diferă de 56.78 sau conține un separator de afișare.	Cele două citiri sunt distincte.	lot	1366x768,603x590
+h.4	sir_json	PICĂ	Suma 56.78 pleacă drept șir JSON în loc de număr.	Aceeași reprezentare vizuală, alt tip API.	lot	1366x768,603x590
+h.4	suma_alterata	PICĂ	Pe linia aleasă pleacă vechea valoare, o sumă diferită ori zero.	Prezența unei cratime undeva în corp nu verifică valoarea.	lot	1366x768,603x590
+h.4	linie_sau_tenant_gresit	PICĂ	Clicul este urmărit complet; aplicația scrie prin altă metodă, în alt tenant/notă ori pe altă linie.	Corelează gestul cu destinația exactă.	lot	1366x768,603x590
+h.4	alte_campuri_rescrise	PICĂ	Suma ajunge bine, dar «NC-17», «2026-10-12» ori textul liber «lot -12» s-a schimbat.	Detectează rescrierea globală.	lot	1366x768,603x590
+h.4	refuz_la_date_valide	PICĂ	Cerere identificată cu date admisibile, dar aplicația refuză salvarea tocmai din cauza formatului schimbat.	Un număr corect în DOM nu închide proba.	lot	1366x768,603x590
+h.4	ecou_fara_persistenta	PICĂ	2xx, însă citirea ulterioară a notei întoarce A sau altă valoare.	Răspunsul la salvare singur nu ajunge.	lot	1366x768,603x590
+h.4	ciorna_improprie	NEEXECUTAT	Lipsește o ciornă editabilă, o perioadă deschisă sau permisiunea de salvare.	Precondiția editorului nu a fost realizată.	lot	1366x768,603x590
+h.4	aceeasi_valoare	NEEXECUTAT	B=A sau datele celei de-a doua rezoluții preiau accidental starea finală B.	Nu se dovedește editarea.	lot	1366x768,603x590
+h.4	fara_corelare	NEEXECUTAT	Instrumentarea nu a captat cererea reală, a captat doar preflight/autosalvare, ori recitirea este indisponibilă.	Nu substitui o cerere construită de test.	lot	1366x768,603x590
+h.4	fara_text_brut	NEEXECUTAT	A fost măsurat numai atributul value ori getterul mascat; lipsește citirea textului nativ pentru măsură.	Semnul din editor nu poate fi judecat.	lot	1366x768,603x590
+h.5	ferestre_si_grup	TRECE	Exemplu simbolic: T1→A cu un paragraf nou; T2→[B,C] cu două secțiuni (B existent, C nou cu subtitlu). Fiecare titlu are un singur ? vizibil; GET 200 pe A/B/C, ID, titlu și texte exacte; în T2 se vede o singură fereastră cu ordinea B,C. În C se verifică și martorul F11. ID-urile reale vin exclusiv din anexă. Fixture complet: 19 trasee × 2 lățimi; T1/T2 ilustrează numai două dintre ele. Cele cinci controale moștenite se verifică separat.	Oracolul independent este anexa arhitectului, completată cu textele existente fixate.	lot	1366x768,603x590
+h.5	raspunsuri_paralele	TRECE	În grup, răspunsul C sosește înainte de B; secțiunile vizibile, atributele și conținutul rămân B,C.	Ordinea traficului paralel nu decide ordinea afișării.	lot	1366x768,603x590
+h.5	semn_lipsa	PICĂ	Lipsește semnul din titlul identificat și încărcat care apare în anexă.	Abatere observată, inclusiv pe baza încă fără text nou.	calibrare_analize	1366x768,603x590
+h.5	duplicat	PICĂ	Două «?» vizibile pe același titlu, chiar dacă doar primul are ID corect.	Numărare înaintea filtrării pe ID.	calibrare_analize	1366x768,603x590
+h.5	semn_gresit	PICĂ	Un singur buton are alt ID sau altă listă de ID-uri.	Clicul pe orice ajutor nu ajunge.	calibrare_analize	1366x768,603x590
+h.5	grup_ordonat_gresit	PICĂ	ID-urile B,C apar invers, duplicate ori incomplet; sau secțiunile sunt inversate în modal deși atributele sunt corecte.	Se verifică separat atributele și secțiunile afișate.	lot	1366x768,603x590
+h.5	in_afara_titlului	PICĂ	Butonul potrivit e în corp/altă fereastră sau pe alt rând decât textul titlului.	Suprapunere cu fragment text vizibil din același titlu.	calibrare_analize	1366x768,603x590
+h.5	semn_inutilizabil	PICĂ	În titlul corect, semnul este acoperit, inactiv, ascuns sau are etichetă accesibilă greșită.	Un atribut ori o casetă DOM nu îl face utilizabil.	calibrare_analize	1366x768,603x590
+h.5	clic_incorect	PICĂ	După gest confirmat se deschid două ferestre, altă origine/rută, alt ID sau apare textul de rezervă al aplicației.	Răspunsul trebuie să aparțină clicului și ID-ului.	lot	1366x768,603x590
+h.5	text_alterat_peste_tot	PICĂ	CSV, API și modalul coincid între ele, dar diferă cu un cuvânt de anexa aprobată.	Previne verificarea circulară.	lot	1366x768,603x590
+h.5	ultima_sectiune_lipsa	PICĂ	Primul paragraf este corect, cel din urmă lipsește sau subtitlul apare în secțiunea greșită.	Verificare completă și multiplicată pe toate ferestrele.	lot	1366x768,603x590
+h.5	semn_pe_martor_fara_text	PICĂ	Pe o copie controlată a catalogului lipsește textul pentru fereastra martor. Un semn prezent pe titlul ei pică. Plan de conturi primește F280 când textul este prezent.	Protejează ce era deja corect.	lot	1366x768,603x590
+h.5	doar_una_din_ferestre	PICĂ	Din cele 38 de ferestre efectiv măsurate o singură combinație traseu/lățime are ajutor greșit. Celelalte și cele cinci controale sunt conforme.	Nicio medie ori alegere a primului rezultat.	lot	1366x768,603x590
+h.5	anexa_lipsa	NEEXECUTAT	Inventarul este gol, SHA-ul nu corespunde, traseul/ID-ul nu e univoc ori textul de referință nu a fost aprobat.	Condiție de pregătire, nu verde pe listă vidă.	lot	1366x768,603x590
+h.5	fereastra_nemasurata	NEEXECUTAT	Nu s-a ajuns prin traseul fixat sau lipsește măsura uneia dintre ferestre.	Nu extrapola din celelalte ferestre.	lot	1366x768,603x590
+h.5	geometrie_indisponibila	NEEXECUTAT	Niciun fragment al titlului nu a putut fi măsurat ori captura nu corespunde stării.	Proba poziției nu a fost făcută.	lot	1366x768,603x590
+h.5	transport_neobservabil	NEEXECUTAT	Instrumentarea ori serviciul de referință este indisponibil și nu se poate atribui un rezultat clicului.	Distinct de fallback/ID greșit observat după un clic valid.	lot	1366x768,603x590
+h.6	import_nou_totul_in_vedere	TRECE	Numai dacă h.6 e activ. Fișier cu referință unică R, cel puțin o linie nouă, POST confirmat, ID nou K identificat ca primul rând nou în ordinea nativă. Exemplu la 603: zonă utilă y=88..502; mesajul complet y=95..151 și primul rând al lui K y=184..246, ambele integral în lățimea zonei, vizibile simultan după stabilizare și fără derulare.	Coordonatele sunt exemple sintetice; verdictul folosește geometria reală.	retras	—
+h.6	centrul_vizibil	PICĂ	Centrul rândului este în vedere, dar ultima linie ori marginea inferioară intră sub bara fixă.	Hit-test într-un singur punct nu ajunge.	retras	—
+h.6	primul_sub_zona	PICĂ	Prima linie începe la y=526 iar zona utilă se termină la y=502.	Poate încăpea în viewport-ul global și totuși este tăiată de fereastră.	retras	—
+h.6	mesaj_scurtat	PICĂ	Mesajul arată doar primele rânduri, are elipsă, scroll intern ori omite numărul/avertismentul așteptat pentru import.	Informația integrală trebuie păstrată.	retras	—
+h.6	rand_vechi	PICĂ	K este sub zona utilă; rândul declarat vizibil este unul vechi ori o linie duplicată din alt import.	Un tr generic ar trece.	retras	—
+h.6	clipping_orizontal	PICĂ	Dreptunghiurile sunt bune pe verticală, dar coloane sau ultimul cuvânt din mesaj ies lateral ori sunt acoperite.	Control pe ambele axe și pe conținut.	retras	—
+h.6	doar_dupa_scroll	PICĂ	Fără intervenția probei, pagina își schimbă poziția ca să arate rândul, iar mesajul iese din vedere ori starea cere derulare pentru a vedea ambele.	Se cere accesul simultan din starea de după import.	retras	—
+h.6	suprapunere	PICĂ	Casetele sunt în viewport, dar antetul/bară/overlay acoperă textul sau o parte a rândului.	Geometrie utilă plus verificare de acoperire.	retras	—
+h.6	mesaj_din_alt_import	PICĂ	Se vede un mesaj complet, dar numărul liniilor/avertismentele aparțin importului precedent.	Corelare cu rezultatul POST al scenei.	retras	—
+h.6	duplicat_la_import	NEEXECUTAT	POST reușit tehnic; rezumatul arată zero linii noi, doar duplicate; ori cere confirmare încă nerezolvată.	Gestul de import nou nu a fost finalizat.	retras	—
+h.6	identitate_neprobata	NEEXECUTAT	Nu există stare înainte/după ori legătură unică între fișier, răspuns, listă și rândul K.	Nu se poate afirma că rândul este cel nou.	retras	—
+h.6	testul_a_derulat	NEEXECUTAT	Colectorul însuși a folosit scrollIntoView, scroll, focus sau capturi în stări diferite ca să vadă separat elementele.	Observația este contaminată; nu se atribuie produsului.	retras	—
+h.6	pagina_nedesenata	NEEXECUTAT	Lipsește geometria, pagina nu s-a stabilizat sau a fost măsurat skeleton-ul.	Zero px ori timp expirat nu înseamnă defectul AC216.	retras	—
+h.6	import_esuat	NEEXECUTAT	Fișierul nu a putut fi pregătit, rețeaua probei a căzut ori lista nu a fost recitită.	Lipsește dovada importului.	retras	—
+h.5	consultanta_schimbata	PICĂ	La 603 se folosește conținutul firmei în titlul cabinetului, deși traseele din anexă cer conținut distinct.	Identitate pe traseu și entitate.	lot	1366x768,603x590
+h.5	doar_18_titluri	NEEXECUTAT	Lipsește măsura de la Consultanță fiscală a firmei; sunt 18 titluri în setul de la 603.	Enumeră 19 contexte la fiecare lățime.	lot	1366x768,603x590
+h.5	dublura_in_locul_lipsei	NEEXECUTAT	Registrul are 38 de rânduri, dar repetă cabinet/603 în loc de firmă/603.	Compară mulțimea cheilor și multiplicitatea.	lot	1366x768,603x590
+h.5	id_al_copilului	PICĂ	Balanță de verificare deschide F267 din balanța de deschidere, în contradicție cu anexa.	Dovada unei file vecine nu acoperă titlul.	lot	1366x768,603x590
+h.5	plan_fara_semn	PICĂ	Plan de conturi încă deschis fără semn pe C, ambele lățimi.	Actualizarea așteptării istorice pe C.	lot	1366x768,603x590
+h.5	delta_csv_straina	PICĂ	Catalogul adaugă rândurile aprobate, dar alterează un câmp existent din afara anexei sau dublează ID-ul.	Compară schema, ID-urile și delta integrală.	lot	1366x768,603x590
+h.5	martor_grup_trunchiat	PICĂ	Detaliu termen F081/F093 pierde ultima secțiune în C, cele 19 trasee noi trec.	Păstrează cinci controale F11.	calibrare_analize	1366x768,603x590
+h.5	anexa_ambigua	NEEXECUTAT	Datele omit la ce fereastră se aplică textul sau reutilizează ID fără corespondență proprie dovedită.	Nu măsura contra unui contract nedeterminat.	lot	1366x768,603x590
+h.5	catalog_multilinie	TRECE	Text aprobat cu virgulă, ghilimele și două paragrafe. Toate celulele și secțiunile corespund după parsarea CSV.	Titlurile nu se compară prin split pe virgulă.	lot	1366x768,603x590
+h.7	prima_sageata	TRECE	Fixture F7 · 5121 de la 10.000,00 la 10.001,00, constatare roșie și pas Solduri inițiale; un clic, o deschidere, prima săgeată la același audit și firmă, zero importuri.	Traseul complet al unei divergențe reale.	lot	1366x768,603x590
+h.7	meniu_intermediar	PICĂ	Prima săgeată duce la meniul importului, a doua ajunge în audit.	O singură revenire.	lot	1366x768,603x590
+h.7	alt_tenant_sau_pas	PICĂ	Titlu generic corect, pasul sau tenantul nu corespunde constatării.	Identitate din gest și istoric.	lot	1366x768,603x590
+h.7	pas_redeschis	PICĂ	La întoarcere pasul se deschide din nou sau apare o scriere de import.	Consum unic și lipsa efectelor.	lot	1366x768,603x590
+h.7	divergenta_negenerata	NEEXECUTAT	Soldurile reale F7 · 5121 de la 10.000,00 la 10.001,00 ale firmei nu pot fi confirmate după pregătire sau s-a lucrat cu un stub de UI.	Dovadă reală de pregătire.	lot	1366x768,603x590
+h.7	constatare_omisa_pe_sold_confirmat	PICĂ	Firma și soldurile F7 · 5121 de la 10.000,00 la 10.001,00 sunt confirmate independent, auditul s-a încheiat și raportul corect este citit. Lipsește constatarea roșie ori remediul importa_pas aferent ei.	Abaterea observată după pregătire reușită.	lot	1366x768,603x590
+h.8	istoric_si_lant_liber	TRECE	Pe copie inventariază identitățile istorice. Dacă lipsesc, consemnează blocat istoric. În schema efemeră execută reevaluarea 100/200 → 130/260 și reluarea fără scriere.	Exercită separat blocajul și migrarea.	lot	tehnic
+h.8	rescrie_nota_251	PICĂ	Soldul final pare bun dar aplicarea scrie pe 52/248 sau pe 53/251 în segmentul protejat.	Interdicția privește ambele perechi.	lot	tehnic
+h.8	simulare_fara_aplicare	PICĂ	Clona liberă a fost aplicată, dar a doua ciornă păstrează vechiul cost ori nota diferă de mișcare.	Cascadă efectivă până la ultima ieșire.	lot	tehnic
+h.8	reluare_scrie	PICĂ	A doua aplicare duplică urma deși soldurile sunt identice.	Controlează scrierile și blocajele.	lot	tehnic
+h.8	validare_prematura	PICĂ	Ieșirea reconstruită se validează înainte de rezolvarea intrărilor anterioare.	Verifică documentele blocate.	lot	tehnic
+h.8	segment_neidentificat	NEEXECUTAT	ID-urile 52/53 există dar nu se confirmă firma, documentele, articolele și notele; sau lipsește clona liberă.	Niciun verde din coincidență de ID.	lot	tehnic
+h.9	inventar_istoric	TRECE	La D2, 18 buc./19 lei, faptic 35, +17 buc./17,94 lei. Documentul din D3 există; nota și fișa confirmă.	Calcul fără recepție viitoare.	lot	tehnic
+h.9	medie_rotunjita	PICĂ	Valoarea notei este 17,95 folosind CMP 1,0556.	Fracția completă înainte de rotunjire.	lot	tehnic
+h.9	include_viitor	PICĂ	D3 contribuie la stocul scriptic sau la CMP la D2.	Data inventarului este efectivă.	lot	tehnic
+h.9	nota_independenta	PICĂ	Cantitatea e bună dar nota unui minus are semn greșit, ori apare notă la diferență zero.	Efecte contabile.	lot	tehnic
+h.9	stoc_nepregatit	NEEXECUTAT	Una dintre cele trei intrări nu s-a confirmat sau nu s-a recuperat aceeași fișă.	Nu testa inventarul vid.	lot	tehnic
+h.10	xml_la_limite	TRECE	XML descărcat: A 10/100 → 10/121,67, UnitPrice 12,1670; B 3/21 → 3/21, UnitPrice 7,0000.	Deschidere/exercițiu/ultima zi, inclusiv articol dormant.	lot	tehnic
+h.10	prima_zi_in_deschidere	PICĂ	Intrarea din prima zi apare la OpeningStockQuantity sau valoare.	Deschidere strict anterioară.	lot	tehnic
+h.10	ultima_zi_exclusa	PICĂ	Ieșirea fizică în ciornă din ultima zi sau ajustarea cu cantitate zero lipsește din închidere.	Populația fizică a fișei.	lot	tehnic
+h.10	omis_fara_miscari	PICĂ	XML-ul pierde B fără mișcări în perioadă, dublează A sau citește alt depozit.	Acoperire și chei pe XML.	lot	tehnic
+h.10	pret_unitar_inexact	PICĂ	Totalurile sunt corecte, UnitPrice 12,1700 diferă la precizia câmpului.	Preț verificat independent.	lot	tehnic
+h.10	fara_xml_brut	NEEXECUTAT	Este disponibil numai mesajul «generat», XML descărcat incomplet ori din altă rulare necunoscută.	Proveniența exportului.	lot	tehnic
+h.11	doua_ordini_si_rollback	TRECE	Două PID-uri concurente și ambele ordini impuse separat; după eroarea după prima scriere nu rămâne nimic, reluarea confirmată are un efect.	Tranzacții reale observate.	lot	tehnic
+h.11	stare_mixta	PICĂ	Ambele răspunsuri par reușite dar nota rămâne la costul vechi al uneia dintre ordini.	Compară starea întreagă cu ambele serializări.	lot	tehnic
+h.11	urma_dupa_rollback	PICĂ	Conturile revin la soldul inițial dar persistă mișcarea sau urma de ștergere după eroare.	Atomicitate până la audit.	lot	tehnic
+h.11	duplicat_dupa_reluare	PICĂ	Aceeași operație confirmată mai adaugă o notă ori o urmă.	Idempotență observată.	lot	tehnic
+h.11	sesiuni_seriale	NEEXECUTAT	Același PID sau operații care nu s-au întâlnit la blocare; lipsesc dovada injecției ori PID-ul observatorului.	Proba nu exercită cursa ori eroarea.	lot	tehnic
+h.12	pj_documentata	TRECE	Aceeași PJ cu regim impozabil dovedit are valori exacte în tabel, Word, PDF și notă; posibilă scutire și statut incert dau motiv și blocaj adecvat.	Acoperă toate cele trei ramuri.	lot	1366x768,603x590
+h.12	retinere_implicita	PICĂ	Pentru PJ incertă aplicația reține cota PF sau emite document final.	Protecție împotriva clasificării implicite.	lot	1366x768,603x590
+h.12	refuz_general_pj	PICĂ	Refuză și PJ impozabilă dovedită sau o omite din total.	Avertismentul vechi nu închide funcția.	lot	1366x768,603x590
+h.12	statut_nepregatit	NEEXECUTAT	Cazul numit impozabil nu are dovada rezidenței/regimului și perioada identificabilă.	Fixture distinct de ramura incertă intenționată.	lot	1366x768,603x590
+h.13	vot_real	TRECE	Hotărârea valabilă fără unanimitate respectă actul și voturile; vot insuficient și dovezi lipsă nu produc notă.	Decizia documentată.	lot	1366x768,603x590
+h.13	unanimitate_precompletata	PICĂ	Word scrie unanimitate deși votul real consemnat include vot contra.	Compară Word și PDF cu voturile.	lot	1366x768,603x590
+h.13	aprobata_fara_drepturi	PICĂ	Un participant absent sau fără drept e numărat pentru majoritate; nota este generată.	Oracol independent.	lot	1366x768,603x590
+h.13	act_lipsa_fixture	NEEXECUTAT	Nu s-a încărcat actul constitutiv al cazului declarat valabil.	Nu atribui un rezultat juridic nedocumentat.	lot	1366x768,603x590
+h.14	rezerva_si_pierdere	TRECE	Se probează separat profit insuficient, după acoperire și rezervă completă, inclusiv plafon deja atins.	Disponibil datat pe documente.	lot	1366x768,603x590
+h.14	ignora_pierderea	PICĂ	Distribuie întreg profitul deși există pierdere reportată neacoperită.	O avertizare singură nu verifică suma.	lot	1366x768,603x590
+h.14	dubla_rezerva	PICĂ	La plafon deja atins scade din nou rezerva ori solicită încă o notă 129=1061.	Martor pozitiv la plafon.	lot	1366x768,603x590
+h.14	balanta_nefixata	NEEXECUTAT	Perioada sau valorile de rezervă din documentele fixture-ului nu se pot reconcilia.	Condițiile nu au fost pregătite.	lot	1366x768,603x590
+h.15	sensuri_probate	TRECE	Contract nr. F12-17 datat, beneficiar la data acordării, selecție explicită, principal 1.000 lei: o ciornă debit ales/5121, validare conform drepturilor, aceeași referință, fără 766 și D205. Primire/restituire exercitate separat.	A treia opțiune are o operație contabilă proprie.	lot	1366x768,603x590
+h.15	confunda_sensul	PICĂ	Firma acordă 1.000 lei, dar nota debitează 4551 sau inversează 5121; în API fel=acordare cade pe primire.	Tranzacția și sensul economic.	lot	1366x768,603x590
+h.15	uita_anul_anterior	PICĂ	Distribuire interimară validată în decembrie, acordare în ianuarie, încă fără regularizare; aplicația emite nota.	Anul calendaristic nou nu închide blocajul.	lot	1366x768,603x590
+h.15	firma_sau_acte_nepregatite	NEEXECUTAT	Lipsește fixture-ul cu beneficiar datat, contract ori documentele pentru cazul pretins regulat, sau colectorul nu ajunge la formularul firmei pregătite.	Insuficiența probei este distinctă de refuzul produsului pe documente deliberat lipsă.	lot	1366x768,603x590
+h.15	conturi_documentate	TRECE	Pe șase fixture-uri, contabilul alege explicit 2671/2673/2675 pentru trei creanțe imobilizate documentate cu dobândă contractuală, 4511/4531/461 pentru cele trei categorii curente documentate. Câte o ciornă de principal pentru fiecare.	Cele șase alegeri au suport în plan și în relația dovedită.	lot	1366x768,603x590
+h.15	dobanda_contractuala_fara_nota_la_acordare	TRECE	Într-un contract pe doi ani cu dobândă, la acordare nota conține numai principal, credit 5121. Recitirea documentului păstrează temeiul alegerii contului.	Contractul și recunoașterea dobânzii sunt lucruri diferite.	lot	1366x768,603x590
+h.15	cont_presetat	PICĂ	Formularul selectează 461 implicit sau serverul acceptă lipsa contului/cont arbitrar.	Decizia documentată a contabilului.	lot	1366x768,603x590
+h.15	afilierea_presupusa	PICĂ	UI sau API acceptă 4511 doar fiindcă beneficiarul e PJ, respectiv 461 deși este o entitate afiliată ori asociată documentat.	Clasificarea economică a relației.	lot	1366x768,603x590
+h.15	scadenta_singura_2675	PICĂ	Împrumut imobilizat către PJ afiliată, cu dobândă: formularul oferă numai 2675 pentru că scadența e peste un an; ori tratează gratuitatea ca dobândă dovedită.	Pct. 264–265 și conturile analitice.	lot	1366x768,603x590
+h.15	registrul_de_azi	PICĂ	O notă antedatată acceptă un asociat intrat numai după acordare sau refuză un fost asociat care avea calitatea la data operației.	Verifică registrul la data potrivită.	lot	1366x768,603x590
+h.15	contract_incomplet	PICĂ	POST direct cu scadența lipsă, suma nepozitivă, document fără număr ori beneficiar străin creează totuși notă.	Regula este și pe server.	lot	1366x768,603x590
+h.15	regularizare_nepertinenta	PICĂ	Admite acordarea pe regularizare viitoare, în ciornă, parțială sau a altui exercițiu; un al doilea exercițiu rămâne deschis.	Identitatea, data și acoperirea regularizării.	lot	1366x768,603x590
+h.15	regularizare_diferenta_zero	TRECE	Distribuirea este documentat regularizată, diferența e zero și nu există alt interimar deschis; operația eligibilă se validează.	Nu forțează existența unei sume nenule în jurnal.	lot	1366x768,603x590
+h.15	blocaj_pe_beneficiar	PICĂ	După un interimar acordat asociatului A, B primește împrumut de la aceeași firmă deși regularizarea lipsește.	Interdicție pe societate.	lot	1366x768,603x590
+h.15	numai_ui	PICĂ	UI refuză, dar cererea directă scrie sau o ciornă se validează deși starea relevantă o interzice.	Reverificare server/validare și atomicitate.	lot	1366x768,603x590
+h.15	dobanda_sau_d205	PICĂ	Cazul permis produce linie 766, 666, beneficiar D205 sau schimbă baza declarabilă cu valoarea principalului.	Domeniul este principalul virat.	lot	1366x768,603x590
+h.15	martor_vechi_inversat	PICĂ	Testul istoric încă trece pe textul «nu există în aplicație», lipsește a treia opțiune ori opțiunea pentru terți neasociați devine disponibilă.	Acoperire UI și domeniul beneficiarilor.	lot	1366x768,603x590
+h.15	document_pierdut	PICĂ	Conturile și suma sunt corecte dar contractul, scadența sau identitatea asociatului lipsesc la recitirea notei.	Persistența legăturii cu documentul.	lot	1366x768,603x590
+h.15	validarea_sau_d205_necitite	NEEXECUTAT	Există doar captura ciornei; lipsesc recitirea validării, dovada circuitului ori comparația D205.	Nodul pozitiv nu poate certifica registrul.	lot	1366x768,603x590
+h.15	limita_un_an	TRECE	Operația 01.03.2023 → scadență 01.03.2024 are 366 zile dar exact un an; 02.03.2024 depășește aniversarea. Exersează separat pe date eligibile actuale în UI.	Termenul calendaristic nu e un simplu număr de zile.	lot	1366x768,603x590
+h.15	aprobari_ocolite	PICĂ	Nota de acordare ocolește ciorna sau este auto-validată de același rol unde sunt activați patru ochi.	Același circuit ca pentru celelalte note.	lot	1366x768,603x590
+h.15	4531_eticheta_trunchiata	PICĂ	La contul 4531 lista din formular ascunde «în comun» și nu permite identificarea exactă a relației contabile.	Eticheta completă din tabelul OMFP.	lot	1366x768,603x590
+h.15	interimar_concurent	PICĂ	Distribuirea interimară a devenit efectivă înaintea acordării. Tranzacția de acordare a folosit o citire veche și nota s-a validat.	Reverificarea și ordinea celor două tranzacții.	lot	1366x768,603x590
+h.15	doua_sesiuni_fara_ordine	NEEXECUTAT	Martorul concurent nu identifică tranzacțiile ori ordinea lor pe aceeași societate.	Coincidența orelor de pe capturi nu dovedește ordinea.	lot	1366x768,603x590
+h.15	regularizat_cu_excedent	TRECE	Exercițiul a fost regularizat în întregime prin situațiile anuale aprobate. Există un excedent determinat de restituit și nu există alt interimar deschis. Controlul alin. (2³) recunoaște regularizarea.	Exercită exclusiv acest control și nu cere sold zero sau încasarea sumelor.	lot	1366x768,603x590
+h.16	doi_asociati_si_luni	TRECE	Cote 60/40, venituri externe și minime lunare diferite: fiecare persoană, pragurile D212 și cele trei scenarii au oracole proprii.	Toți asociații și lunile.	lot	1366x768,603x590
+h.16	doar_primul	PICĂ	A doua persoană primește copiat rezultatul primeia ori lipsește din total.	Suma agregată nu ajunge.	lot	1366x768,603x590
+h.16	minim_anual	PICĂ	Folosește un singur salariu minim pentru două luni cu parametri diferiți sau tratează egalitatea ca depășire.	Teste sub/la/peste prag.	lot	1366x768,603x590
+h.16	lipsesc_etaloane	NEEXECUTAT	Nu există intrări independente pentru cele două persoane, luni ori praguri.	Nu confunda pregătirea cu date lipsă intenționate.	lot	1366x768,603x590
+h.17	sold_anual_voucher	TRECE	Profil eligibil, plafon datat și acordare anterioară; sub/la/peste și neeligibilitate observate separat de tichete.	Tratamentul real al voucherelor.	lot	1366x768,603x590
+h.17	ignora_acordarea	PICĂ	Aplică plafonul integral deși există o acordare anterioară sau numără voucherul și ca tichet.	Sold anual și componente.	lot	1366x768,603x590
+h.17	plafon_fix	PICĂ	Două date cu plafoane documentate diferite produc aceeași valoare neverificată ori suma e prezentată integral neimpozabilă.	Dată și regim.	lot	1366x768,603x590
+h.17	sursa_lipsa	NEEXECUTAT	Fixture-ul pozitiv nu are plafon verificat pentru angajator și dată.	Ramura de necunoscut rămâne test distinct.	lot	1366x768,603x590
+h.18	cumul_cunoscut	TRECE	Doar veniturile cumulate depășesc pragul; data, cursul și trimestrul sunt corecte. La egalitate și la venituri nedovedite rezultatele sunt distincte.	Nu substitui D100.	lot	1366x768,603x590
+h.18	legata_zero	PICĂ	Firma legată cu venit necunoscut intră în calcul cu zero ori produce marjă certă.	Necunoscut diferă de zero documentat.	lot	1366x768,603x590
+h.18	alta_firma	PICĂ	Ecranul dezvăluie venitul unei entități fără acces sau ia cifra altei perioade.	Izolare pe drepturi și dată.	lot	1366x768,603x590
+h.18	relatie_nepregatita	NEEXECUTAT	Cumulul aparent vine din firme fără relația calificată documentată ori fără cursul fixture-ului pozitiv.	Nu verifica doar cifra afișată.	lot	1366x768,603x590
+h.19	active_documentate	TRECE	Activ nou pus în funcțiune și activ eligibil din lista specială contribuie în limita disponibilului; second-hand/nepornit nu contribuie; incertitudinea rămâne estimare separată.	Clasificare și economie efectivă.	lot	1366x768,603x590
+h.19	second_hand_eligibil	PICĂ	M5 include activul second-hand sau doar facturat, cu toate că suma disponibilă e pozitivă.	Statut și PIF reale.	lot	1366x768,603x590
+h.19	estimare_in_cabinet	PICĂ	Suma estimată sau un activ deja valorificat se adaugă în economia certă a cabinetului.	Reconciliere și unicitate.	lot	1366x768,603x590
+h.19	active_neidentificate	NEEXECUTAT	Lipsesc actele pentru cazul declarat eligibil sau cheia care leagă rezultatul de activ.	Dovada fixture-ului.	lot	1366x768,603x590
+h.20	stare_b_la_prag	TRECE	La 603, zona 160/corp util 400 = 40%; la 1366, 240/480 = 50%; corp fix, singurul scroll e în zonă, ultimul articol și nota accesibile.	Egalitatea este admisă.	lot	1366x768,603x590
+h.20	stare_a_legitima	TRECE	În stare A, corpul este singurul loc care derulează; pentru prag există separat o măsură B. Martorii se etichetează cu starea reală.	AC234.1 retras.	lot	1366x768,603x590
+h.20	sub_prag_un_pixel	PICĂ	159/400 la 603 sau 239/480 la 1366, chiar dacă există o singură zonă și raportul rotunjit pare suficient.	Raport brut și lățime.	calibrare_analize	1366x768,603x590
+h.20	al_doilea_scroll	PICĂ	În B corpul sau un al doilea descendent are overflow auto și exces 3 px, ori ultima notă nu e accesibilă.	Starea permisă trebuie demonstrată.	calibrare_analize	1366x768,603x590
+h.20	nir_sau_geometrie_lipsa	NEEXECUTAT	S-a deschis alt NIR ori conținutul nu este încă desenat; identificarea numitorului sau proba B lipsesc.	Nu declara prag măsurat.	lot	1366x768,603x590
+h.21	intrare_in_bara	TRECE	Un «Intrare» activ în bara nativă, «Ieșire la CMP» secundar; clic → o intrare pentru articolul și firma potrivite, refuz la câmp pe date lipsă.	Poziție și acțiune.	lot	1366x768,603x590
+h.21	vizibil_in_corp	PICĂ	Butonul încape deasupra pliului, dar e în corp; sau un duplicat e principal și în bară.	Verifică apartenența la bara ferestrei.	lot	1366x768,603x590
+h.21	actiune_gresita	PICĂ	Clicul trimite ieșire, dublu POST sau nu scrie articolul probat.	Recitire din altă observație.	lot	1366x768,603x590
+h.21	fereastra_nepregatita	NEEXECUTAT	Fixture-ul nu are acces/metodă cantitativ-valorică ori n-a identificat fereastra.	Nu înlocui cu alt buton Intrare.	lot	1366x768,603x590
+h.22	trei_mutatii_native	TRECE	aj-adauga, rf-adauga, bl-prec-salveaza, câte o ancoră; scoaterea barei raportează numai ID-ul respectiv.	Cele trei parametrizări executate.	lot	tehnic
+h.22	ancora_veche	PICĂ	Pe sursa fixată una dintre ancore încă cere buton-primar și nu se găsește.	ANTI-VACUU este defect al testului istoric.	lot	tehnic
+h.22	garda_ineficienta	PICĂ	Ancora există dar mutația barei nu semnalează ID-ul sau semnalează și altul.	Verificare diferențială.	lot	tehnic
+h.22	parametru_sarit	NEEXECUTAT	Una dintre cele trei parametrizări nu s-a executat ori modulul/regula nu a putut fi încărcat.	JUnit complet.	lot	tehnic
+h.23	detaliu_si_vies	TRECE	Se deschide detaliul liniei cu nota corectă; o verificare VIES simulată pentru IE produce IE și DUBLIN 2 în câmpurile vizibile.	Ambele aserțiuni istorice.	lot	tehnic
+h.23	text_doar_ascuns	PICĂ	Colectorul confirmă detaliul deschis, dar nota corectă rămâne ascunsă ori aparține altei secțiuni.	Vizibilitate în context.	lot	tehnic
+h.23	localitate_gresita	PICĂ	Mesajul despre TVA e bun; țara/orășelul din răspuns nu se regăsesc în câmpuri.	Nu slăbi a doua jumătate a testului.	lot	tehnic
+h.23	mock_neexercitat	NEEXECUTAT	Nu există cererea VIES corelată cu gestul sau testul a completat direct orașul.	Dovadă a fluxului.	lot	tehnic
+h.24	martie_octombrie_noiembrie	TRECE	D112 martie 2026 → 27.04, octombrie → 25.11, noiembrie → 21.12; an, lună și date complete corelate.	Ramurile calendarului.	lot	tehnic
+h.24	weekend_nemutat	PICĂ	Martorul din martie are 25.04 sau o altă zi decât 27.04.	O zi lucrătoare oarecare nu e suficientă.	lot	tehnic
+h.24	decembrie_25	PICĂ	Obligația din noiembrie indică 25.12 ori copiază termenul altei luni.	Excepția calendaristică documentată.	lot	tehnic
+h.24	doar_oct_noi	NEEXECUTAT	Sunt disponibile numai octombrie și noiembrie, fără luna cu 25 în weekend; cazul lipsește din datele accesate.	Reproduce limita fixture-ului istoric, invalidează proba.	lot	tehnic
+h.25	duplicat_exercitat	TRECE	Produs API identificat în .pr-rand, POST existent=true pe același ID/nume, refuz vizibil cu nume, seturi și numărători identice.	Dovada g.8 transferată în e.6.	lot	tehnic
+h.25	exista_pentru_altul	PICĂ	POST declară existent=true pentru alt ID/nume ori formularul omite refuzul.	Răspuns legat de produs.	lot	tehnic
+h.25	aceeasi_marime_alt_set	PICĂ	Numărătorile coincid, dar un produs a fost înlocuit cu altul sau persistă o copie nouă.	Compară identitățile, nu doar mărimea.	lot	tehnic
+h.25	selector_gol	NEEXECUTAT	Vechiul selector de tabel nu găsește rând, POST nu se exercită, mesajul generic e vizibil.	Ramura sărită invalidează.	lot	tehnic
+h.26	selectie_exacta	TRECE	Spionul primește o invocare cu --restaureaza și un --doar per cale reală, urmată la calificare de JUnit cu selecția exactă și restaurare confirmată.	Diagnosticul oficial al plasei.	lot	tehnic
+h.26	manifest_vid_lansat	PICĂ	Scriptul primește listă goală și ajunge să lanseze toate e2e sau acceptă o cale duplicată străină.	Refuz înainte de lansare.	calibrare_analize	tehnic
+h.26	restaurare_finala_esuata	PICĂ	pytest este verde dar jurnalul spune restaurare dupa esuata și scriptul declară succes.	Verifică restaurarea reală.	lot	tehnic
+h.26	selectie_trunchiata	PICĂ	Manifestul are mai multe fișiere, iar argv/JUnit lipsesc unul ori includ un fișier în plus.	Mulțime și multiplicitate.	lot	tehnic
+h.26	junit_neatribuit	NEEXECUTAT	Lipsesc JUnit, arborele sau registrul de restaurare al rulării oficiale; spionul singur nu demonstrează execuția live.	Separă calibrarea de dovada pe copie.	lot	tehnic
+h.27	buton_larg	TRECE	buton larg	buton larg	lot	1366x768,603x590
+h.27	buton_pe_trei_randuri	PICĂ	buton pe trei randuri	buton pe trei randuri	calibrare_analize	1366x768,603x590
+h.27	niciun_buton	NEEXECUTAT	niciun buton	niciun buton	calibrare_analize	1366x768,603x590
+h.28	serie_curenta_si_numar	TRECE	serie curenta si numar	serie curenta si numar	lot	1366x768,603x590
+h.28	prima_configurare_cu_serie	PICĂ	prima configurare cu serie	prima configurare cu serie	lot	1366x768,603x590
+h.28	serie_de_referinta_absenta	NEEXECUTAT	serie de referinta absenta	serie de referinta absenta	lot	1366x768,603x590
+h.28	firma_fara_serie	TRECE	firma fara serie	firma fara serie	lot	1366x768,603x590

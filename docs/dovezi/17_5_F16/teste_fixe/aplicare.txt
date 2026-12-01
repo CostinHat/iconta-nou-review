@@ -1,0 +1,6 @@
+Comanda F16 pct. 3 — aplicarea patch-ului calificat (30.11.2026 22:44), pe preluarea 496505d1c9c01b0fcaade5c8f568da1d3ccef705
+patch: ~/ghid_incoming/teste_fixe_17_5_F16.patch, SHA-256 a84fc04ddca186634e651192f990089e6d4457ea66ecdbc63ce059536ebdedcf; git apply --check rc 0; git apply rc 0
+a) frontend_test/e2e/e2e_actiune_principala_17_5_D.py: SHA-256 95bfe3132093f5d829db411d09dc3862c36af6a128cb23fc198957219a5c80dc (cerut 95bfe3132093f5d829db411d09dc3862c36af6a128cb23fc198957219a5c80dc); blob 07399556 = indexul din patch; mod 100644 (ca în S)
+b) frontend_test/e2e/e2e_fundatie_17_5_F11.py: SHA-256 2bd042dbe123095ea90141e433591210d117aa5e0e810d8c46eba6754d2d5c43 (cerut 2bd042dbe123095ea90141e433591210d117aa5e0e810d8c46eba6754d2d5c43); blob 225b605a = indexul din patch; mod 100755 (ca în S)
+scripts/plasa_16_2.manifest: numai câmpul SHA al rândurilor 13 și 43 (de86176d… -> 95bfe313…, 7a03840f… -> 2bd042db…); căile, numărul de teste (1 / 1) și comenzile neschimbate
+arborele S + cele trei blobi (index temporar: read-tree c26a0b0f, update-index, write-tree) = 4cbe903a9f6190b46a755056ad5eb7a0126af55e = arborele calificat de arhitect (verificare_arhitect_17_5_F16.txt C3)

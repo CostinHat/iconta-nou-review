@@ -1,0 +1,9 @@
+Baza porții 17.5-F14 — refolosită din F13 / F12 (comanda F14 pct. 2), verificată 30.11.2026 12:33
+sursa: blobul bb4ce096:docs/dovezi/17_5_F13/baza.json (K) = blobul 0a874740:docs/dovezi/17_5_F12/baza.json (S)
+SHA-256 copie docs/dovezi/17_5_F14/baza.json = 13dc01b779eb2a44a84ba675e77136993be92f3e443eb857766770fc083e10c7 = SHA-256 blob K = SHA-256 blob S
+antet.commit_baza = b8307fd23a4b57cdf50bc16b2ee5186d3b6ec218 = E
+antet.manifest_sha256 = 0bab94f1e307af094fa97c8eda4004651a00c13c2841dccf95030dfcddb0a74d = sha256(git show b8307fd2:scripts/plasa_16_2.manifest)
+antet.snapshot_arhiva_sha256 = 054cd769c34408ac8bd2a90ba5dc03f5c323a1879dbc81a2081d4521a8ccb0ba = sha256(~/backups_test/iconta_test.dump), arhiva restaurată la 12:30 (sh scripts/baza_test.sh restaureaza, rc 0; c252/restaurare_1.*)
+antet.total = 2002; antet.picate = 2; lista: 2002 de nume de nod, 2002 distincte; rezultate: trece 1997, sarit 3, pica 2; infra adevărat: 0
+pica: frontend_test/e2e/e2e_lot72_facturi.py::test_def_305_nota_cotei_si_localitatea_din_vies (R021); frontend_test/e2e/e2e_pozitii_validate.py::test_pozitie_f081_termenul_d112_e_25_ale_lunii_urmatoare_pe_zi_lucratoare (R027) — exact nodurile R021 / R027 din scripts/poarta_e2e_restante.txt pe E
+verdict: toate condițiile pct. 2 îndeplinite -> refolosită; nu s-a măsurat --baza

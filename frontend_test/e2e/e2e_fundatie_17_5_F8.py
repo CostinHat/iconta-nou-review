@@ -146,6 +146,8 @@ def a_e5(m):
 
 def a_e6(m):
     r = []
+    if "eroare" in m:   # [17.5-F12, h.25] lipsa datelor sau a gestului nu e verde
+        return ["NEEXECUTAT: %s" % m["eroare"]]
     p = m.get("principale") or []
     if len(p) != 1 or p[0]["text"] != "Salvează" or not p[0]["in_bara"] or not p[0]["atins"]:
         r.append("principalul cu formularul deschis: %s" % [(x["text"], x["in_bara"], x["atins"]) for x in p])
@@ -153,6 +155,15 @@ def a_e6(m):
         r.append("«+ Adaugă produs» rămâne în bară cât formularul e deschis")
     if not m.get("mesaj_vizibil"):
         r.append("mesajul formularului sub bara de jos")
+    pr, rs = m.get("produs") or {}, m.get("raspuns") or {}
+    d = rs.get("date") or {}
+    if rs.get("metoda") != "POST" or rs.get("stare_http") not in (200, 201) or rs.get("cerere") != pr.get("denumire") or d.get("existent") is not True \
+            or type(d.get("id")) is not int or d.get("id") != pr.get("id") or d.get("denumire") != pr.get("denumire"):
+        r.append("duplicatul «%s» nu e corelat cu răspunsul «existent» al aceluiași produs: %s" % (pr.get("denumire"), rs))
+    if "există deja" not in (m.get("mesaj") or ""):
+        r.append("refuzul «există deja» nu e afișat: «%s»" % m.get("mesaj"))
+    if m.get("produse_dupa") != m.get("produse_inainte") or m.get("randuri_dupa") != m.get("randuri_inainte"):
+        r.append("produsele sau rândurile s-au schimbat după duplicat: %s → %s rânduri" % (m.get("randuri_inainte"), m.get("randuri_dupa")))
     return r
 
 
@@ -391,20 +402,48 @@ def test_fundatie_17_5_F8(browser, capsys):
             pg.clock.set_fixed_time(MOMENT_REF)
 
     def e6(pg, z):
+        # [17.5-T] actualizat la 17.5-F12 pct. 11 d) (h.25): selectorul vechi al listei (tabel cu celule) nu există în ecranul Produse (static/js/ecrane/firme.js, rândurile
+        # .pr-rand[data-id]); selecția e cea a probei g.8 din F11: un produs din API-ul nomenclatorului, rândul lui vizibil cu numele exact, duplicatul
+        # trimis și corelat cu răspunsul (POST, ID, nume, existent = true) și cu refuzul afișat; aceleași produse și rânduri înainte și după
+        def nomenclator():
+            r = api(pg, "GET", "/tenants/%d/produse" % id1)
+            if r["status"] != 200:
+                raise RuntimeError("NEEXECUTAT: nomenclatorul firmei F1 nu răspunde (%s)" % r["status"])
+            lista = r["date"] if isinstance(r["date"], list) else ((r["date"] or {}).get("produse") or [])
+            return sorted([[p["id"], p.get("denumire")] for p in lista if p.get("id") and not p.get("din_stoc")])
+
         firma(pg, F1, "#fa-produse")
         pg.locator(TOP + "#pr-add").wait_for(state="visible")
-        primul = pg.evaluate("() => { const r = document.querySelector('" + TOP + "#pr-lista tbody tr td'); return r ? r.textContent.trim() : null; }")   # DE CONFIRMAT: structura listei
+        pg.wait_for_timeout(1000)
+        inainte = nomenclator()
+        ales = next(([i, n] for i, n in inainte if n and pg.locator(TOP + ".pr-rand[data-id='%s'] .pr-rand-nume" % i)
+                     .filter(has_text=re.compile("^" + re.escape(n) + "$")).count() == 1), None)
+        if not ales:
+            raise RuntimeError("NEEXECUTAT: niciun produs din nomenclator cu rând .pr-rand[data-id] pe ecran")
+        m = {"produs": {"id": ales[0], "denumire": ales[1]}, "produse_inainte": inainte, "randuri_inainte": pg.locator(TOP + ".pr-rand").count()}
         pg.locator(TOP + "#pr-add").click()
         pg.locator(TOP + "#pr-salveaza").wait_for(state="attached")
         stabil(pg)
-        m = {"principale": pg.evaluate(JS_PRINCIPALE),
-             "adauga_in_bara": pg.evaluate("() => { const b = document.querySelector('" + TOP + "#pr-add'), j = document.querySelector('" + TOP + ".fereastra-jos'); " + VIZ + " return !!b && !!j && j.contains(b) && viz(b); }")}
-        if primul:   # numele unui produs existent: refuzul «există deja» nu scrie nimic
-            pg.locator(TOP + "#pr-den").fill(primul)
+        m["principale"] = pg.evaluate(JS_PRINCIPALE)
+        m["adauga_in_bara"] = pg.evaluate("() => { const b = document.querySelector('" + TOP + "#pr-add'), j = document.querySelector('" + TOP + ".fereastra-jos'); " + VIZ + " return !!b && !!j && j.contains(b) && viz(b); }")
+        pg.locator(TOP + "#pr-den").fill(ales[1])   # numele unui produs existent: răspunsul «existent» nu scrie nimic
+        with pg.expect_response(lambda r: r.url.split("?")[0].endswith("/tenants/%d/produse" % id1) and r.request.method == "POST", timeout=20000) as rr:
             pg.locator(TOP + "#pr-salveaza").click()
-            pg.wait_for_timeout(800)
+        try:
+            corp = rr.value.json()
+        except Exception:   # noqa: BLE001
+            corp = None
+        m["raspuns"] = {"metoda": rr.value.request.method, "cerere": (rr.value.request.post_data_json or {}).get("denumire"), "stare_http": rr.value.status,
+                        "date": corp if isinstance(corp, dict) else {"brut": str(corp)[:200]}}
+        pg.wait_for_timeout(800)
         m["mesaj_vizibil"] = pg.evaluate("() => { const e = document.querySelector('" + TOP + "#pr-mesaj'); if (!e || !e.textContent.trim()) return false; const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.x + 5, r.y + Math.min(r.height - 2, 10)); return r.bottom <= innerHeight && !!h && (h === e || e.contains(h)); }")
+        m["mesaj"] = pg.evaluate("() => { const e = document.querySelector('" + TOP + "#pr-mesaj'); return e ? e.textContent.trim() : null; }")
         m["captura"] = poza(pg, "produse_formular", z)
+        firma(pg, F1, "#fa-produse")
+        pg.locator(TOP + "#pr-add").wait_for(state="visible")
+        pg.wait_for_timeout(1000)
+        m["randuri_dupa"] = pg.locator(TOP + ".pr-rand").count()
+        m["produse_dupa"] = nomenclator()
         return m
 
     def e7(pg, z):

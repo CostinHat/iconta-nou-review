@@ -1,0 +1,5 @@
+[lacat_test] lacăt preluat de la pid 4015844 (mort sau refolosit)
+([('f.1', 'trece', ''), ('f.2', 'trece', ''), ('f.3', 'trece', ''), ('f.4', 'trece', ''), ('f.5', 'trece', ''), ('f.6', 'trece', '')], 'trece')
+([('f.7', 'pica', "'−121,00 RON' nu apare în textul vizibil din fereastră: ''")], 'pica')
+([('f.8', 'pica', "'−121,00 EUR' nu apare în textul vizibil din fereastră: ''")], 'pica')
+

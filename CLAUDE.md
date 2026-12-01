@@ -159,6 +159,11 @@ atunci s-a schimbat altceva decât fișierele porții și registrele, iar verdic
 
 Un test care a trecut deja pe exact același commit nu se mai rulează a doua oară.
 
+Diagnosticul plasei fixe (17.5-F12, pct. 11 e): numai `python scripts/diagnostic_plasa.py [--uscat] [--manifest=<fișier>] <ieșire>`. Scriptul verifică manifestul (căi
+distincte, fișiere prezente, SHA egal cu fișierul, selecție nevidă) și lansează o singură invocare `scripts/rulare_8019.sh --restaureaza <ieșire> --arbore`, cu câte un
+`--doar=<fișier>` pentru fiecare fișier e2e al manifestului, în ordinea lui; «restaurare dupa esuata» nu e succes. Fără `--doar`, e2e_poarta.py rulează toate testele e2e,
+iar unele vechi își șterg exportul și baza. Diagnosticul nu e a doua poartă.
+
 Dacă poarta pică numai pe cifrele de referință F1–F5 și diferențele se explică prin datele de retest și
 prin codul lotului, Code actualizează referința, o notează în DECIZII și continuă. Cifrele neexplicate
 trec în raport.

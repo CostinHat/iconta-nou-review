@@ -20,7 +20,8 @@ a rezumatelor de termene și a rezultatelor Supervizorului, ca lucrătorul de fu
   a.12 AC022: D + C din antet = `rezumat.constatari_total` și T = `rezumat.firme_in_domeniu` din /supervizor, T > 0;
   a.13 AC034: Tipare de erori cu /tipare simulat: tabelul pe tipuri (3 rânduri, «Total (toate pregătirile)» = «6 din 23»), tabelul pe firme («Total (firmele cu respingeri)» = 6 și 20), nota, totaluri egale;
   a.14 AC035: cu /asistenti/echipa/semafor simulat: cardul Activitate spune «1 asistent necesită atenție», Tipare de erori are secțiunea cu «Ana Asistent» și «tipar sistematic»;
-  a.15 AC027 + AC028: Consolidare: toate celulele numerice au două zecimale (`^-?[0-9.]+,[0-9]{2}$`), Cash-ul lui F5 SRL Salariati SRL e negativ în /cabinet/consolidare și în ecran, cu aceeași valoare;
+  a.15 AC027 + AC028 + AC241: Consolidare: fiecare celulă numerică e un token monetar întreg — puncte la mii, exact două zecimale, minusul U+2212 (`^−?\d{1,3}(\.\d{3})*,\d{2}$`;
+       cratima pe un număr negativ pică) —, Cash-ul lui F5 SRL Salariati SRL e negativ în /cabinet/consolidare și în ecran, cu aceeași valoare;
   a.16 AC025: Capacitate: tabelul din starea cu echipă mică are 3 rânduri în ordinea din /capacitate, iar «Deschide Asistenți» rămâne.
 Rândurile INFO: `INFO restante=<n> scadente=<n>`, `INFO sv diferente=<D> fara_diferenta=<C> total=<D+C>`, `INFO sv_rezumat …`, `INFO sv_prima_firma <nume> <textul primului rând>`, `INFO cash_F5 <valoare>`, `INFO termene_d112 <n>`, `INFO seed …`.
 Nu salvează nimic în afara seed-ului; nu alege niciun fișier. Răspunsurile simulate (a.13, a.14) sunt singurele rute înlocuite în browser, numai /tipare și /asistenti/echipa/semafor."""
@@ -40,7 +41,9 @@ F5 = "F5 SRL Salariati SRL"
 TOP = ".fereastra-overlay:not(.fundal) "
 IDURI = ["f.1", "f.2"] + ["a.%d" % i for i in range(1, 17)]
 DIFERENTA = ("rosu", "galben")
-RX_SUMA = re.compile(r"^-?[0-9.]+,[0-9]{2}$")
+# [17.5-T] actualizat la 17.5-F12 pct. 2 d) (AC241, static/js/api.js::bani): suma negativă afișată poartă minusul tipografic U+2212, nu cratima;
+# tokenul monetar se validează întreg (grupurile de mii, exact două zecimale)
+RX_SUMA = re.compile(r"^\u2212?\d{1,3}(?:\.\d{3})*,\d{2}$")
 NOTA_TOTAL = "Numai firmele cu respingeri, cel mult 15; „Total” numără pregătirile acestor firme, nu pe toate ale cabinetului."
 
 # răspunsurile simulate: exact câmpurile citite de JS (tipare.js, cabinet.js)
@@ -101,9 +104,10 @@ def _norm(t):
 
 
 def _suma_ro(v):
-    """Formatul canonic al lui `bani` (api.js): 1.234,56, cu minus în față pentru negative."""
+    """Formatul canonic al lui `bani` (api.js): 1.234,56, cu minusul tipografic U+2212 în față pentru negative.
+    [17.5-T] actualizat la 17.5-F12 pct. 2 d) (AC241, static/js/api.js::bani): minusul U+2212, nu cratima; zero fără semn."""
     s = "{:,.2f}".format(abs(float(v))).replace(",", "§").replace(".", ",").replace("§", ".")
-    return ("-" if float(v) < 0 and s != "0,00" else "") + s
+    return ("\u2212" if float(v) < 0 and s != "0,00" else "") + s
 
 
 class Rezultate:

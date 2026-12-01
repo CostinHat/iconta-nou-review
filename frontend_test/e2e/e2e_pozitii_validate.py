@@ -419,17 +419,55 @@ def test_pozitie_f080_statul_calculeaza_contributiile_si_netul_din_brut(patron, 
 
 
 # ── F081 — Calculul scadențelor ──────────────────────────────────────────────────────────────────────────────────────────────────
-def test_pozitie_f081_termenul_d112_e_25_ale_lunii_urmatoare_pe_zi_lucratoare(patron, firma_sal):
-    """F081. Pașii: Control fiscal -> firma cu salariat din ianuarie 2026: fiecare D112 lunar are pe rând „termen ZZ.LL.AAAA” = ziua de 25
-    a lunii următoare; când ea cade sâmbăta sau duminica, termenul e prima zi lucrătoare de după (cel puțin un rând de felul ăsta:
-    25.04, 25.07 și 25.10.2026 cad în weekend); obligațiile lui noiembrie (25 decembrie) au termenul cel târziu pe 21 decembrie."""
-    _control_firma(patron, firma_sal)
+def test_pozitie_f081_termenul_d112_e_25_ale_lunii_urmatoare_pe_zi_lucratoare(patron, firma_proaspata):
+    """F081. Pașii: firma cu obligație lunară (D112) și un salariat activ din ianuarie 2026, preluată în iConta.eu din 01/2026 -> Control fiscal
+    -> firma: fiecare D112 lunar are pe rând „termen ZZ.LL.AAAA” = ziua de 25 a lunii următoare; când ea cade sâmbăta sau duminica, termenul e
+    prima zi lucrătoare de după; obligațiile lui noiembrie (25 decembrie) au termenul cel târziu pe 21 decembrie. Scadențele cerute, cu datele
+    scrise aici: martie 2026 -> 27.04.2026 (25.04.2026 e sâmbătă), octombrie 2026 -> 25.11.2026, noiembrie 2026 -> 21.12.2026 (CPF art. 155
+    alin. (2)); D112 11/2026 se citește din Control fiscal când termenul a intrat în fereastra lui, altfel din Termene (scadențele următoarelor
+    60 de zile) -> «Deschide» pe rândul D112 din 21.12.2026 -> firma, perioada 11/2026.
+    Datele de pornire (prin rutele aplicației): salariatul (5.000 lei, normă întreagă, din 05.01.2026) și luna preluării 01/2026."""
+    # [17.5-T] actualizat la 17.5-F12 pct. 11 c) (R027): mutarea după weekend nu era pe ecranul lunii în lucru (firma comună, preluată luna
+    # trecută: D112 03/2026 stătea în «înainte de preluare»); firma proprie, preluată din 01/2026, aduce toate lunile anului în Control fiscal,
+    # iar scadențele cerute sunt scrise în test (static/js/ecrane/control.js, .cf-decl-item[data-cheie])
+    from core.ceas_proba import MOMENT_REF
+    f = firma_proaspata
+    # [17.5-T] stabilizat: `_api` (e2e_bloc_a.py:111) întoarce {"status", "json"}, nu o pereche — despachetat ca pereche dădea cheile («status», «json»)
+    x = _api(patron, "POST", "/tenants/%d/salariati" % f["tenant_id"],
+             {"nume": "Popescu", "prenume": "Ion", "cnp": _cnp("185010140124"), "data_angajare": "2026-01-05", "tip_norma": "intreaga",
+              "ore_zi": 8, "salariu_brut": 5000, "persoane_intretinere": 0, "scutit_contrib_minim": False, "functie_baza": True, "cor": "331302"})
+    st, r = x["status"], x["json"]
+    assert st == 200, (st, r)
+    x = _api(patron, "POST", "/tenants/%d/firma-profil/date" % f["tenant_id"], {"luna_preluare": "2026-01"})
+    st, r = x["status"], x["json"]
+    assert st == 200 and (r or {}).get("ok") is not False, (st, r)
     pg = patron.pg
+    pg.context.clock.set_fixed_time(MOMENT_REF)   # ceasul paginii fixat (R10); termenele vin din motorul serverului, pe datele scrise mai jos
+    from e2e_bloc_d import _control_firma as _deschide_control_firma
+    _deschide_control_firma(patron, f)
     randuri = pg.eval_on_selector_all(_F + ".cf-decl-item[data-cheie^='d112-']",
                                       "els => els.map((e) => [e.dataset.cheie, (e.querySelector('.cf-termen') || {textContent: ''})"
                                       ".textContent.trim()])")
     patron.captura()
     assert randuri, patron.fereastra()[:2000]
+    pe_cheie = dict(randuri)
+    # [17.5-T] stabilizat: cheia rândului din Control fiscal e `d112-<an>-<luna>` fără zero în față (data-cheie «d112-2026-3», măsurat pe 8019)
+    assert re.search(r"termen 27\.04\.2026\b", pe_cheie.get("d112-2026-3", "")), ("D112 03/2026: 25.04.2026 e sâmbătă, termenul e 27.04.2026", randuri)
+    assert re.search(r"termen 25\.11\.2026\b", pe_cheie.get("d112-2026-10", "")), ("D112 10/2026: termenul e 25.11.2026", randuri)
+    if "d112-2026-11" in pe_cheie:
+        noiembrie = pe_cheie["d112-2026-11"]
+    else:   # termenul din 21.12.2026 nu e încă în fereastra Control fiscal: scadențele următoarelor 60 de zile, în Termene
+        patron.acasa()
+        pg.locator("button.cab-card").filter(has=pg.locator(".cab-card-titlu", has_text=re.compile(r"^Termene$"))).first.click()
+        rand = pg.locator(_F + "#term-lista tbody tr", has_text="21.12.2026").filter(has_text="D112").first
+        rand.wait_for(state="visible", timeout=60000)
+        rand.locator("button", has_text="Deschide").click()
+        firma_rand = pg.locator(_F + "#term-firme .mig-frand", has_text=f["nume"]).first
+        firma_rand.wait_for(state="visible", timeout=30000)
+        patron.captura("termene_noiembrie")
+        noiembrie = "termen 21.12.2026 · " + firma_rand.inner_text()
+    assert "termen 21.12.2026" in noiembrie and ("11/2026" in noiembrie or "d112-2026-11" in pe_cheie), \
+        ("D112 11/2026: termenul de 25.12 se mută la 21.12.2026 (CPF art. 155 alin. (2))", noiembrie)
     mutate = 0   # termene nominale căzute în weekend, deci mutate: fără niciunul, regula mutării n-ar fi fost probată
     for cheie, termen in randuri:
         _tip, an, luna = cheie.split("-")

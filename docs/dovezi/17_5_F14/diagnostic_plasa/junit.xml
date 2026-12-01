@@ -1,0 +1,417 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="109" time="3902.821" timestamp="2026-11-30T15:59:31.967844+02:00" hostname="iconta-prod"><testcase classname="e2e_lot12_verif" name="test_def_135_firma_veche_cu_731_738_ramane_fara_ele_dupa_migrare" time="6.826" /><testcase classname="e2e_lot12_verif" name="test_def_280_cam_pe_cartele_insumeaza_cam_ul_declarat" time="10.069" /><testcase classname="e2e_lot12_verif" name="test_def_c43_serviciul_catre_client_din_afara_ue_numai_la_rd3" time="7.472" /><testcase classname="e2e_lot12_verif" name="test_def_c60_registrul_de_casa_porneste_de_la_preluare_si_de_la_notele_lunii_trecute" time="8.012" /><testcase classname="e2e_lot72_facturi" name="test_def_303_verifica_cui_spune_ca_asteapta_si_ce_s_a_intamplat" time="9.924" /><testcase classname="e2e_lot72_facturi" name="test_def_304_refuzul_clientului_vechi_dispare_si_vine_inaintea_intrebarii" time="7.252" /><testcase classname="e2e_lot72_facturi" name="test_def_305_nota_cotei_si_localitatea_din_vies" time="6.713" /><testcase classname="e2e_lot72_facturi" name="test_def_306_factura_ue_categoria_codul_de_tva_si_tara" time="6.409" /><testcase classname="e2e_lot72_facturi" name="test_def_307_factura_catre_client_nestabilit_fara_termen_spv" time="6.114" /><testcase classname="e2e_lot72_facturi" name="test_def_308_ajutorul_importului_ubl_spune_ce_face" time="6.144" /><testcase classname="e2e_lot72_facturi" name="test_def_318_cui_blocat_arata_blocat" time="5.654" /><testcase classname="e2e_pilot_luna" name="test_pilot_00_primii_pasi" time="2.366" /><testcase classname="e2e_pilot_luna" name="test_pilot_01_preluarea_luna_si_balanta_de_deschidere" time="16.242" /><testcase classname="e2e_pilot_luna" name="test_pilot_02_soldurile_pe_parteneri" time="5.003" /><testcase classname="e2e_pilot_luna" name="test_pilot_03_auditul_de_preluare" time="4.011" /><testcase classname="e2e_pilot_luna" name="test_pilot_04_soldul_preluat_e_document_deschis" time="7.691" /><testcase classname="e2e_pilot_luna" name="test_pilot_05_nomenclatorul_cu_cota_propusa" time="5.819" /><testcase classname="e2e_pilot_luna" name="test_pilot_06_nir_cu_transport" time="6.798" /><testcase classname="e2e_pilot_luna" name="test_pilot_07_facturile_primite_din_e_factura" time="10.999" /><testcase classname="e2e_pilot_luna" name="test_pilot_08_partenerii_au_localitatea" time="7.286" /><testcase classname="e2e_pilot_luna" name="test_pilot_09_lista_partenerilor_cu_soldurile" time="3.475" /><testcase classname="e2e_pilot_luna" name="test_pilot_10_factura_cu_descarcarea_stocului" time="11.312" /><testcase classname="e2e_pilot_luna" name="test_pilot_11_incasarea_in_casa_cu_chitanta" time="7.970" /><testcase classname="e2e_pilot_luna" name="test_pilot_12_raportul_z_si_descarcarea_lui" time="5.015" /><testcase classname="e2e_pilot_luna" name="test_pilot_13_raportul_z_din_fisierul_amef" time="4.709" /><testcase classname="e2e_pilot_luna" name="test_pilot_14_factura_pe_baza_bonului_fiscal" time="5.620" /><testcase classname="e2e_pilot_luna" name="test_pilot_15_depunerea_numerarului" time="3.651" /><testcase classname="e2e_pilot_luna" name="test_pilot_16_a_doua_factura_cu_marfa" time="5.770" /><testcase classname="e2e_pilot_luna" name="test_pilot_17_factura_de_servicii_neincasata" time="5.860" /><testcase classname="e2e_pilot_luna" name="test_pilot_18_extrasul_de_banca_si_potrivirea" time="8.546" /><testcase classname="e2e_pilot_luna" name="test_pilot_19_salariatii" time="7.897" /><testcase classname="e2e_pilot_luna" name="test_pilot_20_statul_de_plata_cu_concediul_medical" time="9.700" /><testcase classname="e2e_pilot_luna" name="test_pilot_21_concediul_medical_arata_cas_ul" time="3.940" /><testcase classname="e2e_pilot_luna" name="test_pilot_22_contabilizarea_statului_si_fluturasul" time="8.801" /><testcase classname="e2e_pilot_luna" name="test_pilot_23_plata_salariilor_pe_card" time="6.613" /><testcase classname="e2e_pilot_luna" name="test_pilot_24_notele_lunii_validate" time="25.334" /><testcase classname="e2e_pilot_luna" name="test_pilot_25_registrul_de_casa" time="3.739" /><testcase classname="e2e_pilot_luna" name="test_pilot_26_scadentarul" time="2.866" /><testcase classname="e2e_pilot_luna" name="test_pilot_27_scadentarul_stie_incasarea_prin_banca" time="2.910" /><testcase classname="e2e_pilot_luna" name="test_pilot_28_inchiderea_lunii" time="8.615" /><testcase classname="e2e_pilot_luna" name="test_pilot_29_balanta" time="3.852" /><testcase classname="e2e_pilot_luna" name="test_pilot_30_d300" time="9.504" /><testcase classname="e2e_pilot_luna" name="test_pilot_31_d394" time="9.204" /><testcase classname="e2e_pilot_luna" name="test_pilot_32_d112" time="9.221" /><testcase classname="e2e_pilot_luna" name="test_pilot_33_d406" time="13.983" /><testcase classname="e2e_pilot_luna" name="test_pilot_34_d100" time="4.403" /><testcase classname="e2e_pilot_luna" name="test_pilot_35_controlul_fiscal_si_incrucisat" time="3.448" /><testcase classname="e2e_pilot_luna" name="test_pilot_36_factura_in_valuta_pe_luna_urmatoare" time="7.513" /><testcase classname="e2e_pilot_luna" name="test_pilot_37_concediul_cod_10_pe_luna_urmatoare" time="6.088" /><testcase classname="e2e_pilot_luna" name="test_pilot_38_factura_primita_introdusa_manual" time="5.081" /><testcase classname="e2e_pilot_luna" name="test_pilot_39_deblocarea_lunii_cu_motiv" time="6.959" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f004_adauga_firma_cu_datele_de_la_anaf" time="4.782" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f006_asistentul_invitat_cu_drepturile_si_firmele_lui" time="7.111" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f008_autentificarea_deschide_numai_firmele_contului" time="3.503" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f017_chitanta_din_factura_are_suma_in_litere_si_intra_in_casa" time="7.676" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f019_validarea_in_doi_pregatitorul_nu_aproba_altul_aproba_si_depune" time="14.593" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f028_d112_din_statul_de_plata_e_valida_la_duk_cu_sumele_statului" time="10.230" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f080_statul_calculeaza_contributiile_si_netul_din_brut" time="3.994" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f081_termenul_d112_e_25_ale_lunii_urmatoare_pe_zi_lucratoare" time="1.564"><failure message="AssertionError: ('status', 'json')&#10;assert 'status' == 200">patron = &lt;conftest.Ecran object at 0x72343532c0b0&gt;
+firma_proaspata = {'tenant_id': 370973, 'schema': 'tenant_9741', 'nume': 'E2E Probă 7599147 SRL', 'cabinet_id': 1968}
+
+    def test_pozitie_f081_termenul_d112_e_25_ale_lunii_urmatoare_pe_zi_lucratoare(patron, firma_proaspata):
+        """F081. Pașii: firma cu obligație lunară (D112) și un salariat activ din ianuarie 2026, preluată în iConta.eu din 01/2026 -&gt; Control fiscal
+        -&gt; firma: fiecare D112 lunar are pe rând „termen ZZ.LL.AAAA” = ziua de 25 a lunii următoare; când ea cade sâmbăta sau duminica, termenul e
+        prima zi lucrătoare de după; obligațiile lui noiembrie (25 decembrie) au termenul cel târziu pe 21 decembrie. Scadențele cerute, cu datele
+        scrise aici: martie 2026 -&gt; 27.04.2026 (25.04.2026 e sâmbătă), octombrie 2026 -&gt; 25.11.2026, noiembrie 2026 -&gt; 21.12.2026 (CPF art. 155
+        alin. (2)); D112 11/2026 se citește din Control fiscal când termenul a intrat în fereastra lui, altfel din Termene (scadențele următoarelor
+        60 de zile) -&gt; «Deschide» pe rândul D112 din 21.12.2026 -&gt; firma, perioada 11/2026.
+        Datele de pornire (prin rutele aplicației): salariatul (5.000 lei, normă întreagă, din 05.01.2026) și luna preluării 01/2026."""
+        # [17.5-T] actualizat la 17.5-F12 pct. 11 c) (R027): mutarea după weekend nu era pe ecranul lunii în lucru (firma comună, preluată luna
+        # trecută: D112 03/2026 stătea în «înainte de preluare»); firma proprie, preluată din 01/2026, aduce toate lunile anului în Control fiscal,
+        # iar scadențele cerute sunt scrise în test (static/js/ecrane/control.js, .cf-decl-item[data-cheie])
+        from core.ceas_proba import MOMENT_REF
+        f = firma_proaspata
+        st, r = _api(patron, "POST", "/tenants/%d/salariati" % f["tenant_id"],
+                     {"nume": "Popescu", "prenume": "Ion", "cnp": _cnp("185010140124"), "data_angajare": "2026-01-05", "tip_norma": "intreaga",
+                      "ore_zi": 8, "salariu_brut": 5000, "persoane_intretinere": 0, "scutit_contrib_minim": False, "functie_baza": True, "cor": "331302"})
+&gt;       assert st == 200, (st, r)
+E       AssertionError: ('status', 'json')
+E       assert 'status' == 200
+
+frontend_test/e2e/e2e_pozitii_validate.py:438: AssertionError</failure></testcase><testcase classname="e2e_pozitii_validate" name="test_pozitie_f134_fisierul_de_plata_pe_card_are_netul_si_iban_ul_salariatului" time="4.634" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f078_salariatul_se_adauga_si_se_corecteaza_din_ecran" time="7.022" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f073_extrasul_se_potriveste_exact_pe_combinatie_si_partial" time="6.184" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f183_auditul_de_preluare_confrunta_partenerii_cu_balanta" time="4.893" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f072_sesizarea_cu_captura_primeste_raspunsul_echipei" time="5.609" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f026_d100_micro_e_1_la_suta_din_veniturile_trimestrului" time="6.572" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f087_fluturasul_si_nota_statului_au_netul_statului" time="4.193" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f252_tara_partenerului_duce_factura_pe_randul_ei_din_d300" time="11.631" /><testcase classname="e2e_pozitii_validate" name="test_pozitie_f254_factura_pe_bon_nu_se_numara_a_doua_oara" time="15.303" /><testcase classname="e2e_pilot_x09" name="test_pilot_X09" time="59.028" /><testcase classname="e2e_pilot_f017" name="test_pilot_F017" time="123.367" /><testcase classname="e2e_pilot_f054" name="test_pilot_F054" time="119.670" /><testcase classname="e2e_pilot_x05" name="test_pilot_X05" time="179.699" /><testcase classname="e2e_pilot_x06" name="test_pilot_X06" time="132.321" /><testcase classname="e2e_pilot_x07" name="test_pilot_X07" time="119.811" /><testcase classname="e2e_luna_lucru_17_5_C" name="test_luna_de_lucru_17_5_C" time="41.708" /><testcase classname="e2e_actiune_principala_17_5_D" name="test_actiune_principala_17_5_D" time="24.815"><failure message="AssertionError: acțiunea principală 17.5-D: Mișcări, fișe de magazie: 1 buton(e) principal(e) «Intrare», așteptat 0 «»&#10;assert not ['Mișcări, fișe de magazie: 1 buton(e) principal(e) «Intrare», așteptat 0 «»']">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/home/costin/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome&gt; version=151.0.7922.34&gt;
+
+    def test_actiune_principala_17_5_D(browser):
+        from core import ceas_proba
+        parcurs = _incarca_parcurs_17_1()
+        rele = []
+        b = browser.new_context(viewport={"width": 1366, "height": 768})
+        try:
+            b.clock.set_fixed_time(ceas_proba.MOMENT_REF)
+            b.add_init_script(sesiune(ADMIN))
+            pg = b.new_page()
+            pg.goto(BAZA + "/", wait_until="load", timeout=30000)
+            asteptat = []
+            # Bancă
+            _card(pg, parcurs, "#fa-banca")
+            asteptat.append(("Bancă", _principal(pg), (1, "Importă extras")))
+            # Mișcări, fișe de magazie (din Stocuri)
+            if _card(pg, parcurs, "#fa-stocuri"):
+                try:
+                    pg.click(TOP + "#cv-toggle", timeout=10000)
+                    pg.wait_for_timeout(2000)
+                except Exception:   # noqa: BLE001
+                    pass
+            asteptat.append(("Mișcări, fișe de magazie", _principal(pg), (0, "")))
+            # Rapoarte comerciale
+            _card(pg, parcurs, "#fa-rapoarte")
+            asteptat.append(("Rapoarte comerciale", _principal(pg), (1, "Descarcă PDF")))
+            # Import date (meniul) și Solduri inițiale
+            _card(pg, parcurs, "#fa-import")
+            try:
+                pg.wait_for_selector(TOP + "#mig-pasi", timeout=20000)
+                pg.wait_for_timeout(1000)
+            except Exception:   # noqa: BLE001
+                pass
+            asteptat.append(("Import date (meniul)", _principal(pg), (0, "")))
+            try:
+                pg.locator(TOP + "#mig-pasi &gt;&gt; text=Solduri inițiale").first.click(timeout=10000)
+                pg.wait_for_selector(TOP + "#mig-drop", state="attached", timeout=20000)
+                pg.wait_for_timeout(1500)
+            except Exception:   # noqa: BLE001
+                pass
+            asteptat.append(("Import date › Solduri inițiale", _principal(pg), (1, "Încarcă balanța")))
+            for nume, (n, text), (n_ok, text_ok) in asteptat:
+                if n != n_ok or (n_ok and text != text_ok):
+                    rele.append("%s: %d buton(e) principal(e) «%s», așteptat %d «%s»" % (nume, n, text, n_ok, text_ok))
+        finally:
+            b.close()
+&gt;       assert not rele, "acțiunea principală 17.5-D: %s" % "; ".join(rele)
+E       AssertionError: acțiunea principală 17.5-D: Mișcări, fișe de magazie: 1 buton(e) principal(e) «Intrare», așteptat 0 «»
+E       assert not ['Mișcări, fișe de magazie: 1 buton(e) principal(e) «Intrare», așteptat 0 «»']
+
+frontend_test/e2e/e2e_actiune_principala_17_5_D.py:101: AssertionError</failure></testcase><testcase classname="e2e_alegere_unica_17_5_E" name="test_alegere_unica_17_5_E" time="6.355" /><testcase classname="e2e_butoane_la_loc_17_5_F" name="test_butoane_la_loc_17_5_F" time="27.055" /><testcase classname="e2e_de_validat_17_5_G" name="test_de_validat_17_5_G" time="33.881" /><testcase classname="e2e_piese_17_5_H2" name="test_piese_17_5_H2" time="100.139" /><testcase classname="e2e_bara_jos" name="test_bara_jos_17_5_H" time="419.521" /><testcase classname="e2e_ferestre_17_5_O" name="test_ferestre_17_5_O" time="78.342" /><testcase classname="e2e_d300_ciorne_17_5_W" name="test_decont_ciorne_17_5_W" time="28.248" /><testcase classname="e2e_pilot_17_5_S" name="test_pozitii_pilot_17_5_S" time="59.460" /><testcase classname="e2e_texte_17_5_I" name="test_texte_17_5_I" time="126.609" /><testcase classname="e2e_pilot_17_5_X" name="test_pilot_17_5_X" time="109.315" /><testcase classname="e2e_cursa_luna_17_5_X2" name="test_cursa_luna_comparata_17_5_X2" time="24.734" /><testcase classname="e2e_declaratii_17_5_J" name="test_declaratii_17_5_J" time="137.321" /><testcase classname="e2e_ferestre_17_5_K" name="test_ferestre_17_5_K" time="222.490" /><testcase classname="e2e_portal_17_5_L" name="test_portal_17_5_L" time="94.768" /><testcase classname="e2e_cabinet_17_5_M" name="test_cabinet_17_5_M" time="42.784" /><testcase classname="e2e_ferestre_firma_17_5_N" name="test_ferestre_firma_17_5_N" time="137.235" /><testcase classname="e2e_bon_cui_17_5_P2" name="test_bon_cui_cumparator_17_5_P2" time="3.867" /><testcase classname="e2e_ferestre_17_5_Q2" name="test_ferestre_17_5_Q" time="34.251" /><testcase classname="e2e_ferestre_17_5_Q2" name="test_q_poarta_667" time="3.902" /><testcase classname="e2e_ferestre_17_5_Q2" name="test_q_poarta_392" time="4.022" /><testcase classname="e2e_ferestre_17_5_Q5" name="test_ferestre_17_5_Q5" time="18.250" /><testcase classname="e2e_ferestre_17_5_Q4" name="test_ferestre_17_5_Q4" time="4.778" /><testcase classname="e2e_ferestre_17_5_Q6" name="test_ferestre_17_5_Q6" time="7.424" /><testcase classname="e2e_ajutor_17_5_R2" name="test_ajutor_17_5_R2" time="14.555" /><testcase classname="e2e_fundatie_17_5_Q9" name="test_fundatie_17_5_Q9" time="20.583" /><testcase classname="e2e_fundatie_17_5_Q10" name="test_fundatie_17_5_Q10" time="9.599" /><testcase classname="e2e_fundatie_17_5_Q12" name="test_fundatie_17_5_Q12" time="26.299" /><testcase classname="e2e_fundatie_17_5_C9" name="test_fundatie_17_5_C9" time="10.466" /><testcase classname="e2e_fundatie_17_5_F6" name="test_fundatie_17_5_F6" time="53.332" /><testcase classname="e2e_fundatie_17_5_F7" name="test_fundatie_17_5_F7" time="49.307" /><testcase classname="e2e_fundatie_17_5_F8" name="test_fundatie_17_5_F8" time="119.881" /><testcase classname="e2e_fundatie_17_5_F11" name="test_fundatie_17_5_F11" time="159.080"><properties><property name="f11_dovezi" value="f8335f2bd49df81c387ff7048130d21cf84730e8c4322ed727bda930e32f2f71" /><property name="f11_test" value="7a03840f0b0d87ef64b65e0ecf0328ec6e76d2d722b2fc1a3dad8961315c3cdb" /></properties><failure message="AssertionError: F11_FUNDATIE">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/home/costin/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome&gt; version=151.0.7922.34&gt;
+capsys = &lt;_pytest.capture.CaptureFixture object at 0x723431072e40&gt;
+record_property = &lt;function record_property.&lt;locals&gt;.append_property at 0x723431fb6340&gt;
+
+    def test_fundatie_17_5_F11(browser, capsys, record_property):
+        from conftest import BAZA, CAPTURI, sesiune, sql
+        from core.ceas_proba import MOMENT_REF
+        from e2e_ferestre_17_5_Q5 import acasa, firma, origine_proba
+    
+        origine = origine_proba(BAZA)
+        if sql("SELECT current_database()")[0][0]!="iconta_test":
+            raise Neexecutat("bază de test neconfirmată")
+        d = Path(CAPTURI) / LOT
+        d.mkdir(parents=True, exist_ok=True)
+        capturi = {}
+        pregatire = {}
+        from core import firma_rezumat as _fr   # pregătirea: rezumatele de consultanță ale firmelor, o dată, pe copie; rezultatul se păstrează
+        for tid, schema in sql("SELECT id, schema_name FROM public.tenants ORDER BY id"):
+            try:
+                pregatire[str(tid)] = json.loads(json.dumps(_fr.recalculeaza_firma(tid, schema, ["hotarari_aga", "consultanta"]), default=str))
+            except Exception as e:   # noqa: BLE001 — consemnat; firma care nu se poate calcula nu intră în listă, iar g.2 / g.3 cer firma aleasă în listă
+                pregatire[str(tid)] = {"exceptie": "%s: %s" % (type(e).__name__, str(e)[:200])}
+    
+        def stabil(pg):
+            pg.evaluate(STABIL)
+    
+        def stare(pg, nume=None):
+            stabil(pg)
+            return pg.evaluate(JS_STARE, nume)
+    
+        def poza(pg, i, z):
+            f = d / nume_png(i,z)
+            if f.exists():
+                raise ValueError("captură repetată: " + f.name)
+            pg.screenshot(path=str(f))
+            capturi[f.name] = {"id": i, "rezolutie": z, "sha256": sha(f.read_bytes())}
+            return f.name
+    
+        def api(pg, cale):
+            return pg.evaluate("""async (cale) =&gt; { const t = sessionStorage.getItem('iconta_token');
+              const r = await fetch(cale, {headers: {Authorization: 'Bearer ' + t}, cache: 'no-store'}); let dt = null; try { dt = await r.json(); } catch (e) {}
+              return {status: r.status, date: dt}; }""", cale)
+    
+        def tenantii(pg):
+            r = api(pg, "/tenants")
+            return [{"id": t["id"], "nume": t.get("nume"), "cui": str(t.get("cui") or "")} for t in ((r["date"] or {}).get("tenants") or []) if t.get("nume")]
+    
+        def inapoi(pg, nume=None):
+            pg.locator(TOP + ".fereastra-antet .nav-inapoi").first.click()
+            pg.wait_for_timeout(1500)
+            return stare(pg, nume)
+    
+        def card_cabinet(pg, titlu):
+            """Cardul de pe pagina principală cu titlul exact; secțiunile pliate se deschid întâi."""
+            acasa(pg)
+            pg.wait_for_timeout(1500)
+            c = pg.locator("button.cab-card").filter(has=pg.locator(".cab-card-titlu", has_text=re.compile("^%s$" % re.escape(titlu))))
+            c.first.wait_for(state="attached", timeout=20000)
+            for _ in range(4):
+                if c.first.is_visible():
+                    break
+                pg.wait_for_timeout(1000)
+                for b in pg.locator("button[aria-expanded='false'][aria-controls]").all():
+                    if b.is_visible():
+                        b.click()
+                        pg.wait_for_timeout(300)
+            c.first.scroll_into_view_if_needed()
+            c.first.click()
+            pg.wait_for_timeout(2500)
+            stabil(pg)
+    
+        def g1(pg, z):
+            f = next((t for t in tenantii(pg) if t["nume"] == F1), None)
+            if not f:
+                raise Neexecutat("firma martor %s lipsește din portofoliul contului" % F1)
+            firma(pg, F1, "#fa-operatiuni")
+            pg.locator(TOP + "[data-op='asociati']").first.click()
+            pg.locator(TOP + "#op-operatie").wait_for(state="attached", timeout=20000)
+            m = {"firma": f, "dupa_asociati": inapoi(pg)}
+            firma(pg, F1, "#fa-consultanta")
+            pg.wait_for_timeout(2000)
+            s = inapoi(pg)
+            s["fereastra_firmei"] = pg.locator(TOP + "#fa-facturi").count() &gt; 0
+            m["dupa_consultanta_firma"] = s
+            m["captura"] = poza(pg, "g.1", z)
+            return m
+    
+        def din_cabinet(pg, z, i, card, cheie):
+            """Lista cabinetului `card`: firma aleasă din răspunsul API (F1 dacă e în listă), lista derulată, rândul ei deschis, apoi «←»."""
+            card_cabinet(pg, card)
+            r = api(pg, "/cabinet/consultanta")
+            firme = (((r["date"] or {}).get("carduri") or {}).get(cheie) or {}).get("firme") or []
+            if not firme:
+                raise Neexecutat("lista «%s» fără firme pe copie (pregătire: %s)" % (card, json.dumps(pregatire, ensure_ascii=False)[:300]))
+            identitati={(x["id"],x["nume"],x["cui"]) for x in tenantii(pg)}
+            eligibile=[x for x in firme if (x.get("tenant_id"),x.get("nume"),str(x.get("cui") or "")) in identitati and pregatit(pregatire,{"id":x["tenant_id"]},cheie)]
+            if not eligibile:
+                raise Neexecutat("nicio firmă identificată cu aspectul calculat "+cheie)
+            ales=next((x for x in eligibile if x.get("nume")==F1),eligibile[0])
+            f={"id":ales["tenant_id"],"nume":ales["nume"],"cui":str(ales["cui"])}
+            rand=pg.locator(TOP+"#cc-lista tbody tr").filter(has=pg.get_by_role("cell",name=f["nume"]+" · CUI "+f["cui"],exact=True))
+            if rand.count()!=1:
+                raise Neexecutat("rând de firmă absent sau ambiguu")
+            # lista derulabilă, cu martor de poziție: spațiu la capătul zonei pe care o derulează navigatorul (regulă CSS numai în lista cabinetului, rămâne și după redesenare)
+            # lista derulabilă, cu martor de poziție (regulă CSS numai în lista cabinetului, rămâne și după redesenare). [arhitect, r4] Fără «:has()»: pe copie
+            # zona nativă e «#cc-lista .zona-derulare» (în listă, nu în jurul ei), iar regula r3 nu prindea nimic (derulare 0, NEEXECUTAT). Spațiul de deasupra
+            # tabelului se calculează ca, la derularea de 160 px, butonul rândului ales să stea în mijlocul zonei: clicul real nu mai derulează singur zona.
+            pg.evaluate("""(f) =&gt; { const top = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) .fereastra')].pop();
+                const c = top.querySelector('.fereastra-corp'); if (!c.querySelector('.zona-derulare')) c.classList.add('proba-f11-corp');
+                const z = c.querySelector('.zona-derulare') || c; z.scrollTop = 0;
+                const txt = e =&gt; e.textContent.replace(/\\s+/g, ' ').trim();
+                const r = [...top.querySelectorAll('#cc-lista tbody tr')].find(x =&gt; txt(x.querySelector('td')) === f.nume + ' · CUI ' + f.cui);
+                const b = [...r.querySelectorAll('button')].find(x =&gt; txt(x) === 'Deschide');
+                const br = b.getBoundingClientRect(), zr = z.getBoundingClientRect();
+                const sus = Math.max(0, Math.round(160 + z.clientHeight / 2 - (br.top + br.height / 2 - zr.top)));
+                document.documentElement.style.setProperty('--proba-f11-sus', sus + 'px');
+                const s = document.createElement('style'); s.id = 'proba-f11';
+                s.textContent = '#cc-lista .zona-derulare::before, #cc-lista.zona-derulare::before, .fereastra-corp.proba-f11-corp::before { content: " "; display: block; height: var(--proba-f11-sus); min-height: var(--proba-f11-sus); flex: none; } '
+                  + '#cc-lista .zona-derulare::after, #cc-lista.zona-derulare::after, .fereastra-corp.proba-f11-corp::after { content: " "; display: block; height: 1400px; min-height: 1400px; flex: none; }';
+                document.head.appendChild(s); z.scrollTop = 160; }""", f)
+            pg.wait_for_timeout(300)
+            buton=rand.get_by_role("button",name="Deschide",exact=True)
+            # Înregistrarea în faza de captură citește derularea efectivă după auto-scroll-ul browserului.
+            buton.evaluate("(b,f)=&gt;b.addEventListener('click',()=&gt;{window.f11_start=("+JS_STARE+")(f)},{capture:true,once:true})",f)
+            buton.click()
+            m={"firma":f,"pregatit":True,"lista":pg.evaluate("()=&gt;window.f11_start")}
+            pg.wait_for_timeout(3000)
+            m["deschis"] = stare(pg)
+            m["operatie"] = pg.evaluate("() =&gt; { const s = document.querySelector('" + TOP + "#op-operatie'); return s ? s.value : null; }")
+            m["captura"] = poza(pg, i, z)
+            m["dupa_inapoi"] = inapoi(pg, f)
+            pg.evaluate("() =&gt; { const s = document.getElementById('proba-f11'); if (s) s.remove(); }")
+            return m
+    
+        def g2(pg, z):
+            return din_cabinet(pg, z, "g.2", "Hotărâri AGA", "hotarari_aga")
+    
+        def g3(pg, z):
+            return din_cabinet(pg, z, "g.3", "Consultanță fiscală", "consultanta")
+    
+        def g4(pg, z):
+            toti = tenantii(pg)
+            card_cabinet(pg, "Control fiscal")
+            randuri = pg.evaluate("() =&gt; {" + SUS + TXT + " return [...top.querySelectorAll('#cf-lista tbody tr')].filter(r =&gt; [...r.querySelectorAll('button')].some(b =&gt; txt(b) === 'Deschide')).map(r=&gt;txt(r.cells[0])); }")
+            f = next((t for t in toti if t["nume"] == F1 and F1 in randuri), None) or next((t for t in toti if t["nume"] in randuri), None)
+            alta = next((t for t in toti if f and t["id"] != f["id"]), None)
+            if not f or not alta:
+                raise Neexecutat("Control fiscal al cabinetului fără o firmă a contului pe rând, sau contul are o singură firmă")
+            m = {"firma": f, "alta": alta}
+            for caz, de_pus in (("alta_firma_in_lucru", alta), ("aceeasi_firma_in_lucru", f)):
+                firma(pg, de_pus["nume"], "#fa-facturi")   # pune firma în lucru, pe drumul aplicației
+                card_cabinet(pg, "Control fiscal")
+                c = {"in_lucru_initial": stare(pg)["in_lucru_id"]}
+                rand=pg.locator(TOP+"#cf-lista tbody tr").filter(has=pg.get_by_role("cell",name=f["nume"],exact=True))
+                if rand.count()!=1:
+                    raise Neexecutat("identitate fiscală absentă sau ambiguă")
+                rand.first.locator("button").filter(has_text=re.compile(r"^\s*Deschide\s*$")).first.click()
+                pg.wait_for_timeout(3000)
+                c["deschis"] = stare(pg)
+                m[caz] = c
+                if caz == "aceeasi_firma_in_lucru":
+                    m["captura"] = poza(pg, "g.4", z)
+            return m
+    
+        def g5(pg, z):
+            firma(pg, F1, "#fa-regfiscal")
+            pg.wait_for_timeout(3500)
+            stabil(pg)
+            m = {"principale": pg.evaluate("() =&gt; {" + SUS + VIZ + TXT + """ const j = top.querySelector('.fereastra-jos');
+                    return [...top.querySelectorAll('button.buton-primar,button.fj-principal')].filter(viz).map(b =&gt; ({text: txt(b), in_bara: !!(j &amp;&amp; j.contains(b))})); }"""),
+                 "ajustare": pg.evaluate("() =&gt; {" + SUS + VIZ + TXT + """ const b = top.querySelector('#aj-adauga'), j = top.querySelector('.fereastra-jos');
+                    if (!b) return {vizibil:false,exista:false}; b.scrollIntoView({block: 'center'});
+                    return {exista:true,vizibil: viz(b), text: txt(b), secundar: b.classList.contains('buton-secundar'), primar: b.classList.contains('buton-primar'),
+                            in_corp: !!b.closest('.fereastra-corp'), in_bara: !!(j &amp;&amp; j.contains(b)), activ: !b.disabled &amp;&amp; b.getAttribute('aria-disabled') !== 'true', actiune: b.getAttribute('data-actiune')}; }""")}
+            a=m["ajustare"]
+            a["handler"]=False
+            if a.get("activ") and a.get("vizibil"):
+                top=pg.locator(TOP+".fereastra").last
+                sel=top.locator("#aj-rand")
+                if not sel.evaluate("e=&gt;e.value===''&amp;&amp;e.selectedOptions[0]?.hasAttribute('data-alege')"):
+                    raise Neexecutat("opțiunea D101 nu este cea goală")
+                top.locator("#aj-adauga").click()
+                eroare=top.locator('.msg-eroare[data-camp="aj-rand"]')
+                a["handler"]=eroare.count()==1 and eroare.is_visible() and bool(eroare.inner_text().strip())
+            m["captura"] = poza(pg, "g.5", z)
+            return m
+    
+        def g6(pg, z):
+            card_cabinet(pg, "Control fiscal")
+            m = pg.evaluate("() =&gt; {" + SUS + VIZ + """ const h = top.querySelector('h2.pf-titlu, h2'); if (!h) return {semne: null, titlu_text: null};
+                const semne = [...h.querySelectorAll('.ajutor-btn, [data-ajutor]')].filter(viz).map(s =&gt; { const r = s.getBoundingClientRect();
+                  return {ajutor: s.getAttribute('data-ajutor'), sus: Math.round(r.top), jos: Math.round(r.bottom)}; });
+                const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); let n, l = null;
+                while ((n = w.nextNode())) { if (!n.textContent.trim() || n.parentElement.closest('.ajutor-btn, [data-ajutor]')) continue;
+                  const g = document.createRange(); g.selectNodeContents(n); l = [...g.getClientRects()].filter(r =&gt; r.width &gt; 1).pop() || l; }
+                return {semne, titlu_text: l ? {sus: Math.round(l.top), jos: Math.round(l.bottom)} : null}; }""")
+            m["captura"] = poza(pg, "g.6", z)
+            if [b.get("ajutor") for b in (m["semne"] or [])]==[AJUTOR_CONTROL]:
+                with pg.expect_response(lambda r:r.url==origine+"/ajutor/F022" and r.request.method=="GET",timeout=15000) as rr:
+                    pg.locator(TOP+"h2 [data-ajutor='F022']:visible").click()
+                res=rr.value
+                if res.status!=200:
+                    raise Neexecutat("catalog F022 indisponibil: "+str(res.status))
+                texte=[v.removeprefix("## ").strip() for v in res.json()["ajutor"].splitlines() if v.strip()]
+                cible=pg.locator(TOP+".aj-continut")
+                if not texte:
+                    raise Neexecutat("textul de referință F022 lipsește")
+                cible.first.wait_for(state="visible",timeout=5000)
+                m["deschidere"]={"url":urlsplit(res.url).path,"stare_http":res.status,"antet":stare(pg)["antet"],"catalog":texte,
+                                 "afisat":[v.strip() for v in cible.locator(".aj-sec,.aj-p").all_inner_texts()]}
+            return m
+    
+        JS_CASETA = """(b) =&gt; { const g = document.createRange(); g.selectNodeContents(b); const r = b.getBoundingClientRect(), t = g.getBoundingClientRect();
+            return {buton_w: Math.round(r.width), buton_h: Math.round(r.height), text_w: Math.round(t.width), text_h: Math.round(t.height),
+                    randuri: new Set([...g.getClientRects()].map(x =&gt; Math.round(x.top))).size,
+                    iese_vertical: t.bottom &gt; r.bottom + 1 || t.top &lt; r.top - 1, iese_lateral: t.right &gt; r.right + 1 || t.left &lt; r.left - 1,
+                    taiat: b.scrollHeight &gt; b.clientHeight + 1 || b.scrollWidth &gt; b.clientWidth + 1}; }"""
+    
+        def g7(pg, z):
+            firma(pg, F1, "#fa-facturi")
+            pg.locator(TOP + "#fac-emite").click()
+            b = pg.locator(TOP + "#em-schimba-serie")
+            b.wait_for(state="attached", timeout=30000)
+            b.scroll_into_view_if_needed()
+            stabil(pg)
+            m = {"normal": b.evaluate(JS_CASETA),
+                 "activ": b.evaluate("b =&gt; !b.disabled &amp;&amp; b.getAttribute('aria-disabled') !== 'true' &amp;&amp; getComputedStyle(b).pointerEvents !== 'none'")}
+            # caseta strânsă: cât cel mai lung cuvânt plus marginile interioare — textul se rupe la orice font, fără să fie împins lateral de un cuvânt
+            lat = b.evaluate("""b =&gt; { const cs = getComputedStyle(b), c = document.createElement('canvas').getContext('2d'); c.font = cs.font;
+                const cuv = Math.max(...b.textContent.trim().split(/\\s+/).map(x =&gt; c.measureText(x).width));
+                const lat = Math.ceil(cuv + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 6);
+                b.style.boxSizing = 'border-box'; b.style.width = lat + 'px'; b.style.maxWidth = lat + 'px'; b.style.minWidth = '0'; return lat; }""")
+            stabil(pg)
+            m["strans"] = dict(b.evaluate(JS_CASETA), latime=lat)
+            m["captura"] = poza(pg, "g.7", z)
+            b.evaluate("b =&gt; { b.style.width = ''; b.style.maxWidth = ''; b.style.minWidth = ''; b.style.boxSizing = ''; }")
+            m["serie_editabila"]=False
+            if m["activ"]:
+                b.click()
+                pg.wait_for_timeout(2000)
+                m["dupa_clic"] = stare(pg)
+                opt=pg.locator(TOP+"#em-nu")
+                if opt.count()==1 and opt.is_visible():
+                    opt.click()
+                    camp=pg.locator(TOP+"#em-serie2")
+                    if camp.count()==1 and camp.is_editable():
+                        camp.fill("F11-PROBA")
+                        m["serie_editabila"]=camp.input_value()=="F11-PROBA"
+            return m
+    
+        def g8(pg, z):
+            f = next((t for t in tenantii(pg) if t["nume"] == F1), None)
+            if not f:
+                raise Neexecutat("firma martor %s lipsește" % F1)
+    
+            def nomenclator():
+                r = api(pg, "/tenants/%d/produse" % f["id"])
+                if r["status"]!=200:
+                    raise Neexecutat("nomenclator indisponibil")
+                lista = r["date"] if isinstance(r["date"], list) else ((r["date"] or {}).get("produse") or [])
+                return sorted([[p["id"], p.get("denumire")] for p in lista if p.get("id") and not p.get("din_stoc")])
+    
+            firma(pg, F1, "#fa-produse")
+            pg.locator(TOP + "#pr-add").wait_for(state="visible")
+            pg.wait_for_timeout(1000)
+            inainte = nomenclator()
+            ales = next(([i, n] for i, n in inainte if n and pg.locator(TOP + ".pr-rand[data-id='%s'] .pr-rand-nume" % i).filter(has_text=re.compile('^'+re.escape(n)+'$')).count()==1), None)
+            if not ales:
+                raise Neexecutat("niciun produs din nomenclator cu rând .pr-rand pe ecran")
+            m = {"produs": {"id": ales[0], "denumire": ales[1]}, "produse_inainte": inainte, "randuri_inainte": pg.locator(TOP + ".pr-rand").count()}
+            pg.locator(TOP + "#pr-add").click()
+            pg.locator(TOP + "#pr-den").wait_for(state="visible")
+            pg.locator(TOP + "#pr-den").fill(ales[1])
+            with pg.expect_response(lambda r: r.url==origine+"/tenants/%d/produse" % f["id"] and r.request.method == "POST", timeout=20000) as rr:
+                pg.locator(TOP + "#pr-salveaza").click()
+            try:
+                corp = rr.value.json()
+            except Exception:   # noqa: BLE001
+                corp = None
+            m["raspuns"] = {"cerere":rr.value.request.post_data_json.get("denumire"), "stare_http": rr.value.status, "date": corp if isinstance(corp, dict) else {"brut": str(corp)[:200]}}
+            for _ in range(16):   # butonul își reia eticheta după răspuns («Se lucrează...» cât durează cererea); cel mult 8 s
+                pg.wait_for_timeout(500)
+                if not pg.evaluate("() =&gt; {" + SUS + " return [...top.querySelectorAll('button')].some(b =&gt; /Se lucreaz/.test(b.textContent)); }"):
+                    break
+            stabil(pg)
+            m["principale"] = pg.evaluate("() =&gt; {" + SUS + VIZ + TXT + """ const j = top.querySelector('.fereastra-jos');
+                return [...top.querySelectorAll('button.buton-primar,button.fj-principal')].filter(viz).map(b =&gt; ({text: txt(b), in_bara: !!(j &amp;&amp; j.contains(b))})); }""")
+            m["mesaj"] = pg.evaluate("() =&gt; {" + SUS + VIZ + TXT + """ const e = [...top.querySelectorAll('#pr-mesaj, .refuz-salvare, .msg-eroare, [role=alert], [role=status]')].find(x =&gt; viz(x) &amp;&amp; /există deja/.test(x.textContent));
+                if (!e) return {text: null, vizibil: false}; const r = e.getBoundingClientRect();
+                const j = top.querySelector('.fereastra-jos'), jt = j ? j.getBoundingClientRect().top : innerHeight;
+                const rs=[], w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);
+                while(w.nextNode()){const n=w.currentNode;if(!n.textContent.trim())continue;
+                  const range=document.createRange(); range.selectNodeContents(n); rs.push(...[...range.getClientRects()].filter(x=&gt;x.width&amp;&amp;x.height));}
+                return {text:txt(e),sus:r.top,jos:r.bottom,bara:jt,vizibil:rs.length&gt;0&amp;&amp;rs.every(x=&gt;
+                  x.left&gt;=Math.max(0,r.left)-1&amp;&amp;x.right&lt;=Math.min(innerWidth,r.right)+1&amp;&amp;x.top&gt;=Math.max(0,r.top)-1&amp;&amp;
+                  x.bottom&lt;=Math.min(innerHeight,jt,r.bottom)+1&amp;&amp;[x.left+1,x.right-1].every(px=&gt;e.contains(document.elementFromPoint(px,(x.top+x.bottom)/2))))}; }""")
+            m["captura"] = poza(pg, "g.8", z)
+            firma(pg, F1, "#fa-produse")
+            pg.locator(TOP + "#pr-add").wait_for(state="visible")
+            pg.wait_for_timeout(1000)
+            m["randuri_dupa"] = pg.locator(TOP + ".pr-rand").count()
+            m["produse_dupa"] = nomenclator()
+            return m
+    
+        masuri = {i: {} for i in IDS}
+        for w, h in DIM:
+            z = "%dx%d" % (w, h)
+            ctx = browser.new_context(viewport={"width": w, "height": h})
+            try:
+                ctx.clock.set_fixed_time(MOMENT_REF)
+                ctx.add_init_script(sesiune(CONT_PROBA))
+                pg = ctx.new_page()
+                pg.goto(BAZA + "/", wait_until="domcontentloaded")
+                for i, fn in zip(IDS, (g1, g2, g3, g4, g5, g6, g7, g8)):
+                    try:
+                        masuri[i][z] = fn(pg, z)
+                    except Exception as e:   # noqa: BLE001 — un gest care nu se poate face nu e nici roșu, nici verde: NEEXECUTAT
+                        masuri[i][z] = {"neexecutat": "%s: %s" % (type(e).__name__, str(e)[:300])}
+                        try:
+                            if not (d / ("%s_%s.png" % (i.replace(".", ""), z))).exists():
+                                masuri[i][z]["captura"] = poza(pg, i, z)
+                            acasa(pg)
+                        except Exception:   # noqa: BLE001
+                            pg.goto(BAZA + "/", wait_until="domcontentloaded")
+            finally:
+                ctx.close()
+        (d / "masuri.json").write_text(json.dumps(masuri, ensure_ascii=False, default=str), encoding="utf-8")
+        (d / "capturi.json").write_text(json.dumps(capturi, ensure_ascii=False), encoding="utf-8")
+        (d / "pregatire.json").write_text(json.dumps(pregatire, ensure_ascii=False), encoding="utf-8")
+        record_property("f11_dovezi",amprenta_dovezi(d))
+        record_property("f11_test",sha(Path(__file__).read_bytes()))
+        rez = analiza(json.loads((d / "masuri.json").read_text(encoding="utf-8")))
+        with capsys.disabled():
+            for i in IDS:
+                print("VERDICT", i, verdict(rez[i]), flush=True)
+                print("MOTIVE", i, json.dumps(rez[i], ensure_ascii=False)[:900], flush=True)
+        if any(verdict(rez[i])=="neexecutat" for i in IDS):
+            raise Neexecutat("F11_NEEXECUTAT")
+        if any(verdict(rez[i])!="trece" for i in IDS):
+&gt;           raise AssertionError("F11_FUNDATIE")
+E           AssertionError: F11_FUNDATIE
+
+frontend_test/e2e/e2e_fundatie_17_5_F11.py:656: AssertionError</failure></testcase><testcase classname="e2e_fundatie_17_5_F12" name="test_fundatie_17_5_F12" time="419.624"><properties><property name="f12_dovezi" value="5fc4f1c826f25278eb817b83b1190ec89854326817851f08288a3729d8d12eb8" /><property name="f12_test" value="bd54998a95b0f714c1249c71bacf0a3dd14603fe6654e94a4e4a405769225ae1" /></properties></testcase></testsuite></testsuites>

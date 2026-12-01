@@ -1,0 +1,48 @@
+[lacat_test] lacăt preluat de la pid 359457 (mort sau refolosit)
+[diagnostic_plasa] 43 fișiere e2e din /home/costin/iconta_lot17_5f14/scripts/plasa_16_2.manifest
+FISIER frontend_test/e2e/e2e_lot12_verif.py trece
+FISIER frontend_test/e2e/e2e_lot72_facturi.py trece
+FISIER frontend_test/e2e/e2e_pilot_luna.py trece
+FISIER frontend_test/e2e/e2e_pozitii_validate.py pica (1 din 17)
+FISIER frontend_test/e2e/e2e_pilot_x09.py trece
+FISIER frontend_test/e2e/e2e_pilot_f017.py trece
+FISIER frontend_test/e2e/e2e_pilot_f054.py trece
+FISIER frontend_test/e2e/e2e_pilot_x05.py trece
+FISIER frontend_test/e2e/e2e_pilot_x06.py trece
+FISIER frontend_test/e2e/e2e_pilot_x07.py trece
+FISIER frontend_test/e2e/e2e_luna_lucru_17_5_C.py trece
+FISIER frontend_test/e2e/e2e_actiune_principala_17_5_D.py pica (1 din 1)
+FISIER frontend_test/e2e/e2e_alegere_unica_17_5_E.py trece
+FISIER frontend_test/e2e/e2e_butoane_la_loc_17_5_F.py trece
+FISIER frontend_test/e2e/e2e_de_validat_17_5_G.py trece
+FISIER frontend_test/e2e/e2e_piese_17_5_H2.py trece
+FISIER frontend_test/e2e/e2e_bara_jos.py trece
+FISIER frontend_test/e2e/e2e_ferestre_17_5_O.py trece
+FISIER frontend_test/e2e/e2e_d300_ciorne_17_5_W.py trece
+FISIER frontend_test/e2e/e2e_pilot_17_5_S.py trece
+FISIER frontend_test/e2e/e2e_texte_17_5_I.py trece
+FISIER frontend_test/e2e/e2e_pilot_17_5_X.py trece
+FISIER frontend_test/e2e/e2e_cursa_luna_17_5_X2.py trece
+FISIER frontend_test/e2e/e2e_declaratii_17_5_J.py trece
+FISIER frontend_test/e2e/e2e_ferestre_17_5_K.py trece
+FISIER frontend_test/e2e/e2e_portal_17_5_L.py trece
+FISIER frontend_test/e2e/e2e_cabinet_17_5_M.py trece
+FISIER frontend_test/e2e/e2e_ferestre_firma_17_5_N.py trece
+FISIER frontend_test/e2e/e2e_bon_cui_17_5_P2.py trece
+FISIER frontend_test/e2e/e2e_ferestre_17_5_Q2.py trece
+FISIER frontend_test/e2e/e2e_ferestre_17_5_Q5.py trece
+FISIER frontend_test/e2e/e2e_ferestre_17_5_Q4.py trece
+FISIER frontend_test/e2e/e2e_ferestre_17_5_Q6.py trece
+FISIER frontend_test/e2e/e2e_ajutor_17_5_R2.py trece
+FISIER frontend_test/e2e/e2e_fundatie_17_5_Q9.py trece
+FISIER frontend_test/e2e/e2e_fundatie_17_5_Q10.py trece
+FISIER frontend_test/e2e/e2e_fundatie_17_5_Q12.py trece
+FISIER frontend_test/e2e/e2e_fundatie_17_5_C9.py trece
+FISIER frontend_test/e2e/e2e_fundatie_17_5_F6.py trece
+FISIER frontend_test/e2e/e2e_fundatie_17_5_F7.py trece
+FISIER frontend_test/e2e/e2e_fundatie_17_5_F8.py trece
+FISIER frontend_test/e2e/e2e_fundatie_17_5_F11.py pica (1 din 1)
+FISIER frontend_test/e2e/e2e_fundatie_17_5_F12.py trece
+RESTAURARE inceput=facuta sfarsit=facuta
+RULATOR rc=1
+rc=1

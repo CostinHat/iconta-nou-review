@@ -1,0 +1,1604 @@
+.FF......F...................................F.......................... [  5%]
+........................................................................ [ 10%]
+........................................................................ [ 15%]
+.............................F..................F....................... [ 20%]
+......................................................................F. [ 25%]
+.................................................................F...... [ 30%]
+...................FFF.................................F................ [ 35%]
+........................................................................ [ 40%]
+........................F............................................... [ 45%]
+........................................................................ [ 50%]
+................................F..................F.................... [ 55%]
+........F........................F................................F..... [ 60%]
+........................................................FF.............. [ 65%]
+......F..........................F.F..........................F......... [ 70%]
+.....................................................F.................. [ 75%]
+........................................................................ [ 80%]
+........................F..............................F.......F..F..F.. [ 85%]
+....F..............F.....FF..F.......................................... [ 90%]
+........................................................................ [ 95%]
+..........FF..............................................               [100%]
+=================================== FAILURES ===================================
+_________________________ test_niciun_fisier_nu_creste _________________________
+
+acum = Counter({'core/spv_receive.py': 8, 'core/stocuri_lant.py': 6, 'core/consultanta_fiscala.py': 5, 'core/uc_tenants.py': ...e_probe_q12.py': 1, 'scripts/masurare_pilot.py': 1, 'scripts/matrice_text_taiat.py': 1, 'scripts/poarta_rulare.py': 1})
+
+    def test_niciun_fisier_nu_creste(acum):
+        """Miezul clichetului."""
+        rele = ["  %-42s %d > %d" % (f, n, BASELINE[f]) for f, n in sorted(acum.items())
+                if f in BASELINE and n > BASELINE[f]]
+>       assert not rele, (
+            "afirmații netipate ÎN CREȘTERE (scrie-le ca obiecte, nu ridica baseline-ul):\n"
+            + "\n".join(rele))
+E       AssertionError: afirmații netipate ÎN CREȘTERE (scrie-le ca obiecte, nu ridica baseline-ul):
+E           core/uc_tenants.py                         5 > 2
+E       assert not ['  core/uc_tenants.py                         5 > 2']
+
+core/test_afirmatii_tipate.py:75: AssertionError
+____________________________ test_niciun_fisier_nou ____________________________
+
+acum = Counter({'core/spv_receive.py': 8, 'core/stocuri_lant.py': 6, 'core/consultanta_fiscala.py': 5, 'core/uc_tenants.py': ...e_probe_q12.py': 1, 'scripts/masurare_pilot.py': 1, 'scripts/matrice_text_taiat.py': 1, 'scripts/poarta_rulare.py': 1})
+
+    def test_niciun_fisier_nou(acum):
+        """Un fișier care începe azi să producă afirmații netipate n-are voie să intre tăcut."""
+        noi = ["  %-42s %d" % (f, n) for f, n in sorted(acum.items()) if f not in BASELINE]
+>       assert not noi, (
+            "fișiere NOI cu afirmații netipate — decizia din 21.08 cere obiecte cu `fel`, nu proză în "
+            "dicționar. Folosește `core/afirmatii.afirmatie()`:\n" + "\n".join(noi))
+E       AssertionError: fișiere NOI cu afirmații netipate — decizia din 21.08 cere obiecte cu `fel`, nu proză în dicționar. Folosește `core/afirmatii.afirmatie()`:
+E           core/consultanta_fiscala.py                5
+E           core/d394.py                               2
+E           core/facturi_api.py                        1
+E           core/hotarare_dividende.py                 1
+E           core/spv_receive.py                        8
+E           core/stocuri_lant.py                       6
+E           core/uc_declaratii.py                      4
+E           docs/dovezi/17_5_C9/matrice/genereaza_matrice.py 1
+E           docs/dovezi/17_5_F10/e2e_martori_f10.py    1
+E           docs/dovezi/17_5_Q12/e2e_probe_q12.py      1
+E           docs/dovezi/17_5_Q6/colector_q6.py         2
+E           scripts/calibreaza_16_5.py                 4
+E           scripts/infra_g2.py                        5
+E           scripts/masurare_pilot.py                  1
+E           scripts/matrice_text_taiat.py              1
+E           scripts/poarta_lib.py                      5
+E           scripts/poarta_rulare.py                   1
+E       assert not ['  core/consultanta_fiscala.py                5', '  core/d394.py                               2', '  core/facturi_a...           1', '  core/spv_receive.py                        8', '  core/stocuri_lant.py                       6', ...]
+
+core/test_afirmatii_tipate.py:83: AssertionError
+____________________ test_campul_mort_explicatie_nu_reapare ____________________
+
+    def test_campul_mort_explicatie_nu_reapare():
+        """`explicatie` de pe containerul de modul a fost SCOASĂ (21.08): nu o citea nimeni — nici
+        `control_verdict.js` (randează `limita`), nici `firme.js` (o declară IGNORAT), nici vreun modul
+        Python; nu ieșea prin `/api/v1`, nu se persista, nu ajungea în PDF. Șapte din douăsprezece erau
+        șirul gol; cinci calculau o frază pe care n-o vedea nimeni.
+    
+        Gardul e pe REAPARIȚIE, nu pe absență: un câmp mort care se întoarce arată ca o funcționalitate.
+        Dacă vreodată containerul chiar are ce explica, se construiește atunci — cu un consumator real,
+        care apare în aserțiunea de mai jos."""
+        import io
+        import os
+        sursa = io.open(os.path.join(s.RAD, "core", "control_incrucisat.py"), encoding="utf-8").read()
+        linii = [ln for ln in sursa.split("\n")
+                 if '"explicatie"' in ln and not ln.lstrip().startswith("#")]
+        assert not linii, (
+            "`explicatie` a reapărut în containerele de modul:\n  " + "\n  ".join(linii[:4])
+            + "\n\nDacă are acum un consumator real, numește-l aici și scoate gardul.")
+        js = io.open(os.path.join(s.RAD, "static", "js", "ecrane", "control_verdict.js"),
+                     encoding="utf-8").read()
+>       assert ".explicatie" not in js, "randorul a început să citească `explicatie` — actualizează gardul"
+E       AssertionError: randorul a început să citească `explicatie` — actualizează gardul
+E       assert '.explicatie' not in '// control_...Audit);\n}\n'
+E         
+E         '.explicatie' is contained here:
+E           emnal + (c.explicatie_ciorne && !c.diferenta_neexplicata ? semnalHtml({ ton: "info", text: c.explicatie_ciorne,
+E         ?           +++++++++++
+E               detaliiHtml: (c.reconciliere_ciorne ? `<p class="cf-incr-temei pe-randuri">${escm(c.reconciliere_ciorne)}</p>` : "") + lista }) : "");
+E           }
+E           ...
+E         
+E         ...Full output truncated (594 lines hidden), use '-vv' to show
+
+core/test_afirmatii_tipate.py:220: AssertionError
+___________ test_nicio_cerere_din_editare_nu_scrie_un_raspuns_vechi ____________
+
+    def test_nicio_cerere_din_editare_nu_scrie_un_raspuns_vechi():
+        """Măsurat pe 23.10.2026: 39 de funcții cu cereri GET atinse din editare sau dintr-un clic care schimbă starea, pe 20 de fișiere —
+        toate trecute pe `ultimaCerere()`. MUTAȚIE: verificarea scoasă din `deseneaza` (reevaluare) -> pică."""
+        rele = [g for g in _scan() if g["metoda"] == "get" and not (g["aparat"] and g["catch_aparat"]) and _cheie(g) not in EXCEPTII]
+>       assert not rele, "Cereri din editare al căror răspuns vechi poate acoperi ecranul nou (mecanismul: `ultimaCerere()` din api.js):\n" + \
+            "\n".join("  %(fisier)s:%(linie)s %(functie)s (din %(eveniment)s, linia %(handler)s) — după cerere: %(aparat)s, catch: %(catch_aparat)s"
+                      % g for g in rele)
+E       AssertionError: Cereri din editare al căror răspuns vechi poate acoperi ecranul nou (mecanismul: `ultimaCerere()` din api.js):
+E           static/js/ecrane/consultanta_ecran.js:116 ecranConsultanta (din change, linia 144) — după cerere: False, catch: False
+E           static/js/ecrane/emitere_ecran.js:656 reincarcaNumarul (din click, linia 1572) — după cerere: False, catch: True
+E           static/js/ecrane/firme.js:2586 scripticLaData (din change, linia 2598) — după cerere: True, catch: False
+E           static/js/ecrane/flux_concediu.js:235 propuneBaza (din change, linia 248) — după cerere: True, catch: False
+E       assert not [{'fisier': 'static/js/ecrane/consultanta_ecran.js', 'eveniment': 'change', 'handler': 144, 'functie': 'ecranConsultan... {'fisier': 'static/js/ecrane/flux_concediu.js', 'eveniment': 'change', 'handler': 248, 'functie': 'propuneBaza', ...}]
+
+core/test_cerere_veche.py:66: AssertionError
+__________________ test_caile_nelegabile_sunt_pinate_cu_motiv __________________
+
+m = {'garzi': {('GET', '/'): None, ('GET', '/favicon.ico'): None, ('POST', '/admin/sanatate/test-alerta'): None, ('GET', '...me.js', 4072, 'GET', '/tenants/{}/{}'), ('static/js/ecrane/operatiuni_ecran.js', 1253, 'POST', '/tenants/{}/{}'), ...]}
+
+    def test_caile_nelegabile_sunt_pinate_cu_motiv(m):
+        gasite = {(r[0], r[2], r[3]) for r in m["nerezolvate"]}
+        noi = sorted(gasite - set(_DINAMICE))
+        vechi = sorted(set(_DINAMICE) - gasite)
+>       assert not noi, "căi noi pe care instrumentul nu le leagă — legă-le sau pinează-le cu motiv: %s" % noi
+E       AssertionError: căi noi pe care instrumentul nu le leagă — legă-le sau pinează-le cu motiv: [('static/js/ecrane/consultanta_ecran.js', 'GET', '/tenants/{}/consultanta-fiscala${data ')]
+E       assert not [('static/js/ecrane/consultanta_ecran.js', 'GET', '/tenants/{}/consultanta-fiscala${data ')]
+
+core/test_drepturi_ui.py:101: AssertionError
+_____ test_fereastra_firmei_are_titluri_cu_carduri_si_niciun_arbore[dubla] _____
+
+pg = <Page url='http://127.0.0.1:42417/static/'>, regim = 'dubla'
+
+    @pytest.mark.parametrize("regim", ["dubla", "simpla"])
+    def test_fereastra_firmei_are_titluri_cu_carduri_si_niciun_arbore(pg, regim):
+        r = pg.evaluate("""async (regim) => {
+          const m = await import('/static/js/ecrane/firme.js');
+          document.body.innerHTML = '';
+          const nav = { setFirmaInLucru() {}, deschide(titlu, f) { const d = document.createElement('div'); d.id = 'fereastra'; document.body.appendChild(d); f(d); } };
+          m.deschideFirma({ id: 1, nume: 'Firma', cui: '1', regim_contabil: regim }, nav);
+          await new Promise((ok) => setTimeout(ok, 300));
+          const g = [...document.querySelectorAll('#fereastra .firme-grup')];
+          return { titluri: g.map((x) => x.querySelector('h3').innerText.trim()),
+                   carduri: g.map((x) => x.querySelectorAll('.firme-optiune').length),
+                   imbricate: document.querySelectorAll('.firme-grup .firme-grup').length,
+                   inAfaraGrupurilor: [...document.querySelectorAll('#fereastra .firme-optiune')].filter((b) => !b.closest('.firme-grup')).length };
+        }""", regim)
+        assert [t.lower() for t in r["titluri"]] == ["zi de zi", "personal și stocuri", "contabilitate", "registre", "termene", "parteneri", "configurare"], r   # [15.1-E5, 733.1] titlul de grup e cu majuscule (CSS); [17.1] 7 grupuri
+        assert all(n > 0 for n in r["carduri"]) and r["imbricate"] == 0 and r["inAfaraGrupurilor"] == 0, r
+        # 33 de carduri: 23 „ambele”, 9 „dubla”, 1 „simpla” — [08.10.2026, decizia Costin U3] „Închidere lună” (ambele), în Zilnic;
+        # [368, lotul 9] „Mijloace fixe” trece la „ambele” (decizia Costin 8.2: „Mijloace fixe rămâne vizibil și la PFA”)
+        # [lotul 10] 35 / 25: + „Compensări” (dubla, decizia Costin „Construiesc acum”) + „Clienți” (ambele, fișa clientului cu bifa
+        # de persoană afiliată, decizia Costin „Bifă pe client”) -> 24 „ambele”, 10 „dubla”, 1 „simpla”
+        # [lotul 11] 36 / 26: + „Furnizori” (ambele, fișele furnizorilor cu localitatea / județul citite de D406 / D394, decizia Costin 10.3)
+        # [lotul 12] 37 / 27: + „Parteneri” (ambele, grupul Firma: lista și fișa partenerilor firmei, deficiența 461, comanda Costin 12.1)
+>       assert sum(r["carduri"]) == (37 if regim == "dubla" else 27), r   # [Retest 2 pct.13] + „Plan de conturi” (partida dublă)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: {'titluri': ['ZI DE ZI', 'PERSONAL ȘI STOCURI', 'CONTABILITATE', 'REGISTRE', 'TERMENE', 'PARTENERI', ...], 'carduri': [10, 4, 7, 4, 4, 5, ...], 'imbricate': 0, 'inAfaraGrupurilor': 0}
+E       assert 38 == 37
+E        +  where 38 = sum([10, 4, 7, 4, 4, 5, ...])
+
+core/test_fereastra_firmei_grupuri.py:70: AssertionError
+----------------------------- Captured stderr call -----------------------------
+127.0.0.1 - - [30/Nov/2026 15:15:49] code 404, message File not found
+127.0.0.1 - - [30/Nov/2026 15:15:49] "GET /migrare/firma/1 HTTP/1.1" 404 -
+____________________ test_ui_cableaza_editarea_identitatii _____________________
+
+    def test_ui_cableaza_editarea_identitatii():
+        import os
+        p = "static/js/ecrane/firme.js"
+        if not os.path.exists(p):
+            pytest.skip("firme.js absent")
+        src = open(p, encoding="utf-8").read()
+        # [lotul 13, 675] identitatea și contractul se corectează din „Corectează datele” (fereastra lui); data angajării și norma, care
+        # schimbă cifrele statului, din „Date de calcul” — amândouă butoane ale fereastrei salariatului
+        i = src.index("function ecranCorecteazaDatele(")
+        reg = src[i:src.index("\nfunction ", i + 1)]
+>       assert "ed-cnp" in reg and "cnpValid" in reg, "editarea identitatii (nume/prenume/CNP) nu mai e cablata"
+E       AssertionError: editarea identitatii (nume/prenume/CNP) nu mai e cablata
+E       assert ('ed-cnp' in 'function ecranCorecteazaDatele(corp, nav, t, s, dupa) {\n  const sid = s.id;\n  corp.innerHTML = `<h2 class="pf-titlu...ia minimă (CF art.146 alin.(5^7)) — corectabile oricând, la vedere în fereastra salariatului („Din ce se calculează”).' and 'cnpValid' in 'function ecranCorecteazaDatele(corp, nav, t, s, dupa) {\n  const sid = s.id;\n  corp.innerHTML = `<h2 class="pf-titlu...ia minimă (CF art.146 alin.(5^7)) — corectabile oricând, la vedere în fereastra salariatului („Din ce se calculează”).')
+
+core/test_front_e_editare_identitate.py:37: AssertionError
+___________________________ test_clichetul_nu_creste ___________________________
+
+    def test_clichetul_nu_creste():
+        """Miezul. Un fișier nou pornește de la 0: orice import mort în el pică."""
+        c = _f401()
+        crescut = ["  %s: %d > %d" % (f, n, BASELINE.get(f, 0))
+                   for f, n in sorted(c.items()) if n > BASELINE.get(f, 0)]
+>       assert not crescut, (
+            "importuri nefolosite în plus față de clichet:\n" + "\n".join(crescut)
+            + "\n\nRemediu: scoate importul. Dacă e intenționat (re-export), pune-i `# noqa: F401` cu "
+              "motivul — un import păstrat fără motiv scris e o urmă de intenție, nu o decizie (R23).")
+E       AssertionError: importuri nefolosite în plus față de clichet:
+E           core/test_17_5_J.py: 1 > 0
+E           core/test_alerta_whatsapp_17_2_A.py: 1 > 0
+E           core/test_bon_cui_cumparator_17_5_P2.py: 1 > 0
+E           core/test_consolidare_17_5_C9.py: 1 > 0
+E           core/test_deficiente_lot15.py: 1 > 0
+E           core/test_delta_P0.py: 1 > 0
+E           core/test_faze_verificator_16_4.py: 1 > 0
+E           core/test_fluxuri_17_5_Q12.py: 1 > 0
+E           core/test_intrari_publicare_migrare.py: 2 > 0
+E           core/test_lanseaza_sectiune_16_8_B.py: 1 > 0
+E           core/test_lot11_w4_ecrane.py: 1 > 0
+E           core/test_lot13_firme2_ecrane.py: 1 > 0
+E           core/test_lot17_5_l_portal.py: 2 > 0
+E           core/test_oracol_valoare_16_5.py: 1 > 0
+E           core/test_reguli_publicare_migrare.py: 3 > 0
+E           core/test_verifica_pas_operatori_17_5_X7.py: 1 > 0
+E           core/test_verificator_design_16_7.py: 1 > 0
+E           core/uc_tenants.py: 1 > 0
+E           scripts/alerta_whatsapp.py: 1 > 0
+E           scripts/calibreaza_16_1_C3.py: 1 > 0
+E           scripts/calibreaza_16_3.py: 2 > 0
+E           scripts/calibreaza_16_5.py: 1 > 0
+E           scripts/oracol_pasi.py: 1 > 0
+E           scripts/raport_timp_lot.py: 1 > 0
+E           scripts/verifica_pas.py: 1 > 0
+E           scripts/verifica_plasa_pilot.py: 1 > 0
+E         
+E         Remediu: scoate importul. Dacă e intenționat (re-export), pune-i `# noqa: F401` cu motivul — un import păstrat fără motiv scris e o urmă de intenție, nu o decizie (R23).
+E       assert not ['  core/test_17_5_J.py: 1 > 0', '  core/test_alerta_whatsapp_17_2_A.py: 1 > 0', '  core/test_bon_cui_cumparator_17_5_...e/test_consolidare_17_5_C9.py: 1 > 0', '  core/test_deficiente_lot15.py: 1 > 0', '  core/test_delta_P0.py: 1 > 0', ...]
+
+core/test_importuri_nefolosite.py:106: AssertionError
+___________ test_clicurile_programatice_sunt_numai_cele_alese_de_om ____________
+
+    def test_clicurile_programatice_sunt_numai_cele_alese_de_om():
+        numarate = {}
+        for nume, txt in _fisiere():
+            n = len(re.findall(r"\.click\(\)", txt))
+            if n:
+                numarate[nume] = n
+        asteptat = {k: v[0] for k, v in CLICURI_PROGRAMATICE.items()}
+        # „Nimic nu se deschide fără să fie ales.” — un `.click()` nou, dat de cod, intră în listă numai cu motivul alegerii omului
+>       assert numarate == asteptat, "clicuri programatice schimbate: găsite %s, în listă %s" % (numarate, asteptat)
+E       AssertionError: clicuri programatice schimbate: găsite {'static/js/api.js': 1, 'static/js/cadru.js': 1, 'static/js/cautare.js': 4, 'static/js/ds_piese.js': 1, 'static/js/ecrane/declaratii.js': 1, 'static/js/ecrane/etransport_ecran.js': 1, 'static/js/ecrane/firme.js': 4, 'static/js/ecrane/inceput.js': 2, 'static/js/ecrane/login.js': 1, 'static/js/ecrane/migrare.js': 2, 'static/js/ecrane/portal.js': 2, 'static/js/ecrane/raporteaza.js': 2, 'static/js/ecrane/validat.js': 1, 'static/js/navigator.js': 1, 'static/js/restaurare.js': 6}, în listă {'static/js/api.js': 1, 'static/js/navigator.js': 1, 'static/js/ecrane/inceput.js': 2, 'static/js/ecrane/login.js': 1, 'static/js/restaurare.js': 6, 'static/js/ecrane/portal.js': 2, 'static/js/ecrane/raporteaza.js': 2, 'static/js/ecrane/migrare.js': 1, 'static/js/ecrane/etransport_ecran.js': 1, 'static/js/ecrane/firme.js': 2, 'static/js/cadru.js': 1, 'static/js/ds_piese.js': 1, 'static/js/cautare.js': 4, 'static/js/ecrane/validat.js': 1, 'static/js/ecrane/declaratii.js': 1}
+E       assert {'static/js/a...e.js': 1, ...} == {'static/js/a...n.js': 1, ...}
+E         
+E         Omitting 13 identical items, use -vv to show
+E         Differing items:
+E         {'static/js/ecrane/migrare.js': 2} != {'static/js/ecrane/migrare.js': 1}
+E         {'static/js/ecrane/firme.js': 4} != {'static/js/ecrane/firme.js': 2}
+E         Use -v to get more diff
+
+core/test_lot10b_deschidere_aleasa.py:165: AssertionError
+_________ test_adeverinta_si_contabilizarea_nu_deschid_formularul_cor __________
+
+pagina = <Page url='http://127.0.0.1:45405/static/'>
+
+    def test_adeverinta_si_contabilizarea_nu_deschid_formularul_cor(pagina):
+        pg = pagina
+>       _montat(pg)
+
+core/test_lot10b_deschidere_aleasa.py:224: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+core/test_lot10b_deschidere_aleasa.py:219: in _montat
+    pg.wait_for_selector(".fer-proba [data-adev]", timeout=15000)
+venv/lib/python3.12/site-packages/playwright/sync_api/_generated.py:9033: in wait_for_selector
+    self._sync(
+venv/lib/python3.12/site-packages/playwright/_impl/_page.py:427: in wait_for_selector
+    return await self._main_frame.wait_for_selector(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/playwright/_impl/_frame.py:394: in wait_for_selector
+    await self._channel.send(
+venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7bbe2446d8e0>
+cb = <function Channel.send.<locals>.<lambda> at 0x7bbe244d7e20>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 15000ms exceeded.
+E           Call log:
+E             - waiting for locator(".fer-proba [data-adev]") to be visible
+E               33 × locator resolved to hidden <button data-adev="7" class="buton-secundar" data-nume="IONESCU VASILE">Adeverință</button>
+
+venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+---------------------------- Captured stderr setup -----------------------------
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/ HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/stil.css?v=3d4fca7a8d HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/app.js?v=90ce9b8b3e HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/sesiune.js?v=898215e0ee HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/api.js?v=9160c119a5 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/login.js?v=3ef412c1d7 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/navigator.js?v=965827c7f8 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/cabinet.js?v=8f1923ffbc HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/sw.js HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/asistent.js?v=330ff8c229 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/portal.js?v=343b1f065e HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/admin.js?v=93fe0c04fc HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/restaurare.js?v=2e679a8748 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/drepturi.js?v=34d0fb0afd HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/preturi.js?v=0e00a65657 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ciorna_formular.js?v=22572f14c3 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/date_anaf.js?v=503d474ed1 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/admin_analytics.js?v=e2cdc3d028 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/semafor.js?v=60f4db5322 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/control.js?v=d2dc98938d HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/termene.js?v=ed935d769a HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/validat.js?v=98dd52b282 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/firme.js?v=b89fb176ee HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/salut.js?v=f5a3ed7133 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/pachete.js?v=2fb690d91e HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/declaratii.js?v=67202e5b44 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/setari.js?v=2548c60a14 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/ansamblu.js?v=14de9f4f58 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/cadru.js?v=8ad7d30948 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/cautare.js?v=a23ddd5e5f HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/coaja.js?v=2776271008 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/versiune.js?v=9a0ee2174b HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/facturi_ecran.js?v=19c59593d8 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/reautentificare.js?v=6d1ca7e110 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/plural.js?v=6353d42450 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/admin_raportari.js?v=ac9c083ad5 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/admin_activitate.js?v=4fa2160082 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/admin_sanatate.js?v=5ca3b1cd8f HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/consultanta_ecran.js?v=a7347de24c HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/operatiuni_ecran.js?v=b91265ffd3 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ds_piese.js?v=a658b0564a HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/migrare.js?v=fe96cc60fb HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/activitate_cabinet.js?v=80b751d073 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/raporteaza.js?v=1c7aa06881 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/supervizor.js?v=1e447c47be HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/asistenti.js?v=f5149c4025 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/capacitate.js?v=dc89f45f4d HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/tipare.js?v=49402ff8b2 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/carduri.js?v=83757ff6e9 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/verdict.js?v=fb322c8d48 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/control_verdict.js?v=18faec4b0c HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/tabel_note.js?v=db5873ec3a HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/recomanda.js?v=6f28df7933 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/intocmitor_bilant.js?v=5d705395fe HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/coada_trimite.js?v=b26ef32cac HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/ecran_destinatie.js?v=7df7a2dfc2 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/centre_cost_linie.js?v=d776200e2b HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/luna_lucru.js?v=04c41c46c1 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/flux_concediu.js?v=e550c31fd7 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/sal_sume.js?v=cd0be29c82 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/spv_stare.js?v=d5bf61132b HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/emitere_ecran.js?v=e84df47a53 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/rip_ecran.js?v=99f1b10562 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/borderou_ecran.js?v=49b400e0ca HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/etransport_ecran.js?v=004d15f742 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/produse_ecran.js?v=8fb0e5c2af HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/woo_ecran.js?v=b44ae564c9 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/date_firma.js?v=2661cafce7 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/mijloace_ecran.js?v=6352708e1f HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/reevaluare_ecran.js?v=05ef5e9265 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/compensari_ecran.js?v=30126917dc HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/clienti_ecran.js?v=c0842ec709 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/nume_anaf.js?v=d59cd56b02 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/nir_legare.js?v=200eda21e4 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/tari_partener.js?v=47a26608a6 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:46] "GET /static/js/ecrane/mf_din_factura.js?v=de15131629 HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:47] code 404, message File not found
+127.0.0.1 - - [30/Nov/2026 15:16:47] "GET /static/.publicat.json HTTP/1.1" 404 -
+127.0.0.1 - - [30/Nov/2026 15:16:47] "GET /static/logo_simbol.png HTTP/1.1" 200 -
+127.0.0.1 - - [30/Nov/2026 15:16:47] code 501, message Unsupported method ('POST')
+127.0.0.1 - - [30/Nov/2026 15:16:47] "POST /api/eveniment-public HTTP/1.1" 501 -
+----------------------------- Captured stderr call -----------------------------
+127.0.0.1 - - [30/Nov/2026 15:16:47] "GET /static/js/ecrane/firme.js HTTP/1.1" 200 -
+_____________ test_formularul_cor_ales_vine_cu_codul_salariatului ______________
+
+pagina = <Page url='http://127.0.0.1:45405/static/'>
+
+    def test_formularul_cor_ales_vine_cu_codul_salariatului(pagina):
+        pg = pagina
+>       _montat(pg)
+
+core/test_lot10b_deschidere_aleasa.py:235: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+core/test_lot10b_deschidere_aleasa.py:219: in _montat
+    pg.wait_for_selector(".fer-proba [data-adev]", timeout=15000)
+venv/lib/python3.12/site-packages/playwright/sync_api/_generated.py:9033: in wait_for_selector
+    self._sync(
+venv/lib/python3.12/site-packages/playwright/_impl/_page.py:427: in wait_for_selector
+    return await self._main_frame.wait_for_selector(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+venv/lib/python3.12/site-packages/playwright/_impl/_frame.py:394: in wait_for_selector
+    await self._channel.send(
+venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7bbe2446d8e0>
+cb = <function Channel.send.<locals>.<lambda> at 0x7bbe244d45e0>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 15000ms exceeded.
+E           Call log:
+E             - waiting for locator(".fer-proba [data-adev]") to be visible
+E               33 × locator resolved to hidden <button data-adev="7" class="buton-secundar" data-nume="IONESCU VASILE">Adeverință</button>
+
+venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+_______________________ test_gardul_cheilor_unice_public _______________________
+
+    @pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
+    def test_gardul_cheilor_unice_public():
+        """Fiecare scriere a unei chei unice din schema `public` tratează dublura, ori e tratată la apelant, ori e excepție cu motiv."""
+        cat = catalog_public()
+        gasite = []
+        for cale, sursa in _surse():
+            gasite += scrieri_pe_chei(sursa, cale, cat)
+        print("C73/U3 scrieri pe chei publice:", len(gasite))
+        for g in gasite:
+            print("  ", g)
+        netratate = [g for g in gasite if not g[4] and (g[0], g[1], g[2]) not in EXCEPTII_PUBLIC
+                     and (g[0], g[1], g[2]) not in LA_APELANT_PUBLIC]
+>       assert not netratate, ("scriere pe o cheie unică din schema public fără tratarea dublurii, deci 500 la dublură: %s" % netratate)
+E       AssertionError: scriere pe o cheie unică din schema public fără tratarea dublurii, deci 500 la dublură: [('core/spv_conector.py', 'recripteaza_tokenuri', 'spv_token', 'UPDATE', False)]
+E       assert not [('core/spv_conector.py', 'recripteaza_tokenuri', 'spv_token', 'UPDATE', False)]
+
+core/test_lot10_c73_chei_unice.py:1180: AssertionError
+----------------------------- Captured stdout call -----------------------------
+C73/U3 scrieri pe chei publice: 68
+   ('core/alerta_acces.py', '_poate_trimite', 'alerte_acces_dedup', 'INSERT', True)
+   ('core/alerte_control_fiscal.py', 'emite_pentru_firma', 'alerte_control_emise', 'INSERT', True)
+   ('core/api_public.py', 'genereaza', 'api_chei', 'INSERT', False)
+   ('core/auth_api.py', 'inregistreaza_cabinet', 'users', 'INSERT', True)
+   ('core/auth_api.py', 'actualizeaza_cabinet', 'accounting_firms', 'UPDATE', True)
+   ('core/coada_api.py', '_insereaza_nota', 'declaratii_coada', 'INSERT', True)
+   ('core/coada_api.py', 'inlocuieste', 'declaratii_coada', 'UPDATE', False)
+   ('core/coada_api.py', 'aproba', 'declaratii_coada', 'UPDATE', False)
+   ('core/coada_api.py', 'respinge', 'declaratii_coada', 'UPDATE', False)
+   ('core/coada_api.py', 'marcheaza_depusa', 'declaratii_coada', 'UPDATE', True)
+   ('core/coada_api.py', 'adauga_in_coada', 'declaratii_coada', 'INSERT', True)
+   ('core/coada_api.py', 'aproba', 'declaratii_coada', 'UPDATE', False)
+   ('core/coada_api.py', 'marcheaza_depusa', 'declaratii_depuse', 'INSERT', True)
+   ('core/cron.py', 'bate', 'cron_batai', 'INSERT', True)
+   ('core/dezabonare.py', 'dezaboneaza', 'emailuri_dezabonate', 'INSERT', True)
+   ('core/firma_rezumat.py', '<modul>', 'firma_sursa_versiune', 'INSERT', True)
+   ('core/firma_rezumat.py', '<modul>', 'firma_tip', 'INSERT', True)
+   ('core/firma_rezumat.py', '<modul>', 'supervizor_sursa', 'INSERT', True)
+   ('core/firma_rezumat.py', 'aplica_ddl', 'firma_aspect_sursa', 'INSERT', False)
+   ('core/firma_rezumat.py', 'aplica_ddl', 'sursa_supervizor', 'INSERT', False)
+   ('core/firma_rezumat.py', 'leaga_triggerele_firma', 'firma_sursa_versiune', 'INSERT', True)
+   ('core/firma_rezumat.py', 'scrie', 'firma_rezumat', 'INSERT', True)
+   ('core/firma_rezumat.py', 'leaga_triggerele_firma', 'firma_tip', 'INSERT', True)
+   ('core/fisiere_private.py', 'salveaza', 'fisiere_private', 'INSERT', False)
+   ('core/inregistrare_libera.py', 'creeaza', 'inregistrari_in_asteptare', 'INSERT', False)
+   ('core/inregistrare_libera.py', 'inlocuieste_tokenul', 'inregistrari_in_asteptare', 'UPDATE', False)
+   ('core/instante.py', 'cere_lider', 'instante_lider', 'INSERT', True)
+   ('core/instante.py', 'inregistreaza', 'instante', 'INSERT', True)
+   ('core/invitatii.py', 'creeaza', 'invitatii_cabinet', 'INSERT', False)
+   ('core/istoric_declaratii_import_api.py', 'importa', 'declaratii_depuse', 'INSERT', True)
+   ('core/migrari_registru.py', 'inregistreaza', 'migrari_rulate', 'INSERT', True)
+   ('core/pachete_api.py', 'salveaza_poveste', 'pachet_povestea', 'INSERT', True)
+   ('core/repo_admin.py', 'deschide_suspendarea', 'suspendari_cabinet', 'INSERT', True)
+   ('core/repo_admin.py', 'inchide_suspendarea', 'suspendari_cabinet', 'UPDATE', False)
+   ('core/repo_ciorne_formular.py', 'scrie', 'ciorne_formular', 'INSERT', True)
+   ('core/repo_cont_notificari.py', 'scrie_codul', 'telefon_coduri', 'INSERT', True)
+   ('core/repo_control_fiscal_api.py', 'insert_depusa_extern', 'declaratii_depuse', 'INSERT', True)
+   ('core/repo_declaratii.py', 'inchide_asteptarea_deschisa', 'declaratii_in_asteptare', 'UPDATE', False)
+   ('core/repo_declaratii.py', 'insereaza_asteptare', 'declaratii_in_asteptare', 'INSERT', False)
+   ('core/repo_declaratii.py', 'revendica_asteptarea', 'declaratii_in_asteptare', 'UPDATE', False)
+   ('core/repo_main.py', 'insert_public_3', 'tokene_activare', 'INSERT', False)
+   ('core/repo_monitor_fiscal.py', 'insert_public', 'alerte_fiscale', 'INSERT', True)
+   ('core/repo_monitor_fiscal.py', 'revendica_pragul', 'alerte_emise', 'INSERT', True)
+   ('core/repo_notificari_livrare.py', 'scrie_jurnalul', 'notificari_jurnal', 'INSERT', False)
+   ('core/repo_notificari_livrare.py', 'episod_incepe', 'alerte_cooldown', 'INSERT', True)
+   ('core/repo_notificari_termene.py', 'revendica_ziua', 'setari_platforma', 'INSERT', True)
+   ('core/repo_salariati.py', 'salveaza_cheile_reges', 'reges_chei', 'INSERT', True)
+   ('core/repo_utilizatori.py', 'leaga_contul_de_firma_idempotent', 'user_tenants', 'INSERT', True)
+   ('core/repo_utilizatori.py', 'creeaza_cont', 'users', 'INSERT', False)
+   ('core/repo_utilizatori.py', 'leaga_contul_de_firma', 'user_tenants', 'INSERT', False)
+   ('core/repo_utilizatori.py', 'schimba_emailul', 'users', 'UPDATE', False)
+   ('core/repo_utilizatori.py', 'creeaza_cont_asistent', 'users', 'INSERT', False)
+   ('core/setari_platforma.py', 'seteaza_mod_inregistrare', 'setari_platforma', 'INSERT', True)
+   ('core/sonda_web.py', '_scrie_ultima', 'cron_batai', 'INSERT', True)
+   ('core/spv_conector.py', 'salveaza_token', 'spv_token', 'UPDATE', True)
+   ('core/spv_conector.py', 'salveaza_token', 'spv_token', 'INSERT', True)
+   ('core/spv_conector.py', 'dezactiveaza_token', 'spv_token', 'UPDATE', False)
+   ('core/spv_conector.py', 'recripteaza_tokenuri', 'spv_token', 'UPDATE', False)
+   ('core/spv_receive.py', '_inregistreaza_citire', 'spv_cui_acoperit', 'INSERT', True)
+   ('core/stare_partajata.py', 'rezerva_alerta', 'alerte_cooldown', 'INSERT', True)
+   ('core/supervizor.py', 'scrie_confirmare', 'supervizor_confirmari', 'INSERT', True)
+   ('core/supervizor_cache.py', '<modul>', 'supervizor_sursa', 'INSERT', True)
+   ('core/supervizor_cache.py', 'leaga_triggerele', 'supervizor_sursa', 'INSERT', True)
+   ('core/supervizor_cache.py', 'marcheaza_schimbat', 'supervizor_sursa', 'INSERT', True)
+   ('core/supervizor_cache.py', 'scrie_rezultat', 'supervizor_rezultat', 'INSERT', True)
+   ('core/tenant_provisioning.py', 'provision_tenant', 'tenants', 'INSERT', True)
+   ('core/tenant_provisioning.py', 'provision_tenant', 'user_tenants', 'INSERT', True)
+   ('core/uc_curs_bnr.py', '_salveaza_cache', 'curs_bnr_zilnic', 'INSERT', True)
+_______________ test_niciun_test_nou_nu_lasa_search_path_in_pool _______________
+
+    def test_niciun_test_nou_nu_lasa_search_path_in_pool():
+        noi = sorted(_cu_scurgere() - BAZA)
+>       assert not noi, "SET search_path de sesiune într-un test nou (folosește SET LOCAL sau db.get_conn(schema)): %s" % noi
+E       AssertionError: SET search_path de sesiune într-un test nou (folosește SET LOCAL sau db.get_conn(schema)): ['core/test_ciorne_decont_17_5_W.py', 'core/test_pozitii_pilot_17_5_S.py']
+E       assert not ['core/test_ciorne_decont_17_5_W.py', 'core/test_pozitii_pilot_17_5_S.py']
+
+core/test_lot10_search_path_pool.py:179: AssertionError
+________ test_stilul_si_navigatorul_fara_lipirea_totalului_sunt_prinse _________
+
+regula = <function analiza_fereastra_tabel at 0x7bbe23e4b6a0>
+reale = ('/* [lotul 07.10 pct.20, comanda Costin 06.10.2026 — DS cap.2] UN ELEMENT `hidden` NU SE VEDE, ORICE ALT STIL AR AVEA.... Fără IP, fără cookie, fără amprentă de browser, fără niciun identificator de persoană.</p>`; } }], nav);\n}\n', ...})
+
+    def test_stilul_si_navigatorul_fara_lipirea_totalului_sunt_prinse(regula, reale):
+        css, nav, fis = reale
+        ancora_css = "  position: sticky; bottom: calc(var(--bara-h, 0px) - 24px); z-index: 1; box-shadow: 0 -1px 0 var(--linie); }"
+        assert css.count(ancora_css) == 1, "ANTI-VACUU: regula `tfoot` lipită lipsește din stil.css"
+        assert [c for _f, c, _t in _r(regula(css.replace(ancora_css, "  z-index: 1; }"), nav, fis))] == ["TOTAL_NEFIXAT"]
+        ancora_nav = 'if (bara) _corp.style.setProperty("--bara-h", bara.offsetHeight + "px");'
+>       assert nav.count(ancora_nav) == 1, "ANTI-VACUU: navigatorul nu pune `--bara-h` (patch-ul W4 neaplicat?)"
+E       AssertionError: ANTI-VACUU: navigatorul nu pune `--bara-h` (patch-ul W4 neaplicat?)
+E       assert 0 == 1
+E        +  where 0 = <built-in method count of str object at 0x15620550>('if (bara) _corp.style.setProperty("--bara-h", bara.offsetHeight + "px");')
+E        +    where <built-in method count of str object at 0x15620550> = '// navigator.js — managerul de ferestre (inima shell-ului).\n//\n// DESKTOP rolului:\n//   bara albastră sus: logo + ...\n\n// breadcrumb_v1\n\n// faza_b_traseu_v1\n\n// provenienta_v1\n\n// uniformizare_fir_v1\n\n// fir_doar_parinti_v1\n'.count
+
+core/test_lot11_w4_verificator.py:53: AssertionError
+___ test_transportul_comun_citeste_serverul_si_urca_ciorna_veche_din_browser ___
+
+    def test_transportul_comun_citeste_serverul_si_urca_ciorna_veche_din_browser():
+        """`ciornaPeServer`: la deschidere cere ciorna serverului și, dacă în browser a rămas o copie mai nouă sau serverul n-are nimic, o
+        urcă (PUT); după PUT, copia din browser se șterge numai dacă nu s-a schimbat între timp; ștergerea cere DELETE. Factura îl folosește
+        (`emitere_ecran.js`: `incarcaCiorna` înainte de formular, pe `/ciorne-formular/factura`), la fel ciorna formularelor firmei (`ciornaFormular`
+        cu `server`). MUTAȚIE: `await incarcaCiorna(tenantId)` scos din `randeazaEmitere` -> pică."""
+        from core.arbore_js import apeluri, arbore_js, functia, noduri
+        cf = _js("ciorna_formular.js")
+        tr = _corp(cf, "export function ciornaPeServer(cheie, url)")
+        arb, cod = arbore_js(os.path.join(RAD, "static", "js", "ciorna_formular.js"))
+        nod = functia(arb, "ciornaPeServer")
+        # pe ARBORE: transportul cere, urcă și șterge pe același `url` (PUT așteptat), cu ciorna ca `continut`
+>       assert [apeluri(nod, cod, x) for x in ("api.get", "api.put", "api.del")] == [[("url",)], [("url", "{ continut: c }")], [("url",)]]
+E       AssertionError: assert [[('url',)], ...,), ('url',)]] == [[('url',)], ...], [('url',)]]
+E         
+E         At index 2 diff: [('url',), ('url',)] != [('url',)]
+E         Use -v to get more diff
+
+core/test_lot12_emit_ciorna.py:162: AssertionError
+____ test_def_617_ecran_real_centre_de_cost_ramane_pe_loc_dupa_dezactivare _____
+
+browser = (<Browser type=<BrowserType name=chromium executable_path=/home/costin/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome> version=151.0.7922.34>, 51189)
+
+    def test_def_617_ecran_real_centre_de_cost_ramane_pe_loc_dupa_dezactivare(browser):  # noqa: F811
+        """Un ecran real dintre cele 56: Centre de cost, „Dezactivează” pe centrul 40 -> lista revine unde era (rândul-card `.pf-frand`)."""
+        centre = [{"id": i, "nume": "Centru %02d" % i, "activ": True} for i in range(N)]
+        pg, erori = _pagina(browser, {"/centre-cost": lambda: {"centre": centre, "ok": True}})
+        try:
+            pg.evaluate("""async () => { const f = await import('/static/js/ecrane/firme.js');
+              f.deschideFirma({id: 1, nume: 'Firma Probă SRL', cui: '1', regim_contabil: 'dubla', tip_firma: 'srl', platitor_tva: true}, window._nav); }""")
+            pg.wait_for_selector("#fa-centrecost", state="attached", timeout=15000)
+            pg.evaluate("() => document.querySelectorAll('.fereastra-overlay:not(.fundal) .firme-grup-btn[aria-expanded=false]').forEach((b) => b.click())")
+            pg.wait_for_selector("#fa-centrecost", timeout=15000)
+            pg.click("#fa-centrecost")
+            pg.wait_for_selector("[data-toggle='40']", timeout=15000)
+            inainte = pg.evaluate(_LA, "[data-toggle='40']")
+            assert inainte > 300, inainte
+            pg.evaluate("() => document.querySelector(\"[data-toggle='40']\").click()")
+            pg.wait_for_timeout(150)
+            pg.wait_for_selector("[data-toggle='40']", timeout=5000)
+            pg.wait_for_timeout(300)
+            dupa = pg.evaluate(_SUS)
+        finally:
+            pg.close()
+        assert not erori, erori
+>       assert abs(dupa - inainte) <= 60, (inainte, dupa)
+E       AssertionError: (2015, 244)
+E       assert 1771 <= 60
+E        +  where 1771 = abs((244 - 2015))
+
+core/test_lot12_ui2_derulare.py:116: AssertionError
+________ test_def_622_validarea_ramane_pe_loc_cu_confirmarea_in_rezumat ________
+
+browser = (<Browser type=<BrowserType name=chromium executable_path=/home/costin/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome> version=151.0.7922.34>, 56369)
+
+    def test_def_622_validarea_ramane_pe_loc_cu_confirmarea_in_rezumat(browser):
+        """ROȘU înainte: după „Validează”, coada trecea prin „Se încarcă coada…” (sărea sus); confirmarea stătea la capătul de sus al ferestrei."""
+        coada = _coada_proba() + [_element_nota(700 + i, 1, 1700 + i) for i in range(30)]
+        stare = {"coada": coada}
+        pg, erori = _pagina(browser, _rute_validat(stare))
+        try:
+            _deschide_validat(pg)
+            inainte = pg.evaluate(_LA_MIJLOC % "tbody[data-coada-ids='720']")
+>           assert inainte > 300, inainte
+E           AssertionError: 0
+E           assert 0 > 300
+
+core/test_lot12_ui2_ecrane.py:340: AssertionError
+____________________ test_def_602_563_610_registrul_jurnal _____________________
+
+browser = (<Browser type=<BrowserType name=chromium executable_path=/home/costin/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome> version=151.0.7922.34>, 42227)
+
+    def test_def_602_563_610_registrul_jurnal(browser):
+        """ROȘU înainte: nota nouă venea cu data 1 a lunii, editorul se deschidea în pagină, după salvare lista sărea la început fără rândul
+        notei; „Validează” pe nota fără document era `disabled`, fără motiv la trecerea cu mouse-ul."""
+        stare = {"salvate": [], "note": [
+            {"id": 1002, "nr_curent": None, "data": AZI.replace(day=1).isoformat(), "numar": None, "descriere": "Fără document", "sursa": "manual",
+             "status": "ciorna", "document_ref": None, "document": None, "linii": [{"debit": "612", "credit": "401", "suma": 100}]},
+            {"id": 1001, "nr_curent": 1, "data": AZI.replace(day=1).isoformat(), "numar": None, "descriere": "Comision", "sursa": "manual",
+             "status": "validata", "document_ref": "Extras 1", "document": "Extras 1", "linii": [{"debit": "627", "credit": "5121", "suma": 12.5}]}]}
+        pg, erori = _pagina(browser, _jurnal_rute(stare))
+        try:
+            pg.click("#fa-jurnal")
+            pg.wait_for_selector("#jn-tabel")
+            # [817] registrul se deschide pe luna de lucru (luna trecută); notele de probă sunt ale lunii de azi, la care se ajunge cu „luna →”
+            luna_azi = "%02d/%d" % (AZI.month, AZI.year)
+            pg.click("#j-next")
+            pg.wait_for_function("(l) => document.body.innerText.includes('Luna ' + l)", arg=luna_azi)
+            pg.wait_for_selector("#jn-tabel")
+            # [610 / 675] „Validează” inactiv, cu pasul notei la trecerea cu mouse-ul; „nederivat” nu apare nicăieri (602)
+            v = _butoane(pg, "[data-val='1002']")[0]
+            assert v[1] and v[2].startswith("Notă fără document justificativ. Scrie referința"), v
+            assert "nederivat" not in pg.inner_text("body")
+            # [675] nota validată: aceleași butoane, inactive, cu motivul
+>           assert [x[0] for x in _butoane(pg, "tbody[data-nota-id='1001'] .tn-actiuni button")] == ["Validează", "Trimite la validare"]
+E           AssertionError: assert [] == ['Validează',... la validare']
+E             
+E             Right contains 2 more items, first extra item: 'Validează'
+E             Use -v to get more diff
+
+core/test_lot13_firme2_ecrane.py:306: AssertionError
+__________________ test_perechile_cod_mesaj_sunt_NESCHIMBATE ___________________
+
+    def test_perechile_cod_mesaj_sunt_NESCHIMBATE():
+        """Afirmatia care tine tot valul, confruntata functie cu functie cu starea de dinainte."""
+        nou = io.open(os.path.join(RAD, "main.py"), encoding="utf-8").read()
+        dif, confruntate, perechi = confrunta(_sursa_veche(), nou, _module_uc(), _harta_cod())
+>       assert not dif, ("contractul HTTP s-a schimbat in %d locuri:\n    %s"
+                         % (len(dif), "\n    ".join(dif[:8])))
+E       AssertionError: contractul HTTP s-a schimbat in 3 locuri:
+E             cv_articole:
+E               inainte, fara pereche: []
+E               acum, fara pereche:     [(frozenset({422}), "Constant(value='Data inventarului nu e o dată validă (AAAA-LL-ZZ).')")]
+E             facturi_emite:
+E               inainte, fara pereche: [(frozenset({422}), "Constant(value='Raspunde la poarta: pleaca marfa acum? (DA descarca gestiunea / NU doar fiscal)')"), (frozenset({422}), "Dict(keys=[Constant(value='cod'), Constant(value='mesaj'), Constant(value='campuri')], values=[Constant(value='LINII_INCOMPLETE'), BinOp(left=Constant(value='Liniile facturii nu sunt bune: '), op=Add(), right=Call(func=Attribute(value=Constant(value='; '), attr='join', ctx=Load()), args=[GeneratorExp(elt=BinOp(left=Constant(value='%s — %s'), op=Mod(), right=Tuple(elts=[Subscript(value=Name(id='x', ctx=Load()), slice=Constant(value='eticheta'), ctx=Load()), BoolOp(op=Or(), values=[Call(func=Attribute(value=Name(id='x', ctx=Load()), attr='get', ctx=Load()), args=[Constant(value='mesaj')], keywords=[]), Constant(value='')])], ctx=Load())), generators=[comprehension(target=Name(id='x', ctx=Store()), iter=Attribute(value=Name(id='e', ctx=Load()), attr='campuri', ctx=Load()), ifs=[], is_async=0)])], keywords=[])), Attribute(value=Name(id='e', ctx=Load()), attr='campuri', ctx=Load())])")]
+E               acum, fara pereche:     [(frozenset({422}), "Dict(keys=[Constant(value='cod'), Constant(value='mesaj'), Constant(value='campuri')], values=[Constant(value='LINII_INCOMPLETE'), BinOp(left=Name(id='_cap', ctx=Load()), op=Add(), right=Call(func=Attribute(value=Constant(value='; '), attr='join', ctx=Load()), args=[GeneratorExp(elt=BinOp(left=Constant(value='%s — %s'), op=Mod(), right=Tuple(elts=[Subscript(value=Name(id='x', ctx=Load()), slice=Constant(value='eticheta'), ctx=Load()), BoolOp(op=Or(), values=[Call(func=Attribute(value=Name(id='x', ctx=Load()), attr='get', ctx=Load()), args=[Constant(value='mesaj')], keywords=[]), Constant(value='')])], ctx=Load())), generators=[comprehension(target=Name(id='x', ctx=Store()), iter=Attribute(value=Name(id='e', ctx=Load()), attr='campuri', ctx=Load()), ifs=[], is_async=0)])], keywords=[])), Attribute(value=Name(id='e', ctx=Load()), attr='campuri', ctx=Load())])"), (frozenset({422}), "Dict(keys=[Constant(value='ok'), Constant(value='cod'), Constant(value='mesaj')], values=[Constant(value=False), Attribute(value=Name(id='facturi_api', ctx=Load()), attr='COD_INTREABA_MARFA', ctx=Load()), Call(func=Name(id='str', ctx=Load()), args=[Name(id='e', ctx=Load())], keywords=[])])")]
+E             nota_asociati:
+E               inainte, fara pereche: []
+E               acum, fara pereche:     [(frozenset({422}), "Dict(keys=[Constant(value='mesaj'), Constant(value='erori_campuri')], values=[Name(id='blocaj', ctx=Load()), List(elts=[Dict(keys=[Constant(value='camp'), Constant(value='mesaj')], values=[Constant(value='op-fel'), Name(id='blocaj', ctx=Load())])], ctx=Load())])")]
+E       assert not ['cv_articole:\n      inainte, fara pereche: []\n      acum, fara pereche:     [(frozenset({422}), "Constant(value=\'D... Constant(value=\'mesaj\')], values=[Constant(value=\'op-fel\'), Name(id=\'blocaj\', ctx=Load())])], ctx=Load())])")]']
+
+core/test_p7_uc.py:1664: AssertionError
+___________________ test_NICIUN_APEL_nu_s_a_pierdut_pe_drum ____________________
+
+    def test_NICIUN_APEL_nu_s_a_pierdut_pe_drum():
+        """Conservarea apelurilor: ce chema ruta înainte, cheamă și acum — învelișul plus use-case-ul.
+    
+        **De ce e nevoie de proba asta pe lângă cea de mai sus.** Perechile `(cod, mesaj)` spun ce se
+        întâmplă când operațiunea REFUZĂ; nu spun nimic despre o instrucțiune care a dispărut tăcut.
+        Instanța care a cerut-o: mutatorul a lăsat pe dinafară `_rate_limit_reset(request)` și
+        `_rate_limit_email(_magic_rate, request)` — două gărzi anti-spam —, iar contractul de refuz a
+        rămas identic, suita verde, ruff verde. *Un apel care nu se mai face nu strigă; se vede numai
+        numărându-l.*
+        """
+        harta = _harta_cod()
+        uc = _module_uc()
+        nou_src = io.open(os.path.join(RAD, "main.py"), encoding="utf-8").read()
+        av, an = ast.parse(_sursa_veche()), ast.parse(nou_src)
+        vechi = {n.name: n for n in av.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        nou = {n.name: n for n in an.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        dif, confruntate = [], 0
+        for nume, vfn in sorted(vechi.items()):
+            nfn = nou.get(nume)
+            if nfn is None:
+                continue
+            tinta = _tinta_invelisului(nfn)
+            if tinta is None:
+                continue                      # n-a plecat: se compară cu el însuși, n-are ce spune
+            corp = uc.get(tinta)
+            if corp is None:
+                dif.append("%s: învelișul trimite la %s, care nu există" % (nume, tinta))
+                continue
+            confruntate += 1
+            inainte = _apeluri(vfn, harta)
+            acum = _apeluri(nfn, harta)
+            for k, v in _apeluri(corp, harta).items():
+                acum[k] = acum.get(k, 0) + v
+            acum.pop("_http_din", None)
+            acum[tinta[1]] = acum.get(tinta[1], 0) - 1          # delegarea, adăugată de val
+            if acum.get(tinta[1]) == 0:
+                acum.pop(tinta[1])
+            # [R187] INLOCUIRILE declarate se contabilizeaza pe numele VECHI: apelul nu s-a pierdut, i
+            # s-a schimbat numele. Tabelul e pazit de `test_INLOCUIRILE_declarate_chiar_exista`.
+            for (_fn, _vechi), (_nou, _m) in APELURI_INLOCUITE.items():
+                if _fn == nume and acum.get(_nou):
+                    acum[_vechi] = acum.get(_vechi, 0) + acum[_nou]
+            # [08.10.2026] corpul EXTRAS într-un ajutor: creditul = apelurile pe care ajutorul chiar le face (vezi tabelul de sus)
+            if nume in APELURI_EXTRASE_IN_AJUTOR and acum.get(APELURI_EXTRASE_IN_AJUTOR[nume][0][1]):
+                # creditul se dă PE APEL efectiv al ajutorului (ca la BIFA_INLOCUIRI): `portal_bon` cheamă `dir_bonuri` de două ori, cum
+                # chema înainte `expanduser` (deficiența 9)
+                _n_apel = acum[APELURI_EXTRASE_IN_AJUTOR[nume][0][1]]
+                for k, v in _apeluri_ajutor(*APELURI_EXTRASE_IN_AJUTOR[nume][0]).items():
+                    acum[k] = acum.get(k, 0) + v * _n_apel
+            # [15.10.2026, lotul 4] corpul extras în mai multe ajutoare, creditate în ordine (vezi APELURI_EXTRASE_IN_AJUTOARE)
+            for _cale_a, _ajutor in (APELURI_EXTRASE_IN_AJUTOARE.get(nume, ((), ""))[0]):
+                _n_apel = acum.get(_ajutor, 0)
+                # un ajutor din stratul use-case se numără ca ruta (refuzurile `_erori.*` = HTTPException, prin aceeași hartă); unul
+                # din afara lui, ca în tabelul cu un singur ajutor
+                _cheie_uc = (os.path.basename(_cale_a)[:-3], _ajutor)
+                _ale = (_apeluri(uc[_cheie_uc], harta) if _cheie_uc in uc else _apeluri_ajutor(_cale_a, _ajutor))
+                for k, v in _ale.items():
+                    acum[k] = acum.get(k, 0) + v * _n_apel
+            for (_fn, _apel), _m in APELURI_SCOASE.items():
+                if _fn == nume:
+                    inainte.pop(_apel, None)
+            for (_fn, _apel), (_n, _m) in {**APELURI_REDUSE, **APELURI_REDUSE_DUPA_EXTRAGERE}.items():
+                if _fn == nume:
+                    inainte[_apel] = inainte.get(_apel, 0) - _n
+            # [lot 19, 03.10.2026] fiecare `_uc_comun.bifa(corp, x)` inlocuieste o pereche `bool(corp.get(x))` (sau, la
+            # taxarea inversa, `str(corp.get(x)).strip().lower()`): creditul se da PE APEL efectiv, iar `extra` numeste
+            # apelurile scoase deliberat. Anti-vacuu: `test_BIFA_INLOCUIRI_chiar_cheama_bifa`.
+            if nume in BIFA_INLOCUIRI:
+                _per_apel, _extra, _m = BIFA_INLOCUIRI[nume]
+                for k, v in _per_apel.items():
+                    acum[k] = acum.get(k, 0) + v * acum.get("bifa", 0)
+                for k, v in _extra.items():
+                    acum[k] = acum.get(k, 0) + v
+            lipsa = {k: inainte[k] - acum.get(k, 0) for k in inainte if inainte[k] > acum.get(k, 0)}
+            if lipsa:
+                dif.append("%s: apeluri pierdute %s" % (nume, lipsa))
+        assert confruntate >= 300, "doar %d funcții confruntate — universul s-a golit" % confruntate
+>       assert not dif, ("apeluri care nu se mai fac, în %d funcții:\n    %s"
+                         % (len(dif), "\n    ".join(dif[:10])))
+E       AssertionError: apeluri care nu se mai fac, în 1 funcții:
+E             factura_pdf_ruta: apeluri pierdute {'str': 1}
+E       assert not ["factura_pdf_ruta: apeluri pierdute {'str': 1}"]
+
+core/test_p7_uc.py:1772: AssertionError
+___________________ test_numarul_de_instructiuni_se_conserva ___________________
+
+    def test_numarul_de_instructiuni_se_conserva():
+        """257 de instrucțiuni SQL stăteau în rute înainte de V1 (107 citiri + 150 scrieri/control).
+        Acum sunt **262** de APELURI către straturile de sub HTTP — niciuna pierdută, niciuna dublată,
+        plus cinci ADĂUGATE deliberat (R187: `vanzare_ic` fixează schema, fiindcă emite o factură;
+        R59: cele patru apeluri prin care reevaluarea ajunge pe registru, la validarea notei).
+    
+        *Instrucțiunile din repository sunt mai puține decât apelurile (192), fiindcă 140 de poziții de
+        scriere au doar 78 de texte SQL distincte: una singură apare de douăzeci și cinci de ori.*
+        """
+        # [R187, 16.09.2026] 257 -> 258, cu motivul: `vanzare_ic` a capatat un
+        # `tranzactie.fixeaza_schema(cur, schema)`, cerut fiindca `emite_factura` foloseste INSERT
+        # NECALIFICAT — aceeasi linie exista deja in `achizitie_ic`, din acelasi motiv. Nu e o
+        # instructiune noua de SQL: e un apel de CONTROL, spre `tranzactie.py`, pe care numaratoarea il
+        # include. *Clichetul urca fiindca aplicatia face un pas in plus, nu fiindca s-a pierdut ceva.*
+        #
+        # [R59, 16.09.2026] 258 -> 262, cu cele PATRU apeluri numite, ca sa nu fie o cifra fara continut:
+        #   repo_reevaluari.consemneaza             — reevaluarea, consemnata langa ciorna
+        #   repo_reevaluari.neaplicata_pentru_nota  — randul neaplicat al notei, la validare
+        #   repo_mijloace_fixe.urca_valoarea        — coloana din registru urca (criteriul 1 al lui R59)
+        #   repo_reevaluari.marcheaza_aplicata      — faptul devine aplicat, cu momentul lui
+        # Niciuna nu muta SQL din alta parte: registrul chiar nu se atingea deloc pana acum, si tocmai
+        # asta era restanta. *Clichetul urca fiindca aplicatia face patru pasi in plus, nu fiindca s-a
+        # pierdut ceva — conservarea se probeaza de celelalte doua probe ale fisierului.*
+        #
+        # [B1, 17.09.2026, audit A1] 262 -> 263, cu apelul numit:
+        #   repo_declaratii.cabinet_din_coada — poarta de APARTENENTA a lui `coada_depune` intreaba prin
+        #   repository cine detine elementul de coada (cabinet_id), inainte sa atinga firma altui cabinet.
+        # Nu muta SQL din alta parte: e o citire NOUA, ceruta ca use-case-ul sa nu execute el SELECT (P7).
+        # *Clichetul urca fiindca aplicatia verifica un pas in plus (apartenenta), nu fiindca s-a pierdut ceva.*
+        # [C2, 17.09.2026, audit C2] 263 -> 266, cu apelurile numite:
+        #   tranzactie.savepoint_firma / elibereaza_firma / intoarce_la_firma — SAVEPOINT per firmă la
+        #   importul în masă, ca o eroare la una (denumire prea lungă) să nu abortze tranzacția pentru
+        #   celelalte și să nu lase commitul final să facă ROLLBACK tăcut peste tot. SQL-ul stă în modulul
+        #   de tranzacție (nume literal, ca restul savepoint-urilor), nu în use-case.
+        # [A12b, 19.09.2026, restanta R2] 266 -> 267, cu apelul numit:
+        #   repo_facturi.actualizeaza_destinatii_linii — la validarea unei facturi primite din SPV,
+        #   contabilul clasifica destinatia TVA per linie (taxabil/scutit/mixt); use-case-ul o persista
+        #   prin repository, nu executand el UPDATE-ul (P7). SQL-ul (UPDATE factura_linii) sta in
+        #   repo_facturi, nu in use-case. *Clichetul urca fiindca aplicatia face un pas in plus
+        #   (clasificarea liniilor), nu fiindca s-a pierdut ceva.*
+        # [DECIZII 65, 22.09.2026] 267 -> 268, cu apelul numit:
+        #   repo_firma_profil.platitor_tva in achizitie_ic — contabilizarea IC (taxare inversa) devine
+        #   constienta de platitor (neplatitor art.317 -> TVA in costul achizitiei, nu 4426=4427). Use-case-ul
+        #   citeste statutul prin repository, nu executand el SELECT-ul (P7). *Clichetul urca fiindca aplicatia
+        #   verifica un pas in plus (statutul de platitor), nu fiindca s-a pierdut ceva.*
+        # [lot 19, 02.10.2026] 268 -> 271, cu apelurile numite:
+        #   repo_contabilitate.adauga_z_cota ×2 (horeca_import_amef, horeca_raport_z) — defalcarea raportului Z pe cote,
+        #   scrisă în aceeași tranzacție cu nota, ca D300 rd.9/10 s-o poată citi (nota 707/4427 n-o poartă);
+        #   repo_salariati.suspendari_salariat (salariat_actualizeaza) — setul vechi de suspendări, ca poarta de
+        #   perioadă să se aplice lunilor ATINSE de schimbare. Nu mută SQL din altă parte: pași NOI ai aplicației.
+        # [D394 op2 Î1, decizia B, 02.10.2026] 271 -> 273, cu apelurile numite:
+        #   repo_contabilitate.adauga_z_amef ×2 (horeca_import_amef, horeca_raport_z) — casa și numărul de bonuri ale
+        #   raportului Z, în același rând pe ambele rute, ca D394 op2 Î1 să citească o singură sursă. Pași NOI.
+        # [lot 19 defectul 11, 03.10.2026] 273 -> 274, cu apelul numit:
+        #   repo_mijloace_fixe.seteaza_destinatie_cd (mijloc_fix_destinatie_cd) — bifa „C&D” din registru (CF art.20 alin.(1)
+        #   lit.b)), ruta nouă PUT /mijloace-fixe/{id}/destinatie-cd. Pas NOU al aplicației, nu SQL mutat.
+        # [D394 Î2, deciziile Costin 03.10.2026] 274 -> 278, cu apelurile numite:
+        #   repo_firma_profil.amef_si_cont_venit ×2 (chitanta_emite, chitanta_cota) — bifa de exceptare AMEF + contul de venit;
+        #   repo_casa.chitanta_de_clasificat + repo_casa.clasifica_vanzare (chitanta_cota) — ruta nouă PUT
+        #   /chitante/{id}/cota: chitanța fără cotă devine vânzare (nota ciornă pe venit + 4427). Pași NOI, nu SQL mutat.
+        # [testarea ca asistent, comanda Costin 04.10.2026 pct.3] 278 -> 279, cu apelul numit:
+        #   repo_utilizatori.contul_dupa_email (tenant_creeaza) — emailul clientului se judecă ÎNAINTE de crearea firmei
+        #   (o adresă cu alt rol se refuză pe câmp, firma nu se mai creează pe jumătate). Pas NOU, citire, nu SQL mutat.
+        #   (În `asistent_creeaza`, `id_si_activ_dupa_email` -> `contul_dupa_email` și `creeaza_cont_de_client` ->
+        #   `creeaza_cont_asistent` sunt ÎNLOCUIRI unu-la-unu, nu apeluri în plus.)
+        # [fluxul de factură F1, comanda Costin 05.10.2026 pct.1a] 279 -> 280, cu apelul numit:
+        #   repo_main.select_u (uc_auth.reinnoieste) — reînnoirea sesiunii verifică `sesiuni_valide_de` ca garda de cabinet
+        #   (o sesiune invalidată de schimbarea parolei nu primește token nou). Pas NOU, citire, nu SQL mutat.
+        # [fluxul de factură F1, comanda Costin 05.10.2026 pct.2–5] 280 -> 282, cu apelurile numite:
+        #   repo_facturi.jurnalizeaza_cota_aleasa (facturi_emite) — cota schimbată de contabil față de cea propusă se consemnează
+        #   (propus -> ales, cine, când) în aceeași tranzacție cu factura; repo_firma_profil.regim_tva_pentru_schimbare
+        #   (firma_profil_regim_tva) — poarta de perioadă închisă se pune numai la o SCHIMBARE reală a statutului. Pași NOI.
+        # [lotul 06.10.2026, comanda Costin §6.4] 282 -> 283, cu apelul numit:
+        #   repo_firma_profil.jurnal_firma (firma_profil_date) — jurnalul Date firmă, vizibil cabinetului. Pas NOU, citire.
+        # [validarea notelor, comanda Costin 06.10.2026 pct.1] 283 -> 286, cu apelurile numite (toate în `uc_coada`, citiri):
+        #   repo_declaratii.element_coada (fel + firma elementului, pentru aprobare / conținut), repo_declaratii.
+        #   schema_firmei_cabinetului (intrarea notelor în coadă, numai pe firmele cabinetului), repo_declaratii.nota_cu_linii
+        #   (conținutul notei pentru validator). Pași NOI.
+        # [validarea notelor, poarta de închidere 06.10.2026] 286 -> 287, cu apelul numit: repo_declaratii.nota_cu_linii
+        #   (jurnal_retrimite) — retrimiterea citește nota ca să-i verifice existența și luna (R42) înainte de a o pune în coadă.
+        #   Pas NOU, citire.
+        # [lotul 07.10 pct.15, 06.10.2026] 287 -> 288, cu apelul numit: repo_contabilitate.id_nota_dupa_numar (tenant_stat_plata) —
+        #   statul de plată arată la deschidere starea notei lunii în coada de validare (respingerea fără clic). Pas NOU, citire.
+        # [lotul „Deciziile 07.10”, 08.10.2026] 288 -> 289, cu apelul numit: repo_contabilitate.nota_horeca_z_ciorna (horeca_raport_z) —
+        #     raportul Z scris de mână e CIORNĂ la firma cantitativ-valorică (decizia pct.3), VALIDAT în rest: două apeluri explicite.
+        # [lotul „Deciziile 08.10”, 08.10.2026] 289 -> 298, cu cele NOUĂ apeluri numite:
+        #   repo_mijloace_fixe.seteaza_cod_catalog (mijloc_fix_cod_catalog) — W2, codul din Catalogul HG 2139/2004, scriere NOUĂ;
+        #   repo_contabilitate.liniile_si_data (salarii_contare_propunere) — retest pct.1, ecranul spune „ciorna are alte sume”, citire;
+        #   repo_contabilitate.punct_de_revenire + revino_la (salarii_contare_scrie) — retest pct.1, înlocuirea ciornei se retrage
+        #     când noua notă are aceeași amprentă (SAVEPOINT; era SQL direct în use-case, mutat aici);
+        #   repo_control_fiscal_api.select_depusa_curenta + insert_depusa_extern (control_fiscal_depusa_extern) — U2, „depusă în
+        #     afara iConta”: verificarea depunerii existente și scrierea;
+        #   repo_contabilitate.search_path_firma (controale_inchidere) — W2, registrul MF citit pe schema firmei (era SQL direct);
+        #   repo_contabilitate.profil_tva + note_nevalidate_in_interval (poarta_d406_balanta) — V1, poarta D406 = rulajele balanței
+        #     (fereastra D406 și câte ciorne explică diferența), două citiri NOI.
+        # [lotul „Deciziile 08.10 §6”, 08.10.2026] 298 -> 301, cu apelurile numite:
+        #   repo_contabilitate.documentul_notei (×2), punct_de_revenire, revino_la (tenant_amortizare) — §6 pct.6, clasa T1 (retest 08.10 pct.1): ciorna
+        #     nevalidată a amortizării se înlocuiește (SAVEPOINT retras la aceeași amprentă), iar nota nouă preia tabloul ei;
+        #   −1: repo_contabilitate.nota_horeca_z_validata (horeca_raport_z) scos — §6 pct.7 (R36), Z-ul tastat e ciornă la ambele metode;
+        #   repo_contabilitate.profil_tva + note_nevalidate_in_interval (ciorne_in_perioada, din coada_adauga) — §6 pct.7, porțile
+        #     D300/D394/D390/D406 dau avertisment, nu blocaj, când perioada fiscală are ciorne: două citiri NOI. Total 298 -> 303.
+        # [lotul „Retest 08.10”, 08.10.2026] 303 -> 307, cu apelurile numite:
+        #   repo_control_fiscal_api.select_depusa_curenta + insert_depusa_extern(sursa="contabil_anterior") (control_fiscal_depuse_anterior)
+        #     — pct.9, „Marchează toate ca depuse de contabilul anterior”: o perioadă deja depusă nu se marchează peste;
+        #   repo_control_fiscal_api.select_depusa_curenta + delete_marcari (control_fiscal_anuleaza_marcare) — pct.10, marcarea se poate
+        #     anula (numai marcările; o depunere din iConta.eu rămâne). Total 303 -> 307.
+        # [lotul „Retest 2”, 09.10.2026] 307 -> 312, cu apelurile numite (toate în ecranul planului de conturi, pct.13, decizia Costin O12):
+        #   repo_contabilitate.conturi_folosite (tenant_plan_conturi_lista) — lista spune care cont e folosit în note;
+        #   repo_contabilitate.denumirea_contului + conturi_folosite + toate_conturile + sterge_cont_din_plan
+        #     (tenant_plan_conturi_sterge) — ștergerea: contul există, nu e folosit în note, nu are analitice; abia apoi se șterge.
+        #   (citirea tenantului din `declaratii_nedepuse_cu_termen_in_luna`, pct.11, trece prin `repo_tenants` dintr-un ajutor, nu dintr-o rută.)
+        # [lotul „Retestul plasei”, 09.10.2026] 312 -> 313, cu apelul numit: repo_contabilitate.profil_tva (uc_comun.
+        #   _tva_balanta_sau_nu_se_aplica) — deficiența 211, coerența TVA față de balanță se spune „nu se aplică” la neplătitor: întâi se
+        #   citește dacă firma e plătitoare de TVA. Pas NOU, citire.
+        # [același lot] 313 -> 316, cu apelurile numite (planul de conturi, deficiențele 218 și 219):
+        #   repo_contabilitate.conturi_cu_sold_initial (tenant_plan_conturi_lista + tenant_plan_conturi_sterge) — „niciun cont cu sold nu se
+        #     șterge”: lista nu oferă „Șterge”, serverul refuză; repo_contabilitate.conturi_dupa_inceputul_simbolului (tenant_plan_conturi_lista)
+        #     — „căutarea după simbol potrivește începutul”. Citiri NOI. (Lista citea planul de două ori fără căutare: o citire, refolosită.)
+        # [lotul 2, 15.10.2026] 316 -> 317, cu apelul numit: repo_utilizatori.contul_dupa_email (uc_auth.invitatie_creeaza) — invitația nu
+        #   se creează pentru un email care are deja cont (Conflict). Citire NOUĂ (comanda Costin 14.10.2026 pct.3).
+        # [lotul 3, 15.10.2026] 317 -> 318, cu apelul numit: repo_contabilitate.ciorne_altui (uc_tenants.tenant_jurnal) — jurnalul îi
+        #   arată asistentului care ciorne sunt ale altuia, cu aceeași funcție din bază ca refuzul (deficiența 246).
+        # [lotul 4, 15.10.2026] 318 -> 322, cu apelurile numite (înregistrarea liberă cu confirmarea emailului, DECIZII „Lotul 4”):
+        #   repo_utilizatori.contul_dupa_email x2 (uc_auth._register_liber, uc_auth.confirma_inregistrarea) — nicio cerere / niciun cont
+        #   pentru un email care are deja cont (Conflict), citiri NOI; repo_utilizatori.scrie_acordul_termenilor (confirma_inregistrarea) —
+        #   dovada acordului, în aceeași tranzacție cu contul creat la confirmare, scriere NOUĂ; repo_main.select_public_2
+        #   (uc_auth._anunta_cabinet_nou) — emailul superadminului pentru anunțul de cabinet nou, citire NOUĂ.
+        # [lotul 6, 16.10.2026] 322 -> 332, cu apelurile numite (DECIZII „Lotul 6”):
+        #   repo_declaratii.inchide_asteptarea_deschisa + insereaza_asteptare (uc_coada.asteapta_notele) — 284, declarația care așteaptă
+        #     validarea notelor numite se ține minte (o singură așteptare deschisă pe firmă / tip / perioadă), scrieri NOI;
+        #   repo_declaratii.asteptari_deschise + revendica_asteptarea + scrie_rezultatul_asteptarii, repo_contabilitate.cate_nevalidate_dintre
+        #     (uc_coada.reia_declaratiile_in_asteptare) — 284, după validarea notelor declarația se generează din nou și intră singură în
+        #     coadă: citirea așteptărilor, revendicarea (o singură reluare), rezultatul; notele încă nevalidate. Pași NOI;
+        #   repo_declaratii.autorul_elementului (uc_coada.coada_respinge) — 293, „Renunță” e al celui care a pregătit-o sau al celui care
+        #     depune; citire NOUĂ;
+        #   repo_facturi.actualizeaza_clasificarea (uc_tenants.factura_primita_valideaza) — 273c, tipul furnizorului și categoria art.331,
+        #     cerute la validare, se scriu pe factură (D394); scriere NOUĂ;
+        #   repo_firma_profil.cui_firma (uc_tenants.spv_stare_firma) — 273a, starea SPV a firmei se citește pe CUI-ul ei; citire NOUĂ;
+        #   repo_contabilitate.search_path_firma (uc_tenants.tenant_amortizare_restanta) — 281, amortizarea lunilor rămase în urmă se
+        #     generează pe schema firmei; apel de CONTROL NOU.
+        # [lotul 7, 17.10.2026] 332 -> 334, cu apelurile numite (DECIZII „Comanda 7.2”):
+        #   repo_declaratii.numele_utilizatorului (uc_coada._cine) — 297 / 299, elementul înlocuit („Înlocuiește”, „Generează din nou”)
+        #     poartă motivul „Înlocuită de declarația generată din nou (<numele celui care a generat-o>)”; citire NOUĂ;
+        #   repo_declaratii.autorul_elementului (uc_coada.coada_depune) — 320, cine a pregătit declarația află că a depus-o altcineva
+        #     (notificarea „declarație depusă”); citire NOUĂ, după depunere, în afara tranzacției ei.
+        # [lotul 9, 19.10.2026] 334 -> 339, cu apelurile numite (DECIZII „Comanda 9.1”):
+        #   repo_firma_profil.profil_fiscal (uc_tenants.istoric_cu_perioada) — 389, perioada „T1/2026” din istoricul declarațiilor se scrie după
+        #     profilul firmei (decontul, regimul); citire NOUĂ;
+        #   repo_contabilitate.search_path_firma + repo_firma_profil.profil_fiscal (uc_tenants._z_in_rip) — 368, raportul Z la PFA intră în
+        #     registrul de încasări și plăți: regimul firmei se citește pe schema ei; apel de CONTROL NOU + citire NOUĂ;
+        #   repo_contabilitate.search_path_firma (uc_tenants.ajustari_fiscale_lista) — 378, rândurile luate din conturi (6581 -> rd.25) se
+        #     citesc pe schema firmei; apel de CONTROL NOU;
+        #   repo_d101.select_inregistrari_linii (uc_tenants.ajustari_fiscale_lista) — 378, rulajul 6581 al anului, arătat pe ecranul
+        #     ajustărilor înainte de D100 / D101; citire NOUĂ (aceeași interogare ca generatorul D101, nu una paralelă).
+        # [lotul 9, comenzile 9.2 / 9.3, 19.10.2026] 339 -> 342 (DECIZII „Comanda 9.2”, „Comanda 9.3”):
+        #   repo_efactura.primita_pentru_validare (uc_tenants.factura_primita_valideaza) — 418a, citirea scurtă a facturii primite, ÎNAINTE
+        #     de apelul ANAF (statutul furnizorului din XML și ANAF, cu conexiunea închisă); citire NOUĂ;
+        #   repo_facturi.actualizeaza_conturi_linii (uc_tenants.factura_primita_valideaza) — 418b, contul fiecărei linii; scriere NOUĂ;
+        #   repo_facturi.seteaza_act_identitate (uc_tenants.achizitie_neinregistrat) — 402, actul de identitate al vânzătorului PF pe
+        #     borderou; scriere NOUĂ.
+        # [lotul 10, comanda 10.1, 20.10.2026] 342 -> 349 (DECIZII „Comanda 10.1”):
+        #   repo_contabilitate.documentul_notei (uc_reevaluare.reevaluare_valuta_genereaza) — 429, documentul ciornei înlocuite a lunii
+        #     trece pe nota nouă; citire NOUĂ;
+        #   repo_contabilitate.search_path_firma (uc_reevaluare.reevaluare_valuta_genereaza) — 429 / 430d, nota care păstrează documentul
+        #     ciornei înlocuite se scrie pe schema firmei; apel de CONTROL NOU;
+        #   repo_contabilitate.nota_cu_sursa_si_status (uc_reevaluare.reevaluare_valuta_genereaza) — 429 / 430d, nota de reevaluare cu
+        #     documentul vechi; scriere NOUĂ;
+        #   repo_contabilitate.nota_operatiune_ciorna (uc_reevaluare.reevaluare_valuta_genereaza) — 429 / 430d, nota de reevaluare propusă
+        #     de aplicație, fără document vechi; scriere NOUĂ;
+        #   repo_contabilitate.adauga_linie (uc_reevaluare.reevaluare_valuta_genereaza) — 429, rândurile notei (câte unul pe element în
+        #     valută cu diferență); scriere NOUĂ;
+        #   repo_contabilitate.adauga_linie_partener (uc_tenants.nota_asociati) — 430b, câte un rând de dividend pe fiecare asociat, cu
+        #     asociatul ca partener; scriere NOUĂ;
+        #   repo_contabilitate.dividende_nevalidate_din (uc_tenants._sursa_profitului) — 430a, dividendele încă nevalidate din contul de
+        #     profit, rezervate din profitul disponibil; citire NOUĂ;
+        #   repo_tenants.nume_si_cui_spatiat (uc_regim_tva_incasare._rtvai_firma) — 428, CUI-ul firmei pentru registrul ANAF al TVA la
+        #     încasare; citire NOUĂ;
+        #   MINUS repo_d101.select_inregistrari_linii (uc_tenants.ajustari_fiscale_lista) — 425, înlocuit cu `d101.rulaje_fereastra`
+        #     (notele + rulajele preluate, aceeași bază ca generatorul D101), care nu e repository: −1.
+        #   Neutre (aceeași numărătoare): `nota_facturi_ciorna` / `nota_facturi_ciorna_2` / `nota_banca_ciorna` / `nota_casa_ciorna` /
+        #   `nota_salarii_ciorna` -> `nota_operatiune_ciorna` în 29 de use-case-uri (430d, sursa notei); `cate_nevalidate_dintre` mutat din
+        #   `uc_coada.reia_declaratiile_in_asteptare` în funcția ei internă `_ramase` (firma ștearsă între timp). Nenumărat de instrument:
+        #   `uc_declaratii.aduce_localitati_parteneri` -> `_repo_d406.parteneri_si_localitati` (C69), fiindcă e chemat printr-un alias
+        #   (`_repo_d406`), nu prin numele modulului.
+        # [lotul 10, prins de e2e 430, 20.10.2026] 349 -> 350:
+        #   repo_contabilitate.search_path_firma (uc_tenants._dividend_propus) — 430, `dividende_impartire` / `nota_asociati` țin conexiunea pe
+        #     `public`, iar SQL-ul asociaților e necalificat (500 „relation asociati does not exist” pe ecran); apel de CONTROL NOU.
+        # [lotul 10, deficiența C73, 21.10.2026] 350 -> 352: două citiri NOI, ambele `repo_mijloace_fixe.cod_liber` — codul de inventar
+        #   implicit, primul liber („NEC-LIC”, „NEC-LIC-2”, …; „MF-PLUS”, „MF-PLUS-2”, …), în `uc_tenants.achizitie_necorporala` și
+        #   `uc_tenants.nota_inventariere` (plus_mf). Ecranele n-au câmp de cod, iar codul fix făcea ca a doua operațiune să cadă cu 500 pe
+        #   `mijloace_fixe_cod_uniq`.
+        # [lotul 11, comanda 11.1, 21.10.2026] 352 -> 353, cu apelurile numite (diferența față de HEAD, apel cu apel):
+        #   + repo_contabilitate.nota_facturi_cu_factura, + repo_contabilitate.adauga_linie (uc_tenants.borderou_storneaza) — decizia 10.3
+        #     „Borderoul se corectează prin stornare, ca factura”: nota inversă a borderoului stornat și rândurile ei; scrieri NOI;
+        #   + repo_facturi.seteaza_act_identitate (uc_tenants.borderou_storneaza) — borderoul de stornare (BA-n nou) poartă actul de identitate
+        #     al vânzătorului PF, ca borderoul inițial (402); scriere NOUĂ;
+        #   + tranzactie.fixeaza_schema (uc_tenants.borderou_storneaza) — stornarea emite o factură cu INSERT necalificat (ca `vanzare_ic`,
+        #     R187); apel de CONTROL NOU;
+        #   − repo_contabilitate.nota_operatiune_ciorna, − repo_contabilitate.adauga_linie (uc_tenants.reevaluare_valuta) — 429, formularul
+        #     manual al reevaluării și use-case-ul lui au plecat (un singur formular, cu propunerea): −2;
+        #   − repo_mijloace_fixe.de_amortizat (uc_tenants.tenant_amortizare) — 451, rândurile amortizării vin din sursa unică
+        #     `amortizare_lunii.linii` (aceeași cu regenerarea pe uscat a ciornei depășite), care nu e repository: −1;
+        #   neutru: repo_contabilitate.adauga_linie -> adauga_linie_partener (uc_reevaluare.reevaluare_valuta_genereaza) — decizia 10.3, rândul
+        #     de reevaluare al unui partener poartă partenerul.
+        # [lotul 11, subagentul x] 353 -> 375, cu apelurile numite:
+        #   − repo_contabilitate.nota_facturi_cu_factura, − repo_contabilitate.adauga_linie_client (uc_tenants.vanzare_ic) — C78, nota proprie
+        #     a livrării intracomunitare dubla contarea de la emitere; nota e acum `fres["contare"]["inregistrare_id"]`: −2;
+        #   + 24 de apeluri NOI, niciunul SQL nou: regula straturilor (`core/straturi.py`, e2a D4b) — SQL-ul scris în lotul 11 direct în
+        #     use-case a trecut în repository, instrucțiune cu instrucțiune, aceeași ordine:
+        #     uc_tenants.stocuri_adauga: repo_stocuri.blocheaza_nir_urile / savepoint_nir_numar_repetat / inapoi_la_nir_numar_repetat (3);
+        #     uc_tenants._nir_cu_numarul: repo_stocuri.nir_cu_numarul (1);
+        #     uc_tenants.achizitie_neinregistrat: repo_stocuri.articolul_ales, repo_borderou.blocheaza_borderourile (2);
+        #     uc_tenants._borderou_identic: repo_borderou.vii_cu_data_si_valoarea / descriere_si_cantitate (2);
+        #     uc_tenants.borderouri_lista: repo_borderou.ale_lunii / prima_linie / nota_si_valoarea (3);
+        #     uc_tenants.borderou_storneaza: repo_borderou.blocheaza_borderourile / de_stornat / stornarea_lui / linii_de_stornat /
+        #       liniile_notei / intrari_vii / savepoint_stornare / inapoi_la_stornare / leaga_stornarea / storneaza_intrarea,
+        #       repo_stocuri.denumirea_articolului (11);
+        #     uc_cabinet.citeste_intocmitor_conn / salveaza_intocmitor_conn: repo_cabinet.intocmitorul / scrie_intocmitorul (2).
+        # [lotul 11] 375 -> 377, cu apelurile numite:
+        #   + repo_efactura.salveaza_tva_cote (uc_tenants._factura_importata) — C79: importul e-Factura păstrează TVA-ul pe cote al facturii
+        #     (BG-23, BT-116..119) în `factura_tva_cote`; scriere NOUĂ;
+        #   + repo_efactura.moneda_si_data (uc_tenants.factura_contabilizeaza) — C83: factura din XML în valută rămasă fără curs; moneda și
+        #     data se citesc înaintea tranzacției, ca cursul BNR să fie adus (`_preincalzeste_cursul`); citire NOUĂ.
+        # [lotul 11, deficiența 456] 377 -> 381, cu apelurile numite: încasarea facturii din Casă emite automat chitanța
+        #   (`uc_tenants.chitante_pe_incasare`): + repo_casa.urmatorul_numar_chitanta, + repo_facturi.factura_pentru_chitanta (citiri NOI),
+        #   + repo_casa.data_si_documentul_operatiunii (citire NOUĂ), + repo_casa.documentul_chitantei (scriere NOUĂ: documentul operațiunii
+        #   și al notei = numărul chitanței). Neutre: repo_firma_profil.seria_chitantei, repo_casa.adauga_chitanta,
+        #   repo_facturi.marcheaza_platita mutate din `chitanta_emite` în ajutoarele comune `chitanta_serie_sau_refuz` / `chitanta_scrie`.
+        # [lotul 12, comanda 12.1] 381 -> 386, cu apelurile numite (diferența față de d850db00, apel cu apel):
+        #   + repo_facturi.cursul_fixat (uc_factura_primita._anunt_curs) — decizia Costin „cursul vechi la validare (a)”: factura primită în
+        #     valută validată cu un curs mai vechi decât cel al zilei primește anunțul, ca la emitere; citire NOUĂ;
+        #   + repo_tenants.nume_si_cui_spatiat (uc_migrare.firma_fisier) — 599, firma din antetul fișierului de migrare, față de firma
+        #     aleasă; citire NOUĂ;
+        #   + repo_firma_profil.caen (uc_tenants.cv_articole) — 473, etichetele „alimentație publică” ale ecranului Stocuri numai la CAEN-ul
+        #     HoReCa; citire NOUĂ;
+        #   + repo_reevaluari.rezerva_si_pierderea (uc_tenants.reevaluare_imobilizare) — C116, rezerva 105 și descreșterea trecută pe 655 ale
+        #     activului, din reevaluările lui aplicate (OMFP 1802/2014 pct.111 alin.(1)-(2)), când cererea nu le dă; citire NOUĂ;
+        #   + repo_firma_profil.cui_firma_3 (uc_tenants.factura_primita_valideaza) — C120, factura primită între alte două firme refuzată și
+        #     la validare (CUI-ul din Date firmă, ca la import); citire NOUĂ;
+        #   neutre: repo_efactura.marcheaza_primita_validata, repo_facturi.actualizeaza_clasificarea ×2 / actualizeaza_destinatii_linii /
+        #     actualizeaza_conturi_linii mutate din `uc_tenants.factura_primita_valideaza` în `uc_factura_primita.valideaza` (477, drumul
+        #     comun cu factura primită introdusă de mână).
+        # [lotul 13, zona admin] 386 -> 397, cu apelurile numite (toate în `uc_admin`, diferența față de a632ffa2, apel cu apel):
+        #   645 suspendarea cu motiv și jurnal: + repo_admin.numele_cabinetului ×2 (suspendare, reactivare), + suspendarea_deschisa ×2 (o
+        #     suspendare deschisă; textul de la logare), + deschide_suspendarea, + adminii_cabinetului (emailul), + scrie_emailurile_suspendarii,
+        #     + inchide_suspendarea (reactivarea), + jurnalul_suspendarilor (fișa) — citiri / scrieri NOI;
+        #   646 anunțurile pe trimiteri: + anunturi_trimise, + destinatarii_trimiterii, + retrage_trimiterea, + leaga_trimiterea — NOI;
+        #     − repo_admin.adauga_anunt ×2: cele trei ramuri (cabinete alese / cabinetul unic / „nimic = toate”) au devenit una (destinatarii
+        #     expliciți), deci un singur apel.
+        # [lotul 13, comanda 13.1, zona portal] +6 (la integrare: 397 -> 403), cu apelurile numite (diferența față de a632ffa2, apel cu apel):
+        #   + repo_portal.facturi_deschise_validate ×5 (uc_portal.portal_kpi ×2, portal_cashflow ×2, scadentar_client) — 559: „De încasat” /
+        #     „De plătit”, previziunea și Scadențarul clientului pornesc din aceeași bază (facturile cu nota validată, pe monedă); citire NOUĂ;
+        #   + repo_firma_profil.fapte_preluare (uc_portal._preluare) — 553 / 558: luna de început a evidenței (prima lună nu se compară cu una
+        #     dinaintea evidenței); citire NOUĂ;
+        #   + repo_utilizatori.stare_token_activare (uc_public) — 560: linkul de activare deja folosit spune „Contul e deja activat — intră cu
+        #     emailul și parola”; citire NOUĂ;
+        #   − repo_facturi.pentru_cashflow (uc_portal.portal_cashflow) — înlocuit de `repo_portal.facturi_deschise_validate` (559, C113).
+        # Apelurile noi ale altor zone ale lotului se adaugă la integrare, fiecare numit.
+        # [lotul 13, comanda 13.1, zona decl] +2 (la integrare: 403 -> 405), citiri NOI în `uc_declaratii.declaratii_tipuri`:
+        #   + repo_declaratii.antet_firma (636 / 594: formularele manuale precompletate din Date firmă);
+        #   + repo_declaratii.monede_bnr (636: moneda D318 aleasă din lista BNR, nu scrisă de mână).
+        # [lotul 13, comanda 13.1, zona ops] +25 (la integrare: 405 -> 430), toate în `uc_tenants` (diferența față de a632ffa2, apel cu apel):
+        #   + repo_contabilitate.adauga_linie_partener ×12 (506 / 633: partenerul pe liniile notelor operațiunilor speciale — 401 / 4111 / 461 /
+        #     542 cu furnizorul, clientul, chiriașul, salariatul); + nota_operatiune_ciorna ×4 și search_path_firma ×4 (notele operațiunilor
+        #     scrise în aceeași tranzacție cu verificarea soldului, 524); + adauga_linie ×2 (−adauga_linie_2, −adauga_linie_cheltuiala_amortizare,
+        #     −adauga_linie_venit_marfa: forme unificate); + nota_amortizare_ciorna, nota_de_amortizare (517: lunile lipsă, ca ciorne);
+        #   + repo_mijloace_fixe.adauga_cu_reevaluare, seteaza_cod_catalog_schema ×2, toate ×2 (519 / 521 / 522 / 523: activul există în registru
+        #     numai după validarea notei, codul din catalog, amortizarea pe activ); −cod_liber, −scoate_din_evidenta;
+        #   + tranzactie.fixeaza_schema (670: decontul scrie și excedentul de diurnă al salariatului, în schema firmei).
+        # [lotul 13, zona ops, după integrare] +27 (430 -> 457): SQL-ul scris direct în `uc_tenants` în lotul 13 (28 de `execute`) mutat în
+        # depozite, fără schimbare de comportament (PLAN_HARDENING.md:842; registrul `straturi` declară `uc_tenants` cu 0 instrucțiuni SQL):
+        #   + repo_operatiuni (depozit NOU) ×20: vanzare_din_stoc_scrie, vanzari_marja_luna (548); scadente_facturi ×2 (511);
+        #     factura_primita_dupa_furnizor_si_numar (506 / 530); leaga_nota_de_factura (524); contul_stocului, leaga_miscarea_de_nota,
+        #     rulaje_productie_an (510); obiect_inventar, obiecte_inventar, obiect_inventar_scrie, obiect_dat_in_folosinta,
+        #     obiect_scos_din_folosinta (505–508); dividende_117_nevalidate (527); venituri_70x (532); subventii_pe_activ, nota_dupa_numar,
+        #     sterge_nota (528); salariat (670);
+        #   + repo_mijloace_fixe ×6: in_asteptarea_validarii ×3 (519: plus de inventar, necorporală, leasing), e_activ, valoarea (528),
+        #     coduri (521);
+        #   + repo_contabilitate.documentul_notei ×1 (510: documentul notei de obținere).
+        # [lotul 13, zona firme2, peticul firme2_1/2] +1 (la integrare: 457 -> 458): + repo_contabilitate.toate_conturile în `uc_tenants`
+        #   (589: planul întreg pentru verificarea analiticului adăugat de mână — numai sub sintetic legal).
+        # [lotul 13, reparațiile finale, peticul garzi_4] +1 (458 -> 459): + repo_efactura.moneda_si_data în `uc_tenants.decontare_valuta`
+        #   (C201 / P5: moneda facturii citită pe o conexiune SCURTĂ, ca cursul BNR să se aducă înaintea tranzacției — ca `factura_contabilizeaza`).
+        # [lotul 13, zona comp, 536] +1 (459 -> 460, la unire): + repo_facturi.actualizeaza_centre_linii în `uc_factura_primita.valideaza` (centrul de cost
+        #   al fiecărei linii a facturii primite, scris înaintea notei, ca `actualizeaza_conturi_linii`).
+        # [lotul 13, la integrarea zonelor comp (+1: repo_facturi.actualizeaza_centre_linii, 536) și ops (+1: conturi_cu_prefix, 524)]
+        #   suma măsurată pe arborele unit: 461 (fiecare apel numit mai sus).
+        # [lotul 13, 683] −1 (461 -> 460): − repo_operatiuni.salariat (uc_tenants._salariat_decont) — mutat în `core/salariat_decont.alege`, comun cu
+        #   Casa (verificarea salariatului stă într-un singur loc).
+        # [14.2, 595.1] +1 (460 -> 461): + repo_declaratii.inregistrat_oss în `uc_declaratii.declaratii_tipuri` (răspunsul „Înregistrată în OSS” din
+        #   Date firmă decide dacă D398 e gri la pasul 1; aceeași citire ca la generare, `declaratii_api._d398`).
+        # [14.3] +2 (461 -> 463): + repo_admin.seteaza_de_test în `uc_admin.admin_cabinet_de_test` (715.1, marcajul „cabinet de test”) și
+        # + repo_stocuri.miscari_pentru_diferenta în `stocuri_cv_api.reconciliere` (696.1, mișcările care produc diferența stocului față de balanță).
+        # [17.5-X2] −3 (463 -> 460), cinci apeluri numite (toate sunt citiri, nicio scriere):
+        #   − repo_stocuri.articole_cu_cont, − repo_stocuri.miscari_ale_articolului, − repo_contabilitate.sold_initial_pe_cont,
+        #     − repo_contabilitate.rulaj_pe_cont_stoc din `uc_tenants.verificare_stocuri` (P5, F089: verificarea compară validat cu validat prin
+        #     `stocuri_cv_api.reconciliere`, aceeași citire ca cardul Stocurilor; aceleași rezultate le păzește core/test_pilot_17_5_X.py,
+        #     cazul „verificarea stocurilor compară validat cu validat”);
+        #   + repo_contabilitate.jurnal_pe_an în `uc_comun._numar_note_luna` (P8, 602.1 / 781: numărătoarea notelor lunii în Verificări, aceeași
+        #     citire ca Registrul jurnal).
+        # De la 460 la 462 pe bază: repo_salariati.salariatul_exista_2 (J)
+        # și repo_portal.facturi_deschise_nevalidate (L).
+        # 17.5-P2 adaugă trei citiri: cui_cumparator_bon și cui_firma în bon_aproba,
+        # apoi cui_firma în bonuri_de_verificat. Totalul măsurat devine 465.
+>       assert _apeluri_catre_repository() == 465
+E       assert 469 == 465
+E        +  where 469 = _apeluri_catre_repository()
+
+core/test_p7_v2_scrieri.py:463: AssertionError
+___________________ test_py_niciun_numar_cu_forma_scrisa_fix ___________________
+
+    def test_py_niciun_numar_cu_forma_scrisa_fix():
+        """Clichet la ZERO în `core/*.py` și `main.py` (P1–P4), în afara excepțiilor numite. MUTAȚIE: în `clienti_api.py` mesajul înapoi
+        la „clientul are %d facturi” -> pică."""
+        rele = [g for g in gaseste_py() if not _exceptat(g)]
+>       assert not rele, "număr urmat de o formă scrisă fix (folosește `common.cate`):\n  " + "\n  ".join("%s:%d [%s] %s" % g for g in rele)
+E       AssertionError: număr urmat de o formă scrisă fix (folosește `common.cate`):
+E           core/audit_preluare.py:308 [P4] 'contul' if … == 1 else 'conturile'
+E           core/capital_social.py:137 [P4] 'se cere' if … == 1 else 'se cer'
+E           core/coada_api.py:1745 [P4] 'l' if … == 1 else 'le'
+E           core/coada_api.py:1757 [P4] 'raportului Z' if … == 1 else 'rapoartelor Z'
+E           core/coada_api.py:1758 [P4] 'l' if … == 1 else 'le'
+E           core/coada_api.py:1781 [P2] %d facturi
+E           core/consultanta_fiscala.py:817 [P2] %s aduce
+E           core/consultanta_fiscala.py:143 [P2] %d asociați
+E           core/control_incrucisat.py:127 [P4] 'ea' if … == 1 else 'ele'
+E           core/hotarare_dividende.py:921 [P2] %d asociați
+E           core/hotarare_dividende.py:921 [P2] %d părți
+E           core/hotarare_dividende.py:220 [P2] %s distribuite
+E           core/hotarare_dividende.py:526 [P2] %d asociați
+E           core/hotarare_dividende.py:526 [P2] %d părți
+E           core/hotarare_dividende.py:591 [P2] %d exemplare
+E           core/hotarare_dividende.py:595 [P2] %d exemplare
+E           core/hotarare_dividende.py:502 [P2] %d părți
+E           core/uc_portal.py:608 [P2] %d fotografii
+E           core/uc_tenants.py:6622 [P4] 'decizie_asociat_unic' if … == 1 else 'hotarare_aga'
+E       assert not [('core/audit_preluare.py', 308, 'P4', "'contul' if … == 1 else 'conturile'"), ('core/capital_social.py', 137, 'P4', "..."), ('core/coada_api.py', 1758, 'P4', "'l' if … == 1 else 'le'"), ('core/coada_api.py', 1781, 'P2', '%d facturi'), ...]
+
+core/test_plural_dupa_numar.py:337: AssertionError
+____________ test_scanul_ecranului_cunoaste_toate_pluralele_din_cod ____________
+
+    def test_scanul_ecranului_cunoaste_toate_pluralele_din_cod():
+        """`core/limba_ecran.py::PLURALE` (din care se face `_ACORD`, judecata textului AFIȘAT) cuprinde substantivul fiecărui plural dat
+        lui `cate` în cod — lista ecranului e derivată din cod, nu una mică scrisă o dată. MUTAȚIE: „angajați” scos din PLURALE -> pică."""
+        from core.limba_ecran import PLURALE
+        lipsa = sorted({p.split()[0] for p in _forme_date_lui_cate()} - set(PLURALE))
+>       assert not lipsa, "plurale date lui cate, necunoscute scanului de ecran (adaugă-le în limba_ecran.PLURALE): %s" % lipsa
+E       AssertionError: plurale date lui cate, necunoscute scanului de ecran (adaugă-le în limba_ecran.PLURALE): ['acte', 'confruntări', 'contribuții', 'diferențe', 'fotografii', 'mesaje', 'neimportate', 'refuzate', 'sesizări', 'validate']
+E       assert not ['acte', 'confruntări', 'contribuții', 'diferențe', 'fotografii', 'mesaje', ...]
+
+core/test_plural_dupa_numar.py:366: AssertionError
+______ test_pastila_fara_scadenta_si_suma_pastilelor_e_numarul_randurilor ______
+
+pagina = <Page url='http://127.0.0.1:41435/static/'>
+
+    def test_pastila_fara_scadenta_si_suma_pastilelor_e_numarul_randurilor(pagina):
+        """738: a patra pastilă, ultima, «<N> fără scadență» (N = rezumat.fara_scadenta); restanțe + scadențe + în termen + fără scadență = rândurile listei.
+        MUTAȚIE: pastila scoasă -> suma pastilelor 3 față de 4 rânduri -> pică."""
+        linii = [_linie("restanta", 1), _linie("in_termen", 2), _linie("fara_scadenta", 3), _linie("fara_scadenta", 4)]
+        RASP["/tenants/7/scadentar"] = {"linii": linii, "rezumat": {"restanta": 1, "scade_curand": 0, "in_termen": 1, "fara_scadenta": 2}, "clienti": [], "optin": False}
+        r = pagina.evaluate("""async () => {
+          const m = await import('/static/js/ecrane/facturi_ecran.js');
+          document.body.innerHTML = '<div id="mount"></div>';
+          %s
+          await m.scadentarEcran(document.getElementById('mount'), nav, 7, {});
+          return [[...document.querySelectorAll('#mount .cf-sumar .cf-pastila')].map((e) => e.innerText.trim()), document.querySelectorAll('#sc-lista .pf-frand').length];
+        }""" % NAV)
+        pastile, randuri = r
+>       assert pastile[-1] == "2 fără scadență", pastile
+E       AssertionError: ['1 restantă', '0 scadențe apropiate', '1 în termen', '2 fără scadență în sistem']
+E       assert '2 fără scadență în sistem' == '2 fără scadență'
+E         
+E         - 2 fără scadență
+E         + 2 fără scadență în sistem
+E         ?                ++++++++++
+
+core/test_pozitii_pilot_17_5_S.py:155: AssertionError
+----------------------------- Captured stderr call -----------------------------
+127.0.0.1 - - [30/Nov/2026 15:26:37] "GET /static/js/ecrane/facturi_ecran.js HTTP/1.1" 200 -
+_____________ test_nicio_constanta_ancorata_nu_dubleaza_registrul ______________
+
+    def test_nicio_constanta_ancorata_nu_dubleaza_registrul():
+        """R3 (11.10.2026): aceeași regulă nu se scrie de două ori — o constantă ancorată nu repetă prevederea și valoarea altei intrări
+        (măsurat pe 5c4a3161: d101/d101g.COTA_STANDARD = `impozit_profit`, cote_tva.COTA_STANDARD/REDUSA = `tva_standard`/`tva_redusa`,
+        bacsis.COTA_IMPOZIT = d212.COTA_IMPOZIT_VENIT; mutate în registru). Înlocuiește paritatea celor patru gemene
+        (`test_s2_geamana_din_registru_nu_diverge`), care ținea dublura în viață. MUTAȚIE: o ancorare readusă (d101.COTA_STANDARD) -> pică."""
+        from core import scan_registru as sr
+>       assert sr.dubluri() == [], "aceeași regulă scrisă de două ori: %s" % sr.dubluri()
+E       AssertionError: aceeași regulă scrisă de două ori: [('verificare_bun_simt.COTA_DIVIDENDE_NEREZIDENTI_2025', 'impozit_dividend_pj')]
+E       assert [('verificare...dividend_pj')] == []
+E         
+E         Left contains one more item: ('verificare_bun_simt.COTA_DIVIDENDE_NEREZIDENTI_2025', 'impozit_dividend_pj')
+E         Use -v to get more diff
+
+core/test_registru_fiscal.py:131: AssertionError
+_____________________ test_artefactele_nu_pastreaza_morti ______________________
+
+    def test_artefactele_nu_pastreaza_morti():
+        """Clichet pe mulțime, în direcția cealaltă: o intrare care nu mai e raportată (ruta a primit
+        ecran, sau a fost ștearsă) trebuie scoasă DELIBERAT, ca lista să nu devină o colecție de morți.
+    
+        Se aplică pe partea VIZIBILĂ a suprafeței — vezi `test_gardul_isi_spune_NUMITORUL` și R80.
+    
+        Se aplică DOAR artefactelor. Cele declarate în cod ies singure: dacă marcajul dispare odată cu
+        ruta, `declarate()` nu le mai vede — de-aia partea aia nu mai are nevoie de clichet."""
+        st = _scan()
+        gasite = _fara_apelant(st.citeste_rute(), _static())
+        disparute = sorted(_ARTEFACTE - gasite)
+>       assert not disparute, (
+            "intrări din `_ARTEFACTE` care nu mai sunt raportate: %s — scoate-le, altfel lista "
+            "scuză o problemă care nu mai există" % ["%s %s" % r for r in disparute])
+E       AssertionError: intrări din `_ARTEFACTE` care nu mai sunt raportate: ['GET /tenants/{tenant_id}/perioade-blocate/istoric'] — scoate-le, altfel lista scuză o problemă care nu mai există
+E       assert not [('GET', '/tenants/{tenant_id}/perioade-blocate/istoric')]
+
+core/test_ruta_fara_apelant.py:260: AssertionError
+__________ test_niciun_mesaj_de_ecran_nu_afirma_ciorna_scris_de_mana ___________
+
+    def test_niciun_mesaj_de_ecran_nu_afirma_ciorna_scris_de_mana():
+        """MUTAȚIE: `Nota ${esc(r.nota)} a fost creată ca ciornă.` pus înapoi în ecranul Casă -> pică."""
+        rele, ecrane = [], list(_ecrane())
+        assert len(ecrane) > 30, "premisa: ecranele din static/js/ecrane sunt citite"
+        for nume, linii in ecrane:
+            for i, l in enumerate(linii, 1):
+                s = l.strip()
+                if s.startswith("//") or _BUTON.search(l) or not TIPAR.search(l):
+                    continue
+                if any(n == nume and frag in l for (n, frag) in EXCEPTII):
+                    continue
+                rele.append("%s:%d %s" % (nume, i, s[:120]))
+>       assert rele == [], rele
+E       AssertionError: ['rip_ecran.js:86 corp.querySelector("#r-toggle").addEventListener("click", () => { corp.querySelector("#r-toggle").hidden = !corp.querySe']
+E       assert ['rip_ecran.j...corp.querySe'] == []
+E         
+E         Left contains one more item: 'rip_ecran.js:86 corp.querySelector("#r-toggle").addEventListener("click", () => { corp.querySelector("#r-toggle").hidden = !corp.querySe'
+E         Use -v to get more diff
+
+core/test_stare_nota_salvata.py:50: AssertionError
+___________________ test_marcajul_intern_are_motiv_si_plafon ___________________
+
+    def test_marcajul_intern_are_motiv_si_plafon():
+        """Marcajul care scoate un `raise` din judecată are motiv scris și nu se înmulțește pe tăcute."""
+        src = "raise ValueError('r1')  # invariant-intern-ok: argumentul apelantului\nraise ValueError('r2')  # invariant-intern-ok:\n"
+        assert [s for _fn, _ln, s in roluri_din(src)] == ["r2"], "fără motiv, marcajul nu scoate mesajul din judecată"
+        marcaje = []
+        for fn in sorted(glob.glob("core/*.py")) + ["main.py"]:
+            if not fn.split("/")[-1].startswith("test_"):
+                marcaje += ["%s:%d" % (fn, i) for i, ln in enumerate(open(fn, encoding="utf-8"), 1) if MARCAJ_INTERN.search(ln)]
+        goale = [m for m in marcaje if not MARCAJ_INTERN.search(open(m.split(":")[0], encoding="utf-8").read().splitlines()[int(m.split(":")[1]) - 1]).group(1)]
+        assert not goale, "marcaj fără motiv: %s" % goale
+>       assert len(marcaje) <= PLAFON_INVARIANTE, "%d marcaje `invariant-intern-ok` (plafon %d):\n  %s" % (
+            len(marcaje), PLAFON_INVARIANTE, "\n  ".join(marcaje))
+E       AssertionError: 28 marcaje `invariant-intern-ok` (plafon 27):
+E           core/common.py:137
+E           core/common.py:437
+E           core/cron.py:255
+E           core/d119.py:238
+E           core/instante.py:152
+E           core/interpretare.py:70
+E           core/interpretare.py:89
+E           core/interpretare.py:99
+E           core/mediu_test.py:202
+E           core/migrare_2b_coloana.py:34
+E           core/migrare_api.py:333
+E           core/salarizare.py:58
+E           core/salarizare.py:211
+E           core/salarizare.py:613
+E           core/scadente.py:230
+E           core/scan_registru.py:36
+E           core/spv_conector.py:168
+E           core/spv_conector.py:179
+E           core/spv_conector.py:221
+E           core/stocuri.py:240
+E           core/supervizor.py:232
+E           core/supervizor.py:271
+E           core/supervizor.py:296
+E           core/supervizor.py:429
+E           core/tenant_provisioning.py:67
+E           core/uc_comun.py:454
+E           core/unde.py:70
+E           core/unde.py:75
+E       assert 28 <= 27
+E        +  where 28 = len(['core/common.py:137', 'core/common.py:437', 'core/cron.py:255', 'core/d119.py:238', 'core/instante.py:152', 'core/interpretare.py:70', ...])
+
+core/test_text_afisat_limbaj.py:369: AssertionError
+______________________ test_textul_afisat_e_limba_romana _______________________
+
+texte = [('core/activitati_amef.py', 82, 'Chitanța nu s-a emis: o vânzare încasată în numerar fără factură se face cu bon fisc...s%% nu se poate folosi la data chitanței. Cotele posibile atunci: %s.'), ('core/activitati_amef.py', 115, '%s%%'), ...]
+
+    def test_textul_afisat_e_limba_romana(texte):
+        gasite = defecte(texte)
+        raport = "\n".join("  %s:%d  [%s] %s  <- %r" % (fn, ln, fel, ",".join(g), s[:110]) for fn, ln, fel, g, s in gasite)
+>       assert not gasite, "Text afișat contabilului în limbaj de programator / fără diacritice / cu majuscule:\n" + raport
+E       AssertionError: Text afișat contabilului în limbaj de programator / fără diacritice / cu majuscule:
+E           core/migrari_registru.py:323  [diacritice] fara,operatie  <- 'fara operatie'
+E           core/migrari_registru.py:329  [diacritice] operatie  <- 'alta operatie'
+E           core/spv_receive.py:158  [cod] data_creare  <- 'interval nedovedit: data_creare din SPV lipsește'
+E       assert not [('core/migrari_registru.py', 323, 'diacritice', ['fara', 'operatie'], 'fara operatie'), ('core/migrari_registru.py', ...a operatie'), ('core/spv_receive.py', 158, 'cod', ['data_creare'], 'interval nedovedit: data_creare din SPV lipsește')]
+
+core/test_text_afisat_limbaj.py:413: AssertionError
+_________________ test_aplicatia_vorbeste_la_persoana_a_treia __________________
+
+    def test_aplicatia_vorbeste_la_persoana_a_treia():
+        """MUTAȚIE: „Nu se poate verifica (” -> „Nu pot verifica (” în titlul grupului din Control fiscal -> pică; la fel „Nu s-a putut
+        încărca registrul” -> „Nu am putut încărca registrul” într-un mesaj Python."""
+        gasite = voce_aplicatie()
+        rele = [g for g in gasite if (g[0], g[2]) not in VOCE_NU_E_APLICATIA]
+>       assert not rele, "Text la persoana întâi (se scrie la persoana a treia: „nu se poate …”, „nu s-a putut …”):\n" + "\n".join(
+            "  %s:%d «%s» <- %r" % (fn, ln, fr, s[:110]) for fn, ln, fr, s in rele)
+E       AssertionError: Text la persoana întâi (se scrie la persoana a treia: „nu se poate …”, „nu s-a putut …”):
+E           core/hotarare_dividende.py:180 «nu pot» <- 'Restituirea împrumutului către asociat nu se poate înregistra: pe baza situațiilor financiare anuale la %s, ac'
+E           core/hotarare_dividende.py:221 «nu pot» <- 'Împrumutul către asociat nu se poate acorda la %s: dividendele interimare ale exercițiului %s nu sunt regulari'
+E       assert not [('core/hotarare_dividende.py', 180, 'nu pot', 'Restituirea împrumutului către asociat nu se poate înregistra: pe baza...iferențelor rezultate din distribuirea dividendelor în cursul anului”. Interdicția privește orice asociat al firmei.')]
+
+core/test_text_afisat_limbaj.py:579: AssertionError
+____________________ test_nicio_ruta_in_afara_inventarului _____________________
+
+d = {'total_rute': 533, 'orfane': [('POST', '/tenants/{tenant_id}/facturi/{factura_id}/operatiune-n'), ('GET', '/tenants/{.../tenants/{tenant_id}/consultanta-fiscala'), ('GET', '/cabinet/consultanta')], 'dublate': [], 'nedocumentare': 127, ...}
+
+    def test_nicio_ruta_in_afara_inventarului(d):
+>       assert not d["orfane"], (
+            "rute care nu aparțin niciunui traseu și nici unei suprafețe declarate "
+            "ne-documentare: %s. Adaugă ruta la traseul ei în scripts/scan_trasee.py:TRASEE, "
+            "sau la NEDOCUMENTARE cu eticheta ei." % d["orfane"])
+E       AssertionError: rute care nu aparțin niciunui traseu și nici unei suprafețe declarate ne-documentare: [('POST', '/tenants/{tenant_id}/facturi/{factura_id}/operatiune-n'), ('GET', '/tenants/{tenant_id}/salariati/{salariat_id}/baza-cm'), ('POST', '/tenants/{tenant_id}/hotarare-dividende/{fel}'), ('GET', '/tenants/{tenant_id}/consultanta-fiscala'), ('GET', '/cabinet/consultanta')]. Adaugă ruta la traseul ei în scripts/scan_trasee.py:TRASEE, sau la NEDOCUMENTARE cu eticheta ei.
+E       assert not [('POST', '/tenants/{tenant_id}/facturi/{factura_id}/operatiune-n'), ('GET', '/tenants/{tenant_id}/salariati/{salariat...t_id}/hotarare-dividende/{fel}'), ('GET', '/tenants/{tenant_id}/consultanta-fiscala'), ('GET', '/cabinet/consultanta')]
+
+core/test_trasee.py:63: AssertionError
+___________________ test_clichet_documente_predate_fara_rol ____________________
+
+st = <module 'scan_trasee' from '/home/costin/iconta_lot17_5f14/scripts/scan_trasee.py'>
+
+    def test_clichet_documente_predate_fara_rol(st):
+        """[R52] Un document care ajunge la un om poate pleca pe un GET, iar acolo nu se verifica
+        niciun rol. Toate masuratorile mele de rol de pana atunci numarasera doar rutele care SCRIU —
+        punctul orb: *«iese catre un om» nu e totuna cu «scrie ceva»*.
+    
+        Decizia lui Costin (25.08.2026) a fost aplicata; clichetul e ce ramane, ca numarul sa nu poata
+        creste tacut. O ruta noua care preda un document fara rol pica aici."""
+        fara = sorted(c for _m, c, are_rol in _rute_care_predau_document(st) if not are_rol)
+>       assert len(fara) <= _CLICHET_DOC_FARA_ROL, (
+            "au aparut rute care predau un document fara verificare de rol (clichet %d, acum %d):%s  %s"
+            % (_CLICHET_DOC_FARA_ROL, len(fara), chr(10), (chr(10) + "  ").join(fara)))
+E       AssertionError: au aparut rute care predau un document fara verificare de rol (clichet 8, acum 9):
+E           /
+E           /favicon.ico
+E           /portal/bon
+E           /portal/bon/{bon_id}/imagine/{n}
+E           /portal/documente/balanta
+E           /tenants/{tenant_id}/documente/balanta
+E           /tenants/{tenant_id}/facturi/{factura_id}/export-saga
+E           /tenants/{tenant_id}/facturi/{factura_id}/pdf
+E           /tenants/{tenant_id}/hotarare-dividende/{fel}
+E       assert 9 <= 8
+E        +  where 9 = len(['/', '/favicon.ico', '/portal/bon', '/portal/bon/{bon_id}/imagine/{n}', '/portal/documente/balanta', '/tenants/{tenant_id}/documente/balanta', ...])
+
+core/test_trasee.py:416: AssertionError
+__ test_adnotarea_din_TRASEE_VERIFICARI_e_IDENTICA_cu_ce_masoara_instrumentul __
+
+st = <module 'scan_trasee' from '/home/costin/iconta_lot17_5f14/scripts/scan_trasee.py'>
+
+    def test_adnotarea_din_TRASEE_VERIFICARI_e_IDENTICA_cu_ce_masoara_instrumentul(st):
+        """doc↔cod, a doua oară. Rândul `*ce face:*` e derivat din cod, ca blocul din `TRASEE.md` —
+        dar până azi nimic nu-l compara cu instrumentul: testul de deasupra cere doar să EXISTE.
+    
+        Măsurat la construcție (26.08.2026): **121 din 192 difereau**. Patru din reparația R60;
+        117 rămase din ziua în care `scrie X` s-a despărțit de `poate atinge, prin modul X` fără ca
+        fișierul în care se SCRIU verificările să fie regenerat. Adică verificările se scriau
+        uitându-se la un rând care spunea *„ruta scrie în T"* acolo unde instrumentul măsurase
+        *„un modul chemat de ea scrie în T"* — o afirmație mai tare decât măsurătoarea, exact
+        inversul a ce apără cuvântul PLAFON.
+    
+        De ce e o gardă și nu o regenerare la fiecare rulare: regenerarea din schelet ȘTERGE
+        verificările scrise. Se repară cu un patch care atinge doar rândul, iar gardul spune când."""
+        import re
+        canonic = {(m, c): ce for _t, _n, m, c, ce, _g in st.pasii_ordonati()}
+        assert len(canonic) > 150, "anti-vacuu: doar %d pași canonici" % len(canonic)
+    
+        linii = io.open(os.path.join(_RAD, "TRASEE_VERIFICARI.md"), encoding="utf-8").read().split(chr(10))
+        cap_re = re.compile(r"^### `([A-Z]+) (/.*)`\s*$")
+        diferite, lipsa, vazute = [], [], 0
+        for i, ln in enumerate(linii):
+            m = cap_re.match(ln)
+            if not m:
+                continue
+            cheie = (m.group(1), m.group(2))
+            if cheie not in canonic:
+                continue
+            vazute += 1
+            rand = None
+            for j in range(i + 1, len(linii)):
+                if linii[j].startswith("### ") or linii[j].startswith("## "):
+                    break
+                if linii[j].startswith("*ce face:"):
+                    rand = linii[j]
+                    break
+            if rand is None:
+                lipsa.append("%s %s" % cheie)
+            elif rand != "*ce face: %s*" % canonic[cheie]:
+                diferite.append("%s %s" % cheie)
+    
+        assert vazute > 150, (
+            "anti-vacuu: doar %d capete de pas regăsite în TRASEE_VERIFICARI.md — formatul "
+            "titlurilor s-a schimbat și gardul se uită în gol" % vazute)
+>       assert not lipsa and not diferite, (
+            "adnotări care nu mai spun ce măsoară instrumentul: %d diferite, %d lipsă.%s%s%s"
+            "Verificările scrise sub ele stau pe o descriere a efectului care nu mai e adevărată."
+            % (len(diferite), len(lipsa), chr(10), chr(10).join((diferite + lipsa)[:12]), chr(10)))
+E       AssertionError: adnotări care nu mai spun ce măsoară instrumentul: 19 diferite, 0 lipsă.
+E         POST /tenants/{tenant_id}/facturi
+E         POST /tenants/{tenant_id}/facturi-recurente
+E         DELETE /tenants/{tenant_id}/facturi-recurente/{sid}
+E         POST /tenants/{tenant_id}/facturi-recurente/{sid}/emite
+E         PUT /tenants/{tenant_id}/facturi-recurente/{sid}
+E         POST /tenants/{tenant_id}/facturi/previzualizare-lei
+E         PUT /tenants/{tenant_id}/facturi/numerotare
+E         POST /tenants/{tenant_id}/facturi/{factura_id}/recunoaste
+E         POST /tenants/{tenant_id}/facturi/{factura_id}/contabilizeaza
+E         POST /tenants/{tenant_id}/facturi/{factura_id}/email
+E         POST /tenants/{tenant_id}/facturi/{factura_id}/storno
+E         POST /tenants/{tenant_id}/nota-asociati
+E         Verificările scrise sub ele stau pe o descriere a efectului care nu mai e adevărată.
+E       assert (not [] and not ['POST /tenants/{tenant_id}/facturi', 'POST /tenants/{tenant_id}/facturi-recurente', 'DELETE /tenants/{tenant_id}/fact...mite', 'PUT /tenants/{tenant_id}/facturi-recurente/{sid}', 'POST /tenants/{tenant_id}/facturi/previzualizare-lei', ...])
+
+core/test_trasee.py:578: AssertionError
+________ test_blocul_din_TRASEE_e_identic_cu_ce_genereaza_instrumentul _________
+
+st = <module 'scan_trasee' from '/home/costin/iconta_lot17_5f14/scripts/scan_trasee.py'>
+
+    def test_blocul_din_TRASEE_e_identic_cu_ce_genereaza_instrumentul(st):
+        """doc↔cod. Partea XII din `TRASEE.md` e GENERATĂ (`--md`). Dacă cineva o editează cu
+        mâna, sau dacă inventarul se schimbă și documentul rămâne, cele două diverg — și
+        atunci documentul descrie o aplicație care nu mai există. Regenerarea:
+        `./venv/bin/python scripts/scan_trasee.py --md` + rescrierea blocului dintre marcaje."""
+        doc = io.open(os.path.join(_RAD, "TRASEE.md"), encoding="utf-8").read()
+        assert st.MARCA_START in doc and st.MARCA_STOP in doc, (
+            "TRASEE.md n-are marcajele blocului generat — Partea XII a fost ștearsă?")
+        a = doc.index(st.MARCA_START)
+        b = doc.index(st.MARCA_STOP) + len(st.MARCA_STOP)
+        din_doc = doc[a:b]
+        generat = st.redare_md()
+        if din_doc != generat:
+            ld, lg = din_doc.split(chr(10)), generat.split(chr(10))
+            prima = next((i for i in range(max(len(ld), len(lg)))
+                          if (ld[i] if i < len(ld) else None) != (lg[i] if i < len(lg) else None)),
+                         0)
+>           raise AssertionError(
+                "blocul din TRASEE.md diferă de ce generează scan_trasee.py --md, "
+                "prima diferență la linia %d a blocului:%s  doc:     %r%s  generat: %r%s"
+                "Regenerează: ./venv/bin/python scripts/scan_trasee.py --md"
+                % (prima + 1, chr(10), ld[prima] if prima < len(ld) else "(lipsește)", chr(10),
+                   lg[prima] if prima < len(lg) else "(lipsește)", chr(10)))
+E           AssertionError: blocul din TRASEE.md diferă de ce generează scan_trasee.py --md, prima diferență la linia 9 a blocului:
+E             doc:     '**Clasa:** MECANIC · **rute:** 21 (din care schimba date: 13) · **refuzuri explicite:** 108'
+E             generat: '**Clasa:** MECANIC · **rute:** 21 (din care schimba date: 13) · **refuzuri explicite:** 109'
+E           Regenerează: ./venv/bin/python scripts/scan_trasee.py --md
+
+core/test_trasee.py:601: AssertionError
+_______________ test_antetul_fiecarui_traseu_e_GENERAT_nu_scris ________________
+
+st = <module 'scan_trasee' from '/home/costin/iconta_lot17_5f14/scripts/scan_trasee.py'>
+
+    def test_antetul_fiecarui_traseu_e_GENERAT_nu_scris(st):
+        """[30.08.2026, regula lui Costin dupa a doua instanta] *Orice proza care reafirma un numar
+        derivat ori se genereaza, ori se sterge.*
+    
+        **Instanta, masurata inainte de reparatie: 5 din 21 de antete scrise dadeau alte cifre decat
+        instrumentul**, iar al saselea (T05) fusese prins cu o zi inainte — deci sase din douazeci si
+        doua. Niciunul n-a tipat: nimic nu le compara cu nimic. Un antet care spune „19 rute" pe un
+        traseu de 20 nu e o greseala de tipar; e o masuratoare care contrazice instrumentul si pe care
+        cineva o poate cita intr-un raport.
+    
+        Aici s-a ales GENERAREA, nu stergerea, fiindca randul e util — spune dintr-o privire cat de
+        mare e traseul si pe cate firme se poate exercita. Ce s-a schimbat e cine il scrie.
+    
+        Cele 15 trasee care n-aveau antet deloc l-au primit: absenta nu e mai buna decat o cifra
+        gresita, doar mai putin vizibila.
+        """
+        doc = io.open(os.path.join(_RAD, "TRASEE_VERIFICARI.md"), encoding="utf-8").read()
+        d = st.construieste(True)
+        per, _o, _dub, _n = st.acoperire(st.citeste_rute())
+        linii = doc.split(chr(10))
+        poz = {}
+        for i, ln in enumerate(linii):
+            m = re.match(r"^## (T\d\d) ", ln)
+            if m:
+                poz[m.group(1)] = i
+        assert len(poz) >= 30, "anti-vacuu: doar %d sectiuni de traseu gasite in document" % len(poz)
+        rele = []
+        for tid, _nume, _tip, _tab in st.TRASEE:
+            assert tid in poz, "traseul %s n-are sectiune in TRASEE_VERIFICARI.md" % tid
+            nou = st.antet_traseu(tid, d, per)
+            vecine = [x for x in linii[poz[tid]:poz[tid] + 6] if x.startswith("*clasa ")]
+            if not vecine:
+                rele.append("  %s: fara antet" % tid)
+            elif vecine[0] != nou:
+                rele.append("  %s:%s    scris:   %s%s    generat: %s"
+                            % (tid, chr(10), vecine[0], chr(10), nou))
+>       assert not rele, (
+            "antete de traseu care difera de ce genereaza instrumentul:" + chr(10)
+            + chr(10).join(rele) + chr(10) + chr(10)
+            + "Nu se repara cu mana. Regenereaza-le din `scan_trasee.antet_traseu`.")
+E       AssertionError: antete de traseu care difera de ce genereaza instrumentul:
+E           T01:
+E             scris:   *clasa MECANIC · 21 rute · 13 schimba date · 9 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 21 rute · 13 schimba date · 10 firme il pot exercita azi*
+E           T02:
+E             scris:   *clasa MANUAL · 22 rute · 16 schimba date · 13 firme il pot exercita azi*
+E             generat: *clasa MANUAL · 22 rute · 16 schimba date · 18 firme il pot exercita azi*
+E           T04:
+E             scris:   *clasa MECANIC · 5 rute · 3 schimba date · 4 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 5 rute · 3 schimba date · 5 firme il pot exercita azi*
+E           T05:
+E             scris:   *clasa MECANIC · 40 rute · 29 schimba date · 20 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 40 rute · 29 schimba date · 29 firme il pot exercita azi*
+E           T06:
+E             scris:   *clasa MANUAL · 15 rute · 10 schimba date · 1 firme il pot exercita azi*
+E             generat: *clasa MANUAL · 15 rute · 10 schimba date · 2 firme il pot exercita azi*
+E           T07:
+E             scris:   *clasa MECANIC · 7 rute · 5 schimba date · 2 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 7 rute · 5 schimba date · 4 firme il pot exercita azi*
+E           T08:
+E             scris:   *clasa MECANIC · 3 rute · 1 schimba date · 0 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 3 rute · 1 schimba date · 1 firme il pot exercita azi*
+E           T09:
+E             scris:   *clasa MECANIC · 6 rute · 5 schimba date · 2 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 6 rute · 5 schimba date · 4 firme il pot exercita azi*
+E           T11:
+E             scris:   *clasa MECANIC · 8 rute · 5 schimba date · 1 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 8 rute · 5 schimba date · 2 firme il pot exercita azi*
+E           T13:
+E             scris:   *clasa MECANIC · 12 rute · 6 schimba date · 20 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 12 rute · 6 schimba date · 29 firme il pot exercita azi*
+E           T14:
+E             scris:   *clasa MECANIC · 39 rute · 22 schimba date · 5 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 39 rute · 22 schimba date · 11 firme il pot exercita azi*
+E           T15:
+E             scris:   *clasa MANUAL · 20 rute · 14 schimba date · 8 firme il pot exercita azi*
+E             generat: *clasa MANUAL · 20 rute · 14 schimba date · 11 firme il pot exercita azi*
+E           T18:
+E             scris:   *clasa MECANIC · 6 rute · 3 schimba date · 1 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 6 rute · 3 schimba date · 3 firme il pot exercita azi*
+E           T20:
+E             scris:   *clasa MECANIC · 12 rute · 7 schimba date · 2 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 12 rute · 7 schimba date · 4 firme il pot exercita azi*
+E           T21:
+E             scris:   *clasa MECANIC · 9 rute · 7 schimba date · 1 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 9 rute · 7 schimba date · 2 firme il pot exercita azi*
+E           T22:
+E             scris:   *clasa MECANIC · 6 rute · 5 schimba date · 2 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 6 rute · 5 schimba date · 4 firme il pot exercita azi*
+E           T31:
+E             scris:   *clasa MECANIC · 11 rute · 7 schimba date · 3 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 11 rute · 7 schimba date · 4 firme il pot exercita azi*
+E           T32:
+E             scris:   *clasa MECANIC · 7 rute · 5 schimba date · 0 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 7 rute · 5 schimba date · 1 firme il pot exercita azi*
+E           T34:
+E             scris:   *clasa MECANIC · 15 rute · 6 schimba date · 1 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 15 rute · 6 schimba date · 2 firme il pot exercita azi*
+E           T35:
+E             scris:   *clasa MECANIC · 39 rute · 17 schimba date · 1 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 39 rute · 17 schimba date · 2 firme il pot exercita azi*
+E           T36:
+E             scris:   *clasa MECANIC · 13 rute · 8 schimba date · 4 firme il pot exercita azi*
+E             generat: *clasa MECANIC · 13 rute · 8 schimba date · 6 firme il pot exercita azi*
+E         
+E         Nu se repara cu mana. Regenereaza-le din `scan_trasee.antet_traseu`.
+E       assert not ['  T01:\n    scris:   *clasa MECANIC · 21 rute · 13 schimba date · 9 firme il pot exercita azi*\n    generat: *clasa ...firme il pot exercita azi*\n    generat: *clasa MECANIC · 7 rute · 5 schimba date · 4 firme il pot exercita azi*', ...]
+
+core/test_trasee.py:669: AssertionError
+____________ test_niciun_verdict_pozitiv_din_contoare_sau_fallback _____________
+
+    def test_niciun_verdict_pozitiv_din_contoare_sau_fallback():
+        """[P13b] Clasa: in tot `static/js`, un TEXT-VERDICT pozitiv (la zi / fara probleme / in regula)
+        apare DOAR gardat de o stare pozitiva explicita (`=== \"verde\"` / camp `verde`/`ok`), niciodata
+        din absenta rosului/galbenului, din zero sau dintr-un fallback. Scanul deriva mecanic; BAD = gol."""
+        bad, _good = _scan.scaneaza_verdict_pozitiv()
+>       assert bad == [], "verdict pozitiv ales din contoare/fallback (P13b):\n" + "\n".join(
+            "  %s:%d  %s" % (f, i, s) for f, i, s in bad)
+E       AssertionError: verdict pozitiv ales din contoare/fallback (P13b):
+E           static/js/ecrane/firme.js:1004  <div class="pf-frand-sub">${!(vs.conturi || []).length ? "în regulă" : [...vs.conturi.map(
+E       assert [('static/js/...onturi.map(')] == []
+E         
+E         Left contains one more item: ('static/js/ecrane/firme.js', 1004, '<div class="pf-frand-sub">${!(vs.conturi || []).length ? "în regulă" : [...vs.conturi.map(')
+E         Use -v to get more diff
+
+core/test_verde_derivat.py:135: AssertionError
+_______________ test_ANTI_VACUU_scanul_vede_cazul_derivat_corect _______________
+
+    def test_ANTI_VACUU_scanul_vede_cazul_derivat_corect():
+        """Anti-vacuu (interdictia 76): daca detectorul n-ar parsa nimic, BAD ar fi gol degeaba. Dovada ca
+        vede: firme.js deriva verdictul din flag-ul EXPLICIT `ok` -> trebuie in GOOD, niciodata in BAD.
+        (Ancora era control.js:47 „totul la zi" pana in P13c; atunci textul a fost centralizat in verdict.js
+        si nu mai e literal in control.js, deci scanul nu-l mai clasifica acolo.)"""
+        bad, good = _scan.scaneaza_verdict_pozitiv()
+        good_firme = [s for f, i, s in good if f.endswith("firme.js")]
+        assert good_firme, "scanul nu vede firme.js in GOOD - detector vacuu (nu parseaza nimic)"
+>       assert not any(f.endswith("firme.js") for f, i, _s in bad), \
+            "scanul a prins gresit firme.js in BAD - calibrarea negativa (verdict din flag ok) a cazut"
+E       AssertionError: scanul a prins gresit firme.js in BAD - calibrarea negativa (verdict din flag ok) a cazut
+E       assert not True
+E        +  where True = any(<generator object test_ANTI_VACUU_scanul_vede_cazul_derivat_corect.<locals>.<genexpr> at 0x7bbe24dcb680>)
+
+core/test_verde_derivat.py:147: AssertionError
+=========================== short test summary info ============================
+FAILED core/test_afirmatii_tipate.py::test_niciun_fisier_nu_creste - Assertio...
+FAILED core/test_afirmatii_tipate.py::test_niciun_fisier_nou - AssertionError...
+FAILED core/test_afirmatii_tipate.py::test_campul_mort_explicatie_nu_reapare
+FAILED core/test_cerere_veche.py::test_nicio_cerere_din_editare_nu_scrie_un_raspuns_vechi
+FAILED core/test_drepturi_ui.py::test_caile_nelegabile_sunt_pinate_cu_motiv
+FAILED core/test_fereastra_firmei_grupuri.py::test_fereastra_firmei_are_titluri_cu_carduri_si_niciun_arbore[dubla]
+FAILED core/test_front_e_editare_identitate.py::test_ui_cableaza_editarea_identitatii
+FAILED core/test_importuri_nefolosite.py::test_clichetul_nu_creste - Assertio...
+FAILED core/test_lot10b_deschidere_aleasa.py::test_clicurile_programatice_sunt_numai_cele_alese_de_om
+FAILED core/test_lot10b_deschidere_aleasa.py::test_adeverinta_si_contabilizarea_nu_deschid_formularul_cor
+FAILED core/test_lot10b_deschidere_aleasa.py::test_formularul_cor_ales_vine_cu_codul_salariatului
+FAILED core/test_lot10_c73_chei_unice.py::test_gardul_cheilor_unice_public - ...
+FAILED core/test_lot10_search_path_pool.py::test_niciun_test_nou_nu_lasa_search_path_in_pool
+FAILED core/test_lot11_w4_verificator.py::test_stilul_si_navigatorul_fara_lipirea_totalului_sunt_prinse
+FAILED core/test_lot12_emit_ciorna.py::test_transportul_comun_citeste_serverul_si_urca_ciorna_veche_din_browser
+FAILED core/test_lot12_ui2_derulare.py::test_def_617_ecran_real_centre_de_cost_ramane_pe_loc_dupa_dezactivare
+FAILED core/test_lot12_ui2_ecrane.py::test_def_622_validarea_ramane_pe_loc_cu_confirmarea_in_rezumat
+FAILED core/test_lot13_firme2_ecrane.py::test_def_602_563_610_registrul_jurnal
+FAILED core/test_p7_uc.py::test_perechile_cod_mesaj_sunt_NESCHIMBATE - Assert...
+FAILED core/test_p7_uc.py::test_NICIUN_APEL_nu_s_a_pierdut_pe_drum - Assertio...
+FAILED core/test_p7_v2_scrieri.py::test_numarul_de_instructiuni_se_conserva
+FAILED core/test_plural_dupa_numar.py::test_py_niciun_numar_cu_forma_scrisa_fix
+FAILED core/test_plural_dupa_numar.py::test_scanul_ecranului_cunoaste_toate_pluralele_din_cod
+FAILED core/test_pozitii_pilot_17_5_S.py::test_pastila_fara_scadenta_si_suma_pastilelor_e_numarul_randurilor
+FAILED core/test_registru_fiscal.py::test_nicio_constanta_ancorata_nu_dubleaza_registrul
+FAILED core/test_ruta_fara_apelant.py::test_artefactele_nu_pastreaza_morti - ...
+FAILED core/test_stare_nota_salvata.py::test_niciun_mesaj_de_ecran_nu_afirma_ciorna_scris_de_mana
+FAILED core/test_text_afisat_limbaj.py::test_marcajul_intern_are_motiv_si_plafon
+FAILED core/test_text_afisat_limbaj.py::test_textul_afisat_e_limba_romana - A...
+FAILED core/test_text_afisat_limbaj.py::test_aplicatia_vorbeste_la_persoana_a_treia
+FAILED core/test_trasee.py::test_nicio_ruta_in_afara_inventarului - Assertion...
+FAILED core/test_trasee.py::test_clichet_documente_predate_fara_rol - Asserti...
+FAILED core/test_trasee.py::test_adnotarea_din_TRASEE_VERIFICARI_e_IDENTICA_cu_ce_masoara_instrumentul
+FAILED core/test_trasee.py::test_blocul_din_TRASEE_e_identic_cu_ce_genereaza_instrumentul
+FAILED core/test_trasee.py::test_antetul_fiecarui_traseu_e_GENERAT_nu_scris
+FAILED core/test_verde_derivat.py::test_niciun_verdict_pozitiv_din_contoare_sau_fallback
+FAILED core/test_verde_derivat.py::test_ANTI_VACUU_scanul_vede_cazul_derivat_corect
+37 failed, 1389 passed, 1 deselected in 2675.30s (0:44:35)
+rc=1

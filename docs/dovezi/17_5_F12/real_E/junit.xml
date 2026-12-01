@@ -1,0 +1,834 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="359.040" timestamp="2026-11-30T01:14:47.324731+02:00" hostname="iconta-prod"><testcase classname="e2e_fundatie_17_5_F12" name="test_fundatie_17_5_F12" time="358.609"><properties><property name="f12_dovezi" value="3740f4bd05260473e49344ec55f6467d599a5019deab337965411061fe95fb6b" /><property name="f12_test" value="08c155c41216559d1efad72e7eece7513d983d779dcf7ee4282af08894d9377d" /></properties><failure message="AssertionError: F12_FUNDATIE">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/home/costin/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome&gt; version=151.0.7922.34&gt;
+capsys = &lt;_pytest.capture.CaptureFixture object at 0x7cbef380f140&gt;
+record_property = &lt;function record_property.&lt;locals&gt;.append_property at 0x7cbef37c56c0&gt;
+
+    def test_fundatie_17_5_F12(browser, capsys, record_property):
+        from conftest import BAZA, CAPTURI, sesiune, sql
+        from core.ceas_proba import MOMENT_REF
+        from e2e_ferestre_17_5_Q5 import acasa, firma, origine_proba
+    
+        origine_proba(BAZA)
+        if sql("SELECT current_database()")[0][0] != "iconta_test":
+            raise Neexecutat("bază de test neconfirmată")
+        d = Path(CAPTURI) / LOT
+        d.mkdir(parents=True, exist_ok=True)
+        capturi = {}
+        pregatire = {"anexa_sha": ANEXA_SHA, "rezumate": {}}
+        from core import firma_rezumat as _fr   # pregătirea: rezumatele firmelor cabinetului de probă (Termene, Consultanță), o dată, pe copie
+        for t_id, schema in sql("SELECT id, schema_name FROM public.tenants WHERE schema_name LIKE 'tenant_90%%' ORDER BY id"):
+            try:
+                pregatire["rezumate"][str(t_id)] = sorted(json.loads(json.dumps(_fr.recalculeaza_firma(t_id, schema, ["termene", "hotarari_aga", "consultanta"]), default=str)).get("valori", {}))
+            except Exception as e:   # noqa: BLE001 — consemnat; probele care cer rezumatul devin NEEXECUTAT dacă lista lor rămâne goală
+                pregatire["rezumate"][str(t_id)] = "%s: %s" % (type(e).__name__, str(e)[:200])
+    
+        def stabil(pg):
+            pg.evaluate(STABIL)
+    
+        def poza(pg, i, z, sufix=""):
+            f = d / nume_png(i, z, sufix)
+            if f.exists():
+                raise ValueError("captură repetată: " + f.name)
+            pg.screenshot(path=str(f))
+            capturi[f.name] = {"id": i, "rezolutie": z, "sha256": sha(f.read_bytes())}
+            return f.name
+    
+        def api(pg, cale):
+            return pg.evaluate("""async (cale) =&gt; { const t = sessionStorage.getItem('iconta_token');
+              const r = await fetch(cale, {headers: {Authorization: 'Bearer ' + t}, cache: 'no-store'}); let dt = null; try { dt = await r.json(); } catch (e) {}
+              return {status: r.status, date: dt}; }""", cale)
+    
+        def tid(pg, nume):
+            t = next((t for t in ((api(pg, "/tenants")["date"] or {}).get("tenants") or []) if t.get("nume") == nume), None)
+            if not t:
+                raise Neexecutat("firma %s lipsește din portofoliul contului" % nume)
+            return t["id"]
+    
+        def card_cabinet(pg, titlu):
+            acasa(pg)
+            pg.wait_for_timeout(1200)
+            c = pg.locator("button.cab-card").filter(has=pg.locator(".cab-card-titlu", has_text=re.compile("^%s$" % re.escape(titlu))))
+            if titlu == "Recomandă":
+                c = pg.locator("button.cab-banda").filter(has_text="Recomandă")
+            c.first.wait_for(state="attached", timeout=20000)
+            for _ in range(4):
+                if c.first.is_visible():
+                    break
+                pg.wait_for_timeout(800)
+                for b in pg.locator("button[aria-expanded='false'][aria-controls]").all():
+                    if b.is_visible():
+                        b.click()
+                        pg.wait_for_timeout(300)
+            c.first.scroll_into_view_if_needed()
+            c.first.click()
+            pg.wait_for_timeout(2200)
+            stabil(pg)
+    
+        def semn_si_ajutor(pg, ids):
+            """Titlul ferestrei de sus; dacă are exact un semn, clicul real pe el și fereastra de ajutor."""
+            t = pg.evaluate(JS_TITLU)
+            out = {"titlu": t, "ajutor": None}
+            if t and len(t.get("semne") or []) == 1:
+                cereri = {}
+    
+                def prinde(rs):
+                    mm = re.search(r"/ajutor/(F\d+)$", rs.url.split("?")[0])
+                    if mm:
+                        try:
+                            j = rs.json()
+                        except Exception:   # noqa: BLE001
+                            j = {}
+                        cereri[mm.group(1)] = {"status": rs.status, "titlu": j.get("titlu"), "sha_text": sha((j.get("ajutor") or "").encode())}
+                pg.on("response", prinde)
+                try:
+                    pg.locator(TOP + "h2.pf-titlu [data-ajutor]").first.click()
+                    pg.wait_for_timeout(1500)
+                    stabil(pg)
+                    a = pg.evaluate(JS_AJUTOR)
+                    a["cereri"] = cereri
+                    out["ajutor"] = a
+                finally:
+                    pg.remove_listener("response", prinde)
+            return out
+    
+        def h1(pg, z):
+            f1 = tid(pg, F1)
+            fac = {f["id"]: f for f in ((api(pg, "/tenants/%d/facturi" % f1)["date"] or {}).get("facturi") or [])}
+            firma(pg, F1, "#fa-facturi")
+            pg.locator(TOP + "#fac-istoric").click()
+            pg.locator(TOP + "#fac-prev").wait_for(state="visible", timeout=30000)
+            m = {"facturi": {}}
+            for fid in STORNO:
+                if fid not in fac or not fac[fid].get("storno_din_id"):
+                    raise Neexecutat("factura storno %d lipsește din API" % fid)
+                an, luna = int(fac[fid]["data_emitere"][:4]), int(fac[fid]["data_emitere"][5:7])
+                rand = pg.locator(TOP + ".fac-frand-btn[data-id='%d']" % fid)
+                for _ in range(30):
+                    if rand.count():
+                        break
+                    mai = pg.locator(TOP + "#fac-mai-multe")
+                    if mai.count() and mai.first.is_visible():
+                        mai.first.click()
+                    else:
+                        pg.locator(TOP + "#fac-prev").click()
+                    pg.wait_for_timeout(700)
+                if not rand.count():
+                    raise Neexecutat("rândul facturii %d (%02d/%d) nu apare în Istoric" % (fid, luna, an))
+                rand.first.scroll_into_view_if_needed()
+                m["facturi"][str(fid)] = {"api": {k: fac[fid].get(k) for k in ("id", "numar", "total", "total_de_plata", "moneda", "storno_din_id", "data_emitere")},
+                                          "doc_dom": rand.first.get_attribute("data-doc"), "text": rand.first.inner_text().replace("\n", " ")}
+            pozitive = pg.locator(TOP + ".fac-frand-btn")
+            for rand_positiv in pozitive.all():
+                pid = int(rand_positiv.get_attribute("data-id"))
+                ob = fac.get(pid)
+                if ob and ob.get("total") is not None and Decimal(str(ob["total"])) &gt; 0 and rand_positiv.is_visible():
+                    suma = ob["total_de_plata"] if ob.get("total_de_plata") is not None else ob["total"]
+                    m["pozitiv"] = {"doc": ob["numar"], "doc_dom": rand_positiv.get_attribute("data-doc"),
+                                    "suma": suma, "moneda": ob.get("moneda") or "lei", "text": rand_positiv.locator(".pf-frand-suma").inner_text()}
+                    break
+            m["captura"] = poza(pg, "h.1", z)
+            ruta = re.compile(r"/tenants/%d/facturi[?]" % f1)
+            atingeri = []
+            def raspuns(route):
+                original = route.fetch()
+                body = original.json()
+                for factura in body.get("facturi", []):
+                    if factura["id"] == 60:
+                        factura.update(total_de_plata=None, total=-125)
+                        atingeri.append(60)
+                route.fulfill(response=original, json=body)
+            pg.route(ruta, raspuns)
+            try:
+                firma(pg, F1, "#fa-facturi")
+                pg.locator(TOP + "#fac-istoric").click()
+                rand = pg.locator(TOP + ".fac-frand-btn[data-id='60']")
+                for _ in range(30):
+                    if rand.count() and rand.first.is_visible():
+                        break
+                    mai = pg.locator(TOP + "#fac-mai-multe")
+                    comutator = mai if mai.count() and mai.first.is_visible() else pg.locator(TOP + "#fac-prev")
+                    comutator.first.click()
+                    pg.wait_for_timeout(700)
+                rand.first.wait_for(state="visible")
+                m["fallback"] = dict(id=60, doc_dom=rand.first.get_attribute("data-doc"),
+                                     atingeri=len(atingeri), text=rand.first.inner_text())
+            finally:
+                pg.unroute(ruta, raspuns)
+            return m
+    
+        def h2(pg, z):
+            a = api(pg, "/cabinet/consolidare")
+            if a["status"] != 200:
+                raise Neexecutat("/cabinet/consolidare: %s" % a["status"])
+            card_cabinet(pg, "Consolidare")
+            pg.locator(TOP + ".pf-frand").first.wait_for(state="visible", timeout=30000)
+            randuri = pg.evaluate("() =&gt; {" + SUS + TXT + " return [...top.querySelectorAll('.pf-frand')].map(r =&gt; [...r.children].map(txt)); }")
+            corp = [r for r in randuri if r and r[0] not in ("Firma", "Total") ]
+            totaluri = [r for r in randuri if r and r[0] == "Total"]
+            total = totaluri[0] if len(totaluri) == 1 else []
+            return {"api": a["date"], "randuri": corp, "total": total, "captura": poza(pg, "h.2", z)}
+    
+        def h3(pg, z):
+            acasa(pg)
+            pg.wait_for_timeout(1200)
+            pg.locator("button.cab-card:has([data-cheie='validat'])").first.click()
+            pg.wait_for_timeout(3000)
+            stabil(pg)
+            tenant = tid(pg, F1)
+            grupuri = pg.locator(TOP + "tbody.tn-nota[data-tenant='%d'][data-ciorna]" % tenant)
+            note = []
+            for grup in grupuri.all():
+                nid = int(grup.get_attribute("data-ciorna"))
+                valori = sql("SELECT cont_debit, cont_credit, suma FROM tenant_9049.inregistrari_linii WHERE inregistrare_id=%s AND suma &lt; 0 ORDER BY id" % nid)
+                if not valori or not grup.is_visible():
+                    continue
+                if not grup.locator(".tn-detaliu").is_visible():
+                    grup.locator(".tn-deschide").click()
+                celule = grup.locator(".tn-detaliu .tn-linii tbody td.fd-td-num")
+                celule.first.wait_for(state="visible")
+                linii = grup.locator(".tn-detaliu .tn-linii tbody tr").evaluate_all(
+                    "rs =&gt; rs.map(r =&gt; [...r.cells].slice(0,3).map(c =&gt; c.innerText.trim()))")
+                note.append({"id": nid, "tenant": tenant, "asteptate": [fmt_bani(v) for _, _, v in valori],
+                             "conturi_sql": [[str(deb),str(cr),fmt_bani(v)] for deb,cr,v in valori], "linii": linii,
+                             "celule": [c.inner_text().strip() for c in celule.all() if c.is_visible()]})
+                if len(note) == 3:
+                    break
+            text = pg.evaluate("() =&gt; {" + SUS + " return top.innerText; }")
+            return {"titlu": pg.locator(TOP + "h2.pf-titlu").inner_text(), "tenant": tenant, "detalii": note,
+                    "cratime": RX_CRATIMA.findall(text), "minusuri": sorted(set(RX_MINUS.findall(text))),
+                    "asteptate": [v for n in note for v in n["asteptate"]], "captura": poza(pg, "h.3", z)}
+    
+        def cerere(pg, metoda, cale, corp=None):
+            return pg.evaluate("""async ([m, c, b]) =&gt; { const t = sessionStorage.getItem('iconta_token');
+              const r = await fetch(c, {method: m, headers: {Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: b ? JSON.stringify(b) : undefined, cache: 'no-store'});
+              let dt = null; try { dt = await r.json(); } catch (e) {} return {status: r.status, date: dt}; }""", [metoda, cale, corp])
+    
+        def h4(pg, z):
+            f1 = tid(pg, F1)
+            doc = "Notă contabilă SF12-%s din 02.11.2026" % z
+            linie = {"debit": "628", "credit": "5121", "suma": 12.34, "centru_cost_id": None, "partener_cui": "", "partener_nume": ""}
+            p = cerere(pg, "POST", "/tenants/%d/jurnal" % f1, {"descriere": "Proba F12 h.4 " + z, "data": "2026-11-02", "document_ref": doc, "linii": [linie]})
+            nid = (p["date"] or {}).get("id") or (p["date"] or {}).get("nota_id") or (p["date"] or {}).get("inregistrare_id")
+            if p["status"] not in (200, 201) or not nid:
+                raise Neexecutat("ciorna de probă nu s-a putut crea: %s %s" % (p["status"], json.dumps(p["date"], ensure_ascii=False)[:200]))
+            m = {"tenant": f1, "nid": nid, "document": doc, "negativ": cerere(pg, "POST", "/tenants/%d/jurnal" % f1, {"descriere": "Proba F12 h.4 negativ", "data": "2026-11-02", "document_ref": doc + " bis",
+                                                                                                    "linii": [dict(linie, suma=-12.34)]})}
+            firma(pg, F1, "#fa-jurnal")
+            # jurnalul se deschide pe luna de lucru a firmei: se merge cu «luna →» / «← luna» până la luna notei de probă
+            for _ in range(6):
+                stabil(pg)
+                try:
+                    pg.wait_for_function("() =&gt; {" + SUS + " return !!top &amp;&amp; /Luna \\d{2}\\/\\d{4}/.test(top.innerText); }", timeout=20000)
+                except Exception:   # noqa: BLE001
+                    raise Neexecutat("jurnalul nu arată luna afișată")
+                lm = re.search(r"Luna (\d{2})/(\d{4})", pg.evaluate("() =&gt; {" + SUS + " return top.innerText; }"))
+                acum = (int(lm.group(2)), int(lm.group(1)))
+                if acum == (2026, 11):
+                    break
+                pg.locator(TOP + ("#j-next" if acum &lt; (2026, 11) else "#j-prev")).first.click()
+                pg.wait_for_timeout(1500)
+            else:
+                raise Neexecutat("jurnalul n-a ajuns la luna 11/2026")
+            b = pg.locator(TOP + "[data-edit='%s']" % nid)
+            b.first.wait_for(state="attached", timeout=30000)
+            # «Editează» stă în detaliul rândului: întâi se deschide detaliul notei
+            d_ = pg.locator(TOP + "tbody[data-nota-id='%s'] button.tn-deschide" % nid).first
+            d_.scroll_into_view_if_needed()
+            if d_.get_attribute("aria-expanded") != "true":
+                d_.click()
+            b.first.wait_for(state="visible", timeout=10000)
+            b.first.scroll_into_view_if_needed()
+            b.first.click()
+            pg.locator(TOP + "#je-salveaza").wait_for(state="visible", timeout=20000)
+            stabil(pg)
+            camp = pg.locator(TOP + ".je-sum").first
+            m["inainte"] = camp.input_value()
+            camp.fill("56.78")
+            camp.blur()
+            pg.wait_for_timeout(300)
+            m["dupa_blur"] = camp.input_value()
+            cap = []
+    
+            def prinde(rq):
+                if rq.method in ("PUT", "POST") and "/jurnal" in rq.url:
+                    cap.append({"metoda": rq.method, "url": rq.url.split(":8019")[-1].split("?")[0], "corp": rq.post_data})
+            pg.on("request", prinde)
+            try:
+                m["captura"] = poza(pg, "h.4", z)
+                pg.locator(TOP + "#je-salveaza").click()
+                pg.wait_for_timeout(2500)
+            finally:
+                pg.remove_listener("request", prinde)
+            m["cereri"] = cap
+            m["in_baza"] = [[a, c, str(s_)] for a, c, s_ in sql('SELECT cont_debit, cont_credit, suma FROM "%s".inregistrari_linii WHERE inregistrare_id = %%s ORDER BY id' % SCHEMA_F1, (nid,))]
+            return m
+    
+        def h7(pg, z):
+            f7 = {"id": tid(pg, F7), "nume": F7}
+            if sql('SELECT cont, sold_debitor::text, sold_creditor::text FROM "%s".solduri_initiale WHERE cont = \'5121\'' % SCHEMA_F7) != [("5121", "10000.00", "0.00")]:
+                raise Neexecutat("balanța de deschidere a firmei F7 nu e cea a copiei (5121 = 10.000,00)")
+            if sql('UPDATE "%s".solduri_initiale SET sold_debitor = 10001 WHERE cont = \'5121\' AND sold_debitor = 10000 RETURNING cont' % SCHEMA_F7) != [("5121",)]:
+                raise Neexecutat("pregătirea n-a modificat exclusiv contul de probă")
+            m = {"firma": f7}
+            try:
+                m["sold_pregatit"] = [list(x) for x in sql('SELECT cont, sold_debitor::text, sold_creditor::text FROM "%s".solduri_initiale WHERE cont = \'5121\'' % SCHEMA_F7)]
+                card_cabinet(pg, "Control fiscal")
+                pg.locator(TOP + "tbody tr", has_text=F7).locator("button", has_text="Deschide").first.click()
+                b = pg.locator(TOP + "#cf-audit-run")
+                b.first.wait_for(state="visible", timeout=30000)
+                scrieri = []
+    
+                def prinde(rq):
+                    if rq.method != "GET":
+                        scrieri.append([rq.method, rq.url.split(":8019")[-1].split("?")[0]])
+                pg.on("request", prinde)
+                try:
+                    with pg.expect_response(lambda rs: "/audit-preluare" in rs.url and rs.request.method == "POST", timeout=60000) as ri:
+                        b.first.scroll_into_view_if_needed()
+                        b.first.click()
+                    m["constatari"] = (ri.value.json() or {}).get("constatari")
+                    pg.wait_for_timeout(2000)
+                    stabil(pg)
+                    bloc = pg.locator(TOP + ".cf-audit-ultimul")
+                    if not bloc.count():
+                        bloc = pg.locator(TOP + "div.cf-audit-primul")
+                    if bloc.count() != 1:
+                        raise Neexecutat("raportul auditului curent nu este identificabil")
+                    bi = bloc.locator("button[data-ecran-destinatie='import_pas'][data-pas='Solduri inițiale']")
+                    m["nr_butoane_total"] = pg.locator(TOP + "button[data-ecran-destinatie='import_pas'][data-pas='Solduri inițiale']").count()
+                    m["nr_butoane_pas"] = bi.count()
+                    if not bi.count():
+                        m["captura"] = poza(pg, "h.7", z)
+                        return m
+                    bi.first.scroll_into_view_if_needed()
+                    bi.first.click()
+                    pg.wait_for_timeout(2500)
+                    stabil(pg)
+                    m["dupa_clic"] = pg.evaluate("() =&gt; {" + SUS + TXT + " return {antet: txt(top.querySelector('.fereastra-antet')), nivel: document.querySelectorAll('.fereastra-overlay:not(.fundal)').length}; }")
+                    pg.locator(TOP + ".fereastra-antet .nav-inapoi").first.click()
+                    pg.wait_for_timeout(2500)
+                    stabil(pg)
+                    m["dupa_inapoi"] = pg.evaluate("() =&gt; {" + SUS + TXT + VIZ + """ return {antet: txt(top.querySelector('.fereastra-antet')), are_audit: top.querySelectorAll('#cf-audit-run').length,
+                        constatare_vizibila: /Balanța: debit 17\\.201,00 lei, credit 17\\.200,00 lei/.test(top.innerText)}; }""")
+                finally:
+                    pg.remove_listener("request", prinde)
+                m["scrieri"] = scrieri
+                m["captura"] = poza(pg, "h.7", z)
+                return m
+            finally:
+                if sql('UPDATE "%s".solduri_initiale SET sold_debitor = 10000 WHERE cont = \'5121\' AND sold_debitor = 10001 RETURNING cont' % SCHEMA_F7) != [("5121",)]:
+                    raise Neexecutat("soldul martorului F7 nu a fost restaurat")
+    
+        def h5(pg, z):
+            m = {"trasee": {}, "controale": {}}
+            for cheie, context, fereastra, fid in TRASEE:
+                try:
+                    if context == "cabinet":
+                        card_cabinet(pg, fereastra)
+                    else:
+                        firma(pg, F1, SEL_FIRMA[fereastra])
+                        pg.wait_for_timeout(2200)
+                        stabil(pg)
+                    x = semn_si_ajutor(pg, [fid])
+                    x["captura"] = poza(pg, "h.5", z, cheie)
+                    m["trasee"][cheie] = x
+                except Neexecutat:
+                    raise
+                except Exception as e:   # noqa: BLE001
+                    raise Neexecutat("traseul %s «%s»: %s: %s" % (cheie, fereastra, type(e).__name__, str(e)[:200]))
+            # controalele F11
+            card_cabinet(pg, "Control fiscal")
+            m["controale"]["Control fiscal"] = semn_si_ajutor(pg, ["F022"])
+            card_cabinet(pg, "Control fiscal")
+            pg.locator(TOP + "tbody tr", has_text=F1).locator("button", has_text="Deschide").first.click()
+            pg.wait_for_timeout(2200)
+            m["controale"]["Detaliu firmă"] = semn_si_ajutor(pg, ["F022"])
+            card_cabinet(pg, "Termene")
+            pg.locator(TOP + "tbody tr button", has_text="Deschide").first.click()
+            pg.wait_for_timeout(2200)
+            m["controale"]["Detaliu termen"] = semn_si_ajutor(pg, ["F081", "F093"])
+            firma(pg, F1, "#fa-verificari")
+            pg.wait_for_timeout(2200)
+            m["controale"]["Verificări"] = semn_si_ajutor(pg, ["F101"])
+            firma(pg, F1, "#fa-fisacont")
+            pg.wait_for_timeout(2200)
+            m["controale"]["Cartea mare"] = semn_si_ajutor(pg, ["F061"])
+            return m
+    
+        def h20(pg, z):
+            firma(pg, F1, "#fa-stocuri")
+            pg.locator(TOP + "[data-card='nir']").click()
+            pg.locator(TOP + ".nir-deschide").first.wait_for(state="visible", timeout=30000)
+            pg.wait_for_timeout(800)
+            t = pg.evaluate("() =&gt; [...document.querySelectorAll('" + TOP + ".nir-deschide')].map(b =&gt; { let e = b; for (let i = 0; i &lt; 6 &amp;&amp; e &amp;&amp; !/NIR \\d/.test(e.innerText || ''); i++) e = e.parentElement; return (e ? e.innerText : '').replace(/\\s+/g, ' ').slice(0, 60); })")
+            idx = next((i for i, x in enumerate(t) if re.match(r"NIR 3 · 19\.10\.2026", x)), None)
+            if idx is None:
+                raise Neexecutat("NIR 3 din 19.10.2026 lipsește din listă: %s" % t)
+            pg.locator(TOP + ".nir-deschide").nth(idx).click()
+            pg.wait_for_timeout(1800)
+            stabil(pg)
+            m = {"fereastra": pg.evaluate(JS_LOCURI), "captura": poza(pg, "h.20", z)}
+            # accesul: derulare reală (rotița) în locul de derulare, apoi vederea subtitlului și a ultimului articol
+            m["ultimul_articol_accesibil"] = pg.evaluate("async () =&gt; {" + SUS + """ const r = [...top.querySelectorAll('table')][0]; const u = r ? [...r.querySelectorAll('tbody tr')].pop() : null; if (!u) return null;
+                u.scrollIntoView({block: 'nearest'}); await new Promise(x =&gt; setTimeout(x, 300)); const jos = top.querySelector('.fereastra-jos'); const jt = jos ? jos.getBoundingClientRect().top : innerHeight;
+                const b = u.getBoundingClientRect(); const points = [b.top+1,b.bottom-1].flatMap(y=&gt;[b.left+1,b.right-1].map(x=&gt;document.elementFromPoint(x,y))); return b.width&gt;2 &amp;&amp; b.height&gt;2 &amp;&amp; b.top &gt;= 0 &amp;&amp; b.bottom &lt;= jt + 1 &amp;&amp; points.every(e=&gt;e &amp;&amp; u.contains(e)); }""")
+            m["subtitlu_dupa_derulare"] = pg.evaluate("async () =&gt; {" + SUS + """ const s = [...top.querySelectorAll('h3')].find(e =&gt; /Notele NIR-ului/.test(e.textContent)); if (!s) return false;
+                s.scrollIntoView({block: 'nearest'}); await new Promise(x =&gt; setTimeout(x, 300)); const jos = top.querySelector('.fereastra-jos'); const jt = jos ? jos.getBoundingClientRect().top : innerHeight;
+                const b = s.getBoundingClientRect(); const h = document.elementFromPoint(b.left + 20, b.top + b.height / 2); return b.top &gt;= 0 &amp;&amp; b.bottom &lt;= jt + 1 &amp;&amp; !!h &amp;&amp; (s.contains(h) || h === s); }""")
+            return m
+    
+        def h21(pg, z):
+            firma(pg, F1, "#fa-stocuri")
+            pg.locator(TOP + "#cv-toggle").wait_for(state="attached", timeout=30000)
+            pg.locator(TOP + "#cv-toggle").click()
+            pg.locator(TOP + "#cv-intrare").wait_for(state="attached", timeout=30000)
+            pg.wait_for_timeout(1200)
+            stabil(pg)
+            b = pg.evaluate("() =&gt; {" + SUS + VIZ + TXT + """ const j = top.querySelector('.fereastra-jos'); const jt = j ? j.getBoundingClientRect().top : innerHeight;
+                return [...top.querySelectorAll('button')].filter(x =&gt; /buton-primar|fj-principal/.test(x.className) || /^(Intrare|Ieșire)/.test(txt(x))).map(x =&gt; { const r = x.getBoundingClientRect();
+                  const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const inb = !!(j &amp;&amp; j.contains(x));
+                  return {id: x.id, text: txt(x), primar: /buton-primar|fj-principal/.test(x.className), in_bara: inb, activ: !x.disabled &amp;&amp; x.getAttribute('aria-disabled') !== 'true',
+                          vizibil: viz(x) &amp;&amp; r.top &gt;= 0 &amp;&amp; r.bottom &lt;= (inb ? innerHeight : jt) + 1, lovit: !!h &amp;&amp; x.contains(h), r: [r.x, r.y, r.width, r.height]}; }); }""")
+            m = {"butoane": b, "scroll": pg.evaluate("() =&gt; {" + SUS + " const c = top.querySelector('.fereastra-corp'); return c ? c.scrollTop : null; }"), "captura": poza(pg, "h.21", z)}
+            # gestul real: un articol nou, 3 buc. × 7,00, apoi clic pe «Intrare» (butonul principal vizibil; dacă nu e niciunul principal, cel vizibil cu acest text)
+            den, doc = "Proba F12 miscari " + z, "SF12-MISC-" + z
+            clic = {"denumire": den, "document": doc, "tenant": tid(pg, F1)}
+            try:
+                pg.locator(TOP + "#cv-art").select_option("")
+                pg.locator(TOP + "#cv-den").fill(den)
+                pg.locator(TOP + "#cv-cant").fill("3")
+                pg.locator(TOP + "#cv-pret").fill("7")
+                pg.locator(TOP + "#cv-doc").fill(doc)
+                toate = pg.locator(TOP + "button").filter(has_text=re.compile(r"^\s*Intrare\s*$")).all()
+                vizibile = [x for x in toate if x.is_visible()]
+                tinta = next((x for x in vizibile if re.search(r"buton-primar|fj-principal", x.get_attribute("class") or "")), vizibile[0] if vizibile else None)
+                if tinta is None:
+                    raise Neexecutat("niciun buton «Intrare» vizibil")
+                cap = []
+    
+                def prinde(rq):
+                    if rq.method == "POST" and rq.url.split("?")[0].endswith("/stocuri/intrare"):
+                        cap.append({"url": rq.url.split(":8019")[-1].split("?")[0], "corp": rq.post_data})
+                pg.on("request", prinde)
+                try:
+                    tinta.scroll_into_view_if_needed()
+                    tinta.click()
+                    pg.wait_for_timeout(2500)
+                finally:
+                    pg.remove_listener("request", prinde)
+                clic["cereri"] = cap
+                clic["miscari"] = [list(x) for x in sql('SELECT tip, cantitate::text, valoare::text FROM "%s".miscari_stoc WHERE document = %%s ORDER BY id' % SCHEMA_F1, (doc,))]
+            except Exception as e:   # noqa: BLE001
+                clic["neexecutat"] = "%s: %s" % (type(e).__name__, str(e)[:200])
+            m["clic"] = clic
+            return m
+    
+        def h27(pg, z):
+            card_cabinet(pg, "Control fiscal")
+            pg.locator(TOP + "tbody tr", has_text=F1).locator("button", has_text="Deschide").first.click()
+            pg.locator(TOP + ".cf-extern-btn").first.wait_for(state="visible", timeout=30000)
+            stabil(pg)
+            b = pg.evaluate("() =&gt; {" + SUS + """ return [...top.querySelectorAll('.cf-extern-btn')].map(x =&gt; { const r = x.getBoundingClientRect(), c = getComputedStyle(x); const g = document.createRange(); g.selectNodeContents(x); const t = g.getBoundingClientRect();
+                  return {text: x.textContent.trim(), linii: new Set([...g.getClientRects()].filter(a =&gt; a.width &gt; 0).map(a =&gt; Math.round(a.top))).size, h: r.height, w: r.width, lh: parseFloat(c.lineHeight), rand_h: x.closest('tr') ? x.closest('tr').getBoundingClientRect().height : null,
+                          in_caseta: t.top &gt;= r.top - 1 &amp;&amp; t.bottom &lt;= r.bottom + 1 &amp;&amp; t.left &gt;= r.left - 1 &amp;&amp; t.right &lt;= r.right + 1}; }); }""")
+            return {"butoane": b, "captura": poza(pg, "h.27", z)}
+    
+        def h28(pg, z):
+            firma(pg, F1, "#fa-facturi")
+            pg.locator(TOP + "#fac-emite").click()
+            pg.locator(TOP + "#em-schimba-serie").wait_for(state="attached", timeout=30000)
+            stabil(pg)
+            numere = pg.locator(TOP + "#em-numar b").all_inner_texts()
+            if len(numere) != 2 or not numere[1].isdigit():
+                raise Neexecutat("seria și următorul număr nu au fost identificate")
+            serie, urmator = numere
+            pg.locator(TOP + "#em-schimba-serie").click()
+            pg.wait_for_timeout(1800)
+            stabil(pg)
+            x = pg.evaluate("() =&gt; {" + SUS + TXT + " return {antet: txt(top.querySelector('.fereastra-antet')), text: txt(top.querySelector('.fereastra-corp'))}; }")
+            x["campuri"] = [v.input_value() for v in pg.locator(TOP + ".fereastra-corp input:visible").all()]
+            x.update({"serie": serie, "urmator": urmator, "captura": poza(pg, "h.28", z)})
+            return x
+    
+    
+        # ───────────────────────── probele tehnice ─────────────────────────
+        RAD = Path(__file__).resolve().parents[2]
+        SQ = '"%s"' % SCHEMA_F1
+    
+        def sursa_functiei(cale, nume):
+            import ast
+            t = (RAD / cale).read_text(encoding="utf-8")
+            for x in ast.walk(ast.parse(t)):
+                if isinstance(x, ast.FunctionDef) and x.name == nume:
+                    return ast.get_source_segment(t, x)
+            return None
+    
+        def efemer():
+            """Schema efemeră a testului core/test_stocuri_cmp_17_5_F8.py (firma cantitativ-valorică din template), creată din nou la fiecare chemare."""
+            import io
+            from core import db, tenant_provisioning as tprov
+            from core import test_stocuri_cmp_17_5_F8 as f
+            db.init_pool()
+            with db.get_conn() as c:
+                with c.cursor() as cur:
+                    cur.execute("SELECT current_database()")
+                    if cur.fetchone()[0] != "iconta_test":
+                        raise Neexecutat("conexiunea nu e la copia de probă")
+                    cur.execute("DROP SCHEMA IF EXISTS %s CASCADE" % f.SCH)
+                    cur.execute(tprov.parametrizeaza_template(io.open(str(RAD / "tenant_template.sql"), encoding="utf-8").read(), f.SCH))
+                    cur.execute("SET LOCAL search_path TO %s, public" % f.SCH)
+                    cur.execute("INSERT INTO firma_profil (id, nume, cui, platitor_tva, forma_juridica, capital_subscris, metoda_stoc) VALUES (1, 'F8 SRL', '14399840', true, 'SRL', 200, 'cantitativ_valoric')")
+                c.commit()
+            return db, f
+    
+        def sterge_efemer():
+            from core import db
+            from core import test_stocuri_cmp_17_5_F8 as f
+            with db.get_conn() as c:
+                with c.cursor() as cur:
+                    cur.execute("DROP SCHEMA IF EXISTS %s CASCADE" % f.SCH)
+                    cur.execute("DELETE FROM public.audit_log WHERE actiune = 'stoc_miscare_stearsa' AND detalii-&gt;&gt;'schema' = %s", (f.SCH,))
+                c.commit()
+    
+        def stare_efemer(c):
+            with c.cursor() as cur:
+                cur.execute("SELECT m.data::text, m.tip, m.cantitate::text, m.valoare::text, m.document, i.status FROM miscari_stoc m LEFT JOIN inregistrari i ON i.id = m.inregistrare_id ORDER BY m.data, m.id")
+                fin = [list(x) for x in cur.fetchall()]
+                cur.execute("SELECT id, status FROM inregistrari ORDER BY id")
+                return fin, [list(x) for x in cur.fetchall()]
+    
+        def istoric_f1(pg):
+            f = sql("SELECT schema_name FROM public.tenants WHERE id=%s", (tid(pg, F1),))
+            if f != [(SCHEMA_F1,)]:
+                raise Neexecutat("firma de probă nu corespunde schemei istorice")
+            articole = sql("SELECT id, denumire FROM tenant_9049.articole WHERE id=1")
+            if articole != [(1, "Marfa A")]:
+                raise Neexecutat("articolul istoric nu este identificabil")
+            miscari = sql("SELECT m.id,m.articol_id,m.data::text,m.document,m.valoare::text,m.inregistrare_id,i.status "
+                          "FROM tenant_9049.miscari_stoc m LEFT JOIN tenant_9049.inregistrari i ON i.id=m.inregistrare_id "
+                          "WHERE m.id IN (52,53) ORDER BY m.id")
+            linii = sql("SELECT inregistrare_id,cont_debit,cont_credit,suma::text FROM tenant_9049.inregistrari_linii "
+                        "WHERE inregistrare_id IN (248,251) ORDER BY id")
+            return {"articol": list(articole[0]), "miscari": [list(x) for x in miscari], "linii": [list(x) for x in linii]}
+    
+        def h8(pg):
+            from core import stocuri_lant as sl
+            istoric = istoric_f1(pg)
+            db, f = efemer()
+            try:
+                with db.get_conn(f.SCH) as c:
+                    aid = f._sold(c, 10, 50)
+                    _na, ma, va = f._iesire(c, aid, f.Z3, 2, "Factură F1A nr. 2 din 15.10.2026")
+                    _nb, mb, vb = f._iesire(c, aid, f.Z4, 4, "Factură F1A nr. 3 din 20.10.2026")
+                    f._receptie(c, "5", f.Z2, 10, 80, "ciorna")
+                    with c.cursor() as cur:
+                        cur.execute("SELECT m.valoare::text, l.suma::text, i.status FROM miscari_stoc m JOIN inregistrari_linii l ON l.inregistrare_id = m.inregistrare_id JOIN inregistrari i ON i.id = m.inregistrare_id "
+                                    "WHERE m.id IN (%s, %s) ORDER BY m.id", (ma, mb))
+                        rd = cur.fetchall()
+                        a_doua = sl.dupa_scriere(cur, f.SCH, [aid], None, "a doua rulare")
+                    c.rollback()
+                return {"istoric_inainte": istoric, "istoric_dupa": istoric_f1(pg), "inainte": [str(va), str(vb)], "dupa": [x[0] for x in rd], "nota_egala_cu_miscarea": all(x[0] == x[1] for x in rd), "stari": [x[2] for x in rd],
+                        "a_doua": json.loads(json.dumps(a_doua, default=str))}
+            finally:
+                sterge_efemer()
+    
+        def h9(pg):
+            f1 = tid(pg, F1)
+            pre = "/tenants/%d/stocuri" % f1
+            aid, intrari = None, []
+            for nr, (data, cant, pret) in enumerate((("2026-10-20", 17, 1), ("2026-10-20", 1, 2), ("2026-11-02", 2, 100)), 1):
+                corp = {"data": data, "cantitate": cant, "pret_unitar": pret, "um": "buc", "document": "SF12-INV-%d" % nr}
+                corp.update({"denumire": "Proba F12 inventar"} if aid is None else {"articol_id": aid})
+                r = cerere(pg, "POST", pre + "/intrare", corp)
+                intrari.append([r["status"], (r["date"] or {}).get("valoare")])
+                aid = aid or (r["date"] or {}).get("articol_id")
+            m = {"intrari": intrari, "articol": aid}
+            if not aid:
+                return m
+            q_m = "SELECT data::text, tip, cantitate::text, valoare::text FROM " + SQ + ".miscari_stoc WHERE articol_id = %s AND document = 'inventar' ORDER BY id"
+            q_n = ("SELECT i.data::text, i.status, l.cont_debit, l.cont_credit, l.suma::text FROM " + SQ + ".inregistrari i JOIN " + SQ + ".inregistrari_linii l ON l.inregistrare_id = i.id WHERE i.id IN "
+                   "(SELECT inregistrare_id FROM " + SQ + ".miscari_stoc WHERE articol_id = %s AND document = 'inventar') ORDER BY i.id, l.id")
+            m["inventar"] = cerere(pg, "POST", pre + "/inventar", {"data": "2026-10-25", "linii": [{"articol_id": aid, "faptic": 35}]})
+            m["miscare_inventar"] = [list(x) for x in sql(q_m, (aid,))]
+            m["nota"] = [list(x) for x in sql(q_n, (aid,))]
+            m["zero"] = cerere(pg, "POST", pre + "/inventar", {"data": "2026-10-25", "linii": [{"articol_id": aid, "faptic": 35}]})
+            m["note_dupa_zero"] = len(sql(q_n, (aid,)))
+            return m
+    
+        def h10(pg):
+            f1 = tid(pg, F1)
+            pre = "/tenants/%d/stocuri" % f1
+            cui = sql("SELECT cui FROM " + SQ + ".firma_profil WHERE id = 1")[0][0]
+            ra = cerere(pg, "POST", pre + "/intrare", {"denumire": "Proba F12 D406 A", "data": "2026-10-20", "cantitate": 10, "pret_unitar": 10, "um": "buc", "document": "SF12-D406-A0"})
+            a = (ra["date"] or {}).get("articol_id")
+            if not a:
+                return {"pregatire": [ra["status"]], "raspuns": ra}
+            r1 = cerere(pg, "POST", pre + "/intrare", {"articol_id": a, "data": "2026-10-21", "cantitate": 2, "pret_unitar": 20, "um": "buc", "document": "SF12-D406-A1"})
+            sql("INSERT INTO " + SQ + ".miscari_stoc (articol_id, data, tip, cantitate, pret_unitar, valoare, document) VALUES (%s, '2026-10-21', 'ajustare', 0, NULL, 6, 'SF12-D406-AJ') RETURNING id", (a,))
+            ri = cerere(pg, "POST", pre + "/iesire", {"articol_id": a, "data": "2026-10-31", "cantitate": 2, "document": "SF12-D406-A2"})
+            r3 = cerere(pg, "POST", pre + "/intrare", {"articol_id": a, "data": "2026-11-01", "cantitate": 1, "pret_unitar": 1000, "um": "buc", "document": "SF12-D406-A3"})
+            rb = cerere(pg, "POST", pre + "/intrare", {"denumire": "Proba F12 D406 B", "data": "2026-10-20", "cantitate": 3, "pret_unitar": 7, "um": "buc", "document": "SF12-D406-B0"})
+            b = (rb["date"] or {}).get("articol_id")
+            x = pg.evaluate("""async (c) =&gt; { const t = sessionStorage.getItem('iconta_token'); const r = await fetch(c, {headers: {Authorization: 'Bearer ' + t}, cache: 'no-store'});
+              return {status: r.status, text: await r.text()}; }""", "/tenants/%d/d406-stocuri?data_start=2026-10-21&amp;data_end=2026-10-31&amp;cui=%s" % (f1, cui))
+            m = {"pregatire": [ra["status"], r1["status"], ri["status"], r3["status"], rb["status"]], "iesire_valoare": (ri["date"] or {}).get("valoare"), "status": x["status"], "articole": [a, b]}
+            for cheie, art in (("A", a), ("B", b)):
+                m[cheie] = []
+                for e in re.findall(r"&lt;nsSAFT:PhysicalStockEntry&gt;.*?&lt;/nsSAFT:PhysicalStockEntry&gt;", x["text"] or "", re.S):
+                    if "&lt;nsSAFT:ProductCode&gt;%s&lt;/nsSAFT:ProductCode&gt;" % art in e:
+                        g = lambda t_: (re.search(r"&lt;nsSAFT:%s&gt;([^&lt;]*)&lt;/nsSAFT:%s&gt;" % (t_, t_), e) or [None, None])[1]
+                        m[cheie].append({"um": g("UOMPhysicalStock"), "pret": g("UnitPrice"), "oq": g("OpeningStockQuantity"), "ov": g("OpeningStockValue"), "cq": g("ClosingStockQuantity"), "cv": g("ClosingStockValue")})
+            return m
+    
+        def h11(pg):
+            import threading
+            import time
+            from concurrent.futures import ThreadPoolExecutor
+            from core import coada_api
+    
+            def cod(rol, r):
+                if isinstance(r, dict) and "exceptie" in r:
+                    return next((k for k in ("CMP_LANT_VALIDAT", "CMP_PREFIX_IN_CIORNA") if k in r["exceptie"]), r["exceptie"][:80])
+                if rol == "A":
+                    return "ok" if isinstance(r, dict) and r.get("ok") is True else str((r or {}).get("cod") or (r or {}).get("eroare"))[:80]
+                return "ok"
+    
+            def pregateste():
+                db, f = efemer()
+                with db.get_conn(f.SCH) as c:
+                    _nr, aid, _ = f._receptie(c, "12", f.Z1, 10, 50, "validata")
+                    nota, _miscare, valoare = f._iesire(c, aid, f.Z3, 4, "F12-iesire")
+                    if str(valoare) != "200.00":
+                        raise Neexecutat("cost inițial neașteptat: %s" % valoare)
+                    c.commit()
+                return db, f, nota
+    
+            def operatii(f, nota):
+                return {"A": lambda c: json.loads(json.dumps(coada_api.valideaza_documentul(c, f.SCH, nota), default=str)),
+                        "B": lambda c: [str(x) for x in f._receptie(c, "13", f.Z2, 10, 80, "ciorna")]}
+    
+            def serial(ordine):
+                db, f, nota = pregateste()
+                try:
+                    ops, rez = operatii(f, nota), {}
+                    with db.get_conn(f.SCH) as c:
+                        for rol in ordine:
+                            try:
+                                rez[rol] = ops[rol](c)
+                                c.commit()
+                            except Exception as e:   # noqa: BLE001 — refuzul lanțului vine ca excepție; tranzacția se anulează, ca în ruta aplicației
+                                rez[rol] = {"exceptie": "%s: %s" % (type(e).__name__, str(e)[:400])}
+                                c.rollback()
+                    with db.get_conn(f.SCH) as c3:
+                        fin, note = stare_efemer(c3)
+                    return {"coduri": {k: cod(k, v) for k, v in rez.items()}, "final": fin, "note": note}
+                finally:
+                    sterge_efemer()
+    
+            def cursa(primul):
+                db, f, nota = pregateste()
+                try:
+                    ops, piduri, rez = operatii(f, nota), {}, {}
+                    al_doilea = "B" if primul == "A" else "A"
+                    tine, elibereaza = threading.Event(), threading.Event()
+    
+                    def lucrator(rol, e_primul):
+                        with db.get_conn(f.SCH) as c:
+                            with c.cursor() as cur:
+                                cur.execute("SELECT pg_backend_pid()")
+                                piduri[rol] = cur.fetchone()[0]
+                                cur.execute("SET LOCAL statement_timeout = '20s'")
+                            try:
+                                rez[rol] = ops[rol](c)
+                            except Exception as e:   # noqa: BLE001
+                                rez[rol] = {"exceptie": "%s: %s" % (type(e).__name__, str(e)[:400])}
+                                c.rollback()
+                            if e_primul:
+                                tine.set()
+                                elibereaza.wait(15)
+                            c.commit()
+                    blocat = None
+                    with ThreadPoolExecutor(max_workers=2) as ex:
+                        f1_ = ex.submit(lucrator, primul, True)
+                        if not tine.wait(15):
+                            elibereaza.set()
+                            raise Neexecutat("prima sesiune n-a ajuns la punctul de întâlnire")
+                        f2_ = ex.submit(lucrator, al_doilea, False)
+                        with db.get_conn() as c3:
+                            for _ in range(100):
+                                if al_doilea in piduri:
+                                    with c3.cursor() as cur:
+                                        cur.execute("SELECT pg_blocking_pids(%s)", (piduri[al_doilea],))
+                                        bl = cur.fetchone()[0]
+                                    c3.rollback()
+                                    if bl:
+                                        blocat = list(bl)
+                                        break
+                                if f2_.done():
+                                    break
+                                time.sleep(0.1)
+                        elibereaza.set()
+                        f1_.result(30)
+                        f2_.result(30)
+                    with db.get_conn(f.SCH) as c3:
+                        fin, note = stare_efemer(c3)
+                    return {"piduri": piduri, "blocat_de": blocat, "coduri": {k: cod(k, v) for k, v in rez.items()}, "final": fin, "note": note}
+                finally:
+                    sterge_efemer()
+    
+            def atomic():
+                db, f, nota = pregateste()
+                try:
+                    out = {}
+                    with db.get_conn(f.SCH) as c:
+                        inainte = stare_efemer(c)
+                        c.commit()   # nu rollback: «SET search_path» al conexiunii împrumutate s-ar anula odată cu tranzacția
+                        try:
+                            f._receptie(c, "14", f.Z4, 1, 1, "ciorna")
+                            raise RuntimeError("eroare injectată după prima scriere")
+                        except RuntimeError:
+                            c.rollback()
+                        with db.get_conn(f.SCH) as c2:
+                            out["dupa_injectie_egal"] = stare_efemer(c2) == inainte
+                        r1 = coada_api.valideaza_documentul(c, f.SCH, nota)
+                        c.commit()
+                        r2 = coada_api.valideaza_documentul(c, f.SCH, nota)
+                        c.commit()
+                        out["validare_1"] = "ok" if (r1 or {}).get("ok") is True else str(r1)[:120]
+                        out["validare_2"] = str((r2 or {}).get("eroare") or r2)[:120]
+                        with c.cursor() as cur:
+                            cur.execute("SELECT id, status FROM inregistrari ORDER BY id")
+                            out["note"] = [list(x) for x in cur.fetchall()]
+                            cur.execute("SELECT count(*) FROM miscari_stoc")
+                            out["nr_miscari"] = cur.fetchone()[0]
+                    return out
+                finally:
+                    sterge_efemer()
+            return {"serial_AB": serial("AB"), "serial_BA": serial("BA"), "cursa_A": cursa("A"), "cursa_B": cursa("B"), "atomic": atomic()}
+    
+        def calcule():
+            from core import consultanta_fiscala as cf_
+            from core import decontari_asociati as da_
+            from core import hotarare_dividende as hd_
+            return masoara_calcule(hd_, cf_, da_)
+    
+        def h22(pg):
+            t = (RAD / "core/test_lot10_rezumat_fix.py").read_text(encoding="utf-8")
+            fj = (RAD / "static/js/ecrane/firme.js").read_text(encoding="utf-8")
+            cls = lambda b: (re.search(r'&lt;button class="(buton-[a-z]+)" id="%s"' % b, t) or [None, None])[1]
+            return {"test": {b: cls(b) for b in ("aj-adauga", "rf-adauga", "bl-prec-salveaza")},
+                    "firme": {b: fj.count('&lt;button class="buton-secundar" id="%s"' % b) for b in ("aj-adauga", "rf-adauga")}}
+    
+        def restanta(rid):
+            return any(ln.startswith(rid + " |") for ln in (RAD / "scripts/poarta_e2e_restante.txt").read_text(encoding="utf-8").splitlines())
+    
+        def h23(pg):
+            s_ = sursa_functiei("frontend_test/e2e/e2e_lot72_facturi.py", "test_def_305_nota_cotei_si_localitatea_din_vies")
+            if not s_:
+                return {"gasit": False}
+            return {"gasit": True, "deschide_detalii": any("detalii" in ln and "click" in ln for ln in s_.splitlines()), "citeste_ascuns": "textContent" in s_ or "text_content" in s_,
+                    "verifica_vies": "#em-verifica" in s_, "dublin": "DUBLIN 2" in s_, "in_restante": restanta("R021")}
+    
+        def h24(pg):
+            s_ = sursa_functiei("frontend_test/e2e/e2e_pozitii_validate.py", "test_pozitie_f081_termenul_d112_e_25_ale_lunii_urmatoare_pe_zi_lucratoare")
+            if not s_:
+                return {"gasit": False}
+            return {"gasit": True, "date": [d_ for d_ in ("27.04.2026", "25.11.2026", "21.12.2026") if d_ in s_], "in_restante": restanta("R027")}
+    
+        def h25(pg):
+            p = RAD / "frontend_test/e2e/e2e_fundatie_17_5_F8.py"
+            s_ = p.read_text(encoding="utf-8")
+            rd = [ln.split("\t") for ln in (RAD / "scripts/plasa_16_2.manifest").read_text(encoding="utf-8").splitlines() if ln.startswith("frontend_test/e2e/e2e_fundatie_17_5_F8.py\t")]
+            return {"selector_vechi": s_.count("#pr-lista tbody tr td"), "rand_produs": ".pr-rand[data-id" in s_, "existent": "existent" in s_, "manifest_sha": len(rd) == 1 and rd[0][1] == sha(p.read_bytes())}
+    
+        def h26(pg):
+            import subprocess
+            import sys
+            import tempfile
+            p = RAD / "scripts/diagnostic_plasa.py"
+            if not p.is_file():
+                return {"exista": False}
+            man = [ln.split("\t")[0].split("/")[-1] for ln in (RAD / "scripts/plasa_16_2.manifest").read_text(encoding="utf-8").splitlines() if ln.startswith("frontend_test/e2e/")]
+            with tempfile.TemporaryDirectory() as td:
+                r = subprocess.run([sys.executable, str(p), "--uscat", td + "/iesire"], cwd=str(RAD), capture_output=True, text=True, timeout=120)
+                probe, iesire_proba = probe_diagnostic(p, td)
+                gol = Path(td) / "gol.manifest"
+                gol.write_text("# fără fișiere\n", encoding="utf-8")
+                r2 = subprocess.run([sys.executable, str(p), "--uscat", "--manifest=" + str(gol), td + "/iesire2"], cwd=str(RAD), capture_output=True, text=True, timeout=120)
+            return {"exista": True, "probe": probe, "iesire_proba": iesire_proba, "radacina": str(RAD), "iesire": td + "/iesire", "rc": r.returncode, "comenzi": [ln[len("COMANDA: "):] for ln in r.stdout.splitlines() if ln.startswith("COMANDA: ")], "stderr": r.stderr[-300:], "manifest": man,
+                    "rc_fara_manifest": r2.returncode}
+    
+        def h15(pg, z):
+            firma(pg, F1, "#fa-operatiuni")
+            pg.locator(TOP + "button[data-op='asociati']").first.click()
+            pg.locator(TOP + "#op-operatie").wait_for(state="visible", timeout=30000)
+            pg.locator(TOP + "#op-operatie").select_option("imprumut")
+            pg.wait_for_timeout(600)
+            stabil(pg)
+            opt = "(id) =&gt; {" + SUS + " const e = top.querySelector(id); return e ? [...e.options].filter(o =&gt; o.value !== '').map(o =&gt; [o.value, o.textContent.trim()]) : null; }"
+            e = {"optiuni_inainte": pg.evaluate(opt, "#op-fel")}
+            if e["optiuni_inainte"] and "acordare" in [x[0] for x in e["optiuni_inainte"]]:
+                pg.locator(TOP + "#op-fel").select_option("acordare")
+                pg.wait_for_timeout(600)
+                stabil(pg)
+                e["campuri"] = pg.evaluate("() =&gt; {" + SUS + VIZ + " const o = {}; for (const k of ['op-asociat', 'op-contract_nr', 'op-contract_data', 'op-scadenta', 'op-cont_creanta']) o[k] = viz(top.querySelector('#' + k)); return o; }")
+                e["conturi"] = pg.evaluate("() =&gt; {" + SUS + " const s = top.querySelector('#op-cont_creanta'); return s &amp;&amp; s.options ? [...s.options].map(o =&gt; o.value) : null; }")
+                e["cont_initial"] = pg.evaluate("() =&gt; {" + SUS + " const s = top.querySelector('#op-cont_creanta'); return s ? s.value : null; }")
+                e["text_4531"] = pg.evaluate("() =&gt; {" + SUS + " const s = top.querySelector('#op-cont_creanta'); const o = s &amp;&amp; s.options ? [...s.options].find(x =&gt; x.value === '4531') : null; return o ? o.textContent.trim() : null; }")
+            e["text"] = pg.evaluate("() =&gt; {" + SUS + TXT + " return txt(top.querySelector('.fereastra-corp')); }")
+            return {"ecran": e, "calcule": CALC.get("h.15"), "captura": poza(pg, "h.15", z)}
+    
+        try:
+            CALC = calcule()
+        except Exception as e:   # noqa: BLE001 — modulul de produs nu se poate importa: probele de calcul sunt NEEXECUTATE, nu roșii
+            CALC = {"_eroare": "%s: %s" % (type(e).__name__, str(e)[:300])}
+        TEHNICE = {"h.8": h8, "h.9": h9, "h.10": h10, "h.11": h11, "h.22": h22, "h.23": h23, "h.24": h24, "h.25": h25, "h.26": h26}
+    
+        masuri = {i: {} for i in IDS}
+        ECRAN = dict(zip(IDS_ECRAN, (h1, h2, h3, h4, h5, h7, h15, h20, h21, h27, h28)))
+        for w, h in DIM:
+            z = "%dx%d" % (w, h)
+            ctx = browser.new_context(viewport={"width": w, "height": h})
+            try:
+                ctx.clock.set_fixed_time(MOMENT_REF)
+                ctx.add_init_script(sesiune(CONT_PROBA))
+                pg = ctx.new_page()
+                pg.goto(BAZA + "/", wait_until="domcontentloaded")
+                for i in IDS_ECRAN:
+                    try:
+                        masuri[i][z] = ECRAN[i](pg, z)
+                    except Exception as e:   # noqa: BLE001 — un gest care nu se poate face nu e nici roșu, nici verde: NEEXECUTAT
+                        masuri[i][z] = {"neexecutat": "%s: %s" % (type(e).__name__, str(e)[:300])}
+                        try:
+                            if not (d / nume_png(i, z)).exists():
+                                masuri[i][z]["captura"] = poza(pg, i, z)
+                            acasa(pg)
+                        except Exception:   # noqa: BLE001
+                            pg.goto(BAZA + "/", wait_until="domcontentloaded")
+                if (w, h) == DIM[0]:   # probele tehnice care cer sesiunea aplicației (h.9, h.10) rulează o dată, în primul context, după probele de ecran
+                    for i in IDS_TEHNIC:
+                        if i in TEHNICE:
+                            try:
+                                masuri[i][TEHNIC] = TEHNICE[i](pg)
+                            except Exception as e:   # noqa: BLE001
+                                masuri[i][TEHNIC] = {"neexecutat": "%s: %s" % (type(e).__name__, str(e)[:300])}
+                        else:
+                            masuri[i][TEHNIC] = {"neexecutat": CALC["_eroare"]} if "_eroare" in CALC else {"calcule": CALC.get(i)}
+            finally:
+                ctx.close()
+        (d / "masuri.json").write_text(json.dumps(masuri, ensure_ascii=False, default=str), encoding="utf-8")
+        (d / "capturi.json").write_text(json.dumps(capturi, ensure_ascii=False), encoding="utf-8")
+        (d / "pregatire.json").write_text(json.dumps(pregatire, ensure_ascii=False), encoding="utf-8")
+        record_property("f12_dovezi", amprenta_dovezi(d))
+        record_property("f12_test", sha(Path(__file__).read_bytes()))
+        rez = analiza(json.loads((d / "masuri.json").read_text(encoding="utf-8")))
+        with capsys.disabled():
+            for i in IDS:
+                print("VERDICT", i, verdict(i, rez[i]), flush=True)
+                print("MOTIVE", i, json.dumps(rez[i], ensure_ascii=False)[:1400], flush=True)
+        if any(verdict(i, rez[i]) == "neexecutat" for i in IDS):
+            raise Neexecutat("F12_NEEXECUTAT")
+        if any(verdict(i, rez[i]) != "trece" for i in IDS):
+&gt;           raise AssertionError("F12_FUNDATIE")
+E           AssertionError: F12_FUNDATIE
+
+frontend_test/e2e/e2e_fundatie_17_5_F12.py:1843: AssertionError</failure></testcase></testsuite></testsuites>

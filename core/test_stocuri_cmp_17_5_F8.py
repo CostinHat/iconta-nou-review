@@ -249,3 +249,37 @@ def test_stergerea_lasa_urma_iar_rollbackul_nu(conn):
     assert len(u) == 1, u
     assert (u[0]["miscare_id"], u[0]["tip"], u[0]["document"], u[0]["cantitate"], u[0]["valoare_cu_semn"], u[0]["motiv"], u[0]["data"]) == \
         (mid, "iesire", "Bon proba", "2.000", "-100.00", "proba F8", "2026-10-15"), json.dumps(u, ensure_ascii=False, default=str)
+
+
+def test_17_5_F12_reconstituirea_iesirii_echivalente_cu_53(conn):
+    """[17.5-F12, pct. 9 a] Lanțul reconstituit al constatării F8 (ieșirea 53 a «Marfa A»; pe copia E_F11 perechile istorice lipsesc, deci regula se
+    probează aici, pe schema efemeră, fără nicio scriere pe datele firmelor): sold 10 × 50 = 500; recepțiile anterioare 05.10 (10 × 60 = 600) și
+    10.10 (10 × 80 = 800), ambele în ciornă; ieșirea echivalentă cu 53 la 15.10, 6 buc. = 6 × 1.900 / 30 = 380,00.
+      · refuz cât o recepție anterioară e în ciornă (prima numită, apoi a doua după validarea primei);
+      · după validarea ambelor recepții, ieșirea se validează la suma din prefix, 380,00;
+      · după validare, o intervenție anterioară (o recepție antedatată 08.10, 1 × 1.000) se refuză fără efect: nicio mișcare, nicio notă."""
+    aid = _sold(conn, 10, 50)
+    r1, _a1, _m1 = _receptie(conn, "51", Z1, 10, 60, "ciorna")
+    r2, _a2, _m2 = _receptie(conn, "52", Z2, 10, 80, "ciorna")
+    nota, mid, val = _iesire(conn, aid, Z3, 6, "Factură F1A nr. 53 din 15.10.2026")
+    assert val == Decimal("380.00")
+    r = _cq.valideaza_documentul(conn, SCH, nota)
+    assert r.get("cod") == _sl.COD_PREFIX and "nr. 51" in r["eroare"], r
+    assert _cq.valideaza_documentul(conn, SCH, r1).get("ok")
+    r = _cq.valideaza_documentul(conn, SCH, nota)
+    assert r.get("cod") == _sl.COD_PREFIX and "nr. 52" in r["eroare"] and "nr. 51" not in r["eroare"], r
+    assert _cq.valideaza_documentul(conn, SCH, r2).get("ok")
+    r = _cq.valideaza_documentul(conn, SCH, nota)
+    assert r.get("ok"), r
+    assert _valoare(conn, mid) == Decimal("380.00")
+    conn.commit()
+    with conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM miscari_stoc"); m0 = cur.fetchone()[0]
+        cur.execute("SELECT count(*) FROM inregistrari"); n0 = cur.fetchone()[0]
+    with pytest.raises(_sl.RefuzLant) as e:
+        _receptie(conn, "54", datetime.date(2026, 10, 8), 1, 1000, "ciorna")
+    assert "F1A nr. 53" in e.value.detaliu["mesaj"]
+    conn.rollback()
+    with conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM miscari_stoc"); assert cur.fetchone()[0] == m0
+        cur.execute("SELECT count(*) FROM inregistrari"); assert cur.fetchone()[0] == n0

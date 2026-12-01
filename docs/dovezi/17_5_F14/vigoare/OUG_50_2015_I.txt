@@ -1,0 +1,9 @@
+# 2026-11-30T13:11:37+02:00 ./venv/bin/python scripts/vigoare_articol.py anaf_surse/oug_50_2015_consolidat.txt I
+ACT din corpus: oug_50_2015_consolidat.txt | amprenta e1a04514969bb742 | 82775 caractere
+   (13 titluri de articol vazute in document)
+
+=== art. I ===
+   stare: in vigoare | 60586 caractere
+   text : Legea nr. 227/2015 privind Codul fiscal, publicată în Monitorul Oficial al României, Partea I, nr. 688 din 10 septembrie 2015, cu completările ulterioare, se modifică şi se completează după cum urmează: - La articolul 13 alineatul (2), după litera g) se introd
+   fara marcaj de modificare in corpul articolului
+# rc=0

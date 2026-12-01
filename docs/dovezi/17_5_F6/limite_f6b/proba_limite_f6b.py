@@ -219,7 +219,11 @@ def test_d_501_t5_rezerva_legala_si_pierderea_reportata(browser):
 
 
 def test_e_501_acordarea_imprumutului(browser):
-    """Acordarea unui împrumut către asociat (alin. (2³)): operația absentă — opțiunile «Împrumut asociat» și textul vizibil al ferestrei."""
+    """[17.5-F12, 501.4, rescris în loc] Acordarea unui împrumut către asociat (Legea 31/1990 art. 67 alin. (2³)) există acum în aplicație: «Sens»
+    are a treia opțiune «Acordare către asociat» (acordare), după primire și restituire; aleasă, arată câmpurile contractului (#op-asociat,
+    #op-contract_nr, #op-contract_data, #op-scadenta) și contul creanței (#op-cont_creanta, nealeasă, din lista închisă 2671, 2673, 2675, 4511, 4531,
+    461), iar fereastra nu mai spune că acordarea «nu există în aplicație». Proba judecă pe rezultat (aserțiunile de mai jos); capturile și martorul
+    JSON rămân dovezi. Formularul deschis pe firma pregătită fără a treia opțiune = proba pică pe acea măsură."""
     from e2e_ferestre_17_5_Q5 import firma as deschide
     ctx, pg = _pagina(browser)
     try:
@@ -228,10 +232,20 @@ def test_e_501_acordarea_imprumutului(browser):
         operatii = pg.locator(TOP + "#op-operatie option").all_inner_texts()
         pg.locator(TOP + "#op-operatie").select_option("imprumut")
         pg.wait_for_timeout(800)
-        sens = pg.locator(TOP + "#op-fel option").all_inner_texts()
+        sens = [[o.get_attribute("value"), o.inner_text().strip()] for o in pg.locator(TOP + "#op-fel option").all() if o.get_attribute("value")]
+        assert sens == [["primire", "Primire de la asociat"], ["restituire", "Restituire către asociat"], ["acordare", "Acordare către asociat"]], sens
+        pg.locator(TOP + "#op-fel").select_option("acordare")
+        pg.wait_for_timeout(800)
+        campuri = {k: pg.locator(TOP + "#" + k).is_visible() for k in ("op-asociat", "op-contract_nr", "op-contract_data", "op-scadenta", "op-cont_creanta")}
+        assert all(campuri.values()), campuri
+        cont = pg.locator(TOP + "#op-cont_creanta")
+        conturi = [o.get_attribute("value") for o in cont.locator("option").all()]
+        assert cont.input_value() == "" and set(conturi) - {""} <= {"2671", "2673", "2675", "4511", "4531", "461"}, conturi
         _poza(pg, "501_imprumut", pg.locator(TOP + "#op-fel"))
+        text = _text_fereastra(pg)
+        assert "nu există în aplicație" not in text, text[:400]
         toate = pg.evaluate("() => document.body.innerText")
-        _martor("501_imprumut", {"operatii": operatii, "sens": sens, "fereastra": _text_fereastra(pg),
+        _martor("501_imprumut", {"operatii": operatii, "sens": sens, "campuri": campuri, "conturi": conturi, "fereastra": text,
                                  "acord_in_pagina": [ln for ln in toate.splitlines() if "acord" in ln.lower()]})
     finally:
         ctx.close()

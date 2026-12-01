@@ -88,7 +88,14 @@ def test_def_305_nota_cotei_si_localitatea_din_vies(patron, firma_e2e):
     pregateste_firma(patron, firma_e2e)
     _deschide_emiterea(patron, firma_e2e["nume"])
     pg = patron.pg
-    nota = pg.inner_text(".em-sectiune .camp-eticheta .tip-micut")
+    # [17.5-T] actualizat la 17.5-F12 pct. 11 b) (R021): instrucțiunea stă la linia facturii, în «▾ detalii» (static/js/ecrane/emitere_ecran.js:493,
+    # details.ds-detalii-linie): testul o deschide cu un clic real și citește textul vizibil al secțiunii, nu textul ascuns
+    detalii = pg.locator(".em-sectiune details.ds-detalii-linie").first
+    pg.locator(".em-sectiune details.ds-detalii-linie > summary").first.click()   # clic real pe «▾ detalii»
+    assert detalii.get_attribute("open") is not None, "«▾ detalii» nu s-a deschis la clic"
+    instructiune = detalii.locator(".tip-micut")
+    assert instructiune.is_visible(), "instrucțiunea din «▾ detalii» nu e vizibilă după clic"
+    nota = instructiune.inner_text()
     assert "la un articol din stoc, cota TVA vine din articol" in nota, nota
     pg.route("**/verifica-vies**", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(
         {"valid": True, "nume": "CLIENT IRLANDA E2E LTD", "adresa": "1 GRAND CANAL SQUARE\nDUBLIN 2", "tara": "IE"})))

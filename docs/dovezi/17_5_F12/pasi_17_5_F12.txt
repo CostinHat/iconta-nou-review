@@ -1,0 +1,9 @@
+PASI 17.5-F12 (șase invariante F10 și doi martori AC241 de pe E_F11) — F1 · Emite factură, contul nativ de probă, 1366×768. Textul se citește vizibil, în fereastra de sus.
+f.1 | emite | Emite factură | text_vizibil | Emite factură | Titlul ferestrei este „Emite factură” | .fereastra h2.pf-titlu
+f.2 | emite | Emite factură | text_vizibil | F1 Comert Stoc SRL · CUI 401002001 | Antetul ferestrei numește firma F1 și CUI-ul ei (1366×768) | .fereastra .fereastra-antet
+f.3 | emite | Emite factură | text_vizibil | Data scadenței | Câmpul scadenței are eticheta „Data scadenței” | label.camp:has(#em-scadenta) .camp-eticheta
+f.4 | emite | Emite factură | text_vizibil | Denumire beneficiar | Câmpul denumirii are eticheta „Denumire beneficiar” | label[for=em-nume]
+f.5 | emite | Emite factură | text_vizibil | Seria F1A | Rândul seriei arată seria F1A a firmei | .fereastra
+f.6 | emite | Emite factură | text_vizibil | Emite factură | Bara de jos are acțiunea „Emite factură” | .fereastra .fereastra-jos
+f.7 | storno_ron | Istoric facturi | text_vizibil | −121,00 RON | Factura F1A11 afișează suma storno în RON | .fac-frand-btn[data-id='60'][data-doc='F1A11'] .pf-frand-suma
+f.8 | storno_eur | Istoric facturi | text_vizibil | −121,00 EUR | Factura F1A9 afișează suma storno în EUR | .fac-frand-btn[data-id='56'][data-doc='F1A9'] .pf-frand-suma

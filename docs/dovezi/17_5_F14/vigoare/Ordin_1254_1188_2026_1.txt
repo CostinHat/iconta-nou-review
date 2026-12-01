@@ -1,0 +1,9 @@
+# 2026-11-30T13:11:37+02:00 ./venv/bin/python scripts/vigoare_articol.py anaf_surse/ordin_mf_mmftss_1254_1188_2026_tichet_masa.txt 1
+ACT din corpus: ordin_mf_mmftss_1254_1188_2026_tichet_masa.txt | amprenta 4fc170aee6e069b6 | 4811 caractere
+   (5 titluri de articol vazute in document)
+
+=== art. 1 ===
+   stare: in vigoare | 364 caractere
+   text : Pentru semestrul II al anului 2026, începând cu luna octombrie 2026, valoarea nominală a unui tichet de masă, stabilită potrivit prevederilor art. 33 din Normele metodologice de aplicare a Legii nr. 165/2018 privind acordarea biletelor de valoare, aprobate pri
+   fara marcaj de modificare in corpul articolului
+# rc=0

@@ -1,0 +1,17 @@
+# 2026-11-30T13:10:44+02:00 ./venv/bin/python scripts/vigoare_articol.py anaf_surse/cod_fiscal_227_2015_consolidat.html 52 76
+ACT din corpus: cod_fiscal_227_2015_consolidat.html | amprenta 2393786755c97dc5 | 2583316 caractere
+   (1846 titluri de articol vazute in document)
+
+=== art. 52 ===
+   stare: in vigoare | 4506 caractere
+   text : Reguli de ieșire din sistemul de impunere pe veniturile microîntreprinderilor în cursul anului (1) Dacă în cursul unui an fiscal o microîntreprindere realizează venituri mai mari de 100.000 euro, aceasta datorează impozit pe profit începând cu trimestrul în ca
+   modificat la 25-02-2026: Alineatul (1
+   modificat la 25-02-2026: Alineatul (2
+   modificat la 25-02-2026: Alineatul (3
+   modificat la 01-01-2026: Alineatul (5
+
+=== art. 76 ===
+   stare: in vigoare | 1637 caractere
+   text : Definirea veniturilor din salarii și asimilate salariilor (1) Sunt considerate venituri din salarii toate veniturile în bani și/sau în natură obținute de o persoană fizică rezidentă ori nerezidentă ce desfășoară o activitate în baza unui contract individual de
+   fara marcaj de modificare in corpul articolului
+# rc=0

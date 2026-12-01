@@ -78,6 +78,19 @@ MODIFICARI = {
     # pct.73 (de la „73. (1) Conform art. 302 alin. (2)” la „74.”) nu poartă niciun marcaj „(la <data>, … modificat …)”; alin.(13) și (14)
     # spun 400 și 50 de euro, textul citat de cele două constante.
     ("HG 1/2016", "pct.73"): None,
+    # [17.5-F14, pct. 4 c] articolele valorilor datate ale loturilor F5 / F12 (plafon_micro_eur, plafon_cadou_ocazie, impozit_dividend_pj,
+    # vouchere_vacanta_salarii_minime, tichet_masa_plafon), măsurate 30.11.2026 cu scripts/vigoare_articol.py pe formele din corpus; ieșirile
+    # uneltei în docs/dovezi/17_5_F14/vigoare/:
+    ("CF", "52"): datetime.date(2026, 2, 25),          # corpus (amprenta 2393786755c97dc5): alin.(1)–(3) modificate la 25-02-2026 (OUG 8/2026)
+    # CF art. 76: unealta răspunde «fără marcaj» pe 1.637 de caractere, fiindcă taie articolul la «Articolul LXVI» citat într-o notă (OUG 156/2024);
+    # controlul în același corpus, de la titlul art. 76 la titlul art. 77 (51.070 de caractere, CF_52_76_control_corpus.txt), dă 40 de marcaje,
+    # cel mai recent «(la 01-03-2026, Litera e), Alineatul (4^1) … modificată de … OUG 8/2026»: se ține data mai strictă
+    ("CF", "76"): datetime.date(2026, 3, 1),
+    ("Legea 141/2025", "II"): None,                     # corpus (amprenta 62a514f2f51070b0): în vigoare, fără marcaj de modificare
+    ("OG 16/2022", "I"): None,                          # corpus (amprenta 274e3afc148676dc): în vigoare, fără marcaj de modificare
+    ("OUG 50/2015", "I"): None,                         # corpus (amprenta e1a04514969bb742): în vigoare, fără marcaj de modificare
+    ("OUG 8/2009", "1"): datetime.date(2026, 1, 1),    # corpus: alin.(2) modificat la 01-01-2026 (cel mai recent marcaj)
+    ("Ordin 1254/1188/2026", "1"): None,                # corpus (amprenta 4fc170aee6e069b6): în vigoare, fără marcaj de modificare
 }
 
 # Un `Temei` care citează un act MODIFICATOR plus un număr de articol al Codului fiscal se citește ca

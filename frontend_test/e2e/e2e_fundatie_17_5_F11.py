@@ -552,16 +552,56 @@ def test_fundatie_17_5_F11(browser, capsys, record_property):
         b.evaluate("b => { b.style.width = ''; b.style.maxWidth = ''; b.style.minWidth = ''; b.style.boxSizing = ''; }")
         m["serie_editabila"]=False
         if m["activ"]:
+            # [17.5-T] actualizat la AC245, F12 pct. 5 b. Identitatea seriei vine din factura F1, înainte de gest.
+            numere = pg.locator(TOP + "#em-numar b").all_inner_texts()
+            if len(numere) != 2 or numere[0] != "F1A" or not numere[1].isdigit():
+                raise Neexecutat("F1: seria F1A și următorul număr nu au fost identificate înainte de clic")
             b.click()
-            pg.wait_for_timeout(2000)
+            pg.locator(TOP + ".fereastra-corp input:visible, " + TOP + "#em-nu:visible").first.wait_for()
             m["dupa_clic"] = stare(pg)
-            opt=pg.locator(TOP+"#em-nu")
-            if opt.count()==1 and opt.is_visible():
+            camp = pg.locator(TOP + "#em-serie-noua")
+            numar = pg.locator(TOP + "#em-numar-nou")
+            prima = pg.locator(TOP + "#em-nu:visible, " + TOP + "#em-da:visible")
+            if (camp.count() == numar.count() == 1 and prima.count() == 0
+                    and camp.is_visible() and camp.is_editable() and camp.input_value() == numere[0]
+                    and numar.is_visible() and numar.is_editable() and numar.input_value() == numere[1]):
+                camp.fill("F11-PROBA")
+                m["serie_editabila"] = camp.input_value() == "F11-PROBA"
+
+            # Martor separat, fără scriere. Redăm în navigator răspunsul de primă configurare
+            # pentru același tenant. Un GET eșuat nu poate selecta implicit această ramură.
+            firma(pg, F1, "#fa-facturi")
+            firme = [t for t in tenantii(pg) if t["nume"] == F1]
+            if len(firme) != 1:
+                raise Neexecutat("tenantul pentru proba primei configurări nu este unic")
+            ruta = re.compile(re.escape(origine + "/tenants/%d/facturi/numerotare" % firme[0]["id"]) + r"(?:\?[^#]*)?$")
+            servite = []
+
+            def fara_serie(route):
+                if route.request.method != "GET":
+                    route.abort()
+                    return
+                route.fulfill(status=200, json={"configurata": False, "serie": None, "urmator_numar": 1})
+                servite.append(True)
+
+            pg.route(ruta, fara_serie)
+            try:
+                pg.locator(TOP + "#fac-emite").click()
+                opt = pg.locator(TOP + "#em-nu")
+                opt.wait_for(state="visible")
+                prima_serie = pg.locator(TOP + "#em-serie2")
+                inainte = prima_serie.count() == 1 and not prima_serie.is_visible()
                 opt.click()
-                camp=pg.locator(TOP+"#em-serie2")
-                if camp.count()==1 and camp.is_editable():
-                    camp.fill("F11-PROBA")
-                    m["serie_editabila"]=camp.input_value()=="F11-PROBA"
+                prima_serie.wait_for(state="visible")
+                prima_ok = (bool(servite) and inainte and prima_serie.is_editable()
+                            and pg.locator(TOP + "#em-serie-noua:visible").count() == 0)
+                if prima_ok:
+                    prima_serie.fill("F11-PRIMA")
+                    prima_ok = prima_serie.input_value() == "F11-PRIMA"
+                m["prima_configurare_simulata"] = prima_ok
+                m["serie_editabila"] = m["serie_editabila"] and prima_ok
+            finally:
+                pg.unroute(ruta, fara_serie)
         return m
 
     def g8(pg, z):

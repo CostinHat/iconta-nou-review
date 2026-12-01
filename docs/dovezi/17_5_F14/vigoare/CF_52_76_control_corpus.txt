@@ -1,0 +1,5 @@
+# control direct în corpus ( anaf_surse/cod_fiscal_227_2015_consolidat.txt ), fiecare articol de la titlul lui până la titlul articolului următor; marcajele «(la zz-ll-aaaa,»
+art. 52: caractere 6772 (de la 504080 la 510852), marcaje 8, ultimul 25-02-2026
+    (la 25-02-2026, Alineatul (1) , Articolul 52 , Titlul III a fost modificat de Punctul 20. , Articolul 6 din ORDONANȚA DE URGENȚĂ nr. 8 din 24 februarie 2026, publicată în MONITORUL OFICIAL nr. 147 din 25 februarie 2026 ) Notă ... Potrivit alin. (5) al a
+art. 76: caractere 51070 (de la 617043 la 668113), marcaje 40, ultimul 01-03-2026
+    (la 01-03-2026, Litera e) , Alineatul (4^1) , Articolul 76 , Capitolul III , Titlul IV a fost modificată de Punctul 29. , Articolul 6 din ORDONANȚA DE URGENȚĂ nr. 8 din 24 februarie 2026, publicată în MONITORUL OFICIAL nr. 147 din 25 februarie 2026 ) ...

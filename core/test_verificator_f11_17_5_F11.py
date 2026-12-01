@@ -111,3 +111,74 @@ def test_al_doilea_principal_in_fereastra_de_export_pica():
     assert len(out) == 1 and out[0][3].startswith("«Registrul de evidență fiscală»: «Înscrie în registru» are aspect de principal"), out
     # Balanța: PDF-ul (buton-primar, «Descarcă PDF») e principalul ferestrei, nu constatare
     assert '<button class="buton-primar" id="b-pdf">Descarcă PDF</button>' in _ns()["_decodeaza_js"](_citeste(FIRME))
+
+
+# ───────────────────────── [17.5-F12, AC238.b] cele 19 trasee ale anexei arhitectului ─────────────────────────
+#: (cheia traseului, fișierul care desenează titlul, titlul din hartă, textul titlului din sursă (decodat), ID-ul anexei)
+TRASEE_F12 = [
+    ("C1", "static/js/ecrane/cabinet.js", "Firme", "Firme", "F269"),
+    ("C2", "static/js/ecrane/setari.js", "Setări cont", "Setări cont", "F270"),
+    ("C3", "static/js/ecrane/recomanda.js", "Recomandă", "Recomandă", "F271"),
+    ("C4", "static/js/ecrane/supervizor.js", "Supervizor", "Supervizor", "F272"),
+    ("C5", "static/js/ecrane/cabinet.js", "Activitate", "Activitate", "F273"),
+    ("C6", "static/js/ecrane/cabinet.js", "Consolidare", "Consolidare portofoliu", "F274"),
+    ("C7", "static/js/ecrane/cabinet.js", "Hotărâri AGA", "Hotărâri AGA", "F275"),
+    ("C8", "static/js/ecrane/cabinet.js", "Consultanță fiscală", "Consultanță fiscală", "F276"),
+    ("F1", "static/js/ecrane/consultanta_ecran.js", "Consultanță fiscală", "Consultanță fiscală", "F276"),
+    ("F2", FIRME, "Solicitări client", "Solicitări client", "F277"),
+    ("F3", "static/js/ecrane/operatiuni_ecran.js", "Operațiuni speciale", "Opera\\u021biuni speciale", "F278"),
+    ("F4", FIRME, "Balanță de verificare", "Balan\\u021b\\u0103 de verificare", "F279"),
+    ("F5", FIRME, "Plan de conturi", "Plan de conturi", "F280"),
+    ("F6", FIRME, "Registrul de evidență fiscală", "Registrul de eviden\\u021b\\u0103 fiscal\\u0103", "F281"),
+    ("F7", FIRME, "Registrul-inventar", "Registrul-inventar", "F282"),
+    ("F8", FIRME, "Registre art. 321", "Registre art. 321", "F283"),
+    ("F9", FIRME, "Închidere lună", "Închidere lună", "F284"),
+    ("F10", FIRME, "Acces client", "Acces client", "F285"),
+    ("F11", "static/js/ecrane/date_firma.js", "Date firmă", "Date firm\\u0103", "F286"),
+]
+
+
+def test_harta_are_cele_19_trasee_ale_anexei_si_cele_cinci_controale_f11():
+    """Cele 19 corespondențe explicite (inclusiv cele două «Consultanță fiscală», chei distincte, același ID F276) și cele cinci controale F11."""
+    harta = _ns()["AJUTOR_TITLURI_F11"]
+    for _c, fis, titlu, _src, fid in TRASEE_F12:
+        assert harta.get((fis, titlu)) == (fid,), (fis, titlu, harta.get((fis, titlu)))
+    assert harta[(CONTROL, "Control fiscal")] == harta[(CONTROL, "Detaliu firmă")] == ("F022",)
+    assert harta[("static/js/ecrane/termene.js", "Detaliu termen")] == ("F081", "F093")
+    assert harta[(FIRME, "Verificări")] == ("F101",) and harta[(FIRME, "Cartea mare")] == ("F061",)
+    assert len(harta) == 24 and _ns()["FARA_AJUTOR_F11"] == {}
+    cat = {r["ID"]: r for r in csv.DictReader(io.StringIO(_citeste("FUNCTIONALITATI.csv")))}
+    assert all((cat.get(fid) or {}).get("ajutor", "").strip() for *_x, fid in TRASEE_F12)
+
+
+def _cu_semn(src, fid):
+    return '<h2 class="pf-titlu">%s ${semnAjutor("%s")}</h2>' % (src, fid)
+
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("cheie, fis, titlu, src, fid", TRASEE_F12, ids=[t[0] for t in TRASEE_F12])
+def test_semnul_lipsa_gresit_si_dublu_pe_fiecare_traseu_pica(cheie, fis, titlu, src, fid):
+    surse = _surse()
+    n = surse[fis].count(_cu_semn(src, fid))
+    assert n >= 1, "ANTI-VACUU: titlul %s lipsește din %s" % (cheie, fis)
+    lipsa = dict(surse, **{fis: surse[fis].replace(_cu_semn(src, fid), '<h2 class="pf-titlu">%s</h2>' % src)})
+    out = _ruleaza(lipsa)
+    assert _id(out) == ["F11-AJUTOR"] and len(out) == n and all(x[0] == fis and "«%s»: se cere exact un semn «?» cu %s" % (titlu, fid) in x[3] for x in out), out
+    alt = "F022" if fid != "F022" else "F101"
+    gresit = dict(surse, **{fis: surse[fis].replace(_cu_semn(src, fid), _cu_semn(src, alt))})
+    out = _ruleaza(gresit)
+    assert len(out) == n and all("găsit [('%s',)]" % alt in x[3] for x in out), out
+    dublu = dict(surse, **{fis: surse[fis].replace(_cu_semn(src, fid), '<h2 class="pf-titlu">%s ${semnAjutor("%s")} ${semnAjutor("%s")}</h2>' % (src, fid, fid))})
+    out = _ruleaza(dublu)
+    assert len(out) == n and all("găsit [('%s',), ('%s',)]" % (fid, fid) in x[3] for x in out), out
+
+
+def test_cele_doua_consultante_fiscale_sunt_judecate_separat():
+    """C8 (lista cabinetului) și F1 (fereastra firmei) au același ID, dar dovezi distincte: semnul scos dintr-una nu e acoperit de cealaltă."""
+    s = _surse()
+    for fis in ("static/js/ecrane/cabinet.js", "static/js/ecrane/consultanta_ecran.js"):
+        rau = dict(s, **{fis: s[fis].replace(_cu_semn("Consultanță fiscală", "F276"), '<h2 class="pf-titlu">Consultanță fiscală</h2>')})
+        out = _ruleaza(rau)
+        assert out and {x[0] for x in out} == {fis}, out

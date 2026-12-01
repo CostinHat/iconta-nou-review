@@ -112,7 +112,12 @@ def observa_static(repo, date):
     unificate = {**arhiva, **activ}
     initial = ref["conservate"]
     arhiva_initiala = ref["arhiva_initiala"]
-    if set(unificate) != set(initial) | set(arhiva_initiala): rele.append("inventarul ID-urilor")
+    cunoscute = set(initial) | set(arhiva_initiala)
+    adaugate = set(unificate) - cunoscute
+    if cunoscute - set(unificate) or any(
+        i not in activ or not re.match(r"^LIVE(?:\s|$)", activ[i]["Stare"]) for i in adaugate
+    ):
+        rele.append("inventarul ID-urilor")
     for i, amprenta in initial.items():
         if i not in unificate: continue
         omit = {"ajutor", "Stare"} if i == "F067" else ({"ajutor"} if i in texte else set())
