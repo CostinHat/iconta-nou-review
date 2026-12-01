@@ -789,7 +789,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=b89fb176ee");
+      const { ecranJurnal } = await import("./firme.js?v=20fcc666c0");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -1100,6 +1100,17 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         if (lung) listaCuCautare(sel, { gol: "Alege din listă", cautare: "Caută în listă…" }); else alegereButoane(sel);
       }
     };
+    const arataMotivLista = (sel, motiv) => {
+      const camp = sel.closest(".camp");
+      let text = camp.querySelector("[data-motiv-lista-date]");
+      if (!text && motiv) {
+        text = document.createElement("p");
+        text.className = "stare-goala stare-goala--inline";
+        text.dataset.motivListaDate = "";
+        camp.appendChild(text);
+      }
+      if (text) { text.textContent = motiv; text.hidden = !motiv; }
+    };
     const incarcaListe = async () => {
       const actuala = cerereListe();
       for (const sel of listeDate) {
@@ -1111,7 +1122,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           eticheta = (c) => `${esc(c.cont)} ${esc(c.denumire || "")}`;
         } else if (sel.dataset.ce === "obiect") {
           const stare = op === "dare_folosinta" ? "magazie" : op === "scoatere" ? "folosinta" : "";
-          if (!stare) { sel.innerHTML = `<option value="">— alege întâi operația —</option>`; continue; }
+          if (!stare) { arataMotivLista(sel, ""); sel.innerHTML = `<option value="">— alege întâi operația —</option>`; continue; }
           url = `/tenants/${t.id}/operatiuni-date?ce=obiecte&tip=${stare}`;
           gol = stare === "magazie" ? "Niciun obiect intrat și nedat în folosință (intrarea cu nota validată)" : "Niciun obiect dat în folosință (nota validată) și nescos";
           eticheta = (o) => `${esc(o.denumire)} · ${bani(o.valoare)} lei · intrat ${esc(o.data)}`;
@@ -1140,12 +1151,18 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           const ales = sel.value;
           const optiuni = `<option value="" data-alege>— alege —</option>` + xs.map((x) => `<option value="${esc(x.id)}">${eticheta(x)}</option>`).join("");
           if (LISTE_CU_MOTIV.has(sel.dataset.ce)) puneListaCuMotiv(sel, xs.length ? optiuni : `<option value=""></option>`, xs.length ? "" : gol);
-          else sel.innerHTML = xs.length ? optiuni : `<option value="">${gol}</option>`;
+          else {
+            sel.innerHTML = xs.length ? optiuni : '<option value="" data-alege></option>';
+            arataMotivLista(sel, xs.length ? "" : gol);
+          }
           if (ales && [...sel.options].some((o) => o.value === ales)) sel.value = ales;
         } catch {
           if (!actuala()) return;
           if (LISTE_CU_MOTIV.has(sel.dataset.ce)) puneListaCuMotiv(sel, `<option value=""></option>`, "Lista nu s-a putut încărca — reîncearcă");
-          else sel.innerHTML = `<option value="">Lista nu s-a putut încărca — reîncearcă</option>`;
+          else {
+            sel.innerHTML = '<option value="" data-alege></option>';
+            arataMotivLista(sel, "Lista nu s-a putut încărca — reîncearcă");
+          }
         }
       }
     };

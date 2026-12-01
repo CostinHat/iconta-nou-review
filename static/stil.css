@@ -3383,6 +3383,8 @@ select.alegere-sursa { position: absolute !important; width: 1px !important; hei
 .card-rezumat:hover { background: var(--albastru-clar); }
 .card-rezumat[aria-disabled="true"] { opacity: .7; cursor: default; }
 .card-rezumat .card-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* Bancă: toate categoriile cu număr trebuie să încapă și când cardul ocupă întreaga lățime. */
+#bk-carduri [data-card="explicatii"] .card-text { white-space: normal; overflow-wrap: anywhere; }
 .card-rezumat .card-punct { display: none; }   /* [15.1] culoarea e banda din stânga (portocaliu avertisment, roșu eroare, verde în regulă), nu punctul */
 .card-rezumat.card-ok { border-left-color: var(--verde); }
 .card-rezumat.card-atentie { border-left-color: var(--portocaliu); }

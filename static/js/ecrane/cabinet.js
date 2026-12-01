@@ -6,9 +6,9 @@ import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=60f4db5322";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=898215e0ee";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme } from "./firme.js?v=b89fb176ee";
+import { randeazaListaFirme } from "./firme.js?v=20fcc666c0";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=b91265ffd3";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=58c4291953";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
 import { tabelDS } from "../ds_piese.js?v=a658b0564a";   // [17.5-F6] lista firmelor fiecărui card de consultanță
 import { randeazaMigrare } from "./migrare.js?v=fe96cc60fb";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
@@ -18,7 +18,7 @@ import { randeazaRaporteaza } from "./raporteaza.js?v=1c7aa06881"; // [p34_rapor
 import { paginaPrincipala, legaBenzile } from "./salut.js?v=f5a3ed7133"; // [225 + 231] banda de sus, aceeași la ambele roluri
 import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
 import { randeazaTermene, etichetaZile } from "./termene.js?v=ed935d769a";
-import { randeazaValidat, titluCardCoada, noteDeValidatInCoada } from "./validat.js?v=98dd52b282";
+import { randeazaValidat, titluCardCoada, noteDeValidatInCoada } from "./validat.js?v=c6db776ea5";
 import { randeazaSupervizor } from "./supervizor.js?v=1e447c47be"; // [supervizor] rulare LA CERERE
 import { randeazaAsistenti } from "./asistenti.js?v=f5149c4025";
 import { randeazaCapacitate } from "./capacitate.js?v=dc89f45f4d"; // [p71_capacitate]
@@ -289,7 +289,7 @@ function randeazaListaConsultanta(corp, nav, cheie, card) {
     return;
   }
   corp.innerHTML = `<h2 class="pf-titlu">Consultanță fiscală ${semnAjutor("F276")}</h2>
-    <p class="pf-intro">Firmele tale cu cel puțin o măsură care se aplică. Economia adună numai economiile de impozit ale firmei (M3, M5), care se pot cumula.</p>
+    <p class="pf-intro">Firmele tale cu cel puțin o măsură care se aplică. Totalul adună economiile de impozit ale firmei pentru măsurile în starea „Se aplică”. Estimările condiționate și avantajul net al salariaților se văd separat.</p>
     <div id="cc-lista"></div>`;
   const randuri = card.firme.map((f) => {
     // [17.5-F11, AC239] direct la funcția firmei (`nav.deschideLaFirma`): «←» readuce lista «Consultanță fiscală» a cabinetului, nu fereastra firmei

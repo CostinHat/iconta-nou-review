@@ -1424,3 +1424,7 @@ Frazele §4 pct.1: `docs/dovezi/17_5_Q9/fraze_4_1.md` (neschimbate în raport). 
 - C252 — restaurările iconta_test ale lotului: intrarea (74 s), interne ale bazei porții, R12, REAL (înainte / după, 84 s), proba țintită (72 s), poarta, după poartă (70 s), după «dupa» / haiku_1 (81 s): toate rc 0, «precondiții căzute: 0»; permisiunea punctuală de recuperare (F14 pct. 4 f) nefolosită. Rămâne «nerezolvată» (lotul de unelte).
 - C254 (`scripts/vigoare_articol.py`), AC248 și C259 («Bancă F1» la 603×590, R12 pe C 20 / 0 / 0, aceleași ecrane ca F16) — neschimbate, «nerezolvate» (C254: lotul de unelte; AC248, C259: 17.5-F15).
 - C257 / C258 — probele fixe ale F16 pct. 3, preluate din S: pe C trec în plasa porții. Neverificat independent.
+
+## 17.5-F15 — preluare pentru lotul 17.5-V (01.12.2026)
+
+- AC222.1 — nerezolvată, programată pentru 17.5-V. Fișa facturii emise, observația Pilot F126 la 603×590: pe factura netrimisă, eligibilă, cu obligație și drept SPV confirmate, se cere «Trimite în SPV» principal. Lotul V preia amendamentul complet, inclusiv ramurile PDF după starea documentului, revenirea din notă, redimensionarea, proba e.11 și cele trei așteptări ale testului AC222. F15 păstrează comportamentul publicat și tratează separat dreptul efectiv de transmitere (AC267). Pentru V se verifică eligibilitatea pe baza F15 măsurată pe dbe84e48.

@@ -249,7 +249,7 @@ def m2(cur, schema, p, la):
                    valori={"zile_lucratoare_luna": zile, "plafon_tichet": str(plafon_t), "plafon_cadou": str(plafon_cadou)},
                    pasi=pasi,
                    ipoteze=["Tichetele se acordă pentru toate zilele lucrătoare ale lunii (zilele efectiv lucrate pot fi mai puține).",
-                            "Estimarea anuală = diferența lunii × 12.", "Voucherele de vacanță nu sunt calculate: plafonul lor nu e în registrul datat."],
+                            "Estimarea anuală = diferența lunii × 12.", "Estimarea de bază privește tichetele de masă. Pentru voucherele de vacanță, completează dosarul M2 al salariatului."],
                    conditii=["Tichetele și voucherele se acordă potrivit legii speciale și contractului / regulamentului intern.",
                              "Cadourile se acordă numai la ocaziile din Codul fiscal art. 76 alin. (4) lit. a)."],
                    temei=[("Codul fiscal", "art. 76 alin. (4) lit. a)", "cadourile ... nu depășește %s" % _lei(plafon_cadou), "regimul anului %d" % la.year),
@@ -439,7 +439,7 @@ def masuri(conn, schema, la=None, dosar=None):
 
 
 def economie_compatibila(rez):
-    """Suma economiilor compatibile (numai „economie de impozit pentru firmă”, M3 și M5, din măsurile „Se aplică”) — rezumatul cabinetului."""
+    """Suma economiilor compatibile (numai sumele de bază cu sensul „economie de impozit pentru firmă” din măsurile „Se aplică”) — rezumatul cabinetului."""
     return sum((Decimal(m["suma"]) for m in rez["masuri"] if m["stare"] == SE_APLICA and m["sens"] == SENS_ECONOMIE_FIRMA and m["suma"]),
                Decimal("0"))
 
@@ -447,7 +447,7 @@ def economie_compatibila(rez):
 def rezumat_cabinet(conn, schema, la=None):
     """[17.5-F6, Cabinet 3 b)] Rezumatul pe firmă al funcției 502 pentru secțiunea «Consultanță» a cabinetului: firma intră în lista
     «Consultanță fiscală» când are cel puțin o măsură în starea «Se aplică». Economia arătată adună numai economiile compatibile
-    (`economie_compatibila`: economie de impozit a firmei, M3 și M5); măsurile «Lipsesc date» se arată cu starea lor. Firmele în partidă
+    (`economie_compatibila`: suma de bază a măsurilor aplicabile cu sensul de economie de impozit a firmei); măsurile «Lipsesc date» se arată cu starea lor. Firmele în partidă
     simplă (PFA) sunt în afara v1, ca în meniul firmei (cardul are regimul «dubla»). Numai citiri."""
     from core import migrare_api as _ma
     r = masuri(conn, schema, la)

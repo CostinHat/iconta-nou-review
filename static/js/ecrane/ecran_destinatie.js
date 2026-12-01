@@ -11,7 +11,7 @@
 // astfel de refuz trece prin `butonSpreEcran`).
 import { randeazaDateFirma } from "./date_firma.js?v=2661cafce7";
 import { panouConectareSPV } from "./setari.js?v=2548c60a14";
-import { randeazaProduse } from "./produse_ecran.js?v=8fb0e5c2af";
+import { randeazaProduse } from "./produse_ecran.js?v=ef035b1461";
 import { ecranClienti, ecranFurnizori } from "./clienti_ecran.js?v=c0842ec709";   // [lotul 11, decizia 10.3] fișa partenerului
 import { panouIntocmitor } from "./intocmitor_bilant.js?v=5d705395fe";            // [lotul 11, decizia 10.3] întocmitorul bilanțului
 import { meniuMigrarePerFirma } from "./migrare.js?v=fe96cc60fb";   // [lotul 14, 683 / 695] importul balanței cu rulajele anului
@@ -60,7 +60,7 @@ export const ECRANE = {
   salarii: {
     titlu: "Salariați",
     // [17.5-F8 pct. 4, AC232] `per` = luna constatării ({an, luna}): statul se deschide pe ea
-    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=b89fb176ee"); await deschideSalariati(nav, tenantId, per); },
+    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=20fcc666c0"); await deschideSalariati(nav, tenantId, per); },
   },
   conectare_spv: {
     titlu: "Conectare SPV",
