@@ -37,6 +37,7 @@ import time
 import unicodedata
 import xml.etree.ElementTree as ET
 import zipfile
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -93,7 +94,9 @@ ID_DOM = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
 # e.7/e.8 · pct. 18
 ETAPE = (("10", None), ("10→09", "2026-9"), ("10→09→10", "2026-10"))
 ORDINE_ETAPE = ("10", "10→09", "10→09→10", "Declarații")
-SELECTOR = {"la deschidere": "2026-10", "2026-9": "2026-9", "2026-10": "2026-10"}
+#: [17.5-F17, C260] luna 10/2026 cerută explicit când luna de la deschidere (ultima lună încheiată față de data serverului) e alta
+ADUSA = "2026-10 (adusă)"
+SELECTOR = {"la deschidere": "2026-10", ADUSA: "2026-10", "2026-9": "2026-9", "2026-10": "2026-10"}
 TINTE = {"10": ("semnal", "Statul de plată", "SPV"), "10→09": ("SPV",), "10→09→10": ("semnal", "Statul de plată", "SPV"),
          "Declarații": ("avertisment",)}
 ABSENTE = {"10→09": ("semnal", "Statul de plată")}
@@ -1196,7 +1199,7 @@ def tinta_ok(tinta, t, inv):
     return t.get("tip") == "rezumat" and t.get("in_corp") is True
 
 
-def analiza_detalii(m):
+def analiza_detalii(m, *, zi_rulare=None, istoric_noiembrie=False):
     for k in ("identitate", "luni", "etape", "clicuri", "module", "captura"):
         if k not in m:
             raise ValueError("Măsura «▾ detalii» e incompletă: " + k)
@@ -1212,10 +1215,26 @@ def analiza_detalii(m):
     if not ruta_copie(ident.get("ruta")):
         e7.append("ruta")
     luni = m["luni"]
-    if [x.get("luna_ceruta") for x in luni] != ["la deschidere", "2026-9", "2026-10"]:
+    prima = luni[0] if luni and isinstance(luni[0], dict) else {}
+    if "luna_asteptata" in prima or "data_observatie" in prima or "url_deschidere" in prima:
+        zi = date.fromisoformat(prima.get("data_observatie") or "")
+        if zi_rulare is not None and zi != zi_rulare:
+            raise ValueError("Data măsurii diferă de data rulării")
+        precedenta = zi.replace(day=1) - timedelta(days=1)
+        asteptata = f"{precedenta.year}-{precedenta.month}"
+        url = urlsplit(ident.get("ruta") or "")
+        endpoint = f"{url.scheme}://{url.netloc}/control-fiscal/{ident.get('tenant')}"
+        if prima.get("url_deschidere") != endpoint or prima.get("luna_asteptata") != asteptata:
+            e7.append("luna_provenienta")
+    elif istoric_noiembrie and zi_rulare is None:
+        asteptata = "2026-10"  # reluare explicită a formatului istoric
+    else:
+        raise ValueError("Lipsește proveniența măsurii de calendar")
+    ordine = ["la deschidere", "2026-9", "2026-10"] if asteptata == "2026-10" else ["la deschidere", ADUSA, "2026-9", "2026-10"]
+    if [x.get("luna_ceruta") for x in luni] != ordine or not re.fullmatch(r"20[0-9]{2}-(?:[1-9]|1[0-2])", str(asteptata)):
         e7.append("luni")
     for x in luni:
-        if x.get("stare_http") != 200 or x.get("luna_in_selector") != SELECTOR.get(x.get("luna_ceruta")) \
+        if x.get("stare_http") != 200 or x.get("luna_in_selector") != (asteptata if x.get("luna_ceruta") == "la deschidere" else SELECTOR.get(x.get("luna_ceruta"))) \
                 or (x.get("luna_ceruta") != "la deschidere" and x.get("corp_inlocuit") is not True):
             e7.append("luna_%s" % x.get("luna_ceruta"))
     if [e.get("etapa") for e in m["etape"]] != list(ORDINE_ETAPE):
@@ -1338,7 +1357,7 @@ ANALIZE = {"dividend": (("e.1", "e.2"), analiza_dividend), "meniu": (("e.3", "e.
            "banca": (("e.5", "e.6"), analiza_banca), "detalii": (("e.7", "e.8"), analiza_detalii), "cabinet": (("e.9",), analiza_cabinet)}
 
 
-def analiza(masuri):
+def analiza(masuri, *, zi_rulare=None, istoric_noiembrie=False):
     """{id: {dimensiune: [motive]}} pe toate măsurile; o măsură lipsă, străină sau incompletă e ValueError (nu e un roșu prezis)."""
     if set(masuri) != set(IDS):
         raise ValueError("Lipsesc identificatori")
@@ -1352,7 +1371,8 @@ def analiza(masuri):
             m = masuri[ids[0]][z]
             if any(masuri[i][z] != m for i in ids) or m.get("zona") != zona or m.get("viewport") != z:
                 raise ValueError("Măsuri incompatibile la %s %s" % (zona, z))
-            for i, motive in fn(m).items():
+            rezultat = fn(m, zi_rulare=zi_rulare, istoric_noiembrie=istoric_noiembrie) if zona == "detalii" else fn(m)
+            for i, motive in rezultat.items():
                 out[i][z] = motive
     return out
 
@@ -1360,6 +1380,7 @@ def analiza(masuri):
 def test_fundatie_17_5_F6(browser, capsys):
     from conftest import BAZA, CAPTURI, alege_perioada, sesiune, sql
     from core.ceas_proba import MOMENT_REF
+    from core.common import azi_ro
     from declaratie_tip import alege_tipul
     from e2e_ferestre_17_5_Q5 import acasa, firma, origine_proba
 
@@ -1600,8 +1621,8 @@ def test_fundatie_17_5_F6(browser, capsys):
     def luna(pg, valoare, tid):
         an, l = valoare.split("-")
         vechi = pg.evaluate_handle("() => document.querySelector('.fereastra-overlay:not(.fundal) .cf-corp')")
-        tipar = re.compile(r"/control-fiscal/%s\?an=%s&luna=%s(?:&|$)" % (tid, an, l))
-        with pg.expect_response(lambda r: r.request.method == "GET" and bool(tipar.search(r.url)), timeout=60000) as ri:
+        endpoint = f"{origine_proba(BAZA)}/control-fiscal/{tid}?an={an}&luna={l}"
+        with pg.expect_response(lambda r: r.request.method == "GET" and r.url == endpoint, timeout=60000) as ri:
             pg.locator(TOP + "#cf-luna-comparata").select_option(valoare)
         pg.wait_for_function("""([v, luna]) => !v.isConnected && !!document.querySelector('.fereastra-overlay:not(.fundal) .cf-corp')
             && document.querySelector('.fereastra-overlay:not(.fundal) #cf-luna-comparata').value === luna""", arg=[vechi, valoare], timeout=60000)
@@ -1621,18 +1642,28 @@ def test_fundatie_17_5_F6(browser, capsys):
         cdp = pg.context.new_cdp_session(pg)
         cdp.send("Network.enable")
         cdp.send("Network.setCacheDisabled", {"cacheDisabled": True})   # fiecare document își încarcă modulul din rețea
+        from core.common import azi_ro
+        zi = azi_ro()
+        endpoint = f"{origine_proba(BAZA)}/control-fiscal/{id1}"
         with pg.expect_response(lambda r: bool(MODUL.search(r.url)), timeout=60000) as rm, \
-                pg.expect_response(lambda r: r.request.method == "GET" and bool(re.search(r"/control-fiscal/[0-9]+(?:\?|$)", r.url)), timeout=60000) as ri0:
+                pg.expect_response(lambda r: r.request.method == "GET" and r.url == endpoint, timeout=60000) as ri0:
             firma(pg, F1, "#fa-control")
         m["module"].append(modul(rm.value, 1))
         pg.wait_for_selector(TOP + "#cf-luna-comparata", state="attached", timeout=60000)
         stabil(pg)
         pg.wait_for_timeout(800)
-        tid = next(t["id"] for t in api(pg, "/tenants")["date"]["tenants"] if t["nume"] == F1)
+        tid, = [t["id"] for t in api(pg, "/tenants")["date"]["tenants"] if t["nume"] == F1]
+        if tid != id1 or zi.replace(day=1) != azi_ro().replace(day=1):
+            raise ValueError("Identitatea F1 sau luna s-a schimbat în timpul deschiderii")
         m["identitate"] = {"antet": pg.evaluate("() => {" + SUS + TXT + "return top ? txt(top.querySelector('.fereastra-antet, header')) : null; }"),
                            "tenant": tid, "ruta": pg.url}
+        precedenta = zi.replace(day=1) - timedelta(days=1)
         m["luni"].append({"luna_ceruta": "la deschidere", "stare_http": ri0.value.status,
-                          "luna_in_selector": pg.locator(TOP + "#cf-luna-comparata").input_value()})
+                          "luna_in_selector": pg.locator(TOP + "#cf-luna-comparata").input_value(),
+                          "luna_asteptata": f"{precedenta.year}-{precedenta.month}",
+                          "data_observatie": zi.isoformat(), "url_deschidere": ri0.value.url})
+        if m["luni"][0]["luna_in_selector"] != "2026-10":   # [17.5-F17, C260] etapa «10» se măsoară pe 10/2026, oricare ar fi luna de la deschidere
+            m["luni"].append(dict(luna(pg, "2026-10", tid), luna_ceruta=ADUSA))
         for etapa, val in ETAPE:
             if val:
                 m["luni"].append(luna(pg, val, tid))
@@ -1667,6 +1698,7 @@ def test_fundatie_17_5_F6(browser, capsys):
         doua_clicuri(pg, m, z, "Declarații", "avertisment", "avertisment", None, 2)
         return m
 
+    zi_rulare = azi_ro()
     facute = []
     try:
         pregateste_date(sql, s2, stare, facute)
@@ -1697,7 +1729,7 @@ def test_fundatie_17_5_F6(browser, capsys):
         (d / "erori.json").write_text("{}", encoding="utf-8")
         (d / "erori_pagina.json").write_text(json.dumps(erori, ensure_ascii=False), encoding="utf-8")   # informativ, nejudecat
         (d / "partiale.json").write_text("{}", encoding="utf-8")
-        rez = analiza(json.loads((d / "masuri.json").read_text(encoding="utf-8")))
+        rez = analiza(json.loads((d / "masuri.json").read_text(encoding="utf-8")), zi_rulare=zi_rulare)
         verdicte = {i: all(not motive for motive in rez[i].values()) for i in IDS}
         with capsys.disabled():
             for i in IDS:

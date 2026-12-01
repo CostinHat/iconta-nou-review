@@ -1,0 +1,10 @@
+Pct. 3 (C260) — 2026-12-01T14:22:36+02:00
+git apply ~/ghid_incoming/teste_fixe_17_5_F17.patch (SHA-256 6d23e3aa958e7c5e93be8815273ae77ae1f7a0493865aae2145e7ee5f8461e3b), neschimbat, pe preluarea 992d6ec55bee331c457011f32d139defb87fab7c
+8aafc8ed32dafd5a8b816e281429e6673cd86471dff815aec6ae7fa6a1d87798  frontend_test/e2e/e2e_cabinet_17_5_M.py
+6afc6e69aafb8fca3fdb1873f55bf0c6442f85a3e5975549d37c7359852477bc  frontend_test/e2e/e2e_fundatie_17_5_F6.py
+100644 507d8da595e2247f00c1d3881cd3229e1c1218d2 0	frontend_test/e2e/e2e_cabinet_17_5_M.py
+100644 5bf2ffd9c82d2ac4d1c217a066fc3cdeb339535a 0	frontend_test/e2e/e2e_fundatie_17_5_F6.py
+100644 f10ad06de3a174ccee4af6925b2ce762bf4f084a 0	scripts/plasa_16_2.manifest
+manifest: numai câmpul SHA al rândurilor 28 și 40 (căile, numărul de teste, comenzile și modurile neschimbate)
+copia calificată ~/verif_F8: git write-tree = c897e59bbcb29b6c6bdd32d35ed490434b35aee2; aceleași bloburi pe cele trei căi
+arborele indexului F17 față de c897e59b: diferă numai căile F17 (scripts/praguri_17_5_F17.txt, docs/dovezi/17_5_F17/)

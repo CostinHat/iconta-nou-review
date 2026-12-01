@@ -12,7 +12,8 @@ a rezumatelor de termene și a rezultatelor Supervizorului, ca lucrătorul de fu
   a.4  AC022: antetul nu mai conține «0 constatări pe 0 firme» (oracol);
   a.5  AC025: Capacitate: textul ferestrei conține «Ana Asistent» (oracol);
   a.6  AC027: Consolidare: `.pf-lista` conține «,00» (oracol);
-  a.7  AC036: Detaliu firmă F2: `#cf-perioade` conține «D390 10/2026» (oracol);
+  a.7  AC036: Detaliu firmă F2: `#cf-perioade` conține «D390 LL/AAAA», unde LL/AAAA e ultima lună încheiată față de data serverului
+       (data din seed, verificată calendaristic: «D390 10/2026» cât serverul e în noiembrie 2026) (oracol; [17.5-F17, C260]);
   a.8  AC014: în Detaliu termen, «Deschide declarația» deschide Declarații cu firma rândului și tipul D112;
   a.9  AC015: Firme existente, la 1366×768 și la 603×590: paragraful «Butonul Scoate» e după ultimul rând de firmă; firme.js nu mai are matchMedia în randeazaListaFirme;
   a.10 AC017: în Sinteza zilei rândul de restanțe are cifra egală cu `restante` din /termene și un clic deschide Termene;
@@ -25,6 +26,8 @@ a rezumatelor de termene și a rezultatelor Supervizorului, ca lucrătorul de fu
   a.16 AC025: Capacitate: tabelul din starea cu echipă mică are 3 rânduri în ordinea din /capacitate, iar «Deschide Asistenți» rămâne.
 Rândurile INFO: `INFO restante=<n> scadente=<n>`, `INFO sv diferente=<D> fara_diferenta=<C> total=<D+C>`, `INFO sv_rezumat …`, `INFO sv_prima_firma <nume> <textul primului rând>`, `INFO cash_F5 <valoare>`, `INFO termene_d112 <n>`, `INFO seed …`.
 Nu salvează nimic în afara seed-ului; nu alege niciun fișier. Răspunsurile simulate (a.13, a.14) sunt singurele rute înlocuite în browser, numai /tipare și /asistenti/echipa/semafor."""
+from datetime import timedelta
+
 import json
 import os
 import re
@@ -175,6 +178,9 @@ def _seed(rez):
         firma_rezumat.recalculeaza_greu(tid, schema, azi=azi)
         supervizor_cache.recalculeaza_firma(tid, schema, an, luna)
     rez.info.append("seed firme=%d ids=%s perioada_supervizor=%02d/%d azi=%s" % (len(firme), ",".join(str(f[0]) for f in firme), luna, an, azi.isoformat()))
+
+
+    return azi
 
 
 def _intra_firme(pg):
@@ -390,19 +396,23 @@ def s_consolidare(pg, rez):
         rez.cade(ids, e)
 
 
-def s_detaliu_f2(pg, rez):
+def d390_corect(text, zi_seed):
+    precedenta = zi_seed.replace(day=1) - timedelta(days=1)
+    aparitii = re.findall(r"(?<!\w)D390(?!\w)", text)
+    perioade = re.findall(r"(?<!\w)D390\s+(\d{2}/\d{4})(?![\w/])", text)
+    return len(aparitii) == 1 and perioade == [precedenta.strftime("%m/%Y")]
+
+
+def s_detaliu_f2(pg, rez, zi_seed):
     ids = ["a.7"]
     try:
         if not _deschide(pg, "control", "#cf-lista tbody tr", timp=1500):
             raise RuntimeError("Control fiscal: lista firmelor n-a apărut")
         pg.locator(TOP + "#cf-lista tbody tr", has_text="F2 Profit").first.locator("button", has_text="Deschide").first.click(timeout=10000)
-        try:
-            pg.wait_for_selector(TOP + "#cf-perioade", state="attached", timeout=60000)
-        except Exception:   # noqa: BLE001 — secțiunea apare numai dacă F2 are constatări
-            pass
-        pg.wait_for_timeout(1000)
-        t = _text(pg, "#cf-perioade")
-        rez.pune("a.7", "D390 10/2026" in t, t[:200] or "#cf-perioade lipsește (F2 fără constatări)")
+        perioada = pg.locator(TOP + "#cf-perioade")
+        perioada.wait_for(state="visible", timeout=60000)
+        text = perioada.inner_text()
+        rez.pune("a.7", d390_corect(text, zi_seed), text[:200])
     except Exception as e:   # noqa: BLE001
         rez.cade(ids, e)
 
@@ -470,7 +480,7 @@ def test_cabinet_17_5_M(browser, capsys):
     rez = Rezultate()
     b = browser.new_context(viewport={"width": 1366, "height": 768})
     try:
-        _seed(rez)
+        zi_seed = _seed(rez)
         b.clock.set_fixed_time(ceas_proba.MOMENT_REF)
         b.add_init_script(sesiune(ADMIN))
         pg = b.new_page()
@@ -481,7 +491,7 @@ def test_cabinet_17_5_M(browser, capsys):
         s_supervizor(pg, rez)
         s_capacitate(pg, rez)
         s_consolidare(pg, rez)
-        s_detaliu_f2(pg, rez)
+        s_detaliu_f2(pg, rez, zi_seed)
     finally:
         b.close()
     s_simulat(browser, rez)
