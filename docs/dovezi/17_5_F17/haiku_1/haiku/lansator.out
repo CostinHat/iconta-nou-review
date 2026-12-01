@@ -1,0 +1,15 @@
+[lacat_test] lacăt preluat de la pid 3287876 (mort sau refolosit)
+([('f.1', 'trece', ''), ('f.2', 'trece', ''), ('f.3', 'trece', ''), ('f.4', 'trece', ''), ('f.5', 'trece', ''), ('f.6', 'trece', '')], 'trece')
+[haiku, instanța 1] cod 0
+Am citit cele șase capturi și le-am comparat cu descrierile. Toate arată același ecran („Emite factură”, firma F1, seria F1A).
+
+- **f.1:** Titlul din antet este „Emite factură”.
+- **f.2:** Antetul arată „F1 Comert Stoc SRL · CUI 401002001”. Mențiunea „(1366×768)” ține de rezoluția capturii, nu de conținutul ecranului.
+- **f.3:** Eticheta „Data scadenței” apare deasupra câmpului de dată.
+- **f.4:** Eticheta „Denumire beneficiar” apare cu asteriscul de câmp obligatoriu.
+- **f.5:** Apare „Seria F1A · nr. 20” în colțul din dreapta sus și „F1A · următorul număr: 20” în zona Seria și numărul.
+- **f.6:** Bara de jos are butonul „Emite factură” în dreapta. Butonul este cenușiu (inactiv), dar descrierea nu cere altceva.
+
+[{"id": "f.1", "raspuns": "corespunde", "motiv": "Titlul ferestrei este „Emite factură”, cum cere descrierea."}, {"id": "f.2", "raspuns": "corespunde", "motiv": "Antetul numește „F1 Comert Stoc SRL” și CUI „401002001”."}, {"id": "f.3", "raspuns": "corespunde", "motiv": "Câmpul de dată al scadenței are eticheta „Data scadenței”."}, {"id": "f.4", "raspuns": "corespunde", "motiv": "Câmpul de denumire are eticheta „Denumire beneficiar”."}, {"id": "f.5", "raspuns": "corespunde", "motiv": "Seria afișată este „F1A”, în antet și în rândul Seria și numărul."}, {"id": "f.6", "raspuns": "corespunde", "motiv": "Bara de jos are butonul „Emite factură”, deși este inactiv."}]
+⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors
+răspunsuri: f.1=corespunde; f.2=corespunde; f.3=corespunde; f.4=corespunde; f.5=corespunde; f.6=corespunde | nejudecabile: 0 din 6
