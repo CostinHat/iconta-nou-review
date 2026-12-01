@@ -7,7 +7,7 @@
 // iar asistentul trimitea in coada un XML nevalidat. Trei stari: valid/erori/gri.
 
 import { listaCuCautare, cardRezumat, tabelDS, semnalHtml, legaSemnale } from "../ds_piese.js?v=a658b0564a";   // [15.1, 722] lista cu căutare
-import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul } from "../api.js?v=9160c119a5";
+import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul } from "../api.js?v=d70216bf9f";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, deschideInCoada, legaturiNote } from "./coada_trimite.js?v=b26ef32cac";
 import { butonSpreEcran } from "./ecran_destinatie.js?v=7df7a2dfc2";   // [lotul 10, 431] refuzul care trimite la ce lipsește
 // [lotul 11, 440] numele câmpurilor din refuzul serverului -> id-ul de pe ecran (`pre` + nume), pentru `arataRefuzul` (toate erorile deodată)
@@ -1661,17 +1661,17 @@ async function actualizeazaSumeD216(zona) {
   const rezumat = zona.querySelector("#d216-sume");
   const manual = _d216Manual();
   if (!manual.imobile.length && !manual.mobile.length) return;
-  const asteptare = document.createTextNode("Se calculează impozitul…");
-  rezumat.replaceChildren(asteptare);
+  const calculInCurs = document.createTextNode("Se calculează impozitul…");
+  rezumat.replaceChildren(calculInCurs);
   try {
     const rezultat = await api.post("/declaratii/d216/previzualizare", {tenant_id: S.tenant_id, an: S.an, manual});
-    if (!rezumat.isConnected || rezumat.firstChild !== asteptare) return;
+    if (!rezumat.isConnected || rezumat.firstChild !== calculInCurs) return;
     for (const tip of ["imobile", "mobile"]) {
       zona.querySelectorAll(`[data-d216-suma="${tip}"]`).forEach((el, i) => { el.textContent = bani(rezultat[tip][i]); });
     }
     rezumat.textContent = `Impozit imobile: ${bani(rezultat.total_imobile)} lei · impozit mobile: ${bani(rezultat.total_mobile)} lei (cotă ${rezultat.procent.replace(".", ",")}%).`;
   } catch (e) {
-    if (rezumat.isConnected && rezumat.firstChild === asteptare) rezumat.textContent = "Impozitul nu s-a putut calcula. " + (e.message || "");
+    if (rezumat.isConnected && rezumat.firstChild === calculInCurs) rezumat.textContent = "Impozitul nu s-a putut calcula. " + (e.message || "");
   }
 }
 
@@ -1747,7 +1747,7 @@ function randeazaFormularD216(corp, nav) {
       '<button class="buton-secundar" id="d216-addm" data-fara-actiune="rând în formularul declarației (în memorie); generarea și trimiterea poartă acțiunea">+ mobil</button>' +
     "</div>" +
     '<div id="d216-msg"></div>' +
-    '<p class="camp-ajutor" id="d216-sume" aria-live="polite"></p>' +
+    '<p class="camp-ajutor" id="d216-sume" aria-live="polite" data-actiune="POST /declaratii/d216/previzualizare"></p>' +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d216-regen">' + _etRegen() + '</button>' +
       '<span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>' +
   "</details>";

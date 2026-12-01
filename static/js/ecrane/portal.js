@@ -1,6 +1,6 @@
 // portal.js  // [p93_facturi] — desktopul clientului (rol 'client'), READ-ONLY.
 // Landing: panou status ANAF (semafor + scadente) sus + carduri de navigatie.
-import { api, dataRo, arataMesaj, confirmaCaseta, deschideLupa, esc, bani, CULORI_CARD, semnAjutor, descarca, cate, refuzPeRand, atributeInactiv } from "../api.js?v=9160c119a5";  /* generalizare_zi_v1 */
+import { api, ALEGE, dataRo, arataMesaj, confirmaCaseta, deschideLupa, esc, bani, CULORI_CARD, semnAjutor, descarca, cate, refuzPeRand, atributeInactiv } from "../api.js?v=d70216bf9f";  /* generalizare_zi_v1 */
 import { sesiune } from "../sesiune.js?v=898215e0ee";
 import { randeazaFacturi, monedaScrisa } from "./facturi_ecran.js?v=19c59593d8";  // [p116_facturi_modul]; [lotul 13, 559] moneda scrisă ca în Scadențar
 
@@ -479,22 +479,35 @@ async function ecranDocumente(corp, nav) {
             <div class="pf-frand-nume">Balanța de verificare · ${dataRo(l.luna, "luna_an")}</div>
             <div class="pf-frand-sub">${stare(l)}</div>
           </div>
-          <button class="buton-primar" data-bal="${an}-${ll}">Descarcă PDF</button>
+          <button class="buton-secundar" data-bal="${an}-${ll}">Descarcă PDF</button>
         </div>`;
     }).join("");
+  // [17.5-F15, A6 / i.6, k.3] un singur principal, în bara de jos: «Descarcă PDF» descarcă balanța lunii alese explicit (nimic ales dinainte: cadrul îl ține
+  // inactiv cu «Completează: Luna»); celelalte luni se descarcă din rândul lor, cu butonul secundar al rândului
+  const alegere = !luni.length ? "" : `
+    <div class="grila-campuri" data-formular>
+      <label class="camp"><span class="camp-eticheta">Luna *</span><select id="doc-luna" class="camp-input">${ALEGE}${luni.map((l) =>
+        `<option value="${esc(l.luna)}">${esc(dataRo(l.luna, "luna_an"))}</option>`).join("")}</select></label>
+      <button class="buton-primar" id="doc-descarca" data-actiune-principala>Descarcă PDF</button>
+    </div>`;
   corp.innerHTML = `
     <h2 class="pf-titlu">Documente</h2><div class="semne-ajutor">${semnAjutor("F042")}</div>   <!-- [17.5-R, R5] grupul pe rândul de sub titlu: textul titlului rămâne «Documente» (AC177) -->
     <p class="pf-intro">Balanțele lunare, generate din contabilitate. O lună provizorie se poate schimba până o închide contabilul.</p>
+    ${alegere}
     <div class="pf-lista zebra-lista">${corpuri}</div>`;
-  corp.querySelectorAll("[data-bal]").forEach((b) => {
-    b.addEventListener("click", async () => {
-      const [an, ll] = b.dataset.bal.split("-");
-      try {
-        await descarca(`/portal/documente/balanta?an=${an}&luna=${parseInt(ll)}`, `balanta_${an}_${ll}.pdf`);
-      } catch (e) {
-        refuzPeRand(b, (e && (e.mesaj || e.message)) || "eroare");   // [R131]
-      }
-    });
+  const descarcaLuna = async (b, luna) => {
+    const [an, ll] = luna.split("-");
+    try {
+      await descarca(`/portal/documente/balanta?an=${an}&luna=${parseInt(ll)}`, `balanta_${an}_${ll}.pdf`);
+    } catch (e) {
+      refuzPeRand(b, (e && (e.mesaj || e.message)) || "eroare");   // [R131]
+    }
+  };
+  corp.querySelectorAll("[data-bal]").forEach((b) => b.addEventListener("click", () => descarcaLuna(b, b.dataset.bal)));
+  const principal = corp.querySelector("#doc-descarca");
+  if (principal) principal.addEventListener("click", () => {
+    const luna = corp.querySelector("#doc-luna").value;
+    if (luna) descarcaLuna(principal, luna);
   });
 }
 // [bon] Pozeaza bon - OCR cu AI + confirmare client  // bon_flux_e2_v1

@@ -17,7 +17,7 @@
 // însemna că n-a fost ce compara, sau că verificarea n-a rulat deloc. Ecranul le ține despărțite,
 // fiindcă exact aici se naște cifra validă și falsă.
 
-import { api, esc, dupaNumar, dataRo, semnAjutor } from "../api.js?v=9160c119a5";
+import { api, esc, dupaNumar, dataRo, semnAjutor } from "../api.js?v=d70216bf9f";
 import { randA as randConstatare } from "./control_verdict.js?v=18faec4b0c";
 import { semnalHtml, legaSemnale } from "../ds_piese.js?v=a658b0564a";   // [15.1-E3] semnale pe rând
 

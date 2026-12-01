@@ -15,7 +15,7 @@
 // singur); fiecare rezultat e un buton (DS cap.2a, 674); alegerea (clic / Enter) deschide fereastra potrivită PESTE ce e deschis — ce s-a
 // tastat într-o fereastră de dedesubt se păstrează (DS cap.3, `nav` păstrează corpul ferestrei). Operațiunile refuzate rolului nu apar (`permis`).
 // Gard: `core/test_lot13_ds_cautare.py` (server + structură) + e2e `frontend_test/e2e/e2e_lot13_ds.py::test_def_681_*`.
-import { api, esc, ultimaCerere } from "./api.js?v=9160c119a5";
+import { api, esc, ultimaCerere } from "./api.js?v=d70216bf9f";
 import { permis } from "./drepturi.js?v=34d0fb0afd";
 import { sesiune } from "./sesiune.js?v=898215e0ee";   // [17.5-F8, AC235] rolul, pentru destinațiile numai ale administratorului
 
@@ -53,7 +53,7 @@ async function _firmaInLucru(nav) {
 async function _fereastraFirmei(nav, t) {
   const sus = _fereastraSus();
   if (sus && sus.querySelector('[id^="fa-"]') && String(sus.getAttribute("aria-label") || "").startsWith(String(t.nume || ""))) return;
-  const { deschideFirma } = await import("./ecrane/firme.js?v=20fcc666c0");
+  const { deschideFirma } = await import("./ecrane/firme.js?v=cfeff086a6");
   deschideFirma(t, nav);
   await _asteapta('[id^="fa-"]');
 }
@@ -119,7 +119,7 @@ export async function deschideRezultatul(x, nav) {
   }
   if (x.fel === "declaratie") {
     await _fereastraFirmei(nav, t);
-    const { randeazaDeclaratii } = await import("./ecrane/declaratii.js?v=1b37754dd8");
+    const { randeazaDeclaratii } = await import("./ecrane/declaratii.js?v=5f5d4fb3a7");
     nav.deschide("Declarații", (c2) => randeazaDeclaratii(c2, nav, { tenant_id: t.id, nume: t.nume }, { tenant_id: t.id, tip: x.tip }),
       { lat: "tabel" });
     return;
@@ -193,7 +193,7 @@ export function puneCautarea(bara, nav, opt = {}) {
     }
     if (!actuala()) return;   // a sosit răspunsul unei căutări mai vechi
     // acțiunea unei operațiuni se compune ca la butoanele ei (`actiuneOp`); cele refuzate rolului nu apar
-    const { actiuneOp } = await import("./ecrane/operatiuni_ecran.js?v=58c4291953");
+    const { actiuneOp } = await import("./ecrane/operatiuni_ecran.js?v=45b056d629");
     if (!actuala()) return;
     rezultate = ((r && r.rezultate) || []).filter((x) => (x.ruta ? permis(actiuneOp(x)) : (!x.actiune || permis(x.actiune))));
     const deFirma = rezultate.some((x) => (x.fel !== "card" && x.fel !== "operatiune" && x.fel !== "ecran") || (x.fel === "ecran" && !x.firma)) || tid;

@@ -50,6 +50,7 @@ import re
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from core import common
+from core.pdf_util import bani
 
 NS = "mfp:anaf:dgti:d216:declaratie:v1"
 _NEDIGIT = re.compile(r"\D")
@@ -125,7 +126,7 @@ def _plafon(bun, camp):
     except InvalidOperation:
         primit = None
     if primit is None or not primit.is_finite() or primit != legal:
-        raise ValueError(f"D216: plafonul legal este de {legal:,} lei.".replace(",", "."))
+        raise ValueError("D216: plafonul legal este de %s lei." % bani(legal))
     return legal
 
 

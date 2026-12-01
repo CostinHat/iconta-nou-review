@@ -1,6 +1,6 @@
 // [operatiuni] Ecran generic "Operatiuni speciale" - condus de configuratie.
 // O operatiune noua = o intrare in REGISTRU (titlu, ruta, campuri), zero cod nou de ecran.
-import { api, ultimaCerere, activ, inactiv, dataRo, cate, cantitate, esc, bani, arataMesaj, semnAjutor, descarca, dataIso, stareNota, pasNota, eroareCamp, curataEroriCamp, dupaGenerare, noteGenerate, alegereButoane } from "../api.js?v=9160c119a5";
+import { api, ultimaCerere, activ, inactiv, dataRo, cate, cantitate, esc, bani, arataMesaj, semnAjutor, descarca, dataIso, stareNota, pasNota, eroareCamp, curataEroriCamp, dupaGenerare, noteGenerate, alegereButoane } from "../api.js?v=d70216bf9f";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 import { formularGrupat, actualizeazaGrupe, cardRezumat, latimeCamp, listaCuCautare } from "../ds_piese.js?v=a658b0564a";   // [15.1] piesele formularului grupat
 import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748";   // [15.1, 725] F5 readuce fereastra
@@ -789,7 +789,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=20fcc666c0");
+      const { ecranJurnal } = await import("./firme.js?v=cfeff086a6");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -929,6 +929,9 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
       });
       actualizeazaCond();
       verificaRefuz();
+      // [17.5-F15, AC248] listele care depind de operație / dată se reîncarcă din valorile refăcute: refacerea nu emite «change», iar o alegere
+      // identică după refacere nu mai emite nici ea (lista rămânea «— alege întâi operația —», fără cerere)
+      if (listeDate.length) incarcaListe();
     };
     const idsCiorna = opCurenta.campuri.map((c) => `op-${c.nume}`);
     let pastrare = null;

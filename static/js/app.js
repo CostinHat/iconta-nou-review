@@ -78,12 +78,12 @@ window.addEventListener("unhandledrejection", (e) => {
 });
 
 import { sesiune } from "./sesiune.js?v=898215e0ee";
-import { api, arataMesaj, esc } from "./api.js?v=9160c119a5";
+import { api, arataMesaj, esc } from "./api.js?v=d70216bf9f";
 import { ecranLogin } from "./ecrane/login.js?v=3ef412c1d7";
-import { creeazaNavigator, deschideDinAdresa } from "./navigator.js?v=0ae73a0f13";
+import { creeazaNavigator, deschideDinAdresa } from "./navigator.js?v=33af9b23d3";
 import { desktopCabinet } from "./ecrane/cabinet.js?v=6c43f558d7";
 import { desktopAsistent } from "./ecrane/asistent.js?v=acd2e4efde";
-import { desktopPortal } from "./ecrane/portal.js?v=343b1f065e";
+import { desktopPortal } from "./ecrane/portal.js?v=ddc9799c28";
 import { desktopAdmin } from "./ecrane/admin.js?v=93fe0c04fc"; // [p37_admin_desktop]
 import { restaureazaFereastra } from "./restaurare.js?v=2e679a8748";   // [15.1, 725]
 import { incarcaDrepturi, pornestePoarta } from "./drepturi.js?v=34d0fb0afd";  // [drepturi_rol 04.10.2026] interfata urmeaza serverul

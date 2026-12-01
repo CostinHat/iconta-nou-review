@@ -3,13 +3,13 @@
 // Acum: cardul Raportari (raspuns la sesizari). Extensibil (adaugi un dict in DEF).
 
 import { sesiune } from "../sesiune.js?v=898215e0ee";
-import { api, semnAjutor, ultimaCerere, arataMesaj, dataRo, ICOANE, CULORI_CARD, esc, focusFaraSalt, cate, refuzPeRand, confirmaCaseta } from "../api.js?v=9160c119a5";
+import { api, semnAjutor, ultimaCerere, arataMesaj, dataRo, ICOANE, CULORI_CARD, esc, focusFaraSalt, cate, refuzPeRand, confirmaCaseta } from "../api.js?v=d70216bf9f";
 import { randeazaAdminRaportari } from "./admin_raportari.js?v=ac9c083ad5";
 import { randeazaAdminActivitate } from "./admin_activitate.js?v=4fa2160082";
 import { randeazaAdminSanatate } from "./admin_sanatate.js?v=5ca3b1cd8f";
 import { randeazaAdminAnalytics, marcheazaSesiuneInterna } from "./admin_analytics.js?v=e2cdc3d028";
 import { numeDeSalut } from "./salut.js?v=f5a3ed7133";
-import { panouNotificari } from "./setari.js?v=2548c60a14";   // [17.10.2026, lotul 7] același panou ca în Setări cont   // [269] numele din salut, același loc ca pagina principală
+import { panouNotificari } from "./setari.js?v=9194a8a3d4";   // [17.10.2026, lotul 7] același panou ca în Setări cont   // [269] numele din salut, același loc ca pagina principală
 
 // iconite SVG inline (autonome)
 function svg(cheie, fg) {

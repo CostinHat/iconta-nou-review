@@ -1535,6 +1535,30 @@ export function butonGenerat(buton, motiv = MOTIV_NOTA_GENERATA) {
   buton.setAttribute("aria-describedby", m.id);
   return m;
 }
+/** [17.5-F15, A1 / A3] Controlul din corp (nu principalul din bară, al cărui motiv îl scrie cadrul): cu motiv, e inactiv și motivul stă scris imediat după el,
+ *  lizibil fără hover și legat prin `aria-describedby` (DS v2.128 (2)); fără motiv, redevine activ și motivul dispare. Un singur motiv pe control. */
+export function motivLangaControl(control, motiv) {
+  if (!control) return;
+  const id = (control.id || "control") + "-motiv";
+  const text = String(motiv || "").trim();
+  let m = document.getElementById(id);
+  const legate = (control.getAttribute("aria-describedby") || "").split(/\s+/).filter((x) => x && x !== id);
+  if (!text) {
+    control.disabled = false;
+    if (m) m.remove();
+    if (legate.length) control.setAttribute("aria-describedby", legate.join(" ")); else control.removeAttribute("aria-describedby");
+    return;
+  }
+  control.disabled = true;
+  if (!m) {
+    m = document.createElement("span");
+    m.id = id;
+    m.className = "tip-micut motiv-control";
+    control.insertAdjacentElement("afterend", m);
+  }
+  m.textContent = text;
+  control.setAttribute("aria-describedby", legate.concat(id).join(" "));
+}
 /** Butonul redevine activ (datele s-au schimbat): motivul scris de `butonGenerat` dispare, cel al ecranului revine. */
 export function butonDeGenerat(buton) {
   if (!buton) return;
