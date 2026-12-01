@@ -15,7 +15,7 @@
 // Starea o dă piesa: câmpurile obligatorii ale ecranului sunt etichetele cu „*”; cât un câmp vizibil de acest fel e gol, butonul principal e
 // inactiv, cu motivul „Completează: …” în bară. Ecranul spune doar ce e obligatoriu; el nu-și mai ține butonul activ / inactiv.
 
-import { alegereButoane, alegereComutator, alegereText, esteAlege, inactiv, activ, MAX_BUTOANE, cate } from "./api.js?v=4f6430ecf1";
+import { alegereButoane, alegereComutator, alegereText, esteAlege, inactiv, activ, MAX_BUTOANE, cate } from "./api.js?v=9160c119a5";
 import { listaCuCautare, tabeleDSAplica, carduriDSAplica, listeDSAplica, coloaneDateSumeAplica, tiparesteTabel, LISTE_ASTEA } from "./ds_piese.js?v=a658b0564a";
 
 const _normalizeaza = (t) => String(t || "").replace(/\*/g, "").replace(/\s+/g, " ").trim();
@@ -123,7 +123,7 @@ export const EXPORT_PDF = /^(Cartea mare|Balanță de verificare|Rapoarte comerc
 
 // Ferestrele fără acțiune principală: ecran de stare fără nicio acțiune sau meniu de butoane care doar deschide alte ferestre. Bara rămâne, fără buton principal și
 // fără „Renunță”; închiderea e „←”. Lista pe nume (verificatorul o are la rândul b): `scripts/verificator_design.py::EXCEPTII_B`.
-export const FARA_ACTIUNE_PRINCIPALA = /^(Sinteza zilei|Operațiuni speciale|Facturi|Firme|Import date|Mișcări, fișe de magazie, coduri, nivel minim|Mișcări și fișe de magazie)$|· CUI /;   // „· CUI ” = fereastra firmei (titlul ei: nume · CUI cod)
+export const FARA_ACTIUNE_PRINCIPALA = /^(Sinteza zilei|Operațiuni speciale|Facturi|Firme|Import date|Mișcări și fișe de magazie)$|· CUI /;   // „· CUI ” = fereastra firmei (titlul ei: nume · CUI cod)
 
 // [17.3, decizia arhitectului] Bara de jos a ferestrei cu formular nu are „Renunță”: revenirea este „←” din antet, iar „✕” închide fereastra. Păstrează „Renunță” numai
 // fereastra al cărei formular deschis nu are „←” activ (altfel n-ar rămâne cu cale înapoi) și cea cu o „Renunță” cu efect propriu (golește ciorna de pe server). Lista pe nume

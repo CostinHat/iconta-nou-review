@@ -1,8 +1,8 @@
 // [operatiuni] Ecran generic "Operatiuni speciale" - condus de configuratie.
 // O operatiune noua = o intrare in REGISTRU (titlu, ruta, campuri), zero cod nou de ecran.
-import { api, ultimaCerere, activ, inactiv, dataRo, cate, cantitate, esc, bani, arataMesaj, semnAjutor, descarca, dataIso, stareNota, pasNota, eroareCamp, curataEroriCamp, dupaGenerare, noteGenerate } from "../api.js?v=4f6430ecf1";
+import { api, ultimaCerere, activ, inactiv, dataRo, cate, cantitate, esc, bani, arataMesaj, semnAjutor, descarca, dataIso, stareNota, pasNota, eroareCamp, curataEroriCamp, dupaGenerare, noteGenerate, alegereButoane } from "../api.js?v=9160c119a5";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
-import { formularGrupat, actualizeazaGrupe, cardRezumat, latimeCamp } from "../ds_piese.js?v=a658b0564a";   // [15.1] piesele formularului grupat
+import { formularGrupat, actualizeazaGrupe, cardRezumat, latimeCamp, listaCuCautare } from "../ds_piese.js?v=a658b0564a";   // [15.1] piesele formularului grupat
 import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748";   // [15.1, 725] F5 readuce fereastra
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";   // [15.1, 721] ciorna formularului, pe server
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */
@@ -47,8 +47,9 @@ const CAMPURI_HOTARARE = [
     C("modalitate_plata", "Modalitatea de plată", "select", { optiuni: [["virament", "Virament"], ["numerar", "Numerar"]], optional: true, cond: { camp: "operatie", val: "dividend" } }),
     C("loc_adunare", "Locul adunării", "text", { optional: true, cond: { camp: "operatie", val: "dividend" } }),
     C("convocare", "Convocarea", "text", { optional: true, cond: { camp: "operatie", val: "dividend" }, ajutor: "Cine a convocat adunarea și când (Legea 31/1990 art. 195)." }),
-    C("prezenta", "Prezența", "select", { optiuni: [["toti", "Toți asociații (întregul capital social)"]], optional: true, cond: { camp: "operatie", val: "dividend" } }),
-    C("vot", "Votul", "select", { optiuni: [["unanimitate", "Unanimitate"]], optional: true, cond: { camp: "operatie", val: "dividend" } }),
+    C("prezenta", "Prezența", "select", { optiuni: [["toti", "Toți asociații (întregul capital social)"], ["parte", "O parte a asociaților (votul nominal)"]], optional: true, cond: { camp: "operatie", val: "dividend" } }),
+    // [17.5-F12, 501.2] votul nominal: «majoritate» cere votul fiecărui asociat, regula, convocarea și documentul (blocul de sub împărțire)
+    C("vot", "Votul", "select", { optiuni: [["unanimitate", "Unanimitate"], ["majoritate", "Vot nominal (majoritate)"]], optional: true, cond: { camp: "operatie", val: "dividend" } }),
     C("administrator", "Administratorul împuternicit", "text", { optional: true, cond: { camp: "operatie", val: "dividend" }, ajutor: "Sugerat din Date firmă; îl poți schimba." }),
     C("exemplare", "Numărul de exemplare originale", "text", { optional: true, cond: { camp: "operatie", val: "dividend" }, ajutor: "Sugerat: numărul asociaților plus unu." }),
 ];
@@ -98,8 +99,20 @@ const REGISTRU = [
     C("interimar", "Fel", "select", { optiuni: [["0","Anual, din profitul nerepartizat (1171 = 457)"],["1","Interimar (463/456)"]], neales: "— alege —", cond: { camp: "operatie", val: "dividend" } }),
     DN("cu_plata", "Dividendul se plătește acum", { cond: { camp: "operatie", val: "dividend" }, ajutor: "Da: nota cuprinde și plata netului (457/456 = 5121)." }),
     C("suma", "Suma împrumut", "numar", { cond: { camp: "operatie", val: "imprumut" } }),
-    // [17.5-F6, corecția 1 pct.3, decizia lui Costin 28.11.2026] acordarea unui împrumut către asociat (Legea 31/1990 art. 67 alin. (2³)) nu e o operație a aplicației: fereastra o spune
-    C("fel", "Sens", "select", { optiuni: [["primire","Primire de la asociat"],["restituire","Restituire către asociat"]], cond: { camp: "operatie", val: "imprumut" }, ajutor: "Acordarea unui împrumut de către firmă asociatului nu există în aplicație: aici se înregistrează numai împrumutul primit de la asociat și restituirea lui." }),
+    // [17.5-F12, 501.4, autorizat de Costin 29.11.2026 18:34] a treia operație: firma acordă un împrumut asociatului (Legea 31/1990 art. 67 alin. (2³)),
+    // cu contractul, beneficiarul din registru la data operației și contul creanței ales de contabil; nota cuprinde numai principalul
+    C("fel", "Sens", "select", { optiuni: [["primire","Primire de la asociat"],["restituire","Restituire către asociat"],["acordare","Acordare către asociat"]], cond: { camp: "operatie", val: "imprumut" },
+      ajutor: "Acordarea către asociat: beneficiarul e un asociat din registrul firmei la data operației; pentru alte persoane afiliate (care nu sunt asociați) interdicția din Legea 31/1990 art. 67 alin. (2³) se aplică la fel, dar se înregistrează în afara acestei operații. Dobânda cuvenită se evidențiază separat, la scadența ei: nota acordării cuprinde numai principalul." }),
+    // [17.5-F14, AC247 (ii)] etichete care încap întregi la 1366×768 și 603×590: precizarea «asociat din registrul firmei la data operației» e în textul de sub «Sens»
+    C("asociat", "Beneficiarul", "asociat_la_data", { cond: { camp: "fel", val: "acordare" } }),
+    C("contract_nr", "Numărul contractului", "text", { cond: { camp: "fel", val: "acordare" } }),
+    C("contract_data", "Data contractului", "data", { cond: { camp: "fel", val: "acordare" } }),
+    C("scadenta", "Scadența împrumutului", "data", { cond: { camp: "fel", val: "acordare" }, ajutor: "Peste un an de la acordare (după aniversare) împrumutul e pe termen lung." }),
+    C("relatie", "Relația contabilă documentată cu beneficiarul", "select", { optiuni: [["alta","Fără relație de grup documentată (asociat persoană fizică sau altă persoană)"],["afiliata","Entitate afiliată (documentat)"],["asociata","Entitate asociată sau controlată în comun (documentat)"]], neales: "— alege —", cond: { camp: "fel", val: "acordare" },
+      ajutor: "Registrul asociaților, afilierea contabilă și asocierea / controlul comun sunt verificări distincte: calitatea de asociat sau rudenia nu fac o persoană entitate afiliată." }),
+    C("dobanda_contract", "Contractul prevede dobândă", "select", { optiuni: [["da","Da"],["nu","Nu"]], neales: "— alege —", cond: { camp: "fel", val: "acordare" },
+      ajutor: "Creanța imobilizată (267x) cere un împrumut pe termen lung pentru care firma percepe dobândă (OMFP 1802/2014 pct. 265 alin. (2))." }),
+    C("cont_creanta", "Contul creanței", "cont_creanta", { cond: { camp: "fel", val: "acordare" }, ajutor: "Lista arată numai conturile potrivite relației, termenului și dobânzii alese mai sus (2671, 2673, 2675, 4511, 4531, 461)." }),
     C("dobanda", "Dobânda plătită asociatului", "numar", { cond: { camp: "fel", val: "restituire" }, ajutor: "0 dacă împrumutul e fără dobândă; din dobândă se reține impozitul (4551 = 446)." }),
     C("total_interimar", "Total dividende interimare", "numar", { cond: { camp: "operatie", val: "regularizare" } }),
     C("dividend_anual", "Dividend anual final", "numar", { cond: { camp: "operatie", val: "regularizare" } }),
@@ -537,7 +550,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     uitaFereastra();   // lista nu e un formular început: F5 nu o redeschide singură
     nav.setInapoi(undefined);
     corp.innerHTML = `
-      <h2 class="pf-titlu">Opera\u021biuni speciale</h2>
+      <h2 class="pf-titlu">Opera\u021biuni speciale ${semnAjutor("F278")}</h2>
       <p class="pf-intro">Note contabile pentru opera\u021biuni punctuale. Toate intr\u0103 drept <b>ciorn\u0103</b> \u2014 se valideaz\u0103 din Registru jurnal.</p>
       <div id="op-carduri"></div>
       <div class="rap-tabs" role="tablist" aria-label="Felul operațiunilor">${GRUPURI.map(([frecventa, titlu], i, _t, cls = i ? "rap-tab" : "rap-tab rap-tab-activ") =>
@@ -616,7 +629,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           <datalist id="op-${esc(c.nume)}-lista"></datalist><div class="em-cui-stare" id="op-${esc(c.nume)}-stare" aria-live="polite"></div>`;
       } else if (c.tip === "cont_trezorerie") {
         input = `<select id="op-${esc(c.nume)}" class="camp-input op-lista-date" data-ce="cont_trezorerie" data-butoane="" aria-label="${esc(c.eticheta)}"><option value="" data-alege>— se încarcă planul de conturi… —</option></select>`;
-      } else if (c.tip === "obiect" || c.tip === "factura_neincasata") {
+      } else if (c.tip === "obiect" || c.tip === "factura_neincasata" || c.tip === "asociat_la_data" || c.tip === "cont_creanta") {
         // [lotul 13, 508 / 511] obiectul de inventar / factura neîncasată se aleg din ce are aplicația; valoarea vine de la ele
         input = `<select id="op-${c.nume}" class="camp-input op-lista-date" data-ce="${c.tip}" aria-label="${esc(c.eticheta)}"><option value="">— alege întâi operația —</option></select>`;
       } else if (c.tip === "articol") {
@@ -677,15 +690,52 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // [17.5-F5, funcția 501] sub tabelul propunerii, hotărârea în Word editabil și PDF (câmpurile ei stau în blocul «Hotărârea» de sub propunere)
     // [17.5-F6, corecția 1 pct.2, decizia lui Costin 28.11.2026] limita T5, la vedere lângă descărcare: rezerva legală și pierderea reportată nu sunt verificate
     const butoaneHotarare = `<div class="op-hotarare"><p class="camp-ajutor">Hotărârea (decizia asociatului unic) se descarcă din această împărțire și din câmpurile blocului «Hotărârea» de mai jos, pentru verificare și semnare; descărcarea nu generează nota.</p>
-        <p class="camp-ajutor" id="op-hotarare-limite">Aplicația nu verifică rezerva legală (Legea 31/1990 art. 183) și acoperirea pierderii reportate: verifică-le înainte de semnare.</p>
+        <p class="camp-ajutor" id="op-hotarare-limite">Rezerva legală (Legea 31/1990 art. 183) și acoperirea pierderii se verifică din blocul «Rezerva legală și pierderea» de mai sus; necompletat, aplicația nu le verifică: verifică-le înainte de semnare.</p>
         <p><button type="button" class="buton-secundar" id="op-descarca-docx" data-actiune="POST /tenants/{tenant_id}/hotarare-dividende/{fel}">Descarcă Word</button>
         <button type="button" class="buton-secundar" id="op-descarca-pdf" data-actiune="POST /tenants/{tenant_id}/hotarare-dividende/{fel}">Descarcă PDF</button></p><div id="op-hotarare-mesaj"></div></div>`;
     const sugereaza = (id, val) => {   // sugestia nu scrie peste ce a scris contabilul
       const c = corp.querySelector(`#op-${id}`);
       if (c && !c.dataset.atins && val !== undefined && val !== null && val !== "") c.value = String(val);
     };
+    // [17.5-F12, 501.1–501.3] dosarul hotărârii, sub împărțire: regimul fiecărei persoane juridice (#op-pj-…-<k>), votul nominal (#op-vot-<k>,
+    // #op-regula_vot, #op-a_doua_convocare, #op-vot-dovada) și rezerva legală / pierderea (#op-t5-…); <k> = cheia stabilă a asociatului (fără
+    // CNP / CUI în pagină). Valorile scrise rămân la redesenarea împărțirii; nimic nu e preselectat.
+    const ALEGE_OPT = (optiuniDosar) => `<option value="">— alege —</option>` + optiuniDosar.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+    const selD = (cheie, id, et, optiuniDosar) => `<label class="camp"><span class="camp-eticheta">${esc(et)}</span><select class="camp-input" id="${esc(id)}" data-dosar-hot="${esc(cheie)}">${ALEGE_OPT(optiuniDosar)}</select></label>`;
+    const inD = (cheie, id, et, tip = "text") => `<label class="camp"><span class="camp-eticheta">${esc(et)}</span><input class="camp-input" type="${tip}"${tip === "number" ? ' step="0.01"' : ""} id="${esc(id)}" data-dosar-hot="${esc(cheie)}" autocomplete="off"></label>`;
+    const dosarHot = () => Object.fromEntries([...corp.querySelectorAll("[data-dosar-hot]")].filter((e) => e.value !== "").map((e) => [e.dataset.dosarHot, e.value]));
+    const blocDosar = (p) => {
+      const pj = (p.asociati || []).filter((a) => a.fel === "PJ").map((a) => `<fieldset class="op-dosar-pj"><legend>${esc(a.nume)} · persoană juridică</legend><div class="grila-campuri">
+          ${selD("pj_regim_" + a.cheie, "op-pj-regim-" + a.cheie, "Regimul dividendului", [["impozabil", "Impozabil (art. 43 alin. (2))"], ["scutire", "Scutire documentată (art. 43 alin. (4))"], ["neclar", "Neclar"]])}
+          ${inD("pj_detinere_" + a.cheie, "op-pj-detinere-" + a.cheie, "Deținerea neîntreruptă de la (data)", "date")}
+          ${selD("pj_conditii_" + a.cheie, "op-pj-conditii-" + a.cheie, "Condițiile ambelor societăți", [["da", "Da"], ["nu", "Nu"], ["necunoscut", "Necunoscut"]])}
+          ${inD("pj_dovada_" + a.cheie, "op-pj-dovada-" + a.cheie, "Documentul justificativ (text, document, dată)")}
+          ${selD("pj_rezidenta_" + a.cheie, "op-pj-rezidenta-" + a.cheie, "Rezidența", [["RO", "România"], ["alta", "Altă țară"], ["necunoscut", "Necunoscută"]])}</div>
+          <p class="tip-micut" data-regim-pj-text>${esc(a.regim || a.regim_text || "")}</p></fieldset>`).join("");
+      const majoritate = ((corp.querySelector("#op-vot") || {}).value || "") === "majoritate" && (p.asociati || []).length > 1;
+      const vot = majoritate ? `<fieldset class="op-dosar-vot"><legend>Votul nominal al adunării</legend><div class="grila-campuri">
+          ${selD("regula_vot", "op-regula_vot", "Regula votului", [["lege", "Legea (dubla majoritate)"], ["act", "Actul constitutiv (majoritatea capitalului)"]])}
+          ${selD("a_doua_convocare", "op-a_doua_convocare", "A doua convocare", [["da", "Da (legal reconvocată)"], ["nu", "Nu (prima convocare)"]])}
+          ${inD("vot_dovada", "op-vot-dovada", "Documentul votului (proces-verbal / decizie, dată)")}</div>
+          ${(p.asociati || []).map((a) => {
+            const eticheta = `Votul lui ${a.nume}`;   // textul trece prin esc() în selD
+            return `<div class="grila-campuri">${selD("vot_" + a.cheie, "op-vot-" + a.cheie, eticheta, [["pentru", "Pentru"], ["impotriva", "Împotrivă"], ["abtinere", "Abținere"], ["absent", "Absent"]])}
+            ${inD("vot_parti_" + a.cheie, "op-vot-parti-" + a.cheie, "Părți sociale cu drept de vot", "number")}</div>`;
+          }).join("")}
+          <p class="camp-ajutor" data-vot-text>${esc((p.vot && p.vot.text) || "")}</p></fieldset>` : "";
+      const t5 = `<fieldset class="op-dosar-t5"><legend>Rezerva legală și pierderea (Legea 31/1990 art. 183, art. 69¹)</legend><div class="grila-campuri">
+          ${selD("t5_rezerva", "op-t5-rezerva", "Rezerva legală se repartizează", [["da", "Da"], ["nu", "Nu"]])}
+          ${inD("t5_pn", "op-t5-pn", "Profitul net al exercițiului (lei)", "number")}${inD("t5_baza", "op-t5-baza", "Baza rezervei legale (lei)", "number")}
+          ${inD("t5_rezerva_anterioara", "op-t5-rezerva_anterioara", "Rezerva legală anterioară (lei)", "number")}${inD("t5_rezerva_din_an", "op-t5-rezerva_din_an", "Rezerva deja constituită din an (lei)", "number")}
+          ${inD("t5_pierdere", "op-t5-pierdere", "Pierderea acoperită din acest profit (lei)", "number")}${inD("t5_statutara", "op-t5-statutara", "Rezerva statutară (lei; 0 dovedit)", "number")}
+          ${inD("t5_hotarata", "op-t5-hotarata", "Rezerva hotărâtă peste minim (lei)", "number")}${inD("t5_act", "op-t5-act", "Actul (articol, document, dată)")}</div>
+          <div data-t5-text>${p.t5 ? (p.t5.texte || []).map((x) => `<p class="camp-ajutor">${esc(x)}</p>`).join("") + (p.t5.refuz ? `<p class="camp-ajutor" data-t5-refuz>${esc(p.t5.refuz)}</p>` : "") : ""}</div></fieldset>`;
+      return `<div class="op-dosar-hotarare">${pj}${vot}${t5}</div>`;
+    };
     const arataImpartirea = (p, titlu) => {
-      zonaProp.innerHTML = `<div class="pf-frand-nume" style="margin-top:12px">${esc(titlu)}: ${esc(p.document)}${p.cont_sursa ? `, din contul ${esc(p.cont_sursa)}` : ""}</div>${tabelAsociati(p)}${p.exemplare_sugerate ? butoaneHotarare : ""}`;
+      const pastrat = dosarHot();   // valorile scrise rămân la redesenare
+      zonaProp.innerHTML = `<div class="pf-frand-nume" style="margin-top:12px">${esc(titlu)}: ${esc(p.document)}${p.cont_sursa ? `, din contul ${esc(p.cont_sursa)}` : ""}</div>${tabelAsociati(p)}${blocDosar(p)}${p.exemplare_sugerate ? butoaneHotarare : ""}`;
+      zonaProp.querySelectorAll("[data-dosar-hot]").forEach((e) => { if (pastrat[e.dataset.dosarHot] !== undefined) e.value = pastrat[e.dataset.dosarHot]; });
       sugereaza("administrator", p.administrator_sugerat);
       sugereaza("exemplare", p.exemplare_sugerate);
       // avertismentul despre sursa profitului e o afirmație tipată (`afirmatie.motiv`, decizia 21.08), ca în firme.js
@@ -698,7 +748,8 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
       if (!zonaProp) return;
       if (v("operatie") !== "dividend" || !v("brut") || !v("data_hotarare")) { zonaProp.innerHTML = ""; return; }
       const q = new URLSearchParams({ brut: v("brut"), data_hotarare: v("data_hotarare"), numar_hotarare: v("numar_hotarare"),
-                                      interimar: v("interimar") || "0", data: v("data") });
+                                      interimar: v("interimar") || "0", data: v("data"),
+                                      dosar: JSON.stringify(Object.assign({ vot: v("vot"), prezenta: v("prezenta"), an_situatii: v("an_situatii") }, dosarHot())) });
       try {
         const p = await api.get(`/tenants/${t.id}/dividende-impartire?${q}`);
         if (!actuala()) return;
@@ -711,7 +762,8 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
       }
     };
     if (zonaProp) corp.querySelector(".pf-frand").addEventListener("change", (ev) =>
-      ["op-operatie", "op-brut", "op-data_hotarare", "op-numar_hotarare", "op-interimar", "op-data"].includes(ev.target.id) && propuneImpartirea());
+      (["op-operatie", "op-brut", "op-data_hotarare", "op-numar_hotarare", "op-interimar", "op-data", "op-vot", "op-an_situatii"].includes(ev.target.id)
+       || (ev.target.dataset && ev.target.dataset.dosarHot)) && propuneImpartirea());
     if (zonaProp) {
       ["administrator", "exemplare"].forEach((id) => { const c = corp.querySelector(`#op-${id}`); if (c) c.addEventListener("input", () => { c.dataset.atins = "1"; }); });
       zonaProp.addEventListener("click", async (ev) => {
@@ -722,6 +774,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         const cerere = {};
         ["operatie", "data", "brut", "numar_hotarare", "data_hotarare", "interimar", "aprobare_anuala", "an_situatii", "data_situatii", "termen_plata",
          "modalitate_plata", "loc_adunare", "convocare", "prezenta", "vot", "administrator", "exemplare"].forEach((n) => { cerere[n] = v(n); });
+        Object.assign(cerere, dosarHot());   // [17.5-F12, 501.1–501.3] dosarul hotărârii, același ca la propunere și la notă
         const loc = zonaProp.querySelector("#op-hotarare-mesaj");
         if (loc) loc.innerHTML = "";
         try {
@@ -736,7 +789,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=6eb6d8aa0f");
+      const { ecranJurnal } = await import("./firme.js?v=b89fb176ee");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -797,7 +850,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     };
     const btnSpre = corp.querySelector("#op-spre-emitere-buton");
     if (btnSpre) btnSpre.addEventListener("click", async () => {   // [C84] peste formular: „←” readuce operațiunea
-      const { randeazaEmitere } = await import("./emitere_ecran.js?v=95752cdaad");
+      const { randeazaEmitere } = await import("./emitere_ecran.js?v=e84df47a53");
       nav.deschide("Emite factură", (c2) => randeazaEmitere(c2, nav, t.id, { inapoi: () => nav.inapoi() }));
     });
     opCurenta.campuri.filter((c) => c.tip === "select").forEach((c) =>
@@ -1023,6 +1076,30 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // [lotul 13, 508 / 511] listele din datele firmei: obiectele de inventar (după operație), facturile emise neîncasate
     const listeDate = [...corp.querySelectorAll(".op-lista-date")];
     const cerereListe = ultimaCerere();   // [lotul 13] o încărcare veche nu se scrie peste una nouă
+    // [17.5-F14, AC247 (i)] beneficiarul și contul creanței ale acordării: lista goală nu se ascunde cu motivul într-o opțiune nevăzută (cadru.js pune lista
+    // fără variante în `alegere-sursa`); motivul ei se citește în locul câmpului, în același `.camp` (`stare-goala stare-goala--inline`), iar selectul se
+    // ascunde. Cu variante, motivul dispare și alegerea se face prin piesa DS a aceluiași select (grup de butoane; lista cu căutare la texte lungi), fără
+    // nicio variantă aleasă dinainte, nici când e una singură (cadru ar fi pus-o singur, `alegereText`); selectul își păstrează id-ul și valoarea goală.
+    const LISTE_CU_MOTIV = new Set(["asociat_la_data", "cont_creanta"]);
+    const puneListaCuMotiv = (sel, html, motiv) => {
+      const camp = sel.closest(".camp");
+      let m = camp && camp.querySelector(":scope > .stare-goala[data-lista-goala]");
+      if (!m && camp) { m = document.createElement("p"); m.className = "stare-goala stare-goala--inline"; m.dataset.listaGoala = ""; camp.appendChild(m); }
+      sel.innerHTML = html;
+      if (motiv) {
+        sel.hidden = true;
+        if (m) { m.textContent = motiv; m.hidden = false; }
+        return;
+      }
+      if (m) { m.textContent = ""; m.hidden = true; }
+      delete sel.dataset.gol;
+      sel.classList.remove("alegere-sursa");
+      sel.hidden = false;
+      if (!sel.__butoane && !sel.__lista) {
+        const lung = [...sel.options].some((o) => o.value && (o.dataset.buton || o.textContent || "").trim().length > 30);
+        if (lung) listaCuCautare(sel, { gol: "Alege din listă", cautare: "Caută în listă…" }); else alegereButoane(sel);
+      }
+    };
     const incarcaListe = async () => {
       const actuala = cerereListe();
       for (const sel of listeDate) {
@@ -1038,6 +1115,18 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           url = `/tenants/${t.id}/operatiuni-date?ce=obiecte&tip=${stare}`;
           gol = stare === "magazie" ? "Niciun obiect intrat și nedat în folosință (intrarea cu nota validată)" : "Niciun obiect dat în folosință (nota validată) și nescos";
           eticheta = (o) => `${esc(o.denumire)} · ${bani(o.valoare)} lei · intrat ${esc(o.data)}`;
+        } else if (sel.dataset.ce === "asociat_la_data") {   // [17.5-F12, 501.4] asociații din registru la data operației
+          const zi = (corp.querySelector("#op-data") || {}).value || dataIso();
+          url = `/tenants/${t.id}/operatiuni-date?ce=asociati_la_data&data=${encodeURIComponent(zi)}`;
+          gol = "Firma nu are asociați în registru la această dată (Date firmă → Asociați)";
+          eticheta = (a) => `${esc(a.nume)} · ${esc(String(a.cota))}%`;
+        } else if (sel.dataset.ce === "cont_creanta") {   // [17.5-F12, 501.4] conturile potrivite relației, termenului și dobânzii documentate
+          const v = (id) => (corp.querySelector(id) || {}).value || "";
+          if ((corp.querySelector("#op-fel") || {}).value !== "acordare") { sel.innerHTML = `<option value="">— alege întâi sensul —</option>`; continue; }
+          url = `/tenants/${t.id}/operatiuni-date?ce=conturi_creanta&data=${encodeURIComponent(v("#op-data") || dataIso())}&relatie=${encodeURIComponent(v("#op-relatie"))}`
+            + `&dobanda=${encodeURIComponent(v("#op-dobanda_contract"))}&scadenta=${encodeURIComponent(v("#op-scadenta"))}`;
+          gol = "Alege relația, dobânda și scadența: contul potrivit apare după ele";
+          eticheta = (c) => `${esc(c.cont)} · ${esc(c.denumire)}`;
         } else {
           url = `/tenants/${t.id}/operatiuni-date?ce=facturi_neincasate&data=${encodeURIComponent((corp.querySelector("#op-data") || {}).value || "")}`;
           gol = "Nicio factură emisă neîncasată";
@@ -1046,17 +1135,22 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         try {
           const r = await api.get(url);
           if (!actuala()) return;
-          const xs = (r && (r.obiecte || r.facturi || r.conturi)) || [];
+          const xs = (r && (r.obiecte || r.facturi || r.conturi || r.asociati)) || [];
           // [lotul 13] alegerea omului rămâne aleasă când lista se reîncarcă (data sau operația schimbată) și elementul e tot acolo
           const ales = sel.value;
-          sel.innerHTML = xs.length ? `<option value="" data-alege>— alege —</option>` + xs.map((x) => `<option value="${esc(x.id)}">${eticheta(x)}</option>`).join("")
-            : `<option value="">${gol}</option>`;
+          const optiuni = `<option value="" data-alege>— alege —</option>` + xs.map((x) => `<option value="${esc(x.id)}">${eticheta(x)}</option>`).join("");
+          if (LISTE_CU_MOTIV.has(sel.dataset.ce)) puneListaCuMotiv(sel, xs.length ? optiuni : `<option value=""></option>`, xs.length ? "" : gol);
+          else sel.innerHTML = xs.length ? optiuni : `<option value="">${gol}</option>`;
           if (ales && [...sel.options].some((o) => o.value === ales)) sel.value = ales;
-        } catch { if (!actuala()) return; sel.innerHTML = `<option value="">Lista nu s-a putut încărca — reîncearcă</option>`; }
+        } catch {
+          if (!actuala()) return;
+          if (LISTE_CU_MOTIV.has(sel.dataset.ce)) puneListaCuMotiv(sel, `<option value=""></option>`, "Lista nu s-a putut încărca — reîncearcă");
+          else sel.innerHTML = `<option value="">Lista nu s-a putut încărca — reîncearcă</option>`;
+        }
       }
     };
     if (listeDate.length) {
-      ["#op-operatie", "#op-data", "#op-fel"].forEach((id) => { const el = corp.querySelector(id); if (el) el.addEventListener("change", incarcaListe); });
+      ["#op-operatie", "#op-data", "#op-fel", "#op-relatie", "#op-dobanda_contract", "#op-scadenta"].forEach((id) => { const el = corp.querySelector(id); if (el) el.addEventListener("change", incarcaListe); });
       incarcaListe();
     }
     // [lotul 13, 510 / 548] bunurile din stoc: lista din fișa de magazie, iar sub câmp stocul și CMP-ul bunului ales
@@ -1141,6 +1235,8 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         if (v) corpReq[c.trimiteCa || c.nume] = c.lista ? [val] : val;
       }
       if (lipsa) return;
+      // [17.5-F12, 501.1–501.3] nota de dividende primește și dosarul hotărârii (regimul PJ, votul nominal, rezerva și pierderea)
+      corp.querySelectorAll("[data-dosar-hot]").forEach((e) => { if (e.value !== "" && e.closest(".op-dosar-hotarare")) corpReq[e.dataset.dosarHot] = e.value; });
       const blocMulti = corp.querySelector(".op-multi-bloc");
       if (opCurenta.multi && blocMulti && blocMulti.style.display !== "none") {
         corpReq[opCurenta.multi] = [...corp.querySelectorAll("#op-multi > div")].map((rand) => {

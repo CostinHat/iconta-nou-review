@@ -8,8 +8,8 @@
 // validarea per-linie o face BACKENDUL (facturi_api.linii_campuri_lipsa -> 422.campuri {camp,eticheta}); frontendul
 // NU mai filtreaza randuri si plaseaza erorile langa campul lor prin eroareCamp (cap.6 mecanism A).
 import { cardRezumat, rezumatHtml } from "../ds_piese.js?v=a658b0564a";   // [15.1, F-A.1] caseta SPV de după emitere
-import { api, ultimaCerere, pastreazaCampulActiv, arataMesaj, cate, bani, baniSemn, cursValutar, dataRo, esc, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, dataIso, cantitate, confirmaCaseta, focusFaraSalt, aduInVedere, numarCuSerie, arataRefuzul, cereCompletate } from "../api.js?v=4f6430ecf1";
-import { inactiv, activ } from "../api.js?v=4f6430ecf1";   // [17.5-Q3, F172 / F252] starea butonului de emitere, cu motivul scris în bară de cadru
+import { api, ultimaCerere, pastreazaCampulActiv, arataMesaj, cate, bani, baniSemn, cursValutar, dataRo, esc, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, dataIso, cantitate, confirmaCaseta, focusFaraSalt, aduInVedere, numarCuSerie, arataRefuzul, cereCompletate } from "../api.js?v=9160c119a5";
+import { inactiv, activ } from "../api.js?v=9160c119a5";   // [17.5-Q3, F172 / F252] starea butonului de emitere, cu motivul scris în bară de cadru
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 import { textStareSpv } from "./spv_stare.js?v=d5bf61132b";  /* [lotul 6, 275c] */
 import { sesiune } from "../sesiune.js?v=898215e0ee";
@@ -65,6 +65,9 @@ function configureazaNumerotare(corp, nav, tenantId, opt, tvaProfil = null, tvaI
   if (nav && nav.setInapoi) nav.setInapoi(opt.inapoi || undefined);  // emitere_inapoi_v1
   const inapoi = opt.inapoi || (() => nav.inapoi());
   corp.removeAttribute("data-formular");   // [17.5-F7, AC205] numai formularul facturii e formularul butonului „Emite factură”
+  // [17.5-F12, AC245] la o firmă care are deja serie, «Schimbă seria / numerotarea» arată seria curentă și numărul de la care continuă și oferă
+  // schimbarea lor, fără întrebările primei configurări; aceeași rută (PUT …/facturi/numerotare) și aceleași validări
+  if (opt.curenta && opt.curenta.serie) return schimbaNumerotarea(corp, nav, tenantId, opt, tvaProfil, tvaIncasare);
   corp.innerHTML = `
 
     <h2 class="pf-titlu">Configurare emitere <span class="semne-ajutor">${semnAjutorGrup(["F048", "F180"], "Configurare emitere")}</span></h2>
@@ -152,6 +155,40 @@ function configureazaNumerotare(corp, nav, tenantId, opt, tvaProfil = null, tvaI
     if (lipsa) return;
     await salveazaConfig(tenantId, serie, 1, tvaDinProfil ? null : platitorTva);
     if (opt.dupaSalvare) opt.dupaSalvare(); else randeazaEmitere(corp, nav, tenantId, opt);   // [pct.4] din „Schimbă seria”: înapoi la factură
+  });
+}
+
+// [17.5-F12, AC245] schimbarea seriei la o firmă care are deja serie: seria curentă și următorul număr se văd, iar câmpurile pornesc de la ele
+// (valorile firmei, nu o propunere); validările sunt cele ale primei configurări (seria cerută, nu numai cifre; numărul cel puțin 1)
+function schimbaNumerotarea(corp, nav, tenantId, opt, tvaProfil, tvaIncasare) {
+  const c = opt.curenta;
+  corp.innerHTML = `
+    <h2 class="pf-titlu">Numerotare facturi <span class="semne-ajutor">${semnAjutorGrup(["F048", "F180"], "Numerotare facturi")}</span></h2>
+    <p class="pf-intro" id="em-numerotare-curenta">Seria curentă: <b>${esc(c.serie)}</b> · următorul număr: <b>${esc(String(c.urmator))}</b>.</p>
+    ${tvaProfil === null ? "" : `<p class="pf-intro" id="em-config-regim">Regim TVA: <b>${tvaProfil ? "plătitoare de TVA" : "neplătitoare"}</b>${tvaProfil ? textRegimIncasare(tvaIncasare) : ""} (din profilul firmei).</p>`}
+    <div class="em-config-form" id="em-config-form">
+      <div class="em-config-camp">
+        <label for="em-serie-noua">Seria facturilor<span class="oblig">*</span></label>
+        <input class="camp-input" id="em-serie-noua" autocomplete="off" value="${esc(c.serie)}">
+      </div>
+      <div class="em-config-camp">
+        <label for="em-numar-nou">Următorul număr<span class="oblig">*</span></label>
+        <input class="camp-input" id="em-numar-nou" type="number" min="1" value="${esc(String(c.urmator))}">
+      </div>
+      <p class="em-hint">Schimbă seria sau numărul numai când firma trece la o serie nouă: numerotarea unei serii rămâne neîntreruptă.</p>
+      <button class="buton-primar" id="em-salveaza-numerotare" data-actiune="PUT /tenants/{tenant_id}/facturi/numerotare">Salvează numerotarea</button>
+    </div>`;
+  const zona = corp.querySelector("#em-config-form");
+  zona.querySelector("#em-salveaza-numerotare").addEventListener("click", async () => {
+    const serie = zona.querySelector("#em-serie-noua").value.trim() || null;
+    curataEroriCamp(corp);
+    let lipsa = cereCompletate(zona, [{ id: "em-serie-noua", mesaj: "Completează seria: numărul facturii se dă într-o serie (CF art.319 alin.(20) lit.a)." }]);
+    if (serie && /^\d+$/.test(serie)) lipsa = eroareCamp(zona, "em-serie-noua", "Seria conține doar cifre. Seria e un prefix cu litere (ex: KAI- sau FCT-). Numărul se pune în câmpul următor.") || lipsa;
+    const start = parseInt((zona.querySelector("#em-numar-nou").value || "").trim(), 10);
+    if (!Number.isFinite(start) || start < 1) lipsa = eroareCamp(zona, "em-numar-nou", "Completează următorul număr al seriei (cel puțin 1).") || lipsa;
+    if (lipsa) return;
+    await salveazaConfig(tenantId, serie, start, null);
+    if (opt.dupaSalvare) opt.dupaSalvare(); else randeazaEmitere(corp, nav, tenantId, opt);
   });
 }
 
@@ -640,7 +677,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   // [comanda Costin 05.10.2026 pct.4] seria se vede și se poate stabili: configurarea numerotării, într-o fereastră PESTE factură
   corp.querySelector("#em-schimba-serie").addEventListener("click", () =>
     nav.deschide("Numerotare facturi", (c2) => configureazaNumerotare(c2, nav, tenantId,
-      Object.assign({}, opt, { dupaSalvare: () => nav.inapoi() }), opt.tvaProfil, opt.tvaIncasare)));
+      Object.assign({}, opt, { dupaSalvare: () => nav.inapoi(), curenta: num.serie ? { serie: num.serie, urmator: num.urmator_numar } : null }), opt.tvaProfil, opt.tvaIncasare)));
 
   const zonaLinii = corp.querySelector("#em-linii");
   const linii = [];

@@ -1,7 +1,7 @@
 // [cm_flux_v1] Concediu medical — introducere certificat + calcul + lista.
 // Design System: cap.2 (form la buton), cap.4 (casete date), cap.1 (butoane), cap.5 (confirmaCaseta), cap.6 (mesaj succes).
 // Modul ES de sine statator. nav/t/sal vin ca parametri.
-import { api, semnAjutor, ultimaCerere, cate, esc, confirmaCaseta, dataRo, bani, pct, eroareCamp, curataEroriCamp, numarCuSerie, ALEGE, cereAlegerile, daNu, refuzPeRand, arataRefuzul, arataMesaj, selectDaNu, MESAJ_NUMAR_RO } from "../api.js?v=4f6430ecf1";
+import { api, semnAjutor, ultimaCerere, cate, esc, confirmaCaseta, dataRo, bani, baniCamp, pct, eroareCamp, curataEroriCamp, numarCuSerie, ALEGE, cereAlegerile, daNu, refuzPeRand, arataRefuzul, arataMesaj, selectDaNu, MESAJ_NUMAR_RO } from "../api.js?v=9160c119a5";
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";  // [267, clasa] ciorna formularelor lungi de creare
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  // [lotul 13, 655] suma scrisă de om, prin `numarRo`
 // [lotul 11, 440] numele câmpurilor din refuzul serverului (`salariati_api.salveaza_concediu`, corpul cererii) -> id-ul de pe ecran
@@ -240,7 +240,7 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
         arataMesaj(mesajBaza, "Nu există state de plată pentru cele 6 luni; introdu baza de mână.", "avert");
         return;
       }
-      inpVen6.value = bani(r.venit); inpZile6.value = String(r.zile);
+      inpVen6.value = baniCamp(r.venit); inpZile6.value = String(r.zile);   // [17.5-F12, AC241] valoarea unui câmp editabil: reprezentarea tehnică, nu afișarea
       venPropus = venDin(inpVen6); zilePropuse = zileDin(inpZile6);
       bazaPropusa = { venituri_lunare: r.venituri_lunare };
       arataMesaj(mesajBaza, `Propus din statele de plată: ${bani(r.venit)} lei brut, ${cate(r.zile, "zi lucrătoare", "zile lucrătoare")} (${interval(r.prima_luna, r.ultima_luna)}). Poți modifica.`, "info");

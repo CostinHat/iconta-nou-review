@@ -3247,6 +3247,13 @@ EXCEPTII_C9 = {
 #: [Q12 corecția 2 / F015] suma afișată cu formatarea locală directă (minusul ar ieși cratimă) sau cu cratima lipită în fața formatorului
 _RX_C9_MINUS = (re.compile(r"""\.toLocaleString\(\s*["']ro-RO["']\s*,\s*\{[^}]*minimumFractionDigits\s*:\s*2"""),
                 re.compile(r"""["'`]\s*-\s*["'`]\s*\+\s*(?:bani|baniSemn|sumaCuMoneda)\(|[`>\s]-\$\{\s*(?:bani|baniSemn|sumaCuMoneda)\("""))
+#: [17.5-F12, AC241 — C9-MINUS generalizată] o sumă afișată cu `toFixed` (punct zecimal, cratimă la minus) într-un text de ecran: concatenată într-un șir
+#: cu marcaj HTML sau în `${…}` al unui șablon. Folosirile tehnice rămân admise: valoarea unui câmp (`.value =`, atributul `value="${…}"`), câmpul unui
+#: obiect trimis la server (`suma: x.toFixed(2)`), coordonatele unui desen SVG și procentul trecut prin `pct(…)`.
+_RX_C9_TOFIXED_AFISAT = (re.compile(r"""\+\s*[\w.$()\[\]]+\.toFixed\(\s*\d\s*\)\s*\+\s*["'`][^"'`]*<"""),
+                         re.compile(r"""["'`][^"'`]*>\s*["'`]?\s*\+\s*[\w.$()\[\]]+\.toFixed\(\s*\d\s*\)"""))
+_RX_C9_TOFIXED_SABLON = re.compile(r"""\$\{\s*[^}]*\.toFixed\(\s*2\s*\)[^}]*\}""")
+_RX_C9_TOFIXED_TEHNIC = re.compile(r"""\bvalue\s*=\s*["']?\$\{[^}]*\.toFixed|\.value\s*=|\b\w+\s*:\s*[\w.$()]+\.toFixed\(|\bpct\(""")
 #: [Q12 corecția 1] rezumatul tăiat la „. ” de mână, în afara piesei comune `primaPropozitie` (ds_piese.js), care știe prescurtările
 _RX_C9_REZUMAT = re.compile(r"""\.split\(\s*["']\.\s+["']\s*\)\s*\[\s*0\s*\]|\.indexOf\(\s*["']\.\s+["']\s*\)""")
 
@@ -3271,6 +3278,10 @@ def reguli_pilot_c9(fisiere):
                     m = rx.search(linie)
                     if m:
                         out.append((nume, nr, "C9-MINUS", "suma formatată în afara lui bani/baniSemn (minusul ar fi cratimă): " + m.group(0)[:60]))
+                if ".toFixed(" in linie and not _RX_C9_TOFIXED_TEHNIC.search(linie):
+                    m = next((x for x in (*(rx.search(linie) for rx in _RX_C9_TOFIXED_AFISAT), _RX_C9_TOFIXED_SABLON.search(linie)) if x), None)
+                    if m:
+                        out.append((nume, nr, "C9-MINUS", "sumă afișată cu toFixed în textul ecranului (punct zecimal, cratimă la minus), nu cu bani: " + m.group(0)[:60]))
             if baz != "ds_piese.js":
                 m = _RX_C9_REZUMAT.search(linie)
                 if m:
@@ -3449,10 +3460,24 @@ def reguli_f8(css, app, api, firme, control, piese, facturi):
         out.append(("static/js/api.js", 0, "F8-MINUS", "rândurile notei (liniiNotaHtml) nu folosesc formatul cu minus tipografic (`baniSemn`)"))
     if not re.search(r"const _bani = \(x, mon\) => \{[^}]*baniSemn\(x\)", facturi) or "baniSemn(p.total)" not in facturi or "minusReal(cantitate(cant))" not in facturi:
         out.append(("static/js/ecrane/facturi_ecran.js", 0, "F8-MINUS", "fișa facturii / lista SPV nu scriu sumele și cantitățile negative cu minusul tipografic"))
-    for m in re.finditer(r"\bbani\(", control):
-        out.append(("static/js/ecrane/control_verdict.js", control[:m.start()].count("\n") + 1, "F8-MINUS", "sumă din Control fiscal formatată fără semnul tipografic (bani în loc de baniSemn)"))
+    # [17.5-F12, AC241 — F8-MINUS generalizată] minusul tipografic e al formatoarelor comune, pentru toți apelanții: `bani`, `baniRotund`, `cantitate`,
+    # `pretUnitar` și `pct` trec semnul prin `_cuMinus` (U+2212), `baniSemn` e același rezultat ca `bani`, `baniCamp` (valoarea tehnică a unui câmp) nu
+    for fn in ("bani", "baniRotund", "cantitate", "pretUnitar", "pct"):
+        m = re.search(r"export function %s\(v(?:, um)?\) \{(.*?)\n\}" % fn, api, re.S)
+        if not m or "_cuMinus(" not in m.group(1):
+            out.append(("static/js/api.js", 0, "F8-MINUS", "formatorul comun `%s` nu scrie minusul tipografic (`_cuMinus`)" % fn))
+    if not re.search(r"export function baniSemn\(v\) \{\s*return bani\(v\);", api):
+        out.append(("static/js/api.js", 0, "F8-MINUS", "`baniSemn` nu mai e același rezultat ca `bani`"))
+    m = re.search(r"function _cuMinus\(t\) \{(.*?)\n\}", api, re.S)
+    if not m or not re.search(r"""replace\(/\^-/,\s*["']\\u2212["']\)""", m.group(1)):
+        out.append(("static/js/api.js", 0, "F8-MINUS", "`_cuMinus` nu înlocuiește exact cratima semnului de la început cu U+2212"))
+    m = re.search(r"export function baniCamp\(v\) \{(.*?)\n\}", api, re.S)
+    if not m or "_cuMinus(" in m.group(1):
+        out.append(("static/js/api.js", 0, "F8-MINUS", "`baniCamp` (valoarea unui câmp editabil) lipsește sau poartă minusul afișat"))
     if len(re.findall(r"const t = minusReal\(String\(text \|\| \"\"\)\)", piese)) < 2:
         out.append(("static/js/ds_piese.js", 0, "F8-MINUS", "textul pieselor semnal / rezumat nu trece prin `minusReal`"))
+    for m in re.finditer(r"\bbani\(", control):   # păstrată din F8: Control fiscal scrie sumele numai prin `baniSemn` (același rezultat ca `bani` din F12)
+        out.append(("static/js/ecrane/control_verdict.js", control[:m.start()].count("\n") + 1, "F8-MINUS", "sumă din Control fiscal formatată fără semnul tipografic (bani în loc de baniSemn)"))
     for m in re.finditer(r"\besc\((c\.mesaj|c\.temei|r\.cauza|r\.actiune|cs\[0\]\.temei|deFacut)\b", control):
         out.append(("static/js/ecrane/control_verdict.js", control[:m.start()].count("\n") + 1, "F8-MINUS", "textul serverului (%s) fără minusul tipografic (escm)" % m.group(1)))
     return out
@@ -3468,24 +3493,32 @@ AJUTOR_TITLURI_F11 = {
     ("static/js/ecrane/termene.js", "Detaliu termen"): ("F081", "F093"),   # copilul ferestrei «Termene», care poartă grupul F081 + F093
     ("static/js/ecrane/firme.js", "Verificări"): ("F101",),                # Acces UI: «Verificari / Control fiscal»
     ("static/js/ecrane/firme.js", "Cartea mare"): ("F061",),               # numele funcționalității: «Cartea mare și închiderea perioadei»
+    # [17.5-F12, AC238.b] cele 19 trasee ale anexei arhitectului (anexa_ajutor_17_5_F12.json): rândurile noi F269–F286 din catalog; cheia e
+    # fișierul care desenează titlul și titlul ferestrei (la C6 titlul din navigator, «Consolidare»; h2-ul afișat e «Consolidare portofoliu»).
+    # Cele două «Consultanță fiscală» (C8 lista cabinetului, F1 fereastra firmei) au chei distincte și același ID F276 (decizia anexei).
+    ("static/js/ecrane/cabinet.js", "Firme"): ("F269",),                    # C1
+    ("static/js/ecrane/setari.js", "Setări cont"): ("F270",),              # C2
+    ("static/js/ecrane/recomanda.js", "Recomandă"): ("F271",),             # C3
+    ("static/js/ecrane/supervizor.js", "Supervizor"): ("F272",),           # C4
+    ("static/js/ecrane/cabinet.js", "Activitate"): ("F273",),              # C5
+    ("static/js/ecrane/cabinet.js", "Consolidare"): ("F274",),             # C6
+    ("static/js/ecrane/cabinet.js", "Hotărâri AGA"): ("F275",),            # C7
+    ("static/js/ecrane/cabinet.js", "Consultanță fiscală"): ("F276",),     # C8
+    ("static/js/ecrane/consultanta_ecran.js", "Consultanță fiscală"): ("F276",),   # F1
+    ("static/js/ecrane/firme.js", "Solicitări client"): ("F277",),         # F2
+    ("static/js/ecrane/operatiuni_ecran.js", "Operațiuni speciale"): ("F278",),   # F3
+    ("static/js/ecrane/firme.js", "Balanță de verificare"): ("F279",),     # F4
+    ("static/js/ecrane/firme.js", "Plan de conturi"): ("F280",),           # F5
+    ("static/js/ecrane/firme.js", "Registrul de evidență fiscală"): ("F281",),   # F6
+    ("static/js/ecrane/firme.js", "Registrul-inventar"): ("F282",),        # F7
+    ("static/js/ecrane/firme.js", "Registre art. 321"): ("F283",),         # F8
+    ("static/js/ecrane/firme.js", "Închidere lună"): ("F284",),            # F9
+    ("static/js/ecrane/firme.js", "Acces client"): ("F285",),              # F10
+    ("static/js/ecrane/date_firma.js", "Date firmă"): ("F286",),           # F11
 }
-#: ferestrele listei AC238 fără funcționalitate proprie în FUNCTIONALITATI.csv (fără semn; lista pentru arhitect, raportul F11 pct. 5)
-FARA_AJUTOR_F11 = {
-    "Firme": "nicio funcționalitate a listei firmelor cabinetului (F188 e precompletarea la adăugarea unei firme)",
-    "Setări cont": "fereastră-meniu; funcționalitățile ei (F005, F176, F204, F205, F257, F261) au semnul în pașii lor",
-    "Recomandă": "fără rând în catalog", "Supervizor": "fără rând în catalog",
-    "Activitate": "fereastră-meniu; F094 / F120 sunt ale filei «Tipare de erori»",
-    "Consolidare": "fără rând în catalog", "Hotărâri AGA": "fără rând în catalog (funcția 501)",
-    "Consultanță fiscală": "fără rând în catalog (funcția 502), nici în cabinet, nici în fereastra firmei",
-    "Solicitări client": "fără rând în catalog",
-    "Operațiuni speciale": "fereastră-meniu; operațiile au fiecare semnul lor în formular (`_OP_AJUTOR`)",
-    "Balanță de verificare": "fără rând în catalog (F267 e balanța de deschidere)", "Plan de conturi": "fără rând în catalog",
-    "Registrul de evidență fiscală": "fără rând în catalog", "Registrul-inventar": "fără rând în catalog",
-    "Registre art. 321": "fără rând în catalog",
-    "Închidere lună": "fără rând propriu (F264 e pasul «Reevaluare valută», F061 cartea mare)",
-    "Acces client": "zona «Conturi client» poartă deja semnul F197; titlul n-are funcționalitate proprie (F107 e intrarea în portal)",
-    "Date firmă": "fără rând propriu; F182, F255, F265, F266 sunt secțiuni ale formularului",
-}
+#: ferestrele listei AC238 fără funcționalitate proprie în FUNCTIONALITATI.csv: [17.5-F12, AC238.b] goală — cele 18 ferestre ale listei F11 au rândurile
+#: F269–F286 și semnul pe titlu (decizia anexei arhitectului: «FARA_AJUTOR_F11 rămâne goală»)
+FARA_AJUTOR_F11 = {}
 
 
 def _decodeaza_js(s):
@@ -3561,6 +3594,39 @@ def reguli_f11(fisiere_rel, cadru, catalog_csv, titluri=None):
     return out
 
 
+# ───────────────────────── [17.5-F12] DS v2.139 ─────────────────────────
+def reguli_f12(css, cadru, firme, verificator_design, surse_ecrane):
+    """[17.5-F12, DS v2.139] Gărzile regulilor de UI ale lotului; constatările: (fișier, linie, ID regulă, motiv); lista goală = conform.
+    F12-ZONA (pct. 4, AC234, DS cap.9 starea B): un ecran declară cel mult o zonă de derulare (`data-zona-derulare`) într-un același șablon desenat
+    (un `innerHTML` / șablon `…`), iar detaliul NIR-ului (`ecranNir`, firme.js) are articolele, subtitlul «Notele NIR-ului» și notele în zona lui;
+    `surse_ecrane` = {cale: sursă} (toate ecranele: celelalte ferestre cu două zone declarate se raportează).
+    F12-MISCARI (pct. 6, AC230 / DS v2.128 (1)): «Mișcări, fișe de magazie, coduri, nivel minim» nu mai e în `FARA_ACTIUNE_PRINCIPALA` (cadru.js) și nici în
+    `EXCEPTII_B` (verificator_design.py); «Intrare» (`#cv-intrare`) e `buton-primar` (cadrul îl mută în bară), «Ieșire la CMP» (`#cv-iesire`) secundar.
+    F12-STIVA (pct. 5 a, AC243): sub 700 px celula acțiunilor rândului (`td.ds-tabel-actiuni`) ia tot rândul cardului, iar butonul cu eticheta care se
+    poate rupe are cel puțin 200 px."""
+    out = []
+    for fis, s in sorted(surse_ecrane.items()):
+        for m in re.finditer(r"`([^`]*)`", s, re.S):
+            n = len(re.findall(r"\bdata-zona-derulare\b", m.group(1)))
+            if n > 1:
+                out.append((fis, s[:m.start()].count("\n") + 1, "F12-ZONA", "%d zone de derulare declarate în același șablon (se cere un singur loc de derulare)" % n))
+    m = re.search(r"async function ecranNir\(corp, t, nirId\) \{(.*?)\n\}", firme, re.S)
+    corp = m.group(1) if m else ""
+    z = re.search(r"<div class=\"nir-detaliu-zona\" data-zona-derulare>(.*?)\n    </div>`", corp, re.S)
+    if not z or "nir-detaliu-linii" not in z.group(1) or "Notele NIR-ului" not in z.group(1) or z.group(1).count("<table") != 2:
+        out.append(("static/js/ecrane/firme.js", 0, "F12-ZONA", "detaliul NIR-ului nu ține articolele, subtitlul «Notele NIR-ului» și notele într-o singură zonă de derulare"))
+    if re.search(r"FARA_ACTIUNE_PRINCIPALA = /[^\n]*Mișcări, fișe de magazie, coduri, nivel minim", cadru):
+        out.append(("static/js/cadru.js", 0, "F12-MISCARI", "«Mișcări, fișe de magazie, coduri, nivel minim» e încă fereastră fără acțiune principală"))
+    if re.search(r"EXCEPTII_B = \{[^}]*\"Mișcări, fișe de magazie, coduri, nivel minim\"", verificator_design, re.S):
+        out.append(("scripts/verificator_design.py", 0, "F12-MISCARI", "«Mișcări, fișe de magazie, coduri, nivel minim» e încă în EXCEPTII_B"))
+    if not re.search(r'<button class="buton-primar" id="cv-intrare"', firme) or not re.search(r'<button class="buton-secundar" id="cv-iesire"', firme):
+        out.append(("static/js/ecrane/firme.js", 0, "F12-MISCARI", "«Intrare» nu e singurul principal al Mișcărilor (cv-intrare primar, cv-iesire secundar)"))
+    if not re.search(r"table\.ds-tabel-stiva > :is\(tbody, tfoot\) > tr > td\.ds-tabel-actiuni \{ grid-column: 1 / -1;", css) or \
+            not re.search(r"td\.ds-tabel-actiuni \.buton-xs:not\(\.buton-fara-rupere\) \{ min-width: 200px; \}", css):
+        out.append(("static/stil.css", 0, "F12-STIVA", "sub 700 px acțiunile rândului nu iau tot rândul cardului sau butonul lung se strânge sub 200 px"))
+    return out
+
+
 _INVENTAR = inventar_ecrane()
 rap["f7_antet"] = reguli_f7(open(os.path.join(BAZA_PY, "static", "stil.css"), encoding="utf-8").read(),
                             open(os.path.join(BAZA_PY, "static", "js", "navigator.js"), encoding="utf-8").read())
@@ -3575,6 +3641,10 @@ import glob as _glob_f11   # noqa: E402 — [17.5-F11] sursele gărzilor F11 (to
 rap["f11"] = reguli_f11({os.path.relpath(_p, BAZA_PY): open(_p, encoding="utf-8").read()
                          for _p in sorted(_glob_f11.glob(os.path.join(BAZA_PY, "static", "js", "**", "*.js"), recursive=True))},
                         _cit("static", "js", "cadru.js"), _cit("FUNCTIONALITATI.csv"))
+rap["f12"] = reguli_f12(_cit("static", "stil.css"), _cit("static", "js", "cadru.js"), _cit("static", "js", "ecrane", "firme.js"),
+                        _cit("scripts", "verificator_design.py"),
+                        {os.path.relpath(_p, BAZA_PY): open(_p, encoding="utf-8").read()
+                         for _p in sorted(_glob_f11.glob(os.path.join(BAZA_PY, "static", "js", "**", "*.js"), recursive=True))})
 if __name__ == "__main__":
     import sys as _sys_c9
     if _sys_c9.argv[1:2] == ["--inventar"]:

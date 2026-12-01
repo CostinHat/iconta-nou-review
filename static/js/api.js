@@ -1659,10 +1659,22 @@ export function deschideLupa(u, rotInit) {  // bon_flux_e9_v1
 // bon_flux_e9c_v1
 
 /* bani_v1 — formator monetar canonic (Design System v1.1): 1.234,56 */
-export function bani(v) {
+/* [17.5-F12, AC241] O SINGURĂ REGULĂ PENTRU MINUSUL AFIȘAT: orice sumă, cantitate sau procent negativ afișat ca valoare se citește cu exact un U+2212
+   în poziția semnului. `bani` formatează moneda pentru afișare (cu minusul tipografic), iar `baniSemn` îi păstrează rezultatul (același, pentru toți
+   apelanții); `baniCamp` e reprezentarea TEHNICĂ a unei sume pusă dintr-un ecran într-un câmp editabil (forma de până la 17.5-F12, cratima lui
+   `toLocaleString`): câmpul păstrează textul, valoarea canonică și validarea de dinainte. Se schimbă numai caracterul semnului: precizia, gruparea,
+   zero, -0 (ca `baniSemn` până acum), valorile nefinite și șirurile primite rămân. */
+export function baniCamp(v) {
   const n = Number(v);
   if (v === null || v === undefined || v === "" || !isFinite(n)) return v ?? "";
   return n.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+export function bani(v) {
+  return _cuMinus(baniCamp(v));
+}
+// semnul de la începutul unui număr formatat de `toLocaleString` (cratima) devine minusul tipografic; un text fără semn rămâne neatins
+function _cuMinus(t) {
+  return typeof t === "string" ? t.replace(/^-/, "\u2212") : t;
 }
 /* [17.5-Q12, F015, decizia lui Costin] MINUSUL AFIȘAT: o singură reprezentare a semnului „minus” în textul pe care îl citește contabilul, semnul
    tipografic U+2212 („−6.000,00”), nu cratima pe care o pune `toLocaleString` („-6.000,00”). `baniSemn` = `bani` cu minusul real (zero și valorile
@@ -1670,8 +1682,7 @@ export function bani(v) {
    la -96.951,54 lei”): numai cratima lipită de cifre, la început de text sau după spațiu / paranteză / ghilimea (nu datele „2026-11-26”, nu „1 - 2”). */
 export const MINUS = "\u2212";
 export function baniSemn(v) {
-  const t = bani(v);
-  return typeof t === "string" ? t.replace(/^-/, MINUS) : t;
+  return bani(v);   // [17.5-F12, AC241] același rezultat ca `bani` (care poartă acum minusul tipografic); numele rămâne pentru apelanții lui
 }
 export function minusReal(text) {
   return String(text == null ? "" : text).replace(/(^|[\s(«„"])-(?=\d)/g, "$1" + MINUS);
@@ -1680,7 +1691,7 @@ export function minusReal(text) {
 export function baniRotund(v) {
   const n = Number(v);
   if (v === null || v === undefined || v === "" || !isFinite(n)) return v ?? "";
-  return n.toLocaleString("ro-RO", { maximumFractionDigits: 0 });
+  return _cuMinus(n.toLocaleString("ro-RO", { maximumFractionDigits: 0 }));   // [17.5-F12, AC241] minusul tipografic
 }
 
 /* CULORI_CARD — paleta canonica de carduri de meniu (Design System cap.12). 7 culori-concept.
@@ -1805,12 +1816,12 @@ export function cantitate(v, um) {
   const n = Number(v);
   if (v === null || v === undefined || v === "" || !isFinite(n)) return v ?? "";
   const opt = { maximumFractionDigits: 3 };
-  return um ? `${n.toLocaleString("ro-RO", opt)} ${um}` : n.toLocaleString("ro-RO", opt);
+  return um ? `${_cuMinus(n.toLocaleString("ro-RO", opt))} ${um}` : _cuMinus(n.toLocaleString("ro-RO", opt));   // [17.5-F12, AC241] minusul tipografic
 }
 export function pretUnitar(v) {
   const n = Number(v);
   if (v === null || v === undefined || v === "" || !isFinite(n)) return v ?? "";
-  return n.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  return _cuMinus(n.toLocaleString("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 4 }));   // [17.5-F12, AC241] minusul tipografic
 }
 
 // cursValutar(v) — SINGURUL formator al cursului valutar: cum îl dă BNR, pe unitate (valoarea / multiplicatorul), 4–6 zecimale —
@@ -1825,7 +1836,7 @@ export function cursValutar(v) {
 export function pct(v) {
   const n = Number(v) || 0;
   const t = Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ",");
-  return t + "%";
+  return _cuMinus(t) + "%";   // [17.5-F12, AC241] minusul tipografic
 }
 
 export function esc(s) {

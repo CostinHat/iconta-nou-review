@@ -3889,6 +3889,10 @@ fieldset { min-width: 0; }
   table.ds-tabel-stiva > :is(tbody, tfoot) > tr > :is(td, th) { display: block; width: auto !important; min-width: 0; height: auto !important; padding: 0 !important;
     border: 0 !important; text-align: left !important; white-space: normal !important; overflow-wrap: anywhere; position: static !important; box-shadow: none !important; }
   table.ds-tabel-stiva > :is(tbody, tfoot) > tr > :is(td, th)[colspan]:not([colspan="1"]) { grid-column: 1 / -1; }
+  /* [17.5-F12, AC243 — DS v2.139 (1)] celula acțiunilor rândului ia tot rândul cardului: butonul cu eticheta lungă («Marchează depusă în afara
+     iConta.eu», 149 px într-o coloană de 157 px pe E_F11) se întinde peste coloanele cardului, nu se strânge și nu-și micșorează fontul */
+  table.ds-tabel-stiva > :is(tbody, tfoot) > tr > td.ds-tabel-actiuni { grid-column: 1 / -1; text-align: right !important; }
+  table.ds-tabel-stiva > :is(tbody, tfoot) > tr > td.ds-tabel-actiuni .buton-xs:not(.buton-fara-rupere) { min-width: 200px; }
   table.ds-tabel-stiva > :is(tbody, tfoot) > tr > :is(td, th)[data-eticheta]::before { content: attr(data-eticheta); display: block; font-size: 12px; font-weight: 400; line-height: 16px; color: var(--gri); }
   table.ds-tabel-stiva > :is(tbody, tfoot) > tr > :is(td, th):empty { display: none; }
   table.ds-tabel-stiva > tfoot > tr { background: var(--fundal); }

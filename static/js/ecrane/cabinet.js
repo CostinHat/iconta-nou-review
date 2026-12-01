@@ -2,24 +2,24 @@
 // Banda de salut cu „Recomandă” și „Suport” (salut.js, aceeași la asistent) + cardurile pastel, fiecare cu sinteza lui.
 // Click pe card -> deschide fereastra/funcția corespunzătoare.
 
-import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD, arataMesaj, dataIso, cate, dupaNumar } from "../api.js?v=4f6430ecf1";  /* esc_nc27 */
+import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD, arataMesaj, dataIso, cate, dupaNumar } from "../api.js?v=9160c119a5";  /* esc_nc27 */
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=60f4db5322";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=898215e0ee";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme } from "./firme.js?v=6eb6d8aa0f";
-import { ecranConsultanta } from "./consultanta_ecran.js?v=a63aa43511";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=471ceac7a5";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
+import { randeazaListaFirme } from "./firme.js?v=b89fb176ee";
+import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=b91265ffd3";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
 import { tabelDS } from "../ds_piese.js?v=a658b0564a";   // [17.5-F6] lista firmelor fiecărui card de consultanță
 import { randeazaMigrare } from "./migrare.js?v=fe96cc60fb";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
 import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=80b751d073"; // [p17_activitate]
-import { randeazaSetari } from "./setari.js?v=e2b763d5aa"; // [p28_setari]
+import { randeazaSetari } from "./setari.js?v=2548c60a14"; // [p28_setari]
 import { randeazaRaporteaza } from "./raporteaza.js?v=1c7aa06881"; // [p34_raporteaza] din Sinteza zilei („sesizări noi”)
 import { paginaPrincipala, legaBenzile } from "./salut.js?v=f5a3ed7133"; // [225 + 231] banda de sus, aceeași la ambele roluri
 import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
 import { randeazaTermene, etichetaZile } from "./termene.js?v=ed935d769a";
 import { randeazaValidat, titluCardCoada, noteDeValidatInCoada } from "./validat.js?v=98dd52b282";
-import { randeazaSupervizor } from "./supervizor.js?v=900f592ab2"; // [supervizor] rulare LA CERERE
+import { randeazaSupervizor } from "./supervizor.js?v=1e447c47be"; // [supervizor] rulare LA CERERE
 import { randeazaAsistenti } from "./asistenti.js?v=f5149c4025";
 import { randeazaCapacitate } from "./capacitate.js?v=dc89f45f4d"; // [p71_capacitate]
 import { randeazaTipare } from "./tipare.js?v=49402ff8b2"; // [p72_tipare]
@@ -273,7 +273,7 @@ function randeazaListaConsultanta(corp, nav, cheie, card) {
   const def = CARDURI_CONSULTANTA.find((c) => c.cheie === cheie);
   const n = card.n || 0;
   if (cheie === "hotarari_aga") {
-    corp.innerHTML = `<h2 class="pf-titlu">${def.titlu}</h2>
+    corp.innerHTML = `<h2 class="pf-titlu">Hotărâri AGA ${semnAjutor("F275")}</h2>
       <p class="pf-intro">Firmele tale cu profit nerepartizat disponibil la zi și fără hotărâre de distribuire a dividendelor în anul curent.</p>
       <div id="cc-lista"></div>`;
     const randuri = card.firme.map((f) => {
@@ -288,7 +288,7 @@ function randeazaListaConsultanta(corp, nav, cheie, card) {
       gol: "Nicio firmă cu profit de distribuit.", subsol: cate(n, "firmă", "firme") + (card.in_recalculare ? ` · ${card.in_recalculare} în recalculare` : "") });
     return;
   }
-  corp.innerHTML = `<h2 class="pf-titlu">${def.titlu}</h2>
+  corp.innerHTML = `<h2 class="pf-titlu">Consultanță fiscală ${semnAjutor("F276")}</h2>
     <p class="pf-intro">Firmele tale cu cel puțin o măsură care se aplică. Economia adună numai economiile de impozit ale firmei (M3, M5), care se pot cumula.</p>
     <div id="cc-lista"></div>`;
   const randuri = card.firme.map((f) => {
@@ -439,7 +439,9 @@ async function actualizeazaActivitate(grila) {
   } catch {}
 }
 function randeazaMeniuActivitate(corp, nav) {
+  // [17.5-F12, AC238.b] semnul «?» pe titlu (anexa arhitectului, C5 · F273)
   corp.innerHTML = `
+    <h2 class="pf-titlu">Activitate ${semnAjutor("F273")}</h2>
     <div class="firme-optiuni">
       <button class="firme-optiune" id="opt-jurnal">
         <div class="firme-optiune-icon" style="background:#e9f0fe; color:#1d4ed8">
@@ -464,7 +466,9 @@ function randeazaMeniuActivitate(corp, nav) {
 }
 
 function randeazaMeniuFirme(corp, nav) {
+  // [17.5-F12, AC238.b] semnul «?» pe titlu (anexa arhitectului, C1 · F269)
   corp.innerHTML = `
+    <h2 class="pf-titlu">Firme ${semnAjutor("F269")}</h2>
     <div class="firme-optiuni">
       <button class="firme-optiune" id="opt-existente">
         <div class="firme-optiune-icon" style="background:#e9f0fe; color:#1d4ed8">
@@ -757,7 +761,7 @@ async function randeazaConsolidare(corp, nav) {
       <span style="flex:1;text-align:right">${k ? lei(k.cash) : "\u2014"}</span>
     </div>`;
   corp.innerHTML = `
-    <h2 class="pf-titlu">Consolidare portofoliu</h2>
+    <h2 class="pf-titlu">Consolidare portofoliu ${semnAjutor("F274")}</h2>
     <p class="pf-intro">Cumulat de la \u00eenceputul anului p\u00e2n\u0103 la ${dataRo(`${d.an}-${String(d.luna).padStart(2, "0")}`, "luna_an")} inclusiv (luna \u00een curs cuprinde \u00eenregistr\u0103rile de p\u00e2n\u0103 azi). Valori \u00een lei.</p>
     <div class="pf-lista zebra-lista">
       ${cap}

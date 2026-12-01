@@ -7,7 +7,7 @@
 // iar asistentul trimitea in coada un XML nevalidat. Trei stari: valid/erori/gri.
 
 import { listaCuCautare, cardRezumat, tabelDS, semnalHtml, legaSemnale } from "../ds_piese.js?v=a658b0564a";   // [15.1, 722] lista cu căutare
-import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul } from "../api.js?v=4f6430ecf1";
+import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul } from "../api.js?v=9160c119a5";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, deschideInCoada, legaturiNote } from "./coada_trimite.js?v=b26ef32cac";
 import { butonSpreEcran } from "./ecran_destinatie.js?v=7df7a2dfc2";   // [lotul 10, 431] refuzul care trimite la ce lipsește
 // [lotul 11, 440] numele câmpurilor din refuzul serverului -> id-ul de pe ecran (`pre` + nume), pentru `arataRefuzul` (toate erorile deodată)
@@ -2373,7 +2373,7 @@ function randeazaFormularD398(corp, nav) {
     ? linii.map((l, i) => { const va = Math.round((_n(l.taxable_amount) || 0) * (_n(l.vat_rate) || 0)) / 100;
         return '<div class="dec-man-rand"><span class="dec-recl-desc">' + esc((l.mscon_state || "?").toUpperCase()) + " · " +
           (String(l.supply_type) === "2" ? "servicii" : "bunuri") + " · " + (String(l.trade_type) === "2" ? "din sediul fix din alt stat membru" : "din România") +
-          " · cotă " + esc(String(l.vat_rate || 0)) + "% · bază " + esc(String(l.taxable_amount || 0)) + " · TVA " + va.toFixed(2) + "</span>" +
+          " · cotă " + esc(String(l.vat_rate || 0)) + "% · bază " + esc(bani(l.taxable_amount || 0)) + " · TVA " + esc(bani(va)) + "</span>" +   // [17.5-F12, AC241] suma afișată prin formatorul comun (minusul tipografic), nu toFixed
           '<button class="btn-link dec-d398-del" data-idx="' + i + '">șterge</button></div>'; }).join("")
     : '<div class="stare-goala stare-goala--inline">Nicio livrare. Adaugă pe fiecare stat de consum livrările (bunuri/servicii) cu cota și baza.</div>';
   // [lotul 13, 594] denumirea și codul de TVA vin din Date firmă (vizibile, modificabile); textele în limba contabilului, fără numele
@@ -2581,7 +2581,7 @@ function randeazaFormularD318(corp, nav) {
       '<button class="buton-secundar" id="d318-add" data-fara-actiune="rând în formularul declarației (în memorie); generarea și trimiterea poartă acțiunea">+ factură</button>' +
     "</div>" +
     '<div id="d318-msg"></div>' +
-    '<p class="camp-ajutor" style="margin-top:8px">Total TVA deductibil cerut la rambursare: <b>' + totalDed.toFixed(2) + "</b> " + esc(d.currency || "") +
+    '<p class="camp-ajutor" style="margin-top:8px">Total TVA deductibil cerut la rambursare: <b>' + esc(bani(totalDed)) + "</b> " + esc(d.currency || "") +
       ". Pragul minim al cererii: 400 euro pe o perioadă mai scurtă de un an, 50 euro pe un an sau pe restul anului (HG 1/2016 pct.73 alin.(13)–(14)). Codul bunului / serviciului (1–10) e clasificarea statului de rambursare.</p>" +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d318-regen">' + _etRegen() + '</button>' +
       '<span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>' +

@@ -17,7 +17,7 @@
 // însemna că n-a fost ce compara, sau că verificarea n-a rulat deloc. Ecranul le ține despărțite,
 // fiindcă exact aici se naște cifra validă și falsă.
 
-import { api, esc, dupaNumar, dataRo } from "../api.js?v=4f6430ecf1";
+import { api, esc, dupaNumar, dataRo, semnAjutor } from "../api.js?v=9160c119a5";
 import { randA as randConstatare } from "./control_verdict.js?v=18faec4b0c";
 import { semnalHtml, legaSemnale } from "../ds_piese.js?v=a658b0564a";   // [15.1-E3] semnale pe rând
 
@@ -124,6 +124,7 @@ export async function randeazaSupervizor(corp, nav) {
       + (cuDiferente.length ? cuDiferente.map((f) => blocFirma(f, true)).join("") : `<p class="stare-goala--inline">Nicio diferență de lămurit.</p>`)
       + (faraDiferente.length ? titlu("Firme fără diferențe") + faraDiferente.map((f) => blocFirma(f, false)).join("") : "")
     : "";
-  corp.innerHTML = antet(r) + `<div id="sv-zona" data-zona-derulare>${corpuri || blocGol(r)}${blocNeverificate(neverificate)}</div>`;   // [15.1-E3] lista derulează în zona ei, antetul rămâne
+  // [17.5-F12, AC238.b] semnul «?» pe titlu (anexa arhitectului, C4 · F272)
+  corp.innerHTML = `<h2 class="pf-titlu">Supervizor ${semnAjutor("F272")}</h2>` + antet(r) + `<div id="sv-zona" data-zona-derulare>${corpuri || blocGol(r)}${blocNeverificate(neverificate)}</div>`;   // [15.1-E3] lista derulează în zona ei, antetul rămâne
   legaSemnale(corp);
 }

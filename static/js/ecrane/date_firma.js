@@ -6,7 +6,7 @@
 // DS: cap.6 (asterisc pe obligatorii + ghidaj camp-ajutor + validari preventive cu
 // mesaj explicativ), cap.9 (.grila-doc), cap.3 (nav.setInapoi).
 // Apelare: randeazaDateFirma(corp, nav, tenantId, { inapoi })
-import { api, semnAjutor, arataMesaj, esc, eroareCamp, curataEroriCamp, dataRo, alegeDacaLipseste, focusFaraSalt, cate, confirmaCaseta, refuzPeRand, bani, arataRefuzul, numarCuSerie, atributeInactiv, numarRo } from "../api.js?v=4f6430ecf1";
+import { api, semnAjutor, arataMesaj, esc, eroareCamp, curataEroriCamp, dataRo, alegeDacaLipseste, focusFaraSalt, cate, confirmaCaseta, refuzPeRand, bani, arataRefuzul, numarCuSerie, atributeInactiv, numarRo } from "../api.js?v=9160c119a5";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 
 // camp -> {eticheta, obligatoriu, ajutor}. Obligatoriile vin din validatoarele
@@ -575,7 +575,7 @@ export async function randeazaDateFirma(corp, nav, tenantId, opt = {}) {
   const fila = file.some(([k]) => k === opt.fila) ? opt.fila : "firma";
   const panou = (k, continut) => `<div class="df-fila" id="df-fila-${k}" data-fila="${k}" role="tabpanel"${k === fila ? "" : " hidden"}>${continut}</div>`;
   corp.innerHTML = `
-    <h2 class="pf-titlu">Date firm\u0103</h2>
+    <h2 class="pf-titlu">Date firm\u0103 ${semnAjutor("F286")}</h2>
     <p class="pf-intro">Datele pe care ANAF le cere în declarații. Câmpurile cu <span class="oblig">*</span> sunt obligatorii pentru declarații — ce lipsește nu oprește salvarea, ci declarațiile care îl cer (cardul de mai jos).</p>
     <div id="df-profil-stare"></div>
     <div class="rap-tabs" style="flex-wrap:wrap" role="tablist" aria-label="Secțiunile datelor firmei">${file.map(([k, e], _i, _t, cls = k === fila ? "rap-tab rap-tab-activ" : "rap-tab") =>

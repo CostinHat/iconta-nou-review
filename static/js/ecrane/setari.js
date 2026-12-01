@@ -1,5 +1,5 @@
 // setari.js — Ecran Setari cont: meniu cu sectiuni; fiecare se deschide doar la selectie.
-import { api, esc, confirmaCaseta, arataMesaj, arataRefuzul, dataRo, semnAjutor, semnAjutorGrup, descarca, refuzPeRand, cate, eroareCamp, aduInVedere, atributeInactiv } from "../api.js?v=4f6430ecf1";
+import { api, esc, confirmaCaseta, arataMesaj, arataRefuzul, dataRo, semnAjutor, semnAjutorGrup, descarca, refuzPeRand, cate, eroareCamp, aduInVedere, atributeInactiv } from "../api.js?v=9160c119a5";
 import { sesiune } from "../sesiune.js?v=898215e0ee";
 import { cardRezumat } from "../ds_piese.js?v=a658b0564a";   // [17.5-Q6, 867] sumarul firmelor fără drept în SPV
 import { panouIntocmitor } from "./intocmitor_bilant.js?v=5d705395fe";   // [lotul 11, decizia 10.3] întocmitorul bilanțului, sub Date cabinet
@@ -28,6 +28,7 @@ export async function randeazaSetari(corp, nav) {
       ] : [] },
     ].filter((sec) => sec.itemi.length);
     corp.innerHTML = `
+      <h2 class="pf-titlu">Setări cont ${semnAjutor("F270")}</h2>
       <p class="mig-intro">Datele contului tău și setările cabinetului.</p>
       ${sectiuni.map(() => `<h3 class="pf-subtitlu ds-grup-titlu"></h3><div class="set-meniu"></div>`).join("")}
     `;
