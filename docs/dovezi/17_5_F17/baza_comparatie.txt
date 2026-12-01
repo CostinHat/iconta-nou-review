@@ -1,0 +1,14 @@
+Baza F17 (măsurată nativ, 2026-12-01T13:54:42) față de baza din 30.11 (e74223ed4658:docs/dovezi/17_5_F16/baza.json, data 2026-11-30T01:09:42)
+  commit_baza: F17 b8307fd23a4b57cdf50bc16b2ee5186d3b6ec218 | 30.11 b8307fd23a4b57cdf50bc16b2ee5186d3b6ec218
+  manifest_sha256: F17 0bab94f1e307af094fa97c8eda4004651a00c13c2841dccf95030dfcddb0a74d | 30.11 0bab94f1e307af094fa97c8eda4004651a00c13c2841dccf95030dfcddb0a74d
+  snapshot_arhiva_sha256: F17 054cd769c34408ac8bd2a90ba5dc03f5c323a1879dbc81a2081d4521a8ccb0ba | 30.11 054cd769c34408ac8bd2a90ba5dc03f5c323a1879dbc81a2081d4521a8ccb0ba
+  total: F17 2002 | 30.11 2002
+  picate: F17 4 | 30.11 2
+  trepte_s: F17 {'verificator': 92.6, 'pytest': 500.8, 'proba_mediu': 26.2, 'plasa_e2e': 3386.0} | 30.11 {'verificator': 92.6, 'pytest': 565.2, 'proba_mediu': 33.0, 'plasa_e2e': 3483.1}
+  populație: aceleași 2002 identități: True
+  rezultate diferite: 2
+    frontend_test/e2e/e2e_cabinet_17_5_M.py::test_cabinet_17_5_M: F17 pica | 30.11 trece  (C260: proba citește luna calendarului; plasa rulată pe 01.12)
+    frontend_test/e2e/e2e_fundatie_17_5_F6.py::test_fundatie_17_5_F6: F17 pica | 30.11 trece  (C260: proba citește luna calendarului; plasa rulată pe 01.12)
+  număr de aserțiuni diferit: 0 []
+  picate pe ambele: frontend_test/e2e/e2e_lot72_facturi.py::test_def_305_nota_cotei_si_localitatea_din_vies, frontend_test/e2e/e2e_pozitii_validate.py::test_pozitie_f081_termenul_d112_e_25_ale_lunii_urmatoare_pe_zi_lucratoare  (R021, R027)
+  infra: 0

@@ -1,0 +1,110 @@
+produs
+lot: 17.5-F17
+max hook 130
+max poarta_verificator 110
+max poarta_pytest 941
+max poarta_plasa 5191
+ajustare poarta_plasa +1059 s: pragul automat 4132 s; teste noi masurate 349 s (dovada_baza_17_5_F17.log e2e_fundatie_17_5_F12.py 349 s; main b8307fd23a4b); estimare teste istorice modificate 533 s; total 882 s peste jumatatea marjei de 689 s; 4132 + ceil(1,2 x 882) = 5191 (regula: ajustare_plasa.py)
+ajustare poarta_pytest +239 s: pragul automat 702 s; faza masurata de arhitect 784 s (masura_pytest_17_5_F17/junit.xml 221e23ea7782ac41cc82ff57698ac686a7f0dabf8206446c7db2706bc954d89b; 2149 noduri, 256 noi fata de e74223ed46580f8e2a36d4bccd9f3b6c0879f0ff:docs/dovezi/17_5_F16/baza.json, 246 s; commit e74223ed46580f8e2a36d4bccd9f3b6c0879f0ff); 702 + 239 = ceil(1,2 x 784) (regula: ajustare_pytest.py)
+runde_verificator_max: 2
+sursa pragurilor 17.5-F17: generate de scripts/praguri_automate.py la 2026-12-01T05:52:30+02:00 din .lot_jurnal.log; loturi folosite: 17.5-F10, 17.5-F8, 17.5-F11 (3)
+  hook: maxim 108 s (lotul 17.5-F8, rularea 990992-1795927845920) din 15 rulari complete, 0 rulari «intrerupt» ignorate, prag 130 s
+  poarta_verificator: maxim 91 s (lotul 17.5-F11, rularea 2206181-1795964582722) din 3 rulari complete, 0 rulari «intrerupt» ignorate, prag 110 s
+  poarta_pytest: maxim 585 s (lotul 17.5-F8, rularea 1097860-1795930470474) din 3 rulari complete, 0 rulari «intrerupt» ignorate, prag 702 s
+  poarta_plasa: maxim 3443 s (lotul 17.5-F11, rularea 2206181-1795965254117) din 3 rulari complete, 0 rulari «intrerupt» ignorate, prag 4132 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+fisiere_permise:
+  static/js/ (pct. 2–7, 10: api.js și consumatorii formatoarelor numerice, ecranele cabinetului și ale firmei care primesc semnul «?», operatiuni_ecran.js, consultanta_ecran.js, firme.js, control.js, emitere_ecran.js, importatorii ale căror jetoane ?v= se schimbă)
+  static/stil.css (pct. 4–6: regulile globale)
+  static/index.html (numai jetoanele de versiune ale modulelor schimbate)
+  static/spv_callback.html (numai jetonul de versiune al stil.css)
+  core/stocuri_cv_api.py (pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/consultanta_fiscala.py (pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/hotarare_dividende.py (pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/decontari_asociati.py (pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/uc_tenants.py (pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/d205.py (pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/artefacte.py (pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/common.py (pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/firma_rezumat.py (pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/asociati_api.py (pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/stocuri_cv.py (pct. 8: numai dacă fișa la data inventarului o cere)
+  core/stocuri_lant.py (pct. 8: numai chemarea reevaluării; regulile lanțului nu se schimbă)
+  core/repo_stocuri.py (pct. 8, 9 b: numai citirile la dată)
+  core/dividende_curs.py (pct. 10: 501.1–501.3, structura asociaților la dată)
+  core/temeiuri.py (pct. 10: numai temeiurile valorilor datate noi)
+  core/registru_fiscal.py (pct. 10, garda datelor fiscale: numai legarea valorilor noi)
+  core/test_consultanta_fiscala_17_5_F5.py (pct. 10: numai așteptările pe care contractele 502.1–502.4 le schimbă, fiecare justificată în raport)
+  core/test_cabinet_consultanta_17_5_F6.py (idem, 502)
+  core/test_hotarare_dividende_17_5_F5.py (pct. 10: numai așteptările pe care contractele 501.1–501.4 le schimbă, fiecare justificată în raport)
+  core/test_lot10_dividende.py (idem, 501)
+  core/test_dividende_interimare.py (idem, 501)
+  core/test_impozit_dividend.py (idem, 501.1)
+  core/test_constante_nesursate.py (pct. 10: numai intrările valorilor datate noi)
+  core/test_inventar_randuri_dinamice.py (pct. 8: numai așteptările pe care inventarul la dată le schimbă, fiecare justificată în raport)
+  core/test_404_407_lipsa_avans.py (idem, pct. 8)
+  core/test_lot0610_p1.py (idem, pct. 8)
+  core/test_rute_stoc_pana_in_declaratie.py (idem, pct. 8)
+  core/test_fara_functii_noi.py (pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/test_lot10_rezumat_fix.py (pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/test_verificator_f11_17_5_F11.py (pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/test_stocuri_cmp_17_5_F8.py (pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/test_stocuri_concurenta_17_5_F12.py (nou, pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/test_contracte_17_5_F12.py (nou, pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  core/test_inventar_d406_17_5_F12.py (nou, pct. 3, 8–11: numai modificările cerute pentru acest fișier)
+  main.py (pct. 10: numai parametrii rutelor existente; nicio rută nouă)
+  FUNCTIONALITATI.csv (pct. 3: exact delta din anexă, F269–F286)
+  DESIGN_SYSTEM.md (pct. 2 e, 3, 4, 6: regulile noi de UI)
+  verificator_conformitate.py (pct. 2 e, 3, 4, 6: gărzile, în același commit cu DS)
+  anaf_surse/ (pct. 10: actele aduse în corpus)
+  docs/dovezi/17_5_F6/limite_f6b/proba_limite_f6b.py (pct. 10: numai test_e_501_acordarea_imprumutului)
+  DEFICIENTE.md (preluare identică din S; ulterior adăugiri F17 pentru pozițiile judecate, C257–C261 și situația C252/C254/AC248; se păstrează rândurile istorice)
+  DECIZII.md (preluare identică din S; ulterior numai adăugiri pentru F17)
+  PREDARE_LANT.md (preluare identică din S; ulterior predarea F17, cu istoricul păstrat)
+  CLAUDE.md (numai preluarea identică din S a lecțiilor F12–F16, cu # diff-citit)
+  frontend_test/vizual/nav_ecrane.py (numai inventarul ecranelor, dacă un ecran nou intră în scanare)
+  frontend_test/e2e/e2e_fundatie_17_5_F12.py (nou, proba REAL a arhitectului, octet cu octet)
+  frontend_test/e2e/e2e_lot17_5_f12.py (nou; exclus din plasa: probele țintite ale lotului, rulate de Code pe candidat ca dovadă; plasa poartă proba REAL)
+  frontend_test/e2e/e2e_lot17_5_f11.py (pct. 3: cazul Plan de conturi trece la așteptarea pozitivă)
+  frontend_test/e2e/e2e_cabinet_17_5_M.py (pct. 2 d: a.15 și auxiliarele lui, preluate din S; F17 pct. 3 a: numai schimbarea din fișierul arhitectului, a.7)
+  frontend_test/e2e/e2e_lot72_facturi.py (pct. 11 b: R021)
+  frontend_test/e2e/e2e_pozitii_validate.py (pct. 11 c: R027)
+  frontend_test/e2e/e2e_fundatie_17_5_F8.py (pct. 11 d: proba e.6)
+  scripts/plasa_16_2.manifest (preluare din S, care adaugă e2e_fundatie_17_5_F12.py și poartă cele cinci revizii moștenite; preluarea din S poartă și cele două SHA-uri de la F16 pct. 3; după preluare se schimbă numai SHA-urile celor două teste de la F17 pct. 3)
+  scripts/poarta_e2e_restante.txt (pct. 11 b, c: ies rândurile R021 și R027)
+  scripts/praguri_17_5_F12.txt (nou, preluat din S, neschimbat)
+  scripts/diagnostic_plasa.py (nou, pct. 11 e)
+  scripts/rulare_8019.sh (nou, pct. 11 e)
+  scripts/verificator_design.py (pct. 4: regula zonei; pct. 6: numai excepția Mișcări din EXCEPTII_B)
+  scripts/verificator_design_masuri.js (pct. 4: numai măsura DOM a zonei)
+  scripts/scan_ds_verificator.py (numai clasificarea elementelor noi ale lotului, fără relaxarea regulilor)
+  scripts/scan_drepturi_ui.py (idem)
+  scripts/scan_trasee.py (idem)
+  scripts/scan_refuzuri.py (idem)
+  docs/dovezi/17_5_F12/ (nou, preluat din S: dovezile F12, neschimbate)
+  genereaza_grupe_functii.py (F14 pct. 4 b: preluat din S, clasificarea rândurilor F278, F283, F286)
+  core/ansamblu.py (F14 pct. 4 b: preluat din S, clasificarea rândurilor F269–F275)
+  core/test_citate_verbatim.py (F14 pct. 4 b: preluat din S, clichetul citărilor)
+  core/scan_valoare_in_citat.py (F14 pct. 4 b: preluat din S, numeralele scrise în litere)
+  core/test_vigoare_articole_registru.py (F14 pct. 4 c: numai tabelul de vigoare al articolelor numite)
+  frontend_test/e2e/e2e_ajutor_17_5_R2.py (F14 pct. 4 a: numai regula inventarului, din fișierul arhitectului)
+  scripts/praguri_17_5_F13.txt (nou, F14 pct. 2: preluat din K, neschimbat)
+  docs/dovezi/17_5_F13/ (nou, F14 pct. 2: preluat din K, dovezile F13, neschimbate)
+  scripts/praguri_17_5_F14.txt (nou, F16 pct. 2: preluat din S, neschimbat)
+  docs/dovezi/17_5_F14/ (nou, F16 pct. 2: preluat din S, dovezile F14, neschimbate)
+  frontend_test/e2e/e2e_actiune_principala_17_5_D.py (F16 pct. 3: preluat din S, cu schimbarea din fișierul arhitectului)
+  frontend_test/e2e/e2e_fundatie_17_5_F11.py (F16 pct. 3: preluat din S, cu schimbarea din fișierul arhitectului, g.7)
+  scripts/praguri_17_5_F16.txt (nou, F17 pct. 2: preluat din S, neschimbat)
+  docs/dovezi/17_5_F16/ (nou, F17 pct. 2: preluat din S, dovezile F16, neschimbate)
+  frontend_test/e2e/e2e_fundatie_17_5_F6.py (F17 pct. 3 b: numai schimbarea din fișierul arhitectului)
+  scripts/praguri_17_5_F17.txt (nou, pragurile calificate, octet cu octet)
+  docs/dovezi/17_5_F17/ (nou, dovezile F17)
+plasa_modificabile frontend_test/e2e/e2e_cabinet_17_5_M.py frontend_test/e2e/e2e_lot72_facturi.py frontend_test/e2e/e2e_pozitii_validate.py frontend_test/e2e/e2e_fundatie_17_5_F8.py frontend_test/e2e/e2e_ajutor_17_5_R2.py frontend_test/e2e/e2e_actiune_principala_17_5_D.py frontend_test/e2e/e2e_fundatie_17_5_F11.py frontend_test/e2e/e2e_fundatie_17_5_F6.py
+durata_istoric frontend_test/e2e/e2e_cabinet_17_5_M.py 38 docs/dovezi/17_5_F11/baza.json
+durata_istoric frontend_test/e2e/e2e_lot72_facturi.py 36 docs/dovezi/17_5_F11/baza.json
+durata_istoric frontend_test/e2e/e2e_pozitii_validate.py 110 docs/dovezi/17_5_F11/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F8.py 112 docs/dovezi/17_5_F11/baza.json
+durata_istoric frontend_test/e2e/e2e_ajutor_17_5_R2.py 13 docs/dovezi/17_5_F11/baza.json
+durata_istoric frontend_test/e2e/e2e_actiune_principala_17_5_D.py 24 docs/dovezi/17_5_F11/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F11.py 156 dovada_baza_17_5_F11.log
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F6.py 44 docs/dovezi/17_5_F11/baza.json
