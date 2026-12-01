@@ -66,7 +66,9 @@ def declaratii_tipuri(tenant_id, ctx):
             "obligatii_d710": _obligatii_d710(),
             "obligatii_d110": _obligatii_d110(),   # [17.5-Q, AC133] codurile D110 cu denumirea din documentul ANAF D110
             # [lotul 13, 636 / 594] Date firmă pentru formularele manuale (D318, D398 …): ecranul le pune în câmpuri, vizibile și modificabile
-            "firma": {**{k: v for k, v in antet.items() if k not in ("platitor_tva", "inreg_art317")}, "cod_tva": _cod_tva_firma(antet)},
+            "firma": {**{k: v for k, v in antet.items() if k not in ("platitor_tva", "inreg_art317")}, "cod_tva": _cod_tva_firma(antet),
+                      "d216_cladiri": declaratii_api.d216.permite_cladiri(_vec.get("tip_firma")),
+                      "d216_plafoane": declaratii_api.d216.PLAFOANE},
             # [lotul 13, 653] statele de rezidență acceptate de validatorul D207 (lista cu căutare a formularului)
             "nomenclatoare": {"d207_stat_r": sorted(d207.STAT_R), "monede_bnr": ["RON"] + [m for m in monede if m != "RON"]}}
 
@@ -142,6 +144,22 @@ def poarta_cererii(conn, schema, tip, body, xml, res):
     from core import rectificativa as _rect
     if tip in _rect.CU_DIFERENTE:   # [lotul 12 / 13, C19] D394, D112: rectificativa numai la cerere, după diferențe
         _rect.poarta_diferente(conn, schema, tip, body, xml, res)
+
+
+def previzualizare_d216(date, ctx):
+    """O previzualizare nu salvează formularul și nu lansează validatorul."""
+    _uc_comun._schema_sau_404(ctx, date.tenant_id)
+    manual = date.manual or {}
+    for cheie in ("imobile", "mobile"):
+        bunuri = manual.get(cheie, [])
+        if not isinstance(bunuri, list) or not all(isinstance(b, dict) for b in bunuri):
+            raise _erori.CerereGresita("Lista bunurilor D216 este incorectă.")
+    try:
+        return declaratii_api.d216.previzualizare(manual, date.an)
+    except ValueError as exc:
+        raise _erori.CerereGresita(str(exc)) from exc
+    except (ArithmeticError, KeyError) as exc:
+        raise _erori.CerereGresita("Verifică anul fiscal și valorile bunurilor D216.") from exc
 
 
 def declaratie_valideaza(tip, date, ctx):

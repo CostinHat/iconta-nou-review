@@ -139,12 +139,12 @@ function randeazaLista(corp, tenantId, lista, reincarca, reincarcaCu, cat) {
         ${badgeCota(p.cota_tva, p.sursa, p.categorie_tva, cat)}
         ${p.din_stoc ? `<select class="camp-input pr-mic pr-cota-rand" id="pr-cota-${cheieRand(p)}" aria-label="Cota TVA ${esc(p.denumire)}">${optCota(cat, "— alege cota —")}</select>
         <select class="camp-input pr-mic" id="pr-c331-${cheieRand(p)}" aria-label="Bunul cu taxare inversă ${esc(p.denumire)}" hidden>${optC331(cat)}</select>
-        <button class="buton-primar pr-cota-salveaza" id="pr-cota-salveaza-${cheieRand(p)}" data-cheie="${cheieRand(p)}" data-actiune="POST /tenants/{tenant_id}/produse">Salveaz\u0103 cota</button>`
+        <button class="buton-secundar pr-cota-salveaza" id="pr-cota-salveaza-${cheieRand(p)}" data-cheie="${cheieRand(p)}" data-actiune="POST /tenants/{tenant_id}/produse">Salveaz\u0103 cota</button>`
         : `<button class="buton-secundar pr-corecteaza" id="pr-corecteaza-${p.id}" data-id="${p.id}" data-fara-actiune="deschide corectura cotei pe rând">Corectează cota</button>
         <span class="pr-corectura" id="pr-corectura-${p.id}" hidden>
           <select class="camp-input pr-mic" id="pr-cota-${p.id}" aria-label="Cota TVA corectată ${esc(p.denumire)}">${optCota(cat, "— alege cota corectă —")}</select>
           <select class="camp-input pr-mic" id="pr-c331-${p.id}" aria-label="Bunul cu taxare inversă ${esc(p.denumire)}" hidden>${optC331(cat)}</select>
-          <button class="buton-primar pr-corectura-salveaza" id="pr-corectura-salveaza-${p.id}" data-id="${p.id}" data-actiune="PUT /tenants/{tenant_id}/produse/{produs_id}">Salvează cota</button>
+          <button class="buton-secundar pr-corectura-salveaza" id="pr-corectura-salveaza-${p.id}" data-id="${p.id}" data-actiune="PUT /tenants/{tenant_id}/produse/{produs_id}">Salvează cota</button>
           <button class="buton-secundar pr-corectura-renunta" data-id="${p.id}" data-fara-actiune="închide corectura cotei">Renunță</button>
         </span>
         ${meniuActiuni([`<button class="buton-sters pr-sterge" data-id="${p.id}" data-actiune="DELETE /tenants/{tenant_id}/produse/{produs_id}">\u0218terge</button>`])}`}

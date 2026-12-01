@@ -70,3 +70,22 @@ def test_d398_cota_invalida_refuza():
     bad = [{"mscon_state": "DE", "supplies": [
         {"supply_type": 1, "trade_type": 1, "vat_rate_type": 1, "vat_rate": 0, "taxable_amount": 1000}]}]
     assert d398.erori_generare({}, _m(ms=bad))
+
+
+@pytest.mark.parametrize("antet", [
+    {"an_r": 2025, "luna_r": 9, "period_start_date": "01.07.2025", "period_end_date": "30.09.2025"},
+    {"an_r": 2026, "luna_r": 3, "period_start_date": "01.01.2026", "period_end_date": "31.03.2026"},
+    {"an_r": 2026, "luna_r": 9, "period_start_date": "01.04.2026", "period_end_date": "30.06.2026"},
+])
+def test_ac319_xml_d398_nu_poate_declara_alta_perioada_decat_cererea(antet):
+    manual = _m(vat_id_no="RO99868423", **antet)
+    with pytest.raises(ValueError, match="perioad"):
+        d398.genereaza(None, None, Perioada(2026, luna=9), manual)
+
+
+def test_ac319_perioada_partiala_interiorul_trimestrului_ramane_valida():
+    manual = _m(vat_id_no="RO99868423", luna_r=9, period_start_date="15.07.2026", period_end_date="31.08.2026")
+    xml, _ = d398.genereaza(None, None, Perioada(2026, luna=9), manual)
+    r = ET.fromstring(xml)
+    assert (r.get("an_r"), r.get("luna_r"), r.get("period_start_date"), r.get("period_end_date")) == (
+        "2026", "9", "15.07.2026", "31.08.2026")

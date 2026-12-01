@@ -487,7 +487,30 @@ def _stat_09(patron, f, an=AN, luna=LUNA):
 
 def _salariat(pg, nume):
     """[lotul 13, 677] Rândul statului -> fereastra salariatului (cu butoanele lui și compoziția netului pe trei coloane)."""
-    pg.locator(_F + "#sp-tabel tbody tr.sp-rand", has_text=nume).first.locator(".sp-deschide").click()
+    buton = pg.locator(_F + "#sp-tabel tbody tr.sp-rand", has_text=nume).first.locator(".sp-deschide")
+    buton.scroll_into_view_if_needed()
+    punct = buton.evaluate("""b => {
+        function centruAccesibil() {
+            const r = b.getBoundingClientRect();
+            const x = r.left + r.width / 2, y = r.top + r.height / 2;
+            return b.contains(document.elementFromPoint(x, y)) ? [x, y] : null;
+        }
+        let punct = centruAccesibil();
+        if (!punct) {
+            const zona = b.closest('.zona-derulare');
+            const total = b.closest('table').querySelector('tfoot td');
+            if (zona && total) {
+                const buton = b.getBoundingClientRect();
+                const sus = zona.getBoundingClientRect().top;
+                const jos = Math.min(zona.getBoundingClientRect().bottom, total.getBoundingClientRect().top);
+                zona.scrollTop += buton.top + buton.height / 2 - (sus + jos) / 2;
+                punct = centruAccesibil();
+            }
+        }
+        return punct;
+    }""")
+    assert punct, f"Butonul salariatului {nume} nu este accesibil după derulare."
+    pg.mouse.click(*punct)
     pg.wait_for_selector(_F + "#ss-butoane", timeout=30000)
 
 

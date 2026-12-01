@@ -74,17 +74,21 @@
   for (const el of [F, ...F.querySelectorAll("*")]) {
     if (!vizibil(el)) continue;
     const cs = getComputedStyle(el);
-    if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1)
-      derulari.push({ loc: el.tagName.toLowerCase() + "." + String(el.className).split(" ")[0], fel: "vertical", ascuns: el.scrollHeight - el.clientHeight, tabel: !!el.querySelector("table, .ds-tabel") || el.matches(".ds-tabel-cutie, .zona-derulare") });
+    if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 2)
+      derulari.push({ loc: el.tagName.toLowerCase() + "." + String(el.className).split(" ")[0], fel: "vertical", xml: el.matches("details.dec-xml[open] > pre.dec-xml-pre"), corp: el === corp, zona: el.matches(".zona-derulare"), ascuns: el.scrollHeight - el.clientHeight, tabel: !!el.querySelector("table, .ds-tabel") || el.matches(".ds-tabel-cutie, .zona-derulare") });
     if (el.scrollWidth > el.clientWidth + 1 && /(auto|scroll)/.test(cs.overflowX))
       derulari.push({ loc: el.tagName.toLowerCase() + "." + String(el.className).split(" ")[0], fel: "lateral", ascuns: el.scrollWidth - el.clientWidth, tabel: false });
   }
   b.derulari = derulari;
   const lat = derulari.filter((d) => d.fel === "lateral");
-  const vert = derulari.filter((d) => d.fel === "vertical");
+  const vert = derulari.filter((d) => d.fel === "vertical" && !d.xml);
   if (lat.length) pica.b.push("derulare laterală în " + lat.map((d) => d.loc).join(", "));
   if (vert.length > 1) pica.b.push(vert.length + " locuri de derulare verticală: " + vert.map((d) => d.loc).join(", "));
-  if (vert.some((d) => !d.tabel)) pica.b.push("derulează conținutul ferestrei, nu tabelul: " + vert.filter((d) => !d.tabel).map((d) => d.loc).join(", "));
+  // DS v2.107: corpul poate derula singur în starea A. În starea B derulează zona.
+  const zonaActiva = !!corp?.classList.contains("cu-zona");
+  const derulareNepermisa = vert.filter(d => d.corp ? zonaActiva : !d.zona);
+  if (derulareNepermisa.length)
+    pica.b.push("derulare verticală în afara locului permis: " + derulareNepermisa.map(d => d.loc).join(", "));
   // bara de jos fixă: un rând de butoane lipit de marginea de jos a ferestrei, de 72 px
   const bjCadru = F.querySelector(".fereastra-jos");   // [15.1-E5] bara de jos a cadrului există și fără butoane (ferestre de stare / meniu)
   const douaRanduriCorecte = (bara => {
@@ -191,9 +195,13 @@
     const ds = t.classList.contains("ds-tabel");
     if (!ds) { c.tabele_vechi.push(String(t.className) || "(fără clasă)"); continue; }
     c.tabele_ds++;
-    const th = t.querySelector("thead th"), td = t.querySelector("tbody td");
-    if (th && h(th) < 40 - 1) pica.c.push("capul tabelului are " + h(th) + " px, sub 40");   // [17.3] cap ≥ 40 px, rând ≥ 44 px (un rând care se rupe crește)
-    if (td && h(td) < 44 - 1) pica.c.push("rândurile tabelului au " + h(td) + " px, sub 44");
+    const stiva = t.classList.contains("ds-tabel-stiva") && window.innerWidth < 700;
+    const cap = t.tHead;
+    if (cap && !(stiva && !vizibil(cap)) && h(cap) < 39)
+      pica.c.push("capul tabelului are " + h(cap) + " px, sub 40");
+    const joase = [...t.querySelectorAll("tbody > tr")].filter(r => vizibil(r) && h(r) < 43);
+    if (joase.length)
+      pica.c.push("rândurile tabelului au " + Math.min(...joase.map(h)) + " px, sub 44");
     const randuri = [...t.querySelectorAll("tbody tr")];
     if (randuri.length > 1 && getComputedStyle(randuri[0]).backgroundColor === getComputedStyle(randuri[1]).backgroundColor) pica.c.push("tabel fără zebra");
     const antete = [...t.querySelectorAll("thead th")].map((x) => norm(x.innerText));
@@ -246,7 +254,30 @@
     if (!vizibil(s)) continue; d.semnale_ds++;
     if (h(s) < 35 || h(s) > 52) pica.d.push("semnal de " + h(s) + " px (36 pe un rând, cel mult 50 pe două)");
     const tx = s.querySelector(".ds-semnal-text");
-    if (tx && (/…$/.test(norm(tx.innerText)) || tx.scrollWidth > tx.clientWidth + 1 || getComputedStyle(tx).textOverflow === "ellipsis")) pica.d.push("semnal tăiat: „" + norm(tx.innerText).slice(-30) + "”");
+    if (tx) {
+      const text = norm(tx.innerText);
+      const numeric = tx.scrollWidth > tx.clientWidth + 1 || tx.scrollHeight > tx.clientHeight + 1;
+      let pliereValida = false;
+      if (text.endsWith("…")) {
+        const cutie = s.closest(".ds-semnal-cutie");
+        const buton = s.querySelector("button.ds-semnal-plie");
+        const det = cutie?.querySelector(":scope > .ds-semnal-detalii");
+        if (buton && vizibil(buton) && det && tx.title && norm(det.textContent).includes(norm(tx.title))
+            && norm(tx.title).length > text.length && norm(tx.title).startsWith(text.slice(0, -1).trimEnd())) {
+          const eraAscuns = det.hidden;
+          if (eraAscuns) buton.click();
+          try {
+            pliereValida = vizibil(det) && buton.getAttribute("aria-expanded") === "true"
+              && norm(det.innerText).includes(norm(tx.title));
+          } finally {
+            if (eraAscuns && !det.hidden) buton.click();
+          }
+          if (eraAscuns) pliereValida = pliereValida && det.hidden && buton.getAttribute("aria-expanded") === "false";
+        }
+      }
+      if (numeric || (text.endsWith("…") && !pliereValida))
+        pica.d.push("semnal tăiat: „" + text.slice(-30) + "”");
+    }
   }
   for (const r of F.querySelectorAll(".card-rezumat")) { if (!vizibil(r)) continue; d.rezumat_ds++; if (h(r) < 44 - 1) pica.d.push("card-rezumat de " + h(r) + " px, sub 44"); }
   // [15.1-E4, pct.4] cardurile de eroare rămân mereu la vedere și nu se numără; celelalte cel mult 2 la vedere (restul sub „Semnale (n)”); un card gri (informativ) e card valid

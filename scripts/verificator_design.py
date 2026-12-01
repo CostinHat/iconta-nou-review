@@ -78,8 +78,7 @@ PASTREAZA_RENUNTA = ["Încasări/plăți", "Invitații cabinete", "Notificări",
 #: `static/js/cadru.js::FARA_ACTIUNE_PRINCIPALA`.
 EXCEPTII_B = {"Sinteza zilei": "stare", "Supervizor": "stare", "Declarații lucrate": "stare",
               "Firme": "meniu", "Import date F1": "meniu", "Facturi F1": "meniu", "Operațiuni speciale F1": "meniu", "Activitate": "meniu", "Setări cont": "meniu",
-              "Migrare cabinet": "meniu", "Ghiduri": "meniu", "Panou Admin — Anunțuri": "meniu",
-              "Mișcări și fișe de magazie F1": "stare"}
+              "Migrare cabinet": "meniu", "Ghiduri": "meniu", "Panou Admin — Anunțuri": "meniu"}
 #: [17.5-F12, pct. 6, DS v2.128 (1)] «Mișcări, fișe de magazie, coduri, nivel minim» (Stocuri › #cv-toggle) a ieșit din excepție: «Intrare» e acțiunea ei
 #: principală, în bara de jos (static/js/cadru.js::FARA_ACTIUNE_PRINCIPALA, aceeași schimbare)
 
@@ -753,15 +752,51 @@ def _pas(pg, pas):
 
 
 def verdict_mecanic(m):
-    """Verdictul mecanic pe rândurile a–h, din măsurătorile paginii: {rând: {"verdict": "TRECE"|"PICĂ", "motive": [...]}}.
-    E piesa „script care refuză” (R5): subagentul confirmă sau contrazice, cu captura, dar nu slăbește un PICĂ mecanic fără motiv scris."""
-    out = {}
-    for r in RANDURI:
-        motive = list(m.get("pica", {}).get(r, []))
-        if m.get("eroare_deschidere") and r == "a":
-            motive.insert(0, "ecranul nu s-a deschis: %s" % m["eroare_deschidere"])
-        out[r] = {"verdict": "PICĂ" if motive else "TRECE", "motive": motive}
-    return out
+    """Verdict pe fiecare regulă, după existența măsurii și a motivelor ei."""
+    if not isinstance(m, dict):
+        m = {}
+    fapte = m.get("fapte")
+    motive = m.get("pica")
+    campuri = {
+        "a": "inaltime traseu sageata x x_dim firma_sau_cabinet numele_ferestrei cautare",
+        "b": "pe_tot_ecranul derulari bara_jos",
+        "c": "tabele_ds tabele_vechi liste_rand_buton celule_taiate liste_vechi",
+        "d": "rezumat_ds semnale_ds carduri_vechi paragrafe_lungi rezumate_la_vedere fara_buton",
+        "e": "in_text casete_cu_actiuni",
+        "f": "titluri_cu_majuscule fara_diacritice plural mesaje_duble",
+        "g": "date_iso sume_neformatate perioade_ciudate valori_goale azi_acum",
+        "h": "liste_sub_7 alege cota_tva_ca_lista grupuri_butoane liste_cu_cautare liste_inlocuite",
+    }
+    campuri_numar = set("inaltime traseu x tabele_ds rezumat_ds semnale_ds carduri_vechi rezumate_la_vedere grupuri_butoane liste_cu_cautare liste_inlocuite".split())
+    campuri_logice = {"sageata", "cautare", "pe_tot_ecranul"}
+    def camp_valid(nume, valoare):
+        if nume in campuri_numar:
+            return type(valoare) is int and valoare >= 0
+        if nume in campuri_logice:
+            return isinstance(valoare, bool)
+        if nume in {"firma_sau_cabinet", "numele_ferestrei"}:
+            return isinstance(valoare, str)
+        if nume == "bara_jos":
+            return valoare is None or isinstance(valoare, dict)
+        if nume == "x_dim":
+            return valoare is None or (isinstance(valoare, list) and len(valoare) == 2 and all(type(x) in (int, float) for x in valoare))
+        return isinstance(valoare, list)
+    ferestre = fapte.get("ferestre_deschise") if isinstance(fapte, dict) else None
+    rezultat = {}
+    for rand in RANDURI:
+        lista = motive.get(rand) if isinstance(motive, dict) else None
+        if not isinstance(lista, list) or not all(isinstance(text, str) and text.strip() for text in lista):
+            lista = None
+        if m.get("eroare_deschidere") or type(ferestre) is not int or ferestre < 1:
+            rezultat[rand] = {"verdict": "NEEXECUTAT", "motive": ["Lipsește fereastra deschisă pentru măsurare."]}
+        elif lista:
+            rezultat[rand] = {"verdict": "PICĂ", "motive": list(lista)}
+        elif lista is None or not isinstance(fapte.get(rand), dict) or not all(
+                c in fapte[rand] and camp_valid(c, fapte[rand][c]) for c in campuri[rand].split()):
+            rezultat[rand] = {"verdict": "NEEXECUTAT", "motive": ["Măsură incompletă pentru regula " + rand]}
+        else:
+            rezultat[rand] = {"verdict": "TRECE", "motive": []}
+    return rezultat
 
 
 def prompt(ecrane, director):

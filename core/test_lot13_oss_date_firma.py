@@ -58,7 +58,7 @@ def conn():
 
 
 def _cerere():
-    return {"an": 2026, "trim": 2, "manual": _m()}
+    return {"an": 2026, "trim": 1, "manual": _m()}
 
 
 def _raspunde(conn, valoare):
@@ -104,7 +104,7 @@ def test_formularul_nu_trimite_si_nu_mai_intreaba_inregistrarea():
     js = io.open("static/js/ecrane/declaratii.js", encoding="utf-8").read()
     assert "inregistrat_oss" not in js and "d398-oss" not in js
     assert "inregistrat_oss" not in _m()
-    assert DA.valideaza_cerere("d398", {"an": 2026, "trim": 2, "manual": _m()}) == []
+    assert DA.valideaza_cerere("d398", {"an": 2026, "trim": 1, "manual": _m()}) == []
 
 
 def test_date_firma_salveaza_da_nu_si_golul_ramane_nedeclarat(conn):

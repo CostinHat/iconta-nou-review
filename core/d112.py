@@ -653,13 +653,16 @@ def calcul_d112(prof, salariati, an, luna):
                 # [d112 v1.03-072026] Ordin comun 605/95/928/2314/2026 (D112_A7.2.6 v7, se aplica din 07/2026):
                 # D_14a/D_15a = "Zile prestatii (zile lucratoare) suportate de angajator/FNUASS"
                 # (structura_D112_0726_030826.pdf rd.103a/104a); D_16a = D_14a+D_15a (rd.105a, formula VERBATIM).
-                # Zilele-prestatii = za/zf (exact ce statea deja in D_14/D_15). D_14/D_15/D_16 raman "14.1/15.1/16.1
-                # din care zile platite" (regula D_14<=D_14a, D_15<=D_15a; aplicatia n-are distinctie platit-vs-
-                # prestatii pe zile CM => egale). Restul campurilor 07/2026 (D_20a/D_21a/C2_155/C2_156/E2_156/
-                # B3_7D/C_10D/D_9a/D_9b/E3_97) = datorie GARZI (fara formula verbatim sau fara date in aplicatie).
+                # Pentru un certificat inițial 01, integral în intervalul angajatorului,
+                # ziua diminuată intră în prestații. D_14 și D_16 rămân zilele plătite.
                 _da = []
                 if (an, luna) >= (2026, 7):
-                    _da = [("D_14a", za), ("D_15a", zf), ("D_16a", d16)]
+                    prestatii_ang = za
+                    zile_certificat = x.get("zile")
+                    if (_cod_c == "01" and x.get("diminuare") and x.get("este_continuare") is False
+                            and zf == 0 and zile_certificat == za + 1 and zile_certificat <= 5):
+                        prestatii_ang = zile_certificat
+                    _da = [("D_14a", prestatii_ang), ("D_15a", zf), ("D_16a", prestatii_ang + zf)]
                     if x.get("program_national"):  # [D_9a] N(1): =1 pt CM acordate pacientilor inclusi in programe nationale de sanatate
                         _da.append(("D_9a", 1))
                 _dl.append({"opt": _opt, "d_9": (x.get("cod") or "01"), "d_10": int(x.get("loc_prescriere") or 1),
@@ -1057,6 +1060,8 @@ def pull(conn, schema, perioada):
             "program_national": bool(c.get("program_national")),   # [D_9a] pacient in program national de sanatate
             "loc_prescriere": c.get("loc_prescriere") or 1,
             "zile": int(c.get("zile") or 0),   # zilele lucrătoare ale CERTIFICATULUI (cu ziua de diminuare)
+            "diminuare": c.get("diminuare"),
+            "este_continuare": c.get("este_continuare"),
             "zile_ang": c.get("zile_ang") or 0,
             "zile_fnuass": c.get("zile_fnuass") or 0,
             "brut_ang": c.get("brut_ang") or 0,

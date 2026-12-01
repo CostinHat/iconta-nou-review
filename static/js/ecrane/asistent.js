@@ -39,7 +39,7 @@ const NODURI = {
     deschide: (nav) => nav.deschide("Declarații", (corp) => randeazaDeclaratii(corp, nav), { lat: "tabel" }) },   // [08.10, W5]
   validat: { titlu: "De validat", icon: "clipboard", ...CULORI_CARD.piersica,
     sinteza: "Declarații și note de validat de la colegi", cere: "poate_valida",
-    deschide: (nav) => nav.deschide("De validat", (corp) => randeazaValidat(corp, nav, { titlu: "De validat" })) },   // [292] titlul cardului
+    deschide: (nav) => nav.deschide("De validat", (corp) => randeazaValidat(corp, nav, { titlu: "De validat", titluFix: true })) },   // [292] titlul cardului
   pachete: { titlu: "Pachete lunare", icon: "mail", ...CULORI_CARD.violet,
     sinteza: "Trimite pachetul lunar către clienți",
     deschide: (nav) => nav.deschide("Pachete lunare", (corp) => randeazaPachete(corp, nav)) },

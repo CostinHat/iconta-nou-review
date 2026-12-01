@@ -103,6 +103,8 @@ def apiv1_factura_emite(tenant_id, corp, actx):
             "camp": "marfa_pleaca_cu_factura",
             "valori": {"true": "marfa pleacă acum — se descarcă gestiunea în aceeași tranzacție",
                        "false": "marfa nu pleacă acum — factura e doar fiscală, stocul rămâne"}})
+    vies = (facturi_api.verifica_vies_emitere(corp.get("tert_cui"), corp.get("tert_tara"))
+            if facturi_api.cere_vies(_tip, _linii) else None)
     _ai = _uc_comun._intreaba_modelul(schema, _linii)   # [R193] modelul, înaintea tranzacției de emitere
     # [368] începutul scrierii, pe același ceas și cu aceeași marjă ca middleware-ul (`main._autor_si_note_in_coada`): nota facturii
     # are `creat_la` după el
@@ -134,6 +136,7 @@ def apiv1_factura_emite(tenant_id, corp, actx):
                 curs_manual_de="cheie API a cabinetului %s" % actx["firm"],
                 tip=_tip,
                 raspunsuri_ai=_ai,
+                vies=vies,
                 # [lotul 12, C84, decizia Costin 12.3 pct.7: „livrarea intracomunitară de bunuri fără dovada transportului primește
                 # avertisment la emitere, nu refuz”] pe calea de API nu e nimeni de întrebat: livrarea intracomunitară de bunuri se emite,
                 # iar fără `dovada_transport: true` în corp răspunsul poartă avertismentul (`avertismente`), ca „Nu” din ecran

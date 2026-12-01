@@ -1657,16 +1657,22 @@ function randeazaFormularD204(corp, nav) {
   });
 }
 
-function _d216Round(x) { return x >= 0 ? Math.floor(x + 0.5) : -Math.floor(-x + 0.5); }
-function _d216ImpImob(b) {
-  const v = Math.round(_n(b.valoare_impozabila_imobil) || 0), p = Math.round(_n(b.plafon_imobil) || 0), c = _n(b.cota) || 0;
-  const baza = _d216Round((v - p) * c / 100);
-  return { baza: baza, imp: _d216Round(baza * 0.3 / 100) };
-}
-function _d216ImpMob(b) {
-  const v = Math.round(_n(b.valoare_impozabila_mobil) || 0), p = Math.round(_n(b.plafon_mobil) || 0);
-  const baza = v - p;
-  return { baza: baza, imp: _d216Round(baza * 0.3 / 100) };
+async function actualizeazaSumeD216(zona) {
+  const rezumat = zona.querySelector("#d216-sume");
+  const manual = _d216Manual();
+  if (!manual.imobile.length && !manual.mobile.length) return;
+  const asteptare = document.createTextNode("Se calculează impozitul…");
+  rezumat.replaceChildren(asteptare);
+  try {
+    const rezultat = await api.post("/declaratii/d216/previzualizare", {tenant_id: S.tenant_id, an: S.an, manual});
+    if (!rezumat.isConnected || rezumat.firstChild !== asteptare) return;
+    for (const tip of ["imobile", "mobile"]) {
+      zona.querySelectorAll(`[data-d216-suma="${tip}"]`).forEach((el, i) => { el.textContent = bani(rezultat[tip][i]); });
+    }
+    rezumat.textContent = `Impozit imobile: ${bani(rezultat.total_imobile)} lei · impozit mobile: ${bani(rezultat.total_mobile)} lei (cotă ${rezultat.procent.replace(".", ",")}%).`;
+  } catch (e) {
+    if (rezumat.isConnected && rezumat.firstChild === asteptare) rezumat.textContent = "Impozitul nu s-a putut calcula. " + (e.message || "");
+  }
 }
 
 function _d216Manual() {
@@ -1675,12 +1681,13 @@ function _d216Manual() {
     nume: (d.nume || "").trim(), cif: (d.cif || "").replace(/\s+/g, ""), domiciliuFiscal: (d.domiciliuFiscal || "").trim(),
     nume_intocmit: (d.nume_intocmit || "").trim(), functia_intocmit: (d.functia_intocmit || "").trim(), d_rec: d.d_rec ? 1 : 0,
     nume_imputernicit: (d.nume_imputernicit || "").trim(), cif_imputernicit: (d.cif_imputernicit || "").replace(/\s+/g, ""),
+    index_corectie: d.d_rec ? (d.index_corectie || "").trim() : "",
     imobile: (d.imobile || []).map((b) => ({ judet_imobil: (b.judet_imobil || "").trim(), cod_judet_imobil: (b.cod_judet_imobil || "").trim(),
       localitate_imobil: (b.localitate_imobil || "").trim(), cod_localitate_imobil: (b.cod_localitate_imobil || "").trim(),
       strada_imobil: (b.strada_imobil || "").trim(), cod_strada_imobil: (b.cod_strada_imobil || "").trim(),
       nr_strada: (b.nr_strada || "").trim(), nr_cadastral: (b.nr_cadastral || "").trim(),
       valoare_impozabila_imobil: Math.round(_n(b.valoare_impozabila_imobil) || 0), cota: _n(b.cota) || 0, plafon_imobil: Math.round(_n(b.plafon_imobil) || 0) })),
-    mobile: (d.mobile || []).map((b) => ({ an_detinere: parseInt(b.an_detinere, 10) || 0, niv: parseInt(b.niv, 10) || 0,
+    mobile: (d.mobile || []).map((b) => ({ an_detinere: parseInt(b.an_detinere, 10) || 0, niv: String(b.niv ?? "").trim(),
       valoare_impozabila_mobil: Math.round(_n(b.valoare_impozabila_mobil) || 0), plafon_mobil: Math.round(_n(b.plafon_mobil) || 0) })),
   };
 }
@@ -1690,17 +1697,16 @@ function randeazaFormularD216(corp, nav) {
   if (!zona) return;
   const d = S.d216;
   const imob = d.imobile || [], mob = d.mobile || [];
-  let tImob = 0, tMob = 0;
   const grilaI = imob.length
-    ? imob.map((b, i) => { const r = _d216ImpImob(b); tImob += r.imp;
+    ? imob.map((b, i) => {
         return '<div class="dec-man-rand"><span class="dec-recl-desc">' + esc(b.localitate_imobil || "(imobil)") + " · " + esc(b.nr_cadastral || "") +
-          " · valoare " + bani(Math.round(_n(b.valoare_impozabila_imobil) || 0)) + " · plafon " + bani(Math.round(_n(b.plafon_imobil) || 0)) + " · impozit " + bani(r.imp) + " lei</span>" +
+          " · valoare " + bani(Math.round(_n(b.valoare_impozabila_imobil) || 0)) + " · plafon " + bani(Math.round(_n(b.plafon_imobil) || 0)) + ' · impozit <span data-d216-suma="imobile">…</span> lei</span>' +
           '<button class="btn-link dec-d216-deli" data-idx="' + i + '">șterge</button></div>'; }).join("")
     : '<div class="stare-goala stare-goala--inline">Niciun bun imobil.</div>';
   const grilaM = mob.length
-    ? mob.map((b, i) => { const r = _d216ImpMob(b); tMob += r.imp;
+    ? mob.map((b, i) => {
         return '<div class="dec-man-rand"><span class="dec-recl-desc">Autovehicul/mobil an ' + esc(String(b.an_detinere || "")) + " · niv " + esc(String(b.niv || "")) +
-          " · valoare " + bani(Math.round(_n(b.valoare_impozabila_mobil) || 0)) + " · impozit " + bani(r.imp) + " lei</span>" +
+          " · valoare " + bani(Math.round(_n(b.valoare_impozabila_mobil) || 0)) + ' · impozit <span data-d216-suma="mobile">…</span> lei</span>' +
           '<button class="btn-link dec-d216-delm" data-idx="' + i + '">șterge</button></div>'; }).join("")
     : '<div class="stare-goala stare-goala--inline">Niciun bun mobil.</div>';
   zona.innerHTML = '<details class="dec-xml" open><summary>Impozit special pe bunuri de valoare mare (' + cate(imob.length, "imobil", "imobile") + " · " + cate(mob.length, "bun mobil", "bunuri mobile") + ")</summary>" +
@@ -1710,12 +1716,13 @@ function randeazaFormularD216(corp, nav) {
       '<label class="camp" style="width:170px"><span class="camp-eticheta">CNP/CUI <span class="oblig">*</span></span><input id="d216-cif" type="text" maxlength="13" class="camp-input" value="' + esc(d.cif || "") + '"></label>' +
       '<label class="camp" style="flex:1 1 240px"><span class="camp-eticheta">Domiciliu fiscal <span class="oblig">*</span></span><input id="d216-dom" type="text" class="camp-input" value="' + esc(d.domiciliuFiscal || "") + '"></label>' +
       '<label class="set-bifa"><input id="d216-rec" type="checkbox" ' + (d.d_rec ? "checked" : "") + '> <span>Rectificativă</span></label>' +
+      '<label class="camp" id="d216-index-camp"' + (d.d_rec ? "" : " hidden") + '><span class="camp-eticheta">Index declarație inițială</span><input id="d216-index" type="text" inputmode="numeric" maxlength="15" class="camp-input" value="' + esc(d.index_corectie || "") + '"></label>' +
     "</div>" +
     '<div class="dec-man-form" style="flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:8px">' +
       '<label class="camp" style="flex:1 1 180px"><span class="camp-eticheta">Întocmit de (nume) <span class="oblig">*</span></span><input id="d216-inume" type="text" class="camp-input" value="' + esc(d.nume_intocmit || "") + '"></label>' +
       '<label class="camp" style="width:170px"><span class="camp-eticheta">Funcția <span class="oblig">*</span></span><input id="d216-ifunc" type="text" class="camp-input" value="' + esc(d.functia_intocmit || "") + '"></label>' +
     "</div>" +
-    '<div class="camp-eticheta" style="margin:8px 0 4px">Bunuri imobile rezidențiale (valoare peste plafon)</div>' +
+    (S.firmaDate.d216_cladiri === true ? '<div class="camp-eticheta" style="margin:8px 0 4px">Bunuri imobile rezidențiale (valoare peste plafon)</div>' +
     grilaI +
     '<div class="dec-man-form" style="flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:6px">' +
       '<label class="camp" style="width:130px"><span class="camp-eticheta">Județ</span><input id="d216-ijud" type="text" class="camp-input"></label>' +
@@ -1726,24 +1733,25 @@ function randeazaFormularD216(corp, nav) {
       '<label class="camp" style="width:90px"><span class="camp-eticheta">Cod str</span><input id="d216-icstr" type="text" class="camp-input"></label>' +
       '<label class="camp" style="width:120px"><span class="camp-eticheta">Nr. cadastral</span><input id="d216-icad" type="text" class="camp-input"></label>' +
       '<label class="camp" style="width:140px"><span class="camp-eticheta">Valoare impozabilă</span><input id="d216-ival" type="number" step="1" min="0" class="camp-input"></label>' +
-      '<label class="camp" style="width:100px"><span class="camp-eticheta">Cota de deținere % <span class="oblig">*</span></span><input id="d216-icota" type="number" step="0.0001" min="0" max="100" class="camp-input" placeholder="ex. 100"></label>' +
-      '<label class="camp" style="width:140px"><span class="camp-eticheta">Plafon</span><input id="d216-iplaf" type="number" step="1" min="0" class="camp-input"></label>' +
+      '<label class="camp" style="width:100px"><span class="camp-eticheta">Cota de deținere % <span class="oblig">*</span></span><input id="d216-icota" type="number" step="0.01" min="0" max="100" class="camp-input" placeholder="ex. 100"></label>' +
+      '<label class="camp" style="width:140px"><span class="camp-eticheta">Plafon</span><input id="d216-iplaf" type="number" readonly value="' + esc(String(S.firmaDate.d216_plafoane?.plafon_imobil ?? "")) + '" class="camp-input"></label>' +
       '<button class="buton-secundar" id="d216-addi" data-fara-actiune="rând în formularul declarației (în memorie); generarea și trimiterea poartă acțiunea">+ imobil</button>' +
-    "</div>" +
-    '<div class="camp-eticheta" style="margin:12px 0 4px">Bunuri mobile de valoare mare (autovehicule etc.)</div>' +
+    "</div>" : "") +
+    '<div class="camp-eticheta" style="margin:12px 0 4px">Autoturisme înmatriculate sau înregistrate în România</div>' +
     grilaM +
     '<div class="dec-man-form" style="flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:6px">' +
-      '<label class="camp" style="width:120px"><span class="camp-eticheta">An deținere</span><input id="d216-man" type="number" step="1" min="1900" class="camp-input"></label>' +
-      '<label class="camp" style="width:100px"><span class="camp-eticheta">Niv</span><input id="d216-mniv" type="number" step="1" min="0" class="camp-input"></label>' +
+      '<label class="camp" style="width:120px"><span class="camp-eticheta">Anul predării</span><input id="d216-man" type="number" step="1" min="1900" class="camp-input"></label>' +
+      '<label class="camp" style="width:100px"><span class="camp-eticheta">Număr de identificare vehicul</span><input id="d216-mniv" type="text" maxlength="250" class="camp-input"></label>' +
       '<label class="camp" style="width:150px"><span class="camp-eticheta">Valoare impozabilă</span><input id="d216-mval" type="number" step="1" min="0" class="camp-input"></label>' +
-      '<label class="camp" style="width:140px"><span class="camp-eticheta">Plafon</span><input id="d216-mplaf" type="number" step="1" min="0" class="camp-input"></label>' +
+      '<label class="camp" style="width:140px"><span class="camp-eticheta">Plafon</span><input id="d216-mplaf" type="number" readonly value="' + esc(String(S.firmaDate.d216_plafoane?.plafon_mobil ?? "")) + '" class="camp-input"></label>' +
       '<button class="buton-secundar" id="d216-addm" data-fara-actiune="rând în formularul declarației (în memorie); generarea și trimiterea poartă acțiunea">+ mobil</button>' +
     "</div>" +
     '<div id="d216-msg"></div>' +
-    '<p class="camp-ajutor" style="margin-top:8px">Impozit imobile: <b>' + tImob + "</b> · impozit mobile: <b>" + tMob + "</b> lei (calculat cu rata validatorului 0,3%). Valoarea impozabilă trebuie să depășească plafonul.</p>" +
+    '<p class="camp-ajutor" id="d216-sume" aria-live="polite"></p>' +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d216-regen">' + _etRegen() + '</button>' +
       '<span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>' +
   "</details>";
+  actualizeazaSumeD216(zona);
   const gv = (id) => zona.querySelector(id);
   const salveazaAntet = () => {
     S.d216.nume = gv("#d216-nume").value.trim();
@@ -1752,23 +1760,28 @@ function randeazaFormularD216(corp, nav) {
     S.d216.nume_intocmit = gv("#d216-inume").value.trim();
     S.d216.functia_intocmit = gv("#d216-ifunc").value.trim();
     S.d216.d_rec = gv("#d216-rec").checked ? 1 : 0;
+    S.d216.index_corectie = gv("#d216-index").value.trim();
   };
-  ["#d216-nume", "#d216-cif", "#d216-dom", "#d216-inume", "#d216-ifunc"].forEach((id) => gv(id).addEventListener("change", salveazaAntet));
-  gv("#d216-rec").addEventListener("change", salveazaAntet);
+  ["#d216-nume", "#d216-cif", "#d216-dom", "#d216-inume", "#d216-ifunc", "#d216-index"].forEach((id) => gv(id).addEventListener("change", salveazaAntet));
+  gv("#d216-rec").addEventListener("change", () => {
+    salveazaAntet();
+    gv("#d216-index-camp").hidden = !S.d216.d_rec;
+    actualizeazaSumeD216(zona);
+  });
   zona.querySelectorAll(".dec-d216-deli").forEach((b) => b.addEventListener("click", () => { S.d216.imobile.splice(parseInt(b.dataset.idx), 1); randeazaFormularD216(corp, nav); }));
   zona.querySelectorAll(".dec-d216-delm").forEach((b) => b.addEventListener("click", () => { S.d216.mobile.splice(parseInt(b.dataset.idx), 1); randeazaFormularD216(corp, nav); }));
-  gv("#d216-addi").addEventListener("click", () => {
+  gv("#d216-addi")?.addEventListener("click", () => {
     curataEroriCamp(zona);
     const val = Math.round(_n(gv("#d216-ival").value) || 0), plaf = Math.round(_n(gv("#d216-iplaf").value) || 0);
     const err = [];
     if (!gv("#d216-iloc").value.trim()) err.push(["d216-iloc", "Completează localitatea."]);
     if (!gv("#d216-icad").value.trim()) err.push(["d216-icad", "Completează numărul cadastral."]);
     if (val <= 0) err.push(["d216-ival", "Valoarea impozabilă trebuie > 0."]);
-    if (val <= plaf) err.push(["d216-ival", "Valoarea impozabilă trebuie să depășească plafonul."]);
+    if (!d.d_rec && val <= plaf) err.push(["d216-ival", "Valoarea impozabilă trebuie să depășească plafonul."]);
     // [lotul 07.10 B] „Cota de deţinere” = „cota-parte deţinută din imobil” (broșura ANAF D216, rd.3; R28.1: baza = (valoare - plafon) × cotă / 100) nu mai vine „0.3” (era cota
     // impozitului, pusă în câmpul greșit); o scrie omul: 0 < cotă ≤ 100
     const cotaPI = _n(gv("#d216-icota").value);
-    if (!(cotaPI > 0 && cotaPI <= 100)) err.push(["d216-icota", "Scrie cota de deținere din imobil (între 0 și 100)."]);
+    if (!(cotaPI > 0 && cotaPI <= 100) || !gv("#d216-icota").validity.valid) err.push(["d216-icota", "Scrie cota de deținere din imobil (peste 0%, cel mult 100%, maximum două zecimale)."]);
     if (err.length) { err.forEach((x) => _eroareFormular(zona, x[0], x[1])); return; }
     salveazaAntet();
     S.d216.imobile = S.d216.imobile || [];
@@ -1782,13 +1795,16 @@ function randeazaFormularD216(corp, nav) {
     curataEroriCamp(zona);
     const val = Math.round(_n(gv("#d216-mval").value) || 0), plaf = Math.round(_n(gv("#d216-mplaf").value) || 0);
     const err = [];
-    if ((parseInt(gv("#d216-man").value, 10) || 0) <= 0) err.push(["d216-man", "Completează anul de deținere."]);
+    if (!gv("#d216-mniv").value.trim()) err.push(["d216-mniv", "Completează numărul de identificare al vehiculului."]);
+    const predare = Number(gv("#d216-man").value);
+    if (!Number.isInteger(predare) || predare <= 0) err.push(["d216-man", "Completează anul predării autoturismului."]);
+    else if (S.an < predare || S.an >= predare + 5) err.push(["d216-man", `Pentru anul ales, predarea autoturismului trebuie să fie între ${S.an - 4} și ${S.an} inclusiv.`]);
     if (val <= 0) err.push(["d216-mval", "Valoarea impozabilă trebuie > 0."]);
-    if (val <= plaf) err.push(["d216-mval", "Valoarea impozabilă trebuie să depășească plafonul."]);
+    if (!d.d_rec && val <= plaf) err.push(["d216-mval", "Valoarea impozabilă trebuie să depășească plafonul."]);
     if (err.length) { err.forEach((x) => _eroareFormular(zona, x[0], x[1])); return; }
     salveazaAntet();
     S.d216.mobile = S.d216.mobile || [];
-    S.d216.mobile.push({ an_detinere: parseInt(gv("#d216-man").value, 10) || 0, niv: parseInt(gv("#d216-mniv").value, 10) || 0,
+    S.d216.mobile.push({ an_detinere: parseInt(gv("#d216-man").value, 10) || 0, niv: gv("#d216-mniv").value.trim(),
       valoare_impozabila_mobil: val, plafon_mobil: plaf });
     randeazaFormularD216(corp, nav);
   });

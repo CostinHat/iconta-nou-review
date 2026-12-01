@@ -203,6 +203,10 @@ def text_lipsa(lipsa, ce, prefix=True):
     from core.pdf_util import data_ro
     ref, a, b = lipsa["ref"], lipsa["de_la"], lipsa["pana_la"]
     cap = ("%s nu se poate genera: " % ce) if prefix else ""
+    if a.year < ref.year:
+        return (f"{cap}rulajele de la {data_ro(a)} până la {data_ro(b)} nu sunt acoperite de evidența firmei. "
+                f"Balanța de preluare de la {data_ro(ref)} poate aduce rulajele cumulate din {ref.year}. "
+                "Pentru rulajele anului anterior, folosește evidența contabilă din acea perioadă.")
     if lipsa["cu_import"]:
         cum = ("Balanța importată are rulajele cumulate de la 01.01.%d la %s, dar un cumul nu se poate împărți pe luni: veniturile de la %s "
                "la %s nu se pot separa de ale lunilor dinaintea lor, deci %s nu se poate calcula din ea."
@@ -220,4 +224,4 @@ def refuza_fereastra(cur, schema, de_la, pana_la, ce):
     lipsa = lipsa_in_fereastra(cur, schema, de_la, pana_la)
     if lipsa:
         # ecranul „Import date › Solduri inițiale” își are butonul lângă refuz (`ecran_destinatie.ECRANE.import_solduri`) când importul ajută
-        raise RefuzGenerare(text_lipsa(lipsa, ce), ecran=None if lipsa["cu_import"] else "import_solduri")
+        raise RefuzGenerare(text_lipsa(lipsa, ce), ecran="import_solduri" if not lipsa["cu_import"] and lipsa["de_la"].year == lipsa["ref"].year else None)

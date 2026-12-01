@@ -126,6 +126,13 @@ def severitate(rez):
     return "eroare"  # output prezent, format nerecunoscut -> tratat ca eroare (fail-safe)
 
 
+def _proces_esuat(proces):
+    iesire = ((proces.stdout or "") + "\n" + (proces.stderr or "")).casefold()
+    marcaje = ("cod eroare", "erori la validare", "noclassdeffound", "dectag",
+               "exception in thread", "exception în thread", "outofmemoryerror")
+    return proces.returncode != 0 or any(m in iesire for m in marcaje)
+
+
 def _valideaza_saft(xml, tip, an=None, luna=None, timeout=300):
     """D406/SAF-T: jar separat, -p cu an/luna, succesul = PDF generat.
     Fara an/luna nu se poate valida -> gri (nu 'valid')."""
@@ -146,7 +153,7 @@ def _valideaza_saft(xml, tip, an=None, luna=None, timeout=300):
             # Apelul e cel din doc/Instructiuni.txt al pachetului SAF-T (sursa oficiala):
             #   java -Xms250m -Xmx4g -jar DUKIntegrator_AnLunaUI.jar -v D406 d406.xml $ $ an=2025 luna=8
             # "$" = valoare implicita pentru parametrii optionali. Memoria marita e ceruta de ANAF (SAF-T mari).
-            _sp.run([JAVA_SAFT, "-Djava.awt.headless=true", "-Xms250m", "-Xmx4g",
+            proces = _sp.run([JAVA_SAFT, "-Djava.awt.headless=true", "-Xms250m", "-Xmx4g",
                      "-jar", JAR_SAFT, "-v", "D406", xp, lp, "$",
                      "an=%d" % an, "luna=%d" % luna],
                     cwd=DIST_SAFT, capture_output=True, text=True, timeout=timeout)
@@ -160,6 +167,8 @@ def _valideaza_saft(xml, tip, an=None, luna=None, timeout=300):
                     rez = (rez + "\n" + fh.read()).strip()
         if rez.lower() in ("ok", "ok."):
             rez = ""
+        if not rez and _proces_esuat(proces):
+            return _gri("D406", "Procesul validatorului SAF-T a eșuat. Validarea nu este confirmată.")
         if not rez:
             # Fara fisier de rezultat NU declaram "valid": exact asa aparea D406 verde pe orice gunoi.
             # Cerem o dovada pozitiva - fisier de rezultat sau PDF (citite AICI, inainte de finally/rmtree).
@@ -197,7 +206,6 @@ def valideaza(xml, tip, dist=DIST, timeout=180, an=None, luna=None):
                     r = (r + "\n" + fh.read()).strip()
         return r
 
-    _MARK_ESEC = ("cod eroare", "Erori la validare", "NoClassDefFound", "DECTag", "Exception în thread")
     try:  # try/finally: continutul se citeste INAINTE de rmtree; tempdir-ul se curata mereu
         try:
             with open(xp, "w", encoding="utf-8") as fh:
@@ -208,31 +216,28 @@ def valideaza(xml, tip, dist=DIST, timeout=180, an=None, luna=None):
         except Exception as e:
             return _gri(cheie, "Validatorul nu a putut fi rulat: %s." % e)
         rez = _citeste()
-        out = (p.stdout or "") + "\n" + (p.stderr or "")
         # Validator de GENERATIE NOUA (ex. D216): DUKIntegrator.jar cu DecValidation.jar VECHI din lib/
         # crapa fara fisier de rezultat -> calea -jar ar raporta FALS "valid" (fisier gol = valid).
         # Reincercam cu DecValidation NOU (2024, pachet SAF-T) pe classpath (general.Main) - metoda
         # dovedita ca da 'ok'/erori reale pe validatoarele noi.
-        if (not rez) and any(m in out for m in _MARK_ESEC) and os.path.exists(_DECVALIDATION_NOU):
+        if rez.lower() in ("", "ok", "ok.") and _proces_esuat(p) and os.path.exists(_DECVALIDATION_NOU):
             try:
-                if os.path.exists(lp):
-                    os.remove(lp)
+                for f in (lp, xp + ".err.txt"):
+                    if os.path.exists(f):
+                        os.remove(f)
                 cp = os.pathsep.join([_DECVALIDATION_NOU, os.path.join(dist, "DUKIntegrator.jar"),
                                       os.path.join(dist, "lib", "*")])
                 p = subprocess.run(["java", "-Djava.awt.headless=true", "-cp", cp,
                                     "general.Main", "-v", cheie, xp, lp],
                                    cwd=dist, capture_output=True, text=True, timeout=timeout)
                 rez = _citeste()
-                out = (p.stdout or "") + "\n" + (p.stderr or "")
             except Exception as e:
                 return _gri(cheie, "Validator generatie noua: reincercarea cu DecValidation nou a eșuat: %s." % e)
         # "ok"/gol in fisierul de rezultat = valid (dovedit 15.07 pe D394).
         if rez.lower() in ("", "ok", "ok."):
             rez = ""
-        # FAIL-SAFE anti fals-verde: eroare semnalata pe stdout FARA fisier de rezultat -> NU 'valid'.
-        if (not rez) and any(m in out for m in _MARK_ESEC):
-            return _gri(cheie, "Validatorul a semnalat o eroare fără fișier de rezultat: %s."
-                        % out.strip().replace("\n", " ")[:200])
+        if not rez and (_proces_esuat(p) or not os.path.isfile(lp)):
+            return _gri(cheie, "Procesul validatorului nu a confirmat validarea declarației.")
         temei = "DUKIntegrator -v %s (pachet oficial ANAF)." % cheie
         stare = "erori" if rez else "valid"
         return {"stare": stare, "erori": rez, "severitate": severitate(rez), "cheie": cheie,

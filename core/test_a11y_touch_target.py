@@ -32,10 +32,11 @@ def test_fir_veriga_tinta_24():
 def test_ajutor_btn_24():
     """Butonul contextual '?' (.ajutor-btn) e 24x24, nu 20x20."""
     s = _css()
-    m = re.search(r"\.ajutor-btn\s*\{([^}]*)\}", s)
-    assert m, ".ajutor-btn negasit"
-    assert "width:24px" in m.group(1) and "height:24px" in m.group(1), ".ajutor-btn nu e 24x24: %s" % m.group(1)[:80]
-    assert "width:20px" not in m.group(1), ".ajutor-btn inca 20px (regresie)"
+    regula = re.search(r"^\.ajutor-btn\s*\{([^}]*)\}", s, re.MULTILINE)
+    assert regula, "Lipsește regula de bază .ajutor-btn"
+    for axa in ("width", "height"):
+        declaratii = re.findall(r"(?:^|;)\s*" + axa + r"\s*:\s*([^;}]+)", regula[1])
+        assert declaratii and declaratii[-1].strip() == "24px", (axa, declaratii)
 
 
 def test_control_copil_direct_nu_e_strivit_in_fer_larg():

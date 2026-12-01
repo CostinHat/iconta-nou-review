@@ -190,9 +190,42 @@ def test_c84_api_livrarea_ic_fara_dovada_se_emite_cu_avertisment(platitor, monke
     MUTAȚIE: `dovada_transport=corp.get("dovada_transport") is True` scos din `uc_api.apiv1_factura_emite` -> fără avertisment -> pică."""
     from core import intracomunitar as ic, uc_api, uc_comun
     monkeypatch.setattr(uc_comun, "_api_schema", lambda *a, **k: SCH)
+    monkeypatch.setattr(facturi_api, "verifica_vies_emitere", lambda cod, tara: {"stare": "valid", "valid": True})
     corp = dict(CLIENT_IE, linii=[{"descriere": "Marfa revanzare", "cantitate": 2, "um": "buc", "pret_unitar": "250", "cota_tva": 0,
                                    "categorie_tva": "livrare_ic"}], moneda="RON")
     r = uc_api.apiv1_factura_emite(1, dict(corp), {"firm": 1})
     assert r["factura_id"] and r["avertismente"] == [ic.AVERTISMENT_LIC_FARA_DOVADA], r
     r2 = uc_api.apiv1_factura_emite(1, dict(corp, dovada_transport=True), {"firm": 1})
     assert r2["factura_id"] and r2["avertismente"] == [], r2
+
+
+@pytest.mark.parametrize("stare", ["invalid", "indisponibil", "valid"])
+def test_693_api_aplica_rezultatul_vies_la_livrarea_scutita(platitor, monkeypatch, stare):
+    from core import erori, uc_api, uc_comun
+
+    monkeypatch.setattr(uc_comun, "_api_schema", lambda *a, **k: SCH)
+    apeluri = []
+
+    def raspuns_vies(cod, tara):
+        apeluri.append((cod, tara))
+        return {"stare": stare, "valid": stare == "valid"}
+
+    monkeypatch.setattr(facturi_api, "verifica_vies_emitere", raspuns_vies)
+    linie = {"descriere": "Marfa revanzare", "cantitate": 1, "um": "buc", "pret_unitar": "100",
+             "cota_tva": 0, "categorie_tva": "livrare_ic"}
+    corp = dict(CLIENT_IE, linii=[linie], moneda="RON", dovada_transport=True)
+    with platitor.cursor() as cur:
+        cur.execute("SELECT count(*) FROM facturi")
+        initial = cur.fetchone()[0]
+    if stare == "invalid":
+        with pytest.raises(erori.DateInvalide, match="VIES"):
+            uc_api.apiv1_factura_emite(1, corp, {"firm": 1})
+    else:
+        rezultat = uc_api.apiv1_factura_emite(1, corp, {"firm": 1})
+        assert rezultat["factura_id"]
+        avertismente = rezultat.get("avertismente") or []
+        assert any("VIES" in a for a in avertismente) == (stare == "indisponibil")
+    assert apeluri == [(CLIENT_IE["tert_cui"], CLIENT_IE["tert_tara"])]
+    with platitor.cursor() as cur:
+        cur.execute("SELECT count(*) FROM facturi")
+        assert cur.fetchone()[0] == initial + int(stare != "invalid")

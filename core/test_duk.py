@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Teste gardian pentru duk (partea pura, fara java)."""
 import os
+
+import pytest
 from core.duk import CHEIE_DUK, validatoare_instalate, poate_valida, valideaza
 from core import scan_sql_efectiv as _efectiv
 
@@ -108,3 +110,34 @@ def test_garda_apeluri_prinde_apelul_fara_an_luna():
     assert _apeluri_valideaza("rez = _duk.valideaza(xml, tip)") == ["_duk.valideaza(xml, tip)"]
     a = _apeluri_valideaza('_duk.valideaza(xml, tip, an=body.get("an"), luna=body.get("luna"))')[0]
     assert "an=" in a and "luna=" in a
+
+
+@pytest.mark.parametrize("tip", ["d112", "d406"])
+@pytest.mark.parametrize("rc,text,stderr,stare", [
+    (0, "ok", "", "valid"),
+    (0, "", "", "valid"),
+    (0, None, "", "gri"),
+    (1, None, "", "gri"),
+    (1, "ok", "", "gri"),
+    (0, "ok", "Exception in thread main", "gri"),
+    (0, "E: XML invalid", "", "erori"),
+])
+def test_integratorul_cere_dovada_dupa_terminarea_procesului(tmp_path, monkeypatch, tip, rc, text, stderr, stare):
+    from pathlib import Path
+    from subprocess import CompletedProcess
+    from core import duk
+
+    dist = _fals_dist(str(tmp_path), ["D112Validator.jar", "D406Validator.jar"])
+    jar = tmp_path / "saft.jar"
+    jar.touch()
+    monkeypatch.setattr(duk, "JAR_SAFT", str(jar))
+    monkeypatch.setattr(duk, "_DECVALIDATION_NOU", str(tmp_path / "inexistent"))
+
+    def proces(argv, **kwargs):
+        if text is not None:
+            Path(argv[argv.index("-v") + 3]).write_text(text)
+        return CompletedProcess(argv, rc, "", stderr)
+
+    monkeypatch.setattr("subprocess.run", proces)
+    out = duk.valideaza("<martor/>", tip, dist=dist, an=2026, luna=10)
+    assert out["stare"] == stare

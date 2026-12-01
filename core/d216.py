@@ -3,7 +3,7 @@
 Declaratie ANUALA (Legea 296/2023, impozit special pe bunuri de valoare mare). Contribuabilul declara
 bunurile imobile rezidentiale cu valoare peste plafon si autovehiculele/bunurile mobile de valoare mare,
 platind un impozit special. Aplicatia NU are registru de bunuri de valoare mare al contribuabilului -
-toate datele bunurilor (valoare impozabila, cota, plafon, coduri SIRUTA) vin din `manual` (input contabil).
+toate datele bunurilor (valoare impozabila, cota de deținere, coduri SIRUTA) vin din `manual` (input contabil).
 
 SURSA STRUCTURII = VALIDATORUL OFICIAL ANAF (arbitrul, DUKIntegrator). Namespace declaratie:v1,
 pachet d216validator/v0 - structura CITITA din bytecode-ul D216Validator.jar (numele campurilor pe
@@ -26,14 +26,14 @@ Reguli citite din validator si PROBATE pe DUK (D216Validator.jar):
     impozit_mobil = ROUND(baza_mobil * cota_impozit). Validatorul are AMBELE formule (DUK regula R29 / R37):
     „ROUND(baza * 0.3 / 100)” și „ROUND(baza * 0.9 / 100)”, alese după an — probat 02.10.2026: același XML cu 0,3%
     e valid pe 2025 și respins pe 2026.
-  - cod_judet_imobil in lista codurilor de judet (1..52); 0 < cota <= 100; niv in interval intreg.
+  - cod_judet_imobil in lista codurilor de judet (1..52); 0 < cota <= 100; niv este text (C250, rândul 32).
 
 COTA IMPOZITULUI SPECIAL (02.10.2026, comanda Costin, pct.4a): vine din registrul `COTE`, cheia
 `impozit_special_valoare_mare`, pe ANUL declarat — CF art.500^2 lit.a)-b): 0,3% pentru 2024-2025 (Legea 296/2023
 art.III pct.65), 0,9% din 01.01.2026 (Legea 239/2025 art.XII pct.51, în vigoare conform art.XIII alin.(1) lit.a)).
 Impozitul e datorat pentru întregul an fiscal (CF art.500^3 alin.(1)) -> cota la 01.01 a anului. Înainte, un
 `COTA_IMPOZIT = 0.3` fix (crezut „constantă a validatorului”, cu actul declarat absent din corpus) dădea pentru 2026
-o treime din impozit. Valorile impozabile, cota-parte de proprietate și plafoanele rămân introduse de contabil în
+o treime din impozit. Plafoanele sunt stabilite legal. Valorile impozabile și cota-parte de proprietate sunt introduse de contabil în
 `manual`. Totalurile de antet = sumele/regulile aritmetice ale listelor.
 d_rec: 1 daca anul are o depunere inregistrata sau e bifat, cu index_corectie (core.rectificativa, C77); altfel 0.
 
@@ -47,13 +47,19 @@ DENUMIRE_OFICIALA = 'Declarație privind impozitul special pe bunurile imobile �
 from dataclasses import dataclass, field
 from datetime import date
 import re
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from core import common
 
 NS = "mfp:anaf:dgti:d216:declaratie:v1"
 _NEDIGIT = re.compile(r"\D")
 _Q = chr(34)
+
+
+def permite_cladiri(tip_firma):
+    """CF art. 500^1 alin. (1) lit. a): numai persoanele fizice declară clădiri."""
+    from core.migrare_api import regim_contabil
+    return regim_contabil(tip_firma) == "simpla"
 
 
 def cota_impozit(an):
@@ -92,18 +98,35 @@ def _int(x):
 def _cota(x):
     """„Cota de deţinere” (broșura ANAF D216, rd.3: „cota-parte deţinută din imobil”), 0 < cota <= 100. Vine din manual."""
     try:
-        return float(str(x).replace(",", "."))
-    except (TypeError, ValueError):
-        return 0.0
+        procent = Decimal(str(x).replace(",", "."))
+    except InvalidOperation:
+        return Decimal(0)
+    return procent if procent.is_finite() else Decimal(0)
+
+
+def cota_detinere_valida(x):
+    """Structura D216, rândul 25.1: N(3.2), strict pozitivă, cel mult 100%."""
+    procent = _cota(x)
+    return 0 < procent <= 100 and procent == procent.quantize(Decimal("0.01"))
 
 
 def _cota_str(c):
-    return ("%.4f" % c).rstrip("0").rstrip(".")
+    return format(c.normalize(), "f")
 
 
-def _round(x):
-    """ROUND half-up ca in validator (Math.round pe pozitiv)."""
-    return int(x + 0.5) if x >= 0 else -int(-x + 0.5)
+# CF art. 500^1 alin. (1) și structura D216, rândurile 27 și 35. Valorile sunt în lei.
+PLAFOANE = {"plafon_imobil": 2_500_000, "plafon_mobil": 375_000}
+
+
+def _plafon(bun, camp):
+    legal = PLAFOANE[camp]
+    try:
+        primit = Decimal(str(bun.get(camp)).replace(",", "."))
+    except InvalidOperation:
+        primit = None
+    if primit is None or not primit.is_finite() or primit != legal:
+        raise ValueError(f"D216: plafonul legal este de {legal:,} lei.".replace(",", "."))
+    return legal
 
 
 def _calc_imobil(b, an, d_rec=0):
@@ -111,20 +134,32 @@ def _calc_imobil(b, an, d_rec=0):
     [lotul 11, C77] La rectificativă, un bun care a coborât sub plafon: DUK D216 v0 „Daca d_rec=1 si valoare_impozabila_imobil -
     plafon_imobil <0, atunci impozit_imobil trebuie sa fie 0” -> baza și impozitul 0."""
     val = _int(b.get("valoare_impozabila_imobil"))
-    plafon = _int(b.get("plafon_imobil"))
+    plafon = _plafon(b, "plafon_imobil")
     if int(d_rec or 0) == 1 and val - plafon < 0:
         return 0, 0
     cota = _cota(b.get("cota"))
-    baza = _round((val - plafon) * cota / 100.0)
+    baza = int(((val - plafon) * cota / 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
     return baza, _impozit(baza, cota_impozit(an))
+
+
+def _eroare_an_mobil(bun, an):
+    predare = _int(bun.get("an_detinere"))
+    if predare <= 0:
+        return "an_detinere invalid."
+    if an is not None and not predare <= an < predare + 5:
+        return f"Impozitul se datorează din anul predării ({predare}) până în {predare + 4} inclusiv, nu pe {an}."
+    return None
 
 
 def _calc_mobil(b, an, d_rec=0):
     """baza_mobil = val - plafon (R36.1); impozit_mobil = ROUND(baza * cota_impozit(an)).
     [lotul 11, C77] La rectificativă, sub plafon: DUK D216 v0 „Daca d_rec=1 si valoare_impozabila_mobil - plafon_mobil <0, atunci
     impozit_mobil trebuie sa fie 0” -> baza și impozitul 0."""
+    eroare_an = _eroare_an_mobil(b, an)
+    if eroare_an:
+        raise ValueError(eroare_an)
     val = _int(b.get("valoare_impozabila_mobil"))
-    plafon = _int(b.get("plafon_mobil"))
+    plafon = _plafon(b, "plafon_mobil")
     if int(d_rec or 0) == 1 and val - plafon < 0:
         return 0, 0
     baza = val - plafon
@@ -147,16 +182,19 @@ class Rezultat216:
     depunere_anterioara_nr: object = None
 
 
-def calcul_d216(manual, an):
-    """Totaluri antet = regulile aritmetice ale listelor; impozitul pe cota anului fiscal `an`.
-    impozit_imobile = suma impozitelor pe bunuri imobile; impozit_mobile = suma impozit_mobil;
-    totalPlata_A = suma cifrelor din cif (R4, regula de control a validatorului)."""
-    imob = manual.get("imobile") or []
-    mob = manual.get("mobile") or []
+def previzualizare(manual, an):
+    """Sumele fiecărui bun și totalurile, calculate prin aceleași reguli ca în XML."""
     d_rec = _int(manual.get("d_rec"))
-    ti = sum(_calc_imobil(b, an, d_rec)[1] for b in imob)
-    tm = sum(_calc_mobil(b, an, d_rec)[1] for b in mob)
-    return {"impozit_imobile": ti, "impozit_mobile": tm, "totalPlata_A": _suma_cifre(manual.get("cif"))}
+    imobile = [_calc_imobil(b, an, d_rec)[1] for b in manual.get("imobile") or []]
+    mobile = [_calc_mobil(b, an, d_rec)[1] for b in manual.get("mobile") or []]
+    return {"imobile": imobile, "mobile": mobile, "total_imobile": sum(imobile),
+            "total_mobile": sum(mobile), "procent": format((100 * cota_impozit(an)).normalize(), "f")}
+
+
+def calcul_d216(manual, an):
+    sume = previzualizare(manual, an)
+    return {"impozit_imobile": sume["total_imobile"], "impozit_mobile": sume["total_mobile"],
+            "totalPlata_A": _suma_cifre(manual.get("cif"))}
 
 
 def pull(conn, schema, perioada):
@@ -164,7 +202,7 @@ def pull(conn, schema, perioada):
     return {}
 
 
-def erori_generare(prof, manual):
+def erori_generare(prof, manual, an=None):
     er = []
     if not str(manual.get("nume") or "").strip():
         er.append("Lipsă nume contribuabil (nume).")
@@ -187,17 +225,20 @@ def erori_generare(prof, manual):
                 er.append("Bun imobil %d: lipsă %s." % (i, camp))
         if _int(b.get("valoare_impozabila_imobil")) <= 0:
             er.append("Bun imobil %d: valoare_impozabila_imobil invalidă." % i)
-        if not (0 < _cota(b.get("cota")) <= 100):
-            er.append("Bun imobil %d: cota trebuie 0 < cota <= 100." % i)
+        if not cota_detinere_valida(b.get("cota")):
+            er.append("Bun imobil %d: cota trebuie 0 < cota <= 100, cu cel mult două zecimale." % i)
         if _int(b.get("plafon_imobil")) <= 0:
             er.append("Bun imobil %d: plafon_imobil invalid." % i)
         if _int(manual.get("d_rec")) == 0 and _int(b.get("valoare_impozabila_imobil")) <= _int(b.get("plafon_imobil")):
             er.append("Bun imobil %d: valoare_impozabila_imobil trebuie > plafon_imobil (d_rec=0)." % i)
     for i, b in enumerate(mob, 1):
-        if _int(b.get("an_detinere")) <= 0:
-            er.append("Bun mobil %d: an_detinere invalid." % i)
-        if str(b.get("niv") or "").strip() == "":
-            er.append("Bun mobil %d: lipsă niv." % i)
+        eroare_an = _eroare_an_mobil(b, an)
+        if eroare_an:
+            er.append(f"Bun mobil {i}: {eroare_an}")
+        if not str(b.get("niv") or "").strip():
+            er.append("Bun mobil %d: lipsă NIV." % i)
+        elif len(str(b["niv"]).strip()) > 250:
+            er.append("Bun mobil %d: NIV depășește cele 250 de caractere prevăzute de structura D216." % i)
         if _int(b.get("valoare_impozabila_mobil")) <= 0:
             er.append("Bun mobil %d: valoare_impozabila_mobil invalidă." % i)
         if _int(b.get("plafon_mobil")) <= 0:
@@ -206,9 +247,13 @@ def erori_generare(prof, manual):
             er.append("Bun mobil %d: valoare_impozabila_mobil trebuie > plafon_mobil (d_rec=0)." % i)
     # [lotul 11, C77] rectificativa cere indexul de depunere al declarației inițiale (structura XML D216 v1.0.0 rândul 1.1
     # index_corectie: „IF d_rec eq. 1 THEN index MUST EXISTS”; DUK D216 v0: „index_corectie>0 daca si numai daca este d216 rectificativa”)
-    if _int(manual.get("d_rec")) == 1 and not _cif(manual.get("index_corectie")):
-        er.append("Declarația rectificativă D216 cere indexul de depunere al declarației inițiale (de pe recipisa ANAF), pe care iConta.eu nu îl "
-                  "are: scrie-l în „Index declarație inițială”.")
+    if _int(manual.get("d_rec")) == 1:
+        index = str(manual.get("index_corectie") or "").strip()
+        if not index:
+            er.append("Declarația rectificativă D216 cere indexul de depunere al declarației inițiale (de pe recipisa ANAF), pe care iConta.eu nu îl "
+                      "are: scrie-l în „Index declarație inițială”.")
+        elif not re.fullmatch(r"[0-9]{1,15}", index) or int(index) == 0:
+            er.append("D216: indexul de depunere trebuie să fie pozitiv și să conțină cel mult 15 cifre.")
     return er
 
 
@@ -227,7 +272,7 @@ def build_xml(prof, an, luna, manual):
         at("d_rec", str(d_rec)),
     ]
     if d_rec == 1:   # [lotul 11, C77] structura XML D216 v1.0.0 rândul 1.1 (vezi erori_generare)
-        h.append(at("index_corectie", _cif(manual.get("index_corectie"))))
+        h.append(at("index_corectie", str(manual["index_corectie"]).strip()))
     h += [
         at("nume", _esc(manual.get("nume"), 75)),
         at("cif", _cif(manual.get("cif"))),
@@ -265,7 +310,7 @@ def build_xml(prof, an, luna, manual):
         baza, imp = _calc_mobil(b, an, d_rec)
         a = [
             at("an_detinere", str(_int(b.get("an_detinere")))),
-            at("niv", str(_int(b.get("niv")))),
+            at("niv", _esc(b.get("niv"))),
             at("valoare_impozabila_mobil", str(_int(b.get("valoare_impozabila_mobil")))),
             at("plafon_mobil", str(_int(b.get("plafon_mobil")))),
             at("baza_mobil", str(baza)),
@@ -287,10 +332,10 @@ def genereaza(conn, schema, perioada, manual=None):
     from core import rectificativa as _rect
     _st = _rect.stabileste(conn, schema, "d216", an, bifata=_rect.bifata(manual))
     manual["d_rec"] = _st.d_rec
-    if _st.d_rec and not _cif(manual.get("index_corectie")):
+    if _st.d_rec and not str(manual.get("index_corectie") or "").strip():
         _prima = ((_st.dep or {}).get("toate") or [None])[0]
         manual["index_corectie"] = _rect.index_depunere(_prima) or ""
-    er = erori_generare(prof, manual)
+    er = erori_generare(prof, manual, an)
     if er:
         raise ValueError("D216 nu se poate genera: " + " ".join(er))
     tot = calcul_d216(manual, an)

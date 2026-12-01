@@ -210,7 +210,7 @@ def test_def_301_alte_declaratii_pliata_fara_cele_ale_persoanelor_fizice(patron,
         patron.captura("lista")
     tipuri = pg.eval_on_selector_all("#dec-tip option", "(os) => os.map((o) => o.value)")
     patron.captura("deschisa")
-    for t in ("d204", "d212", "d216", "d230"):
+    for t in ("d204", "d208", "d212", "d230", "d603"):
         assert t not in tipuri, (t, tipuri)
     assert "d300" in tipuri and "d101" in tipuri, tipuri
 

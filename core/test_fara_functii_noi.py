@@ -38,6 +38,8 @@ METODE = ("get", "post", "put", "delete", "patch", "head", "options", "api_route
 STARI_IN_APLICATIE = ("LIVE", "PARTIAL", "API", "INTERN")
 #: [11.2 pct.5] excepția: {"METODĂ /cale" sau "F<id>" sau "LIVE F<id>": "<nr deficiență>"} — reparația care cere ruta / funcționalitatea
 EXCEPTII = {
+    # [656 / AC312] Sumele D216 arătate în formular vin din calculul fiscal al generatorului.
+    "POST /declaratii/d216/previzualizare": "656",
     # [lotul 12] funcții CERUTE explicit de Costin (comanda 12.1 pct.8: „461 lista de parteneri și 477 introducerea manuală a facturilor
     # primite sunt cerute”) și ruta reparației 495 (ciorna facturii pe server, ca să se regăsească pe alt calculator)
     "GET /tenants/{tenant_id}/parteneri-firma": "461",

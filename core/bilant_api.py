@@ -518,13 +518,22 @@ def cere_an_incheiat(an, tip):
         raise RefuzGenerare(motiv)
 
 
+def _profil_pentru_generare(cur, schema):
+    from core.control_fiscal_api import neaplicabile_forma
+    cur.execute(f"SELECT * FROM {schema}.firma_profil WHERE id = 1")
+    cere_coloane_cursor(cur, _COLOANE_PROFIL, "firma_profil")   # [garda 27.07.2026]
+    p = dict(cur.fetchone() or {})
+    motiv = neaplicabile_forma(p.get("tip_firma")).get("bilant")
+    if motiv:
+        raise RefuzGenerare(motiv)
+    return p
+
+
 def genereaza(conn, schema, an):
     cere_an_incheiat(an, "s1005")
     av = []
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
-        cur.execute(f"SELECT * FROM {schema}.firma_profil WHERE id = 1")
-        cere_coloane_cursor(cur, _COLOANE_PROFIL, "firma_profil")   # [garda 27.07.2026]
-        p = dict(cur.fetchone() or {})
+        p = _profil_pentru_generare(cur, schema)
         _int = intocmitor_cabinet(cur, schema)   # [lotul 11, decizia 10.3] întocmitorul, din profilul cabinetului
         f10p, f10c, f20p, f30p = coloanele(cur, schema, "s1005", an, av)
         rl = _rulaje_67(cur, schema, an)
@@ -549,9 +558,7 @@ def genereaza_s1003(conn, schema, an):
     cere_an_incheiat(an, "s1003")
     av = []
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
-        cur.execute(f"SELECT * FROM {schema}.firma_profil WHERE id = 1")
-        cere_coloane_cursor(cur, _COLOANE_PROFIL, "firma_profil")   # [garda 27.07.2026]
-        p = dict(cur.fetchone() or {})
+        p = _profil_pentru_generare(cur, schema)
         _int = intocmitor_cabinet(cur, schema)   # [lotul 11, decizia 10.3] întocmitorul, din profilul cabinetului
         f10p, f10c, f20p, _f30p = coloanele(cur, schema, "s1003", an, av)
         rl = _rulaje_67(cur, schema, an)

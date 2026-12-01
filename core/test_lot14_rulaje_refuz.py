@@ -117,3 +117,29 @@ def test_d101_anul_cu_preluare_la_mijloc_se_refuza_fara_import_si_se_genereaza_d
     MUTAȚIE: refuzul scos din `d101.genereaza` -> pică."""
     r = _genereaza(d101.genereaza, Perioada(2026), regim="profit")
     assert isinstance(r, RefuzGenerare) and r.ecran == "import_solduri", r
+
+
+def test_c205_1_rulajul_anului_preluarii_nu_completeaza_anul_precedent(fara_rulaje):
+    with _db.get_conn(SCH) as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
+        with pytest.raises(RefuzGenerare) as refuz:
+            rp.refuza_fereastra(cur, SCH, datetime.date(2025, 1, 1), datetime.date(2026, 1, 1), "D101 pe 2025")
+        detalii = refuz.value.detaliu()
+        assert "2025" in str(refuz.value) and "2026" in str(refuz.value)
+        assert "anului anterior" in str(refuz.value) and "import_solduri" not in str(detalii)
+
+
+def test_ac318_d101_anterior_preluarii_nu_atribuie_regimul_micro_al_firmei_azi(fara_rulaje):
+    from core import declaratii_api
+
+    with _db.get_conn(SCH) as conn:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE firma_profil SET regim_fiscal='micro', tip_firma='srl' WHERE id=1")
+        try:
+            with pytest.raises(RefuzGenerare) as refuz:
+                declaratii_api.genereaza(conn, SCH, "d101", {"an": 2025})
+            assert "rulajele" in str(refuz.value).lower() and "2025" in str(refuz.value)
+            with conn.cursor() as cur:
+                cur.execute("SELECT regim_fiscal FROM firma_profil WHERE id=1")
+                assert cur.fetchone()[0] == "micro"
+        finally:
+            conn.rollback()

@@ -1,7 +1,7 @@
 # plasa_16_2.manifest — plasa fixă a măsurătorii 16.0 (completarea 2, pct.H). Câmpuri separate prin TAB: cale, sha256, teste descoperite, comanda.
 frontend_test/e2e/e2e_lot12_verif.py	ea5dd13306e84f7a0065746a12387339deb9e6b85efcc8a773aa31f97050c353	4	python -m pytest -q frontend_test/e2e/e2e_lot12_verif.py
 frontend_test/e2e/e2e_lot72_facturi.py	fe08791a0beb8449b19cc2294af2e4c0e5381d4f95b563a7981210a0f1d48a0f	7	python -m pytest -q frontend_test/e2e/e2e_lot72_facturi.py
-frontend_test/e2e/e2e_pilot_luna.py	0078c3a118c2c96839ebf5e943eea58517a9d3f9397ffa36a9477b17a4b4f898	40	python -m pytest -q frontend_test/e2e/e2e_pilot_luna.py
+frontend_test/e2e/e2e_pilot_luna.py	03ceca21b08a3ec6e351f0c825a532f3a729c7844e1e01e50aa2698f897cc806	40	python -m pytest -q frontend_test/e2e/e2e_pilot_luna.py
 frontend_test/e2e/e2e_pozitii_validate.py	16f47a2ce6dcc00c3c54c73208c8418c047349baf269e169cb3b001fb568009b	17	python -m pytest -q frontend_test/e2e/e2e_pozitii_validate.py
 frontend_test/e2e/e2e_pilot_x09.py	11bfa9c059b5362a82506dbe807a759ca6e4b8875be734df50cf7d376c491fc3	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x09.py
 frontend_test/e2e/e2e_pilot_f017.py	2c9b4fab2bfb3d9f833ea5afc6f5ed45b3e7a08b097a6c5dcd4a2fd061c4315e	1	python -m pytest -q frontend_test/e2e/e2e_pilot_f017.py

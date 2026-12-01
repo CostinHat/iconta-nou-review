@@ -10,7 +10,7 @@
 
 import { uitaFereastra, memoreazaFereastra, memoreazaCampul } from "./restaurare.js?v=2e679a8748";   // [15.1, 725; 15.1-E3, 725.3]
 import { sesiune } from "./sesiune.js?v=898215e0ee";
-import { esc, inchidereDialog, cate, ultimaCerere, dataRo, semnAjutor, semnAjutorGrup } from "./api.js?v=9160c119a5";  // esc canonic (cap.10): strip-html data-lossy inlocuit
+import { api, esc, inchidereDialog, cate, ultimaCerere, dataRo, semnAjutor, semnAjutorGrup } from "./api.js?v=9160c119a5";  // esc canonic (cap.10): strip-html data-lossy inlocuit
 import { deschideAnsamblu } from "./ecrane/ansamblu.js?v=14de9f4f58";  // [bun_venit_v1] "?" general (ansamblu)
 import { baraDeJos } from "./cadru.js?v=8ad7d30948";   // [15.1-E2, pct.3] bara de jos a ferestrei de lucru
 import { puneCautarea } from "./cautare.js?v=a23ddd5e5f";   // [lotul 13, 681] căutarea globală din antet (versiunea o pune `versioneaza_assets.py --scrie`)
@@ -96,6 +96,31 @@ export function creeazaNavigator(radacina, desktopRandator) {
   let _firmaNoua = false;   // [15.1-E2] o firmă a fost pusă în lucru de la ultima fereastră deschisă: fereastra următoare e a ei (bara de sus)
   let _firmaFereastra = null;   // [17.5-F11, AC240] firma ferestrei următoare, cerută explicit (`nav.deschideLaFirma`)
   try { const v = JSON.parse(sessionStorage.getItem(CHEIE_FIRMA_LUCRU) || "null"); if (v && v.nume) { firmaInLucru = v.nume; firmaInLucruId = v.id || null; firmaInLucruCui = v.cui || ""; } } catch { /* sesiune fără stocare: pornește fără firmă */ }
+
+  // Identitatea portalului vine din firma contului activ, inclusiv în previzualizare.
+  let contextPortal;
+  function puneFirmaPortal(fir, titlu) {
+    const sesiuneCurenta = sesiune.token();
+    if (!contextPortal || contextPortal.sesiune !== sesiuneCurenta) {
+      const cerere = api.get("/portal/firma");
+      contextPortal = { sesiune: sesiuneCurenta, cerere };
+    }
+    const context = contextPortal;
+    context.cerere.then(r => {
+      if (!fir.isConnected || sesiune.token() !== context.sesiune) return;
+      const nume = r.firma?.nume || r.nume;
+      if (!nume || !r.firma?.cui) {
+        if (contextPortal === context) contextPortal = null;
+        return;
+      }
+      const eticheta = nume + " · CUI " + r.firma.cui;
+      fir.title = eticheta + " › " + titlu;
+      fir.innerHTML = `<span class="fir-firma" title="${esc(eticheta)}">${_entitateHtml(eticheta)}</span>`
+        + `<span class="fir-sep" aria-hidden="true">›</span><span class="fir-acum" aria-current="page">${esc(titlu)}</span>`;
+    }).catch(() => {
+      if (contextPortal === context) contextPortal = null;
+    });
+  }
 
   function randeazaDesktop() {
     radacina.innerHTML = "";
@@ -295,8 +320,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
     const _u = sesiune.user() || {};
     const _deFirma = stiva.map((x) => String(x.titlu || "")).find((t) => /· CUI /.test(t))
       || (sus.firma ? sus.firma.nume + (sus.firma.cui ? " · CUI " + sus.firma.cui : "") : "");
-    const _titluFirma = _deFirma || (_u.rol === "client" ? firmaInLucru || ""
-      : _u.rol === "superadmin" ? "Panou Admin"
+    const _titluFirma = _u.rol === "client" ? (_u.nume_tenant || "") : _deFirma || (_u.rol === "superadmin" ? "Panou Admin"
       : String(_u.nume_firma || "") + (_u.nume_firma && _u.cui_firma ? " · CUI " + _u.cui_firma : ""));
     const _curent = String(sus.titluCurent || sus.titlu || "");
     const _doarFirma = _titluFirma && (_curent === _titluFirma || /· CUI /.test(_curent));
@@ -319,6 +343,8 @@ export function creeazaNavigator(radacina, desktopRandator) {
       </div>
       <div class="fereastra-corp" tabindex="0"></div>
     `;
+    if (_u.rol === "client" && !_fereastraMica)
+      puneFirmaPortal(fer.querySelector(".fereastra-fir"), _curent);
     // [lotul 13, 681 — precizarea din 26.10.2026] căutarea funcțiilor, accesibilă din fiecare fereastră de lucru: în bara ei de sus, lângă
     // traseu (antetul paginii e acoperit de ferestre). Fereastra mică (numai o confirmare) n-o are; clientul din portal n-are căutare deloc.
     if ((sus.optiuni || {}).lat !== "mic" && (sesiune.user() || {}).rol !== "client") puneCautarea(fer.querySelector(".fereastra-antet"), nav,

@@ -3924,6 +3924,14 @@ def declaratii_tipuri(tenant_id: Optional[int] = None, ctx=Depends(cere_cabinet)
         raise _http_din(e)
 
 
+@app.post("/declaratii/d216/previzualizare")
+def previzualizare_d216(date: DeclaratieIn, ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    try:
+        return _uc_declaratii.previzualizare_d216(date, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
 @app.post("/declaratii/{tip}/valideaza")  # duk_valideaza_v1
 def declaratie_valideaza(tip: str, date: DeclaratieIn,                          ctx=Depends(cere_drept(_drepturi.PREGATI))):
     """Genereaza declaratia si o trece prin validatorul OFICIAL ANAF (DUKIntegrator).

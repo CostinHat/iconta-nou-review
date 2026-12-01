@@ -99,6 +99,7 @@ def test_bilantul_pe_anul_in_curs_se_refuza_si_pe_ecranul_bilant(azi_20_10):
 
 # ── excepțiile: numai cu temei, iar temeiul e în corpus ──────────────────────────────────────────────────────────────────────────────────
 _SURSA_TEMEI = {
+    "d216": "anaf_surse/cod_fiscal_227_2015_consolidat.txt",
     "d213": "anaf_surse/opanaf_216_2023_formular_213_instrainare_pachet_control_terenuri_agricole_extravilan.txt",
     "d214": "anaf_surse/ordin_216_2023__baza_265344.html",
     "d169": "anaf_surse/legea_129_2019.html",
@@ -187,3 +188,10 @@ def test_niciun_drum_nou_de_generare_nu_ocoleste_poarta():
         if re.search(r"\b(_?d\d{3}[a-z]?|_d|_ba|bilant_api)\.genereaza(_s1003)?\(", txt):
             gasite.add("core/" + f)
     assert gasite == set(APELURI_DIRECTE_PERMISE), sorted(gasite ^ set(APELURI_DIRECTE_PERMISE))
+
+
+@pytest.mark.parametrize("zi", [_dt.date(2026, 1, 1), _dt.date(2026, 9, 30), _dt.date(2026, 12, 31)])
+def test_383_1_d216_anul_curent_si_viitor(zi):
+    assert coada_api.perioada_neincheiata(2026, None, azi=zi, tip="d216") is None
+    assert coada_api.perioada_neincheiata(2025, None, azi=zi, tip="d216") is None
+    assert coada_api.perioada_neincheiata(2027, None, azi=zi, tip="d216")

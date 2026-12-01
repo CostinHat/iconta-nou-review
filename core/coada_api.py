@@ -1283,6 +1283,8 @@ def perioada_din_payload(payload):
 #: estimării pentru anul în curs), și care se depun legal ÎN CURSUL lui — o perioadă „neîncheiată” n-are sens pentru ele. Cheia = tipul,
 #: valoarea = temeiul citat (sursa: `anaf_surse/`). Gard: `core/test_lot10b_383_perioada_neincheiata.py` (fiecare temei e în corpus).
 DECLARATII_IN_CURSUL_PERIOADEI = {
+    "d216": ("CF art. 500^3 alin. (2) lit. a) și b): „până la data de 30 septembrie inclusiv a anului fiscal curent” "
+             "și „până la data de 31 decembrie inclusiv a anului fiscal curent”"),
     "d213": ("OPANAF 216/2023 anexa nr.1 (instrucțiunile formularului 213) pct.I.5.1: „Declaraţia se depune la organul fiscal central "
              "competent în maximum 10 zile de la data transferului” și pct.II.1: „În rubrica «Anul» se înscrie anul în care a avut loc "
              "înstrăinarea”"),
@@ -1321,6 +1323,8 @@ def perioada_neincheiata(an, luna, trim=None, azi=None, tip=None, manual=None):
     import calendar as _cal
     from core.common import azi_ro
     from core.pdf_util import data_ro
+    if tip == "d216" and an and int(an) > (azi or azi_ro()).year:
+        return f"Anul {an} nu a început. Alege anul fiscal pentru care se datorează impozitul special."
     if not an or tip in DECLARATII_IN_CURSUL_PERIOADEI:
         return None
     if tip:

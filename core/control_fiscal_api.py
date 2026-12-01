@@ -232,7 +232,6 @@ _NEAP_PERSOANA_JURIDICA = {t: "%s nu se depune de o persoană juridică — e de
     ("d204", "asocierilor fără personalitate juridică (venitul anual distribuit pe asociați)"),
     ("d208", "notarilor (impozitul pe transferul proprietăților imobiliare din patrimoniul personal)"),
     ("d212", "unică a persoanelor fizice (impozitul pe venit și contribuțiile sociale)"),
-    ("d216", "persoanelor fizice pentru impozitul special pe bunurile de valoare mare"),
     ("d230", "persoanelor fizice pentru redirecționarea a până la 3,5% din impozitul pe venit"),
     ("d603", "persoanelor fizice pentru exceptarea de la plata CASS"),
 )}

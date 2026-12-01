@@ -6,6 +6,8 @@ aplicației (`e2e_bloc_a.cont_asistent`) și se scot în același test; datele s
 contului se schimbă DIRECT în bază (ca administratorul din alt browser, din ecranul Asistenți), iar fila deschisă a asistentului nu
 se reîncarcă și nu se re-autentifică.
 """
+from urllib.parse import parse_qs, urlsplit
+
 from conftest import sql
 from e2e_bloc_a import AZI, _api, _ok, cont_asistent, ecran_cont, pregateste_firma
 
@@ -106,8 +108,17 @@ def test_def_265_ecranul_urmeaza_drepturile_fara_reautentificare(browser, reques
     with cont_asistent(firme=(tid,), eticheta="r265") as a, ecran_cont(browser, request, a["email"]) as e:
         pg = e.pg
         e.acasa()
-        nota = _ok(_api(e, "POST", "/tenants/%d/jurnal" % tid,
-                        {"data": AZI.isoformat(), "descriere": "Nota D265", "document_ref": "D265",
+        e.firma(firma_e2e["nume"])
+        cale = "/tenants/%d/jurnal" % tid
+        with pg.expect_response(lambda r: r.request.method == "GET" and urlsplit(r.url).path == cale) as cerere:
+            pg.click("#fa-jurnal")
+        raspuns = cerere.value
+        assert raspuns.ok, raspuns.status
+        perioada = parse_qs(urlsplit(raspuns.url).query)
+        data_notei = AZI.replace(year=int(perioada["an"][0]), month=int(perioada["luna"][0]), day=15)
+        e.acasa()
+        nota = _ok(_api(e, "POST", cale,
+                        {"data": data_notei.isoformat(), "descriere": "Nota D265", "document_ref": "D265",
                          "linii": [{"debit": "5311", "credit": "4111", "suma": 26.5, "partener_nume": "PARTENER PROBA SRL"}]}), "nota Anei")
         try:
             e.firma(firma_e2e["nume"])
@@ -132,7 +143,7 @@ def test_def_265_ecranul_urmeaza_drepturile_fara_reautentificare(browser, reques
             sql("UPDATE public.users SET poate_valida = true WHERE id = %s", (a["id"],))
             _semnal_vizibilitate(pg)
             _asteapta_265(pg, nota["id"], eticheta="Asistent senior", valideaza=True)
-            pg.click(".fereastra:last-of-type .nav-inapoi")
+            pg.click(".fereastra-overlay:not(.fundal) .nav-x")
             _asteapta_265(pg, nota["id"], card_validat=True)
             acasa_senior = _stare_265(pg, nota["id"])
             e.captura("senior_acasa")

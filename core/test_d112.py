@@ -326,3 +326,16 @@ def test_d112_d9a_program_national_emis():
     # fara marcaj -> fara D_9a
     xml2, _ = _d112_genereaza(_prof(), _sal_cm(za=4, zf=3), 2026, 7)
     assert 'D_9a=' not in xml2, "D_9a absent cand nu e program national"
+
+
+def test_ac299_initial_01_cu_o_zi_neplatita():
+    # F5: trei zile de prestații, două plătite. La șase zile repartizarea
+    # rămâne deschisă; patch-ul păstrează cifrele salariale și plafonul de cinci.
+    for total, platite, diminuare, asteptat in [(3, 2, True, 3), (3, 3, False, 3), (6, 5, True, 5)]:
+        sal = _sal_cm(za=platite, zf=0)
+        sal[0]["cm"][0].update(zile=total, diminuare=diminuare, este_continuare=False)
+        xml, _ = _d112_genereaza(_prof(), sal, 2026, 10)
+        assert _attr112(xml, "asiguratD", "D_14a") == str(asteptat)
+        assert _attr112(xml, "asiguratD", "D_16a") == str(asteptat)
+        assert _attr112(xml, "asiguratD", "D_14") == str(platite)
+        assert _attr112(xml, "asiguratD", "D_16") == str(platite)

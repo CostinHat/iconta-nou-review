@@ -3824,8 +3824,8 @@ async function ecranBilant(corp, nav, t) {
         <button class="buton-secundar" id="bl-coada" data-actiune="POST /coada">Trimite \u00een coad\u0103 \u2192</button>
         <span class="ecran-nota" id="bl-actiuni-motiv" role="status" style="align-self:center"></span>
       </div>
-      <div id="bl-categorie"></div>
-      <div id="bl-precedent"></div>
+      <div id="bl-categorie" data-fara-zona></div>
+      <div id="bl-precedent" data-fara-zona></div>
       <div id="bl-rez" style="margin-top:10px"></div>
       <div id="bl-coada-mesaj"></div>`;
     const rez = corp.querySelector("#bl-rez");

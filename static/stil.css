@@ -3532,6 +3532,7 @@ textarea.em-l-den { field-sizing: content; min-height: 44px; max-height: 132px; 
 .ds-semnal-ok { border-left-color: var(--verde); }
 .ds-semnal-text { flex: 1 1 auto; min-width: 0; line-height: 18px; white-space: normal; overflow-wrap: anywhere; }   /* [15.1-E5, 740] cel mult două rânduri, fără tăiere */
 .ds-semnal-plie, .ds-semnale-inca { height: 28px; padding: 0 10px; font-size: 13px; border: 1px solid var(--linie); border-radius: 8px; background: var(--alb); cursor: pointer; }
+.ds-semnal-plie { flex: 0 0 auto; white-space: nowrap; }
 .ds-semnal-detalii { margin: 0 0 4px 16px; padding: 8px 12px; font-size: 14px; color: var(--ardezie); background: var(--fundal); border-radius: 8px; }
 .ds-semnal-cutie[hidden], .ds-semnal-detalii[hidden] { display: none; }
 /* [17.5-Q4, DS-C235] grupa de semnale pliată (`limita: 0`): titlul cu numărul și „arată ▾” pe un rând; lista se vede după o deschidere */
@@ -3884,6 +3885,7 @@ fieldset { min-width: 0; }
 @media (max-width: 700px) {
   table.ds-tabel-stiva { display: block; width: 100%; table-layout: auto; overflow: visible !important; }
   table.ds-tabel-stiva > thead { display: none; }
+  #cvi-tabel.ds-tabel-stiva .cvi-articol > tr > td:has(> .cvi-denumire) { grid-column: 1 / -1; }
   table.ds-tabel-stiva > :is(tbody, tfoot):not([hidden]) { display: block; width: 100%; }
   table.ds-tabel-stiva > :is(tbody, tfoot) > tr:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 12px; padding: 8px 4px; border-bottom: 1px solid var(--linie); }
   table.ds-tabel-stiva > :is(tbody, tfoot) > tr > :is(td, th) { display: block; width: auto !important; min-width: 0; height: auto !important; padding: 0 !important;

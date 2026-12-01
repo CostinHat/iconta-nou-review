@@ -57,6 +57,7 @@ Contract dXXX: pull / erori_generare / calcul_d398 / build_xml / genereaza(conn,
 #: denumirea deja consemnata in modul; NU o re-verificare la ANAF.
 DENUMIRE_OFICIALA = 'Declarație specială de TVA pentru regimurile speciale UE / non-UE / import (OSS)'
 from dataclasses import dataclass, field
+from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 import re
 
@@ -264,9 +265,27 @@ def erori_generare(prof, manual):
     ps, pe = _esc(manual.get("period_start_date")), _esc(manual.get("period_end_date"))
     if bool(ps) != bool(pe):
         er.append("Perioada declarației trebuie să aibă și începutul, și sfârșitul (DUK regula R6.1).")
-    for d, nume in ((ps, "period_start_date"), (pe, "period_end_date")):
-        if d and not _DATA_OK.match(d):
-            er.append("Data perioadei declarației trebuie scrisă zz.ll.aaaa.")
+    an, luna = _int(manual.get("an_r")), _int(manual.get("luna_r"))
+    if luna is not None and (not 1 <= luna <= 12 or (moes in (SCHEME_UE, SCHEME_NONUE) and luna % 3)):
+        er.append("Luna de raportare trebuie să corespundă perioadei regimului ales (D398, R3).")
+    date_partial = []
+    for valoare in (ps, pe):
+        if not valoare:
+            continue
+        try:
+            data = datetime.strptime(valoare, "%d.%m.%Y").date()
+        except ValueError:
+            data = None
+        if data is None or not _DATA_OK.fullmatch(valoare):
+            er.append("Data perioadei declarației trebuie să fie o dată calendaristică scrisă zz.ll.aaaa.")
+            continue
+        date_partial.append(data)
+        if luna is not None:
+            prima_luna = luna if moes == SCHEME_IMP else luna - 2
+            if data.year != an or not prima_luna <= data.month <= luna:
+                er.append("Datele raportării parțiale trebuie să fie în perioada declarației (D398, R6–R7).")
+    if len(date_partial) == 2 and date_partial[1] <= date_partial[0]:
+        er.append("Sfârșitul perioadei parțiale trebuie să fie după început (D398, R7).")
 
     state_vazute = set()
     for i, m in enumerate(manual.get("ms") or [], 1):
@@ -391,6 +410,8 @@ def genereaza(conn, schema, perioada, manual=None):
     an, luna = int(perioada.an), int(perioada.luna)
     prof = pull(conn, schema, perioada)
     er = erori_generare(prof, manual)
+    if (_int(manual.get("an_r")), _int(manual.get("luna_r"))) != (an, luna):
+        er.append("Anul și luna de raportare din D398 trebuie să corespundă perioadei cerute.")
     if er:
         raise ValueError("D398 nu se poate genera: " + " ".join(er))
     calc = calcul_d398(manual)

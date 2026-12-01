@@ -79,3 +79,36 @@ def test_def_c77_d101_regenerata_dupa_depunere_iese_rectificativa(patron, firma_
     assert 'd_rec="1"' in xml1, xml1[:600]
     mentiune = " ".join(pg.inner_text(".fereastra:last-of-type #dec-rectificativa").split())
     assert mentiune == "Rectificativă la declarația depusă în afara iConta.eu pe 20.05.2026, recipisa 123456789.", mentiune
+
+
+def test_ac316_ac317_rectificativa_d216_sub_plafon_pastreaza_indexul(patron, firma_e2e):
+    """Un autoturism sub plafon este refuzat la inițială și admis la rectificativă cu impozit zero."""
+    import base64
+    from xml.etree import ElementTree
+
+    pg = patron.pg
+    _declaratie_pas1(patron, firma_e2e["nume"], "d216", 2026)
+    antet = {"nume": "Societatea de test", "cif": "99868423", "dom": "Strada Probei 1",
+             "inume": "Contabil Test", "ifunc": "CONTABIL"}
+    for camp, valoare in antet.items():
+        pg.locator("#d216-" + camp).fill(valoare)
+    pg.locator("#d216-man").fill("2026")
+    pg.locator("#d216-mniv").fill("WVWZZZ1JZXW000001")
+    pg.locator("#d216-mval").fill("374999")
+    pg.locator("#d216-addm").click()
+    assert pg.locator(".msg-eroare[data-camp='d216-mval']").is_visible()
+    assert pg.locator(".dec-d216-delm").count() == 0
+
+    pg.locator("#d216-rec").check()
+    pg.locator("#d216-addm").click()
+    assert pg.locator(".dec-d216-delm").count() == 1
+    pg.locator("#d216-index").fill("123456789")
+    with pg.expect_response(lambda r: r.url.endswith("/declaratii/d216/valideaza")) as rezultat:
+        pg.locator("#d216-regen").click()
+    raspuns = rezultat.value
+    assert raspuns.status == 200, raspuns.text()
+    xml = ElementTree.fromstring(base64.b64decode(raspuns.json()["xml_b64"], validate=True))
+    assert xml.get("d_rec") == "1"
+    assert xml.get("index_corectie") == "123456789"
+    assert xml.get("impozit_mobile") == "0"
+    assert xml.find("{*}bun_mobil").get("impozit_mobil") == "0"

@@ -152,7 +152,7 @@ def test_pastila_fara_scadenta_si_suma_pastilelor_e_numarul_randurilor(pagina):
       return [[...document.querySelectorAll('#mount .cf-sumar .cf-pastila')].map((e) => e.innerText.trim()), document.querySelectorAll('#sc-lista .pf-frand').length];
     }""" % NAV)
     pastile, randuri = r
-    assert pastile[-1] == "2 fără scadență", pastile
+    assert pastile[-1] == "2 fără scadență în sistem", pastile
     assert sum(int(p.split()[0]) for p in pastile) == randuri == 4, r
 
 

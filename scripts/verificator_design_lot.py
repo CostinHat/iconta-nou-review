@@ -28,9 +28,12 @@ def main(argv):
         linie = []
         for rez in REZ:
             r = subprocess.run([py, os.path.join(RAD, "scripts", "verificator_design.py"), "ecran", n, rez, director], capture_output=True, text=True)
+            if r.returncode:
+                linie.append("NEEXECUTAT (rc %s)" % r.returncode)
+                continue
             try:
                 m = json.load(open(os.path.join(director, "%s_%s.json" % (v.slug(n), rez)), encoding="utf-8"))
-                linie.append("".join(k if m["verdict_mecanic"][k]["verdict"] == "PICĂ" else "." for k in "abcdefgh"))
+                linie.append("".join({"PICĂ": k, "TRECE": "."}.get(m["verdict_mecanic"][k]["verdict"], "?") for k in "abcdefgh"))
             except Exception:  # noqa: BLE001
                 linie.append("NEDESCHIS (%s)" % (r.stderr or r.stdout)[-60:].strip())
         print("%-52s %s" % (n[:52], "  ".join("%-9s" % x for x in linie)), flush=True)

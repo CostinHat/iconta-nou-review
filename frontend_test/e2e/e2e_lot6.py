@@ -795,6 +795,10 @@ def test_def_292_fereastra_cozii_poarta_titlul_cardului(asistent, patron):
     declarație gata de depus pusă în coadă de administrator, cu validarea în doi oprită); la fel după o redesenare a ferestrei. Pe
     pagina cabinetului, fereastra poartă titlul cardului de acolo.
     [17.5-T] actualizat la 313 (static/js/ecrane/validat.js:146, titluCardCoada): fereastra cozii poartă titlul cardului; titlul cardului urmează conținutul cozii („De validat” cu validare în doi sau cu note la validare, altfel „De depus”), iar fereastra deschisă din card poartă titlul lui."""
+    def text_titlu(pagina):
+        # Semnul de ajutor este un control separat în h2.
+        return pagina.locator(".fereastra:last-of-type #val-titlu").evaluate(
+            "e => [...e.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join('').trim()")
     from e2e_bloc_c import _curata_coada, _declaratie_pas1, _trimite_si_asteapta
     tid = 4838
     peste = sql("SELECT COALESCE(max(id), 0) FROM public.declaratii_coada")[0][0]
@@ -814,16 +818,16 @@ def test_def_292_fereastra_cozii_poarta_titlul_cardului(asistent, patron):
         card_ana = pg.inner_text("button.cab-card:has([data-cheie='validat']) .cab-card-titlu").strip()
         pg.click("button.cab-card:has([data-cheie='validat'])")
         pg.wait_for_selector(".fereastra:last-of-type #val-titlu", timeout=30000)
-        assert pg.inner_text(".fereastra:last-of-type #val-titlu").strip() == card_ana, card_ana
+        assert text_titlu(pg) == card_ana, card_ana
         asistent.captura("asistent")
         pg.evaluate("() => window.dispatchEvent(new Event('iconta:drepturi'))")   # redesenarea la drepturi păstrează titlul
         pg.wait_for_timeout(1500)
-        assert pg.inner_text(".fereastra:last-of-type #val-titlu").strip() == card_ana, card_ana
+        assert text_titlu(pg) == card_ana, card_ana
         patron.acasa()
         card = patron.pg.inner_text("button.cab-card:has([data-cheie='validat']) .cab-card-titlu").strip()
         patron.pg.click("button.cab-card:has([data-cheie='validat'])")
         patron.pg.wait_for_selector(".fereastra:last-of-type #val-titlu", timeout=30000)
-        assert patron.pg.inner_text(".fereastra:last-of-type #val-titlu").strip() == card, card
+        assert text_titlu(patron.pg) == card, card
     finally:
         _curata_coada(tid, peste)
 

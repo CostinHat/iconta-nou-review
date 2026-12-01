@@ -104,3 +104,102 @@ def test_d216_cota_invalida_refuza():
     """cota in afara (0,100] -> erori_generare o semnaleaza."""
     rea = dict(_IMOBIL, cota=0)
     assert d216.erori_generare({}, _m(imobile=[rea], mobile=[]))
+
+
+def test_301_1_autoturism_persoana_juridica_si_cladire_persoana_fizica():
+    from unittest.mock import MagicMock
+    from core import control_fiscal_api
+    from core.tenant_provisioning import cui_valid
+
+    cif = "99868423"
+    assert cui_valid(cif)
+    assert "d216" not in control_fiscal_api.neaplicabile_forma("srl")
+    assert "d216" not in control_fiscal_api.neaplicabile_forma("pfa")
+    conn = MagicMock()
+    conn.cursor.return_value.__enter__.return_value.fetchone.return_value = ("srl", True, False, "profit", False)
+    body = {"tenant_id": 1, "an": 2025, "manual": _m(cif=cif, imobile=[], mobile=[dict(_MOBIL)])}
+    with pytest.raises(ValueError, match="clădirile rezidențiale"):
+        declaratii_api.genereaza(conn, "tenant_test", "d216", {**body, "manual": _m(cif=cif)})
+
+
+@pytest.mark.parametrize("niv", ["WVWZZZ1JZXW000001", "00123456789012345"])
+def test_ac311_niv_pastrat_in_xml(niv):
+    from core.tenant_provisioning import cui_valid
+    cif = "99868423"
+    assert cui_valid(cif)
+    manual = _m(cif=cif, imobile=[], mobile=[dict(_MOBIL, niv=niv)])
+    assert d216.erori_generare({}, manual) == []
+    xml, _ = d216.genereaza(None, None, Perioada(2025, luna=12), manual)
+    assert ET.fromstring(xml).find(_NS + "bun_mobil").get("niv") == niv
+
+
+def test_ac313_d216_srl_inaintea_infiintarii(monkeypatch):
+    from datetime import date
+    from unittest.mock import MagicMock
+    from core import bilant_api
+    from core.tenant_provisioning import cui_valid
+
+    cif = "99868423"
+    assert cui_valid(cif)
+    conn = MagicMock()
+    conn.cursor.return_value.__enter__.return_value.fetchone.return_value = ("srl", True, False, "profit", False)
+    monkeypatch.setattr(bilant_api, "data_infiintare", lambda cur, schema: date(2026, 3, 15))
+    body = {"tenant_id": 1, "an": 2025, "manual": _m(cif=cif, imobile=[])}
+    with pytest.raises(ValueError, match="înființ"):
+        declaratii_api.genereaza(conn, "tenant_test", "d216", body)
+
+
+@pytest.mark.parametrize("an,asteptat", [(2025, 75), (2026, 225)])
+def test_ac312_previzualizare_d216_foloseste_impozitul_din_xml(an, asteptat):
+    manual = _m(cif="99868423")
+    preview = d216.previzualizare(manual, an)
+    xml = ET.fromstring(d216.build_xml({}, an, 12, manual))
+    assert preview["mobile"] == [asteptat] == [int(xml.find(_NS + "bun_mobil").get("impozit_mobil"))]
+    assert preview["imobile"] == [int(xml.find(_NS + "bun_imobil").get("impozit_imobil"))]
+    assert preview["total_mobile"] == int(xml.get("impozit_mobile"))
+    assert preview["total_imobile"] == int(xml.get("impozit_imobile"))
+
+
+@pytest.mark.parametrize("predare,eligibil", [(2020, False), (2021, False), (2022, True), (2026, True), (2027, False)])
+def test_ac314_autoturism_declarat_numai_in_cei_cinci_ani(predare, eligibil):
+    from core.tenant_provisioning import cui_valid
+    cif = "99868423"
+    assert cui_valid(cif)
+    manual = _m(cif=cif, imobile=[], mobile=[dict(_MOBIL, an_detinere=predare, niv="WVWZZZ1JZXW000001")])
+    if eligibil:
+        _, rezultat = d216.genereaza(None, None, Perioada(2026, luna=12), manual)
+        assert rezultat.impozit_mobile == 225
+    else:
+        with pytest.raises(ValueError, match="predării"):
+            d216.genereaza(None, None, Perioada(2026, luna=12), manual)
+
+
+@pytest.mark.parametrize("categorie,cheie,plafon", [("mobile", "plafon_mobil", 375000), ("imobile", "plafon_imobil", 2500000)])
+def test_ac315_plafonul_din_declaratie_este_cel_legal(categorie, cheie, plafon):
+    from core.tenant_provisioning import cui_valid
+    cif = "99868423"
+    assert cui_valid(cif)
+    manual = _m(cif=cif)
+    manual[categorie] = [dict(manual[categorie][0], **{cheie: plafon + 100})]
+    with pytest.raises(ValueError, match="plafonul legal"):
+        d216.genereaza(None, None, Perioada(2026, luna=12), manual)
+    with pytest.raises(ValueError, match="plafonul legal"):
+        d216.previzualizare(manual, 2026)
+
+
+@pytest.mark.parametrize("an_predare", [2021, 2027])
+def test_ac314_previzualizarea_exclude_aceleasi_vehicule_ca_xml(an_predare):
+    bun = dict(_MOBIL, an_detinere=an_predare)
+    with pytest.raises(ValueError, match="predării"):
+        d216.previzualizare(_m(imobile=[], mobile=[bun]), 2026)
+
+
+@pytest.mark.parametrize("index", ["nr123", "000", "1234567890123456", "0123456789"])
+def test_ac317_indexul_rectificativei_nu_este_rescris(index):
+    manual = _m(cif="99868423", d_rec=1, index_corectie=index)
+    if index == "0123456789":
+        xml, _ = d216.genereaza(None, None, Perioada(2026, luna=12), manual)
+        assert ET.fromstring(xml).attrib["index_corectie"] == index
+    else:
+        with pytest.raises(ValueError, match="index"):
+            d216.genereaza(None, None, Perioada(2026, luna=12), manual)

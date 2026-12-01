@@ -96,3 +96,14 @@ def test_s1005_cu_reg_com_nu_blocheaza_pe_reg_com():
     import xml.etree.ElementTree as _ET
     rad = _ET.fromstring(re.sub(r"^\s*<\?xml[^>]*\?>", "", xml))   # elementul rădăcină, nu „șirul apare” (core/test_garzi_pe_text.py)
     assert rad.tag.rsplit("}", 1)[-1] == "Bilant1005", "S1005 cu reg_com completat nu s-a generat: %r" % xml[:120]
+
+
+@pytest.mark.parametrize("gen", [bilant_api.genereaza, bilant_api.genereaza_s1003])
+@pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
+def test_c71_2_bilantul_nu_se_genereaza_pentru_partida_simpla(gen):
+    def verifica(conn, schema):
+        with conn.cursor() as cur:
+            cur.execute("UPDATE firma_profil SET tip_firma = 'pfa' WHERE id = 1")
+        with pytest.raises(ValueError, match=r"Bilanțul nu se depune.*partidă simplă"):
+            gen(conn, schema, 2025)
+    _cu_schema("J40/1000/2020", verifica)

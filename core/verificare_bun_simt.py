@@ -282,20 +282,12 @@ def _d208(body, conn=None):
 
 # ── D216 (impozitul special pe bunurile de valoare mare) ─────────────────────────────────────────────────────────────────────────────
 def _d216(body, conn=None):
-    from core import common as _c
+    from core.d216 import cota_detinere_valida
+
     er = []
-    an = body.get("an")
-    if not isinstance(an, int):
-        return er, []
-    try:
-        legal = _c.cota("impozit_special_valoare_mare", _dt.date(an, 1, 1))[0] * 100   # procent
-    except Exception:  # noqa: BLE001 — anul fără cotă în registru: generatorul refuză cu motivul lui
-        return er, []
-    for i, b in enumerate((body.get("manual") or {}).get("imobile") or [], 1):
-        c = _dec(b.get("cota"))
-        if c is not None and c and c != legal:
-            er.append("Clădirea %d: cota scrisă (%s%%) nu e cota legală pe %d (%s%%, CF art.500^2 lit.a)." % (
-                i, str(c.normalize()).replace(".", ","), an, str(legal.normalize()).replace(".", ",")))
+    for i, bun in enumerate((body.get("manual") or {}).get("imobile") or [], 1):
+        if not cota_detinere_valida(bun.get("cota")):
+            er.append("Clădirea %d: cota de deținere trebuie să fie pozitivă, cel mult 100%% și cu cel mult două zecimale." % i)
     return er, []
 
 

@@ -141,11 +141,12 @@ def test_656_impozit_peste_baza_la_celelalte_declaratii_cu_baza():
     assert V.verifica("d311", {"an": 2026, "luna": 6, "manual": {"OB_11": 100, "OB_12": 210}})[0]
 
 
-def test_656_d216_cota_legii_pe_anul_declarat():
-    """CF art.500^2 lit.a: 0,9% în 2026 (`common.cota("impozit_special_valoare_mare")`); 0,3% scris pe 2026 se oprește."""
-    m = {"imobile": [{"cota": 0.3, "valoare_impozabila_imobil": 3000000, "plafon_imobil": 2500000}]}
-    assert V.verifica("d216", {"an": 2026, "manual": m})[0]
-    assert V.verifica("d216", {"an": 2025, "manual": m})[0] == []
+@pytest.mark.parametrize("an", [2025, 2026])
+def test_656_d216_cota_de_detinere_are_acelasi_domeniu_in_ambii_ani(an):
+    for procent in ("0,30", 50, 100):
+        assert V.verifica("d216", {"an": an, "manual": {"imobile": [{"cota": procent}]}})[0] == []
+    for procent in (None, 0, "0.001", 101, "NaN"):
+        assert V.verifica("d216", {"an": an, "manual": {"imobile": [{"cota": procent}]}})[0]
 
 
 def test_638_d318_pragul_minim_al_cererii_de_rambursare():
@@ -160,3 +161,9 @@ def test_638_d318_pragul_minim_al_cererii_de_rambursare():
     assert V.verifica("d318", m(40, 1, 12))[0]
     er, av = V.verifica("d318", dict(m(80, 7, 9), manual=dict(m(80, 7, 9)["manual"], currency="HUF")))
     assert er == [] and av and "nu s-a putut verifica" in av[0]   # fără curs (fără conexiune): avertisment, nu tăcere
+
+
+@pytest.mark.parametrize("an,procent", [(2025, 50), (2026, 50), (2026, 100), (2026, "12.5")])
+def test_656_1_nu_confunda_proprietatea_cu_impozitul(an, procent):
+    cladire = {"cota": procent, "valoare_impozabila_imobil": 3000000, "plafon_imobil": 2500000}
+    assert V.verifica("d216", {"an": an, "manual": {"imobile": [cladire]}})[0] == []

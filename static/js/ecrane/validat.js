@@ -212,7 +212,10 @@ export async function randeazaValidat(corp, nav, opt = {}) {   // [lotul 07.10 p
     window.addEventListener("iconta:drepturi", corp.__laDrepturi);
   }
   // [292] titlul cardului se ține pe fereastră: redesenările de după o aprobare / respingere / drepturi nu-l mai primesc ca argument
-  if (opt.titlu) corp.dataset.titluCard = opt.titlu;
+  if (opt.titlu) {
+    corp.dataset.titluCard = opt.titlu;
+    corp.dataset.titluFix = opt.titluFix ? "1" : "0";
+  }
   // [622] căutarea și rândurile deschise se țin pe fereastră: redesenarea de după o acțiune le păstrează
   if (!corp._val) corp._val = { text: "", deschise: new Set() };
   // `peLoc` (redesenarea la drepturi, după o acțiune): coada rămâne pe ecran cât se citește, fără „Se încarcă” intermediar, deci
@@ -275,7 +278,7 @@ export async function randeazaValidat(corp, nav, opt = {}) {   // [lotul 07.10 p
                              admin: perm.rol === "admin_firma" || perm.rol === "superadmin",
                              patruOchi, politica: patruOchiPolitica, note: noteDeValidat.length });
   // [08.10.2026, decizia Costin U4] titlul spune ce conține; [292] urmează cardul din care a fost deschisă; [313]
-  if (corp.dataset.titluCard) corp.dataset.titluCard = titluCardCoada({ patruOchi, note: noteDeValidat.length });
+  if (corp.dataset.titluCard && corp.dataset.titluFix !== "1") corp.dataset.titluCard = titluCardCoada({ patruOchi, note: noteDeValidat.length });
   const titlu = corp.dataset.titluCard || titluCoada({ note: noteDeValidat.length, deValidat: patruOchi ? laSenior.length : 0,
                              deDepus: patruOchi ? aprobate.length : declaratii.filter((c) => c.stare === "la_senior" || c.stare === "aprobata").length,
                              poateDepune: !!perm.poate_depune });

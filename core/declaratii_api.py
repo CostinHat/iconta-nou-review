@@ -241,7 +241,15 @@ def _d398(conn, schema, b):   # TVA regim special OSS (UE/non-UE), trimestriala
         _motiv = d398.refuz_oss(_repo.inregistrat_oss(cur))
     if _motiv:
         raise _RefuzGenerare(_motiv, ecran=d398.ECRAN_OSS, camp_ecran=d398.CAMP_OSS)
-    return d398.genereaza(conn, schema, Perioada(b["an"], luna=int(b.get("luna") or 12)), b.get("manual") or {})
+    if str((b.get("manual") or {}).get("moes_voes_imp")) == str(d398.SCHEME_UE):
+        with conn.cursor() as cur:
+            cur.execute("SELECT platitor_tva, inreg_art317 FROM firma_profil WHERE id = 1")
+            profil = cur.fetchone()
+        if profil and profil[0] is False and profil[1] is None:
+            raise _RefuzGenerare("Pentru regimul UE, completează în Date firmă înregistrarea conform art. 317 "
+                                 "(CF art. 315 alin. (4)).", ecran=d398.ECRAN_OSS, camp_ecran="vf-inreg_art317")
+    luna = int(b["trim"]) * 3 if b.get("trim") else int(b["luna"])
+    return d398.genereaza(conn, schema, Perioada(b["an"], luna=luna), b.get("manual") or {})
 
 
 def _d399(conn, schema, b):   # TVA regim special import IOSS, trimestriala
@@ -415,7 +423,7 @@ def neaplicabile_regim(vector):
         out["d311"] = NEAPLICABILE_REGIM["d311"]
     if platitor is False:
         out["d318"] = NEAPLICABILE_REGIM["d318"]
-        if not art317:
+        if art317 is False:
             out["d398"] = NEAPLICABILE_REGIM["d398"]
     return out
 
@@ -765,8 +773,29 @@ def genereaza(conn, schema, tip, body):
     _neap = _cf.neaplicabile_selector(
         _vec, ic_fapt=(lambda: _cf.ic_fapt_din_db(conn, schema, _azi().year)))
     _neap = {**neaplicabile_regim(_vec), **_neap}   # [lotul 13, 650/595/635] regimul de TVA: D311, D398, D318
+    # Regimul de azi nu documentează anul anterior preluării. Verifică mai întâi
+    # dacă rulajele necesare declarației anuale există în evidență.
+    if tip == "d101" and _vec.get("regim_fiscal") == "micro" and body["an"] < _azi().year:
+        from datetime import date
+        from psycopg2.extras import RealDictCursor
+        from core import rulaje_preluate
+
+        an = body["an"]
+        if tip not in _cf.neaplicabile_forma(_vec.get("tip_firma")):
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                rulaje_preluate.refuza_fereastra(cur, schema, date(an, 1, 1), date(an + 1, 1, 1), f"D101 pe {an}")
     if tip in _neap:
         raise ValueError(_neap[tip])
+    if tip == "d216" and (body.get("manual") or {}).get("imobile") and not d216.permite_cladiri(_vec.get("tip_firma")):
+        raise ValueError("D216: clădirile rezidențiale se declară numai de persoane fizice. "
+                         "Persoanele juridice pot declara autoturismele eligibile (CF art. 500^1 alin. (1)).")
+    if tip == "d216" and _vec.get("tip_firma") and not d216.permite_cladiri(_vec["tip_firma"]):
+        from core.bilant_api import data_infiintare
+        with conn.cursor() as cur:
+            infiintare = data_infiintare(cur, schema)
+        if infiintare and body["an"] < infiintare.year:
+            raise ValueError(f"D216 pe {body['an']}: firma s-a înființat în {infiintare.year}. "
+                             "În acel an nu putea deține autoturisme în nume propriu.")
     # [C7] setul TVA trimestrial: wizardul trimite `trim`; generatoarele d300/d394/d406 sunt ancorate
     # pe LUNĂ (agregă trimestrul din ultima lună). Convertim într-un SINGUR loc, după validare:
     # T1->luna 3, T2->6, T3->9, T4->12 (DUK regula R18: trimestrial cere luna în 03/06/09/12).
