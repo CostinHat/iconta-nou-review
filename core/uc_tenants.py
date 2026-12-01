@@ -3518,8 +3518,15 @@ def stocuri_descarcare(tenant_id, an, luna, ctx):
     return rez
 
 
-def cv_articole(tenant_id, ctx):
-    """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/stocuri/articole`; docstringul ei a ramas in stratul HTTP."""
+def cv_articole(tenant_id, ctx, data=None):
+    """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/stocuri/articole`; docstringul ei a ramas in stratul HTTP.
+    [17.5-F12, pct. 8] `data` (opțional, AAAA-LL-ZZ): fiecare articol primește și scripticul la acea dată (`la_data`), pentru fereastra inventarului."""
+    if data is not None:
+        import datetime as _dtm
+        try:
+            data = _dtm.date.fromisoformat(str(data)[:10])
+        except ValueError:
+            raise _erori.DateInvalide("Data inventarului nu e o dată validă (AAAA-LL-ZZ).")
     from core import stocuri_cv_api as _s
     with db.get_conn() as conn:
         schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
@@ -3531,7 +3538,7 @@ def cv_articole(tenant_id, ctx):
         from core import horeca as _horeca
         with conn.cursor() as cur:
             _caen = repo_firma_profil.caen(cur, schema)
-        _arts = _s.articole(conn, schema)
+        _arts = _s.articole(conn, schema, data)
         return {"articole": _arts, "retete_vizibile": _s.retete_vizibile(conn, schema),
                 "alimentatie_publica": _horeca.e_horeca(_caen),
                 "reconciliere": _s.reconciliere(conn, schema, _arts),   # [lotul 14, 696] stocul validat față de balanță
@@ -6498,6 +6505,18 @@ def _dividend_propus(conn, schema, corp, pentru_nota=True):
                                      [(r["cnp"], r["nume"], r["cota"], r["valabil_pana_la"]) for r in istoric])(data_hot)
         if not structura:
             raise _refuz_dividend(_da.FARA_ASOCIATI, ecran="date_firma")
+        # [17.5-F12, 501.3] rezerva legală și pierderea înaintea distribuirii (blocul #op-t5-…), dacă e completat: disponibilul legal se judecă
+        # înaintea sursei contabile (dividendul peste disponibil se refuză și la propunere, pe câmp); rezerva nerepartizată oprește numai nota
+        from core import hotarare_dividende as _hd
+        _cap = _hd.profil_firma(cur, schema).get("capital_subscris")
+        try:
+            t5 = _hd.t5_din_corp(corp, brut, None if _cap in (None, "") else Decimal(str(_cap)), corp.get("an_situatii"), "463" if interimar else "1171")
+        except (ArithmeticError, ValueError):
+            raise _refuz_dividend("O valoare din blocul «Rezerva legală și pierderea» nu e număr.", "op-t5-baza")
+        # [17.5-F14] la propunere refuză numai dividendul peste disponibil (pe #op-brut); datele T5 lipsă se întorc în `t5.refuz` și se arată în blocul T5:
+        # refuzul cererii golea zona propunerii, cu tot cu câmpurile #op-t5-… pe care contabilul abia începuse să le completeze. Nota le refuză pe toate.
+        if t5 and t5["refuz"] and (pentru_nota or t5["camp"] == "op-brut"):
+            raise _refuz_dividend(t5["refuz"], t5["camp"])
         sursa, afirmatie = ("463", None) if interimar else _sursa_profitului(cur, schema, data_hot, brut)
     if numar and pentru_nota:   # [17.5-F5, 501] două hotărâri distincte nu primesc aceeași identitate firmă / an / număr
         # [17.5-F6, pct.6 (501)] la emiterea notei identitatea se alocă atomic: blocajul tranzacțional pe (firmă, tip, an) ține până la commitul
@@ -6513,16 +6532,67 @@ def _dividend_propus(conn, schema, corp, pentru_nota=True):
     except ValueError as e:
         raise _refuz_dividend(str(e))
     fel = "Hotărârea adunării generale a asociaților" if len(r["parti"]) > 1 else "Decizia asociatului unic"
-    # [17.5-F6, corecția 1 pct.1, decizia lui Costin 28.11.2026] beneficiarul persoană juridică: pe rândul lui nu apar impozitul și netul, iar
-    # totalul impozitului și al netului nu se arată (regimul lui nu se calculează); nota de dividende nu se generează (ar reține o sumă greșită)
+    from core import hotarare_dividende as _hd
+    # [17.5-F12, 501.1] beneficiarul persoană juridică: regimul documentat în formular (impozabil la cota PJ datată / scutire dovedită la data
+    # plății / necunoscut), calculat cu `dividende_pe_beneficiari` (aceeași funcție pentru tabel, Word, PDF și notă); un regim nestabilit sau o
+    # scutire nedovedită oprește nota (refuzul nu alocă număr și nu scrie nimic), cu motivul lângă câmpul lui
+    regimuri = {}
     pj = [p for p in r["parti"] if _da.persoana_juridica(p.get("cnp"))]
-    if pj and pentru_nota:
-        raise _refuz_dividend(_da.NOTA_PJ % pj[0]["nume"])
+    if pj:
+        zi_ev = data_nota or data_hot
+        ben = []
+        for p in r["parti"]:
+            k = _da.cheie_asociat(p.get("cnp"))
+            if p in pj:
+                regimuri[k] = _hd.regim_pj_din_corp(corp, k, p["nume"], p["cota"], zi_ev)
+                ben.append({"cheie": k, "procent": p["cota"], "fel": "PJ", "regim_pj": regimuri[k]["regim"]})
+            else:
+                ben.append({"cheie": k, "procent": p["cota"], "fel": "PF"})
+        randuri = {x["cheie"]: x for x in _hd.dividende_pe_beneficiari(brut, ben, data_hot)}
+        s_cont, d_cont = ("463", "456") if interimar else (sursa, "457")
+        cu_plata = _uc_comun.bifa(corp, "cu_plata", True)
+        for p in r["parti"]:
+            x = randuri[_da.cheie_asociat(p.get("cnp"))]
+            p["brut"] = x["brut"]
+            if x["stare"] == "definitiv":
+                p["impozit"], p["net"] = x["impozit"], x["net"]
+                p["linii"] = [ln for ln in [(s_cont, d_cont, x["brut"]), (d_cont, "446", x["impozit"])] + ([(d_cont, "5121", x["net"])] if cu_plata else [])
+                              if ln[2] > 0]
+            else:
+                p["impozit"] = p["net"] = None
+                p["linii"] = []
+        r["linii"] = [ln for p in r["parti"] for ln in p["linii"]]
+        r["impozit"] = sum((p["impozit"] for p in r["parti"] if p["impozit"] is not None), Decimal("0.00"))
+        r["net"] = brut - r["impozit"]
+        nedef = [x for x in regimuri.values() if x["stare"] != "definitiv"]
+        if nedef and pentru_nota:
+            raise _refuz_dividend(nedef[0]["text"], nedef[0]["camp"])
+    # [17.5-F12, 501.2] votul nominal al adunării (#op-vot = «majoritate»): nota se generează numai pentru hotărârea adoptată
+    vot = None
+    if len(r["parti"]) > 1 and str(corp.get("vot") or "") == "majoritate":
+        try:
+            vot = _hd.vot_din_corp(corp, r["parti"])
+        except _hd.LipsaDate as e:
+            if pentru_nota:
+                raise _refuz_dividend(str(e), e.camp)
+            vot = {"text": str(e), "rezultat": {"adoptata": None}, "voturi": [], "camp": e.camp}
+        if pentru_nota and not vot["rezultat"]["adoptata"]:
+            raise _refuz_dividend(vot["text"], "op-vot")
+
+    def rand(p):
+        k = _da.cheie_asociat(p.get("cnp"))
+        b = {"cheie": k, "fel": "PJ" if p in pj else "PF", "nume": p["nume"], "cota": _da.procent_text(p["cota"]), "brut": str(p["brut"])}
+        rg = regimuri.get(k)
+        if rg and rg["stare"] != "definitiv":
+            return dict(b, impozit=None, net=None, regim=rg["text"], regim_stare=rg["stare"], regim_camp=rg["camp"])
+        return dict(b, impozit=str(p["impozit"]), net=str(p["net"]), **({"regim_text": rg["text"]} if rg else {}))
     return {"nota": r, "interimar": interimar, "brut": brut, "cont_sursa": sursa, "afirmatie": afirmatie, "pj": bool(pj),
             "document": _jurnal_api.eticheta_document(fel, numar, data_hot), "cota_text": _da.procent_text(r["cota"]),
-            "asociati": [dict({"nume": p["nume"], "cota": _da.procent_text(p["cota"]), "brut": str(p["brut"])},
-                              **({"impozit": None, "net": None, "regim": _da.REGIM_PJ} if p in pj else
-                                 {"impozit": str(p["impozit"]), "net": str(p["net"])})) for p in r["parti"]]}
+            "regimuri": regimuri, "vot": vot,
+            "t5": None if not t5 else {"disponibil": str(t5.get("disponibil")) if t5.get("disponibil") is not None else None,
+                                       "rd": str(t5.get("rd")) if t5.get("rd") is not None else None, "texte": t5["texte"], "refuz": t5["refuz"],
+                                       "camp": t5["camp"]},
+            "asociati": [rand(p) for p in r["parti"]]}
 
 
 def _cere_numar_liber(conn, schema, numar, data_hot, unic, blocheaza=False):
@@ -6586,7 +6656,7 @@ def hotarare_dividende(tenant_id, corp, ctx, fel):
     return _hd.pdf(d), _hd.nume_fisier(d, "pdf"), "application/pdf"
 
 
-def consultanta_fiscala(tenant_id, ctx, data=""):
+def consultanta_fiscala(tenant_id, ctx, data="", dosar=""):
     """[17.5-F5, funcția 502] Fereastra «Consultanță fiscală» a firmei: măsurile M1–M5 (`core.consultanta_fiscala`), în contextul firmei
     selectate și al rolului autorizat (accesul se verifică pe conexiunea publică, calculul pe conexiunea firmei, ca D101). Numai citiri."""
     from core import consultanta_fiscala as _cf
@@ -6599,8 +6669,23 @@ def consultanta_fiscala(tenant_id, ctx, data=""):
         schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+    # [17.5-F12] dosarul documentat al măsurilor (JSON, cel mult 64 KB): simularea cu funcțiile contractelor 502.1–502.4; nimic nu se scrie
+    dos = None
+    if dosar:
+        import json as _json
+        if len(dosar) > 65536:
+            raise _erori.DateInvalide("Dosarul trimis e prea mare.")
+        try:
+            dos = _json.loads(dosar)
+        except ValueError:
+            raise _erori.DateInvalide("Dosarul măsurilor nu e un JSON valid.")
+        if not isinstance(dos, dict) or set(dos) - {"M1", "M2", "M4", "M5"}:
+            raise _erori.DateInvalide("Dosarul privește numai măsurile M1, M2, M4 și M5.")
     with db.get_conn(schema) as conn:
-        return _cf.masuri(conn, schema, la)
+        try:
+            return _cf.masuri(conn, schema, la, dos)
+        except ValueError as e:
+            raise _erori.DateInvalide("Dosarul are o valoare care nu e număr: %s" % e)
 
 
 def cabinet_consultanta(ctx):
@@ -6646,10 +6731,26 @@ def _date_iso(v):
     return _date.fromisoformat(str(v or "")[:10])
 
 
+#: [17.5-F12, 501.1–501.3] câmpurile dosarului hotărârii primite de previzualizare (`dosar`, JSON): regimul PJ, votul nominal, blocul T5
+import re as _re_dosar   # noqa: E402 — expresia câmpurilor dosarului hotărârii
+_DOSAR_HOTARARE = _re_dosar.compile(r"^(pj_(regim|detinere|conditii|dovada|rezidenta)_[0-9a-f]{16}|vot_[0-9a-f]{16}|vot_parti_[0-9a-f]{16}|vot|prezenta|regula_vot|"
+                             r"a_doua_convocare|vot_dovada|t5_[a-z_]+|an_situatii|cu_plata)$")
+
+
 def dividende_impartire(tenant_id, corp, ctx):
     """[lotul 10, deficiența 430b] Corpul rutei `GET /tenants/{tenant_id}/dividende-impartire`: tabelul arătat ÎNAINTE de
     generarea notei — asociații la data hotărârii, cota, dividendul brut, impozitul și netul fiecăruia, contul sursă și documentul.
-    Nu scrie nimic; aceleași reguli ca nota (`_dividend_propus`)."""
+    Nu scrie nimic; aceleași reguli ca nota (`_dividend_propus`). [17.5-F12] `corp["dosar"]` (JSON): câmpurile dosarului hotărârii."""
+    dosar = corp.pop("dosar", "") or ""
+    if dosar:
+        import json as _json
+        try:
+            extra = _json.loads(dosar) if len(dosar) <= 65536 else None
+        except ValueError:
+            extra = None
+        if not isinstance(extra, dict):
+            raise _erori.DateInvalide("Dosarul hotărârii nu e un JSON valid.")
+        corp.update({k: v for k, v in extra.items() if _DOSAR_HOTARARE.match(str(k))})
     with db.get_conn() as conn:
         schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
         if not schema:
@@ -6657,12 +6758,96 @@ def dividende_impartire(tenant_id, corp, ctx):
         p = _dividend_propus(conn, schema, corp, pentru_nota=False)
         sug = _sugestii_document(conn, schema, len(p["nota"]["parti"]), _date_iso(corp.get("data_hotarare")))
     from core import decontari_asociati as _da
-    # [17.5-F6, corecția 1 pct.1] cu un asociat persoană juridică totalul impozitului și al netului nu se arată, ci se spune de ce
-    total = {"impozit": None, "net": None, "regim_total": _da.TOTAL_FARA_PJ} if p["pj"] else {"impozit": str(p["nota"]["impozit"]),
-                                                                                              "net": str(p["nota"]["net"])}
+    # [17.5-F6, corecția 1 pct.1; 17.5-F12, 501.1] totalul impozitului și al netului se arată numai când toate rândurile sunt definitive (regimul
+    # fiecărei persoane juridice e stabilit), altfel se spune de ce
+    nedef = [x for x in (p.get("regimuri") or {}).values() if x["stare"] != "definitiv"]
+    total = {"impozit": None, "net": None, "regim_total": _da.TOTAL_FARA_PJ} if nedef else {"impozit": str(p["nota"]["impozit"]),
+                                                                                            "net": str(p["nota"]["net"])}
     return {"asociati": p["asociati"], "document": p["document"], "cont_sursa": p["cont_sursa"], "cota": p["cota_text"],
-            "brut": str(p["brut"]), **total,
+            "brut": str(p["brut"]), **total, "vot": p.get("vot"), "t5": p.get("t5"),
             "afirmatie": p["afirmatie"], **sug}   # avertismentul despre sursă, tipat (`_sursa_profitului`); ecranul arată `motiv`
+
+
+#: [17.5-F12, 501.4] câmpurile operației «Acordare către asociat», obligatorii toate (refuzul le numește pe toate deodată, lângă câmp)
+CAMPURI_ACORDARE = ("data", "suma", "asociat", "contract_nr", "contract_data", "scadenta", "relatie", "dobanda_contract", "cont_creanta")
+
+
+def _acordare_imprumut(conn, schema, v, refuz_cont=None):
+    """[17.5-F12, 501.4] Verificările acordării unui împrumut de către firmă asociatului, toate înainte de orice scriere (refuzul nu lasă nimic):
+    beneficiarul e un asociat din registrul firmei LA DATA OPERAȚIEI (cheia lui, `decontari_asociati.cheie_asociat`); contractul are număr și
+    dată, data contractului nu e după acordare, scadența e după acordare; contul creanței e din lista închisă și compatibil cu relația, termenul
+    (aniversarea de un an) și dobânda documentate (`conturi_creanta_compatibile`); principalul e pozitiv; Legea 31/1990 art. 67 alin. (2³):
+    fără acordare cât un exercițiu cu dividende interimare nu e regularizat (`hotarare_dividende.acordarea_imprumutului_blocata`), recitit în
+    tranzacție după blocarea notelor de distribuire interimară (o validare concurentă așteaptă sau e văzută). Nota: numai principalul,
+    <cont> = 5121 (`nota_imprumut_asociat(…, "acordare", cont_creanta=…)`), fără 766 / 666 și fără D205. `v` = cheile CAMPURI_ACORDARE, cu contul creanței deja confruntat cu planul firmei
+    (`cont_valid.cere_cont`, de apelant); `refuz_cont` = refuzul acelei confruntări (contul nu e în plan), pus lângă câmp cu celelalte."""
+    from datetime import date as _date
+    from decimal import InvalidOperation
+    import psycopg2.extras as _E
+    from core import asociati_api as _aa, decontari_asociati as _da, hotarare_dividende as _hd, pdf_util as _pu
+    lipsa = [c for c in CAMPURI_ACORDARE if v.get(c) in (None, "") and not (c == "cont_creanta" and refuz_cont)]
+    erori = [{"camp": "op-" + c, "mesaj": "Completează câmpul: acordarea cere contractul, beneficiarul, scadența și contul creanței."} for c in lipsa]
+
+    def zi(c):
+        try:
+            return _date.fromisoformat(str(v.get(c) or "")[:10])
+        except ValueError:
+            if c not in lipsa:
+                erori.append({"camp": "op-" + c, "mesaj": "Scrie o dată calendaristică validă."})
+            return None
+    d_op, d_contract, d_scad = zi("data"), zi("contract_data"), zi("scadenta")
+    if d_op and d_contract and d_contract > d_op:
+        erori.append({"camp": "op-contract_data", "mesaj": "Data contractului (%s) e după data acordării (%s): contractul se încheie înainte sau la acordare."
+                      % (_pu.data_ro(d_contract), _pu.data_ro(d_op))})
+    if d_op and d_scad and d_scad <= d_op:
+        erori.append({"camp": "op-scadenta", "mesaj": "Scadența (%s) trebuie să fie după data acordării (%s)." % (_pu.data_ro(d_scad), _pu.data_ro(d_op))})
+    try:
+        suma = Decimal(str(v.get("suma")))
+    except (InvalidOperation, ValueError, TypeError):
+        suma = None
+    if "suma" not in lipsa and (suma is None or not suma.is_finite() or suma <= 0):
+        erori.append({"camp": "op-suma", "mesaj": "Principalul împrumutului trebuie să fie un număr pozitiv, în lei."})
+    if "contract_nr" not in lipsa and not str(v.get("contract_nr")).strip():
+        erori.append({"camp": "op-contract_nr", "mesaj": "Scrie numărul contractului de împrumut."})
+    benef = None
+    with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
+        repo_contabilitate.search_path_firma(cur, schema)
+        if d_op and "asociat" not in lipsa:
+            benef = next(((cod, nume) for cod, nume, _q in _aa.structura_la(cur, d_op) if _da.cheie_asociat(cod) == str(v.get("asociat"))), None)
+            if not benef:
+                erori.append({"camp": "op-asociat", "mesaj": "Beneficiarul nu e asociat al firmei la %s (registrul asociaților la data operației): alege-l din listă."
+                              % _pu.data_ro(d_op)})
+        relatie, dob = v.get("relatie"), _da_nu(v.get("dobanda_contract"))
+        if "relatie" not in lipsa and relatie not in _da.RELATII:
+            erori.append({"camp": "op-relatie", "mesaj": "Alege relația contabilă documentată cu beneficiarul."})
+        if "dobanda_contract" not in lipsa and dob is None:
+            erori.append({"camp": "op-dobanda_contract", "mesaj": "Alege dacă contractul prevede dobândă (da / nu)."})
+        termen = _termen_lung(d_op, v.get("scadenta")) if d_op else None
+        compat = _da.conturi_creanta_compatibile(relatie, termen, dob)
+        cont = str(v.get("cont_creanta") or "")
+        if refuz_cont:
+            erori.append({"camp": "op-cont_creanta", "mesaj": refuz_cont})
+        elif "cont_creanta" not in lipsa and cont not in _da.CONTURI_CREANTA_ACORDARE:
+            erori.append({"camp": "op-cont_creanta", "mesaj": "Alege contul creanței din listă."})
+        elif "cont_creanta" not in lipsa and compat and cont not in compat:
+            erori.append({"camp": "op-cont_creanta", "mesaj": "Contul %s nu corespunde situației documentate (%s, %s, %s): contul potrivit e %s (OMFP 1802/2014 pct. 265)."
+                          % (cont, _da.RELATII.get(relatie, "relație nealeasă"), "termen peste un an" if termen else "termen de cel mult un an",
+                             "cu dobândă contractuală" if dob else "fără dobândă contractuală", ", ".join(compat))})
+        if d_op:
+            cur.execute('SELECT i.id FROM "%s".inregistrari i WHERE i.data <= %%s AND EXISTS (SELECT 1 FROM "%s".inregistrari_linii l WHERE '
+                        "l.inregistrare_id = i.id AND l.cont_debit = '463' AND l.cont_credit = '456') ORDER BY i.id FOR UPDATE" % (schema, schema), (d_op,))
+            blocaj = _hd.acordarea_imprumutului_blocata(cur, schema, d_op)
+            if blocaj:
+                erori.append({"camp": "op-fel", "mesaj": blocaj})
+    if erori:
+        raise _erori.DateInvalide({"mesaj": erori[0]["mesaj"] if len(erori) == 1 else "Acordarea nu se poate înregistra: corectează câmpurile marcate.",
+                                   "erori_campuri": erori})
+    nota = _da.nota_imprumut_asociat(suma, "acordare", cont_creanta=cont)
+    nr = str(v["contract_nr"]).strip()
+    doc = "Contract de împrumut nr %s din %s" % (nr, _pu.data_ro(d_contract))
+    return {"nota": nota, "cod": benef[0], "nume": benef[1], "cont": cont, "termen_lung": bool(termen), "scadenta": d_scad.isoformat(),
+            "contract": {"numar": nr, "data": d_contract.isoformat()}, "document": doc[:255],
+            "descriere": ("Împrumut acordat asociatului %s · %s · scadență %s · %s = 5121" % (benef[1], doc, _pu.data_ro(d_scad), cont))}
 
 
 def nota_asociati(tenant_id, corp, ctx):
@@ -6676,6 +6861,7 @@ def nota_asociati(tenant_id, corp, ctx):
         op = corp.get("operatie")
         info = {}
         div = None   # [lotul 10, deficiența 430] dividendul: împărțit pe asociați, din contul care are profitul, cu hotărârea
+        acordare = None   # [17.5-F12, 501.4] acordarea unui împrumut către asociat: contractul, beneficiarul, contul creanței
         try:
             _uc_comun._campuri_lipsa(corp, ("total_interimar", "dividend_anual") if op == "regularizare" else ())   # [lotul 11, 440 / A4]
             if op == "dividend":
@@ -6699,26 +6885,43 @@ def nota_asociati(tenant_id, corp, ctx):
                 r = _da.nota_restituire_dividend(corp.get("suma_restituita"))
                 d0 = "Restituire dividende interimare încasată (5121=463, OMFP 3067/2018)"
             elif op == "imprumut":
-                if corp.get("fel") == "restituire":
-                    # [17.5-F6, T7] Legea 31/1990 art. 67 alin. (2⁴): fără restituire cât activul net din situațiile anuale e sub jumătate din capital
-                    from core import hotarare_dividende as _hd
-                    import psycopg2.extras as _E
-                    try:
-                        data_op = _date_iso(corp.get("data"))
-                    except ValueError:
-                        data_op = None
-                    if data_op:
-                        with conn.cursor(cursor_factory=_E.RealDictCursor) as cur_d:
-                            blocaj = _hd.restituirea_imprumutului_blocata(cur_d, schema, data_op)
-                        if blocaj:
-                            raise _erori.DateInvalide({"mesaj": blocaj, "erori_campuri": [{"camp": "op-fel", "mesaj": blocaj}]})
-                    with conn.cursor() as cur:   # [lotul 13, 524] restituirea stinge datoria către asociați (4551): nu peste soldul ei
-                        _os.cere_sold(cur, schema, "4551", corp.get("data"), corp.get("suma") or 0, "creditor",
-                                      "Restituirea împrumutului", camp="op-suma")
-                r = _da.nota_imprumut_asociat(corp.get("suma", 0),
-                                              corp.get("fel", "primire"),
-                                              corp.get("dobanda", 0))
-                d0 = f"Imprumut asociat 4551 ({corp.get('fel','primire')})"
+                if corp.get("fel") == "acordare":
+                    # [17.5-F12, 501.4] acordarea: contractul, beneficiarul din registru la data operației, contul creanței; cheile se dau numit
+                    # (CAMPURI_ACORDARE), ca scanerul formularelor (C117) să vadă ce citește ramura
+                    try:   # contul creanței curățat și confruntat cu planul firmei; refuzul lui stă lângă câmp, cu celelalte câmpuri ale acordării
+                        cont_creanta, refuz_cont = _cv.cere_cont(conn, schema, corp.get("cont_creanta"), "Contul creanței"), None
+                    except _cv.ContNecunoscut as e:
+                        cont_creanta, refuz_cont = e.detalii.get("cont"), (None if e.detalii.get("fel") == "lipsa" else str(e))
+                    acordare = _acordare_imprumut(conn, schema, {
+                        "data": corp.get("data"), "suma": corp.get("suma"), "asociat": corp.get("asociat"),
+                        "contract_nr": corp.get("contract_nr"), "contract_data": corp.get("contract_data"), "scadenta": corp.get("scadenta"),
+                        "relatie": corp.get("relatie"), "dobanda_contract": corp.get("dobanda_contract"), "cont_creanta": cont_creanta},
+                        refuz_cont=refuz_cont)
+                    r = acordare["nota"]
+                    info = {"contract": acordare["contract"], "asociat": acordare["nume"], "scadenta": acordare["scadenta"],
+                            "cont_creanta": acordare["cont"], "termen": "lung" if acordare["termen_lung"] else "curent"}
+                    d0 = acordare["descriere"]
+                else:
+                    if corp.get("fel") == "restituire":
+                        # [17.5-F6, T7] Legea 31/1990 art. 67 alin. (2⁴): fără restituire cât activul net din situațiile anuale e sub jumătate din capital
+                        from core import hotarare_dividende as _hd
+                        import psycopg2.extras as _E
+                        try:
+                            data_op = _date_iso(corp.get("data"))
+                        except ValueError:
+                            data_op = None
+                        if data_op:
+                            with conn.cursor(cursor_factory=_E.RealDictCursor) as cur_d:
+                                blocaj = _hd.restituirea_imprumutului_blocata(cur_d, schema, data_op)
+                            if blocaj:
+                                raise _erori.DateInvalide({"mesaj": blocaj, "erori_campuri": [{"camp": "op-fel", "mesaj": blocaj}]})
+                        with conn.cursor() as cur:   # [lotul 13, 524] restituirea stinge datoria către asociați (4551): nu peste soldul ei
+                            _os.cere_sold(cur, schema, "4551", corp.get("data"), corp.get("suma") or 0, "creditor",
+                                          "Restituirea împrumutului", camp="op-suma")
+                    r = _da.nota_imprumut_asociat(corp.get("suma", 0),
+                                                  corp.get("fel", "primire"),
+                                                  corp.get("dobanda", 0))
+                    d0 = f"Imprumut asociat 4551 ({corp.get('fel','primire')})"
             else:
                 raise ValueError(nomenclator_cerut("operatie", "dividend|regularizare|restituire_dividend|imprumut"))
         except (ValueError, KeyError) as e:
@@ -6726,8 +6929,9 @@ def nota_asociati(tenant_id, corp, ctx):
         descr = (corp.get("descriere") or d0)
         with conn.cursor() as cur:
             # [430c] documentul notei de dividende e hotărârea adunării / decizia asociatului unic, nu „Notă de calcul”
+            # [17.5-F12, 501.4] documentul notei de acordare e contractul de împrumut (numărul, data, scadența), legat de beneficiar pe rând
             iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr[:200],
-                                                            document_ref=div["document"] if div else None)[0]
+                                                            document_ref=div["document"] if div else (acordare["document"] if acordare else None))[0]
             if div:   # [430b] câte un rând pe fiecare asociat, cu asociatul ca partener al rândului
                 # [lotul 13, deficiența 527] „Profitul nerepartizat al F2 stă pe 117 fără analitic […] nota de dividende debitează 117 deși
                 # eticheta spune 1171/457.” Profitul preluat pe sinteticul 117 se reclasifică în aceeași notă pe analiticul lui (117 = 1171,
@@ -6740,6 +6944,9 @@ def nota_asociati(tenant_id, corp, ctx):
                     for dd, cc, ss in p["linii"]:
                         repo_contabilitate.adauga_linie_partener(cur, schema, iid, "1171" if (reclas and dd == "117") else dd, cc, ss,
                                                                  _cif_partener(p["cnp"]), p["nume"])
+            elif acordare:   # [17.5-F12, 501.4] rândul principalului poartă beneficiarul (asociatul din registru la data operației)
+                for dd, cc, ss in r["linii"]:
+                    repo_contabilitate.adauga_linie_partener(cur, schema, iid, dd, cc, ss, _cif_partener(acordare["cod"]), acordare["nume"])
             else:
                 for dd, cc, ss in r["linii"]:
                     repo_contabilitate.adauga_linie(cur, schema, iid, dd, cc, ss)
@@ -9114,7 +9321,34 @@ def operatiuni_date(tenant_id, ce, parametri, ctx):
                 c = _mfr.catalog().get(cod)
                 return {"cod": cod, "gasit": bool(c), **({"denumire": c["denumire"], "ani_min": c["ani_min"], "ani_max": c["ani_max"]}
                                                         if c else {})}
-    raise _erori.DateInvalide(nomenclator_cerut("ce", "facturi_valuta|articole|obiecte|facturi_neincasate|catalog|conturi_trezorerie|refuz_fel"))
+            if ce == "asociati_la_data":   # [17.5-F12, 501.4] beneficiarii posibili ai acordării: asociații din registru la data operației
+                from core import asociati_api as _aa, decontari_asociati as _da
+                repo_contabilitate.search_path_firma(cur, schema)
+                return {"asociati": [{"id": _da.cheie_asociat(cod), "nume": nume, "cota": str(cota)} for cod, nume, cota in _aa.structura_la(cur, data)]}
+            if ce == "conturi_creanta":   # [17.5-F12, 501.4] conturile creanței compatibile cu relația, termenul și dobânda documentate
+                from core import decontari_asociati as _da
+                return {"conturi": [{"id": c, "cont": c, "denumire": _da.DENUMIRI_CREANTA[c]}
+                                    for c in _da.conturi_creanta_compatibile(parametri.get("relatie") or None, _termen_lung(data, parametri.get("scadenta")),
+                                                                             _da_nu(parametri.get("dobanda")))]}
+    raise _erori.DateInvalide(nomenclator_cerut("ce", "facturi_valuta|articole|obiecte|facturi_neincasate|catalog|conturi_trezorerie|refuz_fel|asociati_la_data|conturi_creanta"))
+
+
+def _da_nu(v):
+    """«da» / «nu» -> True / False; altfel None (neales)."""
+    return {"da": True, "nu": False, "true": True, "false": False}.get(str(v or "").strip().lower())
+
+
+def _termen_lung(data_op, scadenta):
+    """[17.5-F12, 501.4] Scadența după aniversarea de un an a datei operației (an calendaristic, 29 februarie -> ultima zi a lui februarie):
+    True; la aniversare sau înainte: False; scadență lipsă sau invalidă: None."""
+    from datetime import date as _date
+    from core import hotarare_dividende as _hd
+    try:
+        s = _date.fromisoformat(str(scadenta or "")[:10])
+        d = data_op if isinstance(data_op, _date) else _date.fromisoformat(str(data_op)[:10])
+    except ValueError:
+        return None
+    return s > _hd.aniversare(d)
 
 
 #: [lotul 13, decizia Costin după 524 / 504] Conturile de trezorerie prin care se decontează o creanță / datorie în valută: 5124 „Conturi

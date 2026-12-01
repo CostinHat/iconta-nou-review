@@ -20,7 +20,8 @@ COMASAT = ("Import la preluarea firmei", "Cabinet și portal client")
 
 # --- REGULI DE REPARTIZARE (explicite, versionate) ---
 # override manual de grupa (peste keyword), decis cu fondatorul
-EXPLICIT = {"F061": "Contabilitate", "F016": "Cabinet și portal client", "F143": "Contabilitate", "F164": "Control fiscal", "F108": "Cabinet și portal client", "F002": "Contabilitate",
+# [17.5-F12, AC238.b] rândurile noi ale anexei (F269–F286) fără cuvânt-cheie în nume / acces / sursă: Operațiunile speciale (notele), Registrele art. 321 (TVA), Datele firmei (vectorul fiscal, ca regula cuvântului-cheie)
+EXPLICIT = {"F278": "Contabilitate", "F283": "Fiscalitate", "F286": "Control fiscal", "F061": "Contabilitate", "F016": "Cabinet și portal client", "F143": "Contabilitate", "F164": "Control fiscal", "F108": "Cabinet și portal client", "F002": "Contabilitate",
     "F023": "Fiscalitate", "F025": "Fiscalitate", "F048": "Facturare și e-Factura",
     "F044": "Facturare și e-Factura", "F049": "Fiscalitate", "F057": "Contabilitate",
     "F062": "Cabinet și portal client", "F071": "Contabilitate", "F077": "Contabilitate",

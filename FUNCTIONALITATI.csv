@@ -3714,3 +3714,330 @@ Ajungi direct la funcția căutată.
 - Se caută o factură sau un partener: căutarea găsește doar funcții.
 ## Reguli fiscale
 Nu se aplică."
+Firmele cabinetului (lista și migrarea),Fereastra din care alegi între lista firmelor din portofoliu și migrarea întregului cabinet.,F269,cabinet,Pagina cabinetului -> Firme,static/js/ecrane/cabinet.js (randeazaMeniuFirme),,LIVE,,,"## Ce face
+De aici ajungi la firmele cabinetului. Fereastra are două drumuri: «Firme existente», unde vezi portofoliul, cauți o firmă și o deschizi ca să lucrezi pe ea, și «Migrare cabinet», unde aduci în iConta.eu firmele și datele lor din programul în care ai lucrat până acum.
+## Când se folosește
+Ori de câte ori vrei să deschizi o firmă, să adaugi una nouă sau să continui o migrare începută.
+## Ce trebuie pregătit înainte
+Pentru o firmă nouă ai nevoie de CUI-ul ei. Pentru migrare ai nevoie de fișierele exportate din programul vechi.
+## Pas cu pas
+1. Apasă «Firme existente» ca să vezi portofoliul.
+2. Caută firma după nume sau după CUI și deschide-o.
+3. Pentru o firmă nouă apasă «+ Adaugă firmă», scrie CUI-ul și verifică datele aduse de la ANAF.
+4. Pentru a aduce tot cabinetul apasă «Migrare cabinet» și urmează pașii de acolo.
+## Ce iese la capăt
+Firma aleasă devine firma în lucru, iar numele ei rămâne scris în bara de sus până alegi alta.
+## Greșeli frecvente
+- Tipul firmei (SRL sau PFA) se alege în grabă la adăugare: după creare nu se mai poate schimba, fiindcă hotărăște dacă evidența se ține în partidă dublă sau în partidă simplă.
+- Se crede că «Scoate» șterge firma pe loc: butonul deschide întâi o previzualizare, în care alegi între dezactivare și ștergere.
+## Reguli fiscale
+Nu se aplică."
+Setările contului și ale cabinetului,"Fereastra-meniu cu datele contului tău, datele cabinetului și conexiunile cu ANAF și cu alte aplicații.",F270,cabinet,Pagina cabinetului -> Setări cont,static/js/ecrane/setari.js (randeazaSetari),,LIVE,,,"## Ce face
+Aici stau datele contului tău și setările cabinetului, pe trei grupe. La «Contul meu» îți schimbi datele de profil și parola și alegi ce notificări primești. La «Cabinet» completezi datele cabinetului, spui ce poți face în fluxul declarațiilor (pregătire, validare, depunere) și găsești exportul și cererea de ștergere a datelor. La «Conexiuni» legi cabinetul de SPV și creezi chei pentru alte aplicații.
+## Când se folosește
+La începutul lucrului în aplicație și apoi de câte ori se schimbă ceva: o parolă, un rol în echipă, legătura cu SPV.
+## Ce trebuie pregătit înainte
+Pentru conectarea la SPV ai nevoie de certificatul digital al contabilului sau al împuternicitului și de drepturile în SPV pentru firmele cabinetului.
+## Pas cu pas
+1. Alege grupa și apoi cardul de care ai nevoie.
+2. Completează sau schimbă datele.
+3. Apasă butonul de salvare al cardului: fiecare card se salvează separat.
+## Ce iese la capăt
+Contul și cabinetul lucrează cu datele și cu drepturile alese aici.
+## Greșeli frecvente
+- Rămân nebifate toate cele trei competențe, deși lucrezi singur: atunci nimeni din cabinet nu poate valida sau depune declarațiile.
+- Legătura cu SPV se pornește fără certificatul digital la îndemână și autorizarea se oprește la ANAF.
+## Reguli fiscale
+Nu se aplică."
+Recomandarea aplicației către un alt cabinet,Trimite pe email o invitație de a încerca iConta.eu către unul sau mai multe cabinete.,F271,cabinet,Pagina cabinetului -> Recomandă,static/js/ecrane/recomanda.js (randeazaRecomanda),,LIVE,,,"## Ce face
+Trimite unui cabinet pe care îl cunoști o invitație de a încerca iConta.eu. Scrii adresa de email, iar aplicația trimite mesajul în numele tău.
+## Când se folosește
+Când vrei să recomanzi aplicația unui coleg contabil.
+## Ce trebuie pregătit înainte
+Adresa de email a persoanei pe care o inviți.
+## Pas cu pas
+1. Scrie adresa de email. Poți pune mai multe, despărțite prin virgulă sau pe rânduri separate, cel mult 20 odată.
+2. Apasă «Vezi ce trimitem» ca să citești mesajul înainte să plece.
+3. Apasă «Trimite invitația».
+## Ce iese la capăt
+Fiecare adresă primește un email cu invitația. În cabinetul tău nu se schimbă nimic.
+## Greșeli frecvente
+- Adresa e scrisă greșit și invitația nu ajunge: verifică fiecare adresă înainte de trimitere.
+## Reguli fiscale
+Nu se aplică."
+Supervizorul: confruntarea dintre declarațiile firmelor,Compară între ele declarațiile fiecărei firme și arată firmele la care cifrele nu se potrivesc.,F272,cabinet,Pagina cabinetului -> Pentru șeful de cabinet -> Supervizor,"static/js/ecrane/supervizor.js (randeazaSupervizor), core/supervizor.py",,LIVE,,,"## Ce face
+Supervizorul pune față în față declarațiile aceleiași firme și îți arată unde cifrele lor nu se potrivesc. Vezi întâi firmele cu diferențe de lămurit, cu toate constatările fiecăreia, apoi firmele fără diferențe și, separat, firmele pe care verificarea nu a putut rula. Supervizorul nu blochează nimic: îți spune unde să te uiți.
+## Când se folosește
+După ce ai generat declarațiile lunii și înainte să le depui, apoi ori de câte ori vrei o privire peste tot portofoliul.
+## Ce trebuie pregătit înainte
+Declarațiile perioadei sunt generate. Fără cel puțin o declarație, supervizorul nu are ce compara.
+## Pas cu pas
+1. Deschide Supervizor și așteaptă confruntarea.
+2. Citește constatările firmelor cu diferențe: fiecare spune ce nu se potrivește și între ce declarații.
+3. Deschide firma, corectează sau lămurește diferența și generează din nou declarația.
+4. Revino după câteva minute: rezultatul se recalculează singur după fiecare schimbare a datelor.
+## Ce iese la capăt
+O listă a firmelor cu diferențe între declarații, pe care o lucrezi până rămâne goală.
+## Greșeli frecvente
+- «Nicio constatare» e citit drept «totul e în regulă», deși pe unele firme verificarea nu a rulat sau nu a avut ce compara: citește și blocul firmelor neverificate.
+- Rezultatul e citit imediat după o corecție, înainte să se recalculeze.
+## Reguli fiscale
+Nu se aplică. Supervizorul compară cifrele tale între ele, nu decide ce este corect fiscal."
+Activitatea cabinetului (echipa și tiparele de erori),Fereastra-meniu spre jurnalul activității echipei și spre tiparele de erori ale declarațiilor.,F273,cabinet,Pagina cabinetului -> Pentru șeful de cabinet -> Activitate,static/js/ecrane/cabinet.js (randeazaMeniuActivitate),,LIVE,,,"## Ce face
+Fereastra are două drumuri. «Activitatea echipei» îți arată, în ordinea în care s-au întâmplat, cine ce a pregătit, a validat și a depus. «Tipare de erori» îți arată unde se greșește des în cabinet și de ce, pornind de la respingerile declarațiilor.
+## Când se folosește
+Când vrei să urmărești munca echipei sau să vezi ce greșeli se repetă.
+## Ce trebuie pregătit înainte
+Nimic. Listele se umplu singure pe măsură ce echipa lucrează în aplicație.
+## Pas cu pas
+1. Alege «Activitatea echipei» ca să vezi cine ce a lucrat.
+2. Alege «Tipare de erori» ca să vezi greșelile care se repetă.
+3. Citește listele și discută cu echipa ce se poate îndrepta.
+## Ce iese la capăt
+O imagine a muncii din cabinet și a locurilor în care se pierde timp cu corecturi.
+## Greșeli frecvente
+- Tiparele de erori sunt citite ca note date oamenilor: ele arată un obicei de lucru care trebuie schimbat, nu vinovați.
+## Reguli fiscale
+Nu se aplică."
+Consolidarea portofoliului (cifrele tuturor firmelor),"Tabel cu veniturile, cheltuielile, profitul și disponibilul fiecărei firme din portofoliu, cumulate de la începutul anului.",F274,cabinet,Pagina cabinetului -> Pentru șeful de cabinet -> Consolidare,static/js/ecrane/cabinet.js (randeazaConsolidare),,LIVE,,,"## Ce face
+Îți arată, pe un singur tabel, cifrele tuturor firmelor din portofoliu: veniturile, cheltuielile, profitul și banii disponibili, cumulate de la începutul anului până la zi. Ultimul rând adună toate firmele. Luna în curs cuprinde numai ce s-a înregistrat până azi. Toate valorile sunt în lei.
+## Când se folosește
+Când vrei să vezi dintr-o privire cum stă tot portofoliul și care firme au pierdere.
+## Ce trebuie pregătit înainte
+Notele firmelor sunt înregistrate și validate: tabelul se face din evidența fiecărei firme.
+## Pas cu pas
+1. Deschide Consolidare.
+2. Citește rândul fiecărei firme. Profitul negativ e scris cu roșu.
+3. Pentru detalii, deschide firma și uită-te în balanța ei.
+## Ce iese la capăt
+O situație de lucru a portofoliului, pentru tine și pentru discuțiile cu clienții.
+## Greșeli frecvente
+- Tabelul e luat drept situații financiare consolidate. Nu este: adună cifrele firmelor una lângă alta, fără să scoată operațiunile dintre ele, și nu se depune nicăieri.
+- Cifrele sunt citite ca definitive în timpul lunii, deși luna în curs nu e încheiată.
+## Reguli fiscale
+Nu se aplică. Tabelul este informativ."
+Hotărâri AGA: firmele cu profit de distribuit,Lista firmelor cu profit nerepartizat disponibil și fără hotărâre de distribuire a dividendelor în anul curent.,F275,cabinet,Pagina cabinetului -> Consultanță -> Hotărâri AGA,"static/js/ecrane/cabinet.js (randeazaListaConsultanta), core/hotarare_dividende.py","Legea 31/1990 art. 67 alin. (2), art. 191 alin. (1), art. 192 alin. (1), art. 194 alin. (1) lit. a), art. 196^1 alin. (1)-(2); Codul fiscal art. 97 alin. (7)",LIVE,,,"## Ce face
+Îți arată firmele tale care au profit nerepartizat disponibil la zi și nicio hotărâre de distribuire a dividendelor în anul curent. Pentru fiecare firmă vezi profitul disponibil și ultima hotărâre. Din listă ajungi direct la dividendul firmei, unde aplicația pregătește nota contabilă și hotărârea adunării generale sau decizia asociatului unic, în Word și în PDF.
+## Când se folosește
+Când asociații unei firme vor să își împartă profitul și ai nevoie de hotărâre și de nota de dividende.
+## Ce trebuie pregătit înainte
+Asociații firmei și cotele lor sunt completați în Date firmă. Notele anului sunt validate, ca profitul disponibil să fie cel adevărat.
+## Pas cu pas
+1. Apasă «Deschide» pe rândul firmei.
+2. Completează numărul și data hotărârii, felul distribuirii (anuală sau interimară) și suma.
+3. Verifică împărțirea pe asociați, impozitul și netul fiecăruia.
+4. Descarcă hotărârea în Word sau PDF și generează nota.
+5. Apasă «←» ca să revii la listă și să treci la firma următoare.
+## Ce iese la capăt
+Hotărârea de distribuire, gata de semnat, și nota de dividende în ciornă, de validat.
+## Greșeli frecvente
+- Hotărârea e semnată fără verificarea rezervei legale și a pierderii reportate: aplicația nu le verifică și îți spune asta lângă butoanele de descărcare.
+- Se pregătește o hotărâre pentru un vot care nu a fost unanim: aplicația scrie numai hotărârea adoptată cu toți asociații, iar alt rezultat al votului se trece de mână în Word.
+## Reguli fiscale
+Dividendele se împart asociaților după cota fiecăruia din capitalul social vărsat, anual sau, opțional, trimestrial, cu regularizare prin situațiile financiare anuale (Legea 31/1990, art. 67 alin. (2)). Repartizarea profitului o hotărăște adunarea generală (art. 194 alin. (1) lit. a)), iar la firma cu asociat unic, asociatul, prin decizie scrisă (art. 196^1). Impozitul pe dividende se reține la cota din Codul fiscal, art. 97 alin. (7), valabilă la data hotărârii."
+Consultanța fiscală: măsurile legale prin care firma plătește mai puțin impozit,"Cinci măsuri calculate pe datele firmei (salariu sau dividende, beneficii pentru salariați, sponsorizări, plafonul micro, profit reinvestit), cu lista firmelor pe cabinet.",F276,transversal,Pagina cabinetului -> Consultanță -> Consultanță fiscală; Fereastra firmei -> Consultanță fiscală,"static/js/ecrane/consultanta_ecran.js (ecranConsultanta), static/js/ecrane/cabinet.js (randeazaListaConsultanta), core/consultanta_fiscala.py","Codul fiscal art. 22, art. 97 alin. (7); temeiul fiecărei măsuri, din registrul parametrilor fiscali, în detaliul măsurii",LIVE,,,"## Ce face
+Aplicația verifică, pe datele firmei, cinci măsuri legale prin care firma sau asociatul ei pot plăti mai puțin: M1 salariu sau dividende, M2 beneficii pentru salariați, M3 sponsorizări, M4 plafonul de microîntreprindere și M5 profitul reinvestit. Fiecare măsură are una dintre stările «Se aplică», «Nu se aplică» sau «Lipsesc date», cu suma estimată, pașii de calcul, condițiile și temeiul legal. Pe pagina cabinetului, lista arată firmele la care se aplică cel puțin o măsură.
+## Când se folosește
+Când pregătești o discuție cu clientul despre anul fiscal sau înaintea unei decizii: dividende, sponsorizare, o investiție.
+## Ce trebuie pregătit înainte
+Datele firmei sunt complete (regimul fiscal, asociații, salariații) și notele perioadei sunt validate.
+## Pas cu pas
+1. Din lista cabinetului apasă «Deschide» pe firmă, sau deschide Consultanță fiscală din fereastra firmei.
+2. Alege data calculului, dacă vrei altă zi decât cea de azi.
+3. Citește starea fiecărei măsuri și apasă «Detalii» pentru calcul și temei.
+4. La «Lipsesc date» completează ce lipsește în locul numit acolo și revino.
+## Ce iese la capăt
+O listă de măsuri pe care o poți discuta cu clientul, fiecare cu suma ei și cu textul de lege pe care se sprijină.
+## Greșeli frecvente
+- Sumele sunt adunate între ele: se pot cumula numai economiile de impozit ale firmei (M3 și M5); celelalte privesc asociatul sau salariații.
+- «Lipsesc date» e citit ca «Nu se aplică»: măsura nu a fost calculată, nu a fost respinsă.
+## Reguli fiscale
+Fiecare măsură își arată temeiul în detaliul ei: actul, articolul, citatul și data de la care se aplică. Sumele sunt estimări pe datele din evidență la data calculului; aplicația nu ia decizia în locul tău sau al clientului."
+Solicitările clientului (mesajele cu firma-client),Mesajele primite de la firma-client din portal și răspunsurile cabinetului.,F277,firma,Fereastra firmei -> Solicitări client,static/js/ecrane/firme.js (ecranSolicitariCabinet),,LIVE,,,"## Ce face
+Aici citești mesajele pe care firma-client ți le scrie din portalul ei și îi răspunzi. Toată discuția cu firma rămâne într-un singur loc, în ordinea în care s-a purtat.
+## Când se folosește
+Când clientul îți cere ceva sau când ai tu nevoie de un document sau de o lămurire de la el.
+## Ce trebuie pregătit înainte
+Clientul are cont în portal. Contul se face din Acces client.
+## Pas cu pas
+1. Deschide firma, apoi Solicitări client.
+2. Citește mesajele primite.
+3. Scrie răspunsul și apasă «Trimite».
+## Ce iese la capăt
+Clientul vede răspunsul în portalul lui, iar discuția rămâne păstrată la firmă.
+## Greșeli frecvente
+- Se răspunde pe email sau pe telefon și discuția se pierde: scrisă aici, o vede oricine din cabinet lucrează pe firmă.
+## Reguli fiscale
+Nu se aplică."
+Operațiunile speciale ale firmei (lista operațiunilor),"Fereastra-meniu a operațiunilor care nu pornesc dintr-o factură obișnuită: leasing, credite, decontări cu asociații, operațiuni intracomunitare și altele.",F278,firma,Fereastra firmei -> Operațiuni speciale,static/js/ecrane/operatiuni_ecran.js (ecranOperatiuni),,LIVE,,,"## Ce face
+Aici găsești operațiunile care nu pornesc dintr-o factură obișnuită: leasing, credite bancare, decontări cu asociații (dividende și împrumuturi), avansuri, chirii, deconturi de deplasare, importuri și exporturi, achiziții și livrări intracomunitare, taxare inversă, TVA la încasare, regimul marjei, provizioane, reevaluări, subvenții, sponsorizări, inventariere, producție și altele. Alegi operațiunea, completezi formularul ei, iar aplicația pregătește nota contabilă.
+## Când se folosește
+Ori de câte ori firma are o operațiune de acest fel.
+## Ce trebuie pregătit înainte
+Documentul operațiunii: contractul, hotărârea, declarația vamală sau factura, după caz.
+## Pas cu pas
+1. Alege operațiunea din listă.
+2. Completează câmpurile. Semnul «?» de lângă titlul fiecărei operațiuni îți explică regulile ei.
+3. Generează nota în ciornă.
+4. Verifică nota și valideaz-o în Registrul jurnal.
+## Ce iese la capăt
+O notă contabilă în ciornă pentru operațiunea aleasă, cu conturile cerute de felul ei.
+## Greșeli frecvente
+- Operațiunea e scrisă de mână în Registrul jurnal, deși are formular aici: formularul face și verificările ei (solduri, cote, plafoane).
+- Nota rămâne în ciornă și nu intră în balanță și în declarații.
+## Reguli fiscale
+Fiecare operațiune are regulile ei, scrise în ajutorul formularului ei."
+Balanța de verificare lunară,"Balanța firmei pe lună, din notele validate, cu verificarea închiderii ei și descărcare în PDF.",F279,firma,Fereastra firmei -> Balanță de verificare,static/js/ecrane/firme.js (ecranBalanta),Legea 82/1991 art. 22; OMFP 2634/2015 anexa 1 pct. 52,LIVE,,,"## Ce face
+Îți arată balanța firmei pe luna aleasă: pentru fiecare cont, soldurile inițiale, sumele precedente, rulajul lunii, totalul sumelor și soldurile finale. Deasupra tabelului, aplicația îți spune dacă balanța se închide, adică dacă totalurile de pe debit sunt egale cu cele de pe credit, iar dacă nu se închide îți arată diferența pe fiecare pereche de coloane.
+## Când se folosește
+La sfârșitul fiecărei luni, înainte de declarații și de închiderea lunii, și ori de câte ori vrei să vezi soldul unui cont.
+## Ce trebuie pregătit înainte
+Notele lunii sunt validate. Ciornele nu intră în balanță.
+## Pas cu pas
+1. Alege luna cu butoanele «← luna» și «luna →».
+2. Citește verdictul de sus: «Balanța se închide» sau «Balanța nu se închide».
+3. Dacă nu se închide, citește diferențele și corectează notele din care vin.
+4. Apasă «Descarcă PDF» ca să păstrezi balanța.
+## Ce iese la capăt
+Balanța de verificare a lunii, pe ecran și în PDF.
+## Greșeli frecvente
+- Luna are note rămase în ciornă și balanța pare incompletă: numărul lor e scris deasupra tabelului.
+- «Nimic de verificat» e citit ca «balanța se închide»: luna nu are nicio înregistrare, deci nu s-a verificat nimic.
+- La o firmă preluată în cursul anului lipsesc rulajele dinaintea preluării: se aduc din Import date, Solduri inițiale.
+## Reguli fiscale
+Balanța de verificare se întocmește lunar, pentru verificarea înregistrării corecte în contabilitate a operațiunilor (Legea 82/1991, art. 22). Ea verifică și concordanța dintre contabilitatea sintetică și cea analitică și este principalul instrument pe baza căruia se întocmesc situațiile financiare anuale (OMFP 2634/2015, anexa 1, pct. 52)."
+Planul de conturi al firmei și conturile analitice,Conturile sintetice din planul general și analiticele adăugate de contabil sub ele.,F280,firma,Fereastra firmei -> Plan de conturi,"static/js/ecrane/firme.js (ecranPlanConturi), core/plan_conturi_omfp.py","OMFP 1802/2014 pct. 593 alin. (1), pct. 594",LIVE,,,"## Ce face
+Îți arată conturile firmei: conturile sintetice din planul general de conturi și, sub fiecare, analiticele pe care le-ai adăugat tu. De mână se adaugă numai conturi analitice, sub un sintetic din planul legal; sinteticele nu se adaugă și nu se schimbă.
+## Când se folosește
+Când ai nevoie de un analitic nou (un client, un furnizor, o bancă, un fel de cheltuială urmărit separat) sau când cauți simbolul unui cont.
+## Ce trebuie pregătit înainte
+Hotărăște cum vrei să desparți contul: pe parteneri, pe bănci, pe feluri de cheltuieli.
+## Pas cu pas
+1. Caută contul sintetic după simbol sau după denumire.
+2. Apasă «Adaugă analitic» pe rândul lui.
+3. Scrie simbolul după contul sintetic, cu punct (de exemplu 4111.01 sau 401.07), și denumirea.
+4. Apasă «Adaugă».
+## Ce iese la capăt
+Un cont analitic nou, pe care îl poți folosi imediat în note și pe care îl vezi separat în balanță și în cartea mare.
+## Greșeli frecvente
+- Se încearcă adăugarea unui cont care nu e în planul legal: aplicația îl refuză.
+- Analiticul e pus sub alt sintetic decât cel potrivit și soldurile ies amestecate.
+## Reguli fiscale
+Planul de conturi general este cel din OMFP 1802/2014, pct. 594. Conturile sintetice se pot dezvolta pe conturi analitice, după cerințele unor reglementări sau după nevoile firmei (pct. 593 alin. (1))."
+Registrul de evidență fiscală (impozit pe profit și persoane fizice),Cele două registre de evidență fiscală: al plătitorilor de impozit pe profit și al persoanelor fizice cu venit determinat în sistem real; ajustările fiscale și PDF-ul.,F281,firma,Fereastra firmei -> Registrul de evidență fiscală,"static/js/ecrane/firme.js (ecranRegistruFiscal), core/registru_evidenta_fiscala.py","Codul fiscal art. 19 alin. (7), art. 68 alin. (8)-(9); HG 1/2016 norme pct. 8 la art. 19; OMFP 3254/2017",LIVE,,,"## Ce face
+Fereastra ține două registre diferite, pentru doi contribuabili diferiți; îl alegi la «Varianta». Registrul plătitorului de impozit pe profit arată cum se ajunge de la rezultatul contabil la rezultatul fiscal: veniturile și cheltuielile, veniturile neimpozabile, deducerile, elementele similare veniturilor și cheltuielilor și cheltuielile nedeductibile, pe trimestre și pe an. Registrul persoanelor fizice arată, pe fiecare sursă de venit, venitul brut, cheltuielile deductibile și venitul net sau pierderea. Tot aici adaugi ajustările fiscale care nu se văd în conturi.
+## Când se folosește
+La calculul impozitului pe profit, trimestrial și anual, și la închiderea anului pentru persoanele fizice care țin evidența în sistem real.
+## Ce trebuie pregătit înainte
+Notele perioadei sunt validate. Pentru fiecare ajustare ai documentul din care rezultă suma.
+## Pas cu pas
+1. Alege varianta și anul.
+2. Citește registrul întocmit din evidență.
+3. Dacă ai o ajustare fiscală, alege rândul din D101 și trimestrul, scrie suma și apasă «Adaugă ajustarea».
+4. Apasă «Descarcă PDF».
+## Ce iese la capăt
+Registrul de evidență fiscală al anului, în PDF. Ajustările adăugate aici intră în D100 și în D101.
+## Greșeli frecvente
+- Nu se adaugă nicio ajustare și impozitul se calculează numai pe rezultatul contabil plus rezerva legală.
+- Se deschide varianta impozitului pe profit la o firmă microîntreprindere: registrul se calculează ca pentru impozitul pe profit, iar aplicația îți spune asta deasupra lui.
+## Reguli fiscale
+Plătitorii de impozit pe profit sunt obligați să țină registrul de evidență fiscală (Codul fiscal, art. 19 alin. (7)). Normele (HG 1/2016, pct. 8) cer ca veniturile și cheltuielile să fie evidențiate pe natură economică și totalizate pe trimestru și/sau pe an fiscal; registrul se poate ține în formă scrisă sau electronică. Persoanele fizice cu venitul determinat în sistem real completează registrul potrivit art. 68 alin. (8)-(9) din Codul fiscal, după modelul din OMFP 3254/2017."
+Registrul-inventar (cod 14-1-2),"Registrul-inventar al firmei: soldurile din balanță, valoarea de inventar scrisă de contabil, diferențele și cauzele lor.",F282,firma,Fereastra firmei -> Registrul-inventar,"static/js/ecrane/firme.js (ecranRegistruInventar), core/registru_inventar.py","Legea 82/1991 art. 7 alin. (1), art. 20; OMFP 2634/2015 anexa 1 pct. 46",LIVE,,,"## Ce face
+Ține Registrul-inventar al firmei, cod 14-1-2. Aplicația aduce din balanță valoarea contabilă a fiecărui cont de activ și de pasiv. Valoarea de inventar o scrii tu, din listele de inventariere: aplicația nu are de unde să știe ce s-a găsit la numărătoare și de aceea nu o completează singură. Diferența dintre cele două se calculează singură, iar cauza ei o scrii tu.
+## Când se folosește
+După inventarierea anuală și ori de câte ori firma face o inventariere.
+## Ce trebuie pregătit înainte
+Listele de inventariere și procesele-verbale semnate de comisie. Notele perioadei sunt validate, ca soldurile din balanță să fie cele adevărate.
+## Pas cu pas
+1. Alege exercițiul și momentul inventarierii: la începutul activității, la sfârșitul exercițiului sau la încetarea activității.
+2. Apasă «Adu soldurile din balanță».
+3. Alege un cont din lista adusă, ca să îl duci în formular.
+4. Scrie valoarea de inventar și lista sau procesul-verbal din care o iei.
+5. Dacă apare o diferență, scrie cauza ei: fără cauză rândul nu se înscrie.
+6. Apasă «Înscrie în registru» și treci la contul următor.
+## Ce iese la capăt
+Registrul-inventar al exercițiului, pe ecran, cu valoarea contabilă, valoarea de inventar, diferențele din evaluare și cauzele lor.
+## Greșeli frecvente
+- Valoarea de inventar e copiată din valoarea contabilă: registrul iese fără nicio diferență și arată ca o inventariere făcută, deși nu s-a numărat nimic.
+- Registrul se face înainte de validarea notelor de închidere și soldurile aduse din balanță nu mai sunt cele finale.
+## Reguli fiscale
+Registrul-inventar este unul dintre cele trei registre de contabilitate obligatorii, alături de Registrul-jurnal și de Cartea mare (Legea 82/1991, art. 20). Inventarierea generală se face cel puțin o dată în cursul exercițiului financiar (art. 7 alin. (1)). Registrul se completează pe baza inventarierii faptice a fiecărui cont de activ și de pasiv și are la bază listele de inventariere (OMFP 2634/2015, anexa 1, pct. 46)."
+Registrele de la art. 321: nontransferuri și bunuri primite,Registrul nontransferurilor și registrul bunurilor mobile primite din alt stat membru pentru lucrări sau evaluare.,F283,firma,Fereastra firmei -> Registre art. 321,"static/js/ecrane/firme.js (ecranRegistre321), core/registre_art321.py",Codul fiscal art. 321 alin. (4); HG 1/2016 norme pct. 101 alin. (1) lit. e) și f),LIVE,,,"## Ce face
+Ține cele două registre pe care normele de TVA le cer pe lângă jurnale: registrul nontransferurilor (bunurile tale trimise în alt stat membru fără să fie vândute, de exemplu pentru reparații sau prelucrare) și registrul bunurilor primite (bunuri mobile ale altcuiva, sosite din alt stat membru sau din import ca să fie evaluate sau lucrate în România). Registrele nu se completează singure: mișcările acestea nu au factură de vânzare din care aplicația să le afle.
+## Când se folosește
+Ori de câte ori firma trimite bunuri în alt stat membru fără să le vândă sau primește bunuri ale unui partener pentru lucrări ori evaluare.
+## Ce trebuie pregătit înainte
+Documentele de transport și datele partenerului: denumirea și adresa lui, descrierea și cantitatea bunurilor, data.
+## Pas cu pas
+1. Alege registrul: «Nontransferuri» sau «Bunuri primite pentru lucrări».
+2. Completează partenerul, bunurile și data. Numărul de ordine se dă singur.
+3. Când bunurile se întorc, completează și partea «Retur după lucrări și documente».
+4. Apasă «Înscrie în registru». Dacă lipsește un câmp cerut de normă, aplicația îți spune care și sub ce normă.
+## Ce iese la capăt
+Registrul ținut la zi, pe ecran, cu rândurile în ordinea în care le-ai înscris.
+## Greșeli frecvente
+- Bunurile se întorc și returul nu se mai scrie: registrul arată că bunurile sunt încă plecate.
+- Se așteaptă ca aplicația să hotărască dacă un bun intră într-una dintre excepțiile normei: excepțiile sunt scrise în fereastră ca să le citești, iar hotărârea e a ta.
+## Reguli fiscale
+Evidențele de TVA trebuie să cuprindă registrul nontransferurilor și registrul bunurilor primite din alt stat membru, potrivit normelor (Codul fiscal, art. 321 alin. (4)). Ce cuprinde fiecare registru e scris în normele metodologice (HG 1/2016), pct. 101 alin. (1) lit. e) și f)."
+"Închiderea lunii (controale, amortizare, regularizare TVA, blocare)","Fereastra închiderii de lună: ce oprește închiderea, amortizarea, regularizarea TVA, reevaluarea în valută, evidența facturilor și blocarea lunii.",F284,firma,Fereastra firmei -> Închidere lună,static/js/ecrane/firme.js (ecranInchidereLuna),Legea 82/1991 art. 22,LIVE,,,"## Ce face
+Aici încheii luna firmei. Fereastra îți arată întâi ce oprește închiderea (note nevalidate, amortizare neînregistrată, TVA neregularizat) și semnalele care merită văzute. Tot de aici generezi amortizarea lunii, propui regularizarea TVA, faci reevaluarea soldurilor în valută și închizi evidența facturilor. La capăt blochezi luna: după blocare, notele ei nu se mai modifică, nu se mai adaugă și nu se mai șterg.
+## Când se folosește
+La sfârșitul fiecărei luni, după ce toate documentele lunii sunt înregistrate.
+## Ce trebuie pregătit înainte
+Facturile, extrasele, statul de plată și celelalte documente ale lunii sunt înregistrate, iar notele sunt validate.
+## Pas cu pas
+1. Alege luna.
+2. Citește «Ce oprește închiderea» și rezolvă fiecare rând.
+3. Generează amortizarea și valideaz-o în Registrul jurnal.
+4. Propune regularizarea TVA și valideaz-o.
+5. Dacă firma are solduri în valută, fă reevaluarea.
+6. Închide evidența facturilor, apoi blochează luna.
+## Ce iese la capăt
+O lună încheiată și blocată, cu balanța pe care se sprijină declarațiile ei.
+## Greșeli frecvente
+- Luna e blocată cu TVA neregularizat: aplicația îți spune și îți dă butonul «Deblochează și regularizează».
+- Amortizarea e generată, dar nota ei rămâne în ciornă.
+- Luna e blocată înainte să sosească toate facturile, iar apoi trebuie deblocată pentru fiecare.
+## Reguli fiscale
+Lunar se întocmește balanța de verificare, pentru verificarea înregistrării corecte în contabilitate a operațiunilor (Legea 82/1991, art. 22). Regulile reevaluării în valută sunt în ajutorul pasului «Reevaluare valută»."
+Accesul clientului în portal (conturile de client ale firmei),"Invitarea, previzualizarea și revocarea conturilor prin care firma-client intră în portal.",F285,firma,Fereastra firmei -> Acces client,static/js/ecrane/firme.js (ecranAccesClient),,LIVE,,,"## Ce face
+De aici îi dai clientului acces în portalul firmei lui, unde își vede cifrele, își încarcă documentele și îți scrie. Vezi conturile de client care există, inviți unul nou, vezi portalul așa cum îl vede clientul și revoci un acces de care nu mai e nevoie.
+## Când se folosește
+Când preiei o firmă și vrei ca patronul să își încarce singur documentele, sau când se schimbă persoana de legătură.
+## Ce trebuie pregătit înainte
+Adresa de email a persoanei din firmă.
+## Pas cu pas
+1. Apasă «Invită client nou».
+2. Scrie adresa de email și, dacă vrei, numele.
+3. Apasă «Trimite invitația»: clientul primește pe email legătura de intrare.
+4. Apasă «Previzualizează portalul» ca să vezi ce vede el.
+5. Când un cont nu mai trebuie, apasă «Revocă» pe rândul lui.
+## Ce iese la capăt
+Clientul intră în portal cu emailul lui și vede numai firma lui.
+## Greșeli frecvente
+- Invitația pleacă pe o adresă greșită: verifică adresa, fiindcă persoana de la acea adresă va vedea datele firmei.
+- Contul unui om plecat din firmă rămâne activ.
+- Se caută previzualizarea înainte de a exista vreun cont de client: ea cere cel puțin un cont.
+## Reguli fiscale
+Nu se aplică."
+Datele firmei (profilul din care se fac declarațiile),"Datele de identificare, vectorul fiscal, contul de venit implicit, regimul TVA la încasare, casa de marcat și asociații firmei.",F286,firma,Fereastra firmei -> Date firmă,static/js/ecrane/date_firma.js (randeazaDateFirma),,LIVE,,,"## Ce face
+Aici stau datele pe care ANAF le cere în declarații și din care aplicația hotărăște ce declarații datorează firma: datele de identificare, vectorul fiscal (regimul de impozitare, înregistrarea în scopuri de TVA și periodicitatea ei, operațiunile intracomunitare), contul de venit folosit implicit la facturi, sistemul TVA la încasare, casa de marcat și asociații cu cotele lor. Un câmp obligatoriu rămas gol nu oprește salvarea: oprește declarațiile care au nevoie de el, iar cardul «Declarații care nu se pot genera» îți arată care.
+## Când se folosește
+La preluarea firmei, înainte de prima declarație, și de câte ori se schimbă ceva la firmă: regimul fiscal, codul de TVA, asociații.
+## Ce trebuie pregătit înainte
+Certificatul de înregistrare, vectorul fiscal de la ANAF și actul constitutiv, pentru asociați și cote.
+## Pas cu pas
+1. Apasă «Completează cu datele ANAF» și verifică ce s-a adus.
+2. Completează vectorul fiscal: fiecare alegere hotărăște o declarație.
+3. Scrie asociații și cotele lor.
+4. Apasă «Salvează».
+5. Citește cardul declarațiilor care nu se pot genera și completează ce lipsește.
+## Ce iese la capăt
+Profilul firmei, din care pornesc termenele, declarațiile și controlul fiscal.
+## Greșeli frecvente
+- Vectorul fiscal e lăsat necompletat și termenele firmei nu mai apar.
+- Se schimbă asociații fără data cesiunii: scrie noua structură în tabel, iar cesiunea se înregistrează de la data ei.
+- Regimul fiscal din aplicație e altul decât cel de la ANAF și se generează altă declarație decât cea datorată.
+## Reguli fiscale
+Fiecare secțiune are regulile ei, scrise în ajutorul de lângă titlul secțiunii."

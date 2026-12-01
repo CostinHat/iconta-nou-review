@@ -6406,9 +6406,9 @@ def stocuri_descarcare(tenant_id: int, an: int, luna: int, ctx=Depends(cere_drep
 
 # --- stocuri cantitativ-valorice ---
 @app.get("/tenants/{tenant_id}/stocuri/articole")
-def cv_articole(tenant_id: int, ctx=Depends(cere_cabinet)):
+def cv_articole(tenant_id: int, data: str = None, ctx=Depends(cere_cabinet)):
     try:
-        return _uc_tenants.cv_articole(tenant_id, ctx)
+        return _uc_tenants.cv_articole(tenant_id, ctx, data)   # [17.5-F12, pct. 8] `?data=`: scripticul la data inventarului
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 
@@ -7359,12 +7359,12 @@ def nota_asociati(tenant_id: int, corp: dict = Body(...), ctx=Depends(cere_drept
 
 @app.get("/tenants/{tenant_id}/dividende-impartire")
 def dividende_impartire(tenant_id: int, brut: str = "", data_hotarare: str = "", numar_hotarare: str = "",
-                        interimar: str = "0", data: str = "", ctx=Depends(cere_cabinet)):
+                        interimar: str = "0", data: str = "", dosar: str = "", ctx=Depends(cere_cabinet)):
     """[lotul 10, deficiența 430b] Propunerea notei de dividende, înainte de generare: asociații la data hotărârii, cota, brutul,
     impozitul și netul fiecăruia, contul sursă, documentul. Nu scrie nimic."""
     try:
         return _uc_tenants.dividende_impartire(tenant_id, {"brut": brut, "data_hotarare": data_hotarare, "data": data,
-                                                           "numar_hotarare": numar_hotarare, "interimar": interimar}, ctx)
+                                                           "numar_hotarare": numar_hotarare, "interimar": interimar, "dosar": dosar}, ctx)   # [17.5-F12] dosarul 501.1–501.3
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 
@@ -7381,11 +7381,11 @@ def hotarare_dividende(tenant_id: int, fel: str, corp: dict = Body(...), ctx=Dep
 
 
 @app.get("/tenants/{tenant_id}/consultanta-fiscala")
-def consultanta_fiscala(tenant_id: int, data: str = "", ctx=Depends(cere_cabinet)):
+def consultanta_fiscala(tenant_id: int, data: str = "", dosar: str = "", ctx=Depends(cere_cabinet)):
     """[17.5-F5, funcția 502] Consultanța fiscală a firmei: cinci măsuri (salariu sau dividende, beneficii pentru salariați, sponsorizări,
     plafonul micro, profit reinvestit), fiecare cu starea, suma cu sensul ei, perioada, pașii, condițiile și temeiul. Nu scrie nimic."""
     try:
-        return _uc_tenants.consultanta_fiscala(tenant_id, ctx, data)
+        return _uc_tenants.consultanta_fiscala(tenant_id, ctx, data, dosar)   # [17.5-F12] `dosar`: simulările 502.1–502.4 (JSON)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 
@@ -7401,11 +7401,12 @@ def cabinet_consultanta(ctx=Depends(cere_cabinet)):
 
 
 @app.get("/tenants/{tenant_id}/operatiuni-date")
-def operatiuni_date(tenant_id: int, ce: str = "", tip: str = "", data: str = "", ctx=Depends(cere_cabinet)):
+def operatiuni_date(tenant_id: int, ce: str = "", tip: str = "", data: str = "", relatie: str = "", dobanda: str = "", scadenta: str = "",
+                    ctx=Depends(cere_cabinet)):
     """[lotul 13, 511 / 524] Listele din care formularele Operațiunilor aleg ce aplicația are deja (facturile în valută deschise, cu soldul
-    rămas și cursul de evidență). Nu scrie nimic."""
+    rămas și cursul de evidență). Nu scrie nimic. [17.5-F12, 501.4] `relatie`, `dobanda`, `scadenta`: conturile creanței la acordarea unui împrumut."""
     try:
-        return _uc_tenants.operatiuni_date(tenant_id, ce, {"tip": tip, "data": data}, ctx)
+        return _uc_tenants.operatiuni_date(tenant_id, ce, {"tip": tip, "data": data, "relatie": relatie, "dobanda": dobanda, "scadenta": scadenta}, ctx)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 

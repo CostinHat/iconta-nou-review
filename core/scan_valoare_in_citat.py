@@ -83,6 +83,23 @@ def _cifre(x):
     return {o for o in out if o}
 
 
+#: [17.5-F12] numeralele mici scrise în litere, cum le scrie legea („maximum șase salarii”, OUG 8/2009 art. 1 alin. (4)): forma în litere a unui
+#: întreg 1–10 se caută ca CUVÂNT întreg, cu ș / ş / s și ț / ţ / t (diacriticele vechi și cele fără sedilă)
+#: fără „un” / „una” (articolul nehotărât) și „nouă” (adjectivul): ar justifica fals valorile 1 și 9
+_IN_LITERE = {1: ("unu",), 2: ("doi", "două", "doua"), 3: ("trei",), 4: ("patru",), 5: ("cinci",), 6: ("șase", "şase", "sase"),
+              7: ("șapte", "şapte", "sapte"), 8: ("opt",), 10: ("zece",)}
+
+
+def _in_litere(valoare, text):
+    try:
+        d = decimal.Decimal(str(valoare))
+    except (decimal.InvalidOperation, ValueError):
+        return False
+    if d != d.to_integral_value() or int(d) not in _IN_LITERE:
+        return False
+    return any(re.search(r"(?<![\wăâîșşțţ])" + re.escape(c) + r"(?![\wăâîșşțţ])", text, re.I) for c in _IN_LITERE[int(d)])
+
+
 def _apare(forma, text):
     """Forma apare ca NUMĂR DE SINE STĂTĂTOR, nu ca subșir al altui număr."""
     if not forma:
@@ -100,7 +117,7 @@ def justifica(valoare, text_citat):
     if not forme:
         return None
     substanta = _fara_localizatori(text_citat)
-    return any(_apare(f, substanta) for f in forme)
+    return any(_apare(f, substanta) for f in forme) or _in_litere(valoare, substanta)
 
 
 def inventar(radacina=None):

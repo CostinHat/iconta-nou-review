@@ -1,8 +1,8 @@
 # plasa_16_2.manifest — plasa fixă a măsurătorii 16.0 (completarea 2, pct.H). Câmpuri separate prin TAB: cale, sha256, teste descoperite, comanda.
 frontend_test/e2e/e2e_lot12_verif.py	ea5dd13306e84f7a0065746a12387339deb9e6b85efcc8a773aa31f97050c353	4	python -m pytest -q frontend_test/e2e/e2e_lot12_verif.py
-frontend_test/e2e/e2e_lot72_facturi.py	bf1fabf1158c77bbbc36f76357da834a44c8dbebaa4787fd5b8176308d7dfea2	7	python -m pytest -q frontend_test/e2e/e2e_lot72_facturi.py
+frontend_test/e2e/e2e_lot72_facturi.py	fe08791a0beb8449b19cc2294af2e4c0e5381d4f95b563a7981210a0f1d48a0f	7	python -m pytest -q frontend_test/e2e/e2e_lot72_facturi.py
 frontend_test/e2e/e2e_pilot_luna.py	0078c3a118c2c96839ebf5e943eea58517a9d3f9397ffa36a9477b17a4b4f898	40	python -m pytest -q frontend_test/e2e/e2e_pilot_luna.py
-frontend_test/e2e/e2e_pozitii_validate.py	b70755efb08aa4d474f595dac68e3671ca556d490fc78746aa779c91c173d087	17	python -m pytest -q frontend_test/e2e/e2e_pozitii_validate.py
+frontend_test/e2e/e2e_pozitii_validate.py	16f47a2ce6dcc00c3c54c73208c8418c047349baf269e169cb3b001fb568009b	17	python -m pytest -q frontend_test/e2e/e2e_pozitii_validate.py
 frontend_test/e2e/e2e_pilot_x09.py	11bfa9c059b5362a82506dbe807a759ca6e4b8875be734df50cf7d376c491fc3	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x09.py
 frontend_test/e2e/e2e_pilot_f017.py	2c9b4fab2bfb3d9f833ea5afc6f5ed45b3e7a08b097a6c5dcd4a2fd061c4315e	1	python -m pytest -q frontend_test/e2e/e2e_pilot_f017.py
 frontend_test/e2e/e2e_pilot_f054.py	2a950fa4adfe2f496f17ddfc4eab1b8621e4de5bc528f46e0d5818c6c543e204	1	python -m pytest -q frontend_test/e2e/e2e_pilot_f054.py
@@ -10,7 +10,7 @@ frontend_test/e2e/e2e_pilot_x05.py	6a328da7c56f60694bf085412bb9c28bc7899939b0e82
 frontend_test/e2e/e2e_pilot_x06.py	a693222cf69da5f46368bedd494c93c287a278757c429bbc60d542604ce81a68	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x06.py
 frontend_test/e2e/e2e_pilot_x07.py	c2d9a7949e6a57217f81861bdf32a2cfcd3577008afb8c3d387ed52203abaddb	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x07.py
 frontend_test/e2e/e2e_luna_lucru_17_5_C.py	6554d43464e57050568e4c8c00b3c5edca0730a2f1eada4a78f2a634eca5e7ae	1	python -m pytest -q frontend_test/e2e/e2e_luna_lucru_17_5_C.py
-frontend_test/e2e/e2e_actiune_principala_17_5_D.py	de86176d7d5825ec38b22972fc0dfdb5be5149f84843d9737b06d8d371f0efce	1	python -m pytest -q frontend_test/e2e/e2e_actiune_principala_17_5_D.py
+frontend_test/e2e/e2e_actiune_principala_17_5_D.py	95bfe3132093f5d829db411d09dc3862c36af6a128cb23fc198957219a5c80dc	1	python -m pytest -q frontend_test/e2e/e2e_actiune_principala_17_5_D.py
 frontend_test/e2e/e2e_alegere_unica_17_5_E.py	6db1d160a8224d7fb566d646a7d270e0c49487f769db6205f534cfe14f0aaf6e	1	python -m pytest -q frontend_test/e2e/e2e_alegere_unica_17_5_E.py
 frontend_test/e2e/e2e_butoane_la_loc_17_5_F.py	7e0c260ab9b03f7f015a1ac2db83e4110d90dfb19c93003829571b2ce165df9d	1	python -m pytest -q frontend_test/e2e/e2e_butoane_la_loc_17_5_F.py
 frontend_test/e2e/e2e_de_validat_17_5_G.py	6dcc78fe03a95e9039bc974e2d3ebf5362237f267eb7f89bdc0cbbc07fe15ca1	1	python -m pytest -q frontend_test/e2e/e2e_de_validat_17_5_G.py
@@ -25,19 +25,20 @@ frontend_test/e2e/e2e_cursa_luna_17_5_X2.py	9828104468af9ba1369da4f4111f2b26e93d
 frontend_test/e2e/e2e_declaratii_17_5_J.py	dba22536fa8d84d17eab6e360c8ef99fdc3b450c9c6ae5fd20e7ae10217bcd05	1	python -m pytest -q frontend_test/e2e/e2e_declaratii_17_5_J.py
 frontend_test/e2e/e2e_ferestre_17_5_K.py	334b76e4281c8552622368e0ce172693337bdedc7e3123579d0652861d49382e	1	python -m pytest -q frontend_test/e2e/e2e_ferestre_17_5_K.py
 frontend_test/e2e/e2e_portal_17_5_L.py	8d2c967fb2c6c467a17d8ddc7aec2df2d5bef9617c68afc3211825e529aa795d	1	python -m pytest -q frontend_test/e2e/e2e_portal_17_5_L.py
-frontend_test/e2e/e2e_cabinet_17_5_M.py	1c0a3b5461e3c5719ccd63a0b60e8615d37907a5d1bf2f1c56fff3346cc8ece7	1	python -m pytest -q frontend_test/e2e/e2e_cabinet_17_5_M.py
+frontend_test/e2e/e2e_cabinet_17_5_M.py	2a84dbb793ff77beeb03922d7632e67e5afde494fbf9145c29eec0c1f45e09ce	1	python -m pytest -q frontend_test/e2e/e2e_cabinet_17_5_M.py
 frontend_test/e2e/e2e_ferestre_firma_17_5_N.py	68993e74e87f8e934f893f745d0f90a7fa0d1e07bc8f828c64b3c3fdac29fecf	1	python -m pytest -q frontend_test/e2e/e2e_ferestre_firma_17_5_N.py
 frontend_test/e2e/e2e_bon_cui_17_5_P2.py	18997a54d893d542b62244777ec56e9908b9f33ff59d2e9e4f5553d716263bcd	1	python -m pytest -q frontend_test/e2e/e2e_bon_cui_17_5_P2.py
 frontend_test/e2e/e2e_ferestre_17_5_Q2.py	21faa2a07cc196fee957675b80250235fd5bd5960b0918a6fc6f00a5766c67b1	3	python -m pytest -q frontend_test/e2e/e2e_ferestre_17_5_Q2.py
 frontend_test/e2e/e2e_ferestre_17_5_Q5.py	29cc944d0a8bffc2bd21f76c4cd2f4daaad12d2acbe3625e8946d178ce4a354c	1	python -m pytest -q frontend_test/e2e/e2e_ferestre_17_5_Q5.py
 frontend_test/e2e/e2e_ferestre_17_5_Q4.py	cee65c031e6e0f0841517c8be9375cd48d45a637b9e6c152dae7005925323bc3	1	python -m pytest -q frontend_test/e2e/e2e_ferestre_17_5_Q4.py
 frontend_test/e2e/e2e_ferestre_17_5_Q6.py	00ee612ff672f9700d356e6a6b242e2e51bd845c05bbb6180d5e46d369d1f71b	1	python -m pytest -q frontend_test/e2e/e2e_ferestre_17_5_Q6.py
-frontend_test/e2e/e2e_ajutor_17_5_R2.py	b19438c59ba05b49eb9a8123db56940539512c2251b9cff3ae9639ecaedcf647	1	python -m pytest -q frontend_test/e2e/e2e_ajutor_17_5_R2.py
+frontend_test/e2e/e2e_ajutor_17_5_R2.py	71c13ed6f0fbaf8dbababc1eaafbe42f1fb035c2950a620e31680fcd3569fa55	1	python -m pytest -q frontend_test/e2e/e2e_ajutor_17_5_R2.py
 frontend_test/e2e/e2e_fundatie_17_5_Q9.py	80d4f3c71c40e7cebfffdb716e0ecb5ce6916e51ffeba5cd83e6043a6338f1cc	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_Q9.py
 frontend_test/e2e/e2e_fundatie_17_5_Q10.py	726bcb9f5a01955970c5c18e947bf8f03b9f9573334d148e3e0b5fd13346eb92	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_Q10.py
 frontend_test/e2e/e2e_fundatie_17_5_Q12.py	5e4bd285a83d34a7ed2d1dac0bd99c201ca9749faf48df380b0acdef28880b1c	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_Q12.py
 frontend_test/e2e/e2e_fundatie_17_5_C9.py	d361557ea4f7921c02dd6750f6b83e94363e0e4786b47266d0a87c80c360a6bb	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_C9.py
 frontend_test/e2e/e2e_fundatie_17_5_F6.py	5c2b9e6c15ce60c8067f4c18fa3be7e765cd96770b969b1e73439cd28017ea45	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F6.py
 frontend_test/e2e/e2e_fundatie_17_5_F7.py	62cfecb82c9b022f54413a4c3a5d60ec914efdd7565b4b1189c327b8e35bd270	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F7.py
-frontend_test/e2e/e2e_fundatie_17_5_F8.py	6125992c9e400c196556dbdf37b6830a10557d50047c6292dbf30e412751ae53	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F8.py
-frontend_test/e2e/e2e_fundatie_17_5_F11.py	7a03840f0b0d87ef64b65e0ecf0328ec6e76d2d722b2fc1a3dad8961315c3cdb	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F11.py
+frontend_test/e2e/e2e_fundatie_17_5_F8.py	93348549a4db917f9060f5ce2b537cda23d6c2651045e03f51f5a3d65a69271e	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F8.py
+frontend_test/e2e/e2e_fundatie_17_5_F11.py	2bd042dbe123095ea90141e433591210d117aa5e0e810d8c46eba6754d2d5c43	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F11.py
+frontend_test/e2e/e2e_fundatie_17_5_F12.py	bd54998a95b0f714c1249c71bacf0a3dd14603fe6654e94a4e4a405769225ae1	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F12.py

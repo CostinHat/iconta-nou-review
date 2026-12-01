@@ -17,7 +17,21 @@ def _miscari(cur, schema, articol_id):
     return [dict(r) for r in repo_stocuri.miscari_ale_articolului(cur, schema, articol_id)]
 
 
-def articole(conn, schema):
+def sold_la_data(miscari, la_data):
+    """[17.5-F12, pct. 8] Soldul fizic al articolului la sfârșitul zilei `la_data`: prefixul (data, id) al mișcărilor de până la data inclusiv,
+    cu regulile fișei (`stocuri_lant._avans`, ca ieșirea la CMP din 17.5-F8 pct. 2). -> (cantitate, valoare); costul mediu se socotește din ele
+    nerotunjit (valoare / cantitate), nu din CMP-ul rotunjit al fișei."""
+    from core import stocuri_lant as _sl
+    zi_limita = str(la_data)[:10]
+    cant, val = Decimal("0"), Decimal("0.00")
+    for m in sorted(miscari, key=lambda x: (str(x["data"])[:10], int(x["id"]))):
+        if str(m["data"])[:10] > zi_limita:
+            break
+        cant, val = _sl._avans(m, cant, val)
+    return cant, val
+
+
+def articole(conn, schema, la_data=None):
     """Articolele cu stocul curent (cantitate, valoare, CMP). [lotul 14, deficiența 696] Pe lângă stocul din toate mișcările (`stoc`, `valoare`,
     `cmp` — fișa de magazie întreagă), stocul VALIDAT (`stoc_validat`, `valoare_validata`, `cmp_validat` — mișcările în evidență și cele fără
     notă, soldul preluat), ce stă în ciornă (`valoare_ciorna`, `miscari_ciorna`) și gestiunile articolului (`locatii`): ecranul Stocuri arată
@@ -65,6 +79,9 @@ def articole(conn, schema):
                         "validat": None if cant_v is None else {"cantitate": str(cant_v), "valoare": str(val_v)},
                         "cu_ciornele": {"cantitate": str(cant), "valoare": str(val)},
                         "locatii": locatii.get(a["id"], [])})
+            if la_data:   # [17.5-F12, pct. 8] scripticul la data aleasă în fereastra inventarului (prefixul mișcărilor de până la ea)
+                c_d, v_d = sold_la_data(_sl.miscari(cur, schema, a["id"]), la_data)
+                out[-1]["la_data"] = {"data": str(la_data)[:10], "cantitate": str(c_d), "valoare": str(v_d)}
         lex = _lexicon()
         for o in out:
             o["observatii"] = observatii_articol(o, lex)
@@ -713,9 +730,12 @@ def inventar(conn, schema, corp):
             if not a:
                 rez.append({"articol_id": l["articol_id"], "camp": "cvi-a%s-faptic" % l["articol_id"], "eroare": "articol inexistent"})
                 continue
-            fisa = _m.fisa_magazie(_miscari(cur, schema, a["id"]))
-            scriptic = fisa[-1]["sold_cantitate"] if fisa else Decimal("0")
-            cmp = Decimal(str(fisa[-1]["cmp"])) if fisa and fisa[-1]["cmp"] else Decimal("0")
+            # [17.5-F12, pct. 8] scripticul, costul mediu și valoarea diferenței se iau la DATA INVENTARULUI: prefixul (data, id) al mișcărilor fizice
+            # de până la ea inclusiv, cu media nerotunjită (aceeași regulă ca ieșirea la CMP); pe E_F11 se lua ultimul rând al fișei, deci și
+            # recepțiile de după dată intrau în scriptic și în CMP
+            from core import stocuri_lant as _sl
+            _m.fisa_magazie(_miscari(cur, schema, a["id"]))   # fișa întreagă se verifică în continuare (o mișcare peste stoc se refuză ca până acum)
+            scriptic, val_scriptic = sold_la_data(_sl.miscari(cur, schema, a["id"]), corp["data"])
             try:
                 faptic = Decimal(str(fv))
             except (InvalidOperation, ValueError):
@@ -725,7 +745,13 @@ def inventar(conn, schema, corp):
             if dif == 0:
                 rez.append({"articol_id": a["id"], "denumire": a["denumire"], "diferenta": "0"})
                 continue
-            val = (abs(dif) * cmp).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            if dif < 0 and abs(dif) == scriptic:
+                val = val_scriptic   # toată cantitatea iese: exact valoarea rămasă, fără rest din rotunjire
+            elif scriptic > 0:
+                val = (abs(dif) * val_scriptic / scriptic).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            else:
+                val = Decimal("0.00")
+            cmp = (val_scriptic / scriptic).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP) if scriptic > 0 else Decimal("0")
             if dif > 0:
                 debit, credit, tip = a["cont_stoc"], a["cont_cheltuiala"], "intrare"
             else:

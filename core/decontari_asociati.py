@@ -35,8 +35,9 @@ def procent_text(cota):
 
 #: [17.5-F6, corecția 1 pct.1, decizia lui Costin 28.11.2026] regimul dividendelor către o persoană juridică (impozit reținut sau scutire,
 #: Codul fiscal art. 43 alin. (4)) nu se calculează: pe rândul ei nu apar impozitul și netul, iar totalul impozitului și al netului nu se arată
-REGIM_PJ = "Persoană juridică: regimul dividendelor către o persoană juridică nu se calculează în aplicație (impozit sau scutire, Codul fiscal art. 43 alin. (4))."
-TOTAL_FARA_PJ = "Impozitul și netul total nu se calculează: un asociat e persoană juridică."
+#: [17.5-F12, 501.1] regimul unei persoane juridice se documentează în formular (`hotarare_dividende.regim_pj_din_corp`); cât nu e definitiv,
+#: totalul nu se arată
+TOTAL_FARA_PJ = "Impozitul și netul total nu se calculează: regimul dividendului unui asociat persoană juridică nu e încă documentat."
 NOTA_PJ = ("Asociatul «%s» e persoană juridică: regimul dividendelor către o persoană juridică (impozit reținut sau scutire, Codul fiscal art. 43 "
            "alin. (4)) nu se calculează în aplicație, deci nota de dividende nu se generează. Stabilește regimul și înregistrează distribuirea manual.")
 
@@ -181,10 +182,52 @@ def nota_restituire_dividend(suma):
         raise ValueError("Suma încasată trebuie să fie un număr pozitiv.")
     return {"linii": [("5121", "463", s)]}
 
+#: [17.5-F12, contractul 501.4] conturile creanței la acordarea unui împrumut către asociat: lista închisă, aleasă de contabil după relația
+#: documentată (OMFP 1802/2014 pct. 264–265: 2671 / 2673 / 2675 creanțe imobilizate; 4511 / 4531 decontări curente; 461 altă creanță)
+CONTURI_CREANTA_ACORDARE = ("2671", "2673", "2675", "4511", "4531", "461")
+#: denumirile conturilor din planul OMFP 1802/2014 (pct. 594, forma în vigoare, din tabelul de corespondență), întregi: 4531 nu cu denumirea
+#: trunchiată a planului generat (anaf_surse/omfp_1802_2014_reglementari_consolidat.txt)
+DENUMIRI_CREANTA = {"2671": "Sume de încasat de la entitățile afiliate", "2673": "Creanțe față de entitățile asociate și entitățile controlate în comun",
+                    "2675": "Împrumuturi acordate pe termen lung", "4511": "Decontări între entitățile afiliate",
+                    "4531": "Decontări cu entitățile asociate și entitățile controlate în comun", "461": "Debitori diverși"}
+RELATII = {"afiliata": "entitate afiliată, documentat", "asociata": "entitate asociată sau controlată în comun, documentat",
+           "alta": "fără relație de grup documentată (asociat persoană fizică sau altă persoană)"}
+
+
+def conturi_creanta_compatibile(relatie, termen_lung, dobanda_contract):
+    """[17.5-F12, 501.4] Conturile creanței compatibile cu situația documentată (OMFP 1802/2014 pct. 265 alin. (2)–(3)): împrumutul pe termen
+    lung (scadența după aniversarea de un an) PENTRU CARE contractul prevede dobândă e creanță imobilizată — 2671 (afiliată), 2673 (asociată /
+    control comun), 2675 (altă); altfel decontare curentă — 4511 (afiliată), 4531 (asociată / control comun), 461 (altă creanță). Relația, termenul
+    sau dobânda necunoscute -> [] (contabilul completează întâi; 461 nu e implicit). Calitatea civilă de asociat nu face o persoană afiliată."""
+    if relatie not in RELATII or termen_lung is None or dobanda_contract is None:
+        return []
+    if termen_lung and dobanda_contract:
+        return [{"afiliata": "2671", "asociata": "2673", "alta": "2675"}[relatie]]
+    return [{"afiliata": "4511", "asociata": "4531", "alta": "461"}[relatie]]
+
+
+def cheie_asociat(cod):
+    """[17.5-F12, 501.4] Cheia stabilă a unui asociat în formular (fără CNP / CUI în pagină): amprenta codului lui din registru."""
+    import hashlib
+    return hashlib.sha256(("asociat:" + str(cod or "")).encode("utf-8")).hexdigest()[:16]
+
+
 def nota_imprumut_asociat(suma, operatie="primire", dobanda=0,
-                          impozit_dobanda_pct=10):
+                          impozit_dobanda_pct=10, cont_creanta=None):
     """4551: primire 5121=4551; restituire 4551=5121 (+ dobanda 666=4551,
-    impozit retinut 4551=446)."""
+    impozit retinut 4551=446).
+    [17.5-F12, contractul 501.4] acordare (firma → asociat): numai principalul, <cont_creanta> = 5121, cu contul creanței ales de contabil din
+    lista închisă `CONTURI_CREANTA_ACORDARE`; fără dobândă la acordare (dobânda cuvenită se evidențiază separat). Cont lipsă sau din afara
+    listei (de exemplu 4551) → ValueError."""
+    if operatie == "acordare":
+        if cont_creanta not in CONTURI_CREANTA_ACORDARE:
+            raise ValueError("Alege contul creanței din listă (2671, 2673, 2675, 4511, 4531, 461), după relația documentată cu asociatul.")
+        s = _d(suma)
+        if s <= 0:
+            raise ValueError("Suma trebuie să fie un număr pozitiv.")
+        if _d(dobanda):
+            raise ValueError("La acordare nota cuprinde numai principalul: dobânda cuvenită se înregistrează separat, la scadența ei.")
+        return {"linii": [(cont_creanta, "5121", s)]}
     s = _d(suma)
     if s < 0 or (s == 0 and not dobanda):
         raise ValueError("Suma trebuie să fie un număr pozitiv.")
@@ -202,4 +245,4 @@ def nota_imprumut_asociat(suma, operatie="primire", dobanda=0,
                 linii.append(("4551", "446", imp))
             linii.append(("4551", "5121", d - imp))
         return {"linii": linii}
-    raise ValueError(nomenclator_cerut("operatie", "primire|restituire"))
+    raise ValueError(nomenclator_cerut("operatie", "primire|restituire|acordare"))

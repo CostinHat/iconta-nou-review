@@ -52,6 +52,19 @@ TIP_FORMA = {
     # forma_la_data, NU consolidat_la_zi: valoarea are succesor (Legea 141/2025, 16% de la 2026),
     # iar o forma la zi n-ar mai contine-o — exact ce refuza G2.
     "oug_156_2024.txt": "forma_la_data",
+    # [17.5-F12, pct. 10] .txt-urile citate de valorile datate noi (impozit_dividend_pj, vouchere_vacanta_salarii_minime, tichet_masa_plafon):
+    # aceeași formă ca .html-ul fiecărui act; cota PJ 16% din 2026 e în forma la zi a Codului, 10% / 8% / 5% au succesor (forme la data lor)
+    "cod_fiscal_227_2015_consolidat.txt": "consolidat_la_zi",
+    "legea_141_2025_consolidat.txt": "consolidat_la_zi",
+    "og_16_2022_consolidat.txt": "forma_la_data",
+    "oug_50_2015_consolidat.txt": "forma_la_data",
+    # [17.5-F12] forma OUG 156/2024 de pe portal (DetaliiDocument/293109, adusă 30.11.2026): cu titlurile articolelor, deci art. LXIV se confruntă
+    "oug_156_2024_forma_initiala.html": "forma_la_data",
+    "oug_156_2024_forma_initiala.txt": "forma_la_data",
+    "oug_8_2009_tichete_vacanta_consolidat.html": "consolidat_la_zi",
+    "oug_8_2009_tichete_vacanta_consolidat.txt": "consolidat_la_zi",
+    "ordin_mf_mmftss_1254_1188_2026_tichet_masa.html": "forma_la_data",   # act punctual (tichetul de masă 45 lei de la 01.10.2026)
+    "ordin_mf_mmftss_1254_1188_2026_tichet_masa.txt": "forma_la_data",
     "oug_8_2026.html": "forma_la_data",         # act punctual (plafon TVA incasare + mijloc fix 2026-2027)
     "hg_2139_2004_catalog_clasificare_durate_mijloace_fixe.html": "forma_la_data",  # catalog durate amortizare
     "hg_295_2025_reges_online_registru_salariati.html": "forma_la_data",  # REGES-ONLINE

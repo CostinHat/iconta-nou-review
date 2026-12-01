@@ -183,6 +183,56 @@ def restituirea_imprumutului_blocata(cur, schema, data):
             "unui împrumut rămâne permisă; restituirea devine posibilă după reîntregirea activului net." % (data_ro(ref), _lei(an), _lei(jum)))
 
 
+def acordarea_imprumutului_blocata(cur, schema, data):
+    """[17.5-F12, 501.4] Legea 31/1990 art. 67 alin. (2³) (forma Legii 239/2025, de la 18.12.2025): „Societățile care distribuie trimestrial
+    dividende, potrivit legii, nu pot acorda acționarilor sau asociaților … împrumuturi, până la regularizarea diferențelor rezultate din
+    distribuirea dividendelor în cursul anului.” La data operației, pe societate, pentru fiecare exercițiu cu distribuiri interimare VALIDATE
+    (rândurile 463 = 456 ale notelor validate, data de până la operație): exercițiul e regularizat numai printr-o notă de regularizare VALIDATĂ,
+    datată după exercițiu și până la operație (rândurile 457 = 463), care compensează tot interimarul sau, la un exces determinat (dividendul
+    anual mai mic), tot dividendul anual al ei. O regularizare în ciornă, ulterioară operației, parțială sau a altui exercițiu nu deblochează;
+    nu se folosește soldul agregat al lui 463. Soldul 463 preluat fără nicio notă care să-l explice e o stare neclară, spusă separat.
+    -> mesajul refuzului sau None (recitit în tranzacția apelantului)."""
+    if data < _dt.date(2025, 12, 18):
+        return None   # interdicția privește acordările de la intrarea în vigoare a Legii 239/2025
+    cur.execute('SELECT EXTRACT(YEAR FROM i.data)::int AS an, sum(l.suma) AS s, min(i.data) AS prima FROM "%s".inregistrari i '
+                'JOIN "%s".inregistrari_linii l ON l.inregistrare_id = i.id WHERE i.status = %%s AND i.data <= %%s '
+                "AND l.cont_debit = '463' AND l.cont_credit = '456' GROUP BY 1 ORDER BY 1" % (schema, schema), ("validata", data))
+    interimare = [(int(r["an"]) if isinstance(r, dict) else int(r[0]), _d((r["s"] if isinstance(r, dict) else r[1]) or 0)) for r in cur.fetchall()]
+    deschise = []
+    for an, total in interimare:
+        if total <= 0:
+            continue
+        cur.execute('SELECT i.id, i.data, sum(CASE WHEN l.cont_debit = \'457\' AND l.cont_credit = \'463\' THEN l.suma ELSE 0 END) AS comp, '
+                    'sum(CASE WHEN l.cont_debit = \'1171\' AND l.cont_credit = \'457\' THEN l.suma ELSE 0 END) AS anual FROM "%s".inregistrari i '
+                    'JOIN "%s".inregistrari_linii l ON l.inregistrare_id = i.id WHERE i.status = %%s AND i.data > %%s AND i.data <= %%s '
+                    'GROUP BY i.id, i.data HAVING sum(CASE WHEN l.cont_debit = \'457\' AND l.cont_credit = \'463\' THEN 1 ELSE 0 END) > 0 '
+                    'ORDER BY i.data, i.id' % (schema, schema), ("validata", _dt.date(an, 12, 31), data))
+        regularizat = False
+        for r in cur.fetchall():
+            comp = _d((r["comp"] if isinstance(r, dict) else r[2]) or 0)
+            anual = _d((r["anual"] if isinstance(r, dict) else r[3]) or 0)
+            if comp == total or (anual < total and comp == anual and comp > 0):
+                regularizat = True
+                break
+        if not regularizat:
+            deschise.append((an, total))
+    if deschise:
+        ani = ", ".join("%d (%s distribuite interimar)" % (an, _lei(t)) for an, t in deschise)
+        return ("Împrumutul către asociat nu se poate acorda la %s: dividendele interimare ale exercițiului %s nu sunt regularizate printr-o notă "
+                "validată pe baza situațiilor financiare anuale aprobate. Legea 31/1990 art. 67 alin. (2³): societățile care distribuie trimestrial "
+                "dividende „nu pot acorda acționarilor sau asociaților … împrumuturi, până la regularizarea diferențelor rezultate din distribuirea "
+                "dividendelor în cursul anului”. Interdicția privește orice asociat al firmei." % (data_ro(data), ani))
+    if not interimare:
+        cur.execute('SELECT COALESCE(sum(sold_debitor), 0) - COALESCE(sum(sold_creditor), 0) FROM "%s".solduri_initiale WHERE cont = \'463\'' % schema)
+        r = cur.fetchone()
+        sold = _d((list(r.values())[0] if isinstance(r, dict) else r[0]) or 0) if r else Decimal("0")
+        if sold > 0:
+            return ("Împrumutul către asociat nu se poate acorda la %s fără actele dividendelor interimare: soldul preluat al contului 463 este de %s, "
+                    "iar evidența nu are distribuirea și regularizarea lui. Adu hotărârea de distribuire și nota de regularizare validată (Legea "
+                    "31/1990 art. 67 alin. (2³))." % (data_ro(data), _lei(sold)))
+    return None
+
+
 def profit_disponibil(cur, schema, la):
     """Regula de disponibilitate a funcției 501, una singură pentru propunere, M1 (502) și cabinet: profitul nerepartizat la data `la`
     = soldul creditor al conturilor 117 / 1171 (`bilant_api.sold_la`: solduri preluate + note validate; un sold debitor, adică pierderea
@@ -312,12 +362,15 @@ def date_document(cur, schema, propunere, corp):
     parti = nota["parti"]
     unic = len(parti) == 1
     from core import decontari_asociati as _da
+    regimuri = propunere.get("regimuri") or {}
     for p in parti:
-        if _da.persoana_juridica(p.get("cnp")):   # [17.5-F6, corecția 1 pct.1] aceeași regulă ca tabelul propunerii și nota
-            raise LipsaDate("Beneficiarul «%s» e persoană juridică (CUI %s): regimul dividendelor către o persoană juridică (impozit reținut sau "
-                            "scutire, Codul fiscal art. 43 alin. (4)) nu se calculează în aplicație, deci hotărârea nu se produce: ar reține o "
-                            "sumă greșită. Stabilește regimul și pregătește hotărârea în afara aplicației." % (p["nume"], p.get("cnp")),
-                            unde="Date firmă → Asociați")
+        if _da.persoana_juridica(p.get("cnp")):   # [17.5-F12, 501.1] PJ: regimul documentat în formular (impozabil / scutire dovedită), altfel refuz cu motivul
+            cheie = _da.cheie_asociat(p.get("cnp"))
+            rg = regimuri.get(cheie) or {}
+            if rg.get("stare") != "definitiv":   # refuzul numește câmpul regimului și când propunerea nu l-a citit deloc
+                raise LipsaDate(rg.get("text") or "Alege regimul dividendului pentru %s și indică documentul justificativ." % p["nume"],
+                                camp=rg.get("camp") or "op-pj-regim-%s" % cheie)
+            continue
         ok, motiv = valideaza_cnp(p.get("cnp"))
         if not ok:
             raise LipsaDate("Beneficiarul «%s» nu e identificat ca persoană fizică rezidentă: CNP-ul %s. Un CNP lipsă, invalid sau străin nu "
@@ -373,12 +426,16 @@ def date_document(cur, schema, propunere, corp):
         loc = re.sub(r"\s+", " ", str(corp.get("loc_adunare") or "")).strip()
         if not loc:
             raise LipsaDate("Scrie locul adunării generale (de exemplu „sediul societății”).", camp="op-loc_adunare")
-        if str(corp.get("prezenta") or "") != "toti":
-            raise LipsaDate("Confirmă prezența: aplicația pregătește hotărârea când toți asociații sunt prezenți; altă prezență se "
-                            "consemnează în documentul Word, după actul constitutiv (Legea 31/1990 art. 193).", camp="op-prezenta")
-        if str(corp.get("vot") or "") != "unanimitate":
-            raise LipsaDate("Confirmă votul: aplicația pregătește hotărârea adoptată cu unanimitate; alt rezultat al votului se "
-                            "consemnează în documentul Word (Legea 31/1990 art. 192 alin. (1)).", camp="op-vot")
+        if str(corp.get("vot") or "") == "majoritate":   # [17.5-F12, 501.2] votul nominal: hotărârea se produce numai adoptată
+            vot = propunere.get("vot") or vot_din_corp(corp, parti)
+            if not vot["rezultat"]["adoptata"]:
+                raise LipsaDate(vot["text"], camp="op-vot")
+        else:
+            if str(corp.get("prezenta") or "") != "toti":
+                raise LipsaDate("Confirmă prezența: aplicația pregătește hotărârea când toți asociații sunt prezenți; altă prezență se "
+                                "consemnează nominal, cu votul fiecărui asociat (alege votul «majoritate»).", camp="op-prezenta")
+            if str(corp.get("vot") or "") != "unanimitate":
+                raise LipsaDate("Confirmă votul: unanimitate sau votul nominal al fiecărui asociat (Legea 31/1990 art. 192 alin. (1)).", camp="op-vot")
         convocare = re.sub(r"\s+", " ", str(corp.get("convocare") or "")).strip() or None
     data_sit = _data(corp.get("data_situatii")) if interimar else None
     cond = conditii(cur, schema, profil, data_hot, propunere["brut"], interimar, aprobare, an_sit, data_sit, unic)
@@ -395,7 +452,11 @@ def date_document(cur, schema, propunere, corp):
         "brut": _d(propunere["brut"]), "impozit": _d(nota["impozit"]), "net": _d(nota["net"]), "cota": propunere["cota_text"],
         "sursa": propunere["cont_sursa"], "aprobare": aprobare, "an_situatii": an_sit, "data_situatii": data_sit,
         "termen_plata": termen, "modalitate": modalitate, "loc": loc, "convocare": convocare,
-        "administrator": admin, "exemplare": exemplare, **cond}
+        "administrator": admin, "exemplare": exemplare, **cond,
+        # [17.5-F12] votul nominal (501.2) și regimul fiecărei persoane juridice (501.1), reproduse în document
+        "vot": propunere.get("vot") if str(corp.get("vot") or "") == "majoritate" and not unic else None,
+        "regimuri_pj": [(p["nume"], (regimuri.get(_da.cheie_asociat(p.get("cnp"))) or {}).get("text")) for p in parti if _da.persoana_juridica(p.get("cnp"))],
+        "t5": propunere.get("t5")}
 
 
 def _cota_txt(c):
@@ -433,11 +494,19 @@ def continut(d):
     else:
         conv = (", convocată potrivit art. 195 din Legea societăților nr. 31/1990, republicată, cu modificările și completările "
                 "ulterioare, și actului constitutiv (%s)" % d["convocare"]) if d["convocare"] else ""
-        b.append(("p", "Adunarea generală a asociaților societății %s, întrunită la %s în data de %s%s, cu participarea asociaților care "
-                       "reprezintă întregul capital social, în prezența următorilor asociați:" % (nume, d["loc"], hot, conv)))
-        for i, a in enumerate(d["asociati"], 1):
-            b.append(("p", "%d. %s, deținând %s din capitalul social;" % (i, a["nume"], a["cota"])))
-        b.append(("p", "reprezentând 100% din capitalul social,"))
+        if d.get("vot"):   # [17.5-F12, 501.2] prezența și votul nominal, consemnate cum au fost (absentul nu votează, abținerea rămâne abținere)
+            v = d["vot"]
+            b.append(("p", "Adunarea generală a asociaților societății %s, întrunită la %s în data de %s%s, cu participarea următorilor asociați:"
+                      % (nume, d["loc"], hot, conv)))
+            for i, x in enumerate(v["voturi"], 1):
+                b.append(("p", "%d. %s, %d părți sociale cu drept de vot (%s din capitalul social): %s;" % (
+                    i, x["nume"], x["parti"] or 0, _cota_txt(x["cota"]), "absent" if x["vot"] == "absent" else "prezent, vot " + VOT_TEXT[x["vot"]])))
+        else:
+            b.append(("p", "Adunarea generală a asociaților societății %s, întrunită la %s în data de %s%s, cu participarea asociaților care "
+                           "reprezintă întregul capital social, în prezența următorilor asociați:" % (nume, d["loc"], hot, conv)))
+            for i, a in enumerate(d["asociati"], 1):
+                b.append(("p", "%d. %s, deținând %s din capitalul social;" % (i, a["nume"], a["cota"])))
+            b.append(("p", "reprezentând 100% din capitalul social,"))
     b.append(("p", "având în vedere:"))
     if d["interimar"]:
         tr = (d["data_situatii"].month - 1) // 3 + 1
@@ -452,7 +521,11 @@ def continut(d):
         if d["sursa"] in ("1171", "117"):
             b.append(("p", "– profitul nerepartizat al exercițiilor financiare anterioare, disponibil la data hotărârii;"))
         b.append(("p", "– prevederile art. 67, art. 69, art. 69¹ și art. 194 alin. (1) lit. a) din Legea nr. 31/1990,"))
-    if not unic:
+    if not unic and d.get("vot"):
+        r = d["vot"]["rezultat"]
+        b.append(("p", "cu votul a %d din %d asociați, reprezentând %d din %d părți sociale (%s), potrivit %s,"
+                  % (r["pentru_persoane"], r["total_persoane"], r["pentru_parti"], r["total_parti"], d["vot"]["text"], d["vot"]["regula"])))
+    elif not unic:
         b.append(("p", "cu votul asociaților care reprezintă 100% din capitalul social, potrivit art. 192 alin. (1) și art. 193 alin. (1) "
                        "din Legea nr. 31/1990,"))
     b.append(("titlu", "DECID:" if unic else "HOTĂRĂȘTE:"))
@@ -486,6 +559,10 @@ def continut(d):
                            " în termen de 60 de zile de la data aprobării situațiilor financiare anuale" if dif != 0 else ""))
     art.append("Impozitul pe dividende se calculează și se reține de societate la plata dividendelor, cu cota în vigoare la data "
                "distribuirii, de %s, și se virează la bugetul de stat potrivit Codului fiscal." % d["cota"])
+    for nume_pj, txt_pj in d.get("regimuri_pj") or ():   # [17.5-F12, 501.1] regimul fiecărei persoane juridice, cu documentul lui
+        art.append("Pentru beneficiarul persoană juridică %s: %s" % (nume_pj, txt_pj))
+    if d.get("t5"):   # [17.5-F12, 501.3] baza fiecărei cifre a disponibilului
+        art.append("Repartizarea respectă rezerva legală și acoperirea pierderii: %s" % " ".join(d["t5"]["texte"]))
     art.append("Dividendele%s se plătesc până la data de %s, %s." % (
         " interimare" if d["interimar"] else "", data_ro(d["termen_plata"]),
         "prin virament în contul bancar indicat de fiecare asociat" if d["modalitate"] == "virament"
@@ -541,12 +618,12 @@ def _celula(t, latime, dreapta=False, bold=False):
             % (latime, '<w:jc w:val="right"/>' if dreapta else "", _run(t, bold)))
 
 
-_LATIMI = (2600, 1700, 1700, 1900, 1700)
+_FORMA_LATIMI_TABEL = (2600, 1700, 1700, 1900, 1700)
 
 
 def _tabel(t):
-    grila = "".join('<w:gridCol w:w="%d"/>' % w for w in _LATIMI)
-    rand = lambda cel, bold=False: "<w:tr>%s</w:tr>" % "".join(_celula(c, w, i > 0, bold) for i, (c, w) in enumerate(zip(cel, _LATIMI)))  # noqa: E731
+    grila = "".join('<w:gridCol w:w="%d"/>' % w for w in _FORMA_LATIMI_TABEL)
+    rand = lambda cel, bold=False: "<w:tr>%s</w:tr>" % "".join(_celula(c, w, i > 0, bold) for i, (c, w) in enumerate(zip(cel, _FORMA_LATIMI_TABEL)))  # noqa: E731
     return ('<w:tbl><w:tblPr><w:tblStyle w:val="TabelHotarare"/><w:tblW w:w="9600" w:type="dxa"/><w:tblLayout w:type="fixed"/>'
             '<w:tblBorders>%s</w:tblBorders></w:tblPr><w:tblGrid>%s</w:tblGrid>%s%s%s</w:tbl>' % (
                 "".join('<w:%s w:val="single" w:sz="4" w:space="0" w:color="808080"/>' % x for x in ("top", "left", "bottom", "right", "insideH", "insideV")),
@@ -659,3 +736,228 @@ def pdf(d):
                             title="%s nr. %s din %s" % (d["fel"], d["numar"], data_ro(d["data_hotarare"])), author="iConta")
     doc.build(elem)
     return buf.getvalue()
+
+
+# ───────────────────────── 17.5-F12: calculele contractelor 501.1–501.3 (funcții pure: datele vin ca argumente) ─────────────────────────
+# Interfața e cea din anexa arhitectului (interfata_calcule_17_5_F12.txt): ecranul, API-ul, documentele și nota cheamă aceste funcții, nu le
+# dublează. Sumele: Decimal, rotunjite la ban cu ROUND_HALF_UP. O valoare necunoscută (None) nu devine zero: rezultatul spune «lipsesc_date».
+
+def cota_dividend_pj(la_data):
+    """[17.5-F12, 501.1] Cota impozitului pe dividendele plătite unei persoane juridice române (CF art. 43 alin. (2)), PROCENT, după data
+    distribuirii, din registrul datat `common.COTE["impozit_dividend_pj"]` (5% / 8% / 10% / 16%)."""
+    from core import common as _c
+    q = _c.cota("impozit_dividend_pj", la_data)[0] * 100
+    return q.quantize(Decimal(1), rounding=ROUND_HALF_UP) if q == q.to_integral_value() else q.normalize()
+
+
+def dividende_pe_beneficiari(brut, beneficiari, la_data):
+    """[17.5-F12, contractul 501.1] Brutul împărțit pe beneficiari (regula banului din `decontari_asociati.imparte_dividend`), cu impozitul
+    fiecăruia după felul lui: PF — cota CF art. 97 alin. (7) la data distribuirii; PJ impozabilă — cota CF art. 43 alin. (2) la aceeași dată;
+    PJ cu scutirea dovedită (art. 43 alin. (4)) — 0,00; PJ cu regimul nestabilit — impozitul și netul None, starea «lipsesc_date».
+    `beneficiari` = [{"cheie", "procent", "fel": "PF" | "PJ", "regim_pj": None | "impozabil" | "scutire"}]; rezultatul păstrează ordinea primită:
+    [{"cheie", "brut", "impozit", "net", "stare"}]. Cheie repetată sau drepturi care nu însumează 100% → ValueError."""
+    from core import decontari_asociati as _da
+    chei = [str(b.get("cheie") or "") for b in beneficiari or ()]
+    if not chei or "" in chei or len(set(chei)) != len(chei):
+        raise ValueError("Fiecare beneficiar are o cheie proprie: cheie lipsă sau repetată.")
+    for b in beneficiari:
+        if b.get("fel") not in ("PF", "PJ"):
+            raise ValueError("Felul beneficiarului «%s» trebuie să fie PF sau PJ." % b.get("cheie"))
+        if b.get("fel") == "PJ" and b.get("regim_pj") not in (None, "impozabil", "scutire"):
+            raise ValueError("Regimul dividendului pentru «%s» trebuie ales: impozabil sau scutire documentată." % b.get("cheie"))
+    parti = _da.imparte_dividend(brut, [(c, c, b["procent"]) for c, b in zip(chei, beneficiari)], Decimal(0))
+    pe_cheie = {p["cnp"]: p["brut"] for p in parti}
+    out = []
+    for c, b in zip(chei, beneficiari):
+        s = pe_cheie.get(c, Decimal("0.00"))
+        if b["fel"] == "PF":
+            cota_impozit = _da.cota_dividend(la_data)
+        elif b.get("regim_pj") == "impozabil":
+            cota_impozit = cota_dividend_pj(la_data)
+        elif b.get("regim_pj") == "scutire":
+            cota_impozit = Decimal(0)
+        else:
+            out.append({"cheie": c, "brut": s, "impozit": None, "net": None, "stare": "lipsesc_date"})
+            continue
+        imp = (s * Decimal(str(cota_impozit)) / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        out.append({"cheie": c, "brut": s, "impozit": imp, "net": s - imp, "stare": "definitiv"})
+    return out
+
+
+def aniversare(zi):
+    """Data la care se împlinește un an de la `zi` (Codul civil art. 2552 alin. (1)–(2)): aceeași zi a anului următor; 29 februarie →
+    ultima zi a lui februarie când anul următor nu are 29 februarie."""
+    import calendar
+    ultima = calendar.monthrange(zi.year + 1, zi.month)[1]
+    return zi.replace(year=zi.year + 1, day=min(zi.day, ultima))
+
+
+def scutire_pj_dovedita(detinere_din, data_eveniment, procent, conditii):
+    """[17.5-F12, contractul 501.1 pct. c) 2] Scutirea CF art. 43 alin. (4) la data evenimentului: True numai cu toate condițiile dovedite
+    (`conditii` True), procentul exact de cel puțin 10% și anul de deținere neîntreruptă împlinit până la data evenimentului inclusiv;
+    False când o condiție e infirmată; None când oricare element e necunoscut."""
+    if detinere_din is None or data_eveniment is None or procent is None or conditii is None:
+        return None
+    return bool(conditii) and Decimal(str(procent)) >= 10 and aniversare(detinere_din) <= data_eveniment
+
+
+VOTURI = ("pentru", "impotriva", "abtinere", "absent")
+
+
+def rezultat_vot(voturi, a_doua_convocare=False, regula="lege"):
+    """[17.5-F12, contractul 501.2] Rezultatul votului nominal al adunării asociaților SRL (Legea 31/1990 art. 192 alin. (1), art. 193).
+    `voturi` = [{"cheie", "parti": întreg | None, "vot": pentru | impotriva | abtinere | absent}]; `regula` = "lege" (dubla majoritate: persoane
+    și părți) sau "capital" (clauza dovedită a actului: numai părțile). Prima convocare: numitorii sunt toți asociații și toate părțile; a doua
+    convocare legal reconvocată: cei prezenți / reprezentați și părțile lor (abținerea rămâne la numitor). Adoptată = 2 × pentru > total, strict.
+    Părți necunoscute → toate valorile None; cheie repetată sau vot necunoscut → ValueError."""
+    if regula not in ("lege", "capital"):
+        raise ValueError("Regula votului trebuie aleasă: legea sau clauza actului constitutiv.")
+    chei = [str(v.get("cheie") or "") for v in voturi or ()]
+    if not chei or "" in chei or len(set(chei)) != len(chei):
+        raise ValueError("Fiecare asociat votează o singură dată: vot nominal lipsă sau repetat.")
+    for v in voturi:
+        if v.get("vot") not in VOTURI:
+            raise ValueError("Votul asociatului «%s» trebuie să fie pentru, împotrivă, abținere sau absent." % v.get("cheie"))
+        if v.get("parti") is not None and (not isinstance(v["parti"], int) or isinstance(v["parti"], bool) or v["parti"] < 0):
+            raise ValueError("Numărul părților sociale ale asociatului «%s» trebuie să fie un număr întreg." % v.get("cheie"))
+    if any(v.get("parti") is None for v in voturi):
+        return {"adoptata": None, "pentru_persoane": None, "total_persoane": None, "pentru_parti": None, "total_parti": None}
+    corp = [v for v in voturi if not (a_doua_convocare and v["vot"] == "absent")]
+    pentru = [v for v in corp if v["vot"] == "pentru"]
+    pp, tp = sum(v["parti"] for v in pentru), sum(v["parti"] for v in corp)
+    np_, tn = len(pentru), len(corp)
+    adoptata = tn > 0 and tp > 0 and 2 * pp > tp and (regula == "capital" or 2 * np_ > tn)
+    return {"adoptata": bool(adoptata), "pentru_persoane": np_, "total_persoane": tn, "pentru_parti": pp, "total_parti": tp}
+
+
+def disponibil_t5(pn, baza_rezerva, capital_social, rezerva_anterioara, rezerva_din_an, pierdere_din_an, rezerva_statutara, rezerva_hotarata=0):
+    """[17.5-F12, contractul 501.3] Rezerva legală și disponibilul pentru distribuire din profitul anului (Legea 31/1990 art. 183, art. 69¹).
+    rt = max(min(5% × baza, max(0, capital / 5 − rezerva anterioară)), rezerva deja constituită din an, rezerva hotărâtă); rd = rezerva încă de
+    repartizat = max(0, rt − rezerva din an); disponibil = max(0, PN − pierderea acoperită din an − rt − rezerva statutară).
+    Rezerva se scade o singură dată. Oricare valoare necunoscută (None) → None."""
+    v = (pn, baza_rezerva, capital_social, rezerva_anterioara, rezerva_din_an, pierdere_din_an, rezerva_statutara, rezerva_hotarata)
+    if any(x is None for x in v):
+        return None
+    pn, baza, cap, ant, din_an, pierdere, statutara, hotarata = (Decimal(str(x)) for x in v)
+    # Legea 31/1990 art. 183 alin. (1): „cel puțin 5% [0.05] pentru formarea fondului de rezervă, până ce acesta va atinge minimum a cincea parte
+    # din capitalul social” (cap / 5)
+    minim = min(_d(baza * Decimal("0.05")), max(Decimal(0), _d(cap / 5) - ant))
+    minim = max(Decimal(0), minim)
+    rt = _d(max(minim, din_an, hotarata))
+    rd = _d(max(Decimal(0), rt - din_an))
+    disponibil = _d(max(Decimal(0), pn - pierdere - rt - statutara))
+    return {"rt": rt, "rd": rd, "disponibil": disponibil}
+
+
+# ───────────────────────── 17.5-F12: dosarul hotărârii (regimul PJ, votul nominal, T5) din formular ─────────────────────────
+REGIMURI_PJ = ("impozabil", "scutire", "neclar")
+
+
+def regim_pj_din_corp(corp, cheie, nume, procent, data_eveniment):
+    """[17.5-F12, 501.1] Regimul dividendului unui beneficiar persoană juridică, din câmpurile `pj_<camp>_<cheie>` ale formularului (#op-pj-regim-<k>,
+    #op-pj-detinere-<k>, #op-pj-conditii-<k>, #op-pj-dovada-<k>, #op-pj-rezidenta-<k>). -> {"regim": "impozabil" | "scutire" | None, "stare":
+    "definitiv" | "lipsesc_date" | "refuz", "text", "camp"}. Contabilul stabilește regimul documentat; aplicația nu preselectează nimic."""
+    g = lambda c: str(corp.get("pj_%s_%s" % (c, cheie)) or "").strip()   # noqa: E731
+    regim, rez, dovada = g("regim"), g("rezidenta"), g("dovada")
+    camp = "op-pj-regim-%s" % cheie
+    if regim not in ("impozabil", "scutire"):
+        return {"regim": None, "stare": "lipsesc_date", "camp": camp,
+                "text": "Alege regimul dividendului pentru %s și indică documentul justificativ." % nume}
+    if rez != "RO":
+        return {"regim": None, "stare": "lipsesc_date", "camp": "op-pj-rezidenta-%s" % cheie,
+                "text": "Lipsesc date: rezidența română a beneficiarului %s (CF art. 43 privește persoanele juridice române)." % nume}
+    if not dovada:
+        return {"regim": None, "stare": "lipsesc_date", "camp": "op-pj-dovada-%s" % cheie,
+                "text": "Lipsesc date: documentul justificativ al regimului pentru %s." % nume}
+    if regim == "impozabil":
+        return {"regim": "impozabil", "stare": "definitiv", "camp": camp,
+                "text": "Impozabil la cota distribuirii: %s. Cod D100 150; scadența 25 a lunii următoare plății." % _cota_txt(cota_dividend_pj(data_eveniment))}
+    din = _data(g("detinere"))
+    cond = {"da": True, "nu": False}.get(g("conditii"))
+    s = scutire_pj_dovedita(din, data_eveniment, procent, cond)
+    if s is True:
+        return {"regim": "scutire", "stare": "definitiv", "camp": camp,
+                "text": "Scutit potrivit art. 43 alin. (4) la %s; document %s." % (data_ro(data_eveniment), dovada)}
+    if s is None:
+        return {"regim": None, "stare": "lipsesc_date", "camp": "op-pj-detinere-%s" % cheie if din is None else "op-pj-conditii-%s" % cheie,
+                "text": "Lipsesc date: %s pentru scutirea beneficiarului %s." % ("data de început a deținerii neîntrerupte" if din is None
+                                                                               else "condițiile ambelor societăți", nume)}
+    motiv = ("participația de %s e sub 10%%" % _cota_txt(procent) if Decimal(str(procent)) < 10 else
+             "anul de deținere se împlinește la %s" % data_ro(aniversare(din)) if din and aniversare(din) > data_eveniment else "o condiție e infirmată")
+    return {"regim": None, "stare": "refuz", "camp": "op-pj-detinere-%s" % cheie,
+            "text": "Scutirea nu este dovedită la %s: %s." % (data_ro(data_eveniment), motiv)}
+
+
+def vot_din_corp(corp, parti):
+    """[17.5-F12, 501.2] Votul nominal al adunării (#op-vot = «majoritate»): câte un vot pe asociat (`vot_<cheie>`), regula (#op-regula_vot: lege /
+    act) și convocarea (#op-a_doua_convocare: da / nu); părțile sunt cotele exacte din registru (procente cu două zecimale, ca întregi). ->
+    {"rezultat": rezultat_vot(…), "voturi": […], "text"} sau LipsaDate."""
+    from core import decontari_asociati as _da
+    regula = {"lege": "lege", "act": "capital"}.get(str(corp.get("regula_vot") or ""))
+    if regula is None:
+        raise LipsaDate("Lipsesc date: regula votului (legea sau clauza actului constitutiv).", camp="op-regula_vot")
+    conv = {"da": True, "nu": False}.get(str(corp.get("a_doua_convocare") or ""))
+    if conv is None:
+        raise LipsaDate("Lipsesc date: convocarea (prima sau a doua, legal reconvocată).", camp="op-a_doua_convocare")
+    if not str(corp.get("vot_dovada") or "").strip():
+        raise LipsaDate("Lipsesc date: documentul votului (procesul-verbal sau decizia și data).", camp="op-vot-dovada")
+    voturi = []
+    for p in parti:
+        k = _da.cheie_asociat(p.get("cnp"))
+        v = str(corp.get("vot_%s" % k) or "")
+        if v not in VOTURI:
+            raise LipsaDate("Lipsesc date: votul asociatului %s." % p["nume"], camp="op-vot-%s" % k)
+        # părțile cu drept de vot: numărul din registru / act (#op-vot-parti-<k>); fără el, raportul exact al cotei întregi (100 de părți)
+        scris = str(corp.get("vot_parti_%s" % k) or "").strip()
+        q = Decimal(str(p["cota"]))
+        parti = int(scris) if scris.isdigit() else (int(q) if q == q.to_integral_value() else None)
+        voturi.append({"cheie": k, "nume": p["nume"], "parti": parti, "cota": p["cota"], "vot": v})
+    r = rezultat_vot([{"cheie": x["cheie"], "parti": x["parti"], "vot": x["vot"]} for x in voturi], a_doua_convocare=conv, regula=regula)
+    if r["adoptata"] is None:
+        raise LipsaDate("Lipsesc date: numărul părților sociale cu drept de vot (cotele din registru nu se pot transforma exact în părți).", camp="op-vot")
+    reg = "dubla majoritate a legii (Legea 31/1990 art. 192 alin. (1)%s)" % (", a doua convocare, art. 193 alin. (3)" if conv else "") \
+        if regula == "lege" else "majoritatea capitalului, clauza actului constitutiv"
+    if r["adoptata"]:
+        text = "Hotărâre adoptată: %d din %d asociați; %d din %d părți sociale. Regula: %s." % (
+            r["pentru_persoane"], r["total_persoane"], r["pentru_parti"], r["total_parti"], reg)
+    else:
+        lipsa = [x for x, ok in (("persoane", regula == "capital" or 2 * r["pentru_persoane"] > r["total_persoane"]),
+                                 ("părți", 2 * r["pentru_parti"] > r["total_parti"])) if not ok]
+        text = "Hotărâre neadoptată: majoritatea nu a fost îndeplinită la %s." % ("ambele" if len(lipsa) == 2 else lipsa[0])
+    return {"rezultat": r, "voturi": voturi, "text": text, "regula": reg}
+
+
+VOT_TEXT = {"pentru": "pentru", "impotriva": "împotrivă", "abtinere": "abținere", "absent": "absent"}
+
+
+def t5_din_corp(corp, brut, capital_social, an_sursa, cont_sursa):
+    """[17.5-F12, 501.3] Verificarea rezervei și a pierderii înaintea distribuirii, din câmpurile #op-t5-… ale formularului (valorile documentate:
+    profitul net, baza rezervei, rezervele, pierderea acoperită din an, rezerva statutară). Câmp gol = necunoscut (nu zero). -> None când blocul
+    T5 nu e completat deloc (#op-t5-rezerva neales), altfel {"disponibil", "rt", "rd", "texte", "refuz", "camp"}."""
+    ales = str(corp.get("t5_rezerva") or "")
+    if ales not in ("da", "nu"):
+        return None
+
+    def v(c):
+        x = corp.get("t5_%s" % c)
+        if x is None or str(x).strip() == "":
+            return None
+        return Decimal(str(x).replace(",", "."))
+    pn, baza, ant, din_an, pierdere, statutara, hot = (v(c) for c in ("pn", "baza", "rezerva_anterioara", "rezerva_din_an", "pierdere", "statutara", "hotarata"))
+    r = disponibil_t5(pn, baza, capital_social, ant, din_an, pierdere, statutara, hot if hot is not None else Decimal(0))
+    if r is None:
+        lipsa = [n for n, x in (("profitul net al exercițiului", pn), ("baza rezervei legale", baza), ("capitalul social", capital_social),
+                                ("rezerva legală anterioară", ant), ("rezerva constituită din an", din_an), ("pierderea acoperită din an", pierdere),
+                                ("rezerva statutară", statutara)) if x is None]
+        return {"refuz": "Lipsesc date: %s la %s." % (", ".join(lipsa), "anul %s" % an_sursa if an_sursa else "data hotărârii"), "camp": "op-t5-baza",
+                "texte": []}
+    texte = ["Disponibil pentru propunere %s lei; sursa %s / %s." % (bani(r["disponibil"]), cont_sursa, an_sursa or "anul profitului"),
+             "De repartizat la rezerva legală %s lei; deja constituită din acest an %s lei." % (bani(r["rd"]), bani(din_an)),
+             "Rezerva statutară %s lei, conform %s." % (bani(statutara), str(corp.get("t5_act") or "actului constitutiv"))]
+    out = {"disponibil": r["disponibil"], "rt": r["rt"], "rd": r["rd"], "texte": texte, "refuz": None, "camp": None}
+    if Decimal(str(brut)) > r["disponibil"]:
+        out.update(refuz="Dividendul cerut %s lei depășește disponibilul %s lei." % (bani(Decimal(str(brut))), bani(r["disponibil"])), camp="op-brut")
+    elif r["rd"] > 0 and ales != "da":
+        out.update(refuz="Distribuirea nu se poate înregistra: lipsește dovada repartizării la rezerva legală (%s lei, 129 = 1061)." % bani(r["rd"]),
+                   camp="op-t5-rezerva")
+    return out

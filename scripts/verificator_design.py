@@ -79,7 +79,9 @@ PASTREAZA_RENUNTA = ["Încasări/plăți", "Invitații cabinete", "Notificări",
 EXCEPTII_B = {"Sinteza zilei": "stare", "Supervizor": "stare", "Declarații lucrate": "stare",
               "Firme": "meniu", "Import date F1": "meniu", "Facturi F1": "meniu", "Operațiuni speciale F1": "meniu", "Activitate": "meniu", "Setări cont": "meniu",
               "Migrare cabinet": "meniu", "Ghiduri": "meniu", "Panou Admin — Anunțuri": "meniu",
-              "Mișcări și fișe de magazie F1": "stare", "Mișcări, fișe de magazie, coduri, nivel minim": "stare"}
+              "Mișcări și fișe de magazie F1": "stare"}
+#: [17.5-F12, pct. 6, DS v2.128 (1)] «Mișcări, fișe de magazie, coduri, nivel minim» (Stocuri › #cv-toggle) a ieșit din excepție: «Intrare» e acțiunea ei
+#: principală, în bara de jos (static/js/cadru.js::FARA_ACTIUNE_PRINCIPALA, aceeași schimbare)
 
 
 # ── serverul de lucru ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -37,6 +37,12 @@ RUTA_FUNCTIONALITATE = {
 #: numai pe pagina contabilului-șef: asistentul nu le poate deschide. Gard: cardul există în `cabinet.js` și lipsește din `asistent.js`.
 NUMAI_PAGINA_CABINETULUI = {
     "F083": "brief",                         # Sinteza zilnică — cardul „Sinteza zilei”
+    # [17.5-F12, AC238.b] rândurile noi de catalog ale anexei (F269–F286), nivel cabinet: cardurile «Pentru șeful de cabinet» și «Consultanță»
+    # stau numai pe pagina contabilului-șef (rutele lor sunt deschise membrilor cabinetului, deci nu intră în RUTA_FUNCTIONALITATE)
+    "F272": "supervizor",                    # Supervizorul
+    "F273": "activitate",                    # Activitatea cabinetului
+    "F274": "consolidare",                   # Consolidarea portofoliului
+    "F275": "hotarari_aga",                  # Hotărâri AGA (grupul Consultanță)
 }
 #: [deficiența 223] funcțiile de nivel cabinet din catalog pe care asistentul le FOLOSEȘTE, cu motivul (măsurat pe gărzi). Gardul cere ca
 #: fiecare funcție de nivel cabinet sau portal din catalog să fie într-una din cele trei liste: refuzată, numai la cabinet, folosită.
@@ -49,6 +55,10 @@ FOLOSITE_DE_ASISTENT = {
     "F065": "pachetul lunar se generează și se scrie cu «Poate pregăti» (aprobarea și trimiterea cer «Poate valida»)",
     "F197": "previzualizarea portalului e o citire (`CITIRE`), fără bifă",
     "F093": "cardul Termene e pe pagina asistentului",
+    # [17.5-F12, AC238.b] rândurile noi de catalog, nivel cabinet, pe care asistentul le are pe pagina lui (static/js/ecrane/asistent.js)
+    "F269": "cardul Firme e pe pagina asistentului (firmele alocate)",
+    "F270": "cardul Setări cont e pe pagina asistentului (Contul meu); cheile API și asistenții rămân ale administratorului (F005, F006)",
+    "F271": "banda «Recomandă» e și pe pagina asistentului (salut.js, aceeași ca la cabinet)",
     # portalul clientului: rutele `/portal/*` sunt ale clientului (refuzate oricui din cabinet, deci și contabilului-șef); cabinetul
     # vede ce primește clientul prin previzualizare (F197, `CITIRE`) — legate de o rută de portal, ar fi dispărut și din catalogul șefului
     "F068": "portalul clientului, văzut de cabinet prin previzualizare (F197)",

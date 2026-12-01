@@ -94,7 +94,9 @@ def fisa_magazie(miscari, stoc_initial=None, um="", recalculeaza=False, tolerant
         if c <= 0:
             raise ValueError("Cantitatea mișcării de stoc trebuie să fie mai mare ca zero (are %s%s)" % (_c(c, um), _la(m.get("data"))))
         if m["tip"] == "intrare":
-            v = _q(c * _d(m["pret_unitar"]))
+            # [17.5-F12, pct. 8] valoarea SCRISĂ a intrării (cea din nota ei), ca lanțul CMP (`stocuri_lant._avans`); prețul unitar rotunjit la 4
+            # zecimale numai când valoarea lipsește. Plusul de inventar la media nerotunjită (17 × 19 / 18 = 17,94) se arăta 17 × 1,0556 = 17,95.
+            v = _q(m["valoare"]) if m.get("valoare") is not None else _q(c * _d(m["pret_unitar"]))
             cant += c
             val += v
         elif m["tip"] == "iesire":

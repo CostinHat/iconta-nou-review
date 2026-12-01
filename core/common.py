@@ -736,6 +736,16 @@ COTE = {
         (date(2023, 1, 1), Decimal("0.08"), Temei("OG", 16, 2022, art="97", alin="7", data_in="2023-01-01", verificat_la="2026-10-01", de_cine="Code/FiscalOS", nivel_sursa="MO", url="anaf_surse/og_16_2022_consolidat.html", text_citat="OG 16/2022 pct.44 modifica art.97 alin.(7) CF: Veniturile sub formă de dividende, inclusiv câștigul obținut ca urmare a deținerii de titluri de participare definite de legislația în materie la organisme de plasament colectiv se impozitează cu o cotă de 8% din suma acestora, impozitul fiind final", lant_acte="OG 16/2022 (MO 716/15.07.2022) majoreaza cota de la 5% la 8%, dividende distribuite de la 01.01.2023 (pct.44 art.97 alin.7 PF; pct.3 art.43 alin.2 PJ - acelasi 8%); aprobata prin Legea 370/2022")),
         (date(2016, 1, 1), Decimal("0.05"), Temei("OUG", 50, 2015, art="97", alin="8", data_in="2016-01-01", verificat_la="2026-08-09", de_cine="Code+cercetare", nivel_sursa="MO", url="anaf_surse/oug_50_2015_consolidat.html", text_citat="OUG 50/2015 (introduce art.97 alin.8 CF): Cota de impozit de 5% se aplica asupra veniturilor din dividende distribuite incepand cu data de 1 ianuarie 2016", lant_acte="OUG 50/2015 (MO 817/2015) accelereaza data 5% din Legea 227/2015 (era 2017) la 01.01.2016; aprobata prin Legea 358/2015")),
     ],
+    # [17.5-F12, contractul 501.1 pct. d)] impozitul pe dividendele plătite unei PERSOANE JURIDICE române (CF art. 43 alin. (2)), cheie distinctă de
+    # `impozit_dividend` (art. 97 alin. (7), persoane fizice): aceleași praguri de dată (cota distribuirii), temeiul propriu al fiecărei forme.
+    # [17.5-F14] fiecare temei numește punctul actului modificator care dă forma art. 43 alin. (2) (verificat în corpus): fără punct, «OUG 156/2024
+    # art. LXIV» se confunda cu pct. 15 al aceluiași articol (art. 224 alin. (4) lit. b), nerezidenții, verificare_bun_simt) — scan_registru.dubluri
+    "impozit_dividend_pj": [
+        (date(2026, 1, 1), Decimal("0.16"), Temei("Legea", 141, 2025, art="II", alin="pct.1", data_in="2026-01-01", verificat_la="2026-11-30", de_cine="Code", nivel_sursa="MO", url="anaf_surse/legea_141_2025_consolidat.txt", text_citat="Impozitul pe dividende se stabilește prin aplicarea unei cote de impozit de 16% asupra dividendului brut plătit unei persoane juridice române", lant_acte="Legea 141/2025 art.II pct.1 (art.43 alin.(2)), aplicat dividendelor distribuite de la 01.01.2026 (art.VII alin.(1) lit.a)); interimarele 2025 raman la 10%% la regularizare (art.VII alin.(2))")),
+        (date(2025, 1, 1), Decimal("0.10"), Temei("OUG", 156, 2024, art="LXIV", alin="pct.1", data_in="2025-01-01", verificat_la="2026-11-30", de_cine="Code", nivel_sursa="MO", url="anaf_surse/oug_156_2024_forma_initiala.txt", text_citat="Impozitul pe dividende se stabilește prin aplicarea unei cote de impozit de 10% asupra dividendului brut plătit unei persoane juridice române", lant_acte="OUG 156/2024 art.LXIV pct.1 (art.43 alin.(2)), dividende distribuite de la 01.01.2025 (art.LXV)")),
+        (date(2023, 1, 1), Decimal("0.08"), Temei("OG", 16, 2022, art="I", alin="pct.3", data_in="2023-01-01", verificat_la="2026-11-30", de_cine="Code", nivel_sursa="MO", url="anaf_surse/og_16_2022_consolidat.txt", text_citat="Impozitul pe dividende se stabilește prin aplicarea unei cote de impozit de 8% asupra dividendului brut plătit unei persoane juridice române", lant_acte="OG 16/2022 art.I pct.3 (art.43 alin.(2)), dividende distribuite de la 01.01.2023")),
+        (date(2016, 1, 1), Decimal("0.05"), Temei("OUG", 50, 2015, art="I", alin="pct.2", data_in="2016-01-01", verificat_la="2026-11-30", de_cine="Code", nivel_sursa="MO", url="anaf_surse/oug_50_2015_consolidat.txt", text_citat="Impozitul pe dividende se stabileşte prin aplicarea unei cote de impozit de 5% asupra dividendului brut plătit unei persoane juridice române", lant_acte="OUG 50/2015 art.I pct.2 (art.43 alin.(2)), dividende distribuite de la 01.01.2016")),
+    ],
     # plafon TVA la incasare (fost petic 3-tier plafon_la). OUG 8/2026: 5M de la 03.2026, 5.5M de la 2027.
     # 4.5M = Legea 296/2020 (majorare 2,25M->4,5M de la 01.01.2021), ramas pana la OUG 8/2026.
     "plafon_tva_incasare": [
@@ -817,6 +827,8 @@ COTE = {
         (date(2025, 1, 1), Decimal("4300"), Temei("OUG", 156, 2024, art="LXVI", data_in="2025-01-01", verificat_la="2026-08-07", de_cine="Code/Costin", nivel_sursa="MO", url="anaf_surse/oug_156_2024.pdf", text_citat="art.LXVI alin.(1) lit.b: venitul brut (fara tichete masa/vouchere vacanta/indemnizatie hrana) nu depaseste 4.300 lei inclusiv; veniturile aferente lunilor ianuarie-decembrie 2025")),
     ],
     "tichet_masa_plafon": [
+        # [17.5-F12, contractul 502.2 pct. d)] din octombrie 2026 aceeași valoare de 45 lei, prin ordinul de indexare a semestrului II 2026
+        (date(2026, 10, 1), Decimal("45"), Temei("Ordin", "1254/1188", 2026, art="1", data_in="2026-10-01", verificat_la="2026-11-30", de_cine="Code", nivel_sursa="MO", url="anaf_surse/ordin_mf_mmftss_1254_1188_2026_tichet_masa.txt", text_citat="nu poate depăși cuantumul de 45 lei", lant_acte="Ordinul MF/MMFTSS 1.254/1.188/2026 (MO 830/30.09.2026) art.1: începând cu luna octombrie 2026; art.2: se aplică și pentru februarie și martie 2027")),
         (date(2025, 11, 1), Decimal("45"), Temei("Legea", 201, 2025, art="I", data_in="2025-11-01", verificat_la="2026-08-07", de_cine="Code/Costin", nivel_sursa="MO", url="anaf_surse/legea_201_2025.html", text_citat="art.I pct.1: valoarea nominala a unui tichet de masa nu poate depasi suma de 45 lei; art.II alin.(1): se aplica incepand cu drepturile aferente lunii noiembrie 2025")),
         (date(2025, 4, 1), Decimal("40.18"), Temei("Ordin", "484", 2025, data_in="2025-04-01", data_out="2025-09-30", verificat_la="2026-08-07", de_cine="Code/Costin", nivel_sursa="MO", url="anaf_surse/anaf_limite_2025.pdf", text_citat="Ordinul MF 484/2025: tichet masa 40,18 lei, semestrul I 2025 din aprilie + august si septembrie 2025; octombrie 2025 neacoperit -> gol motivat (data_out explicit 30 sep)")),
         (date(2025, 1, 1), Decimal("40.04"), Temei("Ordin", "4679", 2024, data_in="2025-01-01", verificat_la="2026-08-07", de_cine="Code/Costin", nivel_sursa="MO", url="anaf_surse/anaf_limite_2025.pdf", text_citat="Ordinul MF 4.679/2024: tichet masa 40,04 lei, semestrul II 2024 din octombrie + februarie si martie 2025")),
@@ -827,6 +839,13 @@ COTE = {
     # dau „temei neverificat”, nu o cifră
     # [17.5-F5, funcția 502, M2] cadoul neimpozabil și fără contribuții, pe persoană și ocazie (CF art. 76 alin. (4) lit. a), art. 142 lit. b));
     # forma consolidată verificată în corpus la 27.11.2026, înscrisă de la 01.01.2026 (anii anteriori: „temei neverificat”)
+    # [17.5-F12, contractul 502.2 pct. d)] voucherele de vacanță la angajatorul privat: plafonul anual = acest multiplicator × salariul minim brut
+    # în vigoare la acordare; acoperirea verificată e anul 2026 (01.01–31.12.2026): alt an cere reverificarea formei ordonanței. [17.5-F14, pct. 3 c]
+    # Valoarea curentă nu poartă data_out (garda core/test_expirare_cote_de_baza.py::test_data_out_curenta_None_istorica_derivata o refuză);
+    # acoperirea o aplică consumatorul, consultanta_fiscala.plafon_vouchere: anul fiscal al lui verificat_la, iar la 01.01.2027 «temei neverificat»
+    "vouchere_vacanta_salarii_minime": [
+        (date(2026, 1, 1), Decimal("6"), Temei("OUG", 8, 2009, art="1", alin="4", data_in="2026-01-01", verificat_la="2026-11-30", de_cine="Code", nivel_sursa="MO", url="anaf_surse/oug_8_2009_tichete_vacanta_consolidat.txt", text_citat="contravaloarea a maximum șase salarii de bază minime brute pe țară, garantate în plată, pentru un salariat, în decursul unui an fiscal", lant_acte="OUG 8/2009 art.1 alin.(4), forma OUG 46/2017 (de la 30.06.2017); normele HG 215/2009 art.12 alin.(2)-(3), modificate prin HG 400/2025; regimul instituțiilor publice (art.1 alin.(2), Legea 141/2025 art.XLIV) e separat")),
+    ],
     "plafon_cadou_ocazie": [
         (date(2026, 1, 1), Decimal("300"), Temei("CF", art="76", alin="4", lit="a", data_in="2026-01-01", verificat_la="2026-11-27", de_cine="Code", nivel_sursa="MO", url="anaf_surse/cod_fiscal_227_2015_consolidat.html", text_citat="În cazul cadourilor în bani și/sau în natură, inclusiv tichetele cadou, oferite de angajatori, veniturile sunt neimpozabile, în măsura în care valoarea acestora pentru fiecare persoană în parte, cu fiecare ocazie din cele de mai jos, nu depășește 300 lei")),
     ],
@@ -887,6 +906,8 @@ ETICHETE_COTE = {
     "tva_redusa_9": "Cota redusă TVA pentru fostele operațiuni de 9% - azi 11% (CF art.291 alin.2, comasare Legea 141/2025 de la 01.08.2025); 9% e doar istoric, nu se reconfirmă",
     "tva_redusa_5": "Cota redusă TVA pentru fostele operațiuni de 5% (cărți, acces cultural) - azi 11% (CF art.291 alin.2 lit.g-h, Legea 141/2025 de la 01.08.2025); 5% e doar istoric, nu se reconfirmă",
     "impozit_dividend": "Cota impozit pe dividende (CF art.97 alin.7)",
+    "impozit_dividend_pj": "Cota impozit pe dividendele plătite unei persoane juridice române (CF art.43 alin.2)",
+    "vouchere_vacanta_salarii_minime": "Plafonul anual al voucherelor de vacanță, în salarii minime brute (angajator privat)",
     "plafon_tva_incasare": "Plafonul TVA la încasare",
     "plafon_mijloc_fix": "Plafonul de încadrare ca mijloc fix",
     "plafon_sold_casa": "Plafonul soldului de casă",
