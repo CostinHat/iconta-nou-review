@@ -23,6 +23,10 @@ import pytest
 from core import curs_bnr, erori, uc_factura_primita as ufp
 from core.test_417_storno_trimitere import _SCHEMA, _db_ok, conn  # noqa: F401 — fixtura
 
+from pathlib import Path
+XML_DANTE = Path(__file__).resolve().parents[1] / 'docs/dovezi/17_5_F154/F1_efactura_DANTE_DNT-RT-1020.xml'
+
+
 DB = pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
 _STATUT = {"platitor_tva": True, "tva_la_incasare": False}
 
@@ -71,7 +75,7 @@ def test_def_477_factura_de_mana_are_forma_facturii_din_xml():
     TVA-ul e regula unică (BR-CO-17): 2 × 50 = 100, TVA 21, total 121."""
     import io
     from core import efactura_import
-    xml = io.open("/home/costin/ghid_incoming/lot12_fisiere_proba/F1_efactura_DANTE_DNT-RT-1020.xml", encoding="utf-8").read()
+    xml = io.open(XML_DANTE, encoding="utf-8").read()
     chei_xml = set(efactura_import.parseaza_xml(xml, "401002001"))
     f = ufp.factura_din_formular(_corp())
     lipsa = {k for k in chei_xml if k not in f and not k.startswith(("furnizor_", "cumparator_"))}
@@ -100,7 +104,7 @@ def test_def_c104_importul_citeste_unitatea_liniei():
     """C104. Fișierul de probă real (F1, DANTE DNT-RT-1020): 20 H87 / 50 MTR / 12,5 KGM / 1 C62 -> buc, m, kg, buc pe linii."""
     import io
     from core import efactura_import
-    xml = io.open("/home/costin/ghid_incoming/lot12_fisiere_proba/F1_efactura_DANTE_DNT-RT-1020.xml", encoding="utf-8").read()
+    xml = io.open(XML_DANTE, encoding="utf-8").read()
     f = efactura_import.parseaza_xml(xml, "401002001")
     assert [(l["descriere"], l.get("um")) for l in f["linii"]] == [("Marfa A", "buc"), ("Cablu electric cupru 3x1,5 mm", "m"),
                                                                    ("Detergent pudra vrac", "kg"), ("Transport marfa", "buc")], f["linii"]
@@ -196,7 +200,7 @@ def test_def_c104_migrarea_pune_unitatea_din_xml_pe_facturile_vechi(conn):
     `UPDATE … SET um` -> pică."""
     import io
     from core import migrare_um_linii_xml as mig
-    xml = io.open("/home/costin/ghid_incoming/lot12_fisiere_proba/F1_efactura_DANTE_DNT-RT-1020.xml", encoding="utf-8").read()
+    xml = io.open(XML_DANTE, encoding="utf-8").read()
     with conn.cursor() as cur:
         cur.execute("INSERT INTO facturi (numar, data_emitere, directie, total, tva, tert_nume, tert_cui, status, xml, tip) VALUES "
                     "('DNT-RT-1020', '2099-04-01', 'primita', 1694, 294, 'DANTE INTERNATIONAL SA', '14399840', 'importata', %s, 'factura') "

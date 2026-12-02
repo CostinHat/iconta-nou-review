@@ -18,7 +18,7 @@
 // fiindcă exact aici se naște cifra validă și falsă.
 
 import { api, esc, dupaNumar, dataRo, semnAjutor } from "../api.js?v=d70216bf9f";
-import { randA as randConstatare } from "./control_verdict.js?v=18faec4b0c";
+import { randA as randConstatare } from "./control_verdict.js?v=2e390e09e8";
 import { semnalHtml, legaSemnale } from "../ds_piese.js?v=a658b0564a";   // [15.1-E3] semnale pe rând
 
 function perioada(r) {

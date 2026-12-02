@@ -272,7 +272,10 @@ def documente_avertismente(res):
         grupuri.append({"cauza": "Facturi cu alte conturi în notă decât în factură", "facturi": alte, "note": []})
     note = getattr(res, "note_terti_fara_partener", None) or []
     if note:
-        grupuri.append({"cauza": "Linii pe 401 / 4111 fără partener", "facturi": [], "note": note})
+        # [17.5-F154, AC328] două numere, pe aceleași linii: câte linii fără partener și în câte note (o notă poate avea mai multe linii);
+        # legătura e una pe notă (id-ul ei real)
+        grupuri.append({"cauza": "Linii pe 401 / 4111 fără partener", "facturi": [], "note": note,
+                        "linii": len(getattr(res, "terti_fara_partener", None) or [])})
     return grupuri
 
 

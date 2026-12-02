@@ -9,7 +9,7 @@ import { VERDICT_POZITIV } from "./verdict.js?v=fb322c8d48";  // [P13c] punctul 
 import { api, semnAjutor, semnAjutorGrup, ultimaCerere, pastreazaCampulActiv, cate, esc, dataRo, confirmaCaseta, arataMesaj, bani, focusFaraSalt, refuzPeRand, atributeInactiv, minusReal, baniSemn } from "../api.js?v=d70216bf9f";
 import { semnalHtml, rezumatHtml, tabelDSHtml, legaSemnale } from "../ds_piese.js?v=a658b0564a";   // [15.1-E3] semnale pe rând, card-rezumat, tabel DS
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
-import { ECRANE as ECRANE_DESTINATIE } from "./ecran_destinatie.js?v=7df7a2dfc2";   // [D2, 14.3] butonul „de lămurit” spre Date firmă
+import { ECRANE as ECRANE_DESTINATIE } from "./ecran_destinatie.js?v=1cc15601aa";   // [D2, 14.3] butonul „de lămurit” spre Date firmă
 // [17.5-F8 pct. 12 a, AC221] textele gata formatate de server (constatări, cauze, remedii): suma negativă cu minusul tipografic, apoi scăpate pentru HTML
 const escm = (s) => esc(minusReal(s));
 import { randeazaStareSpv } from "./spv_stare.js?v=d5bf61132b";  /* [deficiența 463] starea SPV a firmei, aceeași ca în fereastra firmei */
@@ -83,6 +83,13 @@ function butonActiune(cod, r) {
     areFacturi ? "" : atributeInactiv("Constatarea nu are facturi de contabilizat din aplicație; remediul e cel scris în detalii.")}>${esc(a.eticheta)}</button>`;
 }
 
+// [17.5-F154, AC325] refuzul unei declarații care știe unde se repară (remediul cu `ecran` + `camp_ecran`, `control_incrucisat._cu_destinatia_refuzului`):
+// butonul stă lângă ACEST refuz și deschide fișa partenerului numit, cu câmpul cerut (județul) în vedere și cu focus, în firma constatării
+function butonDestinatieRefuz(r) {
+  if (!r || !r.ecran || !ECRANE_DESTINATIE[r.ecran]) return "";
+  return `<button type="button" class="buton-secundar buton-s" data-ecran-destinatie="${esc(r.ecran)}"${r.camp_ecran ? ` data-camp="${esc(r.camp_ecran)}"` : ""} data-fara-actiune="deschide fișa partenerului numit în refuz, cu câmpul cerut">${esc(r.eticheta_ecran || "Deschide")}</button>`;
+}
+
 const TON_STARE = { verde: "ok", rosu: "eroare", galben: "avertisment", gri: "info" };   // `stareAfisata` coboară roșul la galben: „eroare” nu apare pe o constatare, numai pe restanțe și pe facturile SPV depășite
 
 // [15.1-E3, 731] o constatare = un semnal pe rând de 36 px; temeiul, cauza și „ce e de făcut” stau pliate; acțiunea e butonul S lângă semnal
@@ -95,7 +102,7 @@ function semnalConstatare(c) {
     + (r ? `<p class="cf-incr-remediu"><b>${escm(r.cauza || "")}</b>${deFacut ? `<br>Ce e de făcut: ${escm(deFacut)}` : ""}</p>` : "");
   // [17.5-X7, a.10] fără note în ciornă pe cont (câmpul `diferenta_neexplicata` dat de server, nu textul afișat) diferența stă în ACELAȘI rând al constatării, în partea vizibilă
   // (textul scurt al semnalului = prima propoziție, deci punctul final al mesajului se mută după diferență); nu mai există un al doilea rând pentru aceeași diferență
-  const semnal = semnalHtml({ ton: TON_STARE[st] || "avertisment", text: c.diferenta_neexplicata ? `${String(c.mesaj || "").replace(/\.\s*$/, "")} · ${c.diferenta_neexplicata}.` : (c.mesaj || ""), detaliiHtml: detalii, actiuneHtml: cod ? butonActiune(cod, r) : "" });
+  const semnal = semnalHtml({ ton: TON_STARE[st] || "avertisment", text: c.diferenta_neexplicata ? `${String(c.mesaj || "").replace(/\.\s*$/, "")} · ${c.diferenta_neexplicata}.` : (c.mesaj || ""), detaliiHtml: detalii, actiuneHtml: cod ? butonActiune(cod, r) : butonDestinatieRefuz(r) });
   // [17.5-W, AC185] câte note în ciornă ating contul comparat (`explicatie_ciorne`, textul îl face serverul): rând informativ imediat sub constatare, ca să nu
   // schimbe numărul rândurilor non-info; prima propoziție (cifrele) se vede fără deschiderea detaliilor. Cu note în ciornă rândul rămâne separat, neschimbat.
   // [17.5-Q12, F169 / F031] cu notele în ciornă numite: fiecare notă (sensul, suma, documentul, locul față de decont) cu legătura ei spre Registrul jurnal,
@@ -105,8 +112,11 @@ function semnalConstatare(c) {
   const lista = note.length ? `<ul class="cf-ciorne-lista">${note.map((n) => `<li><button type="button" class="btn-link cf-nota" data-nota="${esc(String(n.nota_id))}" data-an="${esc(String(n.an || ""))}" data-luna="${esc(String(n.luna || ""))}"
       data-fara-actiune="deschide nota în Registrul jurnal">${esc(n.eticheta_nota || "nota")}</button> · ${esc(n.document || n.descriere || "")} · ${esc(n.sens || "")} ${esc(baniSemn(n.suma))} lei · ${esc(loc[n.fel] || "")}</li>`).join("")}</ul>` : "";
   // rândul vizibil rămâne explicația ciornelor (prima propoziție: câte note, ce sumă); reconcilierea și notele, una câte una, stau în detaliile lui
-  return semnal + (c.explicatie_ciorne && !c.diferenta_neexplicata ? semnalHtml({ ton: "info", text: c.explicatie_ciorne,
+  // [17.5-F154, F169 / F031] rezultatul fără regularizare (`regularizare` de la server): rândul informativ al explicației (componentele, restul efectiv)
+  // rămâne și când un rest real e spus ca „diferență neexplicată” pe rândul constatării; constatarea unui cont poartă `data-reconciliere-cont`
+  const randuri = semnal + (c.explicatie_ciorne && (!c.diferenta_neexplicata || c.regularizare) ? semnalHtml({ ton: "info", text: c.explicatie_ciorne,
     detaliiHtml: (c.reconciliere_ciorne ? `<p class="cf-incr-temei pe-randuri">${escm(c.reconciliere_ciorne)}</p>` : "") + lista }) : "");
+  return c.cont ? `<div class="cf-reconciliere" data-reconciliere-cont="${esc(String(c.cont))}">${randuri}</div>` : randuri;
 }
 
 // constatările aceleiași acțiuni repetate (statul de plată necontabilizat, câte una pe contribuție) devin UN SINGUR card-rezumat cu butonul lui;
@@ -474,8 +484,25 @@ export function legaVerdict(corp, nav, firma) {
     if (!sel.value) return;   // nu se alege niciodată «— alege luna —» (ascuns): luna rămâne cea de dinainte
     const [a, l] = sel.value.split("-").map(Number);
     const actuala = cerereNoua();
+    // [17.5-F154, AC333] la alegere, conținutul care ține de luna comparată (constatările, cifrele și remediile comparației) se ascunde imediat: cât
+    // se așteaptă răspunsul nu rămân pe ecran cifrele lunii părăsite; selectorul și focusul lui rămân, iar un rând de stare numește luna cerută.
+    // Răspunsul unei cereri vechi nu se mai desenează (C103); eroarea ultimei cereri se spune lângă selector, fără să reafișeze cifrele vechi.
+    const zonaComp = sel.closest("#cf-incrucisat") || sel.closest(".cf-decl");
+    const blocSel = sel.closest(".cf-luna-comp");
+    if (zonaComp) {
+      [...zonaComp.children].forEach((x) => { if (x !== blocSel && !x.classList.contains("cf-luna-incarcare")) x.hidden = true; });
+      let st = zonaComp.querySelector(":scope > .cf-luna-incarcare");
+      if (!st) { st = document.createElement("p"); st.className = "ecran-nota cf-luna-incarcare"; st.setAttribute("role", "status"); if (blocSel) blocSel.after(st); else zonaComp.prepend(st); }
+      st.textContent = `Se încarcă comparația pe ${dataRo(new Date(a, l - 1, 1), "luna_an_numeric")}…`;
+    }
     let d;
-    try { d = await api.get(`/control-fiscal/${firma.tenant_id}?an=${a}&luna=${l}`); } catch (e) { if (!actuala()) return; arataMesaj(sel.closest(".cf-luna-comp"), (e && e.mesaj) || "Luna aleasă nu s-a putut încărca.", "eroare"); return; }
+    try { d = await api.get(`/control-fiscal/${firma.tenant_id}?an=${a}&luna=${l}`); } catch (e) {
+      if (!actuala()) return;
+      const st = zonaComp && zonaComp.querySelector(":scope > .cf-luna-incarcare");
+      if (st) st.remove();
+      arataMesaj(blocSel, (e && e.mesaj) || "Luna aleasă nu s-a putut încărca.", "eroare");
+      return;
+    }
     if (!actuala()) return;
     const vechi = sel.closest(".cf-corp");
     if (!vechi) return;
@@ -494,7 +521,7 @@ export function legaVerdict(corp, nav, firma) {
   // [D2, 14.3] o necunoaștere cu `ecran` (D398 „de lămurit”) are buton direct spre ecranul unde se lămurește (aceeași tabelă ca refuzurile)
   // [694.1 b, 14.3] „Regularizează TVA-ul perioadei”: Închidere lună, pe luna de sfârșit a perioadei fiscale
   corp.querySelectorAll("button.cf-regulariza-tva").forEach((b) => b.addEventListener("click", async () => {
-    const { deschideInchidereLuna } = await import("./firme.js?v=cfeff086a6");
+    const { deschideInchidereLuna } = await import("./firme.js?v=abb1bc156b");
     deschideInchidereLuna(nav, firma.tenant_id, Number(b.dataset.an), Number(b.dataset.luna));
   }));
   // [17.5-Q12, F183] ascultarea e delegată pe corp: secțiunea „Audit de preluare” își desenează divergențele (cu butoanele lor spre import) DUPĂ
@@ -523,12 +550,12 @@ export function legaVerdict(corp, nav, firma) {
     // constatării, dacă remediul o poartă, e luna ecranului deschis; deschiderea nu face nimic singură (contabilul apasă acțiunea acolo)
     if (e && firma.nume && nav.setFirmaInLucru && (!nav.firmaInLucruId || nav.firmaInLucruId() !== firma.tenant_id)) nav.setFirmaInLucru(firma.nume, firma.tenant_id, firma.cui || "");
     const per = b.dataset.an && b.dataset.luna ? { an: Number(b.dataset.an), luna: Number(b.dataset.luna) } : null;
-    if (e) e.deschide(nav, firma.tenant_id, null, null, null, per);
+    if (e) e.deschide(nav, firma.tenant_id, null, b.dataset.camp || null, null, per);   // [17.5-F154, AC325] câmpul numit de refuz (fișa partenerului)
   });
   corp.__destinatieLegata = true;
   // [17.5-Q12, F169] nota în ciornă numită sub constatare: Registrul jurnal al firmei, pe luna notei, cu nota evidențiată
   corp.querySelectorAll("button.cf-nota").forEach((b) => b.addEventListener("click", async () => {
-    const { ecranJurnal } = await import("./firme.js?v=cfeff086a6");
+    const { ecranJurnal } = await import("./firme.js?v=abb1bc156b");
     const an = Number(b.dataset.an) || undefined, luna = Number(b.dataset.luna) || undefined;
     nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: firma.tenant_id }, { an, luna, evidentiaza: Number(b.dataset.nota) }), { lat: "tabel" });
   }));

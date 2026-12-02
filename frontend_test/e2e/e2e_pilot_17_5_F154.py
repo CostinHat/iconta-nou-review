@@ -1,0 +1,444 @@
+"""Poarta F154. Un nod pentru scenele Pilot și nouă noduri istorice pe copia 8019 restaurată."""
+import os
+import re
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect
+
+from conftest import BAZA, sesiune
+# Reexportările păstrează corpurile și parametrii testelor istorice. În JUnit,
+# modulul colector este F154; numele funcției și parametrizările sunt originale.
+from e2e_liste_17_5_F15 import test_ramurile_listei  # noqa: F401
+from e2e_lot11_r import test_ac316_ac317_rectificativa_d216_sub_plafon_pastreaza_indexul  # noqa: F401
+from e2e_lot13_firme2 import firma, firma_mod, test_def_612_606_inventarul_in_fereastra_lui_cu_randul_lipsei_sub_articol  # noqa: F401
+from e2e_lot12_fact2 import firma_f2, test_def_c73_1_a_doua_achizitie_necorporala_cu_aceeasi_factura_se_refuza  # noqa: F401
+from core.ceas_proba import MOMENT_REF
+
+F1 = "F1 Comert Stoc SRL"
+F5 = "F5 SRL Salariati SRL"
+TOP = ".fereastra-overlay:not(.fundal)"
+
+
+def window(pg):
+    return pg.locator(TOP)
+
+
+def home(pg):
+    if urlsplit(pg.url).netloc == urlsplit(BAZA).netloc:
+        pg.evaluate("sessionStorage.removeItem('iconta_fereastra_deschisa')")
+    pg.goto(BAZA + "/", wait_until="domcontentloaded")
+    pg.locator("button.cab-card").first.wait_for()
+
+
+def firm(pg, name, key=None):
+    home(pg)
+    pg.locator("button.cab-card:has([data-cheie='firme'])").click()
+    window(pg).locator("#opt-existente").click()
+    window(pg).locator("#firme-lista button.firme-rand").filter(has=pg.get_by_text(name, exact=True)).click()
+    if key:
+        target = window(pg).locator("#fa-" + key)
+        target.wait_for(state="attached")
+        group = target.locator("xpath=ancestor::*[contains(concat(' ',normalize-space(@class),' '),' firme-optiuni ')][1]")
+        if group.count() and not group.is_visible():
+            window(pg).locator('button[aria-controls="%s"]' % group.get_attribute("id")).click()
+        target.click()
+
+
+def month(pg, prev, nxt, label, wanted):
+    for _ in range(18):
+        w = window(pg)
+        value = w.locator(label).first.inner_text()
+        match = re.search(r'(0[1-9]|1[0-2])/(20\d\d)', value)
+        assert match, (label, value)
+        old = (int(match[2]), int(match[1]))
+        if old == wanted:
+            return
+        w.locator(prev if old > wanted else nxt).click()
+        expect(w.locator(label).first).not_to_contain_text(match[0])
+    raise AssertionError(("Luna nu a fost găsită", wanted))
+
+
+def declaration(pg, typ, per, company=F1):
+    firm(pg, company, "declaratii")
+    w = window(pg)
+    w.locator("#dec-tip").wait_for(state="attached")
+    row = w.locator(".ds-lista-rand").filter(has_text=re.compile(r'\b'+typ+r'\s*·\s*'+per+r'\b', re.I))
+    if not row.first.is_visible() and w.locator("#dec-alte").count() and w.locator("#dec-alte").get_attribute("aria-expanded") != "true":
+        w.locator("#dec-alte").click()
+    row.first.click()
+    w.locator("#dec-continua").click()
+    w.locator("#dec-trimite, .dec-eroare, #dec-gol-da, #dec-rect-depusa, #dec-completeaza").first.wait_for(state="attached",timeout=120000)
+
+
+def help_title(pg, fid):
+    w = window(pg)
+    btn = w.locator("h2 button[data-ajutor]")
+    expect(btn).to_have_count(1)
+    assert fid in btn.get_attribute("data-ajutor").split(",")
+    btn.press("Enter")
+    expect(window(pg).locator(".aj-continut, .aj-sectiune, .ajutor-continut, .aj-linii").first).to_be_visible()
+    pg.keyboard.press("Escape")
+    expect(w.locator("h2 button[data-ajutor]")).to_be_visible()
+
+
+def empty(pg, company, card, open_form, selector):
+    firm(pg, company, card)
+    if open_form:
+        window(pg).locator(open_form).click()
+    btn = window(pg).locator(selector)
+    btn.wait_for(state="visible")
+    if card == "raportz":
+        # Dovada nativă pe E numără numai defectul observat după încărcarea formularului.
+        pg.locator(TOP + " #z-nr").wait_for(state="visible")
+        assert not window(pg).locator("#z-nr").input_value().strip(), "Martorul Z nu este gol"
+        enabled = btn.is_enabled()
+        print("VERDICT a.1 " + ("pica" if enabled else "trece") + " AC322 Raport Z gol")
+    expect(btn).to_be_disabled()
+    expect(window(pg)).to_contain_text(re.compile(r"Completează:\s*\S"))
+    assert btn.get_attribute("data-motiv-inactiv") or btn.get_attribute("aria-describedby") or btn.get_attribute("title")
+
+
+def formular_complet(pg, company, card, open_form, selector):
+    empty(pg, company, card, open_form, selector)
+    w = window(pg)
+    if card == "raportz":
+        inputs = {"#z-data":"2026-11-03","#z-nui":"8000000001","#z-nr":"990154",
+                  "#z-21":"121","#z-num":"121","#z-bonuri":"1"}
+        required = "#z-nr"
+    elif card == "stocuri":
+        inputs = {"#sn-numar":"990154","#sn-data":"2026-11-03","#sn-furn":"DANTE INTERNATIONAL SA",
+                  "#sn-cui":"14399840"}
+        required = "#nir-l0-cantitate"
+    else:
+        from e2e_pilot_luna import _cnp, SAL1
+        inputs = {"#sn-nume":"Probă","#sn-prenume":"Pilot","#sn-cnp":_cnp(SAL1["cnp"]),
+                  "#sn-data_angajare":"2026-11-01","#sn-salariu_brut":"5000","#sn-judet_casa":"B"}
+        required = "#sn-salariu_brut"
+    for field, value in inputs.items():
+        w.locator(field).fill(value)
+    if card == "stocuri":
+        w.locator("#sn-factura-sosita").select_option("false")
+        w.locator("#nir-l0-articol").select_option("nou")
+        w.locator("#nir-l0-denumire").fill("Articol de probă F154")
+        w.locator(required).fill("2")
+        w.locator("#nir-l0-pret_achizitie").fill("100")
+        w.locator("#nir-l0-cota_tva").select_option("21")
+    elif card == "salariati":
+        for ident, value in (("tip_norma","intreaga"),("declaratie_copii","false"),("functie_baza","true"),
+                             ("scutit_contrib_minim","false"),("tip_contract","nedeterminata")):
+            w.locator(f".alegere-butoane:has(+ #sn-{ident}) button[data-valoare='{value}']").click()
+        w.locator("#sn-cor-cauta").fill("241107")
+        w.locator("#sn-cor-rez [data-cod='241107']").click()
+    expect(w.locator(selector)).to_be_enabled()
+    w.locator(required).fill("")
+    expect(w.locator(selector)).to_be_disabled()
+    expect(w).to_contain_text(re.compile(r"Completează:\s*\S"))
+
+
+def z_month(pg):
+    firm(pg,F1,"raportz")
+    w = window(pg)
+    day = w.locator("#z-data").input_value()
+    month(pg,"#z-prev","#z-next","#z-perioada",(2026,10))
+    expect(w.locator("#z-descarcare")).to_contain_text(re.compile(r"0*50\b"))
+    expect(w.locator("#z-descarcare")).to_contain_text("8000000001")
+    w.locator("#z-next").click()
+    expect(w.locator("#z-perioada")).to_contain_text("11/2026")
+    w.locator("#z-prev").click()
+    expect(w.locator("#z-perioada")).to_contain_text("10/2026")
+    expect(w.locator("#z-data")).to_have_value(day)
+
+
+def journal(pg):
+    firm(pg,F1,"jurnal")
+    month(pg,"#j-prev","#j-next","#j-rezumat .pf-intro",(2026,10))
+    w=window(pg)
+    w.locator("#j-nota-noua").click()
+    expect(w.locator("#je-data")).to_have_value("2026-11-03")
+    w.locator("#je-data").fill("2026-10-15")
+    expect(w.locator("#je-data")).to_have_value("2026-10-15")
+    w.locator("#je-data").fill("")
+    expect(w.locator(".fj-motiv")).to_contain_text("data")
+
+
+def d394(pg):
+    firm(pg,F1,"control")
+    w=window(pg)
+    w.locator("select.cf-luna-comparata").select_option(label="11/2026")
+    # Destinația aparține aceluiași refuz, nu primului buton din fereastră.
+    row=w.locator(".ds-semnal").filter(has_text=re.compile("lipsește județul",re.I)).last
+    btn=row.get_by_role("button",name=re.compile("client|furnizor|partener",re.I))
+    expect(btn).to_be_visible()
+    btn.click()
+    target=w.locator('[aria-label^="Județul:"]:focus')
+    expect(target).to_be_visible()
+    assert target.get_attribute("aria-label").removeprefix("Județul:").strip()
+
+
+def country(pg):
+    firm(pg,F1,"facturi")
+    w=window(pg); w.locator("#fac-emite").click()
+    w.locator("#em-cui").fill("14399840")
+    w.locator("#em-cui").press("Tab")
+    w.locator("#em-tara").select_option("DE")
+    expect(w).to_contain_text(re.compile(r"14399840[^\n]*RO|RO[^\n]*14399840"))
+    firm(pg,F1,"clienti")
+    row=w.locator("tr").filter(has_text="DANTE").first
+    row.locator('[aria-label^="Țara"]').select_option("DE")
+    expect(row).to_contain_text(re.compile(r"14399840[^\n]*RO|RO[^\n]*14399840"))
+
+
+def takeover_dates(pg):
+    firm(pg,F1,"import")
+    w=window(pg)
+    # Două câmpuri de proveniență asumate în comanda F154, vizibile în interfață.
+    bal=w.locator('[data-sursa-preluare="balanta"]')
+    partners=w.locator('[data-sursa-preluare="parteneri"]')
+    expect(bal).to_contain_text(re.compile(r'\d{2}\.\d{2}\.2026'))
+    expect(partners).to_contain_text(re.compile(r'\d{2}\.\d{2}\.2026'))
+    day=lambda loc: re.search(r'\d{2}\.\d{2}\.2026',loc.inner_text()).group()
+    if day(bal)!=day(partners):
+        expect(w).to_contain_text(re.compile("difer|distinct|nu coincid",re.I))
+    assert re.search(r'balanț|lun[ai] prelu',bal.inner_text(),re.I)
+    assert re.search(r'partener|document',partners.inner_text(),re.I)
+
+
+def d406(pg):
+    declaration(pg,"D406","10/2026")
+    box=window(pg).locator(".dec-avert-grup").filter(has_text=re.compile("fără partener",re.I))
+    expect(box).to_have_count(1)
+    expect(box).to_contain_text(re.compile(r'\d+ linii.*\d+ note',re.I|re.S))
+    header=box.locator(".dec-avert-cap").inner_text()
+    nlines,nnotes=map(int,re.search(r'(\d+) linii.*?(\d+) note',header,re.I|re.S).groups())
+    ids=box.locator("button[data-nota-id]").evaluate_all("(es)=>es.map(e=>e.dataset.notaId)")
+    assert nlines>=nnotes>0 and len(ids)==len(set(ids))==nnotes,(header,ids)
+
+
+def obligations(pg):
+    firm(pg,F5,"control")
+    w=window(pg); area=w.locator("[data-datorate-reconciliate]")
+    expect(area).to_be_visible()
+    area.get_by_role("button").first.click()
+    rows=w.locator("[data-obligatie-cheie]:visible")
+    rows.first.wait_for()
+    keys=rows.evaluate_all("(a)=>a.map(e=>e.dataset.obligatieCheie)")
+    text=area.inner_text()
+    total=int(re.search(r'(\d+)\s+(?:declarații\s+)?datorate',text,re.I).group(1))
+    assert len(set(keys))==len(keys)==total and all(keys),(text,keys)
+
+
+def cash_help(pg):
+    firm(pg,F1,"casa")
+    window(pg).locator("#c-toggle").click()
+    help_title(pg,"F017")
+
+
+def spv(pg):
+    firm(pg,F1)
+    w=window(pg)
+    target=w.locator('button[data-ecran-destinatie="conectare_spv"]')
+    target.first.click()
+    title=w.locator(".fereastra-fir").inner_text()
+    assert re.fullmatch(r'(?:[^›→]+\s*›\s*)?Conectare SPV',title.strip()),title
+    w.locator(".nav-inapoi").click()
+    expect(target.first).to_be_visible()
+
+
+def filter_notes(pg):
+    home(pg)
+    pg.locator("button.cab-card:has([data-cheie='validat'])").click()
+    w=window(pg); search=w.locator("#val-cauta"); all_box=w.locator("#val-sel-toate")
+    def count():
+        n=w.locator(".val-sel:visible").count()
+        expect(all_box.locator("..")).to_contain_text("(%s)"%n)
+        return n
+    all_box.wait_for()
+    before=count()
+    assert before>=2
+    # Folosește un document vizibil din snapshot, nu numărul fix de note din producție.
+    row=w.locator(".val-sel:visible").first.locator("xpath=ancestor::tbody[1]")
+    tokens=re.findall(r'(?=[\w.-]*\d)[A-Z][\w.-]{3,}',row.inner_text())
+    assert tokens,row.inner_text()
+    search.fill(tokens[0]); expect(w.locator(".val-sel:visible").first).to_be_visible()
+    assert 0<count()<before
+    all_box.check()
+    assert w.locator(".val-sel:visible:checked").count()==count()
+    search.fill("F154-absent-93071")
+    expect(w.locator(".val-sel:visible")).to_have_count(0)
+    assert count()==0
+    expect(w.locator("#val-aproba-selectate")).to_be_disabled()
+    search.fill("")
+    assert count()==before
+
+
+def ai(pg):
+    firm(pg,F1,"produse")
+    w=window(pg)
+    row=w.locator(".pr-rand").filter(has_text=re.compile(r'\bAI\b')).first
+    toggle=row.locator("details summary")
+    expect(toggle).to_be_visible()
+    panel=toggle.locator("..")
+    assert panel.get_attribute("open") is None
+    assert "Temeiul cotei:" not in row.inner_text()
+    toggle.press("Enter")
+    expect(panel).to_contain_text(re.compile(r'Temeiul cotei:\s*\S'))
+    assert "Temeiul cotei:" in row.inner_text()
+    toggle.press("Enter")
+    assert "Temeiul cotei:" not in row.inner_text()
+
+
+def back_invoice(pg):
+    firm(pg,F1,"facturi")
+    w=window(pg); w.locator("#fac-istoric").click()
+    month(pg,"#fac-prev","#fac-next",".pf-intro:has(#fac-prev)",(2026,10))
+    w.locator("#fac-mai-multe").click()
+    row=w.locator(".fac-frand-btn").nth(10)
+    invoice=row.get_attribute("data-id")
+    row.click(); w.locator(".nav-inapoi").click()
+    expect(w.locator(".pf-intro:has(#fac-prev)")).to_contain_text("10/2026")
+    retained=w.locator('.fac-frand-btn[data-id="%s"]'%invoice)
+    expect(retained).to_be_focused()
+    expect(retained).to_be_in_viewport()
+
+
+def stock(pg):
+    firm(pg,F1,"stocuri")
+    month(pg,"#s-prev","#s-next","#s-rezumat .pf-intro",(2026,10))
+    w=window(pg)
+    row=w.locator("#s-situatie-tabel tr").filter(has_text="Marfa A")
+    btn=row.get_by_role("button",name=re.compile("Marfa A"))
+    btn.press("Enter")
+    expect(w).to_contain_text("Fișa: Marfa A")
+    expect(w).to_contain_text(re.compile(r"\bbuc\b"))
+    w.locator(".nav-inapoi").click()
+    expect(btn).to_be_focused()
+
+
+def nir(pg):
+    firm(pg,F1,"stocuri")
+    w=window(pg)
+    month(pg,"#s-prev","#s-next","#s-rezumat .pf-intro",(2026,10))
+    w.locator('[data-card="nir"]').click()
+    row=w.locator('.nir-deschide[data-numar="3"]')
+    row.first.click()
+    for amount in ("55,00","27,50","100,00"):
+        expect(w).to_contain_text(amount)
+    for account in ("371","408","4428.01","401"):
+        expect(w).to_contain_text(account)
+    # Cota documentului istoric nu poate fi dedusă din contul creditor.
+
+
+def salary(pg):
+    firm(pg,F5,"salariati"); w=window(pg)
+    month(pg,"#sp-prev","#sp-next",".pf-intro:has(#sp-prev)",(2026,11))
+    w.locator(".sp-rand").filter(has_text="Ionescu").locator(".sp-deschide").click()
+    for val in ("562","1.250","500","269","2.981"):
+        expect(w).to_contain_text(re.compile(r'(?<!\d)'+re.escape(val)+r'(?:,00)?(?!\d)'))
+
+
+def help_decl(pg,typ,per,company,fid):
+    declaration(pg,typ,per,company); help_title(pg,fid)
+
+
+def unlock(pg):
+    firm(pg,F1,"jurnal")
+    w=window(pg)
+    for _ in range(15):
+        label=w.locator("#j-lock").inner_text()
+        if "deblochează" in label.lower():
+            w.locator("#j-lock").click(); help_title(pg,"F118"); return
+        before=w.locator("#j-rezumat .pf-intro").inner_text()
+        w.locator("#j-prev").click()
+        expect(w.locator("#j-rezumat .pf-intro")).not_to_have_text(before)
+    raise AssertionError("Lipsește martorul unei luni blocate")
+
+
+def client_help(pg):
+    firm(pg,F1,"facturi"); w=window(pg)
+    w.locator("#fac-scadentar").click(); w.locator("#sc-clienti").click()
+    w.locator(".sc-client-btn").first.click()
+    help_title(pg,"F131")
+
+
+def vat_result(pg):
+    firm(pg,F1,"control"); w=window(pg)
+    w.locator("select.cf-luna-comparata").select_option(label="10/2026")
+    line=w.locator('#cf-incrucisat [data-reconciliere-cont="4423"]')
+    expect(line).to_contain_text(re.compile("regulariz",re.I))
+    expect(line).to_contain_text("1.341,00")
+    expect(line).not_to_contain_text("Diferență neexplicată: 1.341,00")
+    declaration(pg,"D300","10/2026")
+    expect(w.locator("#dec-fata-balanta")).to_contain_text(re.compile(r'4423.*regulariz',re.I|re.S))
+
+
+def race(pg):
+    firm(pg,F5,"control"); w=window(pg)
+    selector=w.locator("select.cf-luna-comparata")
+    selector.select_option(label="11/2026")
+    area=w.locator("#cf-incrucisat")
+    expect(area).to_contain_text("724")
+    held=[]
+    def intercept(route):
+        from urllib.parse import parse_qs
+        query=parse_qs(urlsplit(route.request.url).query)
+        if query.get("luna")==["9"] and query.get("an")==["2026"]:
+            held.append(route)
+        else:
+            route.continue_()
+    pg.route("**/control-fiscal/**",intercept)
+    try:
+        with pg.expect_request(lambda r:"/control-fiscal/" in r.url and "luna=9" in r.url):
+            selector.select_option(label="09/2026")
+        if area.is_visible():
+            assert "724" not in area.inner_text(), "Cifre din noiembrie după alegerea lunii septembrie"
+        selector.wait_for()
+        for _ in range(40):
+            if held: break
+            pg.wait_for_timeout(25)
+        assert len(held)==1
+        held.pop().continue_()
+        expect(area).to_contain_text("646")
+        for value in ("2.750","1.100","248"):
+            expect(area).to_contain_text(value)
+    finally:
+        for route in held: route.abort()
+        pg.unroute("**/control-fiscal/**",intercept)
+
+
+def test_pilot_17_5_F154(browser):
+    u=urlsplit(BAZA)
+    assert u.scheme=="http" and u.hostname in {"localhost","127.0.0.1"} and u.port==8019
+    cases=[
+        ("AC322-Z",formular_complet,(F1,"raportz",None,"#z-salveaza")),
+        ("AC322-NIR",formular_complet,(F1,"stocuri","#sn-toggle","#sn-salveaza")),
+        ("AC322-salariat",formular_complet,(F5,"salariati","#sp-salariat-nou","#sn-salveaza")),
+        ("AC323",z_month,()),("AC324",journal,()),("AC325",d394,()),("AC326",country,()),
+        ("AC327",takeover_dates,()),("AC328",d406,()),("AC330",obligations,()),
+        ("AC331",cash_help,()),("AC332",spv,()),("AC333",race,()),("AC334",filter_notes,()),
+        ("AC335",ai,()),("AC336",back_invoice,()),("AC337",stock,()),("AC338",nir,()),("AC339",salary,()),
+        ("AC340-D100",help_decl,("D100",r"T[1-3]/2026",F1,"F026")),
+        ("AC340-D112",help_decl,("D112","10/2026",F5,"F028")),
+        ("AC340-D300",help_decl,("D300","10/2026",F1,"F031")),
+        ("AC340-D394",help_decl,("D394","10/2026",F1,"F034")),
+        ("AC340-D406",help_decl,("D406","10/2026",F1,"F035")),
+        ("AC340-deblocare",unlock,()),("AC340-client",client_help,()),("F169-F031",vat_result,())]
+    folder=Path(os.environ.get("E2E_CAPTURI") or os.environ.get("E2E_TEMP","/tmp/e2e_poarta"))/"17_5_F154"
+    folder.mkdir(parents=True,exist_ok=True)
+    failures=[]
+    for name,run,args in cases:
+        ctx=browser.new_context(viewport={"width":1366,"height":768},timezone_id="Europe/Bucharest")
+        try:
+            ctx.clock.set_fixed_time(MOMENT_REF)
+            ctx.add_init_script(sesiune("dovada.71507@sesiuneab.test"))
+            pg=ctx.new_page()
+            pg.set_default_timeout(12000)
+            try:
+                run(pg,*args)
+            except Exception as exc:
+                failures.append("%s: %s"%(name,exc))
+            finally:
+                pg.screenshot(path=str(folder/(name+".png")))
+        finally:
+            ctx.close()
+    assert not failures,"\n".join(failures)

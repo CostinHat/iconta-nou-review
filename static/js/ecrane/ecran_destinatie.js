@@ -11,7 +11,7 @@
 // astfel de refuz trece prin `butonSpreEcran`).
 import { randeazaDateFirma } from "./date_firma.js?v=2661cafce7";
 import { panouConectareSPV } from "./setari.js?v=9194a8a3d4";
-import { randeazaProduse } from "./produse_ecran.js?v=ef035b1461";
+import { randeazaProduse } from "./produse_ecran.js?v=867fdd3a75";
 import { ecranClienti, ecranFurnizori } from "./clienti_ecran.js?v=c0842ec709";   // [lotul 11, decizia 10.3] fișa partenerului
 import { panouIntocmitor } from "./intocmitor_bilant.js?v=5d705395fe";            // [lotul 11, decizia 10.3] întocmitorul bilanțului
 import { meniuMigrarePerFirma } from "./migrare.js?v=fe96cc60fb";   // [lotul 14, 683 / 695] importul balanței cu rulajele anului
@@ -33,11 +33,11 @@ export const ECRANE = {
   // [lotul 11, decizia Costin 10.3] „refuzul declarației trimite direct acolo”: fișa partenerului (camp = „partener:<cheie>:<camp>”)
   clienti: {
     titlu: "Clienți",
-    deschide: (nav, tenantId, inapoiLa, camp) => nav.deschide("Clienți", (c2) => ecranClienti(c2, nav, { id: tenantId }, { inapoiLa, camp }), { lat: "tabel" }),
+    deschide: (nav, tenantId, inapoiLa, camp) => nav.deschide("Clienți", async (c2) => { await ecranClienti(c2, nav, { id: tenantId }, { inapoiLa, camp }); focusPeControlulVizibil(c2, camp); }, { lat: "tabel" }),
   },
   furnizori: {
     titlu: "Furnizori",
-    deschide: (nav, tenantId, inapoiLa, camp) => nav.deschide("Furnizori", (c2) => ecranFurnizori(c2, nav, { id: tenantId }, { inapoiLa, camp }), { lat: "tabel" }),
+    deschide: (nav, tenantId, inapoiLa, camp) => nav.deschide("Furnizori", async (c2) => { await ecranFurnizori(c2, nav, { id: tenantId }, { inapoiLa, camp }); focusPeControlulVizibil(c2, camp); }, { lat: "tabel" }),
   },
   // [lotul 11, decizia 10.3] întocmitorul bilanțului e în profilul cabinetului (îl scrie administratorul)
   date_cabinet: {
@@ -60,7 +60,7 @@ export const ECRANE = {
   salarii: {
     titlu: "Salariați",
     // [17.5-F8 pct. 4, AC232] `per` = luna constatării ({an, luna}): statul se deschide pe ea
-    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=cfeff086a6"); await deschideSalariati(nav, tenantId, per); },
+    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=abb1bc156b"); await deschideSalariati(nav, tenantId, per); },
   },
   conectare_spv: {
     titlu: "Conectare SPV",
@@ -68,9 +68,32 @@ export const ECRANE = {
     // rol butonul nu se oferă — i se spune cine o face
     numaiAdmin: true,
     faraDrept: "Conectarea SPV o face administratorul cabinetului (Setări cont → Conectare SPV).",
-    deschide: (nav) => nav.deschide("Setări cont → Conectare SPV", (c2) => panouConectareSPV(c2)),
+    // [17.5-F154, AC332] titlul ferestrei e „Conectare SPV”: antetul o pune după firma în lucru cu separatorul lui unic («firmă › fereastră»), fără
+    // al doilea separator („Setări cont → …”); drumul prin Setări cont rămâne în textele refuzurilor
+    deschide: (nav) => nav.deschide("Conectare SPV", (c2) => panouConectareSPV(c2)),
   },
 };
+
+// [17.5-F154, AC325] câmpul numit de refuz („partener:<cheie>:<camp>”) pe fișa partenerului e uneori o listă derulantă pe care piesa comună o
+// înlocuiește cu lista cu căutare (județul: 42 de variante): lista-sursă e ascunsă, deci focusul ecranului nu ajunge pe ea. După ce piesa a
+// desenat lista (câteva cadre), focusul și eticheta câmpului («Județul: <partener>») trec pe controlul vizibil al aceleiași liste.
+function focusPeControlulVizibil(c2, camp) {
+  if (!camp || !String(camp).startsWith("partener:")) return;
+  const nume = String(camp).split(":")[2] || "";
+  let incercari = 0;
+  const pas = () => {
+    const sursa = c2.querySelector(`tr.val-evidentiat [id*="-${CSS.escape(nume)}-"][aria-label]`);
+    if (!sursa) return;
+    const vizibil = !!(sursa.offsetParent || sursa.getClientRects().length);
+    if (vizibil) return;   // câmpul se vede: focusul l-a pus deja ecranul
+    const titlu = sursa.nextElementSibling && sursa.nextElementSibling.matches(".ds-lista") ? sursa.nextElementSibling.querySelector(".ds-lista-titlu") : null;
+    if (!titlu) { if (incercari++ < 30) requestAnimationFrame(pas); return; }
+    titlu.setAttribute("aria-label", sursa.getAttribute("aria-label"));
+    titlu.focus({ preventScroll: true });
+    titlu.scrollIntoView({ block: "center" });
+  };
+  requestAnimationFrame(pas);
+}
 
 export function butonSpreEcran(zona, ecran, nav, tenantId, opt = {}) {
   const e = ECRANE[ecran];

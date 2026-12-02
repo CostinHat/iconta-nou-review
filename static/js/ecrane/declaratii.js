@@ -9,7 +9,7 @@
 import { listaCuCautare, cardRezumat, tabelDS, semnalHtml, legaSemnale } from "../ds_piese.js?v=a658b0564a";   // [15.1, 722] lista cu căutare
 import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul } from "../api.js?v=d70216bf9f";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, deschideInCoada, legaturiNote } from "./coada_trimite.js?v=b26ef32cac";
-import { butonSpreEcran } from "./ecran_destinatie.js?v=7df7a2dfc2";   // [lotul 10, 431] refuzul care trimite la ce lipsește
+import { butonSpreEcran } from "./ecran_destinatie.js?v=1cc15601aa";   // [lotul 10, 431] refuzul care trimite la ce lipsește
 // [lotul 11, 440] numele câmpurilor din refuzul serverului -> id-ul de pe ecran (`pre` + nume), pentru `arataRefuzul` (toate erorile deodată)
 const _campuriCu = (e, pre) => Object.fromEntries(((e && e.erori_campuri) || []).map((c) => [c.camp, pre + c.camp]));
 // [ajutor_contextual] mapare tip declaratie -> ID functionalitate pentru semnul "?" dinamic
@@ -527,7 +527,7 @@ async function pas2(corp, nav) {
     const f0 = corp.closest(".fereastra"); if (f0) f0.classList.add("fer-larg");
     const T = esc(S.tip.toUpperCase());
     corp.innerHTML = `
-    <div class="rezumat-fix"><p class="mig-intro">Pasul 2 din 3 — completează <b>${T}</b> · ${etPerioada()}</p></div>
+    <div class="rezumat-fix">${_titluPas2()}<p class="mig-intro">Pasul 2 din 3 — completează <b>${T}</b> · ${etPerioada()}</p></div>
     <div class="caseta-info" id="dec-completeaza" role="note"><div class="ci-mesaj">Completează formularul de mai jos, apoi apasă „Generează ${T}”: declarația se generează și se verifică cu validatorul ANAF abia atunci.</div></div>
     ${_zonaFormular()}`;
     _randeazaFormularul(corp, nav, true);
@@ -546,7 +546,7 @@ async function pas2(corp, nav) {
     // eroare de generare (ex. refuz zero-base): altfel o firma fara operatiuni nu poate ajunge la ecranul
     // unde le adauga. Eroarea explica DE CE; panoul lasa contabilul sa introduca + Regenereaza.
     corp.innerHTML = `
-      <p class="mig-intro">Pasul 2 din 3 — generare</p>
+      ${_titluPas2()}<p class="mig-intro">Pasul 2 din 3 — generare</p>
       ${S.tip === "d390" ? '<div id="dec-d390-clasif"></div>' : ""}
       ${S.tip !== "d390" ? _zonaFormular() : ""}
       <div class="dec-eroare" id="dec-refuz">${esc((e && e.mesaj) || "Nu s-a putut genera declarația. Verifică datele firmei pentru perioada aleasă.")}</div>
@@ -594,7 +594,7 @@ async function pas2(corp, nav) {
            </div>`);
 
   corp.innerHTML = `
-    <div class="rezumat-fix"><p class="mig-intro">Pasul 2 din 3 — verifică <b>${S.tip.toUpperCase()}</b> · ${etPerioada()}</p></div>   <!-- [lotul 10, 421 / 424, DS cap.9 v2.97 pct.5] declarația și perioada rămân sus -->
+    <div class="rezumat-fix">${_titluPas2()}<p class="mig-intro">Pasul 2 din 3 — verifică <b>${S.tip.toUpperCase()}</b> · ${etPerioada()}</p></div>   <!-- [lotul 10, 421 / 424, DS cap.9 v2.97 pct.5] declarația și perioada rămân sus -->
     ${S.rezultat.rectificativa ? `<div class="caseta-info" id="dec-rectificativa" role="status"><div class="ci-mesaj">${esc(String(S.rezultat.rectificativa))}</div></div>` : ""}   <!-- [lotul 11, C77] declarația peste una deja depusă pe perioadă; DS cap.5 v2.12 .caseta-info -->
     ${S.tip === "d390" ? '<div id="dec-d390-clasif"></div>' : ""}
     ${S.tip !== "d390" ? _zonaFormular() : ""}
@@ -643,12 +643,19 @@ async function pas2(corp, nav) {
     const z = document.createElement("div");
     z.id = "dec-avert-documente";
     z.innerHTML = `<p class="ecran-nota">Avertismentele nu opresc depunerea; documentele lor, pe cauze:</p>` + _grupe.map((g, i) =>
-      `<div class="dec-avert-grup" data-grup="${i}"><div class="dec-avert-cap">${esc(g.cauza)} (${(g.facturi || []).length + (g.note || []).length})</div></div>`).join("");
+      `<div class="dec-avert-grup" data-grup="${i}"><div class="dec-avert-cap">${esc(g.cauza)} ${g.linii != null
+        // [17.5-F154, AC328] grupul liniilor fără partener numește ambele unități, pe aceleași linii: „8 linii în 6 note” (nu numărul notelor drept linii)
+        ? `(${cate(g.linii, "linie", "linii")} în ${cate((g.note || []).length, "notă", "note")})`
+        : `(${(g.facturi || []).length + (g.note || []).length})`}</div></div>`).join("");
     _locAv.appendChild(z);
     _grupe.forEach((g, i) => {
       const loc = z.querySelector(`[data-grup="${i}"]`);
       if ((g.facturi || []).length) legaturiFacturi(loc, nav, S.tenant_id, g.facturi);
-      if ((g.note || []).length) legaturiNote(loc, S.tenant_id, g.note);
+      if ((g.note || []).length) {
+        legaturiNote(loc, S.tenant_id, g.note);
+        // [17.5-F154, AC328] fiecare legătură poartă id-ul real al notei ei (`data-nota-id`); `data-nota` rămâne indexul butonului în listă
+        loc.querySelectorAll(".coada-note-refuz button[data-nota]").forEach((b) => { const n = g.note[Number(b.dataset.nota)]; if (n) b.dataset.notaId = String(n.nota_id); });
+      }
     });
   }
   // [lotul 10, 436] notele care opresc depunerea: fiecare cu drumul ei spre Registrul jurnal, în luna notei (ca refuzul porții TVA, 284)
@@ -688,7 +695,7 @@ function randeazaDiferenteRectificativa(corp, nav, d) {
     ? `Diferențele față de declarația depusă: ${esc(cate(dif.length, "rând", "rânduri"))}.`
     : "XML-ul declarației depuse nu e păstrat în iConta.eu, deci diferențele nu se pot calcula: mai jos e tot ce ar conține declarația rectificativă. Compară-l cu declarația depusă (recipisa din SPV) înainte s-o generezi."));
   corp.innerHTML = `
-    <div class="rezumat-fix"><p class="mig-intro">Pasul 2 din 3 — <b>${esc(S.tip.toUpperCase())}</b> · ${esc(per)} e deja depusă</p></div>
+    <div class="rezumat-fix">${_titluPas2()}<p class="mig-intro">Pasul 2 din 3 — <b>${esc(S.tip.toUpperCase())}</b> · ${esc(per)} e deja depusă</p></div>
     <div class="caseta-info" id="dec-rect-depusa" role="status"><div class="ci-mesaj">${ce}</div></div>   <!-- DS cap.9 v2.102: caseta sub rezumat, nu în el -->
     ${dif.length ? `<table class="fd-tabel" id="dec-rect-diferente">
         <thead><tr><th>Secțiune</th><th>Rând</th><th>Câmp</th><th>În declarația depusă</th><th>În rectificativă</th></tr></thead>
@@ -714,7 +721,7 @@ function legaturiFacturi(zona, nav, tenantId, documente) {
   zona.appendChild(lista);
   lista.querySelectorAll("[data-factura]").forEach((b) => b.addEventListener("click", async () => {
     const d = documente[parseInt(b.dataset.factura, 10)];
-    const { deschideFactura } = await import("./facturi_ecran.js?v=3b2cc745c3");
+    const { deschideFactura } = await import("./facturi_ecran.js?v=31d9fcd972");
     deschideFactura(nav, tenantId, d.factura_id);
   }));
 }
@@ -3535,9 +3542,17 @@ function _blocFataDeBalanta(fb) {
     const note = c.ciorne || [];
     const detalii = (c.reconciliere_ciorne ? `<p class="pe-randuri">${esc(c.reconciliere_ciorne)}</p>` : (c.explicatie_ciorne ? `<p class="pe-randuri">${esc(c.explicatie_ciorne)}</p>` : ""))
       + (note.length ? `<ul class="dec-fb-lista">${note.map((n) => `<li>${esc(n.document || n.descriere || "")} · ${esc(n.sens || "")} ${esc(bani(n.suma))} lei · ${esc(LOC_NOTA[n.fel] || "")}</li>`).join("")}</ul><div data-fb="${i}"></div>` : "");
-    return semnalHtml({ ton: c.stare === "verde" ? "ok" : "info", text: c.mesaj || "", detaliiHtml: detalii });
+    // [17.5-F154, F169 / F031] același contract ca în Control fiscal: rândul contului poartă `data-reconciliere-cont`
+    return `<div class="dec-fb-cont" data-reconciliere-cont="${esc(String(c.cont || ""))}">${semnalHtml({ ton: c.stare === "verde" ? "ok" : "info", text: c.mesaj || "", detaliiHtml: detalii })}</div>`;
   };
   return `<div class="dec-avert" id="dec-fata-balanta"><div class="dec-avert-cap">Față de contabilitate — notele validate ale perioadei ${esc(fb.perioada || "")}, citite acum</div>${fb.constatari.map(rand).join("")}</div>`;
+}
+
+// [17.5-F154, AC340] titlul pasului 2, pe toate ramurile lui (formularul de completat, refuzul generării, rezultatul, declarația deja depusă): declarația
+// și perioada, cu un singur „?” al poziției declarației (`_DECL_AJUTOR`, același ca la pasul 1); textul pasului rămâne sub el (`.mig-intro`)
+function _titluPas2() {
+  const id = S.tip && _DECL_AJUTOR[S.tip];
+  return `<h2 class="pf-titlu dec-pas2-titlu">Declarația ${esc(S.tip.toUpperCase())} ${id ? semnAjutorGrup(id, S.tip.toUpperCase()) : ""}</h2>`;
 }
 
 function etPerioada() {

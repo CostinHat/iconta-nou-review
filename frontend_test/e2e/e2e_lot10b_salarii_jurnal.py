@@ -68,16 +68,15 @@ def test_def_sumagoala_nota_noua_are_suma_goala_si_o_cere(patron, firma_jurnal):
     patron.firma(firma_jurnal["nume"])
     pg = patron.pg
     _card(patron, "jurnal", "#j-nota-noua")
-    # [17.5-T, 817 + decizia arhitectului 11.11.2026] pe o lună de lucru DIFERITĂ de luna curentă nota nouă nu se pune singură pe o dată din altă lună:
-    # data rămâne goală și se cere, ca suma („Completează: data, suma”); pe luna curentă data propusă e azi
+    # AC324: azi este editabilă și când registrul deschis este pe altă lună.
     la_luna_ceruta(patron, "#j-prev", *luna_de_lucru_azi())
     pg.click("#j-nota-noua")
     pg.wait_for_selector("#je-salveaza", timeout=10000)
-    assert pg.input_value("#je-data") == ""
+    assert pg.input_value("#je-data") == AZI.isoformat()
     pg.fill("#je-linii .je-deb", "6022")
     pg.fill("#je-linii .je-cre", "5311")
     assert pg.get_attribute("#je-salveaza", "aria-disabled") == "true"
-    assert pg.get_attribute("#je-salveaza", "data-motiv-inactiv") == "Completează: data, suma"
+    assert pg.get_attribute("#je-salveaza", "data-motiv-inactiv") == "Completează: suma"
     patron.captura("alta_luna")
     pg.click(".fereastra:last-of-type .nav-inapoi")
     pg.wait_for_selector("#j-nota-noua", timeout=20000)

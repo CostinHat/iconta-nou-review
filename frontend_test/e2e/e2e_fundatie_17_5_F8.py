@@ -478,7 +478,10 @@ def test_fundatie_17_5_F8(browser, capsys):
             mesaje = []
             for val in ("123456789012", "1234567890123"):   # 12 cifre; 13 cifre cu cifra de control greșită
                 cnp.fill(val)
-                pg.locator(TOP + "#sn-salveaza").click()
+                cnp.press("Tab")
+                buton = pg.locator(TOP + "#sn-salveaza")
+                assert not buton.is_enabled(), "AC322: CNP invalid, salvarea este activă"
+                assert "Completează:" in pg.locator(TOP.rstrip()).inner_text()
                 pg.wait_for_timeout(700)
                 mesaje.append(pg.evaluate("() => { const e = document.querySelector('" + TOP + ".msg-eroare[data-camp=\"sn-cnp\"]'); return e ? e.textContent.trim() : null; }"))
             m["mesaj_lungime"], m["mesaj_control"] = mesaje

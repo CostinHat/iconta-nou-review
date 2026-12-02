@@ -196,6 +196,40 @@ def separa_inainte_de_preluare(lipsa, urmarit, preluare):
         return rest
     return _imparte(lipsa), _imparte(urmarit), inainte
 
+#: [17.5-F154, AC330] categoriile obligațiilor reconciliate, în ordinea în care se arată
+CATEGORII_DATORATE = (("depusa", "depusă la termen"), ("depusa_cu_intarziere", "depusă după termen"), ("restanta", "restanță"),
+                      ("de_urmarit", "de urmărit"), ("in_termen", "în termen"))
+
+
+def reconciliaza_datorate(datorate, lipsa, urmarit, confirmate, cu_intarziere, inainte_de_preluare, preluare):
+    """[17.5-F154, AC330] Numărătoarea „datorate” pe CHEI (tip / an / lună), după separarea grupei dinainte de preluare: fiecare obligație o
+    singură dată, cu categoria ei efectivă (depusă la termen / după termen, restanță, de urmărit, în termen). O cheie din grupa dinainte de
+    preluare (inclusiv cele necunoscute) nu intră în număr; diferența nu se atribuie aritmetic unei categorii. PURĂ -> {numar, obligatii,
+    categorii, de_la}."""
+    def cheie(e):
+        if not e.get("tip") or not e.get("an"):
+            return None
+        return "%s-%04d-%02d" % (str(e["tip"]).lower(), int(e["an"]), int(e.get("luna") or 0))
+    inainte = {cheie(e) for e in inainte_de_preluare} - {None}
+    din_categorie = {}
+    for nume, lista in (("restanta", lipsa), ("de_urmarit", urmarit), ("depusa", confirmate), ("depusa_cu_intarziere", cu_intarziere)):
+        for e in lista:
+            k = cheie(e)
+            if k and k not in din_categorie:
+                din_categorie[k] = nume
+    obligatii, vazute = [], set()
+    for d in datorate:
+        k = cheie(d)
+        if not k or k in vazute or k in inainte:
+            continue
+        vazute.add(k)
+        obligatii.append({"cheie": k, "tip": d["tip"], "an": d["an"], "luna": d.get("luna"), "termen": d.get("termen"),
+                          "categorie": din_categorie.get(k, "in_termen")})
+    categorii = {nume: sum(1 for o in obligatii if o["categorie"] == nume) for nume, _et in CATEGORII_DATORATE}
+    return {"numar": len(obligatii), "obligatii": obligatii, "categorii": categorii,
+            "de_la": ("%02d/%d" % (preluare[1], preluare[0])) if preluare else None}
+
+
 # nume scurt de perioada pentru afisare
 _LUNI_NUME = ["", "ian", "feb", "mar", "apr", "mai", "iun", "iul", "aug", "sep", "oct", "noi", "dec"]
 
@@ -1267,6 +1301,8 @@ def evalueaza_firma(conn_schema, conn_public, tenant_id, schema, azi=None, *, cu
     # [17.5-X, 484] selectorul «Luna comparată» (numai cererea cu luna aleasă sau implicită a Control fiscal; portofoliul nu o cere): luna comparată și opțiunile ei
     comparare = _luni_comparabile(conn_schema, schema, luna_comparata, luna_confruntata(azi.year, azi.month), preluare) if luna_comparata else {}
     return {**comparare, "stare": stare, "datorate": len(datorate), "depuse": len(depuse),
+            # [17.5-F154, AC330] datoratele de la preluare, pe chei, fiecare cu categoria ei (componentele se deschid pe ecran)
+            "datorate_reconciliate": reconciliaza_datorate(datorate, lipsa, urmarit, confirmate, cu_intarziere, inainte_de_preluare, preluare),
             "depuneri_fara_obligatie": depuneri_contra,
             # [P4 21.08.2026] Ce nu poate spune verificarea asta — PERMANENT, nu doar cand exista o
             # constatare. Daca ar aparea doar cateodata, prezenta ei ar deveni semnal si absenta ar minti.

@@ -238,6 +238,16 @@ def _control(rele, pg, parcurs):
         dif = re.search(r"diferență ([\d.]+,\d{2}) lei", rand[0])   # diferența din rândul comparației, în formatul aplicației
         asteptat = ("Note în ciornă pe contul %s în perioadă: %d, cu suma de %s lei." % (cont, n, ro_bani(suma))) if n else (
             "Diferență neexplicată: %s lei." % (dif.group(1) if dif else "?"))
+        if cont == "4423" and not n:
+            # Citește independent existența unei note validate pe rezultat, pe aceeași fereastră.
+            validate = sql("SELECT count(*) FROM %s.inregistrari_linii l JOIN %s.inregistrari i ON i.id=l.inregistrare_id "
+                           "WHERE i.status='validata' AND i.data >= %%s AND i.data < %%s AND l.cont_credit=%%s" % (SCHEMA, SCHEMA),
+                           (de, pana, cont))[0][0]
+            if not validate:
+                rezultat = pg.locator(TOP + '#cf-incrucisat [data-reconciliere-cont="4423"]')
+                if rezultat.count() != 1 or "regulariz" not in rezultat.inner_text().lower() or not dif or dif.group(1) not in rezultat.inner_text():
+                    rele.append("F169/F031: suma și regularizarea lipsesc din explicația rândului 4423")
+                continue
         if asteptat not in vizibile:
             rele.append("AC185 / e.%d: sub rândul comparației cu contul %s (luna %02d/%d) nu e rândul vizibil care explică diferența prin notele în ciornă (așteptat «%s»); rândul comparației: %r"
                         % (i, cont, luna, an, asteptat, rand[0][:300]))

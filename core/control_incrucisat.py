@@ -187,7 +187,13 @@ def ciorne_care_explica(conn, schema, data_de, data_pana, constatari, excluse=()
         for c in rosii_toate:
             nr_ciorne, suma_ciorne = _repo.ciorne_pe_cont(_cur, schema, data_de, data_pana, c["cont"], _SENS_COMPARAT[c["cont"]])
             c["explicatie_ciorne"] = _explicatie_ciorne(nr_ciorne, suma_ciorne, c["cont"], c.get("diferenta"))
-            if not nr_ciorne:   # [17.5-X7, a.10] câmpul de date după care ecranul alege forma (nu textul afișat): fără note în ciornă diferența intră în rândul constatării
+            reg = c.get("regularizare")
+            if reg and not nr_ciorne:
+                # [17.5-F154, F169 / F031] rezultatul fără regularizare: explicația lui (componentele, restul); neexplicat rămâne numai restul real
+                c["explicatie_ciorne"] = c["explicatie_rezultat"]
+                if abs(_d(reg["rest"])) > TOLERANTA:
+                    c["diferenta_neexplicata"] = "Diferență neexplicată: %s" % _lei(abs(_d(reg["rest"])))
+            elif not nr_ciorne:   # [17.5-X7, a.10] câmpul de date după care ecranul alege forma (nu textul afișat): fără note în ciornă diferența intră în rândul constatării
                 c["diferenta_neexplicata"] = "Diferență neexplicată: %s" % _lei(abs(_d(c.get("diferenta"))))
     rosii = [c for c in rosii_toate if c["cont"] in _SENS_CIORNA]
     if not rosii:
@@ -248,11 +254,10 @@ def fata_de_balanta(conn, schema, res):
     cs = ciorne_care_explica(conn, schema, _de, _pana, cs, excluse=excl)
     for c in cs:
         # pe pasul 2 rezultatul nu e „diferență neexplicată”: contul rezultatului se formează abia la închiderea lunii
-        if c.get("cont") in ("4423", "4424") and c.get("stare") == "rosu" and _d(c.get("contabil")) == 0:
-            c.pop("diferenta_neexplicata", None)
-            c["explicatie_ciorne"] = ("Contul %s primește rezultatul decontului abia la închiderea lunii, din nota de regularizare a TVA (4427 = 4426 + %s); "
-                                      "până atunci rezultatul (rd.19 colectată − rd.30 deductibilă, cu ajustările de la rd.34) se confruntă prin conturile 4427 și "
-                                      "4426, cu notele de mai sus." % (c["cont"], c["cont"]))
+        # [17.5-F154, F169 / F031] rezultatul fără regularizare se explică la fel ca în Control fiscal (`_rezultat_fara_regularizare`, același calcul pe
+        # aceeași perioadă): componentele din note și restul efectiv; numai un rest nenul rămâne „diferență neexplicată”
+        if c.get("cont") in ("4423", "4424") and c.get("stare") == "rosu" and c.get("regularizare"):
+            c["explicatie_ciorne"] = c["explicatie_rezultat"]
     return {"perioada": "%02d/%d" % (luna, an) if _sf.month - _inc.month in (1, -11) else "%s – %s" % (_inc.isoformat(), _sf.isoformat()),
             "constatari": [c for c in cs if c.get("cont") in ("4427", "4426", "4423", "4424")]}
 
@@ -441,6 +446,32 @@ def _actiune_valideaza(patru_ochi):
     return "Validează nota (din ciornă în evidență)."
 
 
+def _rezultat_fara_regularizare(cont, decl, rulaje, ajustari_4427, an, luna, sursa_declarat, diferente):
+    """[17.5-F154, F169 / F031] Contul rezultatului (4423 / 4424) fără nicio notă validată în perioadă: regularizarea TVA (4427 = 4426 + 4423 /
+    4424 + 4427 = 4426) nu s-a făcut. Componentele semnate ale rezultatului din notele validate — 4427 credit (din care ajustările de la rd.34),
+    4426 debit —, ce ar pune regularizarea în cont, partea venită din diferențele rândurilor 4427 / 4426 (`diferente`, spuse și explicate pe
+    rândurile lor, deci nenumărate a doua oară) și restul efectiv față de D300 (depus sau regenerat). PURĂ -> {regularizare, explicatie_rezultat}."""
+    c4427 = _d(rulaje.get("4427", {}).get("credit", 0))
+    d4426 = _d(rulaje.get("4426", {}).get("debit", 0))
+    aj = _d(ajustari_4427)
+    semn = 1 if cont == "4423" else -1
+    din_note = semn * (c4427 - d4426)
+    din_randuri = semn * (_d(diferente.get("4427", 0)) - _d(diferente.get("4426", 0)))
+    rest = decl - din_note - din_randuri
+    sursa = "depus" if sursa_declarat == "depus" else "regenerat din evidență"
+    formula = ("4427 credit %s%s − 4426 debit %s" % (_lei(c4427), (" (din care ajustări rd.34: %s)" % _lei(aj)) if aj else "", _lei(d4426))) if cont == "4423" \
+        else ("4426 debit %s − 4427 credit %s%s" % (_lei(d4426), _lei(c4427), (" (din care ajustări rd.34: %s)" % _lei(aj)) if aj else ""))
+    randuri = (" Diferențele rândurilor 4427 (%s) și 4426 (%s), explicate pe rândurile lor, dau %s din diferență." % (
+        _lei(_d(diferente.get("4427", 0))), _lei(_d(diferente.get("4426", 0))), _lei(din_randuri))) if din_randuri else ""
+    text = ("Luna %02d/%d, D300 %s: regularizarea TVA a perioadei nu e făcută (nicio notă validată pe contul %s), deci rezultatul de %s nu e încă "
+            "în cont. Din notele validate, regularizarea ar pune în cont %s = %s.%s %s" % (
+                luna, an, sursa, cont, _lei(decl), formula, _lei(din_note), randuri,
+                ("Rest efectiv: %s (rotunjirea decontului la leu întreg)." % _lei(rest)) if abs(rest) <= TOLERANTA
+                else "Rest efectiv %s, neexplicat de note." % _lei(rest)))
+    return {"regularizare": {"executata": False, "credit_4427": c4427, "debit_4426": d4426, "ajustari_4427": aj,
+                             "din_note": din_note, "din_randuri": din_randuri, "rest": rest}, "explicatie_rezultat": text}
+
+
 def compara_tva(d300_R, rulaje, an, luna, necontate=None, patru_ochi=True,
                 sursa_declarat="regenerat", ajustari_4427=0):
     """PURA: compara randurile D300 cu rulajele contabile.
@@ -577,6 +608,11 @@ def compara_tva(d300_R, rulaje, an, luna, necontate=None, patru_ochi=True,
                             mesaj=f"{eticheta}: D300 și contul {cont} coincid ({_lei(decl)}).",
                             remediu=None))
         else:
+            if contabil == 0:
+                # [17.5-F154, F169 / F031] rezultatul fără regularizare: componentele lui, din notele validate ale aceleiași perioade (pe ambele trasee —
+                # Control fiscal și pasul 2 —, cu sursa declarației numită), și restul efectiv; numai restul rămâne „diferență neexplicată”
+                baza.update(_rezultat_fara_regularizare(cont, decl, rulaje, ajustari_4427, an, luna, sursa_declarat,
+                                                        {x["cont"]: x["diferenta"] for x in rez if x.get("cont") in ("4427", "4426")}))
             rez.append(dict(baza, stare="rosu",
                 mesaj=(f"{eticheta}: {declara('D300', sursa_declarat)} {_lei(decl)}, contul {cont} are {_lei(contabil)} "
                        f"(diferență {_lei(dif)})."),
@@ -1739,6 +1775,23 @@ def _c_gri(cheie, eticheta, temei, motiv, an=None, luna=None):
                                     domeniu_de=dom, domeniu_pana=dom))
 
 
+#: [17.5-F154, AC325] ecranul fișei partenerului numit de un refuz de generare -> rolul lui în eticheta butonului
+_FISA_PARTENERULUI = {"clienti": "clientului", "furnizori": "furnizorului"}
+
+
+def _cu_destinatia_refuzului(c, e):
+    """[17.5-F154, AC325] Refuzul generatorului care știe unde se repară (`erori.RefuzGenerare`: `ecran` + `camp_ecran`, ex. D394 fără
+    județul unui partener fără cod -> fișa lui în Clienți / Furnizori, câmpul județ) își păstrează destinația în remediul constatării, în
+    locul remediului generic „Completează datele firmei”. Fără destinație, sau cu Date firmă (profilul propriu), remediul rămâne cel existent."""
+    rol = _FISA_PARTENERULUI.get(getattr(e, "ecran", None))
+    if not rol:
+        return c
+    c["remediu"] = {"fel": "investigatie", "cauza": "Lipsește o dată din fișa partenerului numit în refuz.",
+                    "actiune": "Deschide fișa %s, completează câmpul cerut și verifică din nou." % rol, "facturi": [],
+                    "ecran": e.ecran, "camp_ecran": getattr(e, "camp_ecran", None), "eticheta_ecran": "Deschide fișa %s" % rol}
+    return c
+
+
 def _c_rupt(cheie, eticheta, e, an=None, luna=None):
     """ANTI-"D300 mort": verificarea s-a RUPT (bug/deriva de semnatura), NU e "nu pot verifica" (gri).
     Se semnaleaza ROSU ZGOMOTOS, ca sa nu redevina un verdict permanent gri, ascuns.
@@ -1835,7 +1888,7 @@ def _ruleaza_una(conn, schema, cheie, eticheta, thunk_builder, an, luna):
         return None
     except ValueError as e:
         # [lotul 12] textul pentru contabil, fără codul PERIOADA_BLOCATA („Nu se poate verifica D112 (salarii): PERIOADA_BLOCATA: …”)
-        return _c_gri(cheie, eticheta, temei, _fara_eticheta(e), an, luna)
+        return _cu_destinatia_refuzului(_c_gri(cheie, eticheta, temei, _fara_eticheta(e), an, luna), e)
     except Exception as e:
         return _c_rupt(cheie, eticheta, e, an, luna)
     # PASUL 2 - recalculul independent (reconciliaza). Contractul ei e sa NU ridice: ORICE exceptie aici

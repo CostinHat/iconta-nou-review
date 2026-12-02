@@ -1,0 +1,100 @@
+INVENTAR PE CLASE — toate ferestrele deschise o dată, iconta.eu (publicat 17.5-F11, b8307fd2), 30.11.2026 14:35–15:20
+Făcut de arhitect în browser, automat, cu pașii din core/catalog_ecrane.json plus o listă de nivel 2 scrisă de mână.
+
+CE S-A DESCHIS
+- Nivelul 1: 85 de intrări din registru (din 105), toate deschise fără eroare, la 1366×768 și la 603×590.
+- Nivelul 2: 91 de ferestre și file din afara registrului (formularele «+ …», cardurile din ferestrele-meniu, filele); 87 deschise la 1366.
+- Total: 172 de stări deschise, circa 150 de ferestre și file distincte.
+
+CE NU S-A DESCHIS (de spus în comandă, ca să nu pară acoperit)
+- cele 8 ferestre de superadmin (alt cont);
+- cele 10 «Declarație … pasul 2» și tot ce generează declarații (amânate cât lucrează Code);
+- portalul clientului și contul de asistent (Ana);
+- ferestrele care se deschid numai dintr-un rând de tabel (fișa unui client / furnizor / mijloc fix, detaliul unui NIR, fișa unei facturi primite) și dialogurile de confirmare — în afară de cele văzute de mână la retest;
+- 4 intrări de nivel 2 cu pas greșit în lista mea (Prezentarea aplicației, «+ Beneficiu», «Mai multe», o intrare «Avansuri» la 1366).
+- la 603×590, 13 ferestre de nivel 2 nemăsurate (rularea s-a blocat la «Emite factură › Clasificare TVA»): Emite › Clasificare / Schimbă seria, Scadențar › Fișă client, Factură primită de mână, NIR-urile lunii, cele 5 de la Stocuri, RIP › D212 / Registru-inventar, nota facturii.
+- Clasa «răspunsul sub marginea ferestrei» nu se poate măsura fără să apeși butonul; rămâne pe cele 4 ferestre găsite de mână.
+
+CIFRELE DE PLECARE (1366×768, dacă nu scrie altfel)
+1. Fără semnul «?»: 50
+   nivel 1 (20): Firme, Activitate, Supervizor, Consolidare, Setări cont, Firme existente, Declarații lucrate, Închidere lună, Solicitări client, Registrul de evidență fiscală, Registrul-inventar, Balanță de verificare, Registre art. 321, Operațiuni speciale, Date firmă, Plan de conturi, Model factură, Casă — dispoziție nouă, Ore suplimentare, Confirmare storno
+   nivel 2 (30): Date profil, Schimbă parola, Date cabinet, Ce pot face, Asistenți › Editează, Recomandă, Hotărâri AGA, Consultanță fiscală, Suspendări contract, Salariu de bază, Date de calcul, Corectează datele, Datele certificatului (CM), Configurare magazin, Operațiuni speciale › fila Rare, Client nou, Furnizor nou, Fișă de partener, Acces client › invită, Import › Vector fiscal, Import › Plan de conturi, Date firmă › Contact și bancă / Bilanț / Istoricul modificărilor, Șablon nou (contract), Șablon nou (factură recurentă), Centre › alocări, Factură primită de mână, NIR-urile lunii, Inventar — stoc faptic
+   de mână, la retest: Fișă client (scadențar), detaliul NIR, Nota din…, Deblochează luna
+2. Buton inactiv cu motivul numai la trecerea cu mausul: 14 ferestre
+   Asistenți («Vezi erorile»), Firme existente («Firme dezactivate (0)», «Firme scoase (0)»), Raport Z («Fără marfă din stoc»), Registru jurnal («Validează»), Mijloace fixe («Casează», «Reevaluează», «Înregistrează lunile lipsă», «Planul lunar», «C&D: nu»), Plan de conturi («Adaugă analitic»), Fișa salariatului («De verificat»), Detaliu factură («Emite chitanță», «Stornează»), Chei API («Revocă»), Asistenți › Editează («Reactivează»), Pontaj (zilele 13 / 14 / 15), Factură primită de mână («Șterge»), NIR-urile lunii («Refă NIR-ul»), Casă › Acțiuni («Stornează»)
+3. Buton inactiv fără niciun motiv: 4 ferestre
+   Migrare cabinet («WinMentor», «Ciel», «SmartBill»), Bilanț anual («Descarcă XML», «Trimite în coadă →»), Operațiune nouă RIP («integral», «limitat», «nedeductibil»), Setări › Notificări («WhatsApp»); la Stat de plată «Răspunsuri REGES» are motivul scris (nu se numără)
+4. Buton principal activ cu câmpuri obligatorii goale: 20 de ferestre (candidate — de confirmat una câte una)
+   Registratură, Registrul de evidență fiscală (ajustări), NIR nou, Operațiune nouă RIP, Date cabinet, Adaugă asistent, Salariat nou, Chei REGES, Date de calcul, Produs nou, Client nou, Furnizor nou, Import › Plan de conturi, Date firmă › Bilanț / Evidența firmei / Asociați, Șablon nou (contract), Șablon nou (factură recurentă), Factură primită de mână, Transfer între locații
+   de mână: Salariu de bază (dată precompletată, AC280), Casă › avans (AC278), Emite factură › județ (AC272)
+5. Două butoane principale pe aceeași fereastră: 9
+   Notificări (Salvează + Salvează numărul), Date cabinet (două «Salvează…»), Datele cabinetului GDPR, Adaugă asistent, Corectează cota (Salvează cota + «+ Adaugă produs»), Client nou și Furnizor nou (Salvează fișa + Verifică la ANAF), Import › Vector fiscal (Salvează vectorul + Descarcă PDF), Șablon nou factură recurentă
+6. Text-legătură (.btn-link) în loc de buton: 14 ferestre (de sortat: navigare sau acțiune)
+   De validat (116; aceeași fereastră ca «Coada de declarații»), Registru jurnal (83), Bancă (23), Casă (11), NIR-urile lunii (6), Asistenți (4), Stat de plată (2), Detaliu factură (2), câte unul: Sinteza zilei, Emite factură, Istoric facturi, Configurare magazin, Acces client, Șablon contract
+7. Ecran îngust (603×590)
+   a. acțiunea principală lipsește față de 1366: 6 — Consolidare, Verificări, Istoric facturi, Scadențar, Rapoarte › Durata de încasare, Rapoarte › Profit pe produs (toate «Descarcă PDF»); la Import › Vector fiscal și Șablon factură recurentă dispare al doilea principal
+   b. buton principal sub vedere: 4 — Notificări, Date cabinet, Adaugă asistent, Șablon factură recurentă
+   c. text tăiat: 11 — Bancă (cipul), clopoțelul, 9 ferestre de Operațiuni speciale (aceleași texte sunt tăiate și la 1366)
+   d. coloană de 12–15 px: 3 — Detaliu firmă (F2, F5), Control fiscal (firmă)
+   e. derulare laterală: 1 — Date firmă › Asociați
+8. Altele: buton «Închide» în corp — Plată salarii pe card; propoziții lipite — Casă, Registrul-inventar; fereastră mică fără firmă în antet — Confirmare storno, Nota din…
+
+Datele brute: în browserul din aplicația Claude, localStorage al iconta.eu — INV1366, INV603, INV2_1366, INV2_603, INVBUT (harta butoanelor); sursa măsurătorii în IC_INV_SRC, listele în IC_CAT1 și IC_CAT2.
+
+CONSTATĂRI NOI, GĂSITE LA CITIREA FERESTRELOR PENTRU TEXTELE DE AJUTOR (15:24–15:38)
+AC291 · Schimbă parola: eticheta «Parola actuala» fără diacritice.
+AC292 · Registrul de evidență fiscală (F1): se deschide pe anul 2025 și spune «Nu s-a putut întocmi registrul pe 2025», deși evidența firmei începe în 2026; lista rândurilor D101 are opțiunea goală «— alege —» (DS rândul h). De verificat în cod ce an alege implicit.
+AC293 · Consolidare: lista nu e tabelul DS (rânduri cu stil scris în cod), numele firmei se taie cu «…», coloana se numește «Cash» (în engleză); în cod (core/uc_cabinet.py, cabinet_consolidare) o firmă a cărei balanță nu se poate calcula e ascunsă ca «—» printr-un `except Exception: k = None`, fără motiv pe ecran.
+AC294 · Consultanță fiscală (cabinet): textul spune că economia adună M3 și M5, dar în cod M5 nu mai poate fi «Se aplică» (17.5-F6, corecția 1 pct.5), deci nu intră niciodată în sumă; M2 «Beneficii pentru salariați» apare «Se aplică» la F1 și F6 — de verificat dacă au salariați.
+
+CONFIRMAREA CANDIDATELOR LA CLASA 4 (principal activ cu obligatorii goale), 15:39–15:41, fără nicio apăsare: pentru fiecare fereastră, câmpurile marcate cu «*», dacă sunt goale, și starea butonului principal
+Confirmate (15): Registratură (Descriere goală), NIR nou («Factura furnizorului a sosit?» nealeasă), Operațiune nouă RIP (Suma, Explicație), Date cabinet (Calitatea și Numele întocmitorului), Adaugă asistent (Email), Salariat nou (7 câmpuri), Chei REGES (Mediu), Produs nou (Denumire), Client nou (Denumire, Județ, Persoană afiliată), Furnizor nou (Denumire, Județ), Date firmă › Bilanț (Mare contribuabil, Forma de proprietate, Entitate de interes public), Șablon contract nou (Nume, Text), Factură recurentă nouă (Ziua, Termenul, Valabil de la, Până când), Factură primită de mână (Țara, Codul fiscal, Furnizor, Numărul, Data, Contul — iar principalul ferestrei e «Verifică la ANAF», nu salvarea: intră și la clasa 5), Transfer între locații (Articolul). În toate: butonul principal activ, niciun «Completează: …».
+Neconfirmate (5): Date de calcul (toate câmpurile completate), Import › Plan de conturi, Date firmă › Evidența firmei, Date firmă › Asociați (fără câmpuri marcate cu «*»), Registrul de evidență fiscală (câmpurile goale țin de formularul «Adaugă ajustarea», nu de principalul «Descarcă PDF» — de lămurit în fișă dacă butonul secundar al unui sub-formular intră în regulă).
+Cifra clasei 4: 15 confirmate + 3 de mână (AC272, AC278, AC280) = 18.
+
+PORTALUL CLIENTULUI (F1, prin «Previzualizează portalul», într-o filă separată, numai citire), 15:42
+9 ferestre deschise: Recomandă, Fotografiază bon sau chitanță, Facturi, Cifrele firmei, Mesaje către contabil, Declarații depuse, Documente, Povestea lunii, Acces cont.
+- Fără «?»: 6 — Recomandă, Fotografiază bon sau chitanță, Mesaje către contabil, Declarații depuse, Povestea lunii, Acces cont.
+- Antetul ferestrei fără firmă (numai numele ferestrei și ✕): 9 din 9.
+- Documente: patru butoane principale «Descarcă PDF» (câte unul pe balanță), unul sub vedere — clasa 5.
+- AC295 · În previzualizare banda spune că «acțiunile (trimitere mesaje, fotografiere bon, orice input) sunt dezactivate», dar în Acces cont «Revocă», «Schimbă adresa de email» și «Adaugă acces altor persoane» sunt active (neapăsate; de verificat în cod dacă serverul le refuză).
+- Pagina portalului F1 arată «Contribuții sociale și impozitul pe salarii 11/2026 · 5.866,00 lei» — F1 are deci salarii; M2 «Se aplică» la F1 (AC294) e probabil corect, rămâne de verificat numai textul despre M5.
+Cifrele totale ale clasei «?» devin: 50 (cabinet și firmă) + 4 de mână + 6 în portal = 60.
+
+== Completare 30.11.2026 (înainte de 16:11, ora serverului) — cele 13 ferestre de nivel 2 la 603×590 (reluate după blocare) ==
+Toate 13 deschise; antet cu firma și CUI la toate, fereastra încape, «←» prezent.
+Fără «?»: Factură primită de mână; NIR-urile lunii; Stocuri › Inventar (stoc faptic); Reclasificare tip produs; Nota din … (fereastra notei, nici firma în antet). → clasa A5 (+5 la 603; erau deja numărate la 1366, deci total neschimbat 60, de verificat suprapunerea la redactarea fișei).
+Două principale: Inventar pe mobil («Adaugă la numărătoare» și «Finalizează inventarul») → clasa două principale (+1, 10).
+.btn-link: NIR-urile lunii (2) — deja în cele 14.
+Factură primită de mână: principalul detectat «Verifică la ANAF», nu «Validează» — de confirmat la redactare (posibil A-principal).
+Stoc pe locații, Fișa D212, Registru-inventar (RIP) și Clasificare TVA nu sunt ferestre: se desfac în aceeași fereastră; catalogul de nivel 2 le trata greșit ca ferestre.
+Constatări noi:
+- AC296 (de numerotat la Docs): RIP › Fișa D212 afișează sumele fără format românesc («Venit brut: 101000», «CAS (25%): 12150 lei») lângă sume formatate («4.050,00 lei», «24.368,00 lei») în același panou; la fel Registru-inventar («70700 lei»).
+- (retras) Disponibilități 70700 în Registru-inventar PFA: verificat în core/rip_api.py registru_inventar — e soldul RIP validat cumulat până la 31.12 (încasări 101000 − plăți 30300), egal doar numeric cu venitul net; corect, nu e deficiență. Numerotarea: AC296 format, AC297 Stoc pe locații cu ciorne.
+- AC297: Stoc pe locații arată cantitățile inclusiv ciornele (Cafea boabe 2,5 buc, Marfa A 171) fără să spună, deși lista de deasupra arată «stoc 0 · cu ciornele 2,5».
+Observație de unealtă (nu deficiență): antetul ferestrei ia firma din stivă, nu din «firma în lucru» — reprodus doar prin clic programatic pe cardul «Firme» acoperit (F4 în antet, facturile F1); n-am găsit drum uman.
+
+== Completare 30.11.2026 (înainte de 16:11, ora serverului) — ferestre deschise dintr-un rând de tabel (603×590, F1/F2) ==
+Sondă: pentru fiecare ecran al firmei F1 (38), clic pe primul rând; doar 3 deschid fereastră nouă (Salariați → Fișa salariatului; Parteneri → Fișa partenerului; Import date → Verificare fiscală). Restul desfac rândul pe loc (Casă, Bancă, Registru jurnal, Mijloace fixe, Clienți, Furnizori) sau rândurile sunt în subferestre (Facturi › Istoric, Facturi primite) — luate de mână.
+- Fișa salariatului: «?» da, firmă în antet, principal «Fluturaș»; ok.
+- Fișa partenerului: fără «?»; principal «Verifică la ANAF» → A5 (+1).
+- Verificare fiscală (din Import date): fără «?» → A5 (+1).
+- Factură primită · Validare factură (Facturi primite din SPV › rând): fără «?» → A5 (+1); AC298: butonul principal «Validează (scrie nota pe contul ales)» e activ deși fereastra spune că factura DNT-UBL-090 nu se poate contabiliza (TVA din XML 147,00 ≠ defalcare 127,00) — clasa A3 (principal activ când acțiunea nu se poate face; +1, 19).
+- Facturi primite din SPV: «Verifică acum în SPV» inactiv cu motiv scris («Firma nu are drept în SPV…»); ok.
+- Bancă: rândul se desface pe loc; 23 de .btn-link în fereastră (deja în clasa .btn-link); text tăiat «4 fără potrivire · 1 potrivire parțială» la 603 (+1 la text tăiat, 12).
+- Nota din … (din fișa facturii): fără «?» și fără firmă în antet (deja trecută mai sus).
+Rămase neparcurse (nu se pot din contul acesta): 8 ferestre superadmin (cer intrarea lui Costin), prima intrare a unui asistent nou (X02), declarațiile «pasul 2» (după F14).
+Total A5 după completare: 63 (60 + 3). A3: 19.
+
+== Completare 30.11.2026 16:25 — cele 8 ferestre superadmin (Costin autentificat), 1366×768 și 603×590 ==
+Toate: antet «Panou Admin › <fereastră>», «←» și «✕» prezente, încap la ambele rezoluții.
+- Fără «?»: Activitate cabinete, Analytics public, Invitații cabinete, Înregistrare → A5 (+4, 67).
+- Titlul nu e numele cardului: «Activitate cabinete» deschide fereastra «Cabinete».
+- Anunțuri: niciun buton principal.
+- Invitații cabinete: «Retrage» inactiv cu motivul numai în title («Invitația a expirat…») → clasa motiv doar în title (+1, 15).
+- Notificări: două principale («Salvează» și «Salvează numărul») → +1 (11); «Salvează» sub vedere la 1366 și la 603 → principal sub vedere (+1); «WhatsApp» inactiv fără motiv scris → inactiv fără motiv (+1, 5); alegerea «Email / WhatsApp» apare de două ori în text (de verificat la redactare).
+- 603: «Descarcă PDF» lipsește la Raportări și Analytics public (+2, 8); Înregistrare are derulare orizontală (+1, 2).
+Inventarul ferestrelor e complet: nivel 1, nivel 2, rânduri, portal, superadmin, asistent (Ana).
+
+== Completare 30.11.2026 16:50 — rânduri pe F2, F4, F5 (603×590) ==
+103 ecrane parcurse (F2, F4 PFA, F5); singura fereastră nouă deschisă dintr-un rând e «Verificare fiscală» (Import date), aceeași ca pe F1, fără «?» pe toate trei firmele (deja numărată în A5). Restul rândurilor se desfac pe loc sau sunt în aceleași subferestre ca pe F1. Inventarul de aspect e complet; rămân numai cele 10 ferestre «pasul 2» ale declarațiilor, după F14.

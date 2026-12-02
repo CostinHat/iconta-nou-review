@@ -9,7 +9,7 @@ import { centreActive, htmlCentru, valoareCentru } from "./centre_cost_linie.js?
 import { randeazaStareSpv } from "./spv_stare.js?v=d5bf61132b";  /* [lotul 6: 273, 275] */
 import { sesiune } from "../sesiune.js?v=898215e0ee";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
-import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=e84df47a53";
+import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=34a0633c1a";
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444]
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 12, 459.1] datele aduse de la ANAF țin de CUI-ul lor
@@ -136,7 +136,7 @@ function meniuFacturi(corp, nav, tenantId, opt) {
         <div class="firme-optiune-desc">\u0218abloane emise automat lunar</div>
       </button>` : ""}
     </div>`;
-  corp.querySelector("#fac-istoric").addEventListener("click", () => { _luniIstoric.delete(tenantId); nav.mergi("Istoric facturi", (c) => istoricFacturi(c, nav, tenantId, opt)); });  // faza_b_traseu_v1; [17.5-L, AC161] o deschidere NOUĂ din meniu uită luna răsfoită
+  corp.querySelector("#fac-istoric").addEventListener("click", () => { _luniIstoric.delete(_cheieIstoric(tenantId, opt)); nav.mergi("Istoric facturi", (c) => istoricFacturi(c, nav, tenantId, opt)); });  // faza_b_traseu_v1; [17.5-L, AC161] o deschidere NOUĂ din meniu uită luna răsfoită
   corp.querySelector("#fac-scadentar").addEventListener("click", () => nav.mergi("Scadențar", (c) => scadentarEcran(c, nav, tenantId, opt)));  // f131_scadentar_v1
   corp.querySelector("#fac-emite").addEventListener("click", () => nav.mergi("Emite factur\u0103", (c) => emiteFactura(c, nav, tenantId, opt)));
   corp.querySelector("#fac-model").addEventListener("click", () => nav.mergi("Model factur\u0103", (c) => modelFactura(c, nav, tenantId, opt)));
@@ -343,7 +343,7 @@ function primitaDetaliu(corp, nav, tenantId, p, opt, categorii331 = []) {
           const bn = document.createElement("button");
           bn.type = "button"; bn.className = "buton-secundar"; bn.id = "pr-vezi-nota"; bn.textContent = "Vezi nota în Registrul jurnal";
           bn.addEventListener("click", async () => {
-            const { ecranJurnal } = await import("./firme.js?v=cfeff086a6");   // dinamic, ca „nota …” din detaliul facturii
+            const { ecranJurnal } = await import("./firme.js?v=abb1bc156b");   // dinamic, ca „nota …” din detaliul facturii
             const [an, luna] = String(p.data || dataIso()).slice(0, 10).split("-").map(Number);
             nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: tenantId }, { an, luna, evidentiaza: ct.inregistrare_id }), { lat: "tabel" });
           });
@@ -664,23 +664,29 @@ export function etichetaSpv(f) {
 /* [17.5-L, AC161 + AC166] numai portalul clientului: luna răsfoită în Istoric facturi, pe firmă (`tenantId`), cât ține vizita. «←» din detaliul unei facturi
    reia istoricul (funcția se cheamă din nou) și îl găsește aici; o deschidere nouă din meniu o șterge (meniuFacturi) și recalculează luna inițială. */
 const _luniIstoric = new Map();
+// [17.5-F154, AC336] starea istoricului se ține pe firmă ȘI pe rol (portalul clientului și contabilul nu-și văd una alteia luna): luna, câte facturi sunt
+// afișate („Arată încă …”) și factura deschisă; «←» din detaliu reia istoricul cu ele (rândul facturii focalizat, adus în vedere), iar intrarea nouă din
+// meniu le uită (`#fac-istoric`)
+const _cheieIstoric = (tenantId, opt) => `${tenantId}:${opt && opt.client ? "client" : "contabil"}`;
 const _fraza_luna_goala = "Luna curentă nu are facturi; se arată ultima lună cu facturi.";
 async function istoricFacturi(corp, nav, tenantId, opt) {
   memoreazaFereastra({ nume: (() => { try { return (JSON.parse(sessionStorage.getItem("iconta_firma_in_lucru") || "null") || {}).nume || ""; } catch { return ""; } })(), drum: ["#fa-facturi", "#fac-istoric"] });   // [15.1, 725.1] F5 readuce Istoric facturi
   const inapoiMeniu = () => meniuFacturi(corp, nav, tenantId, opt);
   const azi = new Date();
   const anCurent = azi.getFullYear(), lunaCurenta = azi.getMonth() + 1;
-  const memorat = opt.client ? _luniIstoric.get(tenantId) : null;
+  const cheieIst = _cheieIstoric(tenantId, opt);
+  const memorat = _luniIstoric.get(cheieIst) || null;
   let an = memorat ? memorat.an : anCurent, luna = memorat ? memorat.luna : lunaCurenta;
   let explicatie = !!(memorat && memorat.explicatie);   // [AC166] luna arătată e ultima cu facturi, nu cea curentă
-  let afisate = 10;
+  let afisate = (memorat && memorat.afisate) || 10;
+  let facturaDeschisa = memorat ? memorat.factura || null : null;   // [AC336] rândul de focalizat la revenirea din detaliu
   const cerereNoua = ultimaCerere();   // [C103] luna / „mai multe” apăsate în șir: numai lista lunii cerute ultima ajunge pe ecran
   const deseneaza = async () => {
     const actuala = cerereNoua();
     corp.innerHTML = `<p class="ecran-nota">Se \u00eencarc\u0103\u2026</p>`;
     let lista = [];
     try {
-      if (opt.client && !memorat && !_luniIstoric.has(tenantId)) {
+      if (opt.client && !memorat && !_luniIstoric.has(cheieIst)) {
         // [AC166] deschidere nouă: dacă luna curentă nu are facturi, se arată ultima lună cu facturi (după datele serverului: cea mai recentă factură dinaintea lunii curente)
         const cur = await api.get(`/tenants/${tenantId}/facturi?an=${an}&luna=${luna}&limit=1`);
         if (!actuala()) return;
@@ -695,7 +701,7 @@ async function istoricFacturi(corp, nav, tenantId, opt) {
       if (!actuala()) return;
       lista = (r && r.facturi) || [];
     } catch { if (!actuala()) return; corp.innerHTML = `<p class="ecran-nota">Nu s-au putut încărca facturile emise.</p>`; return; }
-    if (opt.client) _luniIstoric.set(tenantId, { an, luna, explicatie });   // [AC161] luna răsfoită, pentru revenirea din detaliu
+    _luniIstoric.set(cheieIst, { an, luna, explicatie, afisate });   // [AC161, AC336] luna răsfoită și lista extinsă, pentru revenirea din detaliu
     // [cap.23, 21.08.2026] ACTUL DE ÎNCHIDERE a lunii pe facturi. Cât timp luna nu e închisă, evidența
     // ei e informativă — iar semaforul nu se poate sprijini pe ea când spune că o declarație nu se
     // datorează. Nu se afișează în portalul clientului (închiderea e act de contabil).
@@ -803,8 +809,19 @@ async function istoricFacturi(corp, nav, tenantId, opt) {
       } finally { _zl.remove(); }
     }));
     corp.querySelectorAll(".fac-frand-btn").forEach((b) => {
-      b.addEventListener("click", () => nav.mergi("Factur\u0103", (c) => detaliiFactura(c, nav, tenantId, b.dataset.id, opt)));  // faza_b_traseu_v1
+      b.addEventListener("click", () => {
+        _luniIstoric.set(cheieIst, { an, luna, explicatie, afisate, factura: b.dataset.id });   // [AC336] factura deschisă, pentru «←»
+        nav.mergi("Factur\u0103", (c) => detaliiFactura(c, nav, tenantId, b.dataset.id, opt));  // faza_b_traseu_v1
+      });
     });
+    if (facturaDeschisa) {   // [AC336] întors din detaliu: același rând, focalizat și adus în vedere, după ce fereastra s-a așezat (bara de jos, derularea)
+      const id = String(facturaDeschisa);
+      facturaDeschisa = null;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const r = corp.querySelector(`.fac-frand-btn[data-id="${CSS.escape(id)}"]`);
+        if (r && r.isConnected) { r.focus({ preventScroll: true }); r.scrollIntoView({ block: "center" }); }
+      }));
+    }
   };
   deseneaza();
 }
@@ -908,7 +925,7 @@ export async function scadentarEcran(corp, nav, tenantId, opt) {
     if (!cl) { c.innerHTML = `<div class="stare-goala">Clientul nu mai are facturi neîncasate.</div>`; return; }
     const restant = solduriText(cl.solduri, "restant");
     c.innerHTML = `
-      <h2 class="pf-titlu">Fișă client</h2>
+      <h2 class="pf-titlu">Fișă client ${semnAjutor("F131")}</h2>   <!-- [17.5-F154, AC340] ajutorul poziției F131, o singură dată, pe titlu -->
       <p class="pf-intro"><b id="sc-fisa-client">${esc(cl.nume || cl.cui || "—")}</b> · ${cl.cui ? "Cod fiscal " + esc(cl.cui) + " · " : ""}${cate(cl.nr, "factură neîncasată", "facturi neîncasate")}${cl.email ? " · " + esc(cl.email) : " · fără email"}</p>
       <div class="cf-sumar" id="sc-fisa-sold">
         <span class="cf-pastila">De încasat: <b>${solduriText(cl.solduri, "sold")}</b></span>
@@ -1534,7 +1551,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         <div id="fd-nota-linii" class="fd-nota-linii">${nota && nota.linii.length ? liniiNotaHtml(nota.linii) : "Nota n-are rânduri de afișat."}</div>
         <p style="margin-top:12px"><button type="button" class="buton-secundar" id="fd-nota-jurnal" data-fara-actiune="navigare la Registrul jurnal; validarea de acolo poartă acțiunea">Deschide în Registrul jurnal</button></p>`;
       c2.querySelector("#fd-nota-jurnal").addEventListener("click", async () => {
-        const { ecranJurnal } = await import("./firme.js?v=cfeff086a6");   // dinamic: firme.js importă deja ecranul facturilor
+        const { ecranJurnal } = await import("./firme.js?v=abb1bc156b");   // dinamic: firme.js importă deja ecranul facturilor
         const [an, luna] = String(nc.data).split("-").map(Number);
         nav.deschide("Registru jurnal", (c3) => ecranJurnal(c3, nav, { id: tenantId }, { an, luna, evidentiaza: nc.id }), { lat: "tabel" });   // [394] [470] pe nota facturii
       });

@@ -7,7 +7,7 @@
 //  - C1: refuzul spune motivul REAL venit de la server, nu o presupunere („Poate există deja o declarație…” apărea și la o eroare 500).
 //  - C11: bilanțul intră în coadă pe același drum ca orice declarație.
 import { api, esc, arataMesaj, aduInVedere, TEXT_NOTA_INTERNA } from "../api.js?v=d70216bf9f";
-import { butonSpreEcran } from "./ecran_destinatie.js?v=7df7a2dfc2";   // [lotul 11, 445] refuzul care trimite la ecranul unde se repară
+import { butonSpreEcran } from "./ecran_destinatie.js?v=1cc15601aa";   // [lotul 11, 445] refuzul care trimite la ecranul unde se repară
 
 // [deficiența 222, comanda Costin 10.10.2026] confirmarea intrării în coadă e ACEEAȘI casetă din orice ecran (Declarații, Bilanț) —
 // nu un rând de text: bifa, „Trimisă în coada de validare”, declarația și perioada. `cine` = ce urmează („a fost trimisă seniorului …”).
@@ -138,7 +138,7 @@ export function mesajLangaNote(cuNote, langa, intreg) {
 // luna notei, cu nota evidențiată (același drum ca legătura „jurnal:” din notificări). Ecranul declarației rămâne dedesubt.
 export async function deschideInCoada(coadaId, dinRefuz = false) {
   if (!window._navGlobal) return;
-  const { randeazaValidat } = await import("./validat.js?v=c6db776ea5");
+  const { randeazaValidat } = await import("./validat.js?v=da3edbd3c6");
   // [lotul 11, 445] deschisă dintr-un refuz („Deschide declarația existentă”): declarația de dedesubt se păstrează, X / „← Înapoi” întorc la ea
   if (dinRefuz && window._navGlobal.dinRefuz) window._navGlobal.dinRefuz();
   window._navGlobal.deschide("De validat", (corp, nn) => randeazaValidat(corp, nn, { evidentiaza: coadaId }), { nivel: "cabinet" });
@@ -164,7 +164,7 @@ export function legaturiNote(zona, tenantId, note) {
   lista.querySelectorAll("[data-nota]").forEach((b) => b.addEventListener("click", async () => {
     const n = note[parseInt(b.dataset.nota, 10)];
     const [an, luna] = n.data.split("-").map((x) => parseInt(x, 10));
-    const { ecranJurnal } = await import("./firme.js?v=cfeff086a6");
+    const { ecranJurnal } = await import("./firme.js?v=abb1bc156b");
     const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tenantId);
     if (!t || !window._navGlobal) return;
     // [lotul 11, 445] nota se deschide dintr-un refuz: formularul / declarația de dedesubt se păstrează, săgeata și X întorc acolo

@@ -893,7 +893,7 @@ async function _clopotActualizeazaBadge(container) {  // [p66_badge_ref]
     // [17.5-S, 563] insigna numără și notele de validat (aceeași N ca cifra cardului); coada care nu se poate citi nu ascunde nimic: insigna arată necititele
     let deValidat = 0;
     try {
-      const { noteDeValidatInCoada } = await import("./ecrane/validat.js?v=c6db776ea5");
+      const { noteDeValidatInCoada } = await import("./ecrane/validat.js?v=da3edbd3c6");
       deValidat = noteDeValidatInCoada(((await api.get("/coada")) || {}).coada || []);
     } catch { deValidat = 0; }
     badge.__noteDeValidat = deValidat;
@@ -944,7 +944,7 @@ export function urmaresteClopotul(bara) {   // exportată pentru gard (o folose�
 
 async function _clopotDeschideDeValidat(optiuni) {
   try {
-    const { randeazaValidat } = await import("./ecrane/validat.js?v=c6db776ea5");
+    const { randeazaValidat } = await import("./ecrane/validat.js?v=da3edbd3c6");
     window._navGlobal.acasa();
     window._navGlobal.deschide("De validat", (corp, nn) => randeazaValidat(corp, nn, optiuni), { nivel: "cabinet" });
   } catch (e) { console.warn("[clopot] nu s-a putut deschide De validat:", e); }
@@ -1019,7 +1019,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             if (!Number.isFinite(tid)) { console.warn("[clopot] link jurnal malformat:", n.link); return; }
             try {
               const { api } = await import("./api.js?v=d70216bf9f");
-              const { ecranJurnal } = await import("./ecrane/firme.js?v=cfeff086a6");
+              const { ecranJurnal } = await import("./ecrane/firme.js?v=abb1bc156b");
               const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tid);
               if (!t) { console.warn("[clopot] firma notificării nu e în lista ta:", tid); return; }
               window._navGlobal.acasa();

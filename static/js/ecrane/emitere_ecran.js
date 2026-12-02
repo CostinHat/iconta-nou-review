@@ -14,7 +14,7 @@ import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 import { textStareSpv } from "./spv_stare.js?v=d5bf61132b";  /* [lotul 6, 275c] */
 import { sesiune } from "../sesiune.js?v=898215e0ee";
 import { optiuniTara as _optiuniTara, taraDinCui, nepotrivireTara } from "./tari_partener.js?v=47a26608a6";   // [lotul 12, C160] sursa unică
-import { butonSpreEcran } from "./ecran_destinatie.js?v=7df7a2dfc2";  // [lotul 07.10 pct.2] refuzul care trimite în alt ecran are buton spre el
+import { butonSpreEcran } from "./ecran_destinatie.js?v=1cc15601aa";  // [lotul 07.10 pct.2] refuzul care trimite în alt ecran are buton spre el
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444] numele ANAF vs fișa clientului
 import { ciornaPeServer } from "../ciorna_formular.js?v=22572f14c3";   // [495] ciorna facturii pe server (transportul comun al ciornelor)
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 12, 459.1] datele aduse de la ANAF / VIES țin de CUI-ul lor
@@ -515,6 +515,8 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
         <button class="buton-secundar em-buton-sec" id="em-verifica">Verifică</button>  <!-- [p114_buton_anaf: eticheta neutra, acopera ANAF+VIES] -->
       </div>
       <label class="set-bifa em-pf" for="em-pf"><input type="checkbox" id="em-pf"><span id="em-pf-et">Partener persoană fizică fără cod fiscal</span></label></div>
+      <div><label class="camp-eticheta" for="em-tara">Țara partenerului</label>   <!-- [17.5-F154, AC326] lângă codul fiscal: identitatea partenerului (cod + țară) se vede și se corectează împreună -->
+      <select class="camp-input" id="em-tara">${optiuniTara}</select></div>
       <div><label class="camp-eticheta" for="em-nume">Denumire beneficiar<span class="oblig">*</span></label>
       <input class="camp-input em-nume" id="em-nume" autocomplete="off" required></div>
       <div class="em-client-lat"><label class="camp-eticheta" for="em-adresa">Adresă beneficiar (art. 319)</label>
@@ -548,8 +550,6 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     <div class="em-sectiune" style="margin-top:4px">
       <div class="em-eticheta">Clasificare TVA (D300)</div>
       <div class="em-grila-doc">
-      <div><label class="camp-eticheta" for="em-tara">Țara partenerului</label>
-      <select class="camp-input" id="em-tara">${optiuniTara}</select></div>
       <div><label class="camp-eticheta" for="em-oras" id="em-oras-et">Localitatea clientului</label>
       <input class="camp-input" id="em-oras" type="text" maxlength="100"></div>
       <div><label class="camp-eticheta em-ro" for="em-judet">Județul clientului</label>

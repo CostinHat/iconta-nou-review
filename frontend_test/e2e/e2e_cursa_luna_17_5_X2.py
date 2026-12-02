@@ -101,6 +101,12 @@ def _cursa(pg, tin, a, b, ordine, rele, caz, a_eroare=False):
     if not _asteapta(pg, lambda: tin.a_lunii(a) is not None):
         rele.append("%s: cererea lunii %s nu a plecat" % (caz, a))
         return
+    # AC333: verificare între selectare și răspuns, nu doar după redesenare.
+    vechi = pg.locator(TOP + "#cf-incrucisat .ds-semnal-text:visible")
+    if vechi.count():
+        rele.append("%s: constatările perioadei vechi sunt vizibile cât cererea e ținută" % caz)
+    if not pg.locator(SEL).is_enabled():
+        rele.append("%s: selectorul nu permite schimbarea imediată a lunii" % caz)
     pg.select_option(SEL, b)   # înainte de răspunsul lui A: același selector, încă pe ecran
     if not _asteapta(pg, lambda: tin.a_lunii(b) is not None):
         rele.append("%s: cererea lunii %s nu a plecat" % (caz, b))

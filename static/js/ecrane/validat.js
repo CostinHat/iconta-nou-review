@@ -30,10 +30,10 @@
 // alta constatare decat cea citita — chiar clasa pe care amprenta o apara.
 import { api, semnAjutor, cate, dataRo, esc, eroareCamp, arataMesaj, bani, confirmaCaseta, focusFaraSalt, refuzPeRand, ultimaCerere } from "../api.js?v=d70216bf9f";
 import { htmlTabelNote, legaTabelNote, htmlCautare, normalizeaza, locInDetaliu } from "./tabel_note.js?v=db5873ec3a";  // [lotul 12, 622] tabelul comun de note
-import { randA as randConstatare } from "./control_verdict.js?v=18faec4b0c";
+import { randA as randConstatare } from "./control_verdict.js?v=2e390e09e8";
 import { legaSemnale, meniuActiuni, paginareDS } from "../ds_piese.js?v=a658b0564a";   // [15.1-E3] pliarea semnalelor constatărilor
 import { sesiune } from "../sesiune.js?v=898215e0ee";
-import { deschideFirma, ecranJurnal, textSoldPreluat } from "./firme.js?v=cfeff086a6";
+import { deschideFirma, ecranJurnal, textSoldPreluat } from "./firme.js?v=abb1bc156b";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] explicația „cine validează și depune” e card, nu text pe ecran
 
@@ -597,9 +597,20 @@ function barMaiMulte(zN, corp, nav) {
   // „Selectează toate” = cele care se văd (căutarea poate ascunde rânduri)
   const vazute = () => bife.filter((b) => !b.closest("tbody").hidden);
   const alese = () => bife.filter((b) => b.checked && !b.closest("tbody").hidden).map((b) => Number(b.dataset.nota));
-  const actualizeaza = () => { const n = alese().length; btn.disabled = !n; btn.title = n ? "" : MOTIV_VALIDEAZA_SELECTATE; btn.textContent = n ? `Validează selectate (${n})` : "Validează selectate"; };
+  // [17.5-F154, AC334] eticheta „Selectează toate (N)”, starea bifei (bifată / parțială), butonul și selecția numără numai notele ELIGIBILE VIZIBILE:
+  // se recalculează la orice bifă, la filtrare (căutarea / starea ascund rânduri) și la resetarea filtrului; o notă ascunsă nu intră în acțiune
+  const eticheta = bara.querySelector("#val-sel-toate + span");
+  const actualizeaza = () => {
+    const viz = vazute(), n = alese().length;
+    eticheta.textContent = `Selectează toate (${viz.length})`;
+    toate.checked = viz.length > 0 && n === viz.length;
+    toate.indeterminate = n > 0 && n < viz.length;
+    toate.disabled = !viz.length;
+    btn.disabled = !n; btn.title = n ? "" : MOTIV_VALIDEAZA_SELECTATE; btn.textContent = n ? `Validează selectate (${n})` : "Validează selectate";
+  };
   bife.forEach((b) => b.addEventListener("change", actualizeaza));
   toate.addEventListener("change", () => { vazute().forEach((b) => { b.checked = toate.checked; }); actualizeaza(); });
+  new MutationObserver(actualizeaza).observe(zN, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
   btn.addEventListener("click", async () => {
     const ids = alese();
     btn.disabled = true;
@@ -869,7 +880,7 @@ async function actioneaza(c, act, firme, corp, nav) {
   const perDecl = fmtPerioadaDecl(c);
   if (act === "din_declaratii") {
     // [324] declarația veche n-are cererea păstrată: Declarații, cu firma, tipul și perioada ei; „Înlocuiește” scoate elementul vechi
-    const { randeazaDeclaratii } = await import("./declaratii.js?v=5f5d4fb3a7");
+    const { randeazaDeclaratii } = await import("./declaratii.js?v=81366e04ea");
     nav.deschide("Declarații", (c2) => randeazaDeclaratii(c2, nav, null, { tenant_id: c.tenant_id, tip: c.tip, an: c.p_an, luna: c.p_luna, trim: c.p_trim }),
                  { lat: "tabel" });
     return;

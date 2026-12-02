@@ -11,11 +11,11 @@ import { semaforCardControl } from "./semafor.js?v=60f4db5322";  // [p87_asisten
 import { sesiune } from "../sesiune.js?v=898215e0ee";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
 import { randeazaTermene } from "./termene.js?v=ed935d769a";
-import { randeazaValidat } from "./validat.js?v=c6db776ea5";
-import { randeazaListaFirme } from "./firme.js?v=cfeff086a6";
+import { randeazaValidat } from "./validat.js?v=da3edbd3c6";
+import { randeazaListaFirme } from "./firme.js?v=abb1bc156b";
 import { paginaPrincipala, legaBenzile } from "./salut.js?v=f5a3ed7133"; // [225 + 231] banda de sus, aceeași la ambele roluri
 import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
-import { randeazaDeclaratii } from "./declaratii.js?v=5f5d4fb3a7"; // [p44_declaratii]
+import { randeazaDeclaratii } from "./declaratii.js?v=81366e04ea"; // [p44_declaratii]
 import { randeazaSetari } from "./setari.js?v=9194a8a3d4"; // [p28_setari] acces asistent: Date profil + Schimba parola (gating existent setari.js:8-19)
 import { sectiuneaConsultanta } from "./cabinet.js?v=6c43f558d7";   // [17.5-F6, Cabinet 2] secțiunea «Consultanță», pe firmele asistentului
 

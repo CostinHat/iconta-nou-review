@@ -186,8 +186,13 @@ def _p4(rele, pg, parcurs):
     incr = _text(pg, "#cf-incrucisat")
     if "Luna comparată" not in tot:
         rele.append("pct.4 / 484 / e.9: Control fiscal nu are selectorul de lună cu eticheta «Luna comparată» (azi compară numai luna curentă)")
-    if "Diferență neexplicată: 1.341,00 lei" not in incr:
-        rele.append("pct.4 / 484 / e.10: pe rândul contului 4423 nu e «Diferență neexplicată: 1.341,00 lei» (găsit în «Declarație vs contabilitate»: %r)" % incr[:200])
+    rezultat = pg.locator(TOP + '#cf-incrucisat [data-reconciliere-cont="4423"]')
+    if rezultat.count() != 1:
+        rele.append("F169/F031: lipsește rândul rezultatului 4423")
+    else:
+        text = rezultat.inner_text()
+        if "1.341,00" not in text or "regulariz" not in text.lower() or "Diferență neexplicată: 1.341,00 lei" in text:
+            rele.append("F169/F031: rezultatul fără închidere nu e explicat pe 4423: %r" % text)
     if "D300 (decont TVA): Recalculul din documentele perioadei confirmă cifrele declarației generate." in incr:
         rele.append("pct.4 / 484 / e.11: la D300 apare «Recalculul din documentele perioadei confirmă cifrele» deși există diferență față de contabilitate (așteptat: lipsește)")
     if "Profilul firmei declară fără operațiuni intracomunitare, dar există facturi intracomunitare" in tot:

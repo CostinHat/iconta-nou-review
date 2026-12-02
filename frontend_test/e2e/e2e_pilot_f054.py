@@ -46,7 +46,7 @@ HARTA = {
     "g": ("610", "F054 (2): clicul pe Validează inactiv nu scrie niciun refuz"),
     "h": ("729.2, 602.1", "F054 (3): data propusă 03.11.2026, Salvează inactiv: Completează: contul debit, contul credit, suma"),
     "i": ("729.2", "F054 (3): clicul pe Salvează inactiv nu scrie niciun mesaj"),
-    "j": ("602.1", "F054 (4): în 10/2026 data rămâne goală, Salvează numește data"),
+    "j": ("602.1", "F054 (4): în 10/2026 deschis data este azi; Salvează cere conturile și suma"),
     "k": ("729.2", "F054 (4): cu două linii lipsurile poartă prefixul linia N"),
     "l": ("729.2", "F054 (4): după ștergerea liniei 2 revine forma fără prefix"),
     "m": ("729.2, 602.1", "F054 (5): data 15.10.2026 nu mai lipsește"),
@@ -112,7 +112,7 @@ def test_pilot_F054(browser, monkeypatch):
     shutil.rmtree(temp, ignore_errors=True)   # cheia lot/parcurgere/pas/sha/verificator nu se repetă într-o rulare nouă a plasei
     os.makedirs(temp)
     jurnal = os.path.join(temp, "jurnal_verificare.csv")
-    pasi_json = os.path.join(RAD, "docs", "dovezi", "17_5_Q9", "pasi_F054_Q7.json")
+    pasi_json = os.path.join(RAD, "docs", "dovezi", "17_5_F154", "pasi_F054_F154.json")
     ctx = types.SimpleNamespace(lot=LOT, parcurgere="plasa", verificator="code", pasi_json=pasi_json, csv=jurnal, sha=sha,
                                 director=os.path.join(temp, "plasa", "code"))
     os.makedirs(ctx.director, exist_ok=True)

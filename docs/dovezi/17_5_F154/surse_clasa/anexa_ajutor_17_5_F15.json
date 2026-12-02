@@ -1,0 +1,547 @@
+{
+  "schema": 1,
+  "catalog_E": "88e0796ee72ce380c1534383f696c0e30d0e53aeb4f88e1394d6419f493837e8",
+  "arhiva_E": "2471b3f494055f12c2ff23e314b140c2974c05c3ad9c13c566d33cc2859c9d15",
+  "maxim": 286,
+  "editorial_SHA256": "862aeba1ef262db82a3ba3cb242e4f609f5fd81b3d350c277a1c4b7f4a91c33e",
+  "legaturi_existente": {
+    "Închidere lună": [
+      {
+        "id": "F284",
+        "nume": "Închiderea lunii (controale, amortizare, regularizare TVA, blocare)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "23c406a45f617804f0bb885f3df18b699444cec7e500dce7a499fbe3cb007939"
+      }
+    ],
+    "Balanță de verificare": [
+      {
+        "id": "F279",
+        "nume": "Balanța de verificare lunară",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "bf0eebbede61f6d1d02bf352cc5676c9d384b952e57aabb296e74cde75aaf5b0"
+      }
+    ],
+    "Date firmă (fereastra și filele ei)": [
+      {
+        "id": "F286",
+        "nume": "Datele firmei (profilul din care se fac declarațiile)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "4427d8794c8e22b2e3e9ace572e982f38fa93338445b94b6e344998e27d4208a"
+      },
+      {
+        "id": "F266",
+        "nume": "Asociații și cotele, cu istoricul cesiunilor, în Date firmă",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "ceb9f7efda32eef09f5ffe0e8ff6eb2fe0da6aadb02e5844844361f2749064ae"
+      },
+      {
+        "id": "F013",
+        "nume": "Bilanț anual S1005/S1003",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "acc08b7bc319c5f676f6d603501e999b9c3b310a488e4bf9526cf4a2078a2790"
+      }
+    ],
+    "Model factură": [
+      {
+        "id": "F048",
+        "nume": "Profilul firmei și modelul facturii",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "fe64cb1404518097a8f7ec8bb49eae101dc4a4d04a09c72e7181b7d71b323e27"
+      }
+    ],
+    "Casă — dispoziție nouă": [
+      {
+        "id": "F015",
+        "nume": "Registrul de casă și plafoanele de numerar",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "1f2d1a3406472c1488f04d60e0a7f488495fcb5a20a50e94000b7a31ac08840d"
+      },
+      {
+        "id": "F009",
+        "nume": "Avansuri furnizori/clienți",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "a13517337b6994ecae3c7133cd8a7cbad5607277d0be29174efc2cd0f5d1c0d9"
+      }
+    ],
+    "Ore suplimentare / Date de calcul": [
+      {
+        "id": "F080",
+        "nume": "Calcul salarizare (de la brut la net)",
+        "stare_E": "LIVE (cod 10 integrat 13.07 seara: dropdown + camp venit realizat conditionat + calcul art.19 + integral FNUASS; testat 3 cazuri pe formula)",
+        "sha256_ajutor": "1fbd86b87d1ce444cfed5e2bc2ca6c0bacea7c70c2a3bec66a533651ea6d3936"
+      },
+      {
+        "id": "F087",
+        "nume": "Statul de plată și fluturașii",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "6afa031c0f88dafdd6202fee1243d68d61faa6323aede3dc00e9d59fe900e27d"
+      }
+    ],
+    "Salariu de bază / Corectează datele": [
+      {
+        "id": "F078",
+        "nume": "Salariați (adăugare, modificare, ștergere)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "ca67ae5f8232fbee7926ed58c59742386142df96e0653218f4328603bc02542c"
+      }
+    ],
+    "Suspendări contract": [
+      {
+        "id": "F078",
+        "nume": "Salariați (adăugare, modificare, ștergere)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "ca67ae5f8232fbee7926ed58c59742386142df96e0653218f4328603bc02542c"
+      }
+    ],
+    "Datele certificatului (concediu medical)": [
+      {
+        "id": "F122",
+        "nume": "Cod 10 CM în flux",
+        "stare_E": "LIVE (13.07 seara)",
+        "sha256_ajutor": "68ea68014fb591042759a082bf5b384feca2b86baddde8bfdecc02e8f29a898d"
+      },
+      {
+        "id": "F080",
+        "nume": "Calcul salarizare (de la brut la net)",
+        "stare_E": "LIVE (cod 10 integrat 13.07 seara: dropdown + camp venit realizat conditionat + calcul art.19 + integral FNUASS; testat 3 cazuri pe formula)",
+        "sha256_ajutor": "1fbd86b87d1ce444cfed5e2bc2ca6c0bacea7c70c2a3bec66a533651ea6d3936"
+      }
+    ],
+    "Asistenți › Editează": [
+      {
+        "id": "F006",
+        "nume": "Contabilii și asistenții cabinetului",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "5552dc7ab6330dd1c57a7bfd044373f3d82397f0c981c96bd603cd64ee8e68e3"
+      }
+    ],
+    "Date profil / Schimbă parola": [
+      {
+        "id": "F008",
+        "nume": "Autentificare și sesiuni",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "1343656f431928c58473fead444e047cd61b22b62ec05a76029ba4bafac85e67"
+      }
+    ],
+    "Configurare magazin": [
+      {
+        "id": "F102",
+        "nume": "Conector WooCommerce",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "28c453446f8bef6e163daa5b5552bbacadaacd1f8ec51423abd7fd28812ec5d8"
+      }
+    ],
+    "Client nou": [
+      {
+        "id": "F263",
+        "nume": "Fișele clienților și persoana afiliată",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "0e5ee04075188e43fc163828e14fd38a732579683c210a3827826db132862d28"
+      },
+      {
+        "id": "F004",
+        "nume": "Validare CUI la ANAF",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "3ec4beff49a43f3459d8014415f2535b630d1072a66f724850f80c1696570fa7"
+      }
+    ],
+    "Furnizor nou / Fișă de partener": [
+      {
+        "id": "F018",
+        "nume": "Parteneri (clienți/furnizori)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "52bb75ed8f656a8c6395827bbb67c0e578d036e58053c58bb6185a274ad49079"
+      },
+      {
+        "id": "F004",
+        "nume": "Validare CUI la ANAF",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "3ec4beff49a43f3459d8014415f2535b630d1072a66f724850f80c1696570fa7"
+      }
+    ],
+    "Acces client › invită": [
+      {
+        "id": "F107",
+        "nume": "Intrare în portal prin legătură pe email (fără parolă)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "6228779c280dd89982246834f0f8ba2c4bd1882288243a026056b4190c017a4d"
+      },
+      {
+        "id": "F197",
+        "nume": "Previzualizare portal client din cabinet (Acces Client)",
+        "stare_E": "LIVE 21.07.2026",
+        "sha256_ajutor": "afb385d858dc5c4a5fb720eabca5ba44446ef58cdaa09aa97deba0dfc0cf7fca"
+      }
+    ],
+    "Import › Vector fiscal": [
+      {
+        "id": "F100",
+        "nume": "Vector fiscal per firmă",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "870ce10e7807dc2fd4f254616df690e0b590f8694833fee88b3823dfeb69e107"
+      }
+    ],
+    "Șablon nou (contract)": [
+      {
+        "id": "F147",
+        "nume": "Generare contracte",
+        "stare_E": "LIVE (17.07)",
+        "sha256_ajutor": "7c056403f8bf6bb082730b9ccccb17f0560fdc2eb6bbb3be858f12ea368fb314"
+      }
+    ],
+    "Șablon nou (factură recurentă)": [
+      {
+        "id": "F047",
+        "nume": "Facturi recurente",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "8a4d3c5d844313e8d505842864753671795c0cf5dc9cfbd8e286664ab90becec"
+      }
+    ],
+    "Centre de cost › alocări": [
+      {
+        "id": "F143",
+        "nume": "Centre de cost și bugete (contabilitate de gestiune)",
+        "stare_E": "LIVE 20.07.2026 (Faza 1 + Faza 2)",
+        "sha256_ajutor": "e0c75d7ee8a9931b2fd0713191611948061853ba65d3f2fcbc3a9008353cd391"
+      }
+    ],
+    "NIR-urile lunii / detaliul NIR": [
+      {
+        "id": "F139",
+        "nume": "Costul complet de achiziție pe NIR (transport, vamă)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "40ea9b1779e6b86b36b9d356c2122a5e206c67570be2bcd3fdbcb2c98ff58a6f"
+      }
+    ],
+    "Inventar — stoc faptic": [
+      {
+        "id": "F052",
+        "nume": "Inventariere anuală",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "48ea0689b63ee6d0c60a408db009992c79d7c5cf541a03947fc3e72179ebef58"
+      },
+      {
+        "id": "F089",
+        "nume": "Stocuri cantitativ-valorice (CMP)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "0bdef3bf0b0c48421cc13c99acef6413b13b0a79e4dd61bb5794fd6729f4ed29"
+      }
+    ],
+    "Fișă client (din Scadențar)": [
+      {
+        "id": "F131",
+        "nume": "Notificări de plată și alerte neplătnici",
+        "stare_E": "LIVE (17.07: scadentar + fisa client + badge restante pe card Facturi; notificare email opt-in default OFF, praguri {-3,+1,+7} stadiu curent - zi ratata nu pierde, reply-to firma, supape stop/amana, cron 08:00)",
+        "sha256_ajutor": "e74abfd47b7c7992b7aa5499d271c41354343bde8829bdaa4a5f1c0646982f11"
+      }
+    ],
+    "Deblochează luna": [
+      {
+        "id": "F118",
+        "nume": "Blocare perioade",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "a0dbf0c68acabf7769514b88fb681941326f171e740dec49cde767725b5a1a43"
+      }
+    ],
+    "Firme existente": [
+      {
+        "id": "F269",
+        "nume": "Firmele cabinetului (lista și migrarea)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "373fcf93c2fc54eed0e2028887a241fd625b7713a33406e413f81c20f9d3ae3d"
+      }
+    ],
+    "Registrul-inventar": [
+      {
+        "id": "F282",
+        "nume": "Registrul-inventar (cod 14-1-2)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "c713e4b25e7ab8cb87e8c0d1ec05346547009c0d518f77704f2211ca90390eb5"
+      }
+    ],
+    "Hotărâri AGA": [
+      {
+        "id": "F275",
+        "nume": "Hotărâri AGA: firmele cu profit de distribuit",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "d65d63739bd5df975ba519ee6f5bfab9d9219dfd9b6eebc1e58f4ecf8b49bb6d"
+      }
+    ],
+    "Consultanță fiscală": [
+      {
+        "id": "F276",
+        "nume": "Consultanța fiscală: măsurile legale prin care firma plătește mai puțin impozit",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "3527bcc911073be1ce0404be13060c08ceb8570f985ac16e62dfa7610de35b9f"
+      }
+    ],
+    "Supervizor": [
+      {
+        "id": "F272",
+        "nume": "Supervizorul: confruntarea dintre declarațiile firmelor",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "bbac7dd75ba9b23e709b170ffb8281191e1fa3f7328075a395caa25f413f2bde"
+      }
+    ],
+    "Consolidare portofoliu": [
+      {
+        "id": "F274",
+        "nume": "Consolidarea portofoliului (cifrele tuturor firmelor)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "cd6921d136b6aff54b895d92e8cc74758bfc8bf55449836470718485373c29cc"
+      }
+    ],
+    "Activitatea echipei": [
+      {
+        "id": "F273",
+        "nume": "Activitatea cabinetului (echipa și tiparele de erori)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "c199c730257f9e22b8f8bc3086339edd8029e3491def73b22c830edee00c5f0c"
+      }
+    ],
+    "Solicitări client": [
+      {
+        "id": "F277",
+        "nume": "Solicitările clientului (mesajele cu firma-client)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "dc8369a57e0f773b27c61a7419612862ca2e0c1088c2fe77534b01a29c3a5087"
+      }
+    ],
+    "Registrul de evidență fiscală": [
+      {
+        "id": "F281",
+        "nume": "Registrul de evidență fiscală (impozit pe profit și persoane fizice)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "1c2410c1c7aa3898587742e4373cd7693612279886300122a400ca5c659b06d4"
+      }
+    ],
+    "Registre art. 321": [
+      {
+        "id": "F283",
+        "nume": "Registrele de la art. 321: nontransferuri și bunuri primite",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "caed86d34ff4c7841b7582b8f2cbdea8c775669179dd9d88d2a40e2c65176fc7"
+      }
+    ],
+    "Plan de conturi": [
+      {
+        "id": "F280",
+        "nume": "Planul de conturi al firmei și conturile analitice",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "1692c7cf7a0efc796ff2845f3634a9219490576fb7c3f3b618fe8727536ad4af"
+      }
+    ],
+    "Import › Plan de conturi": [
+      {
+        "id": "F280",
+        "nume": "Planul de conturi al firmei și conturile analitice",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "1692c7cf7a0efc796ff2845f3634a9219490576fb7c3f3b618fe8727536ad4af"
+      }
+    ],
+    "Date cabinet": [
+      {
+        "id": "F270",
+        "nume": "Setările contului și ale cabinetului",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "ab452af9a5d19d6bff429dc11c6b8928c0794b9d603887c7ca592e82f3a36f27"
+      }
+    ],
+    "Ce pot face": [
+      {
+        "id": "F270",
+        "nume": "Setările contului și ale cabinetului",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "ab452af9a5d19d6bff429dc11c6b8928c0794b9d603887c7ca592e82f3a36f27"
+      },
+      {
+        "id": "F006",
+        "nume": "Contabilii și asistenții cabinetului",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "5552dc7ab6330dd1c57a7bfd044373f3d82397f0c981c96bd603cd64ee8e68e3"
+      }
+    ],
+    "Recomandă": [
+      {
+        "id": "F271",
+        "nume": "Recomandarea aplicației către un alt cabinet",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "242707ddd516e934ea7ed07d77034f9ea92cd3d7823aed487b7f1ce671313f7d"
+      }
+    ],
+    "Reclasificare tip produs": [
+      {
+        "id": "F138",
+        "nume": "Transfer între gestiuni",
+        "stare_E": "LIVE (Tier 1; Tier 3 AMANAT)",
+        "sha256_ajutor": "24a9a097787b94cbc0e264083c80d09503cbb6f88a0fd974e113d95e4d00d513"
+      }
+    ],
+    "Datele cabinetului (GDPR)": [
+      {
+        "id": "F270",
+        "nume": "Setările contului și ale cabinetului",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "ab452af9a5d19d6bff429dc11c6b8928c0794b9d603887c7ca592e82f3a36f27"
+      }
+    ],
+    "Portal › Documente": [
+      {
+        "id": "F042",
+        "nume": "Documente pentru portal",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "a62ea99411c8dfea78eda30345bac8777b105c851bde87e745586d7675772565"
+      }
+    ],
+    "Portal › Cifrele firmei": [
+      {
+        "id": "F055",
+        "nume": "Indicatorii clientului (portal)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "b94e7a305ad0a22aa81d82d6c0b0b5f2c8b29cccf47f2406d99333c90b48f4cc"
+      }
+    ],
+    "NIR-urile lunii": [
+      {
+        "id": "F139",
+        "nume": "Costul complet de achiziție pe NIR (transport, vamă)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "40ea9b1779e6b86b36b9d356c2122a5e206c67570be2bcd3fdbcb2c98ff58a6f"
+      }
+    ],
+    "Fișa partenerului": [
+      {
+        "id": "F018",
+        "nume": "Parteneri (clienți/furnizori)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "52bb75ed8f656a8c6395827bbb67c0e578d036e58053c58bb6185a274ad49079"
+      }
+    ],
+    "Verificare fiscală din Import": [
+      {
+        "id": "F183",
+        "nume": "Audit de preluare a firmei",
+        "stare_E": "LIVE (22.07.2026)",
+        "sha256_ajutor": "a6b857262277650b0f2a0257de723b517c5964afefe01060852a56d412bcfc73"
+      }
+    ],
+    "Validare factură primită din SPV": [
+      {
+        "id": "F043",
+        "nume": "Import e-Factura (UBL)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "b3756494270db68b66f8fec86b5066ff069c0857a00f0c0c8c5d756c5d2036f8"
+      },
+      {
+        "id": "F179",
+        "nume": "Cron receive e-Factura (facturi furnizori din SPV)",
+        "stare_E": "LIVE (18.07 - mecanism; import live pending drept)",
+        "sha256_ajutor": "814800fdc33f377b845dc703db764ed9d14ddecd2fa9ed7560eeabcb2a2bed96"
+      }
+    ],
+    "Panou Admin › Activitate cabinete": [
+      {
+        "id": "F109",
+        "nume": "Suspendare cabinet",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "b6390aaf41e69a595b0218e1cf6e41ecbe315753fc18b32b4b810d752133f28a"
+      }
+    ],
+    "Panou Admin › Notificări": [
+      {
+        "id": "F257",
+        "nume": "Notificări pe canalul ales (email sau WhatsApp)",
+        "stare_E": "PARTIAL (WhatsApp așteaptă cheile Meta — lotul 8; emailul pleacă)",
+        "sha256_ajutor": "7d858a6bce920a02ad084af2e4cb5f8469c07af1feee8975b8fcb95e1c157381"
+      }
+    ],
+    "Operațiuni speciale": [
+      {
+        "id": "F278",
+        "nume": "Operațiunile speciale ale firmei (lista operațiunilor)",
+        "stare_E": "LIVE",
+        "sha256_ajutor": "43fc7243528b83b9fc449619bed5b757592bf3710fec0cdc80c6c5b69c0bb868"
+      }
+    ]
+  },
+  "regula": "Cele cinci texte aprobate se aplică prin ajutor_F287_F291.diff. F108 păstrează înregistrarea cabinetului. F138 se refolosește pentru reclasificare. Rândurile anterioare se păstrează.",
+  "sursa": "texte_ajutor_aprobate_17_5_F15.md",
+  "randuri_noi": [
+    {
+      "id": "F287",
+      "fereastra": "Factură primită introdusă de mână",
+      "cale": "Facturi → Facturi primite → Introdu de mână",
+      "sha256_ajutor": "cccb8154cb2f5c45b10e05b229038ad486d9fd59d7e1530665dde44f69aa7bf9",
+      "sectiuni": [
+        "Ce face",
+        "Când se folosește",
+        "Ce trebuie pregătit înainte",
+        "Pas cu pas",
+        "Ce iese la capăt",
+        "Greșeli frecvente",
+        "Reguli fiscale"
+      ]
+    },
+    {
+      "id": "F288",
+      "fereastra": "Nota contabilă a unui document",
+      "cale": "Facturi → Istoric → Factură → Nota contabilă",
+      "sha256_ajutor": "9252e5cec5e53f2d2e07856e66984a899ad66eeaa66c37b2cb0ad4bb91d4e43a",
+      "sectiuni": [
+        "Ce face",
+        "Când se folosește",
+        "Ce trebuie pregătit înainte",
+        "Pas cu pas",
+        "Ce iese la capăt",
+        "Greșeli frecvente",
+        "Reguli fiscale"
+      ]
+    },
+    {
+      "id": "F289",
+      "fereastra": "Analytics public (Panou Admin)",
+      "cale": "Panou Admin → Analytics public",
+      "sha256_ajutor": "a6ebec0112a4bfd8548798c88996295a9b9c592046a8f3c43b37d65ccb941815",
+      "sectiuni": [
+        "Ce face",
+        "Când se folosește",
+        "Ce trebuie pregătit înainte",
+        "Pas cu pas",
+        "Ce iese la capăt",
+        "Greșeli frecvente",
+        "Reguli fiscale"
+      ]
+    },
+    {
+      "id": "F290",
+      "fereastra": "Invitații cabinete (Panou Admin)",
+      "cale": "Panou Admin → Invitații cabinete",
+      "sha256_ajutor": "891ab61432232e59fb6402fac80a6f014a563d6a2a101bc1b9b058dd31495f10",
+      "sectiuni": [
+        "Ce face",
+        "Când se folosește",
+        "Ce trebuie pregătit înainte",
+        "Pas cu pas",
+        "Ce iese la capăt",
+        "Greșeli frecvente",
+        "Reguli fiscale"
+      ]
+    },
+    {
+      "id": "F291",
+      "fereastra": "Înregistrare (Panou Admin)",
+      "cale": "Panou Admin → Înregistrare",
+      "sha256_ajutor": "a5fd90e4d34e13cb8e33c096f382276af820df6abe4e27a3478a1fc18ca03dd9",
+      "sectiuni": [
+        "Ce face",
+        "Când se folosește",
+        "Ce trebuie pregătit înainte",
+        "Pas cu pas",
+        "Ce iese la capăt",
+        "Greșeli frecvente",
+        "Reguli fiscale"
+      ]
+    }
+  ],
+  "sha256_delta": "6bae51c98535dfedf99b2d186fc31ed2dffe5f13b2ef8d05a783d1d5be5ec3c2"
+}

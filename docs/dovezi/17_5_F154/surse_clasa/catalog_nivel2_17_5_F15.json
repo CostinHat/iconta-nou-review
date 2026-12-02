@@ -1,0 +1,5958 @@
+{
+ "firme": {
+  "F3": {
+   "id": 105781,
+   "nume": "F3 Intracomunitar SRL",
+   "cui": "404000013"
+  },
+  "F4": {
+   "id": 105782,
+   "nume": "F4 PFA Sistem Real",
+   "cui": "40410000"
+  },
+  "F5": {
+   "id": 105783,
+   "nume": "F5 SRL Salariati SRL",
+   "cui": "40510009"
+  },
+  "F1": {
+   "id": 105779,
+   "nume": "F1 Comert Stoc SRL",
+   "cui": "401002001"
+  },
+  "F2": {
+   "id": 105780,
+   "nume": "F2 Profit Amortizare SRL",
+   "cui": "403000015"
+  },
+  "F6": {
+   "id": 105785,
+   "nume": "F6 Migrare Test SRL",
+   "cui": "401006003"
+  },
+  "F7": {
+   "id": 105787,
+   "nume": "F7 Preluare Test SRL",
+   "cui": "401007009"
+  }
+ },
+ "intrari": [
+  {
+   "id": "catalog_asistent_acces_client_f1",
+   "window": "Acces client F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-acces"
+    }
+   ],
+   "expected": "Acces client ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_acces_client",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_activitate",
+   "window": "Activitate",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [],
+   "expected": "Cardurile efective ale asistentei: firme, control, termene, declaratii, pachete, setari, hotarari_aga, consultanta. Acțiunea cerută nu este disponibilă în acest cont.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "cabinet_activitate",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "card_absent",
+    "parinte": "",
+    "conditii": [],
+    "card": "activitate",
+    "drept": null
+   }
+  },
+  {
+   "id": "catalog_asistent_analitica_stoc_f1",
+   "window": "Analitică stoc F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-stocuri"
+    },
+    {
+     "click": "#cv-toggle"
+    },
+    {
+     "click": "#cv-ana"
+    }
+   ],
+   "expected": "Mișcări, fișe de magazie, coduri, nivel minim ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_analitica_stoc",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_asistenti",
+   "window": "Asistenți",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [],
+   "expected": "Cardurile efective ale asistentei: firme, control, termene, declaratii, pachete, setari, hotarari_aga, consultanta. Acțiunea cerută nu este disponibilă în acest cont.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "cabinet_asistenti",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "card_absent",
+    "parinte": "",
+    "conditii": [],
+    "card": "asistenti",
+    "drept": null
+   }
+  },
+  {
+   "id": "catalog_asistent_balanta_de_verificare_f1",
+   "window": "Balanță de verificare F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-balanta"
+    }
+   ],
+   "expected": "Balanță de verificare ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_balanta_de_verificare",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_banca_f1",
+   "window": "Bancă F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-banca"
+    }
+   ],
+   "expected": "Bancă ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_banca",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_bilant_anual_f2",
+   "window": "Bilanț anual F2",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F2",
+   "steps": [
+    {
+     "click": "#fa-bilant"
+    }
+   ],
+   "expected": "Bilanț anual ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_bilant_anual",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_bonuri_si_chitante_f1",
+   "window": "Bonuri și chitanțe F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-bonuri"
+    }
+   ],
+   "expected": "Bonuri și chitanțe ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_bonuri_si_chitante",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_borderou_de_achizitie_f1",
+   "window": "Borderou de achiziție F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-stocuri"
+    },
+    {
+     "click": "#s-borderou"
+    }
+   ],
+   "expected": "Borderou de achiziție ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_borderou_de_achizitie",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_capacitate",
+   "window": "Capacitate",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [],
+   "expected": "Cardurile efective ale asistentei: firme, control, termene, declaratii, pachete, setari, hotarari_aga, consultanta. Acțiunea cerută nu este disponibilă în acest cont.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "cabinet_capacitate",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "card_absent",
+    "parinte": "",
+    "conditii": [],
+    "card": "capacitate",
+    "drept": null
+   }
+  },
+  {
+   "id": "catalog_asistent_cartea_mare_f1",
+   "window": "Cartea mare F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-fisacont"
+    }
+   ],
+   "expected": "Cartea mare ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_cartea_mare",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_casa_dispozitie_noua_f1",
+   "window": "Casă — dispoziție nouă F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-casa"
+    },
+    {
+     "click": "#c-toggle"
+    }
+   ],
+   "expected": "Dispoziție nouă",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_casa_dispozitie_noua",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_casa_f1",
+   "window": "Casă F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-casa"
+    }
+   ],
+   "expected": "Casă ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_casa",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_casare_mijloace_fixe_f1",
+   "window": "Casare mijloace fixe F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-mijloace"
+    },
+    {
+     "click": "[data-caseaza]"
+    }
+   ],
+   "expected": "Activul intră în registru la validarea notei lui; până atunci nu are acțiuni. · Activul intră în registru la validarea notei lui; până atunci nu are acțiuni.. Cu activ eligibil de 6.000 lei, deschis Casare F15-CAS-43b5d6b3; identificat prin id 12 și prin acțiunea disponibilă. Activul de probă a fost șters.",
+   "prior": "TRECE GEST CU DATE PREGĂTITE",
+   "window_id": "firma_mijloace_fixe",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "casare",
+    "parinte": "Mijloace fixe",
+    "conditii": [
+     {
+      "selector": "#mf-f-genereaza[data-actiune*=\"nota-inventariere\"]",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_asistent_centre_de_cost_f1",
+   "window": "Centre de cost F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-centrecost"
+    }
+   ],
+   "expected": "Centre de cost ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_centre_de_cost",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_certificat_cm_f5",
+   "window": "Certificat CM F5",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F5",
+   "steps": [
+    {
+     "click": "#fa-salariati"
+    },
+    {
+     "click": "button,tr,td",
+     "text": "Ionescu Vasile"
+    },
+    {
+     "click": "button",
+     "text": "Concediu medical"
+    }
+   ],
+   "expected": "Concedii medicale ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_stat_de_plata",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_chei_api",
+   "window": "Chei API",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='setari'])"
+    }
+   ],
+   "expected": "Meniul efectiv Setări al asistentei: Date profil, Schimbă parola, Notificări",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "cabinet_chei_api",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "fara_chei",
+    "parinte": "",
+    "conditii": []
+   }
+  },
+  {
+   "id": "catalog_asistent_chirii_comodat_refacturari_f2",
+   "window": "Chirii / comodat / refacturări F2",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F2",
+   "steps": [
+    {
+     "click": "#fa-operatiuni"
+    },
+    {
+     "click": "button",
+     "text": "Chirii / comodat"
+    }
+   ],
+   "expected": "Chirii / comodat / refacturări ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_chirii_comodat_refacturari",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_clienti_f1",
+   "window": "Clienți F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-clienti"
+    }
+   ],
+   "expected": "Clienți ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_clienti",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_coada_de_declaratii_f1",
+   "window": "Coada de declarații F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [],
+   "expected": "Căutarea „validare” duce în Declarații. Catalogul declară explicit acelasi_ca = Declarații F1 pasul 1. Titlul din acest traseu nu califică deschiderea cozii. C232 testează ruta separată a asistentei cu drept de validare. Contul măsurat are poate_valida=false și cardul validat lipsește. Pentru coada propriu-zisă, dreptul este cerut explicit de asistent.js:41.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "firma_declaratii_pasul_1",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "card_absent",
+    "parinte": "",
+    "conditii": [],
+    "card": "validat",
+    "drept": "poate_valida"
+   }
+  },
+  {
+   "id": "catalog_asistent_compensari_f1",
+   "window": "Compensări F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-compensari"
+    }
+   ],
+   "expected": "Compensări ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_compensari",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_consolidare",
+   "window": "Consolidare",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [],
+   "expected": "Cardurile efective ale asistentei: firme, control, termene, declaratii, pachete, setari, hotarari_aga, consultanta. Acțiunea cerută nu este disponibilă în acest cont.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "cabinet_consolidare",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "card_absent",
+    "parinte": "",
+    "conditii": [],
+    "card": "consolidare",
+    "drept": null
+   }
+  },
+  {
+   "id": "catalog_asistent_contracte_f1",
+   "window": "Contracte F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-contracte"
+    }
+   ],
+   "expected": "Contracte ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_contracte",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_control_fiscal",
+   "window": "Control fiscal",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='control'])"
+    }
+   ],
+   "expected": "Control fiscal ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_control_fiscal",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_control_fiscal_firma_f1",
+   "window": "Control fiscal (firmă) F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-control"
+    }
+   ],
+   "expected": "Control fiscal ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_control_fiscal_firma",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_date_firma_f1",
+   "window": "Date firmă F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-datefirma"
+    }
+   ],
+   "expected": "Date firmă ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_date_firma",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_de_validat",
+   "window": "De validat",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [],
+   "expected": "Cardurile efective ale asistentei: firme, control, termene, declaratii, pachete, setari, hotarari_aga, consultanta. Acțiunea cerută nu este disponibilă în acest cont.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "cabinet_de_validat",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "card_absent",
+    "parinte": "",
+    "conditii": [],
+    "card": "validat",
+    "drept": "poate_valida"
+   }
+  },
+  {
+   "id": "catalog_asistent_declaratie_d104_f1_pasul_2",
+   "window": "Declarație D104 F1 pasul 2",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D104"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratie_d104_pasul_2",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_declaratie_d107_f1_pasul_2",
+   "window": "Declarație D107 F1 pasul 2",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D107"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratie_d107_pasul_2",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_declaratie_d110_f1_pasul_2",
+   "window": "Declarație D110 F1 pasul 2",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D110"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratie_d110_pasul_2",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_declaratie_d114_f1_pasul_2",
+   "window": "Declarație D114 F1 pasul 2",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D114"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratie_d114_pasul_2",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_declaratie_d177_f1_pasul_2",
+   "window": "Declarație D177 F1 pasul 2",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D177"
+    }
+   ],
+   "expected": "D177\nnu se poate genera; continua activ=False; D177 nu se datorează — Regimul fiscal declară firma pe micro, iar D177 e redirecționarea impozitului pe profit (redirecționarea de la micro e abrogată din 2024, art. 56 alin. (2^5)). Dacă firma a ieșit din regimul micro, corectează Regimul fiscal la Date firmă.",
+   "prior": "REFUZ JUSTIFICAT",
+   "window_id": "firma_declaratie_d177_pasul_2",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "refuz177",
+    "parinte": "Declarații",
+    "conditii": []
+   }
+  },
+  {
+   "id": "catalog_asistent_declaratie_d205_f1_pasul_2",
+   "window": "Declarație D205 F1 pasul 2",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D205"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații; HTTP [[422, '/declaratii/d205/valideaza']]; niciun beneficiar (dovezi/trasee_recuperate.json)",
+   "prior": "TRECE deschidere + refuz documentat",
+   "window_id": "firma_declaratie_d205_pasul_2",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "d205",
+    "parinte": "Declarații",
+    "conditii": [
+     {
+      "selector": "#dec-refuz",
+      "text": ""
+     },
+     {
+      "selector": "#d205-cif",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_asistent_declaratie_d301_f3_pasul_2",
+   "window": "Declarație D301 F3 pasul 2",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F3",
+   "steps": [],
+   "expected": "Firme efectiv atribuite în listă: F1, F2, F5. Firma cerută nu este în acea listă.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "firma_declaratie_d301_pasul_2",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "firma_neatribuita",
+    "parinte": "",
+    "conditii": []
+   }
+  },
+  {
+   "id": "catalog_asistent_declaratie_d307_f1_pasul_2",
+   "window": "Declarație D307 F1 pasul 2",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D307"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratie_d307_pasul_2",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_declaratie_d398_f1_pasul_2",
+   "window": "Declarație D398 F1 pasul 2",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D398"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratie_d398_pasul_2",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_declaratie_d710_f1_pasul_2",
+   "window": "Declarație D710 F1 pasul 2",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D710"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratie_d710_pasul_2",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_declaratii_f1_pasul_1",
+   "window": "Declarații F1 pasul 1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    }
+   ],
+   "expected": "Declarații ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratii_pasul_1",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_declaratii_lucrate",
+   "window": "Declarații lucrate",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [],
+   "expected": "Cardurile efective ale asistentei: firme, control, termene, declaratii, pachete, setari, hotarari_aga, consultanta. Acțiunea cerută nu este disponibilă în acest cont.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "cabinet_declaratii_lucrate",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "card_absent",
+    "parinte": "",
+    "conditii": [],
+    "card": "activitate",
+    "drept": null
+   }
+  },
+  {
+   "id": "catalog_asistent_detaliu_factura_f1",
+   "window": "Detaliu factură F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-istoric"
+    },
+    {
+     "luna": "2026-10"
+    },
+    {
+     "factura": "F1A nr. 19"
+    }
+   ],
+   "expected": "Factură F1A nr. 19",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_detaliu_factura",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "detaliu",
+    "parinte": "Factură F1A nr. 19",
+    "conditii": [
+     {
+      "selector": "#fd-vezi-nota",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_asistent_detaliu_firma_f2",
+   "window": "Detaliu firmă F2",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='control'])"
+    },
+    {
+     "click": "button",
+     "text": "Deschide",
+     "index_rand": "F2 Profit"
+    }
+   ],
+   "expected": "Detaliu firmă ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_detaliu_firma",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_detaliu_firma_f5",
+   "window": "Detaliu firmă F5",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='control'])"
+    },
+    {
+     "click": "button",
+     "text": "Deschide",
+     "index_rand": "F5 SRL"
+    }
+   ],
+   "expected": "Detaliu firmă ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_detaliu_firma",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_e_transport_f1",
+   "window": "e-Transport F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-etransport"
+    }
+   ],
+   "expected": "e-Transport ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_e_transport",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_emite_factura_f1",
+   "window": "Emite factură F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-emite"
+    }
+   ],
+   "expected": "Emite factură ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_emite_factura",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_facturi_f1",
+   "window": "Facturi F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    }
+   ],
+   "expected": "Facturi ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_facturi",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_facturi_primite_f1",
+   "window": "Facturi primite F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-primite"
+    }
+   ],
+   "expected": "Facturi primite din SPV ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_facturi_primite",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_facturi_recurente_f1",
+   "window": "Facturi recurente F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-recurente"
+    }
+   ],
+   "expected": "Facturi recurente ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_facturi_recurente",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_fereastra_mica_confirmare_storno_f1",
+   "window": "Fereastră mică — confirmare storno F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-istoric"
+    },
+    {
+     "luna": "2026-10"
+    },
+    {
+     "factura": "F1A nr. 19"
+    },
+    {
+     "click": "#fd-storno"
+    }
+   ],
+   "expected": "Stornează factura",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_fereastra_mica_confirmare_storno",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "storno",
+    "parinte": "Stornează factura",
+    "conditii": [
+     {
+      "selector": "#fd-storno-ok",
+      "text": "Confirm"
+     },
+     {
+      "selector": ".fd-storno-avert",
+      "text": "F1A nr. 19"
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_asistent_firma_noua",
+   "window": "Firmă nouă",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='firme'])"
+    }
+   ],
+   "expected": "Lista de firme atribuite: F1, F2, F5; adăugare vizibilă=False",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "cabinet_firme",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "fara_adaugare",
+    "parinte": "",
+    "conditii": [],
+    "control": "#firme-adauga"
+   }
+  },
+  {
+   "id": "catalog_asistent_firme",
+   "window": "Firme",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='firme'])"
+    }
+   ],
+   "expected": "Firme",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_firme",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_firme_existente",
+   "window": "Firme existente",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='firme'])"
+    }
+   ],
+   "expected": "Cardul Firme intră direct în lista F1, F2, F5; #opt-existente nu este un pas al asistentei.",
+   "prior": "TRECE GEST",
+   "window_id": "cabinet_firme_existente",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "lista",
+    "parinte": "",
+    "conditii": [],
+    "control": "#firme-lista"
+   }
+  },
+  {
+   "id": "catalog_asistent_fisa_salariatului_f5",
+   "window": "Fișa salariatului F5",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F5",
+   "steps": [
+    {
+     "click": "#fa-salariati"
+    },
+    {
+     "click": "button,tr,td",
+     "text": "Ionescu Vasile"
+    }
+   ],
+   "expected": "Fișa salariatului · 11/2026 ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_stat_de_plata",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_fluturas_f5",
+   "window": "Fluturaș F5",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F5",
+   "steps": [
+    {
+     "click": "#fa-salariati"
+    },
+    {
+     "click": ".sp-deschide"
+    },
+    {
+     "pdf": "#ss-fluturas"
+    }
+   ],
+   "expected": "{\"rol\":\"asistent\",\"actiune\":\"Fluturaș\",\"firma\":\"F5\",\"rez\":[1366,768],\"gest\":[\"#fa-salariati\",\".sp-deschide\"],\"martor\":\"PDF\",\"rezultat\":\"TRECE gest\",\"octeti\":44618,\"pdf_sha256\":\"cfbe0b7edd8a77c53d3cbb39f623542c004fccaf90ae0a0a06cb56336c36bb05\",\"http_422\":[]}",
+   "prior": "TRECE GEST",
+   "window_id": "firma_stat_de_plata",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "pdf",
+    "parinte": "Fișa salariatului",
+    "conditii": [
+     {
+      "selector": "#ss-fluturas",
+      "text": "Fluturaș"
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_asistent_furnizori_f1",
+   "window": "Furnizori F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-furnizori"
+    }
+   ],
+   "expected": "Furnizori ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_furnizori",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_ghiduri",
+   "window": "Ghiduri",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [
+    {
+     "click": "#nav-ghid"
+    }
+   ],
+   "expected": "Prezentarea aplicației",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_ghiduri",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_import_date_audit_de_preluare_f7",
+   "window": "Import date — Audit de preluare F7",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F7",
+   "steps": [],
+   "expected": "Firme efectiv atribuite în listă: F1, F2, F5. Firma cerută nu este în acea listă.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "firma_import_date_audit_de_preluare",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "firma_neatribuita",
+    "parinte": "",
+    "conditii": []
+   }
+  },
+  {
+   "id": "catalog_asistent_import_date_f1",
+   "window": "Import date F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-import"
+    }
+   ],
+   "expected": "Import date ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_import_date",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_import_date_preluare_f7",
+   "window": "Import date — Preluare F7",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F7",
+   "steps": [],
+   "expected": "Firme efectiv atribuite în listă: F1, F2, F5. Firma cerută nu este în acea listă.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "firma_import_date_audit_de_preluare",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "firma_neatribuita",
+    "parinte": "",
+    "conditii": []
+   }
+  },
+  {
+   "id": "catalog_asistent_import_date_solduri_initiale_f1",
+   "window": "Import date — Solduri inițiale F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-import"
+    },
+    {
+     "click": "button",
+     "text": "Solduri inițiale"
+    }
+   ],
+   "expected": "Solduri inițiale ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_import_date_solduri_initiale",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_import_salariati_f5",
+   "window": "Import salariați F5",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F5",
+   "steps": [
+    {
+     "click": "#fa-import"
+    },
+    {
+     "click": ".mig-frand",
+     "text": "Salariați"
+    }
+   ],
+   "expected": "Salariați ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_stat_de_plata",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Salariați",
+    "conditii": [
+     {
+      "selector": "#mig-alege",
+      "text": ""
+     },
+     {
+      "selector": "#mig-drop",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_asistent_inchidere_luna_f1",
+   "window": "Închidere lună F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-inchidere"
+    }
+   ],
+   "expected": "Închidere lună ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_inchidere_luna",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_istoric_facturi_f1",
+   "window": "Istoric facturi F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-istoric"
+    }
+   ],
+   "expected": "Istoric facturi ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_istoric_facturi",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_jurnal_regim_marja_f1",
+   "window": "Jurnal regim marjă F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-marja"
+    }
+   ],
+   "expected": "Jurnal regim marjă ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_jurnal_regim_marja",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_magazin_online_f1",
+   "window": "Magazin online F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-magazin"
+    }
+   ],
+   "expected": "Magazin online ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_magazin_online",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_migrare_cabinet",
+   "window": "Migrare cabinet",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='firme'])"
+    }
+   ],
+   "expected": "Cardurile efective ale asistentei: firme, control, termene, declaratii, pachete, setari, hotarari_aga, consultanta. Acțiunea cerută nu este disponibilă în acest cont.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "cabinet_migrare_cabinet",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "fara_migrare",
+    "parinte": "",
+    "conditii": [],
+    "control": "#opt-migrare"
+   }
+  },
+  {
+   "id": "catalog_asistent_mijloace_fixe_f1",
+   "window": "Mijloace fixe F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-mijloace"
+    }
+   ],
+   "expected": "Mijloace fixe ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_mijloace_fixe",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_mijloace_fixe_leasing_f1",
+   "window": "Mijloace fixe — Leasing F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-operatiuni"
+    },
+    {
+     "click": "button",
+     "text": "Leasing"
+    }
+   ],
+   "expected": "Leasing ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_mijloace_fixe_leasing",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_miscari_si_fise_de_magazie_f1",
+   "window": "Mișcări și fișe de magazie F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-stocuri"
+    },
+    {
+     "click": "#cv-toggle"
+    }
+   ],
+   "expected": "Mișcări, fișe de magazie, coduri, nivel minim ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_miscari_si_fise_de_magazie",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_model_factura_f1",
+   "window": "Model factură F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-model"
+    }
+   ],
+   "expected": "Model factură",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_model_factura",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_nir_nou_f1",
+   "window": "NIR nou F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-stocuri"
+    },
+    {
+     "click": "#sn-toggle"
+    }
+   ],
+   "expected": "NIR nou ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_nir_nou",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_operatiuni_speciale_f1",
+   "window": "Operațiuni speciale F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-operatiuni"
+    }
+   ],
+   "expected": "Operațiuni speciale ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_operatiuni_speciale",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_ore_suplimentare_f5",
+   "window": "Ore suplimentare F5",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F5",
+   "steps": [
+    {
+     "click": "#fa-salariati"
+    },
+    {
+     "click": "button,tr,td",
+     "text": "Ionescu Vasile"
+    },
+    {
+     "click": "button",
+     "text": "Prime, sporuri, ore supl."
+    }
+   ],
+   "expected": "Prime, sporuri, ore suplimentare · 11/2026",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_stat_de_plata",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_pachete_lunare",
+   "window": "Pachete lunare",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='pachete'])"
+    }
+   ],
+   "expected": "Pachete lunare ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_pachete_lunare",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_parteneri_f1",
+   "window": "Parteneri F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-parteneri"
+    }
+   ],
+   "expected": "Parteneri ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_parteneri",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_plan_de_conturi_f1",
+   "window": "Plan de conturi F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-planconturi"
+    }
+   ],
+   "expected": "Plan de conturi ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_plan_de_conturi",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_pontaj_f5",
+   "window": "Pontaj F5",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F5",
+   "steps": [
+    {
+     "click": "#fa-salariati"
+    },
+    {
+     "click": ".sp-deschide"
+    },
+    {
+     "click": "[data-pontaj]"
+    }
+   ],
+   "expected": "{\"rol\":\"asistent\",\"actiune\":\"Pontaj\",\"firma\":\"F5\",\"rez\":[1366,768],\"gest\":[\"#fa-salariati\",\".sp-deschide\",\"[data-pontaj]\"],\"martor\":\"#pj-calendar\",\"rezultat\":\"TRECE gest\",\"martor_vizibil\":true,\"http_422\":[]}",
+   "prior": "TRECE GEST",
+   "window_id": "firma_stat_de_plata",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "pontaj",
+    "parinte": "Pontaj",
+    "conditii": [
+     {
+      "selector": "#pj-calendar",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_asistent_produse_f1",
+   "window": "Produse F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-produse"
+    }
+   ],
+   "expected": "Produse și servicii ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_produse",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_rapoarte_comerciale_f1",
+   "window": "Rapoarte comerciale F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-rapoarte"
+    }
+   ],
+   "expected": "Rapoarte comerciale ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_rapoarte_comerciale",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_raport_z_f1",
+   "window": "Raport Z F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-raportz"
+    }
+   ],
+   "expected": "Raport Z ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_raport_z",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_registratura_f1",
+   "window": "Registratură F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-registratura"
+    }
+   ],
+   "expected": "Registratură ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_registratura",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_registre_art_321_f1",
+   "window": "Registre art. 321 F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-registre321"
+    }
+   ],
+   "expected": "Registre art. 321 ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_registre_art_321",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_registru_incasari_plati_f4",
+   "window": "Registru încasări/plăți F4",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F4",
+   "steps": [],
+   "expected": "Firme efectiv atribuite în listă: F1, F2, F5. Firma cerută nu este în acea listă.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "firma_registru_incasari_plati",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "firma_neatribuita",
+    "parinte": "",
+    "conditii": []
+   }
+  },
+  {
+   "id": "catalog_asistent_registru_incasari_plati_f4_operatiune_noua",
+   "window": "Registru încasări/plăți F4 + Operațiune nouă",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F4",
+   "steps": [],
+   "expected": "Firme efectiv atribuite în listă: F1, F2, F5. Firma cerută nu este în acea listă.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "firma_registru_incasari_plati_operatiune_noua",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "firma_neatribuita",
+    "parinte": "",
+    "conditii": []
+   }
+  },
+  {
+   "id": "catalog_asistent_registru_jurnal_f1",
+   "window": "Registru jurnal F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-jurnal"
+    }
+   ],
+   "expected": "Registru jurnal ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_registru_jurnal",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_registru_jurnal_nota_noua_f1",
+   "window": "Registru jurnal — notă nouă F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-jurnal"
+    },
+    {
+     "click": "#j-nota-noua"
+    }
+   ],
+   "expected": "Notă nouă ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_registru_jurnal_nota_noua",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_registrul_de_evidenta_fiscala_f1",
+   "window": "Registrul de evidență fiscală F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-regfiscal"
+    }
+   ],
+   "expected": "Registrul de evidență fiscală ?; HTTP [[422, '/tenants/105779/registru-evidenta-fiscala']]; înainte de preluarea (dovezi/trasee_recuperate.json)",
+   "prior": "TRECE deschidere + refuz documentat",
+   "window_id": "firma_registrul_de_evidenta_fiscala",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Registrul de evidență fiscală",
+    "conditii": [
+     {
+      "selector": "#rf-nota-micro",
+      "text": "microîntreprinderilor"
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_asistent_registrul_inventar_f1",
+   "window": "Registrul-inventar F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-reginventar"
+    }
+   ],
+   "expected": "Registrul-inventar ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_registrul_inventar",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_scadentar_f1",
+   "window": "Scadențar F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-scadentar"
+    }
+   ],
+   "expected": "Scadențar ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_scadentar",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_setari_cont",
+   "window": "Setări cont",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='setari'])"
+    }
+   ],
+   "expected": "Setări cont ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_setari_cont",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_sinteza_zilei",
+   "window": "Sinteza zilei",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [],
+   "expected": "Cardurile efective ale asistentei: firme, control, termene, declaratii, pachete, setari, hotarari_aga, consultanta. Acțiunea cerută nu este disponibilă în acest cont.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "cabinet_sinteza_zilei",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "card_absent",
+    "parinte": "",
+    "conditii": [],
+    "card": "brief",
+    "drept": null
+   }
+  },
+  {
+   "id": "catalog_asistent_solicitari_client_f1",
+   "window": "Solicitări client F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-solicitari"
+    }
+   ],
+   "expected": "Solicitări client ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_solicitari_client",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_stat_de_plata_f5",
+   "window": "Stat de plată F5",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F5",
+   "steps": [
+    {
+     "click": "#fa-salariati"
+    }
+   ],
+   "expected": "Salariați ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_stat_de_plata",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_stocuri_f1",
+   "window": "Stocuri F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-stocuri"
+    }
+   ],
+   "expected": "Stocuri ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_stocuri",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_supervizor",
+   "window": "Supervizor",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [],
+   "expected": "Cardurile efective ale asistentei: firme, control, termene, declaratii, pachete, setari, hotarari_aga, consultanta. Acțiunea cerută nu este disponibilă în acest cont.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "cabinet_supervizor",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "card_absent",
+    "parinte": "",
+    "conditii": [],
+    "card": "supervizor",
+    "drept": null
+   }
+  },
+  {
+   "id": "catalog_asistent_termene",
+   "window": "Termene",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='termene'])"
+    }
+   ],
+   "expected": "Termene ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_termene",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_asistent_tipare_de_erori",
+   "window": "Tipare de erori",
+   "level": "cabinet",
+   "role": "asistent",
+   "firm": null,
+   "steps": [],
+   "expected": "Cardurile efective ale asistentei: firme, control, termene, declaratii, pachete, setari, hotarari_aga, consultanta. Acțiunea cerută nu este disponibilă în acest cont.",
+   "prior": "NEAPLICABIL ROL",
+   "window_id": "cabinet_tipare_de_erori",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "card_absent",
+    "parinte": "",
+    "conditii": [],
+    "card": "activitate",
+    "drept": null
+   }
+  },
+  {
+   "id": "catalog_asistent_verificari_f1",
+   "window": "Verificări F1",
+   "level": "firma",
+   "role": "asistent",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-verificari"
+    }
+   ],
+   "expected": "Verificări ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_verificari",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_client_portal_acces_cont",
+   "window": "Portal · Acces cont",
+   "level": "portal",
+   "role": "client",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Acces cont"
+    }
+   ],
+   "expected": "Acces cont",
+   "prior": "TRECE deschidere",
+   "window_id": "portal_portal",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_client_portal_cifrele_firmei",
+   "window": "Portal · Cifrele firmei",
+   "level": "portal",
+   "role": "client",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Cifrele firmei"
+    }
+   ],
+   "expected": "Cifrele firmei ?",
+   "prior": "TRECE deschidere",
+   "window_id": "portal_portal",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_client_portal_declaratii_depuse",
+   "window": "Portal · Declarații depuse",
+   "level": "portal",
+   "role": "client",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Declarații depuse"
+    }
+   ],
+   "expected": "Declarații depuse",
+   "prior": "TRECE deschidere",
+   "window_id": "portal_portal",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_client_portal_documente",
+   "window": "Portal · Documente",
+   "level": "portal",
+   "role": "client",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Documente"
+    }
+   ],
+   "expected": "Documente",
+   "prior": "TRECE deschidere",
+   "window_id": "portal_portal",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_client_portal_facturi",
+   "window": "Portal · Facturi",
+   "level": "portal",
+   "role": "client",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Facturi"
+    }
+   ],
+   "expected": "Facturi ?",
+   "prior": "TRECE deschidere",
+   "window_id": "portal_portal",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_client_portal_fotografiaza_bon_sau_chitanta",
+   "window": "Portal · Fotografiază bon sau chitanță",
+   "level": "portal",
+   "role": "client",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Fotografiază bon sau chitanță"
+    }
+   ],
+   "expected": "Fotografiază bon sau chitanță",
+   "prior": "TRECE deschidere",
+   "window_id": "portal_portal",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_client_portal_mesaje_catre_contabil",
+   "window": "Portal · Mesaje către contabil",
+   "level": "portal",
+   "role": "client",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Mesaje către contabil"
+    }
+   ],
+   "expected": "Mesaje către contabil",
+   "prior": "TRECE deschidere",
+   "window_id": "portal_portal",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_client_portal_povestea_lunii",
+   "window": "Portal · Povestea lunii",
+   "level": "portal",
+   "role": "client",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Povestea lunii"
+    }
+   ],
+   "expected": "Povestea lunii",
+   "prior": "TRECE deschidere",
+   "window_id": "portal_portal",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_client_portal_recomanda",
+   "window": "Portal · Recomandă",
+   "level": "portal",
+   "role": "client",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Recomandă"
+    }
+   ],
+   "expected": "Recomandă",
+   "prior": "TRECE deschidere",
+   "window_id": "portal_portal",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_acces_client_f1",
+   "window": "Acces client F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-acces"
+    }
+   ],
+   "expected": "Acces client ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_acces_client",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_activitate",
+   "window": "Activitate",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='activitate'])"
+    }
+   ],
+   "expected": "Activitate ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_activitate",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_analitica_stoc_f1",
+   "window": "Analitică stoc F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-stocuri"
+    },
+    {
+     "click": "#cv-toggle"
+    },
+    {
+     "click": "#cv-ana"
+    }
+   ],
+   "expected": "Mișcări, fișe de magazie, coduri, nivel minim ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_analitica_stoc",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_asistenti",
+   "window": "Asistenți",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='asistenti'])"
+    }
+   ],
+   "expected": "Asistenți ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_asistenti",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_balanta_de_verificare_f1",
+   "window": "Balanță de verificare F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-balanta"
+    }
+   ],
+   "expected": "Balanță de verificare ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_balanta_de_verificare",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_banca_f1",
+   "window": "Bancă F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-banca"
+    }
+   ],
+   "expected": "Bancă ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_banca",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_bilant_anual_f2",
+   "window": "Bilanț anual F2",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F2",
+   "steps": [
+    {
+     "click": "#fa-bilant"
+    }
+   ],
+   "expected": "Bilanț anual ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_bilant_anual",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_bonuri_si_chitante_f1",
+   "window": "Bonuri și chitanțe F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-bonuri"
+    }
+   ],
+   "expected": "Bonuri și chitanțe ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_bonuri_si_chitante",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_borderou_de_achizitie_f1",
+   "window": "Borderou de achiziție F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-stocuri"
+    },
+    {
+     "click": "#s-borderou"
+    }
+   ],
+   "expected": "Borderou de achiziție ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_borderou_de_achizitie",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_capacitate",
+   "window": "Capacitate",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='capacitate'])"
+    }
+   ],
+   "expected": "Capacitate ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_capacitate",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_cartea_mare_f1",
+   "window": "Cartea mare F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-fisacont"
+    }
+   ],
+   "expected": "Cartea mare ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_cartea_mare",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_casa_dispozitie_noua_f1",
+   "window": "Casă — dispoziție nouă F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-casa"
+    },
+    {
+     "click": "#c-toggle"
+    }
+   ],
+   "expected": "Dispoziție nouă",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_casa_dispozitie_noua",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_casa_f1",
+   "window": "Casă F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-casa"
+    }
+   ],
+   "expected": "Casă ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_casa",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_casare_mijloace_fixe_f1",
+   "window": "Casare mijloace fixe F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-mijloace"
+    },
+    {
+     "click": "[data-caseaza]"
+    }
+   ],
+   "expected": "Activul intră în registru la validarea notei lui; până atunci nu are acțiuni. · Activul intră în registru la validarea notei lui; până atunci nu are acțiuni.. Cu activ eligibil de 6.000 lei, deschis Casare F15-CAS-43b5d6b3; identificat prin id 12 și prin acțiunea disponibilă. Activul de probă a fost șters.",
+   "prior": "TRECE GEST CU DATE PREGĂTITE",
+   "window_id": "firma_mijloace_fixe",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "casare",
+    "parinte": "Mijloace fixe",
+    "conditii": [
+     {
+      "selector": "#mf-f-genereaza[data-actiune*=\"nota-inventariere\"]",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_contabil_centre_de_cost_f1",
+   "window": "Centre de cost F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-centrecost"
+    }
+   ],
+   "expected": "Centre de cost ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_centre_de_cost",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_certificat_cm_f5",
+   "window": "Certificat CM F5",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    {
+     "click": "#fa-salariati"
+    },
+    {
+     "click": "button,tr,td",
+     "text": "Ionescu Vasile"
+    },
+    {
+     "click": "button",
+     "text": "Concediu medical"
+    }
+   ],
+   "expected": "Concedii medicale ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_stat_de_plata",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_chei_api",
+   "window": "Chei API",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='setari'])"
+    },
+    {
+     "click": "button",
+     "text": "Chei API"
+    }
+   ],
+   "expected": "Chei API ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_chei_api",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_chirii_comodat_refacturari_f2",
+   "window": "Chirii / comodat / refacturări F2",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F2",
+   "steps": [
+    {
+     "click": "#fa-operatiuni"
+    },
+    {
+     "click": "button",
+     "text": "Chirii / comodat"
+    }
+   ],
+   "expected": "Chirii / comodat / refacturări ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_chirii_comodat_refacturari",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_clienti_f1",
+   "window": "Clienți F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-clienti"
+    }
+   ],
+   "expected": "Clienți ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_clienti",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_coada_de_declaratii_f1",
+   "window": "Coada de declarații F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "cauta": "validare"
+    }
+   ],
+   "expected": "De depus ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratii_pasul_1",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_compensari_f1",
+   "window": "Compensări F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-compensari"
+    }
+   ],
+   "expected": "Compensări ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_compensari",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_consolidare",
+   "window": "Consolidare",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='consolidare'])"
+    }
+   ],
+   "expected": "Consolidare portofoliu ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_consolidare",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_contracte_f1",
+   "window": "Contracte F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-contracte"
+    }
+   ],
+   "expected": "Contracte ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_contracte",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_control_fiscal",
+   "window": "Control fiscal",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='control'])"
+    }
+   ],
+   "expected": "Control fiscal ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_control_fiscal",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_control_fiscal_firma_f1",
+   "window": "Control fiscal (firmă) F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-control"
+    }
+   ],
+   "expected": "Control fiscal ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_control_fiscal_firma",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_date_firma_f1",
+   "window": "Date firmă F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-datefirma"
+    }
+   ],
+   "expected": "Date firmă ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_date_firma",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_de_validat",
+   "window": "De validat",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='validat'])"
+    }
+   ],
+   "expected": "De depus ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_de_validat",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_declaratie_d104_f1_pasul_2",
+   "window": "Declarație D104 F1 pasul 2",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D104"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratie_d104_pasul_2",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_declaratie_d107_f1_pasul_2",
+   "window": "Declarație D107 F1 pasul 2",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D107"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratie_d107_pasul_2",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_declaratie_d110_f1_pasul_2",
+   "window": "Declarație D110 F1 pasul 2",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D110"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratie_d110_pasul_2",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_declaratie_d114_f1_pasul_2",
+   "window": "Declarație D114 F1 pasul 2",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D114"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratie_d114_pasul_2",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_declaratie_d177_f1_pasul_2",
+   "window": "Declarație D177 F1 pasul 2",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D177"
+    }
+   ],
+   "expected": "D177\nnu se poate genera; continua activ=False; D177 nu se datorează — Regimul fiscal declară firma pe micro, iar D177 e redirecționarea impozitului pe profit (redirecționarea de la micro e abrogată din 2024, art. 56 alin. (2^5)). Dacă firma a ieșit din regimul micro, corectează Regimul fiscal la Date firmă.",
+   "prior": "REFUZ JUSTIFICAT",
+   "window_id": "firma_declaratie_d177_pasul_2",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "refuz177",
+    "parinte": "Declarații",
+    "conditii": []
+   }
+  },
+  {
+   "id": "catalog_contabil_declaratie_d205_f1_pasul_2",
+   "window": "Declarație D205 F1 pasul 2",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D205"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații; HTTP [[422, '/declaratii/d205/valideaza']]; niciun beneficiar (dovezi/trasee_recuperate.json)",
+   "prior": "TRECE deschidere + refuz documentat",
+   "window_id": "firma_declaratie_d205_pasul_2",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "d205",
+    "parinte": "Declarații",
+    "conditii": [
+     {
+      "selector": "#dec-refuz",
+      "text": ""
+     },
+     {
+      "selector": "#d205-cif",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_contabil_declaratie_d301_f3_pasul_2",
+   "window": "Declarație D301 F3 pasul 2",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F3",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D301"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratie_d301_pasul_2",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_declaratie_d307_f1_pasul_2",
+   "window": "Declarație D307 F1 pasul 2",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D307"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratie_d307_pasul_2",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_declaratie_d398_f1_pasul_2",
+   "window": "Declarație D398 F1 pasul 2",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D398"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratie_d398_pasul_2",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_declaratie_d710_f1_pasul_2",
+   "window": "Declarație D710 F1 pasul 2",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    },
+    {
+     "click": "li.ds-lista-rand",
+     "text": "D710"
+    },
+    {
+     "click": "#dec-continua"
+    }
+   ],
+   "expected": "Declarații",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratie_d710_pasul_2",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_declaratii_f1_pasul_1",
+   "window": "Declarații F1 pasul 1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-declaratii"
+    }
+   ],
+   "expected": "Declarații ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_declaratii_pasul_1",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_declaratii_lucrate",
+   "window": "Declarații lucrate",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='activitate'])"
+    },
+    {
+     "click": "#opt-jurnal"
+    }
+   ],
+   "expected": "Activitatea echipei",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_declaratii_lucrate",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_detaliu_factura_f1",
+   "window": "Detaliu factură F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-istoric"
+    },
+    {
+     "luna": "2026-10"
+    },
+    {
+     "factura": "F1A nr. 19"
+    }
+   ],
+   "expected": "Factură F1A nr. 19",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_detaliu_factura",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "detaliu",
+    "parinte": "Factură F1A nr. 19",
+    "conditii": [
+     {
+      "selector": "#fd-vezi-nota",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_contabil_detaliu_firma_f2",
+   "window": "Detaliu firmă F2",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='control'])"
+    },
+    {
+     "click": "button",
+     "text": "Deschide",
+     "index_rand": "F2 Profit"
+    }
+   ],
+   "expected": "Detaliu firmă ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_detaliu_firma",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_detaliu_firma_f5",
+   "window": "Detaliu firmă F5",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='control'])"
+    },
+    {
+     "click": "button",
+     "text": "Deschide",
+     "index_rand": "F5 SRL"
+    }
+   ],
+   "expected": "Detaliu firmă ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_detaliu_firma",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_e_transport_f1",
+   "window": "e-Transport F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-etransport"
+    }
+   ],
+   "expected": "e-Transport ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_e_transport",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_emite_factura_f1",
+   "window": "Emite factură F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-emite"
+    }
+   ],
+   "expected": "Emite factură ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_emite_factura",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_facturi_f1",
+   "window": "Facturi F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    }
+   ],
+   "expected": "Facturi ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_facturi",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_facturi_primite_f1",
+   "window": "Facturi primite F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-primite"
+    }
+   ],
+   "expected": "Facturi primite din SPV ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_facturi_primite",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_facturi_recurente_f1",
+   "window": "Facturi recurente F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-recurente"
+    }
+   ],
+   "expected": "Facturi recurente ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_facturi_recurente",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_fereastra_mica_confirmare_storno_f1",
+   "window": "Fereastră mică — confirmare storno F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-istoric"
+    },
+    {
+     "luna": "2026-10"
+    },
+    {
+     "factura": "F1A nr. 19"
+    },
+    {
+     "click": "#fd-storno"
+    }
+   ],
+   "expected": "Stornează factura",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_fereastra_mica_confirmare_storno",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "storno",
+    "parinte": "Stornează factura",
+    "conditii": [
+     {
+      "selector": "#fd-storno-ok",
+      "text": "Confirm"
+     },
+     {
+      "selector": ".fd-storno-avert",
+      "text": "F1A nr. 19"
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_contabil_firma_noua",
+   "window": "Firmă nouă",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='firme'])"
+    },
+    {
+     "click": "#opt-existente"
+    },
+    {
+     "click": "button",
+     "text": "Adaugă firmă"
+    }
+   ],
+   "expected": "Adaugă firmă",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_firme",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_firme",
+   "window": "Firme",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='firme'])"
+    }
+   ],
+   "expected": "Firme ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_firme",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_firme_existente",
+   "window": "Firme existente",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='firme'])"
+    },
+    {
+     "click": "#opt-existente"
+    }
+   ],
+   "expected": "Firme existente",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_firme_existente",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_fisa_salariatului_f5",
+   "window": "Fișa salariatului F5",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    {
+     "click": "#fa-salariati"
+    },
+    {
+     "click": "button,tr,td",
+     "text": "Ionescu Vasile"
+    }
+   ],
+   "expected": "Fișa salariatului · 11/2026 ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_stat_de_plata",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_fluturas_f5",
+   "window": "Fluturaș F5",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    {
+     "click": "#fa-salariati"
+    },
+    {
+     "click": ".sp-deschide"
+    },
+    {
+     "pdf": "#ss-fluturas"
+    }
+   ],
+   "expected": "{\"rol\":\"contabil\",\"actiune\":\"Fluturaș\",\"firma\":\"F5\",\"rez\":[1366,768],\"gest\":[\"#fa-salariati\",\".sp-deschide\"],\"martor\":\"PDF\",\"rezultat\":\"TRECE gest\",\"octeti\":44618,\"pdf_sha256\":\"323dd5ca978246e6982a8ef754eb2234f1a95967f7260b1540f11a445b24eb87\",\"http_422\":[]}",
+   "prior": "TRECE GEST",
+   "window_id": "firma_stat_de_plata",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "pdf",
+    "parinte": "Fișa salariatului",
+    "conditii": [
+     {
+      "selector": "#ss-fluturas",
+      "text": "Fluturaș"
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_contabil_furnizori_f1",
+   "window": "Furnizori F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-furnizori"
+    }
+   ],
+   "expected": "Furnizori ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_furnizori",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_ghiduri",
+   "window": "Ghiduri",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "#nav-ghid"
+    }
+   ],
+   "expected": "Prezentarea aplicației",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_ghiduri",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_import_date_audit_de_preluare_f7",
+   "window": "Import date — Audit de preluare F7",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F7",
+   "steps": [
+    {
+     "click": "#fa-import"
+    },
+    {
+     "click": ".mig-frand",
+     "text": "Audit de preluare"
+    }
+   ],
+   "expected": "Control fiscal ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_import_date_audit_de_preluare",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_import_date_f1",
+   "window": "Import date F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-import"
+    }
+   ],
+   "expected": "Import date ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_import_date",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_import_date_preluare_f7",
+   "window": "Import date — Preluare F7",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F7",
+   "steps": [
+    {
+     "click": "#fa-import"
+    },
+    {
+     "click": "button",
+     "text": "Audit de preluare"
+    }
+   ],
+   "expected": "Control fiscal ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_import_date_audit_de_preluare",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_import_date_solduri_initiale_f1",
+   "window": "Import date — Solduri inițiale F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-import"
+    },
+    {
+     "click": "button",
+     "text": "Solduri inițiale"
+    }
+   ],
+   "expected": "Solduri inițiale ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_import_date_solduri_initiale",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_import_salariati_f5",
+   "window": "Import salariați F5",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    {
+     "click": "#fa-import"
+    },
+    {
+     "click": ".mig-frand",
+     "text": "Salariați"
+    }
+   ],
+   "expected": "Salariați ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_stat_de_plata",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Salariați",
+    "conditii": [
+     {
+      "selector": "#mig-alege",
+      "text": ""
+     },
+     {
+      "selector": "#mig-drop",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_contabil_inchidere_luna_f1",
+   "window": "Închidere lună F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-inchidere"
+    }
+   ],
+   "expected": "Închidere lună ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_inchidere_luna",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_istoric_facturi_f1",
+   "window": "Istoric facturi F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-istoric"
+    }
+   ],
+   "expected": "Istoric facturi ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_istoric_facturi",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_jurnal_regim_marja_f1",
+   "window": "Jurnal regim marjă F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-marja"
+    }
+   ],
+   "expected": "Jurnal regim marjă ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_jurnal_regim_marja",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_magazin_online_f1",
+   "window": "Magazin online F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-magazin"
+    }
+   ],
+   "expected": "Magazin online ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_magazin_online",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_migrare_cabinet",
+   "window": "Migrare cabinet",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='firme'])"
+    },
+    {
+     "click": "#opt-migrare"
+    }
+   ],
+   "expected": "Migrare cabinet ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_migrare_cabinet",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_mijloace_fixe_f1",
+   "window": "Mijloace fixe F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-mijloace"
+    }
+   ],
+   "expected": "Mijloace fixe ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_mijloace_fixe",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_mijloace_fixe_leasing_f1",
+   "window": "Mijloace fixe — Leasing F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-operatiuni"
+    },
+    {
+     "click": "button",
+     "text": "Leasing"
+    }
+   ],
+   "expected": "Leasing ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_mijloace_fixe_leasing",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_miscari_si_fise_de_magazie_f1",
+   "window": "Mișcări și fișe de magazie F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-stocuri"
+    },
+    {
+     "click": "#cv-toggle"
+    }
+   ],
+   "expected": "Mișcări, fișe de magazie, coduri, nivel minim ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_miscari_si_fise_de_magazie",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_model_factura_f1",
+   "window": "Model factură F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-model"
+    }
+   ],
+   "expected": "Model factură",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_model_factura",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_nir_nou_f1",
+   "window": "NIR nou F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-stocuri"
+    },
+    {
+     "click": "#sn-toggle"
+    }
+   ],
+   "expected": "NIR nou ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_nir_nou",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_operatiuni_speciale_f1",
+   "window": "Operațiuni speciale F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-operatiuni"
+    }
+   ],
+   "expected": "Operațiuni speciale ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_operatiuni_speciale",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_ore_suplimentare_f5",
+   "window": "Ore suplimentare F5",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    {
+     "click": "#fa-salariati"
+    },
+    {
+     "click": "button,tr,td",
+     "text": "Ionescu Vasile"
+    },
+    {
+     "click": "button",
+     "text": "Prime, sporuri, ore supl."
+    }
+   ],
+   "expected": "Prime, sporuri, ore suplimentare · 11/2026",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_stat_de_plata",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_pachete_lunare",
+   "window": "Pachete lunare",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='pachete'])"
+    }
+   ],
+   "expected": "Pachete lunare ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_pachete_lunare",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_parteneri_f1",
+   "window": "Parteneri F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-parteneri"
+    }
+   ],
+   "expected": "Parteneri ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_parteneri",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_plan_de_conturi_f1",
+   "window": "Plan de conturi F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-planconturi"
+    }
+   ],
+   "expected": "Plan de conturi ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_plan_de_conturi",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_pontaj_f5",
+   "window": "Pontaj F5",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    {
+     "click": "#fa-salariati"
+    },
+    {
+     "click": ".sp-deschide"
+    },
+    {
+     "click": "[data-pontaj]"
+    }
+   ],
+   "expected": "{\"rol\":\"contabil\",\"actiune\":\"Pontaj\",\"firma\":\"F5\",\"rez\":[1366,768],\"gest\":[\"#fa-salariati\",\".sp-deschide\",\"[data-pontaj]\"],\"martor\":\"#pj-calendar\",\"rezultat\":\"TRECE gest\",\"martor_vizibil\":true,\"http_422\":[]}",
+   "prior": "TRECE GEST",
+   "window_id": "firma_stat_de_plata",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "pontaj",
+    "parinte": "Pontaj",
+    "conditii": [
+     {
+      "selector": "#pj-calendar",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_contabil_produse_f1",
+   "window": "Produse F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-produse"
+    }
+   ],
+   "expected": "Produse și servicii ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_produse",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_rapoarte_comerciale_f1",
+   "window": "Rapoarte comerciale F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-rapoarte"
+    }
+   ],
+   "expected": "Rapoarte comerciale ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_rapoarte_comerciale",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_raport_z_f1",
+   "window": "Raport Z F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-raportz"
+    }
+   ],
+   "expected": "Raport Z ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_raport_z",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_registratura_f1",
+   "window": "Registratură F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-registratura"
+    }
+   ],
+   "expected": "Registratură ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_registratura",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_registre_art_321_f1",
+   "window": "Registre art. 321 F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-registre321"
+    }
+   ],
+   "expected": "Registre art. 321 ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_registre_art_321",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_registru_incasari_plati_f4",
+   "window": "Registru încasări/plăți F4",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F4",
+   "steps": [
+    {
+     "click": "#fa-rip"
+    }
+   ],
+   "expected": "Registru încasări/plăți ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_registru_incasari_plati",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_registru_incasari_plati_f4_operatiune_noua",
+   "window": "Registru încasări/plăți F4 + Operațiune nouă",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F4",
+   "steps": [
+    {
+     "click": "#fa-rip"
+    },
+    {
+     "click": "button",
+     "text": "Operațiune nouă"
+    }
+   ],
+   "expected": "Registru încasări/plăți ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_registru_incasari_plati_operatiune_noua",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_registru_jurnal_f1",
+   "window": "Registru jurnal F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-jurnal"
+    }
+   ],
+   "expected": "Registru jurnal ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_registru_jurnal",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_registru_jurnal_nota_noua_f1",
+   "window": "Registru jurnal — notă nouă F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-jurnal"
+    },
+    {
+     "click": "#j-nota-noua"
+    }
+   ],
+   "expected": "Notă nouă ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_registru_jurnal_nota_noua",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_registrul_de_evidenta_fiscala_f1",
+   "window": "Registrul de evidență fiscală F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-regfiscal"
+    }
+   ],
+   "expected": "Registrul de evidență fiscală ?; HTTP [[422, '/tenants/105779/registru-evidenta-fiscala']]; înainte de preluarea (dovezi/trasee_recuperate.json)",
+   "prior": "TRECE deschidere + refuz documentat",
+   "window_id": "firma_registrul_de_evidenta_fiscala",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Registrul de evidență fiscală",
+    "conditii": [
+     {
+      "selector": "#rf-nota-micro",
+      "text": "microîntreprinderilor"
+     }
+    ]
+   }
+  },
+  {
+   "id": "catalog_contabil_registrul_inventar_f1",
+   "window": "Registrul-inventar F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-reginventar"
+    }
+   ],
+   "expected": "Registrul-inventar ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_registrul_inventar",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_scadentar_f1",
+   "window": "Scadențar F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-scadentar"
+    }
+   ],
+   "expected": "Scadențar ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_scadentar",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_setari_cont",
+   "window": "Setări cont",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='setari'])"
+    }
+   ],
+   "expected": "Setări cont ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_setari_cont",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_sinteza_zilei",
+   "window": "Sinteza zilei",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='brief'])"
+    }
+   ],
+   "expected": "Sinteza zilei ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_sinteza_zilei",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_solicitari_client_f1",
+   "window": "Solicitări client F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-solicitari"
+    }
+   ],
+   "expected": "Solicitări client ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_solicitari_client",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_stat_de_plata_f5",
+   "window": "Stat de plată F5",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    {
+     "click": "#fa-salariati"
+    }
+   ],
+   "expected": "Salariați ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_stat_de_plata",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_stocuri_f1",
+   "window": "Stocuri F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-stocuri"
+    }
+   ],
+   "expected": "Stocuri ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_stocuri",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_supervizor",
+   "window": "Supervizor",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='supervizor'])"
+    }
+   ],
+   "expected": "Supervizor ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_supervizor",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_termene",
+   "window": "Termene",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='termene'])"
+    }
+   ],
+   "expected": "Termene ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_termene",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_tipare_de_erori",
+   "window": "Tipare de erori",
+   "level": "cabinet",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    {
+     "click": "button.cab-card:has([data-cheie='activitate'])"
+    },
+    {
+     "click": "#opt-tipare"
+    }
+   ],
+   "expected": "Tipare de erori ?",
+   "prior": "TRECE deschidere",
+   "window_id": "cabinet_tipare_de_erori",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_contabil_verificari_f1",
+   "window": "Verificări F1",
+   "level": "firma",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-verificari"
+    }
+   ],
+   "expected": "Verificări ?",
+   "prior": "TRECE deschidere",
+   "window_id": "firma_verificari",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_superadmin_panou_admin_activitate_cabinete",
+   "window": "Panou Admin — Activitate cabinete",
+   "level": "admin",
+   "role": "superadmin",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Activitate cabinete"
+    }
+   ],
+   "expected": "Cabinete",
+   "prior": "TRECE deschidere",
+   "window_id": "admin_panou_admin_activitate_cabinete",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_superadmin_panou_admin_analytics",
+   "window": "Panou Admin — Analytics",
+   "level": "admin",
+   "role": "superadmin",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Analytics public"
+    }
+   ],
+   "expected": "Analytics public — ultimele 30 de zile",
+   "prior": "TRECE deschidere",
+   "window_id": "admin_panou_admin_analytics",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_superadmin_panou_admin_anunturi",
+   "window": "Panou Admin — Anunțuri",
+   "level": "admin",
+   "role": "superadmin",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Anunțuri"
+    }
+   ],
+   "expected": "Anunțuri ?",
+   "prior": "TRECE deschidere",
+   "window_id": "admin_panou_admin_anunturi",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_superadmin_panou_admin_inregistrare",
+   "window": "Panou Admin — Înregistrare",
+   "level": "admin",
+   "role": "superadmin",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Înregistrare"
+    }
+   ],
+   "expected": "Înregistrare",
+   "prior": "TRECE deschidere",
+   "window_id": "admin_panou_admin_inregistrare",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_superadmin_panou_admin_invitatii",
+   "window": "Panou Admin — Invitații",
+   "level": "admin",
+   "role": "superadmin",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Invitații cabinete"
+    }
+   ],
+   "expected": "Invitații cabinete",
+   "prior": "TRECE deschidere",
+   "window_id": "admin_panou_admin_invitatii",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_superadmin_panou_admin_notificari",
+   "window": "Panou Admin — Notificări",
+   "level": "admin",
+   "role": "superadmin",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Notificări"
+    }
+   ],
+   "expected": "Notificări",
+   "prior": "TRECE deschidere",
+   "window_id": "admin_panou_admin_notificari",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_superadmin_panou_admin_raportari",
+   "window": "Panou Admin — Raportări",
+   "level": "admin",
+   "role": "superadmin",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Raportări"
+    }
+   ],
+   "expected": "Raportări ?",
+   "prior": "TRECE deschidere",
+   "window_id": "admin_panou_admin_raportari",
+   "tip": "fereastra"
+  },
+  {
+   "id": "catalog_superadmin_panou_admin_sanatate_server",
+   "window": "Panou Admin — Sănătate server",
+   "level": "admin",
+   "role": "superadmin",
+   "firm": null,
+   "steps": [
+    {
+     "click": ".cab-card",
+     "text": "Sănătate server"
+    }
+   ],
+   "expected": "Sănătate server ?",
+   "prior": "TRECE deschidere",
+   "window_id": "admin_panou_admin_sanatate_server",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_01",
+   "window": "Setări › Date profil",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    "c:button.cab-card:has([data-cheie='setari'])~",
+    "c:.acces-card.meniu-card~Date profil"
+   ],
+   "expected": "Date profil",
+   "expected603": "Date profil",
+   "entity": "Cabinet Test Sesiunea B SRL",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "cabinet_setari_date_profil",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_02",
+   "window": "Setări › Schimbă parola",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    "c:button.cab-card:has([data-cheie='setari'])~",
+    "c:.acces-card.meniu-card~Schimbă parola"
+   ],
+   "expected": "Schimbă parola",
+   "expected603": "Schimbă parola",
+   "entity": "Cabinet Test Sesiunea B SRL",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "cabinet_setari_schimba_parola",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_03",
+   "window": "Setări › Notificări",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    "c:button.cab-card:has([data-cheie='setari'])~",
+    "c:.acces-card.meniu-card~Notificări"
+   ],
+   "expected": "Notificări",
+   "expected603": "Notificări",
+   "entity": "Cabinet Test Sesiunea B SRL",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "cabinet_setari_notificari",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_04",
+   "window": "Setări › Date cabinet",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    "c:button.cab-card:has([data-cheie='setari'])~",
+    "c:.acces-card.meniu-card~Date cabinet"
+   ],
+   "expected": "Date cabinet",
+   "expected603": "Date cabinet",
+   "entity": "Cabinet Test Sesiunea B SRL",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "cabinet_setari_date_cabinet",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_05",
+   "window": "Setări › Ce pot face",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    "c:button.cab-card:has([data-cheie='setari'])~",
+    "c:.acces-card.meniu-card~Ce pot face"
+   ],
+   "expected": "Ce pot face",
+   "expected603": "Ce pot face",
+   "entity": "Cabinet Test Sesiunea B SRL",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "cabinet_setari_ce_pot_face",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_06",
+   "window": "Setări › Datele cabinetului (GDPR)",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    "c:button.cab-card:has([data-cheie='setari'])~",
+    "c:.acces-card.meniu-card~Datele cabinetului (GDPR)"
+   ],
+   "expected": "Datele cabinetului (GDPR)",
+   "expected603": "Datele cabinetului (GDPR)",
+   "entity": "Cabinet Test Sesiunea B SRL",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "cabinet_setari_datele_cabinetului_gdpr",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_07",
+   "window": "Setări › Conectare SPV",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    "c:button.cab-card:has([data-cheie='setari'])~",
+    "c:.acces-card.meniu-card~Conectare SPV"
+   ],
+   "expected": "Conectare SPV ?",
+   "expected603": "Conectare SPV ?",
+   "entity": "Cabinet Test Sesiunea B SRL",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "cabinet_setari_conectare_spv",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_08",
+   "window": "Asistenți › Adaugă asistent",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    "c:button.cab-card:has([data-cheie='asistenti'])~",
+    "c:#asi-adauga~"
+   ],
+   "expected": "Asistenți ? · asi-adauga-form, asi-adauga-msg, asi-depune, asi-email, asi-firme-noi",
+   "expected603": "Asistenți ? · asi-adauga-form, asi-adauga-msg, asi-depune, asi-email, asi-firme-noi",
+   "entity": "Cabinet Test Sesiunea B SRL",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "cabinet_asistenti",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Asistenți",
+    "conditii": [
+     {
+      "selector": "#asi-adauga-form #asi-email",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_09",
+   "window": "Asistenți › Editează",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    "c:button.cab-card:has([data-cheie='asistenti'])~",
+    "c:.mig-buton-mic~Editează"
+   ],
+   "expected": "Editează — Contabil Sesiunea B",
+   "expected603": "Editează — Contabil Sesiunea B",
+   "entity": "Cabinet Test Sesiunea B SRL",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "cabinet_asistenti_editeaza",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_10",
+   "window": "Clopoțel notificări",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    "c:#nav-clopot~"
+   ],
+   "expected": "Notificări deschise în pagina sesiunii cabinetului",
+   "expected603": "Notificări deschise în pagina sesiunii cabinetului",
+   "entity": "Cabinet Test Sesiunea B SRL",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "cabinet_cabinet_clopotel",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "clopot",
+    "parinte": "Primii pași",
+    "conditii": [
+     {
+      "selector": "#nav-clopot-panou #clopot-lista",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_11",
+   "window": "Prezentarea aplicației",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    "c:button[title*='Prezentarea']~"
+   ],
+   "expected": "Prezentarea aplicației",
+   "expected603": "Prezentarea aplicației",
+   "entity": "Cabinet Test Sesiunea B SRL",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "cabinet_ghiduri",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_12",
+   "window": "Recomandă",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    "c:button~Recomandă"
+   ],
+   "expected": "Recomandă ?",
+   "expected603": "Recomandă ?",
+   "entity": "Cabinet Test Sesiunea B SRL",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "cabinet_recomanda",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_13",
+   "window": "Suport",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    "c:button~Suport"
+   ],
+   "expected": "Suport ?",
+   "expected603": "Suport ?",
+   "entity": "Cabinet Test Sesiunea B SRL",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "cabinet_suport",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_14",
+   "window": "Consultanță › dividende",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    "c:#fg-consultanta button~",
+    "c:button.cab-card:has([data-cheie='hotarari_aga'])~"
+   ],
+   "expected": "Hotărâri AGA ?",
+   "expected603": "Hotărâri AGA ?",
+   "entity": "Cabinet Test Sesiunea B SRL",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "cabinet_consultanta_dividende",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_15",
+   "window": "Consultanță › impozite",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": null,
+   "steps": [
+    "c:#fg-consultanta button~",
+    "c:button.cab-card:has([data-cheie='consultanta'])~"
+   ],
+   "expected": "Consultanță fiscală ?",
+   "expected603": "Consultanță fiscală ?",
+   "entity": "Cabinet Test Sesiunea B SRL",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "cabinet_consultanta_impozite",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_16",
+   "window": "Salariat nou",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    "c:#fa-salariati~",
+    "c:#sp-salariat-nou~"
+   ],
+   "expected": "Salariat nou ?",
+   "expected603": "Salariat nou ?",
+   "entity": "F5 SRL Salariati SRL · CUI 40510009",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_salariat_nou",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_17",
+   "window": "Plată salarii pe card",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    "c:#fa-salariati~",
+    "c:#sp-plata-card~"
+   ],
+   "expected": "Plată salarii pe card · 11/2026 ?",
+   "expected603": "Plată salarii pe card · 11/2026 ?",
+   "entity": "F5 SRL Salariati SRL · CUI 40510009",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_plata_salarii_pe_card",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_18",
+   "window": "Chei REGES",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    "c:#fa-salariati~",
+    "c:#sp-reges-cfg~"
+   ],
+   "expected": "Chei API REGES ?",
+   "expected603": "Chei API REGES ?",
+   "entity": "F5 SRL Salariati SRL · CUI 40510009",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_chei_reges",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_19",
+   "window": "Salariat › Pontaj",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    "c:#fa-salariati~",
+    "c:button,tr,td~Ionescu Vasile",
+    "c:button~Pontaj"
+   ],
+   "expected": "Pontaj · 11/2026 ?",
+   "expected603": "Pontaj · 11/2026 ?",
+   "entity": "F5 SRL Salariati SRL · CUI 40510009",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_salariat_pontaj",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_20",
+   "window": "Salariat › Suspendare / CFP",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    "c:#fa-salariati~",
+    "c:button,tr,td~Ionescu Vasile",
+    "c:button~Suspendare / CFP"
+   ],
+   "expected": "Suspendări contract",
+   "expected603": "Suspendări contract",
+   "entity": "F5 SRL Salariati SRL · CUI 40510009",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_salariat_suspendare_cfp",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_21",
+   "window": "Salariat › Salariu",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    "c:#fa-salariati~",
+    "c:button,tr,td~Ionescu Vasile",
+    "c:button~Salariu"
+   ],
+   "expected": "Salariu de bază",
+   "expected603": "Salariu de bază",
+   "entity": "F5 SRL Salariati SRL · CUI 40510009",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_salariat_salariu",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_22",
+   "window": "Salariat › Date de calcul",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    "c:#fa-salariati~",
+    "c:button,tr,td~Ionescu Vasile",
+    "c:button~Date de calcul"
+   ],
+   "expected": "Date de calcul",
+   "expected603": "Date de calcul",
+   "entity": "F5 SRL Salariati SRL · CUI 40510009",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_salariat_date_de_calcul",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_23",
+   "window": "Salariat › Corectează datele",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    "c:#fa-salariati~",
+    "c:button,tr,td~Ionescu Vasile",
+    "c:button~Corectează datele"
+   ],
+   "expected": "Corectează datele",
+   "expected603": "Corectează datele",
+   "entity": "F5 SRL Salariati SRL · CUI 40510009",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_salariat_corecteaza_datele",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_24",
+   "window": "Salariat › + Beneficiu",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    "c:#fa-salariati~",
+    "c:button,tr,td~Ionescu Vasile",
+    "c:#ss-benef summary~"
+   ],
+   "expected": "details[open]#ss-benef",
+   "expected603": "details[open]#ss-benef",
+   "entity": "F5 SRL Salariati SRL · CUI 40510009",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_stat_de_plata",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Fișa salariatului",
+    "conditii": [
+     {
+      "selector": "details#ss-benef[open]",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_25",
+   "window": "Salariat › Mai multe",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    "c:#fa-salariati~",
+    "c:button,tr,td~Ionescu Vasile",
+    "c:#ss-mai-multe summary~"
+   ],
+   "expected": "details[open]#ss-mai-multe",
+   "expected603": "details[open]#ss-mai-multe",
+   "entity": "F5 SRL Salariati SRL · CUI 40510009",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_stat_de_plata",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Fișa salariatului",
+    "conditii": [
+     {
+      "selector": "details#ss-mai-multe[open]",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_26",
+   "window": "Certificat CM nou",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F5",
+   "steps": [
+    "c:#fa-salariati~",
+    "c:button,tr,td~Ionescu Vasile",
+    "c:button~Concediu medical",
+    "c:#cm-nou~"
+   ],
+   "expected": "Datele certificatului",
+   "expected603": "Datele certificatului",
+   "entity": "F5 SRL Salariati SRL · CUI 40510009",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_certificat_cm_nou",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_27",
+   "window": "Bonuri › Adaugă document",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-bonuri~",
+    "c:#bc-adauga~"
+   ],
+   "expected": "Selector nativ de fișiere #bc-fisier",
+   "expected603": "Selector nativ de fișiere #bc-fisier",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_bonuri_si_chitante",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "fisier",
+    "parinte": "Bonuri și chitanțe",
+    "conditii": []
+   }
+  },
+  {
+   "id": "L2_28",
+   "window": "Magazin › Configurează",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-magazin~",
+    "c:#wc-btn-config~"
+   ],
+   "expected": "Configurare magazin",
+   "expected603": "Configurare magazin",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_magazin_configureaza",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_29",
+   "window": "Reevaluare valută",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-inchidere~",
+    "c:#il-reevaluare~"
+   ],
+   "expected": "Reevaluare valută",
+   "expected603": "Reevaluare valută",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_reevaluare_valuta",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_30",
+   "window": "Rapoarte › Durata de încasare",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-rapoarte~",
+    "c:button~Durata de încasare"
+   ],
+   "expected": "Durata medie de încasare",
+   "expected603": "Durata medie de încasare",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_rapoarte_durata_de_incasare",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Rapoarte comerciale",
+    "conditii": [
+     {
+      "selector": "[data-vedere-r=\"durata\"][aria-pressed=true]",
+      "text": ""
+     },
+     {
+      "selector": "section[data-vedere=\"durata\"]:not([hidden])",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_31",
+   "window": "Rapoarte › Profit pe produs",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-rapoarte~",
+    "c:button~Profit pe produs"
+   ],
+   "expected": "Profit pe produs",
+   "expected603": "Profit pe produs",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_rapoarte_profit_pe_produs",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Rapoarte comerciale",
+    "conditii": [
+     {
+      "selector": "[data-vedere-r=\"profit\"][aria-pressed=true]",
+      "text": ""
+     },
+     {
+      "selector": "section[data-vedere=\"profit\"]:not([hidden])",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_32",
+   "window": "Rapoarte › Fișă client / furnizor",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-rapoarte~",
+    "c:button~Fișă client / furnizor"
+   ],
+   "expected": "Fișă client/furnizor",
+   "expected603": "Fișă client/furnizor",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_rapoarte_fisa_client_furnizor",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Rapoarte comerciale",
+    "conditii": [
+     {
+      "selector": "[data-vedere-r=\"fisa\"][aria-pressed=true]",
+      "text": ""
+     },
+     {
+      "selector": "section[data-vedere=\"fisa\"]:not([hidden])",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_33",
+   "window": "Rapoarte › Variantele firmei",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-rapoarte~",
+    "c:button~Variantele firmei"
+   ],
+   "expected": "Variantele firmei",
+   "expected603": "Variantele firmei",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_rapoarte_variantele_firmei",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Rapoarte comerciale",
+    "conditii": [
+     {
+      "selector": "[data-vedere-r=\"variante\"][aria-pressed=true]",
+      "text": ""
+     },
+     {
+      "selector": "section[data-vedere=\"variante\"]:not([hidden])",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_34",
+   "window": "Op. speciale › Credite bancare",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Credite bancare"
+   ],
+   "expected": "Credite bancare ?",
+   "expected603": "Credite bancare ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_credite_bancare",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_35",
+   "window": "Op. speciale › Decontări asociați",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Decontări asociați"
+   ],
+   "expected": "Decontări asociați (455/457) ?",
+   "expected603": "Decontări asociați (455/457) ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_decontari_asociati",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_36",
+   "window": "Op. speciale › Avansuri (409/419)",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Avansuri (409/419)"
+   ],
+   "expected": "Avansuri (409/419) ?",
+   "expected603": "Avansuri (409/419) ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_avansuri_409_419",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_37",
+   "window": "Op. speciale › Vânzare către agricultor",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Vânzare către agricultor"
+   ],
+   "expected": "Vânzare către agricultor (regim special) ?",
+   "expected603": "Vânzare către agricultor (regim special) ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_vanzare_catre_agricultor",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_38",
+   "window": "Op. speciale › Obiecte de inventar",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Obiecte de inventar"
+   ],
+   "expected": "Obiecte de inventar (303) ?",
+   "expected603": "Obiecte de inventar (303) ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_obiecte_de_inventar",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_39",
+   "window": "Op. speciale › Producție (711/345)",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Producție (711/345)"
+   ],
+   "expected": "Producție (711/345) ?",
+   "expected603": "Producție (711/345) ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_productie_711_345",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_40",
+   "window": "Op. speciale › TVA la încasare",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~TVA la încasare"
+   ],
+   "expected": "TVA la încasare (art. 282) ?",
+   "expected603": "TVA la încasare (art. 282) ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_tva_la_incasare",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_41",
+   "window": "Op. speciale › Vânzare regim marjă",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Vânzare regim marjă"
+   ],
+   "expected": "Vânzare regim marjă (second-hand) ?",
+   "expected603": "Vânzare regim marjă (second-hand) ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_vanzare_regim_marja",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_42",
+   "window": "Op. speciale › Marjă agenții de turism",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Marjă agenții de turism"
+   ],
+   "expected": "Marjă agenții de turism ?",
+   "expected603": "Marjă agenții de turism ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_marja_agentii_de_turism",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_43",
+   "window": "Op. speciale › Taxare inversă internă",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Taxare inversă internă"
+   ],
+   "expected": "Taxare inversă internă (art. 331) ?",
+   "expected603": "Taxare inversă internă (art. 331) ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_taxare_inversa_interna",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_44",
+   "window": "Op. speciale › Achiziție de la agricultor",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Achiziție de la agricultor"
+   ],
+   "expected": "Achiziție de la agricultor (compensare 8%) ?",
+   "expected603": "Achiziție de la agricultor (compensare 8%) ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_achizitie_de_la_agricultor",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_45",
+   "window": "Op. speciale › Aur de investiții",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Aur de investiții"
+   ],
+   "expected": "Aur de investiții (art. 313) ?",
+   "expected603": "Aur de investiții (art. 313) ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_aur_de_investitii",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_46",
+   "window": "Op. speciale › Decontare în valută",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Decontare în valută"
+   ],
+   "expected": "Decontare în valută (665/765) ?",
+   "expected603": "Decontare în valută (665/765) ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_decontare_in_valuta",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_47",
+   "window": "Op. speciale › Achiziție intracomunitară",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Achiziție intracomunitară"
+   ],
+   "expected": "Achiziție intracomunitară ?",
+   "expected603": "Achiziție intracomunitară ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_achizitie_intracomunitara",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_48",
+   "window": "Op. speciale › Livrare/prestare intracomunitară",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Livrare/prestare intracomunitară"
+   ],
+   "expected": "Livrare/prestare intracomunitară (VIES live) ?",
+   "expected603": "Livrare/prestare intracomunitară (VIES live) ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_livrare_prestare_intracomunitara",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_49",
+   "window": "Op. speciale › Import extracomunitar",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Import extracomunitar"
+   ],
+   "expected": "Import extracomunitar (DVI) ?",
+   "expected603": "Import extracomunitar (DVI) ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_import_extracomunitar",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_50",
+   "window": "Op. speciale › Export extracomunitar",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Export extracomunitar"
+   ],
+   "expected": "Export extracomunitar (DVE) ?",
+   "expected603": "Export extracomunitar (DVE) ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_export_extracomunitar",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_51",
+   "window": "Op. speciale › Decont deplasare",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:button~Decont deplasare"
+   ],
+   "expected": "Decont deplasare / diurnă ?",
+   "expected603": "Decont deplasare / diurnă ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_op_speciale_decont_deplasare",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_52",
+   "window": "Op. speciale › fila Rare",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-operatiuni~",
+    "c:.rap-tab~Rare"
+   ],
+   "expected": "Fila activă [['', 'Rare']]",
+   "expected603": "Fila activă [['', 'Rare']]",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_operatiuni_speciale",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Operațiuni speciale",
+    "conditii": [
+     {
+      "selector": "[aria-selected=\"true\"]",
+      "text": "Rare"
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_53",
+   "window": "Produs nou",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-produse~",
+    "c:#pr-add~"
+   ],
+   "expected": "Produse și servicii ? · pr-anuleaza, pr-cota, pr-cota-preview, pr-den, pr-pret",
+   "expected603": "Produse și servicii ? · pr-anuleaza, pr-cota, pr-cota-preview, pr-den, pr-pret",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_produse",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Produse și servicii",
+    "conditii": [
+     {
+      "selector": "#pr-den",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_54",
+   "window": "Corectează cota",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-produse~",
+    "c:#pr-corecteaza-1~"
+   ],
+   "expected": "Produse și servicii ? · pr-corectura-1, pr-corectura-salveaza-1, pr-cota-1",
+   "expected603": "Produse și servicii ? · pr-corectura-1, pr-corectura-salveaza-1, pr-cota-1",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_produse",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Produse și servicii",
+    "conditii": [
+     {
+      "selector": "#pr-corectura-1",
+      "text": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_55",
+   "window": "Client nou",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-clienti~",
+    "c:#cl-nou~"
+   ],
+   "expected": "Client nou",
+   "expected603": "Client nou",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_client_nou",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_56",
+   "window": "Furnizor nou",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-furnizori~",
+    "c:#fz-nou~"
+   ],
+   "expected": "Furnizor nou",
+   "expected603": "Furnizor nou",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_furnizor_nou",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_57",
+   "window": "Fișă de partener nouă",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-parteneri~",
+    "c:#pt-nou~"
+   ],
+   "expected": "Fișă de partener",
+   "expected603": "Fișă de partener",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_fisa_de_partener_noua",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_58",
+   "window": "Invită client",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-acces~",
+    "c:#ac-btn-invita~"
+   ],
+   "expected": "Acces client",
+   "expected603": "Acces client",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_acces_client",
+   "tip": "stare_a_parintelui"
+  },
+  {
+   "id": "L2_59",
+   "window": "Import › Vector fiscal",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-import~",
+    "c:.mig-frand~Vector fiscal"
+   ],
+   "expected": "Verificare fiscală",
+   "expected603": "Verificare fiscală",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_import_vector_fiscal",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_60",
+   "window": "Import › Solduri parteneri",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-import~",
+    "c:.mig-frand~Solduri parteneri"
+   ],
+   "expected": "Solduri parteneri ?",
+   "expected603": "Solduri parteneri ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_import_solduri_parteneri",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_61",
+   "window": "Import › Salariați",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-import~",
+    "c:.mig-frand~Salariați"
+   ],
+   "expected": "Salariați ?",
+   "expected603": "Salariați ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_stat_de_plata",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_62",
+   "window": "Import › Asociați",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-import~",
+    "c:.mig-frand~Asociați"
+   ],
+   "expected": "Asociați ?",
+   "expected603": "Asociați ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_import_asociati",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_63",
+   "window": "Import › Mijloace fixe",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-import~",
+    "c:.mig-frand~Mijloace fixe"
+   ],
+   "expected": "Mijloace fixe ?",
+   "expected603": "Mijloace fixe ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_mijloace_fixe",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_64",
+   "window": "Import › Istoric declarații",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-import~",
+    "c:.mig-frand~Istoric declarații"
+   ],
+   "expected": "Istoric declarații ?",
+   "expected603": "Istoric declarații ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_import_istoric_declaratii",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_65",
+   "window": "Import › Plan de conturi",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-import~",
+    "c:.mig-frand~Plan de conturi"
+   ],
+   "expected": "Plan de conturi",
+   "expected603": "Plan de conturi",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_plan_de_conturi",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_66",
+   "window": "Import › Articole și stoc inițial",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-import~",
+    "c:.mig-frand~Articole și stoc inițial"
+   ],
+   "expected": "Articole și stoc inițial ?",
+   "expected603": "Articole și stoc inițial ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_import_articole_si_stoc_initial",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_67",
+   "window": "Date firmă › Contact și bancă",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-datefirma~",
+    "c:.rap-tab~Contact și bancă"
+   ],
+   "expected": "Fila activă [['', 'Contact și bancă']]",
+   "expected603": "Fila activă [['', 'Contact și bancă']]",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_date_firma",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Date firmă",
+    "conditii": [
+     {
+      "selector": "[aria-selected=\"true\"]",
+      "text": "Contact și bancă"
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_68",
+   "window": "Date firmă › TVA și declarații",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-datefirma~",
+    "c:.rap-tab~TVA și declarații"
+   ],
+   "expected": "Fila activă [['', 'TVA și declarații']]",
+   "expected603": "Fila activă [['', 'TVA și declarații']]",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_date_firma",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Date firmă",
+    "conditii": [
+     {
+      "selector": "[aria-selected=\"true\"]",
+      "text": "TVA și declarații"
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_69",
+   "window": "Date firmă › Regimuri speciale TVA",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-datefirma~",
+    "c:.rap-tab~Regimuri speciale TVA"
+   ],
+   "expected": "Fila activă [['', 'Regimuri speciale TVA']]",
+   "expected603": "Fila activă [['', 'Regimuri speciale TVA']]",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_date_firma",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Date firmă",
+    "conditii": [
+     {
+      "selector": "[aria-selected=\"true\"]",
+      "text": "Regimuri speciale TVA"
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_70",
+   "window": "Date firmă › Bilanț",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-datefirma~",
+    "c:.rap-tab~Bilanț"
+   ],
+   "expected": "Fila activă [['', 'Bilanț']]",
+   "expected603": "Fila activă [['', 'Bilanț']]",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_date_firma",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Date firmă",
+    "conditii": [
+     {
+      "selector": "[aria-selected=\"true\"]",
+      "text": "Bilanț"
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_71",
+   "window": "Date firmă › Evidența firmei",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-datefirma~",
+    "c:.rap-tab~Evidența firmei"
+   ],
+   "expected": "Fila activă [['', 'Evidența firmei']]",
+   "expected603": "Fila activă [['', 'Evidența firmei']]",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_date_firma",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Date firmă",
+    "conditii": [
+     {
+      "selector": "[aria-selected=\"true\"]",
+      "text": "Evidența firmei"
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_72",
+   "window": "Date firmă › Asociați",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-datefirma~",
+    "c:.rap-tab~Asociați"
+   ],
+   "expected": "Fila activă [['', 'Asociați']]",
+   "expected603": "Fila activă [['', 'Asociați']]",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_date_firma",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Date firmă",
+    "conditii": [
+     {
+      "selector": "[aria-selected=\"true\"]",
+      "text": "Asociați"
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_73",
+   "window": "Date firmă › Istoricul modificărilor",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-datefirma~",
+    "c:.rap-tab~Istoricul modificărilor"
+   ],
+   "expected": "Fila activă [['', 'Istoricul modificărilor']]",
+   "expected603": "Fila activă [['', 'Istoricul modificărilor']]",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_date_firma",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Date firmă",
+    "conditii": [
+     {
+      "selector": "[aria-selected=\"true\"]",
+      "text": "Istoricul modificărilor"
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_74",
+   "window": "Șablon contract nou",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-contracte~",
+    "c:#c-nou~"
+   ],
+   "expected": "Șablon nou",
+   "expected603": "Șablon nou",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_sablon_contract_nou",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_75",
+   "window": "Factură recurentă nouă",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-facturi~",
+    "c:#fac-recurente~",
+    "c:#fr-add~"
+   ],
+   "expected": "Șablon nou",
+   "expected603": "Șablon nou",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_factura_recurenta_noua",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_76",
+   "window": "Centre › alocări",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-centrecost~",
+    "c:#cc-alocari~"
+   ],
+   "expected": "Salariați, mijloace fixe și articole pe centre",
+   "expected603": "Salariați, mijloace fixe și articole pe centre",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_centre_alocari",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_77",
+   "window": "Centre › realizat",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-centrecost~",
+    "c:#cc-raport~"
+   ],
+   "expected": "#cc-raport-zona · Niciun centru",
+   "expected603": "#cc-raport-zona · Niciun centru",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_centre_de_cost",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Centre de cost",
+    "conditii": [
+     {
+      "selector": "#cc-raport-zona",
+      "text": "Niciun centru"
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_78",
+   "window": "Centre › bugete",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-centrecost~",
+    "c:#cc-bugete~"
+   ],
+   "expected": "#cc-bugete-zona · Niciun centru",
+   "expected603": "#cc-bugete-zona · Niciun centru",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_centre_de_cost",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Centre de cost",
+    "conditii": [
+     {
+      "selector": "#cc-bugete-zona",
+      "text": "Niciun centru"
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_79",
+   "window": "Emite › Clasificare TVA",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-facturi~",
+    "c:#fac-emite~",
+    "c:.rap-tab~Clasificare"
+   ],
+   "expected": "Emite factură ?",
+   "expected603": "Fila activă [['', 'Clasificare TVA și bon fiscal']]",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_emite_factura",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Emite factură",
+    "conditii": [
+     {
+      "selector": "[aria-selected=\"true\"]",
+      "text": "Clasificare TVA și bon fiscal"
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_80",
+   "window": "Emite › Schimbă seria",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-facturi~",
+    "c:#fac-emite~",
+    "c:#em-schimba-serie~"
+   ],
+   "expected": "Numerotare facturi ?",
+   "expected603": "Numerotare facturi ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_emite_schimba_seria",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_81",
+   "window": "Scadențar › Fișă client",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-facturi~",
+    "c:#fac-scadentar~",
+    "c:#sc-clienti~"
+   ],
+   "expected": "#sc-lista · facturi neîncasate",
+   "expected603": "#sc-lista · facturi neîncasate",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_scadentar",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Scadențar",
+    "conditii": [
+     {
+      "selector": "#sc-lista",
+      "text": "facturi neîncasate"
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_82",
+   "window": "Factură primită de mână",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-facturi~",
+    "c:#fac-primite~",
+    "c:#fp-manual~"
+   ],
+   "expected": "Factură primită · introdusă de mână",
+   "expected603": "Factură primită · introdusă de mână",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_factura_primita_de_mana",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_83",
+   "window": "NIR-urile lunii",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-stocuri~",
+    "c:[data-card='nir']~"
+   ],
+   "expected": "NIR-urile lunii",
+   "expected603": "NIR-urile lunii",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_nir_urile_lunii",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_84",
+   "window": "Stocuri › Inventar",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-stocuri~",
+    "c:#cv-toggle~",
+    "c:#cv-inv~"
+   ],
+   "expected": "Inventar — stoc faptic",
+   "expected603": "Inventar — stoc faptic",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_stocuri_inventar",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_85",
+   "window": "Stocuri › Stoc pe locații",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-stocuri~",
+    "c:#cv-toggle~",
+    "c:#cv-loc-vezi~"
+   ],
+   "expected": "#cv-loc-zona · Stoc pe locații (cantitativ",
+   "expected603": "#cv-loc-zona · Stoc pe locații (cantitativ",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_miscari_si_fise_de_magazie",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Mișcări, fișe de magazie, coduri, nivel minim",
+    "conditii": [
+     {
+      "selector": "#cv-loc-zona",
+      "text": "Stoc pe locații"
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_86",
+   "window": "Stocuri › Transfer între locații",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-stocuri~",
+    "c:#cv-toggle~",
+    "c:#cv-transfer-t~"
+   ],
+   "expected": "Transfer între locații ?",
+   "expected603": "Transfer între locații ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_stocuri_transfer_intre_locatii",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_87",
+   "window": "Stocuri › Reclasificare",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-stocuri~",
+    "c:#cv-toggle~",
+    "c:#cv-recl-t~"
+   ],
+   "expected": "Reclasificare tip produs",
+   "expected603": "Reclasificare tip produs",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_stocuri_reclasificare",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_88",
+   "window": "Stocuri › Inventar pe mobil",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    "c:#fa-stocuri~",
+    "c:#cv-toggle~",
+    "c:#cv-inv-mobil~"
+   ],
+   "expected": "Inventar pe mobil (numărare oarbă) ?",
+   "expected603": "Inventar pe mobil (numărare oarbă) ?",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_stocuri_inventar_pe_mobil",
+   "tip": "fereastra"
+  },
+  {
+   "id": "L2_89",
+   "window": "RIP › Fișa D212",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F4",
+   "steps": [
+    "c:#fa-rip~",
+    "c:#r-d212~"
+   ],
+   "expected": "#r-mesaj · Fișa de calcul D212",
+   "expected603": "#r-mesaj · Fișa de calcul D212",
+   "entity": "F4 PFA Sistem Real · CUI 40410000",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_registru_incasari_plati",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Registru încasări/plăți",
+    "conditii": [
+     {
+      "selector": "#r-mesaj",
+      "text": "Fișa de calcul D212"
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_90",
+   "window": "RIP › Registru-inventar",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F4",
+   "steps": [
+    "c:#fa-rip~",
+    "c:#r-inv~"
+   ],
+   "expected": "#r-mesaj · Registru-inventar",
+   "expected603": "#r-mesaj · Registru-inventar",
+   "entity": "F4 PFA Sistem Real · CUI 40410000",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_registru_incasari_plati",
+   "tip": "stare_a_parintelui",
+   "martor_r4": {
+    "tip": "stare",
+    "parinte": "Registru încasări/plăți",
+    "conditii": [
+     {
+      "selector": "#r-mesaj",
+      "text": "Registru-inventar"
+     }
+    ]
+   }
+  },
+  {
+   "id": "L2_91",
+   "window": "Detaliu factură › nota",
+   "level": "nivel2",
+   "role": "contabil",
+   "firm": "F1",
+   "steps": [
+    {
+     "click": "#fa-facturi"
+    },
+    {
+     "click": "#fac-istoric"
+    },
+    {
+     "luna": "2026-10"
+    },
+    {
+     "factura": "F1A nr. 19"
+    },
+    {
+     "click": "#fd-vezi-nota"
+    }
+   ],
+   "expected": "Nota din 31.10.2026; #fd-nota-linii și #fd-nota-jurnal; identitate F1 din factura părinte",
+   "expected603": "Nota din 31.10.2026; #fd-nota-linii și #fd-nota-jurnal; identitate F1 din factura părinte",
+   "entity": "F1 Comert Stoc SRL · CUI 401002001",
+   "prior": "EXECUTAT; identitate confirmată la ambele dimensiuni",
+   "window_id": "firma_detaliu_factura_nota",
+   "tip": "fereastra",
+   "martor_r4": {
+    "tip": "nota",
+    "parinte": "Nota din 31.10.2026",
+    "conditii": [
+     {
+      "selector": "#fd-nota-data",
+      "text": "F1A nr. 19"
+     },
+     {
+      "selector": "#fd-nota-linii",
+      "text": "4111"
+     },
+     {
+      "selector": "#fd-nota-jurnal",
+      "text": "Registrul jurnal"
+     }
+    ]
+   }
+  }
+ ],
+ "unitate": "302 poziții traseu–rol înainte de multiplicarea cu cele două rezoluții. window_id leagă stările de aceeași fereastră. Cazurile specifice de egalitate se verifică prin identitatea observată."
+}

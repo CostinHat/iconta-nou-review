@@ -255,6 +255,8 @@ def test_texte_17_5_I(browser):
         # 2. Produse F1: justificarea pe rândul ei, introdusă
         _card(pg, parcurs, F1, "#fa-produse", ".pr-rand")
         _cere(rele, "Produse", _text(pg), contine=["Temeiul cotei:", "cota de pe NIR nr 4 din 20.10.2026"])
+        sursa_nir = pg.locator(TOP + ".pr-rand").filter(has_text="cota de pe NIR nr 4 din 20.10.2026")
+        assert any("cota de pe NIR nr 4 din 20.10.2026" in r.inner_text() for r in sursa_nir.all()), "AC335: proveniența non-AI trebuie să fie vizibilă"
         if "· cota de pe NIR" in _text(pg):
             rele.append("Produse: justificarea e încă lipită după « · » pe rândul prețului")
 
