@@ -3,7 +3,7 @@
 auditul complet; decizii_17_5_J.txt și «De ce» din comanda_17_5_J.txt). Scris de arhitect; Code nu îl modifică.
 
 La 1366×768, ceas înghețat 03.11.2026, cu contul administratorului (dovada.71507), pe F1 Comert Stoc (micro), F3 Intracomunitar, F5 SRL Salariati și F6 Migrare Test (profit):
-  1. AC052: Registrul de evidență fiscală F6 pe 2025 spune cauza refuzului (evidența începe după 30.09.2026, rulajele anului lipsesc) și are butonul «Deschide Import date»; selectorul anului rămâne;
+  1. AC052 / C205.1: Registrul de evidență fiscală F6 pe 2025 (an anterior preluării) spune cauza refuzului (rulajele nu sunt acoperite de evidența firmei, se folosește evidența din acea perioadă), fără «Deschide Import date» (importul nu acoperă anul anterior); selectorul anului rămâne (17.5-F153, C269);
   2. AC053: Registrul F1 (micro) are deasupra nota «Firma e pe impozitul pe veniturile microîntreprinderilor …», varianta pornită rămâne «profit»; la F6 (profit) nota nu apare;
   3. AC135: în lista «Tip declarație» a lui F1 rândul D177 poartă motivul (art. 56 alin. (2^5)) și nu se poate alege;
   4. AC103: alegerea oricărui rând de perioadă din listă (D112, D300, D394, D406, înainte de preluare) pune în An/Lună/Trimestru perioada RÂNDULUI ales (martor: «D300 · 10/2026» → octombrie);
@@ -205,6 +205,22 @@ def _asteapta_text(pg, text, timp=12000):
         return False
 
 
+def _refuz_f6_2025(pg, rele):
+    card = pg.locator(TOP + "#rf-carduri button[data-card='eroare']")
+    card.wait_for(state="visible", timeout=10000)
+    selector = pg.locator(TOP + "#rf-an")
+    if selector.count() != 1 or not selector.is_visible() or selector.input_value() != "2025":
+        rele.append("Registru F6: selectorul nu indică 2025")
+    titlu = "Nu s-a putut întocmi registrul pe 2025"
+    _cere(rele, "Registru F6 2025", _text(pg), contine=[titlu], lipseste=["Deschide Import date"])
+    card.click(timeout=10000)
+    pg.locator(TOP + "#rf-refuz-iesire").wait_for(state="attached", timeout=10000)
+    _cere(rele, "Detaliu refuz F6 2025", _text(pg), contine=[titlu, "nu sunt acoperite de evidența firmei",
+          "folosește evidența contabilă din acea perioadă"], lipseste=["Deschide Import date"])
+    if pg.locator(FER).get_by_role("button", name="Deschide Import date", exact=True).count():
+        rele.append("Detaliu refuz F6 2025: butonul «Deschide Import date» este prezent")
+
+
 def test_declaratii_17_5_J(browser):
     from core import ceas_proba
     parcurs = _incarca_parcurs_17_1()
@@ -216,27 +232,9 @@ def test_declaratii_17_5_J(browser):
         pg = b.new_page()
         pg.goto(BAZA + "/", wait_until="load", timeout=30000)
 
-        # 1. AC052 — F6 (profit), registrul pe 2025: cauza refuzului + «Deschide Import date»; selectorul anului rămâne
+        # 1. AC052 — F6 (profit), registrul pe 2025: cauza refuzului fără «Deschide Import date»; selectorul anului rămâne
         if _card(pg, parcurs, F6, "#fa-regfiscal", "#rf-an"):
-            pg.wait_for_timeout(2500)
-            selector_ok = pg.locator("#rf-an").count() > 0   # se măsoară pe fereastra registrului, ÎNAINTE de deschiderea detaliului cardului (ferestrele se înlocuiesc în DOM)
-            if "Deschide Import date" not in _text(pg):   # butonul poate sta în cardul de eroare deschis
-                try:
-                    pg.click(TOP + "#rf-carduri button[data-card='eroare']", timeout=10000)
-                    pg.wait_for_timeout(2000)
-                except Exception:   # noqa: BLE001
-                    pass
-            t = _text(pg)
-            _cere(rele, "Registru F6 2025", t, contine=["Nu s-a putut întocmi registrul pe 2025", "evidența începe după 30.09.2026", "Deschide Import date"])
-            if not selector_ok:
-                rele.append("Registru F6 2025: selectorul anului (#rf-an) lipsește")
-            butoane = pg.locator(TOP + "button", has_text="Deschide Import date")
-            if butoane.count():
-                try:
-                    butoane.first.click(timeout=10000)
-                    pg.wait_for_selector(TOP + "#mig-pasi", timeout=20000)
-                except Exception:   # noqa: BLE001
-                    rele.append("Registru F6 2025: «Deschide Import date» nu deschide Import date (meniul #mig-pasi)")
+            _refuz_f6_2025(pg, rele)
         else:
             rele.append("Registru F6: cardul «Registrul de evidență fiscală» nu s-a deschis")
 

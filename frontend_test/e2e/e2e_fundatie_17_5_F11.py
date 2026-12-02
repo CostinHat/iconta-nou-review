@@ -9,7 +9,7 @@ Fiecare g.ID se măsoară la 1366×768 și 603×590, cu captura lui.
   g.3 AC239 · Cabinet › Consultanță fiscală › rândul firmei alese › «←» = lista cabinetului, cu rândul și derularea; fereastra deschisă e a firmei alese.
   g.4 AC240 · Cabinet › Control fiscal › «Deschide» pe firma aleasă, din două stări citite: altă firmă în lucru; aceeași firmă în lucru. Antetul
       «Detaliu firmă» poartă numele și CUI-ul firmei alese, iar bara «În lucru» firma aleasă.
-  g.5 AC242 · Registrul de evidență fiscală: singurul principal e «Descarcă PDF», în bara de jos; «Adaugă ajustarea» e secundar, vizibil, activ, în corp.
+  g.5 AC242 · Registrul de evidență fiscală: singurul principal e «Descarcă PDF», în bara de jos; «Adaugă ajustarea» e secundar, vizibil, în corp, inactiv cât câmpurile sumei și documentului sunt goale (17.5-F153, C268: a.7 din F15).
   g.6 AC238 · «Control fiscal» al cabinetului: exact un semn «?» vizibil în titlu, pentru F022, pe rândul textului; clicul deschide ajutorul F022.
   g.7 AC219.1 · «Schimbă seria / numerotarea»: text în casetă pe ambele axe, normal și cu caseta strânsă până la rupere (independent de font);
       butonul activ; clicul deschide «Numerotare facturi».
@@ -169,7 +169,7 @@ def a_g5(m):
     if [(x.get("text"), x.get("in_bara")) for x in p] != [("Descarcă PDF", True)]:
         r.append("butoane cu aspect de principal: %s" % [(x.get("text"), x.get("in_bara")) for x in p])
     if not (a.get("vizibil") is True and a.get("secundar") is True and a.get("primar") is False and a.get("in_bara") is False
-            and a.get("handler") is True and a.get("in_corp") is True and a.get("activ") is True and a.get("actiune") == ACTIUNE_AJUSTARE and a.get("text") == "Adaugă ajustarea"):
+            and a.get("in_corp") is True and a.get("activ") is False and a.get("suma") == "" and a.get("document") == "" and a.get("actiune") == ACTIUNE_AJUSTARE and a.get("text") == "Adaugă ajustarea"):
         r.append("«Adaugă ajustarea»: %s" % a)
     return r
 
@@ -268,7 +268,7 @@ def masura_completa(i, m):
     if i=="g.5":
         a=m.get("ajustare")
         return are(m,"principale") and (are(a,"vizibil","exista") and (a["exista"] is False or
-                    are(a,"text","primar","secundar","in_bara","in_corp","actiune","activ","handler")))
+                    are(a,"text","primar","secundar","in_bara","in_corp","actiune","activ","suma","document")))
     if i=="g.6":
         if m.get("semne") and len(m["semne"])==1 and m["semne"][0].get("ajutor")==AJUTOR_CONTROL:
             return are(m.get("deschidere"),"url","stare_http","antet","afisat","catalog")
@@ -488,16 +488,10 @@ def test_fundatie_17_5_F11(browser, capsys, record_property):
                 if (!b) return {vizibil:false,exista:false}; b.scrollIntoView({block: 'center'});
                 return {exista:true,vizibil: viz(b), text: txt(b), secundar: b.classList.contains('buton-secundar'), primar: b.classList.contains('buton-primar'),
                         in_corp: !!b.closest('.fereastra-corp'), in_bara: !!(j && j.contains(b)), activ: !b.disabled && b.getAttribute('aria-disabled') !== 'true', actiune: b.getAttribute('data-actiune')}; }""")}
-        a=m["ajustare"]
-        a["handler"]=False
-        if a.get("activ") and a.get("vizibil"):
-            top=pg.locator(TOP+".fereastra").last
-            sel=top.locator("#aj-rand")
-            if not sel.evaluate("e=>e.value===''&&e.selectedOptions[0]?.hasAttribute('data-alege')"):
-                raise Neexecutat("opțiunea D101 nu este cea goală")
-            top.locator("#aj-adauga").click()
-            eroare=top.locator('.msg-eroare[data-camp="aj-rand"]')
-            a["handler"]=eroare.count()==1 and eroare.is_visible() and bool(eroare.inner_text().strip())
+        if m["ajustare"].get("exista"):
+            top = pg.locator(TOP + ".fereastra").last
+            m["ajustare"]["suma"] = top.locator("#aj-suma").input_value().strip()
+            m["ajustare"]["document"] = top.locator("#aj-document").input_value().strip()
         m["captura"] = poza(pg, "g.5", z)
         return m
 

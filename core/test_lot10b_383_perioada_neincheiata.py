@@ -85,8 +85,8 @@ def test_d318_perioada_de_rambursare_din_formular():
 def test_forma_gresita_ajunge_la_refuzul_ei_de_forma():
     """O lună în afara intervalului nu e „perioadă neîncheiată”: poarta o lasă refuzului de formă (`valideaza_cerere`), fără excepție de
     calendar (luna 13 nu trece prin `monthrange`)."""
-    declaratii_api.refuza_perioada_neincheiata("d300", {"an": 2026, "luna": 13})
-    declaratii_api.refuza_perioada_neincheiata("d300", {"an": "2026", "luna": 10})
+    assert declaratii_api.refuza_perioada_neincheiata("d300", {"an": 2026, "luna": 13}) is None
+    assert declaratii_api.refuza_perioada_neincheiata("d300", {"an": "2026", "luna": 10}) is None
 
 
 def test_bilantul_pe_anul_in_curs_se_refuza_si_pe_ecranul_bilant(azi_20_10):

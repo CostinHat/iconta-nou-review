@@ -67,6 +67,13 @@ EXCEPTII = {
     "F284": "804", "LIVE F284": "804",
     "F285": "804", "LIVE F285": "804",
     "F286": "804", "LIVE F286": "804",
+    # [17.5-F153, C267 = 805] rândurile F287–F291 documentează ajutorul ferestrelor existente (texte aprobate, anexa_ajutor_17_5_F15.json),
+    # fără rute și fără funcții noi: cheile «F<id>» și «LIVE F<id>»
+    "F287": "805", "LIVE F287": "805",
+    "F288": "805", "LIVE F288": "805",
+    "F289": "805", "LIVE F289": "805",
+    "F290": "805", "LIVE F290": "805",
+    "F291": "805", "LIVE F291": "805",
     "GET /tenants/{tenant_id}/ciorne-formular/{formular}": "495",
     "PUT /tenants/{tenant_id}/ciorne-formular/{formular}": "495",
     "DELETE /tenants/{tenant_id}/ciorne-formular/{formular}": "495",
