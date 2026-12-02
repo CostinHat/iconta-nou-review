@@ -1,0 +1,18 @@
+PASI 17.5-F151 · f. martori pe ambele revizii, a. comportamente schimbate.
+f.1 | emite | Emite factură | text_vizibil | Emite factură | Titlul ferestrei F1 | .fereastra h2.pf-titlu
+f.2 | emite | Emite factură | text_vizibil | F1 Comert Stoc SRL · CUI 401002001 | Identitatea F1 | .fereastra-antet
+a.1 | banca | Bancă | egal | 0 | Cardul desenat la 603, zece linii și cinci categorii, fără depășire laterală | #bk-carduri [data-card="explicatii"] .card-text
+a.6 | banca | Bancă | text_vizibil | 4 fără potrivire | Același card conține populația pregătită | #bk-carduri [data-card="explicatii"] .card-text
+a.2 | obiect | Operațiuni speciale | text_vizibil | Niciun obiect intrat și nedat în folosință | Motiv citibil în câmpul activ | .camp:has(#op-obiect_id)
+a.3 | factura | Operațiuni speciale | text_vizibil | Nicio factură emisă neîncasată | Motiv citibil în câmpul activ | .camp:has(#op-factura_id)
+f.3 | trezorerie | Operațiuni speciale | text_vizibil | Planul firmei n-are niciun cont 5124, 5121 sau 5314 | Motiv citibil în câmpul activ | .camp:has(#op-cont_banca)
+a.4 | consultanta | Consultanță fiscală | text_vizibil | Estimările condiționate și avantajul net al salariaților se văd separat. | Explicația sumei cabinetului | .pf-intro
+a.5 | vouchere | Detalii M2 | text_vizibil | completează dosarul M2 al salariatului | Ipoteza M2 din firma F1 | [data-masura="M2"] .cs-detalii
+a.7 | ajustare | Registrul de evidență fiscală | activ | false | A3 · câmpurile sumei și documentului goale împiedică adăugarea ajustării | #aj-adauga
+f.4 | ajustare | Registrul de evidență fiscală | text_vizibil | Descarcă PDF | A6 · acțiunea principală a registrului este independentă de ajustarea goală | .fereastra-jos .buton-primar
+f.5 | primite-spv | Facturi primite din SPV | text_vizibil | Firma nu e conectată la SPV | A1 · motivul controlului de citire a facturilor în firma F1 fără conexiune | #fp-verifica-motiv
+f.6 | primite-spv | Facturi primite din SPV | activ | false | Controlul Verifică acum în SPV pe aceeași firmă | #fp-verifica
+f.7 | nota-sursa | Nota documentului | text_vizibil | 4111 = 707 | 4 a · contul liniei de venit din nota sursă F1A nr. 19; storno mixt este verificat separat în i.11 | #fd-nota-linii
+f.8 | miscari-articol | Mișcări și fișe de magazie | text_vizibil | Fișa: Marfa A | 4 e · identitatea articolului ales pentru comparația stocului pe aceeași dată | #cv-fisa-zona .pf-frand-nume:has(+ .cv-fisa-totaluri)
+f.9 | miscari-articol | Mișcări și fișe de magazie | text_vizibil | În evidență (validat): 122 · | 4 e · stocul în evidență al articolului ales | #cv-fisa-zona .cv-fisa-totaluri
+f.10 | miscari-articol | Mișcări și fișe de magazie | text_vizibil | cu ciornele: 145 · | 4 e · stocul fizic incluzând ciornele, pentru același articol | #cv-fisa-zona .cv-fisa-totaluri
