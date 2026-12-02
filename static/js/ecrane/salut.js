@@ -9,7 +9,7 @@
 import { api, dataRo, esc, ICOANE, CULORI_CARD } from "../api.js?v=d70216bf9f";
 import { randeazaRecomanda } from "./recomanda.js?v=6f28df7933"; // [p31_recomanda]
 import { randeazaRaporteaza } from "./raporteaza.js?v=1c7aa06881"; // [p34_raporteaza]
-import { marcheazaSesiuneInterna } from "./admin_analytics.js?v=e2cdc3d028";   // [lotul 13, 649] sesiunea deschisă: vizitele publice nu se numără
+import { marcheazaSesiuneInterna } from "./admin_analytics.js?v=225e8b7459";   // [lotul 13, 649] sesiunea deschisă: vizitele publice nu se numără
 
 function svg(nume, culoare) {
   return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${culoare}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICOANE[nume] || ""}</svg>`;

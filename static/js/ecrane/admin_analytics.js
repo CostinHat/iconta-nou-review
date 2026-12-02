@@ -1,7 +1,7 @@
 // admin_analytics.js — Admin iConta: analytics public (doar superadmin).
 // Cifre ANONIME din public.eveniment_public: pe eveniment, pe zi, pe pagina de provenienta.
 // Tabela nu contine niciun identificator (fara IP/UA/cookie/sesiune) -> fara date personale.
-import { api, esc, CULORI_CARD, cate, dupaNumar, dataRo } from "../api.js?v=d70216bf9f";
+import { api, esc, CULORI_CARD, cate, dupaNumar, dataRo, semnAjutor } from "../api.js?v=d70216bf9f";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] explicația despre date anonime e card, nu text pe ecran
 
 // [lotul 13, deficiența 649 — „Cifrele includ vizitele noastre de testare […]; nu se pot separa vizitatorii reali. Fără a adăuga
@@ -70,7 +70,7 @@ export async function randeazaAdminAnalytics(corp, nav) {
   // pe trei coloane, iar zona lor derulează (lista pe zile are 30 de rânduri)
   corp.innerHTML = `
     <div class="an-antet rezumat-fix">
-      <h2 class="pf-titlu">Analytics public — ${d.zile === 1 ? "ultima zi" : "ultimele " + cate(d.zile, "zi", "zile")}</h2>
+      <h2 class="pf-titlu">Analytics public — ${d.zile === 1 ? "ultima zi" : "ultimele " + cate(d.zile, "zi", "zile")} ${semnAjutor("F289")}</h2>
       <p class="ecran-nota"><strong>${Number(d.total) || 0}</strong> ${dupaNumar(Number(d.total) || 0, "eveniment înregistrat", "evenimente înregistrate")}.</p>
       <div id="an-carduri"></div>
       <p class="ecran-nota" id="an-intern">Nu se numără vizitele dintr-un browser în care e deschisă o sesiune iConta.eu (cabinet sau Panou

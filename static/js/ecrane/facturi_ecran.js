@@ -458,7 +458,7 @@ function primitaManuala(corp, nav, tenantId, opt) {
   let COTE = [];
   const tara = () => ((corp.querySelector("#pm-tara") || {}).value || "").trim().toUpperCase();
   corp.innerHTML = `
-    <h2 class="pf-titlu">Factură primită · introdusă de mână</h2>
+    <h2 class="pf-titlu">Factură primită · introdusă de mână ${semnAjutor("F287")}</h2>
     <p class="pf-intro">De pe factura furnizorului (hârtie sau PDF). Se validează la fel ca o factură venită din SPV: nota pe contul ales și, la un cont de stoc, intrarea în gestiune.</p>
     <div class="grila-doc" style="grid-template-columns:1fr 2fr 2fr">
       <label class="camp"><span class="camp-eticheta">Țara furnizorului (ISO)<span class="oblig">*</span></span><input class="camp-input" id="pm-tara" maxlength="2" placeholder="ex. RO" aria-label="Țara furnizorului"></label>
@@ -1529,7 +1529,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
     // [15.1, 673.1] nota se deschide în fereastra ei (720 px, centrată), nu în Registrul jurnal, în mijlocul listei; „Deschide în Registrul jurnal” rămâne un drum
     const [nota] = await noteGenerate(tenantId, [nc.id], nc.data);
     nav.deschide("Nota " + (nc.eticheta || ""), (c2) => {
-      c2.innerHTML = `<h2 class="pf-titlu">Nota ${esc(nc.eticheta || "")}</h2>
+      c2.innerHTML = `<h2 class="pf-titlu">Nota ${esc(nc.eticheta || "")} ${semnAjutor("F288")}</h2>
         <p class="ecran-nota" id="fd-nota-data">${esc(dataRo(nc.data))}${nota && nota.eticheta ? " · " + esc(nota.eticheta) : ""}</p>
         <div id="fd-nota-linii" class="fd-nota-linii">${nota && nota.linii.length ? liniiNotaHtml(nota.linii) : "Nota n-are rânduri de afișat."}</div>
         <p style="margin-top:12px"><button type="button" class="buton-secundar" id="fd-nota-jurnal" data-fara-actiune="navigare la Registrul jurnal; validarea de acolo poartă acțiunea">Deschide în Registrul jurnal</button></p>`;

@@ -55,6 +55,8 @@ NEPUBLICE = {
     "F152": "stricată la testare (572 / 573: triajul AI al sesizărilor) — revine după retest",
     "F120": "stricată la testare (576: analiza AI a tiparelor inventa) — revine după retest",
     "F108": "funcție a administratorului platformei (înregistrarea cabinetelor), nu a cabinetului",
+    "F289": "funcție a administratorului platformei (Analytics public)",
+    "F291": "funcție a administratorului platformei (înregistrarea în Panou Admin)",
     "F109": "funcție a administratorului platformei (suspendarea cabinetelor), nu a cabinetului",
     "F068": "dublură a lui F005 (API): API-ul se folosește cu cheia creată în Setări cont",
     "F114": "dublură a lui F005 (API)",

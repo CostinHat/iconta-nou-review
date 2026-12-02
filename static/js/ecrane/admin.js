@@ -7,7 +7,7 @@ import { api, semnAjutor, ultimaCerere, arataMesaj, dataRo, ICOANE, CULORI_CARD,
 import { randeazaAdminRaportari } from "./admin_raportari.js?v=ac9c083ad5";
 import { randeazaAdminActivitate } from "./admin_activitate.js?v=4fa2160082";
 import { randeazaAdminSanatate } from "./admin_sanatate.js?v=5ca3b1cd8f";
-import { randeazaAdminAnalytics, marcheazaSesiuneInterna } from "./admin_analytics.js?v=e2cdc3d028";
+import { randeazaAdminAnalytics, marcheazaSesiuneInterna } from "./admin_analytics.js?v=225e8b7459";
 import { numeDeSalut } from "./salut.js?v=f5a3ed7133";
 import { panouNotificari } from "./setari.js?v=9194a8a3d4";   // [17.10.2026, lotul 7] același panou ca în Setări cont   // [269] numele din salut, același loc ca pagina principală
 
@@ -262,7 +262,7 @@ async function randeazaAdminAnunturi(corp, nav) {
 // o singură dată, aici, ca superadminul să-l poată da direct dacă emailul nu ajunge.
 async function randeazaAdminInvitatii(corp) {
   corp.innerHTML = `
-    <h2 class="pf-titlu">Invitații cabinete</h2>
+    <h2 class="pf-titlu">Invitații cabinete ${semnAjutor("F290")}</h2>
     <p class="pf-intro">Invitația creează contul unui cabinet adus de tine, oricum ar fi setată înregistrarea (cardul „Înregistrare”). E valabilă 14 zile și se folosește o singură dată, numai cu emailul invitat.</p>
     <div class="rezumat-fix">   <!-- [lotul 10, 421 / 424, DS cap.9 v2.97 pct.5-6] invitația nouă și mesajul ei rămân sus cât derulezi lista -->
     <label class="camp" style="max-width:420px"><span class="camp-eticheta">Email cabinet <span class="oblig">*</span></span>
@@ -370,15 +370,15 @@ async function cereriNeconfirmate(zona) {
 // [15.10.2026, „Lotul 4” pct.6, verbatim în DECIZII] „Comutator în Panou Admin: «Înregistrare: liberă, cu confirmarea emailului /
 // numai prin invitație», ca să o pot schimba eu fără publicare.” Valoarea stă în baza de date (`setari_platforma`), nu în cod.
 async function randeazaAdminInregistrare(corp) {
-  corp.innerHTML = `<h2 class="pf-titlu">Înregistrare</h2><p class="ecran-nota">Se încarcă…</p>`;
+  corp.innerHTML = `<h2 class="pf-titlu">Înregistrare ${semnAjutor("F291")}</h2><p class="ecran-nota">Se încarcă…</p>`;
   let st;
   try { st = await api.get("/admin/setari/inregistrare"); } catch (e) {
-    corp.innerHTML = `<h2 class="pf-titlu">Înregistrare</h2><p class="ecran-nota pe-randuri">${esc((e && e.mesaj) || "Setarea nu se poate încărca.")}</p>`;
+    corp.innerHTML = `<h2 class="pf-titlu">Înregistrare ${semnAjutor("F291")}</h2><p class="ecran-nota pe-randuri">${esc((e && e.mesaj) || "Setarea nu se poate încărca.")}</p>`;
     return;
   }
   const deseneaza = () => {
     corp.innerHTML = `
-      <h2 class="pf-titlu">Înregistrare</h2>
+      <h2 class="pf-titlu">Înregistrare ${semnAjutor("F291")}</h2>
       <p class="pf-intro">Cum își creează contul un cabinet nou. Schimbarea se aplică imediat, fără publicare. Invitațiile (cardul „Invitații cabinete”) funcționează în ambele moduri.</p>
       <fieldset class="camp" id="ins-moduri" style="border:0;padding:0;margin:0 0 12px">
         <legend class="camp-eticheta">Înregistrare</legend>

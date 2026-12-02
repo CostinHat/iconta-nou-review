@@ -5,8 +5,14 @@ max poarta_verificator 110
 max poarta_pytest 820
 max poarta_plasa 4660
 runde_verificator_max: 2
-sursa pragurilor 17.5-F15: generate de scripts/praguri_automate.py la 2026-12-01T21:00:12+02:00 din .lot_jurnal.log; loturi folosite: 17.5-F8, 17.5-F11, 17.5-F17 (3)
+sursa pragurilor 17.5-F15: generate de scripts/praguri_automate.py la 2026-12-02T01:11:40+02:00 din .lot_jurnal.log; loturi folosite: 17.5-F8, 17.5-F11, 17.5-F17 (3)
+  hook: maxim 108 s (lotul 17.5-F8, rularea 990992-1795927845920) din 16 rulari complete, 0 rulari «intrerupt» ignorate, prag 130 s
+  poarta_verificator: maxim 91 s (lotul 17.5-F17, rularea 3124316-1796131836524) din 3 rulari complete, 0 rulari «intrerupt» ignorate, prag 110 s
+  poarta_pytest: maxim 683 s (lotul 17.5-F17, rularea 3124316-1796131927657) din 3 rulari complete, 0 rulari «intrerupt» ignorate, prag 820 s
+  poarta_plasa: maxim 3883 s (lotul 17.5-F17, rularea 3124316-1796132610153) din 3 rulari complete, 0 rulari «intrerupt» ignorate, prag 4660 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
 fisiere_permise:
+  genereaza_grupe_functii.py (numai clasificarea EXCLUDE a F289 și F291)
   DECIZII.md (catalog, măsurile verificate și registrele lotului; păstrează gărzile existente)
   DEFICIENTE.md (catalog, măsurile verificate și registrele lotului; păstrează gărzile existente)
   DESIGN_SYSTEM.md (catalog, măsurile verificate și registrele lotului; păstrează gărzile existente)
