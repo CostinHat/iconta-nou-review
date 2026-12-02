@@ -1,0 +1,13 @@
+[lacat_test] lacăt preluat de la pid 513659 (mort sau refolosit)
+([('f.1', 'trece', ''), ('f.2', 'trece', '')], 'trece')
+([('a.1', 'pica', "găsit '1', așteptat '0'"), ('a.6', 'pica', "'4 fără potrivire' nu apare în textul vizibil din fereastră: ''")], 'pica')
+([('a.2', 'pica', "'Niciun obiect intrat și nedat în folosință' nu apare în textul vizibil din fereastră: 'Obiectul de inventar * Valoarea vine de la obiect.'")], 'pica')
+([('a.3', 'pica', "'Nicio factură emisă neîncasată' nu apare în textul vizibil din fereastră: 'Factura neîncasată * Suma (soldul facturii) și zilele de la scadență le ia aplicația.'")], 'pica')
+([('f.3', 'trece', '')], 'trece')
+([('a.4', 'pica', "'Estimările condiționate și avantajul net al salariaților se văd separat.' nu apare în textul vizibil din fereastră: 'Firmele tale cu cel puțin o măsură care se aplică. Economia adună numai economiile de impozit ale firmei (M3, M5), care se pot cumula.'")], 'pica')
+([('a.5', 'pica', "'completează dosarul M2 al salariatului' nu apare în textul vizibil din fereastră: 'Pașii calculului Ionescu Ion, 02.12.2026: tichete 21 × 45,00 lei = 945,00 lei; net în numerar 2.530,00 lei + tichete 945,00 lei, față de majorarea brutului la 5.424,21 lei cu net 3.212,21 lei; diferen'")], 'pica')
+([('a.7', 'pica', 'găsit true, așteptat false'), ('f.4', 'trece', '')], 'pica')
+([('f.5', 'trece', ''), ('f.6', 'trece', '')], 'trece')
+([('f.7', 'trece', '')], 'trece')
+([('f.8', 'trece', ''), ('f.9', 'trece', ''), ('f.10', 'trece', '')], 'trece')
+
