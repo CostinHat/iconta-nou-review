@@ -1,0 +1,12 @@
+PASI 17.5-F155 · pe copia 8019
+f.1 | banca | Bancă | text_vizibil | 4 fără potrivire | Cardul întreg, categoria fără potrivire | [data-card="explicatii"] .card-text
+f.2 | banca | Bancă | egal | 0 | Cardul încape lateral la 603×590. Numărul de linii și categoriile au propria dovadă. | [data-card="explicatii"] .card-text
+f.3 | nota-sursa | Nota documentului | text_vizibil | 4111 = 707 | Linia de venit din nota F1A nr. 19 | #fd-nota-linii
+a.1 | raport-z | Raport Z | activ | false | Generează notă pe gol este inactiv | #z-salveaza
+a.2 | raport-z | Raport Z | text_vizibil | Completează: | Motivul formularului gol | .fereastra-corp
+a.3 | dispozitie | Dispoziție nouă | nr_randuri | 1 | Un ajutor F017 în titlul dispoziției | h2 button[data-ajutor="F017"]
+a.4 | dispozitie | Dispoziție nouă | text_vizibil | ? | Semnul contextual vizibil în titlu | h2.pf-titlu
+f.4 | banca | Bancă | text_vizibil | 1 potrivire de verificat | Eticheta categoriei în cardul vizibil | [data-card="explicatii"] .card-text
+f.5 | banca | Bancă | text_vizibil | 1 potrivire parțială | Eticheta categoriei în cardul vizibil | [data-card="explicatii"] .card-text
+f.6 | banca | Bancă | text_vizibil | 1 operațiune a băncii | Eticheta categoriei în cardul vizibil | [data-card="explicatii"] .card-text
+f.7 | banca | Bancă | text_vizibil | 4 contate, note nevalidate | Eticheta categoriei în cardul vizibil | [data-card="explicatii"] .card-text

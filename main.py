@@ -1338,6 +1338,7 @@ class ClientIn(BaseModel):
     cod_postal: Optional[str] = None
     status: str = "activ"
     afiliat: bool = False   # [lotul 10, 428] persoană afiliată (CF art.7 pct.26) -> regulile generale de exigibilitate (art.282 alin.(6) lit.d)
+    tara: Optional[str] = None   # [17.5-F155, AC326] țara declarată a partenerului (None = urmează codul fiscal)
 
 class ClientEdit(BaseModel):
     nume: Optional[str] = None
@@ -1350,6 +1351,7 @@ class ClientEdit(BaseModel):
     cod_postal: Optional[str] = None
     status: Optional[str] = None
     afiliat: Optional[bool] = None   # [lotul 10, 428] bifa „persoană afiliată (Cod fiscal art.7 pct.26)”
+    tara: Optional[str] = None   # [17.5-F155, AC326] țara declarată a partenerului; refuzată când contrazice codul fiscal sau județul
 
 class FurnizorIn(BaseModel):   # [lotul 11, decizia 10.3] fișa furnizorului (localitatea și județul citite de D406 / D394)
     nume: str

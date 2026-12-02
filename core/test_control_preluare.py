@@ -243,3 +243,51 @@ def test_motivul_neverificabil_are_forma_etichetei_urmate_de_nu_se_poate_verific
     assert doua == "Diferențe stocuri — nu se poate verifica · TVA declarat — nu se poate verifica"
     assert "nu se poate verifica:" not in doua
     assert ucf.motiv_neverificabil(firma()) is None                       # negativ: nicio etichetă gri, niciun motiv (o etichetă verde nu apare)
+
+
+SCH_DATE = "efemer_control_preluare_date"
+
+
+@pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
+def test_ac327_data_balantei_si_data_documentelor_de_sold_cu_provenienta():
+    """[17.5-F155, AC327] Ziua soldurilor preluate (`audit_preluare.date_preluare`): balanța fără dată scrisă -> data dedusă din luna
+    preluării (`bilant_api.data_soldurilor`, 31.07 pentru 08/2026); partenerii -> data documentului de sold (factura `preluata`), nu a
+    unei facturi istorice obișnuite; cele două diferă. Cu data scrisă identică în balanță: concordanță. Două documente de sold cu date
+    diferite: data rămâne multiplă, fără o zi aleasă în locul ei."""
+    from core import audit_preluare as ap
+    sablon = io.open(os.path.join(_RAD, "tenant_template.sql"), encoding="utf-8").read()
+    with _db.get_conn() as c:
+        try:
+            with c.cursor() as cur:
+                cur.execute("DROP SCHEMA IF EXISTS %s CASCADE" % SCH_DATE)
+                cur.execute(_tp.parametrizeaza_template(sablon, SCH_DATE))
+                cur.execute("INSERT INTO %s.firma_profil (id, nume, cui, luna_preluare) VALUES (1, 'PRELUARE SRL', '14399840', '2026-08-01')"
+                            % SCH_DATE)
+                cur.execute("INSERT INTO %s.solduri_initiale (cont, denumire, sold_debitor, sold_creditor) VALUES "
+                            "('4111', 'Clienți', 2000, 0), ('1012', 'Capital', 0, 2000)" % SCH_DATE)
+                cur.execute("INSERT INTO %s.solduri_parteneri (cont, cui, denumire, sold_debitor) VALUES ('4111', '410001005', "
+                            "'Client Test SRL', 2000)" % SCH_DATE)
+                cur.execute("INSERT INTO %s.facturi (id, numar, data_emitere, tip, directie, tert_nume, total) OVERRIDING SYSTEM VALUE VALUES "
+                            "(71, 'Sold la 31.08.2026', '2026-08-31', 'preluata', 'emisa', 'Client Test SRL', 2000), "
+                            "(72, 'F1A1', '2026-08-15', 'factura', 'emisa', 'Client Test SRL', 121)" % SCH_DATE)
+            r = ap.date_preluare(c, SCH_DATE)
+            assert r["balanta"] == {"data": "2026-07-31", "sursa": "dedusa", "luna_preluare": "08/2026"}, r
+            assert (r["parteneri"]["data"], r["parteneri"]["sursa"], [d["id"] for d in r["parteneri"]["documente"]]) == (
+                "2026-08-31", "documente", [71]), r
+            assert r["difera"] is True
+            with c.cursor() as cur:
+                cur.execute("UPDATE %s.solduri_initiale SET data_referinta = '2026-08-31'" % SCH_DATE)
+            r = ap.date_preluare(c, SCH_DATE)
+            assert (r["balanta"]["data"], r["balanta"]["sursa"], r["difera"]) == ("2026-08-31", "scrisa", False), r
+            with c.cursor() as cur:
+                cur.execute("INSERT INTO %s.facturi (id, numar, data_emitere, tip, directie, tert_nume, total) OVERRIDING SYSTEM VALUE VALUES "
+                            "(73, 'Sold la 30.09.2026', '2026-09-30', 'preluata', 'emisa', 'Alt client SRL', 50)" % SCH_DATE)
+            r = ap.date_preluare(c, SCH_DATE)
+            assert (r["parteneri"]["data"], r["parteneri"]["sursa"], r["parteneri"]["date"], r["difera"]) == (
+                None, "multipla", ["2026-08-31", "2026-09-30"], False), r
+            with c.cursor() as cur:
+                cur.execute("UPDATE %s.solduri_parteneri SET data_referinta = '2026-08-31'" % SCH_DATE)
+            r = ap.date_preluare(c, SCH_DATE)
+            assert (r["parteneri"]["data"], r["parteneri"]["sursa"], r["parteneri"]["documente"]) == ("2026-08-31", "scrisa", []), r
+        finally:
+            c.rollback()

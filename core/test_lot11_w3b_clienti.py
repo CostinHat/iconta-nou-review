@@ -88,3 +88,44 @@ def test_limitele_fisei_sunt_ale_coloanelor(conn):
             cur.execute("SELECT column_name, character_maximum_length FROM information_schema.columns WHERE table_schema = %s "
                         "AND table_name = %s AND column_name = ANY(%s)", (_SCH, tabel, list(ca.LUNGIMI)))
             assert dict(cur.fetchall()) == ca.LUNGIMI, tabel
+
+
+def _tara(conn, client_id):
+    with conn.cursor() as cur:
+        cur.execute("SELECT tara FROM clienti WHERE id = %s", (client_id,))
+        return cur.fetchone()[0]
+
+
+def test_ac326_tara_fisei_se_salveaza_si_se_refuza_cand_contrazice_codul(conn):
+    """[17.5-F155, AC326] Țara declarată pe fișa clientului: DE pe un CUI românesc (14399840) se refuză lângă țară, cu motivul de la
+    emitere (`tara_cod_fiscal.nepotrivire`), nimic scris; DE pe un cod german se salvează și se citește înapoi din listă și din detalii."""
+    with pytest.raises(erori.DateInvalide) as e:
+        ca.creeaza_client(conn, "DANTE INTERNATIONAL SA", cui="14399840", tara="DE")
+    assert _campuri(e) == ["tara"], e.value.detaliu
+    assert "codul fiscal 14399840, care e al țării RO" in e.value.detaliu["mesaj"]
+    with conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM clienti WHERE cui = '14399840'")
+        assert cur.fetchone()[0] == 0
+    nou = ca.creeaza_client(conn, "Kunde GmbH", cui="DE129273398", tara="de")
+    assert _tara(conn, nou["client_id"]) == "DE"
+    assert ca.detalii_client(conn, nou["client_id"])["tara"] == "DE"
+    assert [x["tara"] for x in ca.lista_clienti(conn) if x["id"] == nou["client_id"]] == ["DE"]
+
+
+def test_ac326_editarea_partiala_judeca_identitatea_intreaga(conn):
+    """[17.5-F155, AC326] Editarea judecă și câmpurile păstrate: fișa veche (țara nedeclarată, ca după migrare) se editează ca înainte; țara
+    DE trimisă singură pe un CUI românesc se refuză; România se salvează; județul (adresa fiscală din România) contrazice o țară străină.
+    Localitatea singură nu stabilește rezidența."""
+    cid = ca.creeaza_client(conn, "DANTE INTERNATIONAL SA", cui="14399840", oras="Sector 2", judet="B")["client_id"]
+    assert _tara(conn, cid) is None
+    assert ca.actualizeaza_client(conn, cid, oras="Sector 2 Mun. București")["ok"]   # fișa veche, fără țară: editarea merge
+    with pytest.raises(erori.DateInvalide) as e:
+        ca.actualizeaza_client(conn, cid, tara="DE")
+    assert _campuri(e) == ["tara", "tara"], e.value.detaliu   # codul românesc și județul B, fiecare cu motivul lui
+    assert _tara(conn, cid) is None
+    assert ca.actualizeaza_client(conn, cid, tara="RO")["ok"] and _tara(conn, cid) == "RO"
+    strain = ca.creeaza_client(conn, "Kunde GmbH", cui="DE129273398", oras="München")["client_id"]
+    assert ca.actualizeaza_client(conn, strain, tara="DE")["ok"] and _tara(conn, strain) == "DE"
+    with pytest.raises(erori.DateInvalide) as e:
+        ca.actualizeaza_client(conn, strain, judet="CJ")
+    assert _campuri(e) == ["tara"] and "județul CJ" in e.value.detaliu["mesaj"], e.value.detaliu

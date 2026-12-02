@@ -8,6 +8,8 @@ arunce un 500 urât și să strice tranzacția).
 """
 from __future__ import annotations
 
+import re
+
 from core import chei_unice as _chei
 from core import cui_forma as _cf
 from core.common import cate as _cate
@@ -16,7 +18,7 @@ REGULI = "2026.1"
 MODUL = "clienti_api"
 
 _CAMPURI = ("nume", "cui", "adresa", "email", "telefon",
-            "oras", "judet", "cod_postal", "status", "afiliat")
+            "oras", "judet", "cod_postal", "status", "afiliat", "tara")
 #: [lotul 11, decizia Costin 10.3 pct.4] fișa furnizorului: aceleași date ca a clientului, fără bifa „persoană afiliată” (care e a
 #: livrărilor — CF art.282 alin.(6) lit.d)
 _CAMPURI_FURNIZORI = ("nume", "cui", "adresa", "email", "telefon", "oras", "judet", "cod_postal", "status")
@@ -72,6 +74,12 @@ def _curata(campuri, permise, er):
             except ValueError as e:
                 er.camp("judet", str(e))
                 continue
+        elif k == "tara":
+            # [17.5-F155, AC326] țara declarată a partenerului: codul de două litere din lista ecranului (`tari_partener.js`); gol = nedeclarată
+            v = str(v).strip().upper() or None
+            if v is not None and not re.fullmatch(r"[A-Z]{2}", v):
+                er.camp("tara", "Țara %r nu e un cod de țară: alege-o din listă (ex. România, Germania)." % campuri[k])
+                continue
         elif isinstance(v, str):
             v = v.strip() or None
         if k in LUNGIMI and v is not None and len(str(v)) > LUNGIMI[k]:
@@ -81,7 +89,7 @@ def _curata(campuri, permise, er):
     return out
 
 
-def _fisa(campuri, permise, titlu, mesaj_nume, la_creare=True):
+def _fisa(campuri, permise, titlu, mesaj_nume, la_creare=True, existent=None):
     """[440, comanda Costin 11.1 pct.16] Fișa partenerului judecată întreagă: numele (obligatoriu la creare; la editare numai dacă e
     trimis), județul și lungimile, TOATE deodată (`core.erori.ErorileFormularului`), fiecare cu `camp` = numele din cerere — ecranul
     Clienți / Furnizori îl pune lângă câmpul rândului (`${P}-${camp}-${cheie}`). Înainte: numele lipsă oprea tot, iar o localitate peste
@@ -92,8 +100,32 @@ def _fisa(campuri, permise, titlu, mesaj_nume, la_creare=True):
     if (la_creare or campuri.get("nume") is not None) and not str(c.get("nume") or "").strip() and not any(
             x["camp"] == "nume" for x in er.campuri):
         er.camp("nume", mesaj_nume)
+    if "tara" in permise and not any(x["camp"] == "tara" for x in er.campuri):
+        # [17.5-F155, AC326] identitatea întreagă: valorile trimise peste cele păstrate în fișă (editarea parțială nu ocolește judecata)
+        fin = {k: (c[k] if k in c else (existent or {}).get(k)) for k in ("cui", "tara", "judet")}
+        for camp, motiv in nepotrivire_identitate(fin["cui"], fin["tara"], fin["judet"]):
+            er.camp(camp, motiv)
     er.refuza()
     return c
+
+
+def nepotrivire_identitate(cui, tara, judet):
+    """[17.5-F155, AC326] Identitatea fișei judecată întreagă (codul fiscal, țara declarată, adresa fiscală structurată), pe valorile care
+    rămân în fișă după salvare (și cele netrimise la o editare parțială). Țara nedeclarată (None) urmează codul: nu e o contradicție.
+    -> lista (câmp, motiv). Codul fiscal al altei țări decât cea aleasă: același motiv ca la emitere (`tara_cod_fiscal.nepotrivire`). Județul
+    este partea structurată a unei adrese fiscale din România: o țară declarată alta decât România îl contrazice. Localitatea singură (sau o
+    adresă de livrare) nu stabilește rezidența și nu se judecă."""
+    from core import tara_cod_fiscal as _tcf
+    if not tara:
+        return []
+    out = []
+    motiv = _tcf.nepotrivire(cui, tara)
+    if motiv:
+        out.append(("tara", motiv))
+    if tara != "RO" and judet:
+        out.append(("tara", "Fișa are județul %s, deci o adresă fiscală din România, iar țara aleasă e %s. Alege țara România sau "
+                            "golește județul (partenerul din altă țară n-are județ românesc)." % (judet, tara)))
+    return out
 
 
 def cheie_partener(cui, nume):
@@ -169,7 +201,7 @@ def lista_clienti(conn, status=None):
     cond, val = "", []
     if status is not None:
         cond = " WHERE p.status = %s"; val.append(status)
-    return _lista(conn, _sql_lista("clienti", ", p.afiliat") + cond + " ORDER BY p.nume", val)
+    return _lista(conn, _sql_lista("clienti", ", p.afiliat, p.tara") + cond + " ORDER BY p.nume", val)
 
 
 def lista_furnizori(conn, status=None):
@@ -201,18 +233,19 @@ def sincronizeaza_pereche(conn, fel, cui, oras=None, judet=None, campuri=("oras"
 #  CREARE
 # ============================================================
 def creeaza_client(conn, nume, cui=None, adresa=None, email=None, telefon=None,
-                   oras=None, judet=None, cod_postal=None, status="activ", afiliat=False):
-    """Inserează un client. Întoarce {ok, client_id}. `afiliat` = persoană afiliată (Cod fiscal art.7 pct.26) — CF art.282 alin.(6) lit.d."""
+                   oras=None, judet=None, cod_postal=None, status="activ", afiliat=False, tara=None):
+    """Inserează un client. Întoarce {ok, client_id}. `afiliat` = persoană afiliată (Cod fiscal art.7 pct.26) — CF art.282 alin.(6) lit.d.
+    [17.5-F155, AC326] `tara` = țara declarată (None = nedeclarată, urmează codul fiscal); o țară care contrazice codul sau județul = refuz."""
     c = _fisa({"nume": nume, "cui": cui, "adresa": adresa, "email": email, "telefon": telefon, "oras": oras, "judet": judet,
-               "cod_postal": cod_postal}, _CAMPURI, "Fișa clientului", "Scrie numele clientului: fără el, fișa nu se poate salva.")
+               "cod_postal": cod_postal, "tara": tara}, _CAMPURI, "Fișa clientului", "Scrie numele clientului: fără el, fișa nu se poate salva.")
     with conn.cursor() as cur:
         # [lotul 10, C73] un CUI deja în nomenclator -> refuzul numit, cu clientul existent (nu `500` din `clienti_cui_uniq`)
         with _chei.refuza_dublura(cur, (CONSTRANGERE_CUI,), _refuz_cui(None)):
             cur.execute(
                 "INSERT INTO clienti (nume, cui, adresa, email, telefon, oras, judet, "
-                "cod_postal, status, afiliat) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+                "cod_postal, status, afiliat, tara) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
                 (c["nume"], c.get("cui"), c.get("adresa"), c.get("email"), c.get("telefon"), c.get("oras"), c.get("judet"),
-                 c.get("cod_postal"), status, bool(afiliat)))
+                 c.get("cod_postal"), status, bool(afiliat), c.get("tara")))
             client_id = cur.fetchone()[0]
     _sincronizeaza_dupa(conn, "clienti", c)   # [lotul 13, 640]
     return {"ok": True, "client_id": client_id}
@@ -283,7 +316,7 @@ def detalii_client(conn, client_id):
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
         cur.execute(
             "SELECT id, nume, cui, adresa, email, telefon, oras, judet, "
-            "cod_postal, status, afiliat FROM clienti WHERE id = %s", (client_id,))
+            "cod_postal, status, afiliat, tara FROM clienti WHERE id = %s", (client_id,))
         r = cur.fetchone()
     return dict(r) if r else None
 
@@ -303,7 +336,11 @@ def detalii_furnizor(conn, furnizor_id):
 def actualizeaza_client(conn, client_id, **campuri):
     """Editează doar câmpurile date (din _CAMPURI). Întoarce {ok}. [lotul 11] CUI-ul fără „RO” / spații, județul ca cod (`_curata`);
     un câmp trimis gol („”) golește câmpul (localitatea, județul); `None` înseamnă „netrimis”."""
-    c = _fisa(campuri, _CAMPURI, "Fișa clientului", "Numele clientului nu poate rămâne gol.", la_creare=False)
+    with conn.cursor() as cur:   # [17.5-F155, AC326] valorile păstrate ale fișei intră în judecata identității
+        cur.execute("SELECT cui, tara, judet FROM clienti WHERE id = %s", (client_id,))
+        r = cur.fetchone()
+    existent = dict(zip(("cui", "tara", "judet"), r)) if r else None
+    c = _fisa(campuri, _CAMPURI, "Fișa clientului", "Numele clientului nu poate rămâne gol.", la_creare=False, existent=existent)
     seturi, valori = [], []
     for k in _CAMPURI:
         if k in c:

@@ -267,5 +267,6 @@ def test_nota_noua_fara_nicio_luna_incheiata_neblocata_propune_ziua_ceasului(bro
 def test_nota_noua_pe_luna_deschisa_ramane_ca_pana_acum(browser):
     data, motiv = _nota_noua(browser, _luni_blocate((2026, 9)), 2026, 11)   # luna curentă a ceasului, deschisă: ziua de azi, fără motiv scris
     assert data == DATA_REF.isoformat() and motiv == ""
-    data, motiv = _nota_noua(browser, _luni_blocate((2026, 9)), 2026, 10)   # o lună încheiată deschisă: câmpul rămâne gol (aplicația nu alege o zi în locul omului)
-    assert data == "" and motiv == ""
+    data, motiv = _nota_noua(browser, _luni_blocate((2026, 9)), 2026, 10)   # luna aleasă diferă de luna curentă
+    assert data == DATA_REF.isoformat()
+    assert "10/2026" in motiv and "registr" in motiv.casefold(), motiv

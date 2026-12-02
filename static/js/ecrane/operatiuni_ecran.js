@@ -7,7 +7,7 @@ import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";   // [15.1, 721] ciorna formularului, pe server
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 13, 506 / 633] datele aduse de la ANAF țin de CUI-ul lor
-import { butonSpreEcran } from "./ecran_destinatie.js?v=1cc15601aa";   // [lotul 13, 551 / 548] refuzul care trimite în Date firmă are butonul lui
+import { butonSpreEcran } from "./ecran_destinatie.js?v=a4d4a558c3";   // [lotul 13, 551 / 548] refuzul care trimite în Date firmă are butonul lui
 import { actiuniRefuz, scoateActiuniRefuz } from "./coada_trimite.js?v=b26ef32cac";   // rândul de butoane de lângă caseta „NU s-a salvat”
 // [ajutor_contextual] mapare cheie operatiune -> ID functionalitate (semnul "?" dinamic)
 const _OP_AJUTOR = { avans:"F009", bacsis:"F010", leasing:"F056", asociati:"F039",

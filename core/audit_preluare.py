@@ -805,6 +805,47 @@ def text_nepotrivire_terti(c):
     return "%s (%s în balanță) — partenerii dau %s" % (c["cont"], _sold(c["sold_balanta"]), _sold(c["suma_parteneri"]))
 
 
+def date_preluare(conn, schema):
+    """[17.5-F155, AC327] Ziua la care sunt soldurile preluate, cu proveniența ei, separat pentru balanța de deschidere și pentru soldurile pe
+    parteneri. Numai citire; `conn` pe schema firmei.
+    - balanța: `bilant_api.data_soldurilor` (aceeași regulă ca balanța, bilanțul și Casa): `scrisa` când balanța are data de referință,
+      `dedusa` (ziua dinaintea lunii preluării) când n-o are, `lipsa` când nu se poate stabili; fără balanță, `fara_balanta`;
+    - partenerii: data scrisă la importul soldurilor pe parteneri (`solduri_parteneri.data_referinta`), altfel data documentelor de sold
+      materializate la preluare (facturile `tip = 'preluata'`, nu facturile istorice obișnuite); `multipla` când nu e o dată unică, `lipsa`
+      când partenerii n-au nicio dată; fără parteneri, `fara_parteneri`.
+    `difera` = ambele zile sunt unice și nu coincid. -> {balanta: {data, sursa, luna_preluare}, parteneri: {data, date, sursa, documente}, difera}"""
+    import datetime as _dt
+    import psycopg2.extras as _E
+    from core import bilant_api as _bil
+    with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
+        cur.execute(f"SELECT count(*) AS n, max(data_referinta) AS data FROM {schema}.solduri_initiale")
+        rb = cur.fetchone()
+        bal = {"data": None, "sursa": "fara_balanta", "luna_preluare": None}
+        if rb["n"]:
+            zi = _bil.data_soldurilor(cur, schema)
+            bal = {"data": zi.isoformat() if zi else None, "sursa": "scrisa" if rb["data"] else ("dedusa" if zi else "lipsa"),
+                   "luna_preluare": (zi + _dt.timedelta(days=1)).strftime("%m/%Y") if zi and not rb["data"] else None}
+        cur.execute(f"SELECT count(*) AS n, array_agg(DISTINCT data_referinta) FILTER (WHERE data_referinta IS NOT NULL) AS date "
+                    f"FROM {schema}.solduri_parteneri")
+        rp = cur.fetchone()
+        part = {"data": None, "date": [], "sursa": "fara_parteneri", "documente": []}
+        if rp["n"]:
+            date = sorted(rp["date"] or [])
+            sursa = "scrisa"
+            docs = []
+            if not date:
+                cur.execute(f"SELECT id, numar, data_emitere, tert_nume FROM {schema}.facturi WHERE tip = 'preluata' ORDER BY data_emitere, id")
+                docs = [{"id": r["id"], "numar": r["numar"], "data": r["data_emitere"].isoformat(), "partener": r["tert_nume"]}
+                        for r in cur.fetchall()]
+                date = sorted({d["data"] for d in docs})
+                sursa = "documente"
+            date = [d.isoformat() if hasattr(d, "isoformat") else d for d in date]
+            part = {"data": date[0] if len(date) == 1 else None, "date": date,
+                    "sursa": sursa if len(date) == 1 else ("multipla" if date else "lipsa"), "documente": docs}
+    return {"balanta": bal, "parteneri": part,
+            "difera": bool(bal["data"] and part["data"] and bal["data"] != part["data"])}
+
+
 def stare_pasi(conn, schema, tenant_id, straturi):
     """[663, 664, 665, 666, 668, 580, 584] Starea fiecărui pas de preluare al FIRMEI (`straturi` = pașii care i se aplică,
     `uc_migrare.straturi_firmei`): {strat: {stare, eticheta, detaliu, exista, comportament}}, plus `urmatori` (pașii obligatorii
@@ -953,4 +994,5 @@ def stare_pasi(conn, schema, tenant_id, straturi):
     # [662 / 664] preluarea a început (balanța e adusă), dar evidența în iConta.eu încă nu (nicio notă, nicio factură): pașii obligatorii
     # rămași se spun în fereastra firmei; după prima notă, firma e în lucru curent și nu mai primește îndemnul
     in_preluare = bool(rows) and not n_note and not n_fact
-    return {"pasi": out, "urmatori": urmatori, "incepe_preluarea": noua, "in_preluare": in_preluare}
+    return {"pasi": out, "urmatori": urmatori, "incepe_preluarea": noua, "in_preluare": in_preluare,
+            "date_preluare": date_preluare(conn, schema)}   # [17.5-F155, AC327] ziua balanței și a partenerilor, cu proveniența

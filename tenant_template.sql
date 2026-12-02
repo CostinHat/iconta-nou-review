@@ -218,6 +218,7 @@ CREATE TABLE TENANT_PLACEHOLDER.clienti (
     nume character varying(255) NOT NULL,
     cui character varying(20),
     adresa text,
+    tara text,
     email character varying(255),
     telefon character varying(50),
     oras character varying(100),

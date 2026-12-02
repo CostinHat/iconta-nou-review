@@ -193,6 +193,10 @@ def a_e8(m):
 
 def a_e9(m):
     r = []
+    if m.get("z_inactiv_pe_gol") is not True or not re.search(r"Completează:\s*\S", m.get("z_motiv", "")):
+        r.append("Raport Z: formularul gol cere un buton inactiv și motivul vizibil")
+    if not isinstance(m.get("grila_dezaliniata"), list):
+        r.append("Grila raportului Z nu a fost măsurată")
     if m.get("grila_dezaliniata"):
         r.append("Raport Z: câmpuri pe același rând la înălțimi diferite: %s" % m["grila_dezaliniata"])
     if not m.get("zebra_ok"):
@@ -209,7 +213,7 @@ def a_e9(m):
 
 def a_e10(m):
     r = []
-    if m.get("conteaza_activ_fara_bifa"):
+    if m.get("conteaza_activ_fara_bifa") is not False:
         r.append("«Contează selectate» activ fără bifă")
     if m.get("bife_dupa_clic_rand") != 1:
         r.append("clicul pe rând dă %s bife" % m.get("bife_dupa_clic_rand"))
@@ -505,10 +509,11 @@ def test_fundatie_17_5_F8(browser, capsys):
         m = {}
         firma(pg, F1, "#fa-raportz")
         pg.wait_for_timeout(800)
-        b = pg.locator(TOP + ".fereastra-jos button.buton-primar")   # «Generează notă», formularul gol: refuzul pe câmpuri, fără scriere
-        if b.count():
-            b.first.click()
-            pg.wait_for_timeout(800)
+        b = pg.locator(TOP + "#z-salveaza")
+        b.wait_for(state="visible")
+        assert pg.locator(TOP + "#z-nr").input_value() == "", "Martorul Z are număr"
+        m["z_inactiv_pe_gol"] = b.is_disabled()
+        m["z_motiv"] = pg.locator(TOP.rstrip()).inner_text()
         m["grila_dezaliniata"] = pg.evaluate("() => {" + SUS + """ const out = []; for (const g of top.querySelectorAll('.grila-campuri')) {
             const rand = {}; for (const c of g.children) { const i = c.querySelector('input, select'); if (!i) continue; const k = Math.round(c.getBoundingClientRect().top);
               (rand[k] = rand[k] || []).push(Math.round(i.getBoundingClientRect().top)); }
@@ -564,11 +569,17 @@ def test_fundatie_17_5_F8(browser, capsys):
     def e10(pg, z):
         firma(pg, F1, "#fa-banca")
         pg.locator(TOP + "#bk-alege").wait_for(state="attached", timeout=30000)
-        pg.wait_for_timeout(800)
-        b = pg.locator(TOP + "tr.tn-rand", has_text="proba F8").locator("[data-alege]:not([aria-disabled='true']):not([disabled])")
-        if not b.count():
-            return {"lipsa_linie": True, "captura": poza(pg, "banca_fara_linie", z)}
-        b.first.click()
+        # Martor propriu fiecărei rulări și rezoluții, independent de reușita pasului e.9.
+        from uuid import uuid4
+        descriere = "Incasare F155 " + uuid4().hex[:12]
+        with pg.expect_response(lambda r: "/banca/reconciliere/import" in r.url and r.request.method == "POST", timeout=60000) as imp:
+            pg.set_input_files(TOP + "#bk-fisier", {
+                "name": descriere.replace(" ", "_") + ".csv", "mimeType": "text/csv",
+                "buffer": ("Data;Detalii;Suma\n25.10.2026;%s;50,00\n" % descriere).encode("utf-8")})
+        assert imp.value.ok, imp.value.status
+        b = pg.locator(TOP + "tr.tn-rand", has_text=descriere).locator("[data-alege]:not([aria-disabled='true']):not([disabled])")
+        b.wait_for(state="visible", timeout=30000)
+        b.click()
         pg.locator(TOP + "#bk-pk-ok").wait_for(state="attached", timeout=30000)
         stabil(pg)
         m = {"conteaza_activ_fara_bifa": pg.evaluate("() => { const b = document.querySelector('" + TOP + "#bk-pk-ok'); return !!b && !b.disabled && b.getAttribute('aria-disabled') !== 'true'; }")}

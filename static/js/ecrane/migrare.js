@@ -2486,6 +2486,31 @@ export async function randeazaPreluareFirma(corp, nav, t) {
   _consumaMigMesaj(corp);   // [423 a] fereastra firmei e ecran în care se revine: o confirmare rămasă se arată aici, nu se pierde
 }
 
+// [17.5-F155, AC327] Ziua soldurilor preluate, cu proveniența ei (`audit_preluare.date_preluare`), pe rândul pasului: balanța (data scrisă în ea sau
+// dedusă din luna preluării, `bilant_api.data_soldurilor`) și partenerii (data scrisă la import sau a documentelor de sold, nu a facturilor istorice).
+// Lipsa și datele multiple se spun ca atare; nicio dată nu se completează în locul celei lipsă. -> {cheie, text} sau null.
+function _sursaPreluare(strat, dp) {
+  if (!dp) return null;
+  if (strat === "solduri") {
+    const b = dp.balanta || {};
+    const text = { scrisa: `Data balanței: ${dataRo(b.data)} — scrisă în balanța de deschidere.`,
+      dedusa: `Data balanței: ${dataRo(b.data)} — dedusă din luna preluării (${b.luna_preluare}): balanța n-are dată scrisă, soldurile sunt la ziua dinaintea lunii.`,
+      lipsa: "Data balanței: lipsă — balanța n-are dată scrisă, iar luna preluării nu se poate stabili." }[b.sursa];
+    return text ? { cheie: "balanta", text } : null;
+  }
+  if (strat === "solduri_parteneri") {
+    const q = dp.parteneri || {}, docs = q.documente || [];
+    const dinDocumente = docs.length === 1 ? `data documentului de sold „${docs[0].numar}” (${docs[0].partener || "partener fără nume"})`
+      : `data celor ${cate(docs.length, "document", "documente")} de sold ale partenerilor`;
+    const text = { scrisa: `Data soldurilor pe parteneri: ${dataRo(q.data)} — scrisă la importul partenerilor.`,
+      documente: `Data soldurilor pe parteneri: ${dataRo(q.data)} — ${dinDocumente}.`,
+      multipla: `Data soldurilor pe parteneri: nu e o dată unică (${(q.date || []).map(dataRo).join(", ")}) — documentele de sold ale partenerilor au date diferite.`,
+      lipsa: "Data soldurilor pe parteneri: lipsă — nici importul, nici documentele de sold n-au dată." }[q.sursa];
+    return text ? { cheie: "parteneri", text } : null;
+  }
+  return null;
+}
+
 // ---------- MENIU MIGRARE PER FIRMA [p96_import_firma] ----------
 // Deschis din fisa unei firme (cardul "Import date") - sare peste pasul de
 // selectie a firmei, duce direct in ecranul de import per-strat pentru firma curenta.
@@ -2552,16 +2577,25 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
     if (_act) rand.dataset.actiune = _act;
     if (p.strat === "audit_preluare") rand.dataset.faraActiune = "navigare la Control fiscal al firmei; auditul de acolo poartă acțiunea";
     const ps = pasi[p.strat];
+    const sursa = _sursaPreluare(p.strat, stare && stare.date_preluare);
     rand.innerHTML = `
       <div class="mig-frand-text">
         <div class="mig-frand-nume">${p.titlu}</div>
         <div class="mig-frand-sub">${ps ? esc(ps.stare === "gata" && ps.exista ? ps.exista : ps.detaliu) : p.desc}</div>
+        ${sursa ? `<div class="mig-frand-sub" data-sursa-preluare="${sursa.cheie}">${esc(sursa.text)}</div>` : ""}
       </div>
       ${_badgePas(ps)}
     `;
     rand.addEventListener("click", () => (p.strat === "audit_preluare" ? p.fn() : nav.mergi(p.titlu, (c) => p.fn(c, nav))));  // titlul = pasul; firma e in antet (fisa) sau in intro (drum cabinet) - DS cap.1
     lista.appendChild(rand);
   });
+  // [17.5-F155, AC327] ziua balanței și ziua soldurilor pe parteneri nu coincid: diferența se spune o dată, sub pași, cu ambele date
+  const dp = stare && stare.date_preluare;
+  if (dp && dp.difera && lista.querySelector('[data-sursa-preluare="balanta"]') && lista.querySelector('[data-sursa-preluare="parteneri"]')) {
+    lista.insertAdjacentHTML("afterend", `<p class="mig-intro mig-op-sub-alert" id="mig-date-difera">Data balanței (${esc(dataRo(dp.balanta.data))}) și data
+      soldurilor pe parteneri (${esc(dataRo(dp.parteneri.data))}) diferă: soldurile pe parteneri nu sunt la aceeași zi cu balanța de deschidere.
+      Stabilește ziua corectă a preluării și reîncarcă fișierul care are altă dată.</p>`);
+  }
   // [drepturi_rol 04.10.2026] Niciun pas permis (asistent fără „Poate pregăti”): ecranul spune DE CE e gol și cine dă
   // dreptul, în loc de „Alege ce vrei să aduci” deasupra unei liste goale.
   // [17.5-Q8, FINAL.9 / F183] deschis din butonul unei divergențe a auditului (`firma.deschide_pas`): pasul care o repară se deschide direct

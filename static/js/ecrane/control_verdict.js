@@ -9,7 +9,7 @@ import { VERDICT_POZITIV } from "./verdict.js?v=fb322c8d48";  // [P13c] punctul 
 import { api, semnAjutor, semnAjutorGrup, ultimaCerere, pastreazaCampulActiv, cate, esc, dataRo, confirmaCaseta, arataMesaj, bani, focusFaraSalt, refuzPeRand, atributeInactiv, minusReal, baniSemn } from "../api.js?v=d70216bf9f";
 import { semnalHtml, rezumatHtml, tabelDSHtml, legaSemnale } from "../ds_piese.js?v=a658b0564a";   // [15.1-E3] semnale pe rând, card-rezumat, tabel DS
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
-import { ECRANE as ECRANE_DESTINATIE } from "./ecran_destinatie.js?v=1cc15601aa";   // [D2, 14.3] butonul „de lămurit” spre Date firmă
+import { ECRANE as ECRANE_DESTINATIE } from "./ecran_destinatie.js?v=a4d4a558c3";   // [D2, 14.3] butonul „de lămurit” spre Date firmă
 // [17.5-F8 pct. 12 a, AC221] textele gata formatate de server (constatări, cauze, remedii): suma negativă cu minusul tipografic, apoi scăpate pentru HTML
 const escm = (s) => esc(minusReal(s));
 import { randeazaStareSpv } from "./spv_stare.js?v=d5bf61132b";  /* [deficiența 463] starea SPV a firmei, aceeași ca în fereastra firmei */
@@ -537,7 +537,7 @@ export function legaVerdict(corp, nav, firma) {
       // nu mai redeschide același pas — altfel contabilul nu se putea întoarce la auditul de preluare ca să-l ruleze din nou
       let pasCerut = b.dataset.pas || null;
       nav.deschide("Import date", async (c2) => {
-        const { meniuMigrarePerFirma } = await import("./migrare.js?v=fe96cc60fb");
+        const { meniuMigrarePerFirma } = await import("./migrare.js?v=f2205c0c3c");
         const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === firma.tenant_id);
         if (!t) { c2.innerHTML = `<p class="ecran-nota">Firma nu a fost găsită sau nu mai ai acces la ea.</p>`; return; }
         const pas = pasCerut;

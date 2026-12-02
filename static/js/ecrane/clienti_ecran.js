@@ -21,6 +21,7 @@
 import { meniuActiuni, tiparesteTabel } from "../ds_piese.js?v=a658b0564a";
 import { api, semnAjutor, arataMesaj, esc, selectDaNu, daNu, eroareCamp, curataEroriCamp, focusFaraSalt, bani, dataRo, cate, confirmaCaseta, cereAlegerile, atributeInactiv, inactiv, activ } from "../api.js?v=d70216bf9f";
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 13, 640] datele aduse de la ANAF țin de CUI-ul lor
+import { optiuniTara, taraDinCui, nepotrivireTara } from "./tari_partener.js?v=47a26608a6";   // [17.5-F155, AC326] aceeași listă și același motiv ca la emitere
 
 const FEL = {
   clienti: {
@@ -91,11 +92,14 @@ async function ecranParteneri(corp, nav, t, fel, opt) {
       // [lotul 13, 632 a] fișa păstrează numărul facturilor (era gol după salvare); [640] localitatea / județul goale vin din fișa pereche
       // (același CUI, celălalt rol), ca propunere de salvat — nu se completează de două ori
       ...(r[F.cheieLista] || []).map((c) => ({ cheie: "c" + c.id, id: c.id, nume: c.nume, cui: c.cui, oras: c.oras || c.oras_pereche || "",
-        judet: c.judet || c.judet_pereche || "", afiliat: !!c.afiliat, facturi: c.facturi ?? 0, partener: c.cheie,
+        judet: c.judet || c.judet_pereche || "", afiliat: !!c.afiliat, facturi: c.facturi ?? 0, partener: c.cheie, tara: c.tara || null,
         dinPereche: (!c.oras && !!c.oras_pereche) || (!c.judet && !!c.judet_pereche), orasScris: c.oras || "", judetScris: c.judet || "" })),
       ...(r.parteneri_fara_fisa || []).map((p, i) => ({ cheie: p.cui ? "p" + p.cui : "n" + i, id: null, nume: p.nume, cui: p.cui,
-        oras: p.oras || "", judet: p.judet || "", afiliat: false, facturi: p.facturi, partener: p.cheie })),
+        oras: p.oras || "", judet: p.judet || "", afiliat: false, facturi: p.facturi, partener: p.cheie, tara: null })),
     ];
+    // [17.5-F155, AC326] țara pe rând: cea declarată în fișă; nedeclarată (fișele vechi, ca după migrare) = opțiunea goală, care spune țara
+    // codului fiscal (`taraDinCui`) fără s-o scrie în fișă; numai o alegere schimbată se trimite (goală = nedeclarată)
+    randuri.forEach((x) => { x.taraAfisata = x.tara || ""; x.taraCod = taraDinCui(x.cui); });
     // [lotul 13, 632 b] partenerul din alt stat (codul începe cu prefixul altei țări) n-are județ românesc: nu i se cere
     const strain = (x) => /^[A-Z]{2}/.test(String(x.cui || "").toUpperCase()) && !/^RO/.test(String(x.cui || "").toUpperCase());
     const optJud = (sel) => `<option value="">— alege —</option>` + judete.map(([c, n]) =>
@@ -110,6 +114,9 @@ async function ecranParteneri(corp, nav, t, fel, opt) {
         <td>${strain(x) ? `<span class="tip-desc" id="${P}-judet-${esc(x.cheie)}" data-strain="1">— (partener din alt stat)</span>`
           : `<select class="camp-input" id="${P}-judet-${esc(x.cheie)}" aria-label="Județul: ${esc(x.nume || x.cui || "")}">${optJud(x.judet)}</select>`}</td>
         <td class="fd-td-num">${x.facturi === null ? "" : x.facturi}</td>
+        ${fel === "clienti" ? `<td><select class="camp-input cl-tara" id="cl-tara-${esc(x.cheie)}" data-cheie="${esc(x.cheie)}"
+            aria-label="Țara: ${esc(x.nume || x.cui || "")}" aria-describedby="cl-tara-avert-${esc(x.cheie)}"><option value="">— după codul fiscal${x.taraCod ? ` (${esc(x.taraCod)})` : ""} —</option>${optiuniTara().replace(" selected", "")}</select>
+          <div class="tip-desc em-cui-rau pe-randuri cl-tara-avert" id="cl-tara-avert-${esc(x.cheie)}" hidden></div></td>` : ""}
         ${fel === "clienti" ? `<td>${selectDaNu(`class="cl-afiliat" id="cl-afiliat-${esc(x.cheie)}" data-cheie="${esc(x.cheie)}"`, x.afiliat,
           `Persoană afiliată (Cod fiscal art.7 pct.26): ${x.nume || x.cui || ""}`)}</td>` : ""}
         <td><button class="buton-secundar ${P}-salveaza"
@@ -133,7 +140,7 @@ async function ecranParteneri(corp, nav, t, fel, opt) {
         <div id="${P}-mesaj"></div>
       </div>
       ${randuri.length ? `<table class="fd-tabel" id="${P}-tabel"><thead><tr><th>${F.eticheta}</th><th>CUI</th><th>Localitatea</th><th>Județul</th>
-        <th class="fd-td-num">Facturi ${F.deFacturi}</th>${fel === "clienti" ? "<th>Persoană afiliată (Cod fiscal art.7 pct.26)</th>" : ""}
+        <th class="fd-td-num">Facturi ${F.deFacturi}</th>${fel === "clienti" ? "<th>Țara</th><th>Persoană afiliată (Cod fiscal art.7 pct.26)</th>" : ""}
         <th>Acțiune</th></tr></thead><tbody>${randuri.map(rand).join("")}</tbody></table>`
         : `<div class="stare-goala" id="${P}-gol">${F.gol}</div>`}`;
     const zonaM = corp.querySelector(`#${P}-mesaj`);
@@ -162,19 +169,34 @@ async function ecranParteneri(corp, nav, t, fel, opt) {
       if (fel === "clienti") {
         const af = daNu(corp.querySelector(`#cl-afiliat-${CSS.escape(x.cheie)}`));
         if (af !== null && af !== !!x.afiliat) ch.afiliat = af;
+        const tara = el("tara", x).value;
+        if (tara !== x.taraAfisata) ch.tara = tara;
       }
       return ch;
     };
     // rândul fără fișă se salvează (fișa nouă) și cu localitatea / județul propuse de pe factură, neschimbate
     // [17.5-Q10, F018] „Salvează” inactiv are motivul scris sub el și legat de buton (aria-describedby), ca orice acțiune inactivă (DS cap.1)
-    const MOTIV_NIMIC = "Nimic de salvat: schimbă numele, localitatea sau județul pe rând.";
+    const MOTIV_NIMIC = fel === "clienti" ? "Nimic de salvat: schimbă numele, localitatea, județul sau țara pe rând."
+      : "Nimic de salvat: schimbă numele, localitatea sau județul pe rând.";
     const actualizeazaButon = (x) => {
       const b = el("salveaza", x), m = corp.querySelector(`#${CSS.escape(b.id)}-motiv`);
       const nimic = !Object.keys(schimbari(x)).length && !(x.id === null && (x.oras || x.judet));
       if (nimic) inactiv(b, MOTIV_NIMIC); else activ(b);
       if (m) { m.textContent = nimic ? MOTIV_NIMIC : ""; m.hidden = !nimic; }
     };
+    // [17.5-F155, AC326] țara aleasă față de codul fiscal: motivul apare chiar la alegere (același text ca la emitere, `nepotrivireTara`);
+    // „Salvează” rămâne acțiunea, iar serverul refuză identitatea contradictorie (`clienti_api.nepotrivire_identitate`), lângă țară
+    const arataTara = (x) => {
+      const av = el("tara-avert", x);
+      if (!av) return;
+      const tara = el("tara", x).value, motiv = tara ? nepotrivireTara(x.cui, tara) : null;
+      av.textContent = motiv || ""; av.hidden = !motiv;
+    };
     randuri.forEach((x) => {
+      if (fel === "clienti") {
+        el("tara", x).value = x.taraAfisata;
+        el("tara", x).addEventListener("change", () => { arataTara(x); actualizeazaButon(x); });
+      }
       ["nume", "oras", "judet"].forEach((c) => el(c, x).addEventListener(c === "judet" ? "change" : "input", () => actualizeazaButon(x)));
       actualizeazaButon(x);
     });
@@ -203,12 +225,13 @@ async function ecranParteneri(corp, nav, t, fel, opt) {
       try {
         if (x.id) await api.put(F.urlUna(t.id, x.id), ch);
         else await api.post(F.url(t.id), { nume: (ch.nume ?? x.nume) || x.cui, cui: x.cui,
-          oras: ch.oras ?? (x.oras || null), judet: ch.judet ?? (x.judet || null), ...(fel === "clienti" ? { afiliat: !!ch.afiliat } : {}) });
+          oras: ch.oras ?? (x.oras || null), judet: ch.judet ?? (x.judet || null), ...(fel === "clienti" ? { afiliat: !!ch.afiliat, tara: ch.tara || null } : {}) });
         const ce = [];
         if ("afiliat" in ch) ce.push(ch.afiliat ? "bifat ca persoană afiliată — facturile emise de acum înainte către el iau regulile "
           + "generale (TVA exigibil la emitere)" : "nu mai e persoană afiliată — facturile de acum înainte urmează regimul firmei");
         if ("nume" in ch) ce.push(`numele din fișă e acum „${ch.nume}”`);
         if ("oras" in ch || "judet" in ch || !x.id) ce.push("localitatea și județul sunt în fișă — D406 și D394 le iau de aici");
+        if ("tara" in ch) ce.push(ch.tara ? `țara din fișă e acum ${ch.tara}` : "țara nu mai e declarată în fișă: urmează codul fiscal");
         mesajDupa = `${(ch.nume ?? x.nume) || x.cui}: ${ce.join("; ")}.`;
         campTinta = null;
         await deseneaza();

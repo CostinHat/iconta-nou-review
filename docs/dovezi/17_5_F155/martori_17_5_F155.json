@@ -1,0 +1,26 @@
+{
+  "baza": "iconta_test",
+  "AC325": {
+    "firma": "F1 Comert Stoc SRL",
+    "perioada": "11/2026",
+    "nume_partener": "Martor Județ F155",
+    "factura_id": 76,
+    "client_id": 2,
+    "destinatie": "clienti",
+    "camp": "partener:nume-MARTOR_JUDET_F155:judet"
+  },
+  "AC328": {
+    "firma": "F1 Comert Stoc SRL",
+    "perioada": "10/2026",
+    "nr_linii": 8,
+    "note_ids": [
+      114,
+      115,
+      116,
+      117,
+      121,
+      122
+    ]
+  },
+  "snapshot_sha256": "df70d249c22cef139c2ce64cb99ab72f37bc34783396df102b010ace8a39bea5"
+}

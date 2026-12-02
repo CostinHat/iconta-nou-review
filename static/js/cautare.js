@@ -100,7 +100,7 @@ async function _pasiiEcranului(pasi) {
 export async function deschideRezultatul(x, nav) {
   if (x.fel === "ecran" && !x.firma) { await _pasiiEcranului(x.pasi); return; }   // ecranele cabinetului nu cer o firmă în lucru
   if (x.fel === "destinatie") {   // [17.5-F8, AC235] destinația butonului „Deschide …” (ecran_destinatie.ECRANE), cu drepturile ei (numai administratorul, ca la refuz)
-    const { ECRANE } = await import("./ecrane/ecran_destinatie.js?v=1cc15601aa");
+    const { ECRANE } = await import("./ecrane/ecran_destinatie.js?v=a4d4a558c3");
     const e = ECRANE[x.cheie];
     if (!e) throw new Error("Fereastra nu mai există.");
     const rol = (sesiune.user() || {}).rol;

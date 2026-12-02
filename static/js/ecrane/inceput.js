@@ -10,7 +10,7 @@ import { api, semnAjutor, esc, arataMesaj } from "../api.js?v=d70216bf9f";
 // [320] butoanele cardurilor: fiecare deschide ecranul REAL (aceleași funcții ca meniul aplicației)
 async function deschide(cheie, nav, laSchimbare) {
   if (cheie === "migrare") {
-    const { randeazaMigrare } = await import("./migrare.js?v=fe96cc60fb");
+    const { randeazaMigrare } = await import("./migrare.js?v=f2205c0c3c");
     nav.deschide("Migrare cabinet", (c) => randeazaMigrare(c, nav), { nivel: "cabinet" });
   } else if (cheie === "suport_import") {
     // banda „Suport” de pe pagina principală, apoi fila „Cerere import din altă aplicație”

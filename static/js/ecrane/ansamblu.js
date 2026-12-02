@@ -13,7 +13,7 @@
 // [pct.7] Termenul de rezolvare („se rezolvă în maximum 48 de ore”) a ieșit din fraza despre Suport: nu e un angajament
 // decis (Costin). Fraza rămâne, fără termen.
 import { api, esc, semnAjutor, cate } from "../api.js?v=d70216bf9f";
-import { STRATURI } from "./migrare.js?v=fe96cc60fb";
+import { STRATURI } from "./migrare.js?v=f2205c0c3c";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
 import { sesiune } from "../sesiune.js?v=898215e0ee";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
