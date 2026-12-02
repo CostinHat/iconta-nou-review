@@ -1,0 +1,123 @@
+{
+  "asertiuni": [
+    {
+      "id": "f.1",
+      "pas": "emite",
+      "operator": "text_vizibil",
+      "valoare": "Emite factură",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra h2.pf-titlu|text"
+    },
+    {
+      "id": "f.2",
+      "pas": "emite",
+      "operator": "text_vizibil",
+      "valoare": "F1 Comert Stoc SRL · CUI 401002001",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra-antet|text"
+    },
+    {
+      "id": "a.1",
+      "pas": "banca",
+      "operator": "egal",
+      "valoare": "0",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) #bk-carduri [data-card=\"explicatii\"] .card-text|depasire"
+    },
+    {
+      "id": "a.6",
+      "pas": "banca",
+      "operator": "text_vizibil",
+      "valoare": "4 fără potrivire",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) #bk-carduri [data-card=\"explicatii\"] .card-text|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "obiect",
+      "operator": "text_vizibil",
+      "valoare": "Niciun obiect intrat și nedat în folosință",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .camp:has(#op-obiect_id)|text"
+    },
+    {
+      "id": "a.3",
+      "pas": "factura",
+      "operator": "text_vizibil",
+      "valoare": "Nicio factură emisă neîncasată",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .camp:has(#op-factura_id)|text"
+    },
+    {
+      "id": "f.3",
+      "pas": "trezorerie",
+      "operator": "text_vizibil",
+      "valoare": "Planul firmei n-are niciun cont 5124, 5121 sau 5314",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .camp:has(#op-cont_banca)|text"
+    },
+    {
+      "id": "a.4",
+      "pas": "consultanta",
+      "operator": "text_vizibil",
+      "valoare": "Estimările condiționate și avantajul net al salariaților se văd separat.",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .pf-intro|text"
+    },
+    {
+      "id": "a.5",
+      "pas": "vouchere",
+      "operator": "text_vizibil",
+      "valoare": "completează dosarul M2 al salariatului",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) [data-masura=\"M2\"] .cs-detalii|text"
+    },
+    {
+      "id": "a.7",
+      "pas": "ajustare",
+      "operator": "activ",
+      "valoare": "false",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) #aj-adauga|activ"
+    },
+    {
+      "id": "f.4",
+      "pas": "ajustare",
+      "operator": "text_vizibil",
+      "valoare": "Descarcă PDF",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra-jos .buton-primar|text"
+    },
+    {
+      "id": "f.5",
+      "pas": "primite-spv",
+      "operator": "text_vizibil",
+      "valoare": "Firma nu e conectată la SPV",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) #fp-verifica-motiv|text"
+    },
+    {
+      "id": "f.6",
+      "pas": "primite-spv",
+      "operator": "activ",
+      "valoare": "false",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) #fp-verifica|activ"
+    },
+    {
+      "id": "f.7",
+      "pas": "nota-sursa",
+      "operator": "text_vizibil",
+      "valoare": "4111 = 707",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) #fd-nota-linii|text"
+    },
+    {
+      "id": "f.8",
+      "pas": "miscari-articol",
+      "operator": "text_vizibil",
+      "valoare": "Fișa: Marfa A",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) #cv-fisa-zona .pf-frand-nume:has(+ .cv-fisa-totaluri)|text"
+    },
+    {
+      "id": "f.9",
+      "pas": "miscari-articol",
+      "operator": "text_vizibil",
+      "valoare": "În evidență (validat): 122 ·",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) #cv-fisa-zona .cv-fisa-totaluri|text"
+    },
+    {
+      "id": "f.10",
+      "pas": "miscari-articol",
+      "operator": "text_vizibil",
+      "valoare": "cu ciornele: 145 ·",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) #cv-fisa-zona .cv-fisa-totaluri|text"
+    }
+  ]
+}
