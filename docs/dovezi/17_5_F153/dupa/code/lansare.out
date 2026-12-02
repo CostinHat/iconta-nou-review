@@ -1,0 +1,13 @@
+[lacat_test] lacăt preluat de la pid 1654375 (mort sau refolosit)
+([('f.1', 'trece', ''), ('f.2', 'trece', '')], 'trece')
+([('a.1', 'trece', ''), ('a.6', 'trece', '')], 'trece')
+([('a.2', 'trece', '')], 'trece')
+([('a.3', 'trece', '')], 'trece')
+([('f.3', 'trece', '')], 'trece')
+([('a.4', 'trece', '')], 'trece')
+([('a.5', 'trece', '')], 'trece')
+([('a.7', 'trece', ''), ('f.4', 'trece', '')], 'trece')
+([('f.5', 'trece', ''), ('f.6', 'trece', '')], 'trece')
+([('f.7', 'trece', '')], 'trece')
+([('f.8', 'trece', ''), ('f.9', 'trece', ''), ('f.10', 'trece', '')], 'trece')
+

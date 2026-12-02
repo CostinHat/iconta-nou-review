@@ -1,0 +1,39 @@
+[lacat_test] lacăt preluat de la pid 1656386 (mort sau refolosit)
+([('f.1', 'trece', ''), ('f.2', 'trece', '')], 'trece')
+([('a.1', 'trece', ''), ('a.6', 'trece', '')], 'trece')
+([('a.2', 'trece', '')], 'trece')
+([('a.3', 'trece', '')], 'trece')
+([('f.3', 'trece', '')], 'trece')
+([('a.4', 'trece', '')], 'trece')
+([('a.5', 'trece', '')], 'trece')
+([('a.7', 'trece', ''), ('f.4', 'trece', '')], 'trece')
+([('f.5', 'trece', ''), ('f.6', 'trece', '')], 'trece')
+([('f.7', 'trece', '')], 'trece')
+([('f.8', 'trece', ''), ('f.9', 'trece', ''), ('f.10', 'trece', '')], 'trece')
+[haiku, instanța 1] cod 0
+Am judecat fiecare aserțiune după descrierea ei și după captura indicată, fără să modific nimic.
+
+- **a.1** este nejudecabilă: cardul cu zece linii și cinci categorii nu se vede complet în captură, iar marginea laterală nu poate fi verificată.
+- **f.7** este nejudecabilă în parte: linia 4111 = 707 din nota F1A nr. 19 se vede, dar remarca despre storno mixt reportat la lotul Pilot de clasă nu apare pe ecran.
+
+```json
+[{"id": "f.1", "raspuns": "corespunde", "motiv": "Titlul ferestrei este „Emite factură”, cum cere descrierea."},
+{"id": "f.2", "raspuns": "corespunde", "motiv": "Antetul arată „F1 Comert Stoc SRL · CUI 401002001”."},
+{"id": "a.1", "raspuns": "nejudecabil", "motiv": "Captura arată doar partea de sus a ecranului Bancă; nu se vede cardul complet, deci nu pot verifica 603, zece linii, cinci categorii și lipsa depășirii laterale."},
+{"id": "a.6", "raspuns": "corespunde", "motiv": "Bannerul de sus conține „4 fără potrivire”, deci populația pregătită apare în același card."},
+{"id": "a.2", "raspuns": "corespunde", "motiv": "Câmpul „Obiectul de inventar” arată motivul „Niciun obiect intrat și nedat în folosință”."},
+{"id": "a.3", "raspuns": "corespunde", "motiv": "Câmpul „Factura neîncasată” arată „Nicio factură emisă neîncasată”."},
+{"id": "f.3", "raspuns": "corespunde", "motiv": "Câmpul contului de trezorerie arată „Planul firmei n-are niciun cont 5124, 5121 sau 5314”."},
+{"id": "a.4", "raspuns": "corespunde", "motiv": "Bannerul de introducere arată „Estimările condiționate și avantajul net al salariaților se văd separat”, cu tabelul firmelor și sumele."},
+{"id": "a.5", "raspuns": "corespunde", "motiv": "Secțiunea Ipoteze, în contextul firmei F1, arată „Pentru voucherele de vacanță, completează dosarul M2 al salariatului”."},
+{"id": "a.7", "raspuns": "corespunde", "motiv": "Butonul „Adaugă ajustarea” apare estompat, iar sub el „Completează: Rândul D101, Trimestrul, Suma (lei)” arată că suma și documentul lipsesc."},
+{"id": "f.4", "raspuns": "corespunde", "motiv": "Butonul „Descarcă PDF” apare activ în registru, deci acțiunea principală nu depinde de ajustarea goală."},
+{"id": "f.5", "raspuns": "corespunde", "motiv": "Subsolul arată „Firma nu e conectată la SPV”, care explică motivul controlului."},
+{"id": "f.6", "raspuns": "corespunde", "motiv": "Butonul „Verifică acum în SPV” apare în fereastra firmei F1, deci controlul există pe aceeași firmă."},
+{"id": "f.7", "raspuns": "nejudecabil", "motiv": "Nota din 31.10.2026 a facturii F1A nr. 19 arată „4111 = 707”, dar remarca despre storno mixt reportat la lotul Pilot de clasă nu apare în captură."},
+{"id": "f.8", "raspuns": "corespunde", "motiv": "Titlul fișei este „Fișa: Marfa A”, articolul ales pentru comparație."},
+{"id": "f.9", "raspuns": "corespunde", "motiv": "Rândul „În evidență (validat): 122 · 6.244,88 lei” arată stocul în evidență al aceluiași articol."},
+{"id": "f.10", "raspuns": "corespunde", "motiv": "Rândul „cu ciornele: 145 · 7.534,28 lei” arată stocul incluzând ciornele, pentru același articol."}]
+```
+⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors
+răspunsuri: f.1=corespunde; f.2=corespunde; a.1=nejudecabil; a.6=corespunde; a.2=corespunde; a.3=corespunde; f.3=corespunde; a.4=corespunde; a.5=corespunde; a.7=corespunde; f.4=corespunde; f.5=corespunde; f.6=corespunde; f.7=nejudecabil; f.8=corespunde; f.9=corespunde; f.10=corespunde | nejudecabile: 2 din 17
