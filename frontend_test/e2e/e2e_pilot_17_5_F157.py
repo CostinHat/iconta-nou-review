@@ -1,4 +1,4 @@
-"""F156. O scenă și un context Chromium separat pentru fiecare nod Pilot."""
+"""F157. O scenă și un context Chromium separat pentru fiecare nod Pilot."""
 import os
 import re
 from pathlib import Path
@@ -10,12 +10,7 @@ import pytest
 from playwright.sync_api import expect
 
 from conftest import BAZA, sesiune
-# Reexportările păstrează corpurile și parametrii testelor istorice. În JUnit,
-# modulul colector este F156; numele funcției și parametrizările sunt originale.
-from e2e_liste_17_5_F15 import test_ramurile_listei  # noqa: F401
-from e2e_lot11_r import test_ac316_ac317_rectificativa_d216_sub_plafon_pastreaza_indexul  # noqa: F401
-from e2e_lot13_firme2 import test_def_612_606_inventarul_in_fereastra_lui_cu_randul_lipsei_sub_articol  # noqa: F401
-from e2e_lot12_fact2 import test_def_c73_1_a_doua_achizitie_necorporala_cu_aceeasi_factura_se_refuza  # noqa: F401
+from e2e_fundatie_17_5_F15 import FIELDS as CAMPURI_LISTA
 from core.ceas_proba import MOMENT_REF
 
 SNAPSHOT_F156 = "7f44e063e163eb01990e0f873efb799e95006763bdbe76d6cf3e55262c6d655a"
@@ -602,11 +597,151 @@ SCENE = [
         ("AC340-deblocare",unlock,()),("AC340-client",client_help,()),("F169-F031",vat_result,()),
         ("C164-390x844",bara_facturii,(390,844)), ("C164-1366x768",bara_facturii,(1366,768))]
 
+@pytest.mark.parametrize("scene", list(CAMPURI_LISTA))
+@pytest.mark.parametrize("mode", ["populat","eroare"])
+def test_ramurile_listei(browser, scene, mode):
+    from urllib.parse import parse_qs
+    from e2e_fundatie_17_5_F15 import FIELDS, FIRM, TOP, choose
+    from conftest import BAZA, Ecran, sesiune, sql
+    url = urlsplit(BAZA)
+    assert url.hostname in ("localhost","127.0.0.1") and sql("select current_database()")==[("iconta_test",)]
+    key,tab,field,value,target,req,empty_reason = FIELDS[scene]
+    payload_key = {"obiect":"obiecte","factura":"facturi","trezorerie":"conturi"}[scene]
+    entries = [dict(id=i,denumire="Probă "+str(i),document="Factură "+str(i),partener="Test F15",cont=str(5120+i),
+                    data="2026-10-12",valoare=150,sold=150,zile=3) for i in [1,2]]
+    for w,h in ((1366,768),(603,590)):
+        with browser.new_context(viewport={"width":w,"height":h},service_workers="block") as ctx:
+            ctx.add_init_script(sesiune("dovada.71507@sesiuneab.test"))
+            seen=[]
+            def intercept(rt):
+                u=urlsplit(rt.request.url)
+                if u.netloc!=url.netloc:return rt.abort()
+                if u.path=="/tenants/105779/operatiuni-date" and parse_qs(u.query).get("ce")==[req]:
+                    seen.append(rt.request.method)
+                    return rt.fulfill(status=503,json={"detail":"Indisponibil în probă"}) if mode=="eroare" else rt.fulfill(json={payload_key:entries})
+                return rt.continue_()
+            ctx.route("**/*",intercept)
+            pg=ctx.new_page();pg.set_default_timeout(12000)
+            Ecran(pg,scene).firma(FIRM)
+            pg.locator(TOP+"#fa-operatiuni").click()
+            pg.locator(TOP+f'button[data-grup="{tab}"]').click()
+            pg.locator(TOP+f'button[data-op="{key}"]').click()
+            choose(pg,field,value)
+            sel=pg.locator(TOP+"#op-"+target)
+            loc=sel.locator("xpath=ancestor::*[contains(concat(' ',normalize-space(@class),' '),' camp ')][1]")
+            if mode=="eroare":
+                err=loc.get_by_text("Lista nu s-a putut încărca — reîncearcă",exact=True).filter(visible=True)
+                err.first.wait_for()
+                assert sel.input_value()=="" and empty_reason not in loc.inner_text()
+            else:
+                pg.wait_for_function("s=>document.querySelector(s)?.querySelectorAll('option[value]:not([value=\"\"])').length===2",arg=TOP+"#op-"+target)
+                choose(pg,target,"2")
+                assert sel.input_value()=="2" and empty_reason not in loc.inner_text()
+            assert seen and set(seen)=={"GET"}
+
+
+def test_ac316_ac317_rectificativa_d216_sub_plafon_pastreaza_indexul(patron, firma_e2e):
+    """Un autoturism sub plafon este refuzat la inițială și admis la rectificativă cu impozit zero."""
+    from e2e_lot11_r import _declaratie_pas1
+    import base64
+    from xml.etree import ElementTree
+
+    pg = patron.pg
+    _declaratie_pas1(patron, firma_e2e["nume"], "d216", 2026)
+    antet = {"nume": "Societatea de test", "cif": "99868423", "dom": "Strada Probei 1",
+             "inume": "Contabil Test", "ifunc": "CONTABIL"}
+    for camp, valoare in antet.items():
+        pg.locator("#d216-" + camp).fill(valoare)
+    pg.locator("#d216-man").fill("2026")
+    pg.locator("#d216-mniv").fill("WVWZZZ1JZXW000001")
+    pg.locator("#d216-mval").fill("374999")
+    pg.locator("#d216-addm").click()
+    assert pg.locator(".msg-eroare[data-camp='d216-mval']").is_visible()
+    assert pg.locator(".dec-d216-delm").count() == 0
+
+    pg.locator("#d216-rec").check()
+    pg.locator("#d216-addm").click()
+    assert pg.locator(".dec-d216-delm").count() == 1
+    pg.locator("#d216-index").fill("123456789")
+    with pg.expect_response(lambda r: r.url.endswith("/declaratii/d216/valideaza")) as rezultat:
+        pg.locator("#d216-regen").click()
+    raspuns = rezultat.value
+    assert raspuns.status == 200, raspuns.text()
+    xml = ElementTree.fromstring(base64.b64decode(raspuns.json()["xml_b64"], validate=True))
+    assert xml.get("d_rec") == "1"
+    assert xml.get("index_corectie") == "123456789"
+    assert xml.get("impozit_mobile") == "0"
+    assert xml.find("{*}bun_mobil").get("impozit_mobil") == "0"
+
+
+def test_def_612_606_inventarul_in_fereastra_lui_cu_randul_lipsei_sub_articol(patron, firma):
+    """612: „Rândul cu lipsă e înghesuit”; 606: „«neimputabila» fără diacritice”. Pașii: un articol cu denumire lungă în stoc (5 buc,
+    date de pornire: ruta „Intrare”) -> Stocuri -> „Mișcări, fișe…” -> „Inventar (stoc faptic)”: fereastra inventarului, tabel -> faptic 3:
+    rândul lipsei apare SUB articol, cu încadrarea din trei butoane („lipsă imputabilă”, „lipsă neimputabilă”, „lipsă justificată …”), iar
+    denumirea stă pe cel mult două rânduri -> „lipsă neimputabilă”, cota 21 -> „Salvează inventarul”: fereastra se închide, Stocuri arată notele
+    diferențelor și „Lipsa neimputabilă …” (cu diacritice).
+    MUTAȚIA: rândul lipsei pus pe rândul articolului -> ROȘU."""
+    from e2e_lot13_firme2 import AZI, _F, _api, _card, _ok, _tag
+    f = firma
+    _ok(_api(patron, "POST", "/tenants/%d/firma-profil/date" % f["tenant_id"], {"metoda_stoc": "cantitativ_valoric"}), "metoda de stoc")
+    den = "Marfa cu denumire lungă pentru inventarul E2E 612, ambalaj de carton %d" % _tag()
+    aid = _ok(_api(patron, "POST", "/tenants/%d/stocuri/intrare" % f["tenant_id"], {"denumire": den, "um": "buc", "data": AZI.isoformat(),
+                                                                                "cantitate": 5, "pret_unitar": 10, "document": "NIR E2E 612"}),
+              "intrare")["articol_id"]   # date de pornire: articolul în stoc
+    patron.firma(f["nume"])
+    _card(patron, "stocuri", "#cv-toggle")
+    pg = patron.pg
+    pg.click("#cv-toggle")
+    pg.wait_for_selector("#cv-inv", timeout=20000)
+    pg.click("#cv-inv")
+    pg.wait_for_selector(_F + "#cvi-tabel", timeout=20000)
+    pg.fill(_F + "#cvi-a%d-faptic" % aid, "3")
+    pg.wait_for_selector(_F + "#cvi-a%d-lipsa-zona" % aid, state="visible", timeout=5000)
+    g = pg.evaluate("""(id) => { const n = document.querySelector('#cvi-a' + id + '-rand .cvi-denumire'), z = document.querySelector('#cvi-a' + id + '-lipsa-zona');
+      const lh = parseFloat(getComputedStyle(n).lineHeight) || parseFloat(getComputedStyle(n).fontSize) * 1.3;
+      return {randuri: Math.round(n.getBoundingClientRect().height / lh), sub: z.getBoundingClientRect().top >= n.getBoundingClientRect().bottom - 1,
+              butoane: [...z.querySelectorAll('.alegere-butoane button')].map((b) => b.textContent.trim())}; }""", aid)
+    patron.captura("randul_lipsei")
+    assert g["sub"] and g["randuri"] <= 2, g
+    assert g["butoane"] == ["lipsă imputabilă", "lipsă neimputabilă", "lipsă justificată (distrusă, pierdută, furată — dovedit)"], g
+    pg.click(_F + "#cvi-a%d-lipsa-zona .alegere-butoane button[data-valoare='neimputabila']" % aid)
+    # articolul intrat pe ruta „Intrare” n-are cota în nomenclator: contabilul scrie cota cu care s-a dedus TVA-ul (ajustarea 635 = 4427;
+    # fără ea, refuzul stă lângă câmp — `stocuri_cv_api`, HG 1/2016 titlul VII pct.78 alin.(6) lit.a)
+    pg.fill(_F + "#cvi-a%d-cota" % aid, "21")
+    pg.click(_F + "#cvi-salveaza")
+    pg.wait_for_function("() => document.body.innerText.includes('Inventarul din')", timeout=30000)
+    patron.captura("dupa_inventar")
+    t = patron.fereastra()
+    assert "Lipsa neimputabilă" in t and "neimputabila" not in t, t[-1500:]
+
+
+def test_def_c73_1_a_doua_achizitie_necorporala_cu_aceeasi_factura_se_refuza(patron, firma_f2):
+    """C73.1. Pașii lui Costin: Operațiuni -> „Achiziție necorporală”, licența cu factura LIC-73 de la 14399840 (1.000 + 210) -> „Generează
+    nota”: nota 205 = 404 / 4426 = 404 -> aceeași factură a doua oară (scrisă „LIC 73”): refuzul spune că factura LIC-73 de la DANTE e deja
+    înregistrată (data, totalul 1.210,00 lei); nicio a doua notă 205, nicio a doua factură.
+    MUTAȚIA: core/facturi_api.py, refuzul din `creeaza_factura` scos -> a doua notă 205 -> ROȘU."""
+    from conftest import sql
+    from e2e_lot12_fact2 import AZI, _necorporala, _note_205
+    pg = _necorporala(patron, firma_f2, "LIC-73")
+    pg.wait_for_selector("#op-mesaj .caseta-ok", timeout=30000)
+    assert _note_205(firma_f2) == 1
+    pg = _necorporala(patron, firma_f2, "LIC 73")
+    pg.wait_for_function("() => (document.querySelector('#op-mesaj') || {innerText: ''}).innerText.includes('e deja înregistrată')",
+                         timeout=30000)
+    patron.captura("a_doua_refuzata")
+    t = " ".join(pg.inner_text("#op-mesaj").split())
+    assert "Factura LIC-73 de la DANTE INTERNATIONAL SA e deja înregistrată: factura LIC-73 din %s, 1.210,00 lei." % AZI.strftime(
+        "%d.%m.%Y") in t, t   # AZI-dat-de-test (data facturii scrisă de test în #op-data)
+    # OMFP 2634/2015 pct.58 lit.c: un document, o înregistrare — imobilizarea și TVA-ul de dedus nu se dublează
+    assert _note_205(firma_f2) == 1
+    assert sql('SELECT count(*) FROM "%s".facturi WHERE directie = \'primita\'' % firma_f2["schema"])[0][0] == 1
+
+
 @pytest.mark.parametrize("name,run,args", SCENE, ids=[case[0] for case in SCENE])
-def test_pilot_17_5_F156(browser, name, run, args):
+def test_pilot_17_5_F157(browser, name, run, args):
     origin = urlsplit(BAZA)
     assert origin.scheme == "http" and origin.hostname in {"localhost", "127.0.0.1"} and origin.port == 8019
-    folder = Path(os.environ.get("E2E_CAPTURI") or os.environ.get("E2E_TEMP", "/tmp/e2e_poarta")) / "17_5_F156"
+    folder = Path(os.environ.get("E2E_CAPTURI") or os.environ.get("E2E_TEMP", "/tmp/e2e_poarta")) / "17_5_F157"
     folder.mkdir(parents=True, exist_ok=True)
     with browser.new_context(viewport={"width":1366,"height":768}, timezone_id="Europe/Bucharest",
                              service_workers="block") as ctx:

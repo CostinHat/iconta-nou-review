@@ -2,8 +2,6 @@
 from decimal import Decimal
 import pytest
 from core import stocuri
-from core.test_lot14_2_712_tara_cod_fiscal import test_tara_urmeaza_codul, test_motivul_numeste_codul_si_tara
-from core.test_lot14_2_712_tara_cod_fiscal import conn_t, test_emiterea_se_opreste_cu_motiv_pe_campul_tarii
 
 
 @pytest.mark.parametrize("motor", [stocuri.nir_cost, stocuri.nir_gv])

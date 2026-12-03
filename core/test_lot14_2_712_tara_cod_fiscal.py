@@ -33,3 +33,5 @@ def test_emiterea_se_opreste_cu_motiv_pe_campul_tarii(conn_t):
     with conn_t.cursor() as cur:
         cur.execute("SELECT count(*) FROM facturi")
         assert cur.fetchone()[0] == 0
+        cur.execute("SELECT count(*) FROM factura_linii")
+        assert cur.fetchone()[0] == 0
