@@ -1,0 +1,69 @@
+{
+ "pozitie": "catalog_asistent_activitate|1366x768",
+ "control": "button.cab-card:has([data-cheie='firme'])",
+ "camp": "operatii_contract",
+ "conditie": "o deschidere explicită · traseu catalog_asistent_migrare_cabinet",
+ "commit": "572b2d99cb9d11fbd65b4a3ca580e6bdc7e189fe",
+ "rulare": "calibrare_bun",
+ "selector_sau_gest": "traseul catalog_asistent_migrare_cabinet din catalogul nivel 2 (rol asistent, 1366x768); controlul button.cab-card:has([data-cheie='firme']) activat de 1 ori; fereastra finală «Firme»; identitate confirmată (NEAPLICABIL ROLULUI)",
+ "observat": 1,
+ "traseu": {
+  "traseu": "catalog_asistent_migrare_cabinet",
+  "rezolutie": "1366x768",
+  "rol": "asistent",
+  "fereastra": "cabinet_migrare_cabinet",
+  "stare_navigare": "NEAPLICABIL ROLULUI",
+  "captura": "capturi/traseu_catalog_asistent_migrare_cabinet_1366.png",
+  "sha256_captura": "e1524d7692f26937f282ad0bcc06e8e7403edcf886749cc145ec052a84452d62",
+  "durata_s": 1.19,
+  "refolosit_in_rulare": true
+ },
+ "date_examinate": {
+  "titlu_final": "Firme",
+  "ferestre": [
+   "cabinet_migrare_cabinet"
+  ],
+  "candidati_dupa_titlu": [
+   "cabinet_firme"
+  ],
+  "activari": 1,
+  "gesturi": [
+   [
+    "button.cab-card:has([data-cheie='firme'])",
+    "",
+    ""
+   ]
+  ],
+  "identitate": "confirmată (NEAPLICABIL ROLULUI)",
+  "martor": {
+   "tip": "fara_migrare",
+   "controale": [],
+   "user": {
+    "id": 71508,
+    "rol": "angajat",
+    "poate_valida": false
+   },
+   "carduri": [
+    "firme",
+    "control",
+    "termene",
+    "declaratii",
+    "pachete",
+    "setari",
+    "hotarari_aga",
+    "consultanta"
+   ],
+   "firme": [
+    "F1 Comert Stoc SRL\nCUI 401002001",
+    "F2 Profit Amortizare SRL\nCUI 403000015",
+    "F5 SRL Salariati SRL\nCUI 40510009"
+   ],
+   "atribuiri_sql": [
+    "401002001",
+    "403000015",
+    "40510009"
+   ],
+   "control_absent": true
+  }
+ }
+}

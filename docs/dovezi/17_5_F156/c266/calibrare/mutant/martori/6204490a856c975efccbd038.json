@@ -1,0 +1,44 @@
+{
+ "pozitie": "catalog_asistent_activitate|1366x768",
+ "control": "button.cab-card:has([data-cheie='control'])",
+ "camp": "rol_dupa_efect",
+ "conditie": "deschiderea ferestrei · traseu catalog_asistent_control_fiscal",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": "traseul catalog_asistent_control_fiscal din catalogul nivel 2 (rol asistent, 1366x768); controlul button.cab-card:has([data-cheie='control']) activat de 1 ori; fereastra finală «Control fiscal ?»; identitate confirmată (IDENTITATE CONFIRMATĂ)",
+ "observat": "navigare",
+ "traseu": {
+  "traseu": "catalog_asistent_control_fiscal",
+  "rezolutie": "1366x768",
+  "rol": "asistent",
+  "fereastra": "cabinet_control_fiscal",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "captura": "capturi/traseu_catalog_asistent_control_fiscal_1366.png",
+  "sha256_captura": "97e6932149b30f228ce2b8c7333ca9da50a01dcb113b98578defc829816b3c87",
+  "durata_s": 1.14,
+  "refolosit_in_rulare": true
+ },
+ "date_examinate": {
+  "titlu_final": "Control fiscal ?",
+  "ferestre": [
+   "cabinet_control_fiscal"
+  ],
+  "candidati_dupa_titlu": [
+   "cabinet_control_fiscal",
+   "firma_control_fiscal_firma"
+  ],
+  "activari": 1,
+  "gesturi": [
+   [
+    "button.cab-card:has([data-cheie='control'])",
+    "",
+    ""
+   ]
+  ],
+  "identitate": "confirmată (IDENTITATE CONFIRMATĂ)",
+  "martor": {
+   "tip": "",
+   "controale": []
+  }
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "pozitie": "catalog_asistent_activitate|1366x768",
+ "control": "#nav-ghid",
+ "camp": "efect_contract",
+ "conditie": "traseu catalog_asistent_ghiduri",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": "traseul catalog_asistent_ghiduri din catalogul nivel 2 (rol asistent, 1366x768); controlul #nav-ghid activat de 1 ori; fereastra finală «Prezentarea aplicației»; identitate confirmată (IDENTITATE CONFIRMATĂ)",
+ "observat": "cabinet_ghiduri",
+ "traseu": {
+  "traseu": "catalog_asistent_ghiduri",
+  "rezolutie": "1366x768",
+  "rol": "asistent",
+  "fereastra": "cabinet_ghiduri",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "captura": "capturi/traseu_catalog_asistent_ghiduri_1366.png",
+  "sha256_captura": "03302a53b954285db0d00e99b322d83cdf96553eac132dfe7e8ce8fab399f009",
+  "durata_s": 1.19,
+  "refolosit_in_rulare": true
+ },
+ "date_examinate": {
+  "titlu_final": "Prezentarea aplicației",
+  "ferestre": [
+   "cabinet_ghiduri"
+  ],
+  "candidati_dupa_titlu": [
+   "cabinet_ghiduri"
+  ],
+  "activari": 1,
+  "gesturi": [
+   [
+    "#nav-ghid",
+    "",
+    ""
+   ]
+  ],
+  "identitate": "confirmată (IDENTITATE CONFIRMATĂ)",
+  "martor": {
+   "tip": "",
+   "controale": []
+  }
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "pozitie": "catalog_asistent_activitate|1366x768",
+ "control": "button.cab-card:has([data-cheie='firme'])",
+ "camp": "rol_dupa_efect",
+ "conditie": "deschiderea ferestrei · traseu catalog_asistent_firme_existente",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": "traseul catalog_asistent_firme_existente din catalogul nivel 2 (rol asistent, 1366x768); controlul button.cab-card:has([data-cheie='firme']) activat de 1 ori; fereastra finală «Firme»; identitate confirmată (IDENTITATE CONFIRMATĂ)",
+ "observat": "navigare",
+ "traseu": {
+  "traseu": "catalog_asistent_firme_existente",
+  "rezolutie": "1366x768",
+  "rol": "asistent",
+  "fereastra": "cabinet_firme_existente",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "captura": "capturi/traseu_catalog_asistent_firme_existente_1366.png",
+  "sha256_captura": "40749da293842000134f8ba847f188c9991d87a78f9fc1e7f2f577ce8c63dbe0",
+  "durata_s": 1.11,
+  "refolosit_in_rulare": true
+ },
+ "date_examinate": {
+  "titlu_final": "Firme",
+  "ferestre": [
+   "cabinet_firme_existente"
+  ],
+  "candidati_dupa_titlu": [
+   "cabinet_firme"
+  ],
+  "activari": 1,
+  "gesturi": [
+   [
+    "button.cab-card:has([data-cheie='firme'])",
+    "",
+    ""
+   ]
+  ],
+  "identitate": "confirmată (IDENTITATE CONFIRMATĂ)",
+  "martor": {
+   "tip": "lista",
+   "controale": [],
+   "user": {
+    "id": 71508,
+    "rol": "angajat",
+    "poate_valida": false
+   },
+   "carduri": [
+    "firme",
+    "control",
+    "termene",
+    "declaratii",
+    "pachete",
+    "setari",
+    "hotarari_aga",
+    "consultanta"
+   ],
+   "firme": [
+    "F1 Comert Stoc SRL\nCUI 401002001",
+    "F2 Profit Amortizare SRL\nCUI 403000015",
+    "F5 SRL Salariati SRL\nCUI 40510009"
+   ],
+   "atribuiri_sql": [
+    "401002001",
+    "403000015",
+    "40510009"
+   ]
+  }
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "pozitie": "catalog_asistent_activitate|603x590",
+ "control": "button.cab-card:has([data-cheie='termene'])",
+ "camp": "operatii_contract",
+ "conditie": "o deschidere explicită · traseu catalog_asistent_termene",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": "traseul catalog_asistent_termene din catalogul nivel 2 (rol asistent, 603x590); controlul button.cab-card:has([data-cheie='termene']) activat de 1 ori; fereastra finală «Termene ?»; identitate confirmată (IDENTITATE CONFIRMATĂ)",
+ "observat": 1,
+ "traseu": {
+  "traseu": "catalog_asistent_termene",
+  "rezolutie": "603x590",
+  "rol": "asistent",
+  "fereastra": "cabinet_termene",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "captura": "capturi/traseu_catalog_asistent_termene_603.png",
+  "sha256_captura": "2721e45af912f42e1ac321b7b893a984456bf4fd4e2af2d505af4ea5218ea1a1",
+  "durata_s": 1.11,
+  "refolosit_in_rulare": true
+ },
+ "date_examinate": {
+  "titlu_final": "Termene ?",
+  "ferestre": [
+   "cabinet_termene"
+  ],
+  "candidati_dupa_titlu": [
+   "cabinet_termene"
+  ],
+  "activari": 1,
+  "gesturi": [
+   [
+    "button.cab-card:has([data-cheie='termene'])",
+    "",
+    ""
+   ]
+  ],
+  "identitate": "confirmată (IDENTITATE CONFIRMATĂ)",
+  "martor": {
+   "tip": "",
+   "controale": []
+  }
+ }
+}

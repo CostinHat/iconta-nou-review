@@ -1,0 +1,43 @@
+{
+ "pozitie": "catalog_asistent_activitate|603x590",
+ "control": "button.cab-card:has([data-cheie='pachete'])",
+ "camp": "rol_dupa_efect",
+ "conditie": "deschiderea ferestrei · traseu catalog_asistent_pachete_lunare",
+ "commit": "572b2d99cb9d11fbd65b4a3ca580e6bdc7e189fe",
+ "rulare": "calibrare_bun",
+ "selector_sau_gest": "traseul catalog_asistent_pachete_lunare din catalogul nivel 2 (rol asistent, 603x590); controlul button.cab-card:has([data-cheie='pachete']) activat de 1 ori; fereastra finală «Pachete lunare ?»; identitate confirmată (IDENTITATE CONFIRMATĂ)",
+ "observat": "navigare",
+ "traseu": {
+  "traseu": "catalog_asistent_pachete_lunare",
+  "rezolutie": "603x590",
+  "rol": "asistent",
+  "fereastra": "cabinet_pachete_lunare",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "captura": "capturi/traseu_catalog_asistent_pachete_lunare_603.png",
+  "sha256_captura": "dbaa1aac33567db4eccfbccae8aed3a340fbb798240e0a360d8730258a806960",
+  "durata_s": 1.03,
+  "refolosit_in_rulare": true
+ },
+ "date_examinate": {
+  "titlu_final": "Pachete lunare ?",
+  "ferestre": [
+   "cabinet_pachete_lunare"
+  ],
+  "candidati_dupa_titlu": [
+   "cabinet_pachete_lunare"
+  ],
+  "activari": 1,
+  "gesturi": [
+   [
+    "button.cab-card:has([data-cheie='pachete'])",
+    "",
+    ""
+   ]
+  ],
+  "identitate": "confirmată (IDENTITATE CONFIRMATĂ)",
+  "martor": {
+   "tip": "",
+   "controale": []
+  }
+ }
+}

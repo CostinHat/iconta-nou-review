@@ -1,0 +1,43 @@
+{
+ "pozitie": "catalog_asistent_activitate|1366x768",
+ "control": "button.cab-card:has([data-cheie='setari'])",
+ "camp": "rol_dupa_efect",
+ "conditie": "deschiderea ferestrei · traseu catalog_asistent_setari_cont",
+ "commit": "572b2d99cb9d11fbd65b4a3ca580e6bdc7e189fe",
+ "rulare": "calibrare_bun",
+ "selector_sau_gest": "traseul catalog_asistent_setari_cont din catalogul nivel 2 (rol asistent, 1366x768); controlul button.cab-card:has([data-cheie='setari']) activat de 1 ori; fereastra finală «Setări cont ?»; identitate confirmată (IDENTITATE CONFIRMATĂ)",
+ "observat": "navigare",
+ "traseu": {
+  "traseu": "catalog_asistent_setari_cont",
+  "rezolutie": "1366x768",
+  "rol": "asistent",
+  "fereastra": "cabinet_setari_cont",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "captura": "capturi/traseu_catalog_asistent_setari_cont_1366.png",
+  "sha256_captura": "ec16ed897037099484dacf35561a427a5071368857d9548186e3012710a7370e",
+  "durata_s": 1.07,
+  "refolosit_in_rulare": true
+ },
+ "date_examinate": {
+  "titlu_final": "Setări cont ?",
+  "ferestre": [
+   "cabinet_setari_cont"
+  ],
+  "candidati_dupa_titlu": [
+   "cabinet_setari_cont"
+  ],
+  "activari": 1,
+  "gesturi": [
+   [
+    "button.cab-card:has([data-cheie='setari'])",
+    "",
+    ""
+   ]
+  ],
+  "identitate": "confirmată (IDENTITATE CONFIRMATĂ)",
+  "martor": {
+   "tip": "",
+   "controale": []
+  }
+ }
+}

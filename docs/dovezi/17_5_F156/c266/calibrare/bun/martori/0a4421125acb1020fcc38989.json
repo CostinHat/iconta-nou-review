@@ -1,0 +1,58 @@
+{
+ "pozitie": "L2_03|603x590",
+ "control": "acțiune principală «Salvează»",
+ "camp": "operatii_contract",
+ "conditie": "acțiune eligibilă, o activare prin clic sau tastatură",
+ "commit": "572b2d99cb9d11fbd65b4a3ca580e6bdc7e189fe",
+ "rulare": "calibrare_bun",
+ "selector_sau_gest": ".fereastra-jos .buton-primar (fereastra de sus; 1 vizibile); clic, 1 activări; efect observat",
+ "observat": 1,
+ "traseu": {
+  "traseu": "L2_03",
+  "rezolutie": "603x590",
+  "rol": "contabil",
+  "fereastra": "cabinet_setari_notificari",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='setari'])",
+    "",
+    ""
+   ],
+   [
+    ".acces-card.meniu-card",
+    "Notificări",
+    ""
+   ]
+  ],
+  "captura": "capturi/L2_03_603_clic_ac_iune_principal_Salveaz_.png",
+  "sha256_captura": "019eb90f2c90637fca1c7bf71bcaba77388a2bb11a14d26e4a83b6b60eefd020",
+  "durata_s": 2.01
+ },
+ "date_examinate": {
+  "inainte": {
+   "titluri": [
+    "Notificări"
+   ],
+   "corp": "← Cabinet Test Sesiunea B SRL — copie de dovadă · CUI 12345674 Notificări ✕ Notificări ? Notificările din clopoțel îți vin și pe canalul ales aici. Pe WhatsApp primești un mesaj scurt, fără date fiscale, cu linkul spre aplicație. Confirmarea contului, resetarea parolei și linkul de logare vin mereu pe email. Telefon Cu prefixul țării (+40 7xx xxx xxx) sau ca număr românesc (07xx xxx xxx). Salvează numărul Numărul +40700000000 nu e confirmat încă. Același număr e salvat și la alt cont din iConta.eu. Codul de confirmare și mesajele pe WhatsApp pleacă la numărul ăsta pentru fiecare cont care îl are: verifică dacă e numărul tău. Primește notificările pe Email WhatsApp Email WhatsApp Semnale (2) ▾ Ce primești pe canalul ales TERMENE ȘI DECLARAȚII O declarație cu termenul aproape, nedepusă Cu trei zile înainte de termenul unei declarații încă nedepuse, pe firmele tale. O declarație a revenit în coadă Când o declarație care aștepta validarea notelor s-a generat din nou și a intrat în coadă. O declarație pregătită de tine a fost depusă Când un coleg a depus la ANAF o declarație pregătită de tine. O alertă nouă de control fiscal Când Control fiscal găsește o constatare roșie nouă: o restanță sau o diferență față de evidență. FACTURI ȘI SPV Facturi noi primite din SPV Când citirea automată din SPV aduce facturi noi de la furnizorii firmelor tale. O factură recurentă nu s-a emis Când emiterea automată a unei facturi recurente e refuzată: factura lunii nu pleacă, iar motivul e în clopoțel și pe șablon. O factură recurentă s-a emis cu un avertisment Când factura emisă automat dintr-o factură recurentă are un avertisment de urmărit (de exemplu, dovada transportului la o livrare intracomunitară); textul e în clopoțel. VALIDĂRI Un element nou de validat Când un coleg trimite la validare o notă sau o declarație. Un element pregătit de tine a fost validat Când o notă sau o declarație pregătită de tine a fost validată. Un element pregătit de tine a fost respins Când o notă sau o declarație pregătită de tine a fost respinsă, cu motivul. CLIENȚI O solicitare nouă de la un client Când un client îți scrie din portal. CONT ȘI ECHIPĂ Sinteza zilei din cabinet Seara, la 19:00, în zilele lucrătoare: ce s-a pregătit, validat, respins și depus azi și ce așteaptă validarea. Vine numai pe email. Un coleg și-a activat contul Când un coleg invitat în Asistenți își activează contul. Un răspuns nou la sesizarea ta din Suport Când echipa iConta.eu răspunde la o sesizare trimisă de tine din Suport. Renunță Salvează",
+   "url": "http://127.0.0.1:8029/"
+  },
+  "dupa": {
+   "titluri": [
+    "Notificări"
+   ],
+   "corp": "← Cabinet Test Sesiunea B SRL — copie de dovadă · CUI 12345674 Notificări ✕ Notificări ? Notificările din clopoțel îți vin și pe canalul ales aici. Pe WhatsApp primești un mesaj scurt, fără date fiscale, cu linkul spre aplicație. Confirmarea contului, resetarea parolei și linkul de logare vin mereu pe email. Telefon Cu prefixul țării (+40 7xx xxx xxx) sau ca număr românesc (07xx xxx xxx). Salvează numărul Numărul +40700000000 nu e confirmat încă. Același număr e salvat și la alt cont din iConta.eu. Codul de confirmare și mesajele pe WhatsApp pleacă la numărul ăsta pentru fiecare cont care îl are: verifică dacă e numărul tău. Primește notificările pe Email WhatsApp Email WhatsApp Ce primești pe canalul ales TERMENE ȘI DECLARAȚII O declarație cu termenul aproape, nedepusă Cu trei zile înainte de termenul unei declarații încă nedepuse, pe firmele tale. O declarație a revenit în coadă Când o declarație care aștepta validarea notelor s-a generat din nou și a intrat în coadă. O declarație pregătită de tine a fost depusă Când un coleg a depus la ANAF o declarație pregătită de tine. O alertă nouă de control fiscal Când Control fiscal găsește o constatare roșie nouă: o restanță sau o diferență față de evidență. FACTURI ȘI SPV Facturi noi primite din SPV Când citirea automată din SPV aduce facturi noi de la furnizorii firmelor tale. O factură recurentă nu s-a emis Când emiterea automată a unei facturi recurente e refuzată: factura lunii nu pleacă, iar motivul e în clopoțel și pe șablon. O factură recurentă s-a emis cu un avertisment Când factura emisă automat dintr-o factură recurentă are un avertisment de urmărit (de exemplu, dovada transportului la o livrare intracomunitară); textul e în clopoțel. VALIDĂRI Un element nou de validat Când un coleg trimite la validare o notă sau o declarație. Un element pregătit de tine a fost validat Când o notă sau o declarație pregătită de tine a fost validată. Un element pregătit de tine a fost respins Când o notă sau o declarație pregătită de tine a fost respinsă, cu motivul. CLIENȚI O solicitare nouă de la un client Când un client îți scrie din portal. CONT ȘI ECHIPĂ Sinteza zilei din cabinet Seara, la 19:00, în zilele lucrătoare: ce s-a pregătit, validat, respins și depus azi și ce așteaptă validarea. Vine numai pe email. Un coleg și-a activat contul Când un coleg invitat în Asistenți își activează contul. Un răspuns nou la sesizarea ta din Suport Când echipa iConta.eu răspunde la o sesizare trimisă de tine din Suport. Emailurile contului — confirmarea, resetarea parolei, linkul de logare — nu sunt în listă: pleacă mereu, pe email. Bifele decid numai ce pleacă pe WhatsApp sau pe email; clopoțelul din aplicație arată tot. Notificările vin pe email. Trimiterea pe WhatsApp nu e încă activă pe iConta.eu, deci notificările vin pe email până se activează. Alegerile tale sunt salvate. Renunță Salvează",
+   "url": "http://127.0.0.1:8029/"
+  },
+  "cereri": [
+   [
+    "PUT",
+    "/eu/notificari"
+   ]
+  ],
+  "descarcari": [],
+  "clicuri": 1
+ }
+}

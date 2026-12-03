@@ -1,0 +1,53 @@
+{
+ "pozitie": "catalog_contabil_registru_jurnal_nota_noua_f1|1366x768",
+ "control": "#je-salveaza",
+ "camp": "lipseste_din_operatie",
+ "conditie": "numai data golită explicit, celelalte câmpuri valide",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": "formularul notei: #je-data golit, celelalte valide (.je-deb=5311, .je-cre=5121, .je-sum=100); motivul vizibil al acțiunii principale",
+ "observat": "data",
+ "traseu": {
+  "traseu": "catalog_contabil_registru_jurnal_nota_noua_f1",
+  "rezolutie": "1366x768",
+  "rol": "contabil",
+  "fereastra": "firma_registru_jurnal_nota_noua",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='firme'])",
+    "",
+    ""
+   ],
+   [
+    "#opt-existente",
+    "",
+    ""
+   ],
+   [
+    "#firme-lista button.firme-rand",
+    "F1 Comert Stoc SRL",
+    ""
+   ],
+   [
+    "#fa-jurnal",
+    "",
+    ""
+   ],
+   [
+    "#j-nota-noua",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/catalog_contabil_registru_jurnal_nota_noua_f1_1366_golire__je_salveaza_numai_data_golit_explicit_celelalte_c_mpuri_valide.png",
+  "sha256_captura": "56f9b06f674b87a89799596223cfc07e1000906e0fea8da353ad58dbea64c381",
+  "durata_s": 2.73
+ },
+ "date_examinate": {
+  "motiv": "data",
+  "primar_activ": false
+ }
+}

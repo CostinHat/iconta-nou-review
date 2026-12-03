@@ -1,0 +1,65 @@
+{
+ "pozitie": "catalog_asistent_activitate|1366x768",
+ "control": "button.cab-card:has([data-cheie='setari'])",
+ "camp": "rol_dupa_efect",
+ "conditie": "deschiderea ferestrei · traseu catalog_asistent_chei_api",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": "traseul catalog_asistent_chei_api din catalogul nivel 2 (rol asistent, 1366x768); controlul button.cab-card:has([data-cheie='setari']) activat de 1 ori; fereastra finală «Setări cont ?»; identitate confirmată (NEAPLICABIL ROLULUI)",
+ "observat": "navigare",
+ "traseu": {
+  "traseu": "catalog_asistent_chei_api",
+  "rezolutie": "1366x768",
+  "rol": "asistent",
+  "fereastra": "cabinet_chei_api",
+  "stare_navigare": "NEAPLICABIL ROLULUI",
+  "captura": "capturi/traseu_catalog_asistent_chei_api_1366.png",
+  "sha256_captura": "ec16ed897037099484dacf35561a427a5071368857d9548186e3012710a7370e",
+  "durata_s": 1.09,
+  "refolosit_in_rulare": true
+ },
+ "date_examinate": {
+  "titlu_final": "Setări cont ?",
+  "ferestre": [
+   "cabinet_chei_api"
+  ],
+  "candidati_dupa_titlu": [
+   "cabinet_setari_cont"
+  ],
+  "activari": 1,
+  "gesturi": [
+   [
+    "button.cab-card:has([data-cheie='setari'])",
+    "",
+    ""
+   ]
+  ],
+  "identitate": "confirmată (NEAPLICABIL ROLULUI)",
+  "martor": {
+   "tip": "fara_chei",
+   "controale": [],
+   "user": {
+    "id": 71508,
+    "rol": "angajat",
+    "poate_valida": false
+   },
+   "carduri": [
+    "firme",
+    "control",
+    "termene",
+    "declaratii",
+    "pachete",
+    "setari",
+    "hotarari_aga",
+    "consultanta"
+   ],
+   "meniu": [
+    "✕",
+    "?",
+    "Date profil",
+    "Schimbă parola",
+    "Notificări"
+   ]
+  }
+ }
+}

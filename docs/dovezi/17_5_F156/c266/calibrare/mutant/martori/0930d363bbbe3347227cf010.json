@@ -1,0 +1,62 @@
+{
+ "pozitie": "L2_82|1366x768",
+ "control": "ajutor F287 §11",
+ "camp": "text_dictionar_sau_document",
+ "conditie": "după deschiderea ajutorului",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": "clic pe semnul de ajutor F287; blocul cu același loc în structura documentului «Factură primită introdusă de mână» (rândul 11)",
+ "observat": "3. Adaugă liniile cu «+ linie» și alege la fiecare regimul de TVA.",
+ "traseu": {
+  "traseu": "L2_82",
+  "rezolutie": "1366x768",
+  "rol": "contabil",
+  "fereastra": "firma_factura_primita_de_mana",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='firme'])",
+    "",
+    ""
+   ],
+   [
+    "#opt-existente",
+    "",
+    ""
+   ],
+   [
+    "#firme-lista button.firme-rand",
+    "F1 Comert Stoc SRL",
+    ""
+   ],
+   [
+    "#fa-facturi",
+    "",
+    ""
+   ],
+   [
+    "#fac-primite",
+    "",
+    ""
+   ],
+   [
+    "#fp-manual",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/L2_82_1366_ajutor_F287.png",
+  "sha256_captura": "8d8f0c48780f3fe5c24dce61e0cc4f3adc26551e606abec1bdad803180a1b428",
+  "durata_s": 2.38
+ },
+ "date_examinate": {
+  "titlu_ecran": "Ajutor · Factură primită introdusă de mână",
+  "bloc": {
+   "tag": "P",
+   "text": "3. Adaugă liniile cu «+ linie» și alege la fiecare regimul de TVA."
+  },
+  "nr_blocuri": 19
+ }
+}

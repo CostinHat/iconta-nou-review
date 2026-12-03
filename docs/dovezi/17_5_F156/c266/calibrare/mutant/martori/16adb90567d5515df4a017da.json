@@ -1,0 +1,68 @@
+{
+ "pozitie": "catalog_contabil_registru_jurnal_nota_noua_f1|1366x768",
+ "control": "←",
+ "camp": "id_destinatie_istoric",
+ "conditie": "revenire din subfereastra deschisă pe acest traseu",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": "butonul «←» din bara de sus; clic, 1 activări; efect observat",
+ "observat": "firma_registru_jurnal",
+ "traseu": {
+  "traseu": "catalog_contabil_registru_jurnal_nota_noua_f1",
+  "rezolutie": "1366x768",
+  "rol": "contabil",
+  "fereastra": "firma_registru_jurnal_nota_noua",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='firme'])",
+    "",
+    ""
+   ],
+   [
+    "#opt-existente",
+    "",
+    ""
+   ],
+   [
+    "#firme-lista button.firme-rand",
+    "F1 Comert Stoc SRL",
+    ""
+   ],
+   [
+    "#fa-jurnal",
+    "",
+    ""
+   ],
+   [
+    "#j-nota-noua",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/catalog_contabil_registru_jurnal_nota_noua_f1_1366_clic__.png",
+  "sha256_captura": "08a5f594dd29c137e851a58240eb1d4ab87449f71e49ad92cb25ec3b60b960fe",
+  "durata_s": 2.82
+ },
+ "date_examinate": {
+  "inainte": {
+   "titluri": [
+    "Notă nouă ?"
+   ],
+   "corp": "← F1 Comert Stoc SRL · CUI 401002001 › Notă nouă ✕ Notă nouă ? Data notei* Descriere Document justificativ (fel, număr, dată) Linii: cont debit = cont credit · sumă = — centru — − + linie Completează: data, contul debit, contul credit, suma Salvează",
+   "url": "http://127.0.0.1:8029/"
+  },
+  "dupa": {
+   "titluri": [
+    "Registru jurnal ?"
+   ],
+   "corp": "← F1 Comert Stoc SRL · CUI 401002001 › Registru jurnal ✕ Registru jurnal ? Luna 10/2026 · 84 de note · 52 de ciorne ale lunii în afara cozii (le validezi de aici) ← luna luna → Generează amortizarea ? Toate stările Ciorne (nevalidate) Validate La validare în cabinet Respinse, de corectat Fără document justificativ Toate stările Ciorne (nevalidate) Validate La validare în cabinet Respinse, de corectat Fără document justificativ Fără document justificativ (1): o notă nu se validează fără documentul din care provine (Registrul-jurnal, col.3: felul, numărul și data). Făcută dintr-un document (50): nota se corectează din documentul ei (factură, NIR, stat de plată …), nu din Registrul jurnal; unde anume, scrie în detaliul notei. Nr. crt. Data Explicație Document Conturi Sumă (lei) Stare Acțiune 7 05.10.2026 Contare factura 2 Factură 2 din 05.10.2026 4111 = 707, 4111 = 4427 6.938,00 ● Validată 8 05.10.2026 Ieșire stoc Marfa A × 2 buc fără document 607 = 371 100,00 ● Validată 9 05.10.2026 Incasare DANTE INTERNATIONAL SA RO14399840 contravaloare factura 2 din 05.10.2026 Factură 2 din 05.10.2026 5121 = 4111 6.938,00 ● Validată 10 05.10.2026 Comision administrare cont octombrie Extras de cont nr. 10 din 05.10.2026 627 = 5121 15,00 ● Validată 30 05.10.2026 Stornare: nota nr. crt. 8 din 05.10.2026 (Ieșire stoc Marfa A × 2 buc) — descărcarea facturii, scrisă fără document Nota nr. crt. 8 din 05.10.2026 607 = 371 −100,00 ● Validată 31 05.10.2026 Ieșire stoc Marfa A × 2 buc Factură 2 din 05.10.2026 607 = 371 100,00 ● Validată 32 05.10.2026 Stornare: nota nr. crt. 8 din 05.10.2026 (Ieșire stoc Marfa A × 2 buc) — descărcarea facturii, scrisă fără document Nota din 05.10.2026 607 = 371 −100,00 ● Validată 33 05.10.2026 Ieșire stoc Marfa A × 2 buc Factură 2 din 05.10.2026 607 = 371 100,00 ● Validată 11 06.10.2026 Contare factura F1A nr. 3 Factură F1A nr. 3 din 06.10.2026 4111 = 707, 4111 = 4427 242,00 ● Validată 12 06.10.2026 Ieșire stoc Marfa A × 2 buc Factură F1A nr. 3 din 06.10.2026 607 = 371 100,00 ● Validată 13 07.10.2026 NIR 2 DANTE INTERNATIONAL SA NIR nr 2 din 07.10.2026 371 = 401 600,00 ● Validată 14 07.10.2026 NIR 2 DANTE INTERNATIONAL SA NIR nr 2 din 07.10.2026 4426 = 401 126,00 ● Validată 15 07.10.2026 NIR 1 DANTE INTERNATIONAL SA NIR nr 1 din 07.10.2026 371 = 401 550,00 ● Validată 16 07.10.2026 NIR 1 DANTE INTERNATIONAL SA NIR nr 1 din 07.10.2026 4426 = 401 115,50 ● Validată 17 07.10.2026 Refacere NIR nr. 2 fără factură: costul și TVA-ul trec de pe 401 pe 408 (furnizori - facturi nesosite) și 4428.01 (TVA neexigibilă), până la sosirea facturii NIR nr 2 din 07.10.2026 371 = 401, 4426 = 401 + 2 726,00 stornare −726,00 ● Validată 18 07.10.2026 Refacere NIR nr. 1 fără factură: costul și TVA-ul trec de pe 401 pe 408 (furnizori - facturi nesosite) și 4428.01 (TVA neexigibilă), până la sosirea facturii NIR nr 1 din 07.10.2026 371 = 401, 4426 = 401 + 2 665,50 stornare −665,50 ● Validată 19 08.10.2026 DANTE INTERNATIONAL SA CHF1-1 · stinge factura F1A nr. 3 din 06.10.2026 5311 = 4111 242,00 ● Validată — 09.10.2026 Plată către furnizor — document DP-1 — DANTE INTERNATIONAL SA DP-1 401 = 5311 100,00 ● Ciornă din casa Validează 21 16.10.2026 Contare factura F1A nr. 4 Factură F1A nr. 4 din 16.10.2026 4111 = 707, 4111 = 4427 242,00 ● Validată 22 16.10.2026 Ieșire stoc Marfa A × 2 buc Factură F1A nr. 4 din 16.10.2026 607 = 371 102,38 ● Validată 23 16.10.2026 Încasare de la client — document Încasare factura F1A4 — FISCALOS ICONTA S.R.L. Încasare factura F1A4 5311 = 4111 6.000,00 ● Validată 24 16.10.2026 Stornare: Încasare de la client — document Încasare factura F1A4 — FISCALOS ICONTA S.R.L. STORNO Încasare factura F1A4 5311 = 4111 −6.000,00 ● Validată 25 16.10.2026 Incasare FISCALOS ICONTA SRL CUI 55229657 contravaloare factura F1A4 din 16.10.2026 Extras bancar extras_F1_test_MT940.sta din 16.10.2026 5121 = 4111 242,00 ● Validată — 16.10.2026 Comision administrare cont octombrie - Extras bancar extras_F1_test_MT940.sta din 16.10.2026 627 = 5121 12,",
+   "url": "http://127.0.0.1:8029/"
+  },
+  "cereri": [],
+  "descarcari": [],
+  "clicuri": 1
+ }
+}

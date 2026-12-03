@@ -1,0 +1,37 @@
+{
+ "pozitie": "L2_03|603x590",
+ "control": "acțiune principală «Salvează»",
+ "camp": "text_dictionar_sau_document",
+ "conditie": "eticheta contractului A6",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": ".fereastra-jos .buton-primar (fereastra de sus; 1 vizibile); textul vizibil (innerText)",
+ "observat": "Salvare",
+ "traseu": {
+  "traseu": "L2_03",
+  "rezolutie": "603x590",
+  "rol": "contabil",
+  "fereastra": "cabinet_setari_notificari",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='setari'])",
+    "",
+    ""
+   ],
+   [
+    ".acces-card.meniu-card",
+    "Notificări",
+    ""
+   ]
+  ],
+  "captura": "capturi/L2_03_603_static_.png",
+  "sha256_captura": "310af2fa7ad8c0409c0a86e8affada470f16fccf9cb5154bada216352f6bdae0",
+  "durata_s": 1.52
+ },
+ "date_examinate": {
+  "text": "Salvare"
+ }
+}

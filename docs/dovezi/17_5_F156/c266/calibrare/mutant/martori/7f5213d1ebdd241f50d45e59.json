@@ -1,0 +1,58 @@
+{
+ "pozitie": "catalog_contabil_registru_jurnal_nota_noua_f1|603x590",
+ "control": "#je-data",
+ "camp": "obligatoriu_contract",
+ "conditie": "data este obligatorie și poate fi editată",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": "#je-data (fereastra de sus; 1 vizibile); required / aria-required / «*» în etichetă",
+ "observat": true,
+ "traseu": {
+  "traseu": "catalog_contabil_registru_jurnal_nota_noua_f1",
+  "rezolutie": "603x590",
+  "rol": "contabil",
+  "fereastra": "firma_registru_jurnal_nota_noua",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='firme'])",
+    "",
+    ""
+   ],
+   [
+    "#opt-existente",
+    "",
+    ""
+   ],
+   [
+    "#firme-lista button.firme-rand",
+    "F1 Comert Stoc SRL",
+    ""
+   ],
+   [
+    "#fa-jurnal",
+    "",
+    ""
+   ],
+   [
+    "#j-nota-noua",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/catalog_contabil_registru_jurnal_nota_noua_f1_603_static_.png",
+  "sha256_captura": "d151c58e77a6fddb6a9ca42b3af9bcb6bb4032a67227022b3a987d06a59c47af",
+  "durata_s": 2.2
+ },
+ "date_examinate": {
+  "obligatoriu": true,
+  "editabil": true,
+  "id": "je-data",
+  "required": false,
+  "aria": null,
+  "eticheta": "Data notei*",
+  "stea": true
+ }
+}

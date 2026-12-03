@@ -1,0 +1,87 @@
+{
+ "commit": "0000000000000000000000000000000000000000",
+ "faza": "C",
+ "rulare": "calibrare_mutant",
+ "pozitii": 12,
+ "neexecutate": [
+  [
+   "L2_16|1366x768",
+   "Ionescu · CAS",
+   "valoare_document",
+   "rândul «Ionescu» cu coloana «CAS» nu e în fereastra de sus"
+  ],
+  [
+   "L2_16|1366x768",
+   "Ionescu · CASS",
+   "valoare_document",
+   "rândul «Ionescu» cu coloana «CASS» nu e în fereastra de sus"
+  ],
+  [
+   "L2_16|1366x768",
+   "Ionescu · brut",
+   "valoare_document",
+   "rândul «Ionescu» cu coloana «brut» nu e în fereastra de sus"
+  ],
+  [
+   "L2_16|1366x768",
+   "Ionescu · deducere",
+   "valoare_document",
+   "rândul «Ionescu» cu coloana «deducere» nu e în fereastra de sus"
+  ],
+  [
+   "L2_16|1366x768",
+   "Ionescu · impozit",
+   "valoare_document",
+   "rândul «Ionescu» cu coloana «impozit» nu e în fereastra de sus"
+  ],
+  [
+   "L2_16|1366x768",
+   "Ionescu · net",
+   "valoare_document",
+   "rândul «Ionescu» cu coloana «net» nu e în fereastra de sus"
+  ],
+  [
+   "L2_16|603x590",
+   "Ionescu · CAS",
+   "valoare_document",
+   "rândul «Ionescu» cu coloana «CAS» nu e în fereastra de sus"
+  ],
+  [
+   "L2_16|603x590",
+   "Ionescu · CASS",
+   "valoare_document",
+   "rândul «Ionescu» cu coloana «CASS» nu e în fereastra de sus"
+  ],
+  [
+   "L2_16|603x590",
+   "Ionescu · brut",
+   "valoare_document",
+   "rândul «Ionescu» cu coloana «brut» nu e în fereastra de sus"
+  ],
+  [
+   "L2_16|603x590",
+   "Ionescu · deducere",
+   "valoare_document",
+   "rândul «Ionescu» cu coloana «deducere» nu e în fereastra de sus"
+  ],
+  [
+   "L2_16|603x590",
+   "Ionescu · impozit",
+   "valoare_document",
+   "rândul «Ionescu» cu coloana «impozit» nu e în fereastra de sus"
+  ],
+  [
+   "L2_16|603x590",
+   "Ionescu · net",
+   "valoare_document",
+   "rândul «Ionescu» cu coloana «net» nu e în fereastra de sus"
+  ]
+ ],
+ "stari": {
+  "IDENTITATE CONFIRMATĂ": 32,
+  "NEAPLICABIL ROLULUI": 2
+ },
+ "nemasurate": [],
+ "observatii": 118,
+ "recensamant": 12
+}

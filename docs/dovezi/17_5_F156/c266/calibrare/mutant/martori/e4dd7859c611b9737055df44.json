@@ -1,0 +1,57 @@
+{
+ "pozitie": "L2_81|1366x768",
+ "control": "#sc-lista",
+ "camp": "text_dictionar_sau_document",
+ "conditie": "martor_r4 · fragment",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": "#sc-lista (fereastra de sus; 1 vizibile); textul vizibil (innerText)",
+ "observat": "Înregistrare Client Test SRL 3 facturi neîncasate · fără email 2.420,00 lei restant · 4.420,00 lei DANTE INTERNATIONAL SA 3 facturi neîncasate · fără email 1.331,00 lei + 60,50 EUR restant · 1.331,00 lei + 60,50 EUR GOOGLE IRELAND LIMITED 3 facturi neîncasate · fără email 1.500,00 lei restant · 2.000,00 lei 3 rânduri",
+ "traseu": {
+  "traseu": "L2_81",
+  "rezolutie": "1366x768",
+  "rol": "contabil",
+  "fereastra": "firma_scadentar",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='firme'])",
+    "",
+    ""
+   ],
+   [
+    "#opt-existente",
+    "",
+    ""
+   ],
+   [
+    "#firme-lista button.firme-rand",
+    "F1 Comert Stoc SRL",
+    ""
+   ],
+   [
+    "#fa-facturi",
+    "",
+    ""
+   ],
+   [
+    "#fac-scadentar",
+    "",
+    ""
+   ],
+   [
+    "#sc-clienti",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/L2_81_1366_static_.png",
+  "sha256_captura": "e20db5656472655e622e19ae50ff6c045a5d24df1890af96a5a80af3d7ae6255",
+  "durata_s": 3.17
+ },
+ "date_examinate": {
+  "text": "Înregistrare Client Test SRL 3 facturi neîncasate · fără email 2.420,00 lei restant · 4.420,00 lei DANTE INTERNATIONAL SA 3 facturi neîncasate · fără email 1.331,00 lei + 60,50 EUR restant · 1.331,00 lei + 60,50 EUR GOOGLE IRELAND LIMITED 3 facturi neîncasate · fără email 1.500,00 lei restant · 2.000,00 lei 3 rânduri"
+ }
+}

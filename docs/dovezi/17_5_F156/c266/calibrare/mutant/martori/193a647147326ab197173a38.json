@@ -1,0 +1,37 @@
+{
+ "pozitie": "catalog_asistent_activitate|1366x768",
+ "control": "button.cab-card:has([data-cheie='pachete'])",
+ "camp": "efect_contract",
+ "conditie": "traseu catalog_asistent_pachete_lunare",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": "traseul catalog_asistent_pachete_lunare din catalogul nivel 2 (rol asistent, 1366x768); controlul button.cab-card:has([data-cheie='pachete']) activat de 1 ori; fereastra finală «Termene ?»; identitate neconfirmată: Martorul de identitate/stare a expirat după 16000 ms: Termene ? | Cabinet Test Sesiunea B SRL — copie de dovadă · CUI 12345674 › Termene ✕",
+ "observat": "cabinet_termene",
+ "traseu": {
+  "traseu": "catalog_asistent_pachete_lunare",
+  "rezolutie": "1366x768",
+  "rol": "asistent",
+  "fereastra": "cabinet_pachete_lunare",
+  "stare_navigare": "NEEXECUTAT",
+  "captura": "capturi/traseu_catalog_asistent_pachete_lunare_1366.png",
+  "sha256_captura": "c7748b4b3fe71d926cc228b5eaddb7ca1fcf3e2f10a3d51b44e0635c4b3d2e21",
+  "durata_s": 16.83,
+  "refolosit_in_rulare": true
+ },
+ "date_examinate": {
+  "titlu_final": "Termene ?",
+  "ferestre": [
+   "cabinet_termene"
+  ],
+  "firma_observata": null,
+  "activari": 1,
+  "gesturi": [
+   [
+    "button.cab-card:has([data-cheie='pachete'])",
+    "",
+    ""
+   ]
+  ],
+  "identitate": "neconfirmată: Martorul de identitate/stare a expirat după 16000 ms: Termene ? | Cabinet Test Sesiunea B SRL — copie de dovadă · CUI 12345674 › Termene ✕"
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "pozitie": "catalog_contabil_registru_jurnal_nota_noua_f1|1366x768",
+ "control": "←",
+ "camp": "id_destinatie_istoric",
+ "conditie": "revenire din subfereastra deschisă pe acest traseu",
+ "commit": "572b2d99cb9d11fbd65b4a3ca580e6bdc7e189fe",
+ "rulare": "calibrare_bun",
+ "selector_sau_gest": "butonul «←» din bara de sus; clic, 1 activări; efect observat",
+ "observat": "firma_registru_jurnal",
+ "traseu": {
+  "traseu": "catalog_contabil_registru_jurnal_nota_noua_f1",
+  "rezolutie": "1366x768",
+  "rol": "contabil",
+  "fereastra": "firma_registru_jurnal_nota_noua",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='firme'])",
+    "",
+    ""
+   ],
+   [
+    "#opt-existente",
+    "",
+    ""
+   ],
+   [
+    "#firme-lista button.firme-rand",
+    "F1 Comert Stoc SRL",
+    ""
+   ],
+   [
+    "#fa-jurnal",
+    "",
+    ""
+   ],
+   [
+    "#j-nota-noua",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/catalog_contabil_registru_jurnal_nota_noua_f1_1366_clic__.png",
+  "sha256_captura": "ffc164878663f00209ca624da6de053da78506206cf415730793c34ff6ac107b",
+  "durata_s": 2.55
+ },
+ "date_examinate": {
+  "inainte": {
+   "titluri": [
+    "Notă nouă ?"
+   ],
+   "corp": "← F1 Comert Stoc SRL · CUI 401002001 › Notă nouă ✕ Notă nouă ? Data notei* Descriere Document justificativ (fel, număr, dată) Linii: cont debit = cont credit · sumă = — centru — − + linie Completează: data, contul debit, contul credit, suma Salvează",
+   "url": "http://127.0.0.1:8029/"
+  },
+  "dupa": {
+   "titluri": [
+    "Registru jurnal ?"
+   ],
+   "corp": "← F1 Comert Stoc SRL · CUI 401002001 › Registru jurnal ✕ Registru jurnal ? Luna 11/2026 · 5 note · 5 ciorne ale lunii în afara cozii (le validezi de aici) ← luna luna → Generează amortizarea Blochează luna ? Rezolvă întâi ce oprește închiderea (3): 5 note rămân în ciornă în perioadă; validează-le sau șterge-le din Jurnal, altfel rămân închise înăuntru și nu mai apar nicăieri · TVA-ul perioadei nu e regularizat: la sfârșitul lunii contul 4426 (TVA deductibilă) are sold debitor 0,00 lei, iar 4427 (TVA colectată) sold creditor 1.486,18 lei. Propune nota de regularizare (4427 = 4426, iar diferența în 4423, TVA de plată) și validează-o. · soldurile în valută de la sfârșitul lunii nu sunt reevaluate la cursul BNR din ultima zi bancară (OMFP 1802/2014 pct.325: 1 partener); deschide „Reevaluare valută”, verifică propunerea și generează nota Toate stările Ciorne (nevalidate) Validate La validare în cabinet Respinse, de corectat Fără document justificativ Toate stările Ciorne (nevalidate) Validate La validare în cabinet Respinse, de corectat Fără document justificativ Note validate în lună 0 Note fără document justificativ (nici document scris, nici factură legată) 1 Ciorne în lună (nu intră în total) 5 · 736,00 lei Fără document justificativ (1): o notă nu se validează fără documentul din care provine (Registrul-jurnal, col.3: felul, numărul și data). Făcută dintr-un document (4): nota se corectează din documentul ei (factură, NIR, stat de plată …), nu din Registrul jurnal; unde anume, scrie în detaliul notei. Nr. crt. Data Explicație Document Conturi Sumă (lei) Stare Acțiune — 02.11.2026 test 610 fără document 5311 = 7588 10,00 ● Ciornă fără document Validează — 02.11.2026 NIR 7 DANTE INTERNATIONAL SA NIR nr 7 din 02.11.2026 371 = 408 500,00 ● Ciornă din nir Validează — 02.11.2026 NIR 7 DANTE INTERNATIONAL SA NIR nr 7 din 02.11.2026 4428.01 = 408 105,00 ● Ciornă din nir Validează — 02.11.2026 NIR 7 DANTE INTERNATIONAL SA NIR nr 7 din 02.11.2026 371 = 401 100,00 ● Ciornă din nir Validează — 02.11.2026 NIR 7 DANTE INTERNATIONAL SA NIR nr 7 din 02.11.2026 4426 = 401 21,00 ● Ciornă din nir Validează Total sume debitoare (note validate) 0,00 lei Total sume creditoare (note validate) 0,00 lei + Notă nouă",
+   "url": "http://127.0.0.1:8029/"
+  },
+  "cereri": [],
+  "descarcari": [],
+  "clicuri": 1
+ }
+}

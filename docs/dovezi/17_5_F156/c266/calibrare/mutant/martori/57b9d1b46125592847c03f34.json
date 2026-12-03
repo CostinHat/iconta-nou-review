@@ -1,0 +1,73 @@
+{
+ "pozitie": "L2_81|603x590",
+ "control": "←",
+ "camp": "id_destinatie_istoric",
+ "conditie": "revenire din subfereastra deschisă pe acest traseu",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": "subfereastra deschisă din #sc-lista («Client Test SRL 3 facturi neîncasate · fără email 2.420,00 lei restant · 4.420,0»); butonul «←» din bara de sus; clic, 1 activări; efect observat",
+ "observat": "firma_scadentar",
+ "traseu": {
+  "traseu": "L2_81",
+  "rezolutie": "603x590",
+  "rol": "contabil",
+  "fereastra": "firma_scadentar",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='firme'])",
+    "",
+    ""
+   ],
+   [
+    "#opt-existente",
+    "",
+    ""
+   ],
+   [
+    "#firme-lista button.firme-rand",
+    "F1 Comert Stoc SRL",
+    ""
+   ],
+   [
+    "#fa-facturi",
+    "",
+    ""
+   ],
+   [
+    "#fac-scadentar",
+    "",
+    ""
+   ],
+   [
+    "#sc-clienti",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/L2_81_603_clic__.png",
+  "sha256_captura": "9b22d850b2ea9ac4f631f9e072a149bbe581163fde60de5a40c554c63074a9be",
+  "durata_s": 3.16
+ },
+ "date_examinate": {
+  "inainte": {
+   "titluri": [
+    "Fișă client"
+   ],
+   "corp": "← F1 Comert Stoc SRL · CUI 401002001 Fișă client ✕ Fișă client Client Test SRL · Cod fiscal 410001005 · 3 facturi neîncasate · fără email De încasat: 4.420,00 lei Restant: 2.420,00 lei F1A nr. 18 · Client Test SRL 3 zile de întârziere 1.210,00 lei F1A nr. 19 · Client Test SRL 3 zile de întârziere 1.210,00 lei Sold la 31.08.2026 · Client Test SRL fără scadență în sistem · preluată din programul vechi 2.000,00 lei",
+   "url": "http://127.0.0.1:8029/"
+  },
+  "dupa": {
+   "titluri": [
+    "Scadențar ?"
+   ],
+   "corp": "← F1 Comert Stoc SRL · CUI 401002001 Scadențar ✕ Scadențar ? Trimite automat notificări de plată clienților, în numele firmei 7 restante 0 scadențe apropiate 0 în termen 2 fără scadență în sistem Facturi neîncasate Fișă client F1A nr. 5 · GOOGLE IRELAND LIMITED 17 zile de întârziere 1.000,00 lei F1A nr. 6 · GOOGLE IRELAND LIMITED 16 zile de întârziere 500,00 lei F1A nr. 14 · DANTE INTERNATIONAL SA 10 zile de întârziere 60,50 EUR F1A nr. 16 · DANTE INTERNATIONAL SA 7 zile de întârziere 1.210,00 lei F1A nr. 17 · DANTE INTERNATIONAL SA 5 zile de întârziere 121,00 lei F1A nr. 18 · Client Test SRL 3 zile de întârziere 1.210,00 lei F1A nr. 19 · Client Test SRL 3 zile de întârziere 1.210,00 lei F1A nr. 15 · GOOGLE IRELAND LIMITED fără scadență în sistem 500,00 lei Sold la 31.08.2026 · Client Test SRL fără scadență în sistem · preluată din programul vechi 2.000,00 lei",
+   "url": "http://127.0.0.1:8029/"
+  },
+  "cereri": [],
+  "descarcari": [],
+  "clicuri": 1
+ }
+}

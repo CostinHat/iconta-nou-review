@@ -1,0 +1,18 @@
+428c428
+<       <button class="buton-primar" id="not-salveaza-canal" data-actiune-principala>Salvează</button>
+---
+>       <button class="buton-primar" id="not-salveaza-canal" data-actiune-principala>Salvare</button>
+45c45
+<     deschide: (nav) => nav.deschide("Pachete lunare", (corp) => randeazaPachete(corp, nav)) },
+---
+>     deschide: (nav) => nav.deschide("Termene", (corp) => randeazaTermene(corp, nav)) },
+4044,4045c4044,4045
+< Factură primită introdusă de mână,"Înregistrezi o factură de la furnizor care nu a venit prin SPV: o factură pe hârtie sau una de la un furnizor din afara țării. Completezi țara și codul fiscal ale furnizorului, numele lui, seria și numărul, data facturii, scadența, moneda și liniile facturii, apoi alegi contul pe care intră: un cont de cheltuială sau un cont de stoc.",F287,firma,Facturi → Facturi primite → Introdu de mână,static/js/ecrane/facturi_ecran.js,,LIVE,,,"## Ce face
+< Înregistrezi o factură de la furnizor care nu a venit prin SPV: o factură pe hârtie sau una de la un furnizor din afara țării. Completezi țara și codul fiscal ale furnizorului, numele lui, seria și numărul, data facturii, scadența, moneda și liniile facturii, apoi alegi contul pe care intră: un cont de cheltuială sau un cont de stoc.
+---
+> Factură primită introdusă de mână,"Înregistrezi o factură de la furnizor care nu a sosit prin SPV: o factură pe hârtie sau una de la un furnizor din afara țării. Completezi țara și codul fiscal ale furnizorului, numele lui, seria și numărul, data facturii, scadența, moneda și liniile facturii, apoi alegi contul pe care intră: un cont de cheltuială sau un cont de stoc.",F287,firma,Facturi → Facturi primite → Introdu de mână,static/js/ecrane/facturi_ecran.js,,LIVE,,,"## Ce face
+> Înregistrezi o factură de la furnizor care nu a sosit prin SPV: o factură pe hârtie sau una de la un furnizor din afara țării. Completezi țara și codul fiscal ale furnizorului, numele lui, seria și numărul, data facturii, scadența, moneda și liniile facturii, apoi alegi contul pe care intră: un cont de cheltuială sau un cont de stoc.
+6720c6720
+<     corp.querySelector("#j-nota-noua").addEventListener("click", async () => {
+---
+>     corp.querySelector("#j-nota-noua").addEventListener("click", async () => { luna--; if (luna < 1) { luna = 12; an--; } deseneaza();
