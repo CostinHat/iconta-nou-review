@@ -598,6 +598,436 @@ catalog_asistent_activitate|603x590	fereastră / controale suplimentare de ident
 catalog_asistent_activitate|603x590	fereastră / controale suplimentare de identificat la recensământ	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
 catalog_asistent_activitate|603x590	fereastră / controale suplimentare de identificat la recensământ	text_dictionar_sau_document	referință specifică neidentificată	NEJUDECABIL
 catalog_asistent_activitate|603x590	fereastră / controale suplimentare de identificat la recensământ	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|1366x768	acțiune principală «Descarcă PDF»	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|1366x768	acțiune principală «Descarcă PDF»	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|1366x768	acțiune principală «Descarcă PDF»	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|1366x768	acțiune principală «Descarcă PDF»	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|1366x768	acțiune principală «Descarcă PDF»	operatii_contract	acțiune eligibilă, o activare prin clic sau tastatură	TRECE
+catalog_asistent_balanta_de_verificare_f1|1366x768	acțiune principală «Descarcă PDF»	rol_dupa_efect	acțiunea principală de lucru, eligibilă	TRECE
+catalog_asistent_balanta_de_verificare_f1|1366x768	acțiune principală «Descarcă PDF»	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|1366x768	acțiune principală «Descarcă PDF»	text_dictionar_sau_document	eticheta contractului A6	TRECE
+catalog_asistent_balanta_de_verificare_f1|1366x768	acțiune principală «Descarcă PDF»	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	text_dictionar_sau_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|603x590	acțiune principală «Descarcă PDF»	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|603x590	acțiune principală «Descarcă PDF»	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|603x590	acțiune principală «Descarcă PDF»	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|603x590	acțiune principală «Descarcă PDF»	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|603x590	acțiune principală «Descarcă PDF»	operatii_contract	acțiune eligibilă, o activare prin clic sau tastatură	TRECE
+catalog_asistent_balanta_de_verificare_f1|603x590	acțiune principală «Descarcă PDF»	rol_dupa_efect	acțiunea principală de lucru, eligibilă	TRECE
+catalog_asistent_balanta_de_verificare_f1|603x590	acțiune principală «Descarcă PDF»	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|603x590	acțiune principală «Descarcă PDF»	text_dictionar_sau_document	eticheta contractului A6	TRECE
+catalog_asistent_balanta_de_verificare_f1|603x590	acțiune principală «Descarcă PDF»	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	text_dictionar_sau_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_balanta_de_verificare_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	#bk-carduri [data-card="explicatii"] .card-text	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	#bk-carduri [data-card="explicatii"] .card-text	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	#bk-carduri [data-card="explicatii"] .card-text	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	#bk-carduri [data-card="explicatii"] .card-text	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	#bk-carduri [data-card="explicatii"] .card-text	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	#bk-carduri [data-card="explicatii"] .card-text	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	#bk-carduri [data-card="explicatii"] .card-text	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	#bk-carduri [data-card="explicatii"] .card-text	text_dictionar_sau_document	docs/dovezi/17_5_F15/pasi_17_5_F15.txt:5 · a.6 · text_vizibil · numai la starea testului	NEEXECUTAT
+catalog_asistent_banca_f1|1366x768	#bk-carduri [data-card="explicatii"] .card-text	text_dictionar_sau_document	docs/dovezi/17_5_F151/pasi_17_5_F151.txt:5 · a.6 · text_vizibil · numai la starea testului	NEEXECUTAT
+catalog_asistent_banca_f1|1366x768	#bk-carduri [data-card="explicatii"] .card-text	text_dictionar_sau_document	docs/dovezi/17_5_F152/pasi_17_5_F152.txt:5 · a.6 · text_vizibil · numai la starea testului	NEEXECUTAT
+catalog_asistent_banca_f1|1366x768	#bk-carduri [data-card="explicatii"] .card-text	text_dictionar_sau_document	docs/dovezi/17_5_F153/pasi_17_5_F153.txt:5 · a.6 · text_vizibil · numai la starea testului	NEEXECUTAT
+catalog_asistent_banca_f1|1366x768	#bk-carduri [data-card="explicatii"] .card-text	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	.fereastra #bk-rezumat h2.pf-titlu	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	.fereastra #bk-rezumat h2.pf-titlu	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	.fereastra #bk-rezumat h2.pf-titlu	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	.fereastra #bk-rezumat h2.pf-titlu	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	.fereastra #bk-rezumat h2.pf-titlu	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	.fereastra #bk-rezumat h2.pf-titlu	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	.fereastra #bk-rezumat h2.pf-titlu	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	.fereastra #bk-rezumat h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F5/pasi_17_5_F5.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_banca_f1|1366x768	.fereastra #bk-rezumat h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F6/pasi_17_5_F6.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_banca_f1|1366x768	.fereastra #bk-rezumat h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F9/pasi_17_5_F9.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_banca_f1|1366x768	.fereastra #bk-rezumat h2.pf-titlu	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	acțiune principală «Importă extras»	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	acțiune principală «Importă extras»	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	acțiune principală «Importă extras»	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	acțiune principală «Importă extras»	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	acțiune principală «Importă extras»	operatii_contract	acțiune eligibilă, o activare prin clic sau tastatură	TRECE
+catalog_asistent_banca_f1|1366x768	acțiune principală «Importă extras»	rol_dupa_efect	acțiunea principală de lucru, eligibilă	TRECE
+catalog_asistent_banca_f1|1366x768	acțiune principală «Importă extras»	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	acțiune principală «Importă extras»	text_dictionar_sau_document	eticheta contractului A6	TRECE
+catalog_asistent_banca_f1|1366x768	acțiune principală «Importă extras»	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	text_dictionar_sau_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	#bk-carduri [data-card="explicatii"] .card-text	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	#bk-carduri [data-card="explicatii"] .card-text	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	#bk-carduri [data-card="explicatii"] .card-text	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	#bk-carduri [data-card="explicatii"] .card-text	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	#bk-carduri [data-card="explicatii"] .card-text	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	#bk-carduri [data-card="explicatii"] .card-text	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	#bk-carduri [data-card="explicatii"] .card-text	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	#bk-carduri [data-card="explicatii"] .card-text	text_dictionar_sau_document	docs/dovezi/17_5_F15/pasi_17_5_F15.txt:5 · a.6 · text_vizibil · numai la starea testului	NEEXECUTAT
+catalog_asistent_banca_f1|603x590	#bk-carduri [data-card="explicatii"] .card-text	text_dictionar_sau_document	docs/dovezi/17_5_F151/pasi_17_5_F151.txt:5 · a.6 · text_vizibil · numai la starea testului	NEEXECUTAT
+catalog_asistent_banca_f1|603x590	#bk-carduri [data-card="explicatii"] .card-text	text_dictionar_sau_document	docs/dovezi/17_5_F152/pasi_17_5_F152.txt:5 · a.6 · text_vizibil · numai la starea testului	NEEXECUTAT
+catalog_asistent_banca_f1|603x590	#bk-carduri [data-card="explicatii"] .card-text	text_dictionar_sau_document	docs/dovezi/17_5_F153/pasi_17_5_F153.txt:5 · a.6 · text_vizibil · numai la starea testului	NEEXECUTAT
+catalog_asistent_banca_f1|603x590	#bk-carduri [data-card="explicatii"] .card-text	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	.fereastra #bk-rezumat h2.pf-titlu	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	.fereastra #bk-rezumat h2.pf-titlu	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	.fereastra #bk-rezumat h2.pf-titlu	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	.fereastra #bk-rezumat h2.pf-titlu	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	.fereastra #bk-rezumat h2.pf-titlu	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	.fereastra #bk-rezumat h2.pf-titlu	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	.fereastra #bk-rezumat h2.pf-titlu	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	.fereastra #bk-rezumat h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F5/pasi_17_5_F5.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_banca_f1|603x590	.fereastra #bk-rezumat h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F6/pasi_17_5_F6.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_banca_f1|603x590	.fereastra #bk-rezumat h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F9/pasi_17_5_F9.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_banca_f1|603x590	.fereastra #bk-rezumat h2.pf-titlu	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	acțiune principală «Importă extras»	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	acțiune principală «Importă extras»	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	acțiune principală «Importă extras»	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	acțiune principală «Importă extras»	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	acțiune principală «Importă extras»	operatii_contract	acțiune eligibilă, o activare prin clic sau tastatură	TRECE
+catalog_asistent_banca_f1|603x590	acțiune principală «Importă extras»	rol_dupa_efect	acțiunea principală de lucru, eligibilă	TRECE
+catalog_asistent_banca_f1|603x590	acțiune principală «Importă extras»	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	acțiune principală «Importă extras»	text_dictionar_sau_document	eticheta contractului A6	TRECE
+catalog_asistent_banca_f1|603x590	acțiune principală «Importă extras»	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	text_dictionar_sau_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_banca_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	.fereastra h2.pf-titlu	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	.fereastra h2.pf-titlu	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	.fereastra h2.pf-titlu	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	.fereastra h2.pf-titlu	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	.fereastra h2.pf-titlu	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	.fereastra h2.pf-titlu	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	.fereastra h2.pf-titlu	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F5/pasi_17_5_F5.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_control_fiscal|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F6/pasi_17_5_F6.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_control_fiscal|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F9/pasi_17_5_F9.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_control_fiscal|1366x768	.fereastra h2.pf-titlu	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	acțiune principală «Rerulează auditul»	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	acțiune principală «Rerulează auditul»	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	acțiune principală «Rerulează auditul»	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	acțiune principală «Rerulează auditul»	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	acțiune principală «Rerulează auditul»	operatii_contract	acțiune eligibilă, o activare prin clic sau tastatură	PICĂ
+catalog_asistent_control_fiscal|1366x768	acțiune principală «Rerulează auditul»	rol_dupa_efect	acțiunea principală de lucru, eligibilă	NEEXECUTAT
+catalog_asistent_control_fiscal|1366x768	acțiune principală «Rerulează auditul»	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	acțiune principală «Rerulează auditul»	text_dictionar_sau_document	eticheta contractului A6	PICĂ
+catalog_asistent_control_fiscal|1366x768	acțiune principală «Rerulează auditul»	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	fereastră / controale suplimentare de identificat la recensământ	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	fereastră / controale suplimentare de identificat la recensământ	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	fereastră / controale suplimentare de identificat la recensământ	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	fereastră / controale suplimentare de identificat la recensământ	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	fereastră / controale suplimentare de identificat la recensământ	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	fereastră / controale suplimentare de identificat la recensământ	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	fereastră / controale suplimentare de identificat la recensământ	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	fereastră / controale suplimentare de identificat la recensământ	text_dictionar_sau_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|1366x768	fereastră / controale suplimentare de identificat la recensământ	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	.fereastra h2.pf-titlu	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	.fereastra h2.pf-titlu	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	.fereastra h2.pf-titlu	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	.fereastra h2.pf-titlu	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	.fereastra h2.pf-titlu	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	.fereastra h2.pf-titlu	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	.fereastra h2.pf-titlu	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F5/pasi_17_5_F5.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_control_fiscal|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F6/pasi_17_5_F6.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_control_fiscal|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F9/pasi_17_5_F9.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_control_fiscal|603x590	.fereastra h2.pf-titlu	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	acțiune principală «Rerulează auditul»	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	acțiune principală «Rerulează auditul»	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	acțiune principală «Rerulează auditul»	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	acțiune principală «Rerulează auditul»	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	acțiune principală «Rerulează auditul»	operatii_contract	acțiune eligibilă, o activare prin clic sau tastatură	PICĂ
+catalog_asistent_control_fiscal|603x590	acțiune principală «Rerulează auditul»	rol_dupa_efect	acțiunea principală de lucru, eligibilă	NEEXECUTAT
+catalog_asistent_control_fiscal|603x590	acțiune principală «Rerulează auditul»	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	acțiune principală «Rerulează auditul»	text_dictionar_sau_document	eticheta contractului A6	PICĂ
+catalog_asistent_control_fiscal|603x590	acțiune principală «Rerulează auditul»	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	fereastră / controale suplimentare de identificat la recensământ	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	fereastră / controale suplimentare de identificat la recensământ	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	fereastră / controale suplimentare de identificat la recensământ	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	fereastră / controale suplimentare de identificat la recensământ	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	fereastră / controale suplimentare de identificat la recensământ	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	fereastră / controale suplimentare de identificat la recensământ	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	fereastră / controale suplimentare de identificat la recensământ	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	fereastră / controale suplimentare de identificat la recensământ	text_dictionar_sau_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_control_fiscal|603x590	fereastră / controale suplimentare de identificat la recensământ	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F10/pasi_17_5_F10.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F11/pasi_17_5_F11.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F12/pasi_17_5_F12.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F13/pasi_17_5_F13.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F14/pasi_17_5_F14.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F16/pasi_17_5_F16.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F17/pasi_17_5_F17.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F7/pasi_17_5_F7.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F8/pasi_17_5_F8.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F10/pasi_17_5_F10.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F11/pasi_17_5_F11.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F12/pasi_17_5_F12.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F13/pasi_17_5_F13.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F14/pasi_17_5_F14.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F16/pasi_17_5_F16.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F17/pasi_17_5_F17.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F7/pasi_17_5_F7.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F8/pasi_17_5_F8.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-antet	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F10/pasi_17_5_F10.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F11/pasi_17_5_F11.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F12/pasi_17_5_F12.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F13/pasi_17_5_F13.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F14/pasi_17_5_F14.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F16/pasi_17_5_F16.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F17/pasi_17_5_F17.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F7/pasi_17_5_F7.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F8/pasi_17_5_F8.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra .fereastra-jos	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F10/pasi_17_5_F10.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F11/pasi_17_5_F11.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F12/pasi_17_5_F12.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F13/pasi_17_5_F13.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F14/pasi_17_5_F14.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F15/pasi_17_5_F15.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F151/pasi_17_5_F151.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F152/pasi_17_5_F152.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F153/pasi_17_5_F153.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F16/pasi_17_5_F16.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F17/pasi_17_5_F17.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F7/pasi_17_5_F7.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F8/pasi_17_5_F8.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra h2.pf-titlu	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra-antet	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra-antet	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra-antet	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra-antet	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra-antet	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra-antet	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra-antet	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	.fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F15/pasi_17_5_F15.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F151/pasi_17_5_F151.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F152/pasi_17_5_F152.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F153/pasi_17_5_F153.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	.fereastra-antet	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	text_dictionar_sau_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	fereastră / controale suplimentare de identificat la recensământ	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F10/pasi_17_5_F10.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F11/pasi_17_5_F11.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F12/pasi_17_5_F12.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F13/pasi_17_5_F13.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F14/pasi_17_5_F14.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F16/pasi_17_5_F16.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F17/pasi_17_5_F17.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F7/pasi_17_5_F7.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F8/pasi_17_5_F8.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label.camp:has(#em-scadenta) .camp-eticheta	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F10/pasi_17_5_F10.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F11/pasi_17_5_F11.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F12/pasi_17_5_F12.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F13/pasi_17_5_F13.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F14/pasi_17_5_F14.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F16/pasi_17_5_F16.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F17/pasi_17_5_F17.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F7/pasi_17_5_F7.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F8/pasi_17_5_F8.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|1366x768	label[for=em-nume]	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F10/pasi_17_5_F10.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F11/pasi_17_5_F11.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F12/pasi_17_5_F12.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F13/pasi_17_5_F13.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F14/pasi_17_5_F14.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F16/pasi_17_5_F16.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F17/pasi_17_5_F17.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F7/pasi_17_5_F7.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra	text_dictionar_sau_document	docs/dovezi/17_5_F8/pasi_17_5_F8.txt:6 · f.5 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F10/pasi_17_5_F10.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F11/pasi_17_5_F11.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F12/pasi_17_5_F12.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F13/pasi_17_5_F13.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F14/pasi_17_5_F14.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F16/pasi_17_5_F16.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F17/pasi_17_5_F17.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F7/pasi_17_5_F7.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F8/pasi_17_5_F8.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-antet	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F10/pasi_17_5_F10.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F11/pasi_17_5_F11.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F12/pasi_17_5_F12.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F13/pasi_17_5_F13.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F14/pasi_17_5_F14.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F16/pasi_17_5_F16.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F17/pasi_17_5_F17.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F7/pasi_17_5_F7.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	text_dictionar_sau_document	docs/dovezi/17_5_F8/pasi_17_5_F8.txt:7 · f.6 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra .fereastra-jos	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F10/pasi_17_5_F10.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F11/pasi_17_5_F11.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F12/pasi_17_5_F12.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F13/pasi_17_5_F13.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F14/pasi_17_5_F14.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F15/pasi_17_5_F15.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F151/pasi_17_5_F151.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F152/pasi_17_5_F152.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F153/pasi_17_5_F153.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F16/pasi_17_5_F16.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F17/pasi_17_5_F17.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F7/pasi_17_5_F7.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	text_dictionar_sau_document	docs/dovezi/17_5_F8/pasi_17_5_F8.txt:2 · f.1 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra h2.pf-titlu	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra-antet	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra-antet	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra-antet	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra-antet	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra-antet	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra-antet	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra-antet	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	.fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F15/pasi_17_5_F15.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F151/pasi_17_5_F151.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F152/pasi_17_5_F152.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra-antet	text_dictionar_sau_document	docs/dovezi/17_5_F153/pasi_17_5_F153.txt:3 · f.2 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	.fereastra-antet	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	text_dictionar_sau_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	fereastră / controale suplimentare de identificat la recensământ	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F10/pasi_17_5_F10.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F11/pasi_17_5_F11.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F12/pasi_17_5_F12.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F13/pasi_17_5_F13.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F14/pasi_17_5_F14.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F16/pasi_17_5_F16.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F17/pasi_17_5_F17.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F7/pasi_17_5_F7.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	text_dictionar_sau_document	docs/dovezi/17_5_F8/pasi_17_5_F8.txt:4 · f.3 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label.camp:has(#em-scadenta) .camp-eticheta	valoare_document	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	efect_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	obligatoriu_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	operatii_contract	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	rol_dupa_efect	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	stare_asteptata_inainte	referință specifică neidentificată	NEJUDECABIL
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F10/pasi_17_5_F10.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F11/pasi_17_5_F11.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F12/pasi_17_5_F12.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F13/pasi_17_5_F13.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F14/pasi_17_5_F14.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F16/pasi_17_5_F16.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F17/pasi_17_5_F17.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F7/pasi_17_5_F7.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	text_dictionar_sau_document	docs/dovezi/17_5_F8/pasi_17_5_F8.txt:5 · f.4 · text_vizibil · numai la starea testului	TRECE
+catalog_asistent_emite_factura_f1|603x590	label[for=em-nume]	valoare_document	referință specifică neidentificată	NEJUDECABIL
 catalog_contabil_registru_jurnal_nota_noua_f1|1366x768	#je-data	efect_contract	referință specifică neidentificată	NEJUDECABIL
 catalog_contabil_registru_jurnal_nota_noua_f1|1366x768	#je-data	id_destinatie_istoric	referință specifică neidentificată	NEJUDECABIL
 catalog_contabil_registru_jurnal_nota_noua_f1|1366x768	#je-data	lipseste_din_operatie	referință specifică neidentificată	NEJUDECABIL

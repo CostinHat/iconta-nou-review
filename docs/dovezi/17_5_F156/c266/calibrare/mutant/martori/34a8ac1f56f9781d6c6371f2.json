@@ -1,0 +1,32 @@
+{
+ "pozitie": "catalog_asistent_control_fiscal|1366x768",
+ "control": ".fereastra h2.pf-titlu",
+ "camp": "text_dictionar_sau_document",
+ "conditie": "docs/dovezi/17_5_F9/pasi_17_5_F9.txt:7 · f.6 · text_vizibil · numai la starea testului",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": ".fereastra h2.pf-titlu (stratul ferestrei de sus; 1 vizibile); textul vizibil (innerText)",
+ "observat": "Control fiscal ?",
+ "traseu": {
+  "traseu": "catalog_asistent_control_fiscal",
+  "rezolutie": "1366x768",
+  "rol": "asistent",
+  "fereastra": "cabinet_control_fiscal",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='control'])",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/catalog_asistent_control_fiscal_1366_static_.png",
+  "sha256_captura": "ffa132fb6e57e04cc5d947f1e6c28d33c96c7856550eaefdd0e2b93f711bad30",
+  "durata_s": 1.57
+ },
+ "date_examinate": {
+  "text": "Control fiscal ?"
+ }
+}

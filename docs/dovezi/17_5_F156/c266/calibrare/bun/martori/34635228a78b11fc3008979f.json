@@ -1,0 +1,47 @@
+{
+ "pozitie": "catalog_asistent_emite_factura_f1|1366x768",
+ "control": ".fereastra",
+ "camp": "text_dictionar_sau_document",
+ "conditie": "docs/dovezi/17_5_F17/pasi_17_5_F17.txt:6 · f.5 · text_vizibil · numai la starea testului",
+ "commit": "572b2d99cb9d11fbd65b4a3ca580e6bdc7e189fe",
+ "rulare": "calibrare_bun",
+ "selector_sau_gest": ".fereastra (stratul ferestrei de sus; 1 vizibile); textul vizibil (innerText)",
+ "observat": "← F1 Comert Stoc SRL · CUI 401002001 › Emite factură ✕ Emite factură ? Seria F1A · nr. 20 Factură Clasificare TVA și bon fiscal DOCUMENT Tipul documentului Factură Proforma Aviz de însoțire Factură Proforma Aviz de însoțire Seria și numărul F1A · următorul număr: 20 Schimbă seria / numerotarea Data emiterii* Data scadenței × Propusă la 30 de zile de la emitere (Legea 72/2013 art.3 alin.(3) lit.a); o poți schimba. CLIENT CUI beneficiar* Verifică Partener persoană fizică fără cod fiscal Denumire beneficiar* Adresă beneficiar (art. 319)* SUME Linie: denumire · cantitate · preț unitar * ▾ detalii DENUMIRE CANT. UM PREȚ COTĂ — fără articol (serviciu) — Cafea boabe · stoc 2,5 buc Carte tehnica · stoc 7 buc Marfa A · stoc 145 buc Marfa B · stoc 22 buc Marfa C · stoc 18 buc grau · stoc 210 kg 21% 11% Fără TVA — 21% 11% Fără TVA × + Adaugă linie Bază 0,00 RON TVA 0,00 RON Total 0,00 RON Monedă RON (lei) EUR USD GBP CHF HUF PLN RON (lei) ▾ Completează: CUI beneficiar, Denumire beneficiar, Adresă beneficiar (art. 319) Emite factură",
+ "traseu": {
+  "traseu": "catalog_asistent_emite_factura_f1",
+  "rezolutie": "1366x768",
+  "rol": "asistent",
+  "fereastra": "firma_emite_factura",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='firme'])",
+    "",
+    ""
+   ],
+   [
+    "#firme-lista button.firme-rand",
+    "F1 Comert Stoc SRL",
+    ""
+   ],
+   [
+    "#fa-facturi",
+    "",
+    ""
+   ],
+   [
+    "#fac-emite",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/catalog_asistent_emite_factura_f1_1366_static_.png",
+  "sha256_captura": "c6e94cc1960491c325d6d13db713d106ed1882e890269d33b184ca7754e037aa",
+  "durata_s": 2.52
+ },
+ "date_examinate": {
+  "text": "← F1 Comert Stoc SRL · CUI 401002001 › Emite factură ✕ Emite factură ? Seria F1A · nr. 20 Factură Clasificare TVA și bon fiscal DOCUMENT Tipul documentului Factură Proforma Aviz de însoțire Factură Proforma Aviz de însoțire Seria și numărul F1A · următorul număr: 20 Schimbă seria / numerotarea Data emiterii* Data scadenței × Propusă la 30 de zile de la emitere (Legea 72/2013 art.3 alin.(3) lit.a); o poți schimba. CLIENT CUI beneficiar* Verifică Partener persoană fizică fără cod fiscal Denumire beneficiar* Adresă beneficiar (art. 319)* SUME Linie: denumire · cantitate · preț unitar * ▾ detalii DENUMIRE CANT. UM PREȚ COTĂ — fără articol (serviciu) — Cafea boabe · stoc 2,5 buc Carte tehnica · stoc 7 buc Marfa A · stoc 145 buc Marfa B · stoc 22 buc Marfa C · stoc 18 buc grau · stoc 210 kg 21% 11% Fără TVA — 21% 11% Fără TVA × + Adaugă linie Bază 0,00 RON TVA 0,00 RON Total 0,00 RON Monedă RON (lei) EUR USD GBP CHF HUF PLN RON (lei) ▾ Completează: CUI beneficiar, Denumire beneficiar, Adresă beneficiar (art. 319) Emite factură"
+ }
+}

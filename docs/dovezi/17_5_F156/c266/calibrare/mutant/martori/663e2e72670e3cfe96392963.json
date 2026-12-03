@@ -1,0 +1,42 @@
+{
+ "pozitie": "catalog_asistent_banca_f1|603x590",
+ "control": ".fereastra #bk-rezumat h2.pf-titlu",
+ "camp": "text_dictionar_sau_document",
+ "conditie": "docs/dovezi/17_5_F6/pasi_17_5_F6.txt:6 · f.5 · text_vizibil · numai la starea testului",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": ".fereastra #bk-rezumat h2.pf-titlu (stratul ferestrei de sus; 1 vizibile); textul vizibil (innerText)",
+ "observat": "Bancă ?",
+ "traseu": {
+  "traseu": "catalog_asistent_banca_f1",
+  "rezolutie": "603x590",
+  "rol": "asistent",
+  "fereastra": "firma_banca",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='firme'])",
+    "",
+    ""
+   ],
+   [
+    "#firme-lista button.firme-rand",
+    "F1 Comert Stoc SRL",
+    ""
+   ],
+   [
+    "#fa-banca",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/catalog_asistent_banca_f1_603_static_.png",
+  "sha256_captura": "bdafb23728e1215c8849758a43f99da6f18a1ee751d94261c2e05abdc4b6d7cd",
+  "durata_s": 2.4
+ },
+ "date_examinate": {
+  "text": "Bancă ?"
+ }
+}

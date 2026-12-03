@@ -1,0 +1,47 @@
+{
+ "pozitie": "catalog_asistent_emite_factura_f1|603x590",
+ "control": ".fereastra-antet",
+ "camp": "text_dictionar_sau_document",
+ "conditie": "docs/dovezi/17_5_F151/pasi_17_5_F151.txt:3 · f.2 · text_vizibil · numai la starea testului",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": ".fereastra-antet (stratul ferestrei de sus; 1 vizibile); textul vizibil (innerText)",
+ "observat": "← F1 Comert Stoc SRL · CUI 401002001 Emite factură ✕",
+ "traseu": {
+  "traseu": "catalog_asistent_emite_factura_f1",
+  "rezolutie": "603x590",
+  "rol": "asistent",
+  "fereastra": "firma_emite_factura",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='firme'])",
+    "",
+    ""
+   ],
+   [
+    "#firme-lista button.firme-rand",
+    "F1 Comert Stoc SRL",
+    ""
+   ],
+   [
+    "#fa-facturi",
+    "",
+    ""
+   ],
+   [
+    "#fac-emite",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/catalog_asistent_emite_factura_f1_603_static_.png",
+  "sha256_captura": "378227434a1168c83f6ba9fbb907de31a1876a3f223d31a7197a0702da8f9bc7",
+  "durata_s": 2.24
+ },
+ "date_examinate": {
+  "text": "← F1 Comert Stoc SRL · CUI 401002001 Emite factură ✕"
+ }
+}

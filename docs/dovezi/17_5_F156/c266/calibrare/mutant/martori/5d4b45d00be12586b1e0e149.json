@@ -1,0 +1,60 @@
+{
+ "pozitie": "catalog_asistent_banca_f1|1366x768",
+ "control": "acțiune principală «Importă extras»",
+ "camp": "rol_dupa_efect",
+ "conditie": "acțiunea principală de lucru, eligibilă",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": ".fereastra-jos .buton-primar (fereastra de sus; 1 vizibile); clic, 1 activări; efect observat",
+ "observat": "buton",
+ "traseu": {
+  "traseu": "catalog_asistent_banca_f1",
+  "rezolutie": "1366x768",
+  "rol": "asistent",
+  "fereastra": "firma_banca",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='firme'])",
+    "",
+    ""
+   ],
+   [
+    "#firme-lista button.firme-rand",
+    "F1 Comert Stoc SRL",
+    ""
+   ],
+   [
+    "#fa-banca",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/catalog_asistent_banca_f1_1366_clic_ac_iune_principal_Import_extras_.png",
+  "sha256_captura": "eadd1636d4222135398e472bf58fe1fbeaa4345afb5fd7e768d34a4721946de9",
+  "durata_s": 2.6
+ },
+ "date_examinate": {
+  "inainte": {
+   "titluri": [
+    "Bancă ?"
+   ],
+   "corp": "← F1 Comert Stoc SRL · CUI 401002001 › Bancă ✕ Bancă ? Toate liniile De contat Contate Puse deoparte Toate liniile De contat Contate Puse deoparte Formate acceptate: MT940, ING, altă bancă 4 contate, note nevalidate Data Suma (lei) Descriere CUI Potrivire Acțiune 22.10.2026 −3,50 Comision transfer ● Contată · notă ciornă notă nevalidată Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e o operațiune a băncii (Comision transfer), contată pe nota 627 = 5121: n-are facturi de ales. 21.10.2026 −827,00 Plata DANTE INTERNATIONAL SA CUI 14399840 factura DNT-TEST-1019 14399840 ● Contată · notă ciornă notă nevalidată Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e contată: a stins factura DNT-TEST-1019. 21.10.2026 +1.000,00 Incasare GOOGLE IRELAND LIMITED IE6388047V factura F1A7 ● Contată · notă ciornă notă nevalidată Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e contată: a stins factura F1A nr. 7. 16.10.2026 −12,50 Comision administrare cont octombrie ● Contată · notă ciornă notă nevalidată Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e o operațiune a băncii (Comision administrare cont octombrie), contată pe nota 627 = 5121: n-are facturi de ales. 16.10.2026 +242,00 Incasare FISCALOS ICONTA SRL CUI 55229657 contravaloare factura F1A4 din 16.10.2026 55229657 ● Contat ✓ Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e contată: a stins factura F1A nr. 4. 05.10.2026 −15,00 Comision administrare cont octombrie ● Contat ✓ Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e o operațiune a băncii (Comision administrare cont octombrie), contată pe nota 627 = 5121: n-are facturi de ales. 05.10.2026 +6.938,00 Incasare DANTE INTERNATIONAL SA RO14399840 contravaloare factura 2 din 05.10.2026 14399840 ● Contat ✓ Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e contată: a stins factura 2. 20.09.2026 −1.210,00 Plata factura furnizor Furnizor Test SRL RO420002008 420002008 ● Contat ✓ Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e contată: a stins factura FURN-2026-001. 20.09.2026 +1.210,00 Incasare factura client Client Test SRL RO410001005 410001005 ● Contat ✓ Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e contată: a stins factura 1. Linii puse deoparte (2) Nu se contează; „Readu”, din detaliul liniei, o întoarce la lucru. Data Suma (lei) Descriere CUI Potrivire Acțiune 22.10.2026 +500,00 Incasare DANTE INTERNATIONAL SA CUI 14399840 factura F1A5 14399840 ● Ignorată Contează Alege facturile Linia e pusă deoparte: „Readu” (în detaliul ei) o întoarce la lucru. 16.10.2026 +242,00 Incasare FISCALOS ICONTA SRL CUI 55229657 contravaloare factura F1A4 din 16.10.2026 55229657 ● Ignorată Contează Alege facturile Linia e pusă deoparte: „Readu” (în detaliul ei) o întoarce la lucru. Importă extras",
+   "url": "http://127.0.0.1:8029/"
+  },
+  "dupa": {
+   "titluri": [
+    "Bancă ?"
+   ],
+   "corp": "← F1 Comert Stoc SRL · CUI 401002001 › Bancă ✕ Bancă ? Toate liniile De contat Contate Puse deoparte Toate liniile De contat Contate Puse deoparte Formate acceptate: MT940, ING, altă bancă 4 contate, note nevalidate Data Suma (lei) Descriere CUI Potrivire Acțiune 22.10.2026 −3,50 Comision transfer ● Contată · notă ciornă notă nevalidată Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e o operațiune a băncii (Comision transfer), contată pe nota 627 = 5121: n-are facturi de ales. 21.10.2026 −827,00 Plata DANTE INTERNATIONAL SA CUI 14399840 factura DNT-TEST-1019 14399840 ● Contată · notă ciornă notă nevalidată Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e contată: a stins factura DNT-TEST-1019. 21.10.2026 +1.000,00 Incasare GOOGLE IRELAND LIMITED IE6388047V factura F1A7 ● Contată · notă ciornă notă nevalidată Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e contată: a stins factura F1A nr. 7. 16.10.2026 −12,50 Comision administrare cont octombrie ● Contată · notă ciornă notă nevalidată Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e o operațiune a băncii (Comision administrare cont octombrie), contată pe nota 627 = 5121: n-are facturi de ales. 16.10.2026 +242,00 Incasare FISCALOS ICONTA SRL CUI 55229657 contravaloare factura F1A4 din 16.10.2026 55229657 ● Contat ✓ Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e contată: a stins factura F1A nr. 4. 05.10.2026 −15,00 Comision administrare cont octombrie ● Contat ✓ Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e o operațiune a băncii (Comision administrare cont octombrie), contată pe nota 627 = 5121: n-are facturi de ales. 05.10.2026 +6.938,00 Incasare DANTE INTERNATIONAL SA RO14399840 contravaloare factura 2 din 05.10.2026 14399840 ● Contat ✓ Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e contată: a stins factura 2. 20.09.2026 −1.210,00 Plata factura furnizor Furnizor Test SRL RO420002008 420002008 ● Contat ✓ Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e contată: a stins factura FURN-2026-001. 20.09.2026 +1.210,00 Incasare factura client Client Test SRL RO410001005 410001005 ● Contat ✓ Contează Alege facturile Linia e contată: nota ei e în Registrul jurnal. Linia e contată: a stins factura 1. Linii puse deoparte (2) Nu se contează; „Readu”, din detaliul liniei, o întoarce la lucru. Data Suma (lei) Descriere CUI Potrivire Acțiune 22.10.2026 +500,00 Incasare DANTE INTERNATIONAL SA CUI 14399840 factura F1A5 14399840 ● Ignorată Contează Alege facturile Linia e pusă deoparte: „Readu” (în detaliul ei) o întoarce la lucru. 16.10.2026 +242,00 Incasare FISCALOS ICONTA SRL CUI 55229657 contravaloare factura F1A4 din 16.10.2026 55229657 ● Ignorată Contează Alege facturile Linia e pusă deoparte: „Readu” (în detaliul ei) o întoarce la lucru. Importă extras",
+   "url": "http://127.0.0.1:8029/"
+  },
+  "cereri": [],
+  "descarcari": [
+   "alegere fișier"
+  ],
+  "clicuri": 1
+ }
+}

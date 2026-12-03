@@ -1,0 +1,42 @@
+{
+ "pozitie": "catalog_asistent_balanta_de_verificare_f1|1366x768",
+ "control": "acțiune principală «Descarcă PDF»",
+ "camp": "text_dictionar_sau_document",
+ "conditie": "eticheta contractului A6",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": ".fereastra-jos .buton-primar (fereastra de sus; 1 vizibile); textul vizibil (innerText)",
+ "observat": "Descarcă PDF",
+ "traseu": {
+  "traseu": "catalog_asistent_balanta_de_verificare_f1",
+  "rezolutie": "1366x768",
+  "rol": "asistent",
+  "fereastra": "firma_balanta_de_verificare",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='firme'])",
+    "",
+    ""
+   ],
+   [
+    "#firme-lista button.firme-rand",
+    "F1 Comert Stoc SRL",
+    ""
+   ],
+   [
+    "#fa-balanta",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/catalog_asistent_balanta_de_verificare_f1_1366_static_.png",
+  "sha256_captura": "3769ab04e8e7f426d676da8ca1d5509688bf0f755b7d6961cf2979a77057fd79",
+  "durata_s": 1.71
+ },
+ "date_examinate": {
+  "text": "Descarcă PDF"
+ }
+}

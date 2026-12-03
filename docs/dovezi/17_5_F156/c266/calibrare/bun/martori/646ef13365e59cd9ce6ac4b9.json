@@ -53,11 +53,11 @@
   ],
   "captura": "capturi/catalog_contabil_registru_jurnal_nota_noua_f1_603_perioada__.png",
   "sha256_captura": "fb6c21bffedcc980ff6e2dfdcdcb16bbd5ec30d62dd1c1940b303e7845ee089c",
-  "durata_s": 2.39
+  "durata_s": 2.52
  },
  "date_examinate": {
   "inainte": {
-   "text": "Luna 11/2026 · 5 note · 5 ciorne ale lunii în afara cozii (le validezi de aici) ← luna luna → Generează amortizarea Blochează luna ?",
+   "text": "Luna 11/2026 · 5 note · 5 ciorne ale lunii în afara cozii (le validezi de aici) ← luna luna → Generează amortizarea ?",
    "an": 2026,
    "luna": 11
   },

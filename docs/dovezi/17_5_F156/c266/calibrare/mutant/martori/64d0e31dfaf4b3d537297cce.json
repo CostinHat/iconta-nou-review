@@ -1,0 +1,32 @@
+{
+ "pozitie": "catalog_asistent_control_fiscal|603x590",
+ "control": "acțiune principală «Rerulează auditul»",
+ "camp": "text_dictionar_sau_document",
+ "conditie": "eticheta contractului A6",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": ".fereastra-jos .buton-primar (fereastra de sus; 1 vizibile); textul vizibil (innerText)",
+ "observat": "Descarcă PDF",
+ "traseu": {
+  "traseu": "catalog_asistent_control_fiscal",
+  "rezolutie": "603x590",
+  "rol": "asistent",
+  "fereastra": "cabinet_control_fiscal",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='control'])",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/catalog_asistent_control_fiscal_603_static_.png",
+  "sha256_captura": "680156da685b3034f617ced849022e9bf4c65f2517ba1d8c537380edab29f52f",
+  "durata_s": 1.24
+ },
+ "date_examinate": {
+  "text": "Descarcă PDF"
+ }
+}

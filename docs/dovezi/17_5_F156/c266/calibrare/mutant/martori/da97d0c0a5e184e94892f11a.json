@@ -1,0 +1,47 @@
+{
+ "pozitie": "catalog_asistent_emite_factura_f1|1366x768",
+ "control": ".fereastra h2.pf-titlu",
+ "camp": "text_dictionar_sau_document",
+ "conditie": "docs/dovezi/17_5_F10/pasi_17_5_F10.txt:2 · f.1 · text_vizibil · numai la starea testului",
+ "commit": "0000000000000000000000000000000000000000",
+ "rulare": "calibrare_mutant",
+ "selector_sau_gest": ".fereastra h2.pf-titlu (stratul ferestrei de sus; 1 vizibile); textul vizibil (innerText)",
+ "observat": "Emite factură ?",
+ "traseu": {
+  "traseu": "catalog_asistent_emite_factura_f1",
+  "rezolutie": "1366x768",
+  "rol": "asistent",
+  "fereastra": "firma_emite_factura",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='firme'])",
+    "",
+    ""
+   ],
+   [
+    "#firme-lista button.firme-rand",
+    "F1 Comert Stoc SRL",
+    ""
+   ],
+   [
+    "#fa-facturi",
+    "",
+    ""
+   ],
+   [
+    "#fac-emite",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/catalog_asistent_emite_factura_f1_1366_static_.png",
+  "sha256_captura": "c6e94cc1960491c325d6d13db713d106ed1882e890269d33b184ca7754e037aa",
+  "durata_s": 2.49
+ },
+ "date_examinate": {
+  "text": "Emite factură ?"
+ }
+}

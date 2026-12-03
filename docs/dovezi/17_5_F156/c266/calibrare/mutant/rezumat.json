@@ -2,7 +2,7 @@
  "commit": "0000000000000000000000000000000000000000",
  "faza": "C",
  "rulare": "calibrare_mutant",
- "pozitii": 12,
+ "pozitii": 20,
  "neexecutate": [
   [
    "L2_16|1366x768",
@@ -75,13 +75,82 @@
    "Ionescu · net",
    "valoare_document",
    "rândul «Ionescu» cu coloana «net» nu e în fereastra de sus"
+  ],
+  [
+   "catalog_asistent_control_fiscal|1366x768",
+   "acțiune principală «Rerulează auditul»",
+   "rol_dupa_efect",
+   ".fereastra-jos .buton-primar (fereastra de sus; 1 vizibile); clic, 2 activări; efect neobservat"
+  ],
+  [
+   "catalog_asistent_control_fiscal|603x590",
+   "acțiune principală «Rerulează auditul»",
+   "rol_dupa_efect",
+   ".fereastra-jos .buton-primar (fereastra de sus; 1 vizibile); clic, 2 activări; efect neobservat"
   ]
  ],
  "stari": {
-  "IDENTITATE CONFIRMATĂ": 32,
+  "IDENTITATE CONFIRMATĂ": 46,
   "NEAPLICABIL ROLULUI": 2
  },
- "nemasurate": [],
- "observatii": 118,
- "recensamant": 12
+ "nemasurate": [
+  [
+   "catalog_asistent_banca_f1|1366x768",
+   "#bk-carduri [data-card=\"explicatii\"] .card-text",
+   "text_dictionar_sau_document",
+   "docs/dovezi/17_5_F15/pasi_17_5_F15.txt:5 · a.6 · text_vizibil · numai la starea testului",
+   "starea datelor simulate ale probei nu e reprodusă de producător (numai la starea testului)"
+  ],
+  [
+   "catalog_asistent_banca_f1|1366x768",
+   "#bk-carduri [data-card=\"explicatii\"] .card-text",
+   "text_dictionar_sau_document",
+   "docs/dovezi/17_5_F151/pasi_17_5_F151.txt:5 · a.6 · text_vizibil · numai la starea testului",
+   "starea datelor simulate ale probei nu e reprodusă de producător (numai la starea testului)"
+  ],
+  [
+   "catalog_asistent_banca_f1|1366x768",
+   "#bk-carduri [data-card=\"explicatii\"] .card-text",
+   "text_dictionar_sau_document",
+   "docs/dovezi/17_5_F152/pasi_17_5_F152.txt:5 · a.6 · text_vizibil · numai la starea testului",
+   "starea datelor simulate ale probei nu e reprodusă de producător (numai la starea testului)"
+  ],
+  [
+   "catalog_asistent_banca_f1|1366x768",
+   "#bk-carduri [data-card=\"explicatii\"] .card-text",
+   "text_dictionar_sau_document",
+   "docs/dovezi/17_5_F153/pasi_17_5_F153.txt:5 · a.6 · text_vizibil · numai la starea testului",
+   "starea datelor simulate ale probei nu e reprodusă de producător (numai la starea testului)"
+  ],
+  [
+   "catalog_asistent_banca_f1|603x590",
+   "#bk-carduri [data-card=\"explicatii\"] .card-text",
+   "text_dictionar_sau_document",
+   "docs/dovezi/17_5_F15/pasi_17_5_F15.txt:5 · a.6 · text_vizibil · numai la starea testului",
+   "starea datelor simulate ale probei nu e reprodusă de producător (numai la starea testului)"
+  ],
+  [
+   "catalog_asistent_banca_f1|603x590",
+   "#bk-carduri [data-card=\"explicatii\"] .card-text",
+   "text_dictionar_sau_document",
+   "docs/dovezi/17_5_F151/pasi_17_5_F151.txt:5 · a.6 · text_vizibil · numai la starea testului",
+   "starea datelor simulate ale probei nu e reprodusă de producător (numai la starea testului)"
+  ],
+  [
+   "catalog_asistent_banca_f1|603x590",
+   "#bk-carduri [data-card=\"explicatii\"] .card-text",
+   "text_dictionar_sau_document",
+   "docs/dovezi/17_5_F152/pasi_17_5_F152.txt:5 · a.6 · text_vizibil · numai la starea testului",
+   "starea datelor simulate ale probei nu e reprodusă de producător (numai la starea testului)"
+  ],
+  [
+   "catalog_asistent_banca_f1|603x590",
+   "#bk-carduri [data-card=\"explicatii\"] .card-text",
+   "text_dictionar_sau_document",
+   "docs/dovezi/17_5_F153/pasi_17_5_F153.txt:5 · a.6 · text_vizibil · numai la starea testului",
+   "starea datelor simulate ale probei nu e reprodusă de producător (numai la starea testului)"
+  ]
+ ],
+ "observatii": 270,
+ "recensamant": 20
 }

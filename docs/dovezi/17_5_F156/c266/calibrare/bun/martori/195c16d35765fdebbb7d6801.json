@@ -1,0 +1,48 @@
+{
+ "pozitie": "catalog_asistent_control_fiscal|1366x768",
+ "control": "acțiune principală «Rerulează auditul»",
+ "camp": "operatii_contract",
+ "conditie": "acțiune eligibilă, o activare prin clic sau tastatură",
+ "commit": "572b2d99cb9d11fbd65b4a3ca580e6bdc7e189fe",
+ "rulare": "calibrare_bun",
+ "selector_sau_gest": ".fereastra-jos .buton-primar (fereastra de sus; 1 vizibile); clic, 2 activări; efect neobservat",
+ "observat": 0,
+ "traseu": {
+  "traseu": "catalog_asistent_control_fiscal",
+  "rezolutie": "1366x768",
+  "rol": "asistent",
+  "fereastra": "cabinet_control_fiscal",
+  "stare_navigare": "IDENTITATE CONFIRMATĂ",
+  "motiv_navigare": "",
+  "eroare_masura": "",
+  "gesturi_traseu": [
+   [
+    "button.cab-card:has([data-cheie='control'])",
+    "",
+    ""
+   ]
+  ],
+  "captura": "capturi/catalog_asistent_control_fiscal_1366_clic_ac_iune_principal_Reruleaz_auditul_.png",
+  "sha256_captura": "96fe63706ad1a071b225c5f6c014aab50b6db9e204ef82386d5e8c03bf5e22f5",
+  "durata_s": 17.46
+ },
+ "date_examinate": {
+  "inainte": {
+   "titluri": [
+    "Control fiscal ?"
+   ],
+   "corp": "Cabinet Test Sesiunea B SRL — copie de dovadă · CUI 12345674 › Control fiscal ✕ Control fiscal ? Starea fiscală a fiecărei firme: declarațiile datorate vs depuse (cu termenele ANAF) și coerența lor cu contabilitatea — TVA, salarii, operațiuni intracomunitare, cota facturilor emise, echilibru și trezorerie. 3 cu restanțe 0 de urmărit 0 la zi 0 nu se pot verifica Din 3 firme; fiecare firmă e numărată o singură dată, în starea de pe rândul ei. Firma Constatări Stare F1 Comert Stoc SRL 14 restanțe · 4 de urmărit · 2 declarații nu se pot verifica · Salarii nedeclarate · Facturi netransmise în SPV după termen · SPV fără drept pe firmă restanță Deschide F2 Profit Amortizare SRL 11 restanțe · 2 declarații nu se pot verifica · TVA nedeclarat · Facturi netransmise în SPV după termen · SPV fără drept pe firmă restanță Deschide F5 SRL Salariati SRL 3 restanțe · 1 de urmărit · 1 declarație nu se poate verifica · Solduri creditoare trezorerie restanță Deschide 3 rânduri Descarcă PDF",
+   "url": "http://127.0.0.1:8029/"
+  },
+  "dupa": {
+   "titluri": [
+    "Control fiscal ?"
+   ],
+   "corp": "Cabinet Test Sesiunea B SRL — copie de dovadă · CUI 12345674 › Control fiscal ✕ Control fiscal ? Starea fiscală a fiecărei firme: declarațiile datorate vs depuse (cu termenele ANAF) și coerența lor cu contabilitatea — TVA, salarii, operațiuni intracomunitare, cota facturilor emise, echilibru și trezorerie. 3 cu restanțe 0 de urmărit 0 la zi 0 nu se pot verifica Din 3 firme; fiecare firmă e numărată o singură dată, în starea de pe rândul ei. Firma Constatări Stare F1 Comert Stoc SRL 14 restanțe · 4 de urmărit · 2 declarații nu se pot verifica · Salarii nedeclarate · Facturi netransmise în SPV după termen · SPV fără drept pe firmă restanță Deschide F2 Profit Amortizare SRL 11 restanțe · 2 declarații nu se pot verifica · TVA nedeclarat · Facturi netransmise în SPV după termen · SPV fără drept pe firmă restanță Deschide F5 SRL Salariati SRL 3 restanțe · 1 de urmărit · 1 declarație nu se poate verifica · Solduri creditoare trezorerie restanță Deschide 3 rânduri Descarcă PDF",
+   "url": "http://127.0.0.1:8029/"
+  },
+  "cereri": [],
+  "descarcari": [],
+  "clicuri": 2
+ }
+}

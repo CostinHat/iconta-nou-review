@@ -49,12 +49,22 @@ def norm(t):
     return " ".join(str(t or "").split())
 
 
+#: [F156, faza E v1] condițiile «numai la starea testului» al căror test simulează datele: cardul Bancă (#bk-carduri) al probelor F15 / F153 /
+#: F156 numără liniile unui răspuns al băncii interceptat de probă (`/banca/reconciliere`); producătorul nu reproduce acea stare, deci nu le
+#: măsoară în starea reală (ar fi o abatere falsă); se numesc în rezumat ca nemăsurate. Celelalte condiții «numai la starea testului» (antet,
+#: titlu, serie) privesc fereastra deschisă pe același traseu, fără date simulate, și se măsoară.
+STARE_PROBA = "numai la starea testului"
+CONTROALE_DATE_SIMULATE = ("#bk-carduri",)
+
+
 def chei():
     """Cheile cohortei: {pozitie: [(control, camp, conditie)]} pentru rândurile documentate; restul sunt NEJUDECABIL la cititor."""
     out = {}
     with (PACHET / "referinte_control_17_5_F154.tsv").open() as src:
         for r in csv.DictReader(src, delimiter="\t"):
-            if r["stare"] == "documentat":
+            if r["stare"] == "documentat" and STARE_PROBA in r["conditie"] and r["control"].startswith(CONTROALE_DATE_SIMULATE):
+                out.setdefault(r["pozitie"], []).append((r["control"], "stare_proba:" + r["camp"], r["conditie"]))
+            elif r["stare"] == "documentat":
                 out.setdefault(r["pozitie"], []).append((r["control"], r["camp"], r["conditie"]))
     return out
 
@@ -75,7 +85,9 @@ def grupuri(lista):
     g = {}
     for control, camp, cond in lista:
         m = re.search(r"traseu (\S+)", cond)
-        if camp == "stare_asteptata_inainte":   # [F156, calibrare] înaintea testului «←»: altfel cheia intra în grupul clicului
+        if camp.startswith("stare_proba:"):   # [F156, faza E v1] condiția cere starea simulată a unei probe: nemăsurat
+            k = ("neexecutat", control)
+        elif camp == "stare_asteptata_inainte":   # [F156, calibrare] înaintea testului «←»: altfel cheia intra în grupul clicului
             k = ("perioada", control)
         elif m and camp in GESTURI:
             k = ("traseu", control + "\x00" + m.group(1))
@@ -115,6 +127,12 @@ async def gaseste(page, control):
         if not await q.count():
             q = top.locator("button[aria-label^='Înapoi'], .fereastra-inapoi").filter(visible=True)
         return (q.first, "butonul «←» din bara de sus") if await q.count() else (None, "fără «←» vizibil")
+    if control.startswith(".fereastra"):
+        # [F156, faza E v1] selectorul numește chiar fereastra («.fereastra h2.pf-titlu», «.fereastra .fereastra-jos»): se caută în stratul
+        # ferestrei de sus, nu în interiorul ei (F155 căuta «.fereastra …» sub «.fereastra» și dădea «niciun element vizibil»)
+        q = page.locator(".fereastra-overlay:not(.fundal) " + control).filter(visible=True)
+        n = await q.count()
+        return (q.last, "%s (stratul ferestrei de sus; %d vizibile)" % (control, n)) if n else (None, "%s: niciun element vizibil" % control)
     if re.match(r"^[#.\[a-z]", control):
         for scope, nume in ((top, "fereastra de sus"), (page, "pagina")):
             q = scope.locator(control).filter(visible=True)
@@ -271,8 +289,14 @@ async def masoara_clic(page, spec, control, keys, out, win):
     cereri, desc = [], []
     page.on("request", lambda r: cereri.append([r.method, urlsplit(r.url).path]) if r.method != "GET" else None)
     page.on("download", lambda d: desc.append(d.suggested_filename))
+    # [F156, faza E v1] efecte fără schimbare de DOM: alegerea unui fișier, o fereastră nouă, un răspuns PDF / atașament (documentul se
+    # generează pe server mai mult de 4 s: F155 număra al doilea clic ca a doua activare)
+    page.on("filechooser", lambda fc: desc.append("alegere fișier"))
+    page.on("popup", lambda pg: desc.append("fereastră nouă"))
+    page.on("response", lambda r: desc.append("răspuns " + r.headers.get("content-type", "")) if (
+        "application/pdf" in r.headers.get("content-type", "") or "attachment" in r.headers.get("content-disposition", "")) else None)
     clicuri, dupa = 0, inainte
-    for _ in range(2):
+    for asteptare in (12, 4):
         try:
             await loc.click(timeout=5000)
         except Exception as exc:
@@ -280,7 +304,7 @@ async def masoara_clic(page, spec, control, keys, out, win):
             break
         clicuri += 1
         t0 = time.monotonic()
-        while time.monotonic() - t0 < 4:
+        while time.monotonic() - t0 < asteptare:
             await asyncio.sleep(0.2)
             dupa = await stare_pagina(page)
             if dupa != inainte or cereri or desc:
@@ -450,7 +474,8 @@ async def main(a):
                 obs = []
                 if fel == "neexecutat":
                     for (control, camp, cond) in keys:
-                        rezumat["nemasurate"].append([p, control, camp, cond, "forma observației nu e fixată de contract (numele câmpului lipsă)"])
+                        rezumat["nemasurate"].append([p, control, camp.removeprefix("stare_proba:"), cond,
+                                                      "starea datelor simulate ale probei nu e reprodusă de producător (%s)" % STARE_PROBA])
                     continue
 
                 if fel == "traseu":

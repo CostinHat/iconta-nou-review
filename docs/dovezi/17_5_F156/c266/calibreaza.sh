@@ -14,11 +14,12 @@ AICI=$(cd "$(dirname "$0")" && pwd)
 PY=$HOME/iconta_nou/venv/bin/python
 GHID=$HOME/ghid_incoming
 E=$(git -C "$E_WT" rev-parse HEAD)
-POZ="--pozitie L2_03 --pozitie L2_16 --pozitie L2_81 --pozitie L2_82 --pozitie catalog_contabil_registru_jurnal_nota_noua_f1 --pozitie catalog_asistent_activitate"
+# [faza E v1] + selectorii «.fereastra …» (control fiscal, emitere), «Descarcă PDF» (balanța), alegerea fișierului și cardul cu date simulate (banca)
+POZ="--pozitie L2_03 --pozitie L2_16 --pozitie L2_81 --pozitie L2_82 --pozitie catalog_contabil_registru_jurnal_nota_noua_f1 --pozitie catalog_asistent_activitate --pozitie catalog_asistent_balanta_de_verificare_f1 --pozitie catalog_asistent_banca_f1 --pozitie catalog_asistent_control_fiscal --pozitie catalog_asistent_emite_factura_f1"
 mkdir -p "$OUT"
 judeca() {   # $1 director observații, $2 faza, $3 commit, $4 rulare
     "$PY" "$GHID/verifica_referinte_17_5_F154.py" "$E_WT" --faza "$2" --commit "$3" --rulare "$4" --observatii "$1/index.jsonl" > "$1/verdicte.tsv" || true
-    grep -E "^(L2_03|L2_16|L2_81|L2_82|catalog_contabil_registru_jurnal_nota_noua_f1|catalog_asistent_activitate)\|" "$1/verdicte.tsv" > "$1/verdicte_calibrare.tsv" || true
+    grep -E "^(L2_03|L2_16|L2_81|L2_82|catalog_contabil_registru_jurnal_nota_noua_f1|catalog_asistent_activitate|catalog_asistent_balanta_de_verificare_f1|catalog_asistent_banca_f1|catalog_asistent_control_fiscal|catalog_asistent_emite_factura_f1)\|" "$1/verdicte.tsv" > "$1/verdicte_calibrare.tsv" || true
 }
 # --- cazuri bune: E neschimbat
 "$PY" "$AICI/server_privat.py" restaureaza | tee "$OUT/restaurare_bun.log"
