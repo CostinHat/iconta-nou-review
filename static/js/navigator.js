@@ -8,6 +8,7 @@
 //   ← stânga-sus -> UN PAS ÎNAPOI pe traseul parcurs (apare doar când există drum);
 //   X dreapta-sus -> ÎNCHIDE fereastra (acasă). Traseul e memorat de navigator (nav.mergi).
 
+import { mutaPastrandFocusul } from "./ds_piese.js?v=94e7d4f4e6";
 import { uitaFereastra, memoreazaFereastra, memoreazaCampul } from "./restaurare.js?v=2e679a8748";   // [15.1, 725; 15.1-E3, 725.3]
 import { sesiune } from "./sesiune.js?v=898215e0ee";
 import { api, esc, inchidereDialog, cate, ultimaCerere, dataRo, semnAjutor, semnAjutorGrup } from "./api.js?v=d70216bf9f";  // esc canonic (cap.10): strip-html data-lossy inlocuit
@@ -480,8 +481,8 @@ export function creeazaNavigator(radacina, desktopRandator) {
         if (tinta.tagName === "TABLE" || tinta.matches(".mig-sold-tabel")) {
           zona = document.createElement("div");
           zona.className = "zona-derulare";
-          tinta.replaceWith(zona);
-          zona.appendChild(tinta);
+          tinta.before(zona);
+          mutaPastrandFocusul(zona, tinta);
         } else { zona = tinta; zona.classList.add("zona-derulare"); }
       } else if (!tinta && doarCorp) {
         // copiii corpului însuși sunt lista (ex. firmele supervizorului): șirul lor se pune într-un div
@@ -489,7 +490,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
         if (sir.length < 8) return;
         zona = _corp.querySelector(":scope > .zona-derulare");
         if (!zona) { zona = document.createElement("div"); zona.className = "zona-derulare"; sir[0].before(zona); }
-        sir.forEach((k) => { if (k.parentElement !== zona) zona.appendChild(k); });
+        sir.forEach((k) => { if (k.parentElement !== zona) mutaPastrandFocusul(zona, k); });
       }
       if (!zona) return;
       _marcheazaLantul(zona);
@@ -1019,7 +1020,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             if (!Number.isFinite(tid)) { console.warn("[clopot] link jurnal malformat:", n.link); return; }
             try {
               const { api } = await import("./api.js?v=d70216bf9f");
-              const { ecranJurnal } = await import("./ecrane/firme.js?v=abb1bc156b");
+              const { ecranJurnal } = await import("./ecrane/firme.js?v=abc2956641");
               const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tid);
               if (!t) { console.warn("[clopot] firma notificării nu e în lista ta:", tid); return; }
               window._navGlobal.acasa();

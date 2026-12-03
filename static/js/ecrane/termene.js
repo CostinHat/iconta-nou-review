@@ -2,8 +2,8 @@
 // Grupate pe data-termen; click pe o declaratie -> firmele; click pe o firma -> fisa firmei.
 
 import { api, semnAjutor, semnAjutorGrup, cate, dupaNumar, dataRo, esc } from "../api.js?v=d70216bf9f";
-import { tabelDS } from "../ds_piese.js?v=a658b0564a";   // [15.1-E3] lista scadențelor pe tabelul DS
-import { deschideFirma } from "./firme.js?v=abb1bc156b";
+import { tabelDS } from "../ds_piese.js?v=94e7d4f4e6";   // [15.1-E3] lista scadențelor pe tabelul DS
+import { deschideFirma } from "./firme.js?v=abc2956641";
 import { randeazaDeclaratii } from "./declaratii.js?v=81366e04ea";   // [17.5-M, AC014] „Deschide declarația” din Detaliu termen; declaratii.js nu importă termene.js (fără ciclu)   // [P2] refolosim fisa firmei (firme.js:146), nu ruta noua; ?v=7 aliniat cu cabinet/asistent ca sa nu apara o a doua instanta a modulului
 
 // [P1c] anul se afiseaza pe eticheta de perioada DOAR cand difera de asta (fereastra de 60z poate trece in an+1).

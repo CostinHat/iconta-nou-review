@@ -1,0 +1,26 @@
+{
+  "baza": "iconta_test",
+  "AC325": {
+    "firma": "F6 Migrare Test SRL",
+    "perioada": "11/2026",
+    "nume_partener": "Martor Județ F156",
+    "factura_id": 7,
+    "client_id": 1,
+    "destinatie": "clienti",
+    "camp": "partener:nume-MARTOR_JUDET_F156:judet"
+  },
+  "AC328": {
+    "firma": "F1 Comert Stoc SRL",
+    "perioada": "10/2026",
+    "nr_linii": 8,
+    "note_ids": [
+      114,
+      115,
+      116,
+      117,
+      121,
+      122
+    ]
+  },
+  "snapshot_sha256": "7f44e063e163eb01990e0f873efb799e95006763bdbe76d6cf3e55262c6d655a"
+}

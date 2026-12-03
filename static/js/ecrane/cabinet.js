@@ -6,10 +6,10 @@ import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=60f4db5322";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=898215e0ee";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme } from "./firme.js?v=abb1bc156b";
+import { randeazaListaFirme } from "./firme.js?v=abc2956641";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
 import { ecranOperatiuni } from "./operatiuni_ecran.js?v=45b056d629";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
-import { tabelDS } from "../ds_piese.js?v=a658b0564a";   // [17.5-F6] lista firmelor fiecărui card de consultanță
+import { tabelDS } from "../ds_piese.js?v=94e7d4f4e6";   // [17.5-F6] lista firmelor fiecărui card de consultanță
 import { randeazaMigrare } from "./migrare.js?v=f2205c0c3c";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
 import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=80b751d073"; // [p17_activitate]

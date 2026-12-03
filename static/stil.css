@@ -2110,6 +2110,13 @@ body:has(.fereastra-overlay) .sumar-toast { display: none; }
 .fd-scurt-client { flex: 1 1 auto; color: var(--ardezie); }
 .fd-scurt-total { flex: none; font-weight: 600; }
 .fd-antet-scurt .fd-stare { flex: 0 1 auto; }
+/* C164. În detaliul facturii, starea SPV și clientul își împart lățimea disponibilă pe telefon. */
+@media (max-width: 480px) {
+  .fd-antet-scurt { gap: 4px; }
+  .fd-antet-scurt .pf-titlu, .fd-antet-scurt .fd-scurt-client, .fd-antet-scurt .fd-scurt-total { flex: 1 1 0; }
+  .fd-antet-scurt .fd-stare { flex: 2 1 0; }
+  .fd-bara-actiuni .fd-bara-butoane { gap: 4px; padding-top: 0; }
+}
 .fd-bara-actiuni:empty { display: none; }
 .fd-bara-butoane { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding-top: 8px; }
 /* zona de rezultat a unei acțiuni, în bară: cel mult 30vh, derulează ea (precedentul zonelor de mesaj ale barei, 436) — bara nu urcă peste
@@ -3916,3 +3923,9 @@ table.ds-tabel-proba :is(th, td) { overflow-wrap: normal !important; word-break:
 /* [17.5-F8 pct. 10, AC218] alegerea facturilor din Bancă: tot rândul e ținta (clic = bifă), iar caseta însăși are cel puțin 24 × 24 px */
 #bk-pk-tabel tbody tr.bk-pk-rand { cursor: pointer; }
 #bk-pk-tabel input[data-fid] { min-width: 24px; min-height: 24px; width: 24px; height: 24px; margin: 0; cursor: pointer; }
+
+/* [17.5-F156, X09] La Casă, pe ecran îngust, tabelul păstrează 40% din
+   corp și acțiunea principală își păstrează bara de 72 px. */
+@media (max-width: 700px) {
+  .fereastra-corp.cu-zona:has(> .fereastra-jos) > #c-rezumat { padding-block: 2px; }
+}

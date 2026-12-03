@@ -200,6 +200,11 @@ def pagina():
         pytest.fail("GARD headless nu poate rula: chromium indisponibil. NU e skip verde-fals.")
     p = b.new_page(viewport={"width": 1366, "height": 768})
     p.goto("http://127.0.0.1:%d/static/" % srv.server_address[1])
+    # _cod_lateste rulează fragmentul real de navigator într-o funcție izolată.
+    p.evaluate("""async () => {
+      const ds = await import("/static/js/ds_piese.js");
+      window.mutaPastrandFocusul = ds.mutaPastrandFocusul;
+    }""")
     try:
         yield p
     finally:
@@ -208,11 +213,12 @@ def pagina():
         srv.shutdown()
 
 
-_FEREASTRA_JS = """([cod, randuri, coloane, suma, cuTabel]) => {
+_FEREASTRA_JS = """async ([cod, randuri, coloane, suma, cuTabel, denumire = "Casa în lei"]) => {
   document.head.innerHTML = '<link rel="stylesheet" href="/static/stil.css">';
-  return new Promise((gata) => { document.head.querySelector('link').onload = () => {
+  const stil = document.head.querySelector('link');
+  await new Promise((gata, refuz) => { stil.onload = gata; stil.onerror = () => refuz(new Error(stil.href)); });
     const th = Array.from({length: coloane}, (_, i) => `<th class="fd-td-num">Sold inițial debitor ${i}</th>`).join('');
-    const tr = Array.from({length: randuri}, () => '<tr><td>5311</td><td>Casa în lei</td>' +
+    const tr = Array.from({length: randuri}, () => '<tr><td>5311</td><td>' + denumire + '</td>' +
       Array.from({length: coloane}, () => `<td class="fd-td-num">${suma}</td>`).join('') + '</tr>').join('');
     const tabel = cuTabel ? `<table class="fd-tabel"><thead><tr><th>Cont</th><th>Denumire</th>${th}</tr></thead><tbody>${tr}</tbody></table>`
                           : '<p>Un formular fără tabel.</p>';
@@ -232,23 +238,28 @@ _FEREASTRA_JS = """([cod, randuri, coloane, suma, cuTabel]) => {
     o.inainte = {rez: r(document.querySelector('#rez'))};
     _corp.scrollTop = 1e7; (_corp.querySelector('.zona-derulare') || _corp).scrollTop = 1e7;   // [lotul 14, 687] tabelul derulează în zona lui
     o.dupa = {corp: r(_corp), rez: r(document.querySelector('#rez')), th: cuTabel ? r(document.querySelector('thead th')) : null};
-    gata(o);
-  }; });
+    return o;
 }"""
 
 
 def test_fereastra_cu_tabelul_balantei_ia_ecranul_si_nu_deruleaza_lateral(pagina):
-    o = pagina.evaluate(_FEREASTRA_JS, [_cod_lateste(), 80, 12, "1.234.567,89", True])
-    # „ferestrele cu tabele se deschid aproape pe tot ecranul”: [lotul 14, 687] 1366 - 2×16 = 1334, 768 - 2×16 = 736 (modelul DS: marginea ferestrei de lucru 16 px; 15.1-D)
-    assert (o["lat"], o["inalt"]) == (1334, 736), o
-    # „niciodată lateral”: tabelul de 14 coloane cu sume de 7 cifre încape, strâns în trepte (măsurat: 1.654 px fără ele)
-    # (clasele ferestrei, exact: lățită + ambele trepte de strângere — măsurat în Chromium, 1366×768)
-    assert o["clase"] == ["fer-rupt", "fer-strans", "fer-tabel", "fereastra"] and o["sw"] <= o["cw"] + 1 and o["laterale"] == [], o
-    # „acțiunea principală fix jos”: butonul și mesajul lui, în fereastră, fără derulare
-    assert o["corp"]["sus"] < o["buton"]["sus"] and o["mesaj"]["jos"] <= o["corp"]["jos"] + 1, o
-    # „rezumatul stă fix sus”: după derularea tabelului la capăt, rezumatul nu s-a mișcat ([lotul 14, 687]: tabelul derulează în zona lui), iar antetul tabelului
-    # stă imediat sub el
-    assert o["dupa"]["rez"] == o["inainte"]["rez"] and abs(o["dupa"]["th"]["sus"] - o["dupa"]["rez"]["jos"]) <= 1, o
+    for denumire in ("Casa în lei", "Subcontractanți"):
+        o = pagina.evaluate(_FEREASTRA_JS, [_cod_lateste(), 80, 12, "1.234.567,89", True, denumire])
+        # „ferestrele cu tabele se deschid aproape pe tot ecranul”: [lotul 14, 687] 1366 - 2×16 = 1334, 768 - 2×16 = 736 (modelul DS: marginea ferestrei de lucru 16 px; 15.1-D)
+        assert (o["lat"], o["inalt"]) == (1334, 736), o
+        # „niciodată lateral”: tabelul de 14 coloane cu sume de 7 cifre încape, strâns în trepte (măsurat: 1.654 px fără ele)
+        # Numele scurt poate încăpea la prima treaptă în funcție de font. Al doilea martor cere și ruperea.
+        clase = ["fer-strans", "fer-tabel", "fereastra"]
+        if denumire == "Subcontractanți":
+            assert o["clase"] == ["fer-rupt", *clase], o
+        else:
+            assert o["clase"] in (clase, ["fer-rupt", *clase]), o
+        assert o["sw"] <= o["cw"] + 1 and o["laterale"] == [], o
+        # „acțiunea principală fix jos”: butonul și mesajul lui, în fereastră, fără derulare
+        assert o["corp"]["sus"] < o["buton"]["sus"] and o["mesaj"]["jos"] <= o["corp"]["jos"] + 1, o
+        # „rezumatul stă fix sus”: după derularea tabelului la capăt, rezumatul nu s-a mișcat ([lotul 14, 687]: tabelul derulează în zona lui), iar antetul tabelului
+        # stă imediat sub el
+        assert o["dupa"]["rez"] == o["inainte"]["rez"] and abs(o["dupa"]["th"]["sus"] - o["dupa"]["rez"]["jos"]) <= 1, o
 
 
 def test_un_tabel_care_incape_nu_e_strans(pagina):

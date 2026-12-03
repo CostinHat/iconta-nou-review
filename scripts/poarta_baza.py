@@ -23,6 +23,20 @@ def _versiune_pytest(wt):
     return (r.stdout + r.stderr).strip() or "?"
 
 
+def _amprenta_dump(wt):
+    # Restaurarea folosește baza_test.sh din worktree-ul E; configurarea provine
+    # din același mediu. Cititorul de cale aparține lansatorului corectat.
+    cale = subprocess.check_output(
+        ["sh", os.path.join(RAD, "scripts", "baza_test.sh"), "cale-snapshot"],
+        cwd=wt, text=True,
+    ).removesuffix("\n")
+    cale = os.path.join(wt, cale)
+    amprenta = L.hash_fisier(cale)
+    if amprenta == "lipsa":
+        raise FileNotFoundError(f"Arhiva de test configurată lipsește: {cale}")
+    return amprenta
+
+
 def main():
     IESIRE = os.path.join(RAD, "docs", "dovezi", L.lot_fisier(JL.lot_curent()), "baza.json")   # 16.1-C3: fiecare lot își are baza lui
     baza = subprocess.run(["git", "merge-base", "HEAD", "main"], cwd=RAD, capture_output=True, text=True).stdout.strip()
@@ -44,15 +58,18 @@ def main():
         if subprocess.run(["./venv/bin/python", "scripts/genereaza_manifest_plasa.py", "--verifica", L.MANIFEST], cwd=wt, capture_output=True).returncode:
             print("[baza] REFUZ: manifestul nu se potrivește cu fișierele bazei.")
             return 1
+        sha_dump = _amprenta_dump(wt)
         trepte, teste = L.ruleaza_trepte(wt, J, procese=os.environ.get("POARTA_PROCESE", "3"))
         cache = {}
         for t in teste:
             f, k = L.cheie_asertiuni(t["nume"])
             t["asertiuni"] = 1 if t["treapta"] == "verificator" else cache.setdefault(f, L.asertiuni(wt, f)).get(k, 0)
         snap = json.load(open(os.path.join(RAD, "docs", "dovezi", "16_0", "snapshot.json")))
-        dump = os.path.expanduser("~/backups_test/iconta_test.dump")
-        antet = {"commit_baza": baza, "manifest_sha256": L.hash_fisier(os.path.join(RAD, L.MANIFEST)), "snapshot_id": snap["id"],
-                 "snapshot_arhiva_sha256": L.hash_fisier(dump), "snapshot_arhiva_la_fel_cu_cea_din_16_0": L.hash_fisier(dump) == snap["arhiva_sha256"],
+        if _amprenta_dump(wt) != sha_dump:
+            print("[baza] REFUZ: arhiva de test s-a schimbat în timpul rulării.")
+            return 1
+        antet = {"commit_baza": baza, "manifest_sha256": L.hash_fisier(os.path.join(RAD, L.MANIFEST)), "snapshot_id": snap["id"] if sha_dump == snap["arhiva_sha256"] else "sha256:" + sha_dump,
+                 "snapshot_arhiva_sha256": sha_dump, "snapshot_arhiva_la_fel_cu_cea_din_16_0": sha_dump == snap["arhiva_sha256"],
                  "data": datetime.datetime.now().isoformat(timespec="seconds"), "trepte_s": trepte,
                  "mediu": {"python": platform.python_version(), "sistem": platform.platform(), "gazda": platform.node(),
                            "pytest": _versiune_pytest(wt),

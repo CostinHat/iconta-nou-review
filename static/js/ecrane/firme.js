@@ -1,7 +1,7 @@
 // firme.js — lista de firme a cabinetului (parte din desktop, NU fereastră).
 // Click pe o firmă -> aceea se deschide central (fereastra firmei + "În lucru").
 
-import { semnaleDS, cardRezumat, meniuActiuni, rezumatHtml } from "../ds_piese.js?v=a658b0564a";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
+import { semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica } from "../ds_piese.js?v=94e7d4f4e6";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
 import { api, textScurt, dataRo, arataMesaj, aduInVedere, confirmaCaseta, deschideLupa, bani, esc, CULORI_CARD, pct, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, cereBlob, dataIso, numarCuSerie, cantitate, pretUnitar, ALEGE, alegeDacaLipseste, selectDaNu, daNu, cereAlegerile, focusFaraSalt, cate, dupaNumar, refuzPeRand, stareNota, pasNota, refuzuriInterne, TEXT_NOTA_INTERNA, atributeInactiv } from "../api.js?v=d70216bf9f";  /* msg_conventie_fe_v1 + generalizare_zi_v1 */
 import { htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul pe salariați și pe mijloace fixe
 import { dupaGenerare, butonGenerat, butonDeGenerat, noteGenerate } from "../api.js?v=d70216bf9f";  /* [8c] după generarea unei note — DS cap.6 v2.98 */
@@ -1807,6 +1807,9 @@ async function ecranSalariat(corp, nav, t, sid) {
     ${compozitieColoane(s)}
     <h3 class="pf-subtitlu">Din ce se calculează</h3>
     ${dinCeSeCalculeaza(s)}`;
+  // Construim piesele celor trei tabele înainte ca navigatorul să mute grila în zona de derulare.
+  const compozitie = corp.querySelector("#ss-compozitie");
+  if (compozitie) tabeleDSAplica(compozitie);
   if (confirmare) arataMesaj(corp.querySelector("#ss-msg"), confirmare, "ok");
   const dupa = (mesaj) => { CONFIRMARI_SALARIAT[sid] = mesaj; nav.inapoi(); };   // închide fereastra actului; salariatul se redesenează cu confirmarea
   const fer = (titlu, fn) => nav.deschide(titlu, fn, { lat: "tabel" });

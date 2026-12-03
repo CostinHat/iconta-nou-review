@@ -31,9 +31,9 @@
 import { api, semnAjutor, cate, dataRo, esc, eroareCamp, arataMesaj, bani, confirmaCaseta, focusFaraSalt, refuzPeRand, ultimaCerere } from "../api.js?v=d70216bf9f";
 import { htmlTabelNote, legaTabelNote, htmlCautare, normalizeaza, locInDetaliu } from "./tabel_note.js?v=db5873ec3a";  // [lotul 12, 622] tabelul comun de note
 import { randA as randConstatare } from "./control_verdict.js?v=2e390e09e8";
-import { legaSemnale, meniuActiuni, paginareDS } from "../ds_piese.js?v=a658b0564a";   // [15.1-E3] pliarea semnalelor constatărilor
+import { legaSemnale, meniuActiuni, paginareDS } from "../ds_piese.js?v=94e7d4f4e6";   // [15.1-E3] pliarea semnalelor constatărilor
 import { sesiune } from "../sesiune.js?v=898215e0ee";
-import { deschideFirma, ecranJurnal, textSoldPreluat } from "./firme.js?v=abb1bc156b";
+import { deschideFirma, ecranJurnal, textSoldPreluat } from "./firme.js?v=abc2956641";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] explicația „cine validează și depune” e card, nu text pe ecran
 

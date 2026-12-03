@@ -44,4 +44,4 @@ frontend_test/e2e/e2e_fundatie_17_5_F11.py	19f34e9fbb904276a3aa9e69eb08acee0d25d
 frontend_test/e2e/e2e_fundatie_17_5_F12.py	bd54998a95b0f714c1249c71bacf0a3dd14603fe6654e94a4e4a405769225ae1	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F12.py
 frontend_test/e2e/e2e_fundatie_17_5_F15.py	81615d87057ad10206b740ad30a3029f6af0f79b3d18b57ccfdf781f4cd322fb	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F15.py
 frontend_test/e2e/e2e_martor_pilot_17_5_F15.py	cdb19bc088aacd7473769e94b456020e838e976e36b0e8428d7a3cfe76d96a10	1	python -m pytest -q frontend_test/e2e/e2e_martor_pilot_17_5_F15.py
-frontend_test/e2e/e2e_pilot_17_5_F155.py	a5c4629346a6cf68cb867c31e30489724371684b8f16df87b0bf6bf51d3e664d	36	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_F155.py
+frontend_test/e2e/e2e_pilot_17_5_F156.py	93c62c737e00135d0ccd1a50e368bef0f551a46b9b4eaec93d13767aa1c7aa67	38	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_F156.py

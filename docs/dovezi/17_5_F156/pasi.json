@@ -1,0 +1,81 @@
+{
+  "asertiuni": [
+    {
+      "id": "f.1",
+      "pas": "banca",
+      "operator": "text_vizibil",
+      "valoare": "4 fără potrivire",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) [data-card=\"explicatii\"] .card-text|text"
+    },
+    {
+      "id": "f.2",
+      "pas": "banca",
+      "operator": "egal",
+      "valoare": "0",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) [data-card=\"explicatii\"] .card-text|depasire"
+    },
+    {
+      "id": "f.3",
+      "pas": "nota-sursa",
+      "operator": "text_vizibil",
+      "valoare": "4111 = 707",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) #fd-nota-linii|text"
+    },
+    {
+      "id": "a.1",
+      "pas": "raport-z",
+      "operator": "activ",
+      "valoare": "false",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) #z-salveaza|activ"
+    },
+    {
+      "id": "a.2",
+      "pas": "raport-z",
+      "operator": "text_vizibil",
+      "valoare": "Completează:",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra-corp|text"
+    },
+    {
+      "id": "a.3",
+      "pas": "dispozitie",
+      "operator": "nr_randuri",
+      "valoare": "1",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) h2 button[data-ajutor=\"F017\"]|numar"
+    },
+    {
+      "id": "a.4",
+      "pas": "dispozitie",
+      "operator": "text_vizibil",
+      "valoare": "?",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) h2.pf-titlu|text"
+    },
+    {
+      "id": "f.4",
+      "pas": "banca",
+      "operator": "text_vizibil",
+      "valoare": "1 potrivire de verificat",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) [data-card=\"explicatii\"] .card-text|text"
+    },
+    {
+      "id": "f.5",
+      "pas": "banca",
+      "operator": "text_vizibil",
+      "valoare": "1 potrivire parțială",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) [data-card=\"explicatii\"] .card-text|text"
+    },
+    {
+      "id": "f.6",
+      "pas": "banca",
+      "operator": "text_vizibil",
+      "valoare": "1 operațiune a băncii",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) [data-card=\"explicatii\"] .card-text|text"
+    },
+    {
+      "id": "f.7",
+      "pas": "banca",
+      "operator": "text_vizibil",
+      "valoare": "4 contate, note nevalidate",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) [data-card=\"explicatii\"] .card-text|text"
+    }
+  ]
+}

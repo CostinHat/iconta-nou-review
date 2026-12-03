@@ -4,6 +4,17 @@
 // clasei, ca ecranele să nu mai aleagă singure lățimi și grupuri.
 import { esc, focusFaraSalt, cate, minusReal } from "./api.js?v=d70216bf9f";
 
+// AC336. Conversia în tabel și învelirea lui într-o zonă derulabilă păstrează elementul activ.
+export function mutaPastrandFocusul(parinte, element) {
+  const focalizat = element.contains(document.activeElement) ? document.activeElement : null;
+  if (focalizat && typeof parinte.moveBefore === "function") {
+    parinte.moveBefore(element, null);
+  } else {
+    parinte.appendChild(element);
+    if (focalizat && document.activeElement === document.body) focalizat.focus({ preventScroll: true });
+  }
+}
+
 export const GRUPURI_FORMULAR = ["Document", "Furnizor / Client", "Sume", "Descriere"];
 
 /** Lățimea implicită a unui câmp după rol (`lat` explicit are prioritate). */
@@ -809,7 +820,7 @@ export function listeDSAplica(corp) {
     for (const r of straine) {
       const tr = corpT.insertRow();
       tr.className = "ds-tabel-rand-lista";
-      tr.insertCell().appendChild(r);   // rândul vechi, neschimbat, devine conținutul celulei
+      mutaPastrandFocusul(tr.insertCell(), r);
     }
     // contorul din subsol și căutarea (peste 20 de rânduri)
     const randuri = [...corpT.rows];
