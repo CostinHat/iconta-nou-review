@@ -47,6 +47,9 @@ def _scoate_una(db, tabele, tid, schema):
         if r and not str(r[0]).startswith(PREFIX_FIRMA):
             return                                         # nu e o firmă a probei: nu se atinge
         from core.tenant_stergere import ordinea_stergerii   # [lotul 11] contoarele derivate la urmă (altfel ștergerea unei surse le recrea)
+        # Auditul HTTP își citește firma chiar în INSERT. Scrierile deja pornite
+        # trebuie să se încheie înainte de ștergere, iar cele noi să vadă commitul.
+        cur.execute("LOCK TABLE public.audit_log IN SHARE ROW EXCLUSIVE MODE")
         for t in ordinea_stergerii(tabele):
             cur.execute('DELETE FROM public."%s" WHERE tenant_id = %%s' % t, (tid,))
         cur.execute("DELETE FROM public.tenants WHERE id = %s", (tid,))

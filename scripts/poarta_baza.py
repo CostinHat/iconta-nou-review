@@ -24,13 +24,14 @@ def _versiune_pytest(wt):
 
 
 def _amprenta_dump(wt):
-    # Restaurarea folosește baza_test.sh din worktree-ul E; configurarea provine
-    # din același mediu. Cititorul de cale aparține lansatorului corectat.
+    # test.env este un fișier shell. Evaluăm aceleași atribuiri și aceeași
+    # valoare implicită ca restauratorul, în directorul în care rulează acesta.
     cale = subprocess.check_output(
-        ["sh", os.path.join(RAD, "scripts", "baza_test.sh"), "cale-snapshot"],
-        cwd=wt, text=True,
-    ).removesuffix("\n")
-    cale = os.path.join(wt, cale)
+        ["sh", "-uc", 'set -a; . "${BAZA_TEST_ENV:-$HOME/.iconta/test.env}" >/dev/null; '
+         'printf %s "${BAZA_TEST_DIR:-$HOME/backups_test}/iconta_test.dump"'],
+        cwd=wt,
+    )
+    cale = os.path.join(wt, os.fsdecode(cale))
     amprenta = L.hash_fisier(cale)
     if amprenta == "lipsa":
         raise FileNotFoundError(f"Arhiva de test configurată lipsește: {cale}")

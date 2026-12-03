@@ -10,22 +10,18 @@
 set -u
 . "$(dirname "$0")/lacat_test.sh"
 ACTIUNE="${1:-}"
-case "$ACTIUNE" in salveaza|restaureaza|stare|verifica|identitate|cale-snapshot) ;; *) echo "[baza_test] folosire: baza_test.sh salveaza|restaureaza [--fara-lucrator]|stare|verifica|identitate|cale-snapshot"; exit 2 ;; esac
+case "$ACTIUNE" in salveaza|restaureaza|stare|verifica|identitate) ;; *) echo "[baza_test] folosire: baza_test.sh salveaza|restaureaza [--fara-lucrator]|stare|verifica|identitate"; exit 2 ;; esac
 # 16.1-C3 pct.2: salveaza / restaureaza (și verifica, care citește baza) intră numai cu lacătul pe iconta_test și 8019 (reentrant sub poarta_lot.sh)
 case "$ACTIUNE" in salveaza|restaureaza) lacat_test_ia ;; esac
 ENV_FILE="${BAZA_TEST_ENV:-$HOME/.iconta/test.env}"
 set -a; . "$ENV_FILE"; set +a
-DIR="${BAZA_TEST_DIR:-$HOME/backups_test}"
-if [ "$ACTIUNE" = cale-snapshot ]; then
-    printf '%s\n' "$DIR/iconta_test.dump"
-    exit 0
-fi
 export PGPASSWORD="$DB_PASSWORD"
 BAZA=$(psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -Atc "SELECT current_database()" 2>/dev/null)
 if [ "$BAZA" != "iconta_test" ]; then
     echo "[baza_test] REFUZ: baza conexiunii este '${BAZA:-necunoscută (conectare eșuată)}', nu iconta_test."
     exit 1
 fi
+DIR="${BAZA_TEST_DIR:-$HOME/backups_test}"
 mkdir -p "$DIR"
 T0=$(date +%s)
 TEMP="${E2E_TEMP:-/tmp/e2e_poarta}"
