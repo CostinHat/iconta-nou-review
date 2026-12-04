@@ -590,7 +590,7 @@ function barMaiMulte(zN, corp, nav) {
   bara.className = "dec-bara";
   bara.innerHTML = `<label class="set-bifa"><input type="checkbox" id="val-sel-toate"> <span>Selectează toate (${bife.length})</span></label>
     <button class="buton-primar" id="val-aproba-selectate" data-actiune="POST /coada/aproba-mai-multe" aria-describedby="val-selectie-motiv" disabled>Validează selectate</button>
-    <span class="tip-micut" id="val-selectie-motiv">${MOTIV_VALIDEAZA_SELECTATE}</span>
+    <span class="ds-motiv-inactiv" id="val-selectie-motiv">${MOTIV_VALIDEAZA_SELECTATE}</span>
     <div id="val-mai-multe-msg"></div>`;
   const ref = zN.querySelector(".tn-explicatii") || zN.querySelector(".tn-tabel");
   zN.insertBefore(bara, ref);
@@ -601,6 +601,7 @@ function barMaiMulte(zN, corp, nav) {
   // [17.5-F154, AC334] eticheta „Selectează toate (N)”, starea bifei (bifată / parțială), butonul și selecția numără numai notele ELIGIBILE VIZIBILE:
   // se recalculează la orice bifă, la filtrare (căutarea / starea ascund rânduri) și la resetarea filtrului; o notă ascunsă nu intră în acțiune
   const eticheta = bara.querySelector("#val-sel-toate + span");
+  // [17.5-V2, AC355 / DS 729.1] motivul e `.ds-motiv-inactiv`: cadrul îl mută în bara de jos, lângă «Validează selectate» (butonul principal al ferestrei), o singură dată pe ecran
   const motivSelectie = bara.querySelector("#val-selectie-motiv");
   const actualizeaza = () => {
     const viz = vazute(), n = alese().length;
