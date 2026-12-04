@@ -726,8 +726,7 @@ def contabilizeaza(cur, schema, factura_id, automat, cont_cheltuiala=None,
         # [decizia A 02.10] vânzarea e deja în nota raportului Z (5311 = 707, 707 = 4427): o notă 4111 = 707 + 4427 ar
         # dubla venitul și TVA colectat. Factura e documentul cerut de client (HG 479/2003 anexa art.2), nu un fapt nou.
         raise RefuzContare("EMISA_DIN_BON",
-                           "factura e emisă pe baza bonului fiscal %s — vânzarea e deja înregistrată din raportul Z, "
-                           "deci nu primește o a doua notă de vânzare" % _fc.mentiune_bon(f))
+                           _fc.motiv_necontare_bon(f))
 
     # [A3, 17.09.2026] O factură ANULATĂ / STORNATĂ nu primește notă: e un document VOID, iar nota
     # ar afirma un fapt economic care nu există. Până azi `_conteaza_la_creare` nu se uita la status,

@@ -10,6 +10,7 @@ import time
 
 import pytest
 
+from conftest import arata_blocajele_inchiderii
 from conftest import BAZA, _ecran, ai_pregateste, sql, zile_de_acum
 from e2e_bloc_a import AZI, CLIENT, PRODUS, _api, _card, _deschide_emiterea, _deschide_factura, _ok, cont_asistent, emite_api, \
     pregateste_firma
@@ -124,7 +125,8 @@ def _proba_323_329(patron, firma_e2e):
         pg.wait_for_selector(".fereastra:last-of-type .val-depasita", timeout=60000)
         fer = patron.fereastra()
         patron.captura("fereastra")
-        assert "Depășită — Declarația e depășită" in fer, fer[:800]
+        mesaj = " ".join(pg.locator(".fereastra:last-of-type .val-depasita").inner_text().split())
+        assert "Depășită — Declarația e depășită" in mesaj, fer[:800]
     finally:
         _curata(firma_e2e, peste)
 
@@ -356,7 +358,7 @@ def test_def_331_conectare_spv_titlul_o_data_si_banda_cu_spatii(patron, firma_e2
     assert "În lucru: " in sub, sub
     deschide_setari_panou(patron, "Conectare SPV", "#spv-stare")
     pg.wait_for_timeout(800)
-    titluri = pg.evaluate("() => [...[...document.querySelectorAll('.fereastra')].pop().querySelectorAll('h2')].map((h) => h.textContent.trim())")
+    titluri = pg.evaluate("() => [...[...document.querySelectorAll('.fereastra')].pop().querySelectorAll('h2')].map((h) => [...h.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join('').trim())")
     patron.captura("conectare_spv")
     assert titluri.count("Conectare SPV") == 1, titluri
     gap = pg.evaluate("""() => { const s = document.createElement('span'); s.className = 'subbara-edu';
@@ -387,20 +389,21 @@ def test_def_333_amortizarea_lunii_in_curs_nu_e_ceruta_si_nu_e_oferita(patron, f
     [17.5-T] actualizat la 817 (static/js/luna_lucru.js:1)"""
     from e2e_bloc_e import _card as _card_e, _la_luna, _mf
     f = firma_e2e
-    m = AZI.year * 12 + AZI.month - 1 - 3
+    azi, = sql("SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Bucharest')::date")[0]
+    m = azi.year * 12 + azi.month - 1 - 3
     mid = _mf(f, "MF333", "3000", 30, _dt.date(m // 12, m % 12 + 1, 10).isoformat())
     pg = patron.pg
     try:
         _card_e(patron, f, "inchidere", "#il-prev")
-        _la_luna(patron, "#il-prev", AZI.year, AZI.month)   # [817] ecranul se deschide pe luna de lucru; proba cere luna în curs
-        pg.wait_for_selector(".fereastra:last-of-type #il-controale", timeout=60000)
+        _la_luna(patron, "#il-prev", azi.year, azi.month)   # [817] ecranul se deschide pe luna de lucru; proba cere luna în curs
+        arata_blocajele_inchiderii(pg)
         pg.wait_for_function("() => document.querySelector('.fereastra:last-of-type #il-controale').innerText.includes('nu s-a încheiat')",
                              timeout=60000)
         zona = pg.inner_text(".fereastra:last-of-type #il-controale")
         patron.captura("inchidere")
         assert "amortizarea lunii nu e înregistrată" not in zona and "nu s-a încheiat" in zona, zona
         _card_e(patron, f, "jurnal", "#j-amort")
-        _mergi_la_luna(patron, AZI.year, AZI.month)   # [817] jurnalul se deschide pe luna de lucru; proba cere luna în curs
+        _mergi_la_luna(patron, azi.year, azi.month)   # [817] jurnalul se deschide pe luna de lucru; proba cere luna în curs
         patron.captura("jurnal")
         assert pg.is_disabled("#j-amort") and "după ce luna se încheie" in pg.inner_text("#j-amort-motiv")
     finally:

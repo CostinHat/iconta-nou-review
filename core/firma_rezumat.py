@@ -1584,11 +1584,6 @@ def recalculeaza_lot(limita=LOT_RECALCULARE, azi=None, ctx=None, opreste=None):
 
     with _db.get_conn() as c:
         perechi = de_recalculat(c, limita, azi=azi)
-        ids = sorted({t for t, _a in perechi})
-        with c.cursor() as cur:
-            cur.execute("SELECT id, schema_name, nume, cui FROM public.tenants "
-                        "WHERE id = ANY(%s)", (ids,))
-            info = {r[0]: r[1:] for r in cur.fetchall()}
 
     pe_firma = {}
     for tid, aspect in perechi:
@@ -1601,11 +1596,6 @@ def recalculeaza_lot(limita=LOT_RECALCULARE, azi=None, ctx=None, opreste=None):
         if opreste and opreste():
             r["oprit"] = True
             break
-        d = info.get(tid)
-        if not d:
-            r["fara_firma"].append(tid)     # contor fără firmă (probă, firmă ștearsă) — se raportează
-            continue
-        schema, nume, cui = d
         # ┌────────────────────────────────────────────────────────────────────────┐
         # │ IMPORTANT — NU „OPTIMIZA" BLOCUL ĂSTA.                                 │
         # │ `pg_advisory_lock` e la nivel de SESIUNE, nu de tranzacție. `lock_conn` │
@@ -1626,13 +1616,22 @@ def recalculeaza_lot(limita=LOT_RECALCULARE, azi=None, ctx=None, opreste=None):
         # sesiune înseamnă ceva. Vezi `ia_blocajul` pentru ce se întâmpla înainte.
         with _db.get_conn() as lock_conn:
             luat, pid_lock = ia_blocajul(lock_conn, tid)
-            # [C201, lotul 13] blocajul e de SESIUNE: supraviețuiește commitului. Fără commit, `lock_conn` stătea „idle in transaction”
-            # toată recalcularea firmei — iar `idle_in_transaction_session_timeout` (db.optiuni_sesiune) ar închide-o la o recalculare lungă
-            lock_conn.commit()
             if not luat:
                 r["sarite_blocate"] += 1
                 continue
             try:
+                # Lista perechilor este anterioară blocajului. Curățarea poate să fi
+                # retras între timp firma. Identitatea se citește abia sub blocaj.
+                with lock_conn:
+                    with lock_conn.cursor() as cur:
+                        cur.execute("SELECT schema_name, nume, cui FROM public.tenants WHERE id = %s", (tid,))
+                        firma = cur.fetchone()
+                # [C201] Tranzacția de citire s-a încheiat. Blocajul este ținut pe
+                # aceeași sesiune pe durata calculului, inclusiv după commit.
+                if firma is None:
+                    r["fara_firma"].append(tid)
+                    continue
+                schema, nume, cui = firma
                 usoare = [a for a in aspecte if a in ASPECTE_USOARE]
                 if usoare:
                     x = recalculeaza_firma(tid, schema, aspecte=usoare, azi=azi)

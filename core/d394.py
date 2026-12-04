@@ -1637,7 +1637,7 @@ def genereaza(conn, schema, perioada, manual=None):
     # [17.5-W, AC184] rapoartele Z cu nota în ciornă NU intră în decont (numai Z validat); decontul spune ce îi lipsește, ca PRIM avertisment
     # (textul și fereastra: `coada_api`, aceleași ca la D300 și la refuzul depunerii)
     from core import coada_api as _coada
-    _av_z = _coada.avertisment_rapoarte_z_decont(conn, schema, perioada)
+    _av_z = _coada.avertisment_rapoarte_z_decont(conn, schema, perioada, tip="d394")
     if _av_z:
         res.avertismente.insert(0, _av_z)
     _xml = build_xml(res)

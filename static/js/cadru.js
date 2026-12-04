@@ -418,7 +418,7 @@ export function baraDeJos(fer, corp, { renunta }) {
       const legat = (principal.getAttribute("aria-describedby") || "").split(/\s+/).filter((id) => id && id !== "fj-motiv-text")
         .map((id) => document.getElementById(id)).find((e) => e && (e.textContent || "").trim());
       const dinLegat = legat ? ((legat.textContent || "").replace(/\s+/g, " ").trim().match(/^.{1,220}?[.!?](?=\s|$)/) || [(legat.textContent || "").replace(/\s+/g, " ").trim().slice(0, 220)])[0] : "";
-      text = dinEcran && !scrisDeja ? dinEcran : dinLegat || "Completează datele cerute în fereastră, ca să poți continua.";
+      text = legat && ["dec-blocaj", "val-selectie-motiv", "rap-motiv"].includes(legat.id) && legat.getClientRects().length ? "" : dinEcran && !scrisDeja ? dinEcran : dinLegat || "Completează datele cerute în fereastră, ca să poți continua.";
     }
     let sp = motiv.querySelector(".fj-text");
     if (text) {

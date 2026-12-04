@@ -1836,6 +1836,13 @@ export function scadentaRelativa(zile) {
   if (z === -1) return "a fost scadentă ieri";
   return z > 0 ? `scade în ${_cate(z, "zi", "zile")}` : _cate(-z, "zi de întârziere", "zile de întârziere");
 }
+export function stocLaAlegere(a) {
+  if (a.stoc_validat == null) return "stoc cu ciornele " + cantitate(a.stoc, a.um);
+  const alteMiscari = Number(a.stoc) !== Number(a.stoc_validat);
+  return "stoc validat " + cantitate(a.stoc_validat, a.um)
+    + (alteMiscari ? " · cu ciornele " + cantitate(a.stoc, a.um) : "");
+}
+
 export function cantitate(v, um) {
   const n = Number(v);
   if (v === null || v === undefined || v === "" || !isFinite(n)) return v ?? "";

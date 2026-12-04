@@ -553,8 +553,8 @@ def test_def_87_stocul_arata_intrarea_nir_imediat(patron, firma_cv):
 
 def test_def_83_pretul_de_raft_gol_se_cere_langa_camp(patron, firma_gv):
     """83. NIR: prețul de raft gol luat drept 0; refuz fără diacritice, departe de câmp.
-    Pașii: firma global-valorică -> Stocuri -> + NIR nou -> fără factură -> articol 10 × 5,00, prețul de raft LĂSAT GOL -> Salvează.
-    Refuzul apare lângă câmpul „preț raft”, cu diacritice („prețul de raft (cu TVA)”); nimic nu se salvează."""
+    Firma global-valorică → NIR fără factură → articol 10 × 5,00. AC322 cere prețul lipsă înainte de salvare.
+    Câmpul indică TVA, bara numește lipsa, completarea activează Salvează și simpla completare nu scrie un NIR."""
     pg = patron.pg
     _formular_nir(patron, firma_gv["nume"])
     pg.fill("#sn-numar", "GV-83")
@@ -563,12 +563,18 @@ def test_def_83_pretul_de_raft_gol_se_cere_langa_camp(patron, firma_gv):
     pg.fill("#nir-l0-cantitate", "10")
     pg.fill("#nir-l0-pret_achizitie", "5")
     pg.select_option("#nir-l0-cota_tva", "21")
-    pg.click("#sn-salveaza")
-    pg.wait_for_selector(".msg-eroare[data-camp='nir-l0-pret_vanzare']", timeout=10000)
-    msg = pg.inner_text(".msg-eroare[data-camp='nir-l0-pret_vanzare']")
-    assert "prețul de raft (cu TVA)" in msg, msg
-    assert pg.get_attribute("#nir-l0-pret_vanzare", "aria-invalid") == "true"
+    # AC322 cere prețul de raft înainte ca utilizatorul să poată salva.
+    camp = pg.locator("#nir-l0-pret_vanzare")
+    salveaza = pg.locator("#sn-salveaza")
+    assert camp.is_visible() and "cu TVA" in camp.get_attribute("aria-label")
+    from playwright.sync_api import expect
+    expect(salveaza).to_be_disabled()
+    motiv = "Completează: articolul 1: prețul de raft"
+    expect(salveaza).to_have_attribute("data-motiv-inactiv", motiv)
+    expect(pg.locator(".fereastra-overlay:not(.fundal) .fj-text:visible")).to_have_text(motiv)
     patron.captura()
+    camp.fill("7")
+    expect(salveaza).to_be_enabled()
     assert sql('SELECT count(*) FROM "%s".nir WHERE numar = %%s' % firma_gv["schema"], ("GV-83",))[0][0] == 0
 
 
@@ -826,14 +832,33 @@ def test_def_76_fiecare_cheie_citita_de_server_are_campul_pe_ecran(patron, firma
     nevazute, verificate = [], 0
     for cheie, _ruta, campuri in sc.formulare(js):
         _operatiune(patron, firma_cv["nume"], titluri[cheie])
+        conditii = {camp["nume"]: camp["cond"] for camp in campuri}
+
+        def alege_ramura(nume):
+            if conditii.get(nume):
+                parinte, valori = conditii[nume]
+                alege_ramura(parinte)
+                pg.select_option("#op-%s" % parinte, valori[0])
+                pg.dispatch_event("#op-%s" % parinte, "change")
+
         for c in campuri:
             if c["tip"] == "multi":
                 continue
-            if c["cond"]:
-                sel, valori = c["cond"]
-                pg.select_option("#op-%s" % sel, valori[0])
-                pg.dispatch_event("#op-%s" % sel, "change")
-            if not pg.is_visible("#op-%s" % c["nume"]):
+            alege_ramura(c["nume"])
+            control = pg.locator("#op-%s" % c["nume"])
+            if c["tip"] in ("asociat_la_data", "cont_creanta"):
+                from e2e_fundatie_17_5_F12 import JS_FORMULAR_H15, MOTIVE_H15
+                ident = "op-" + c["nume"]
+                # F12 h.15 califică lista vizibilă, inclusiv valoarea unică și motivul listei goale.
+                pg.wait_for_function("""([id, motiv]) => {
+                    const lista = (""" + JS_FORMULAR_H15 + """)().liste[id];
+                    return lista && (lista.valori.length ? lista.control :
+                        lista.motive.some(m => m.inline && m.text === motiv));
+                }""", arg=[ident, MOTIVE_H15[ident]])
+                vizibil = pg.evaluate(JS_FORMULAR_H15)["campuri"][ident]
+            else:
+                vizibil = control.is_visible()
+            if not vizibil:
                 nevazute.append("%s › %s" % (titluri[cheie], c["nume"]))
             verificate += 1
     patron.captura("ultimul_formular")
@@ -1023,7 +1048,9 @@ def test_def_96_raportul_z_nu_se_valideaza_fara_descarcare(patron, firma_cv):
     pg.click("[data-val='%d']" % nid)
     pg.wait_for_function("() => (document.querySelector('#j-mesaj') || {innerText: ''}).innerText.includes('nu se validează fără descărcarea')",
                          timeout=15000)
-    pg.locator("#j-mesaj").scroll_into_view_if_needed()
+    refuz = pg.locator(".refuz-salvare:visible").filter(has_text="nu se validează fără descărcarea")
+    refuz.wait_for(state="visible")
+    refuz.scroll_into_view_if_needed()
     patron.captura("refuz")
     assert sql('SELECT status FROM "%s".inregistrari WHERE id = %%s' % firma_cv["schema"], (nid,)) == [("ciorna",)]
 

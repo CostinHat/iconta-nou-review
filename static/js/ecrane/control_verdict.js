@@ -102,7 +102,7 @@ function semnalConstatare(c) {
     + (r ? `<p class="cf-incr-remediu"><b>${escm(r.cauza || "")}</b>${deFacut ? `<br>Ce e de făcut: ${escm(deFacut)}` : ""}</p>` : "");
   // [17.5-X7, a.10] fără note în ciornă pe cont (câmpul `diferenta_neexplicata` dat de server, nu textul afișat) diferența stă în ACELAȘI rând al constatării, în partea vizibilă
   // (textul scurt al semnalului = prima propoziție, deci punctul final al mesajului se mută după diferență); nu mai există un al doilea rând pentru aceeași diferență
-  const semnal = semnalHtml({ ton: TON_STARE[st] || "avertisment", text: c.diferenta_neexplicata ? `${String(c.mesaj || "").replace(/\.\s*$/, "")} · ${c.diferenta_neexplicata}.` : (c.mesaj || ""), detaliiHtml: detalii, actiuneHtml: cod ? butonActiune(cod, r) : butonDestinatieRefuz(r) });
+  const semnal = semnalHtml({ propozitieIntreaga: true, ton: TON_STARE[st] || "avertisment", text: c.diferenta_neexplicata ? `${String(c.mesaj || "").replace(/\.\s*$/, "")} · ${c.diferenta_neexplicata}.` : (c.mesaj || ""), detaliiHtml: detalii, actiuneHtml: cod ? butonActiune(cod, r) : butonDestinatieRefuz(r) });
   // [17.5-W, AC185] câte note în ciornă ating contul comparat (`explicatie_ciorne`, textul îl face serverul): rând informativ imediat sub constatare, ca să nu
   // schimbe numărul rândurilor non-info; prima propoziție (cifrele) se vede fără deschiderea detaliilor. Cu note în ciornă rândul rămâne separat, neschimbat.
   // [17.5-Q12, F169 / F031] cu notele în ciornă numite: fiecare notă (sensul, suma, documentul, locul față de decont) cu legătura ei spre Registrul jurnal,
@@ -114,7 +114,7 @@ function semnalConstatare(c) {
   // rândul vizibil rămâne explicația ciornelor (prima propoziție: câte note, ce sumă); reconcilierea și notele, una câte una, stau în detaliile lui
   // [17.5-F154, F169 / F031] rezultatul fără regularizare (`regularizare` de la server): rândul informativ al explicației (componentele, restul efectiv)
   // rămâne și când un rest real e spus ca „diferență neexplicată” pe rândul constatării; constatarea unui cont poartă `data-reconciliere-cont`
-  const randuri = semnal + (c.explicatie_ciorne && (!c.diferenta_neexplicata || c.regularizare) ? semnalHtml({ ton: "info", text: c.explicatie_ciorne,
+  const randuri = semnal + (c.explicatie_ciorne && (!c.diferenta_neexplicata || c.regularizare) ? semnalHtml({ propozitieIntreaga: true, ton: "info", text: c.explicatie_ciorne,
     detaliiHtml: (c.reconciliere_ciorne ? `<p class="cf-incr-temei pe-randuri">${escm(c.reconciliere_ciorne)}</p>` : "") + lista }) : "");
   return c.cont ? `<div class="cf-reconciliere" data-reconciliere-cont="${esc(String(c.cont))}">${randuri}</div>` : randuri;
 }
@@ -224,9 +224,9 @@ function randMotiv(arr, semnale = [], felCls = "") {
     if (acelasiTip && acelasiInterval) { folosite.add(i); return true; }
     return false;
   });
-  const randSemnal = (s) => semnalHtml({ ton: "avertisment", text: s.mesaj || "" });
+  const randSemnal = (s) => semnalHtml({ propozitieIntreaga: true, ton: "avertisment", text: s.mesaj || "" });
   // [15.1-E3, 731] fiecare declarație „de lămurit” / „nu se datorează” = un semnal pe rând (informativ); motivul întreg și temeiul stau pliate
-  const corp = arr.map((x) => semnalHtml({ ton: "info",
+  const corp = arr.map((x) => semnalHtml({ propozitieIntreaga: true, ton: "info",
     text: `${(x.tip || "").toUpperCase()}${domeniuAfirmatie(x) ? " " + domeniuAfirmatie(x) : ""} — ${motivFaraEticheta(x)}`,
     detaliiHtml: (x.surse_consultate ? `<p class="cf-incr-temei">Căutat în: ${esc(x.surse_consultate)}</p>` : "")
       + (x.temei_completitudine ? `<p class="cf-incr-temei">Pe ce se sprijină: ${esc(x.temei_completitudine)}</p>` : ""),
@@ -289,7 +289,7 @@ export function randeazaCorpVerdict(d, opt = {}) {
     ${cu_intarziere.length ? grup(`Depuse cu întârziere (${cu_intarziere.length})`, `<div class="cf-decl">${randDecl(cu_intarziere, ST_INTARZIERE)}</div>`, { stare: "cf-galben" }) : ""}
     ${confirmate.length ? grup(`La zi (${confirmate.length})`, `<div class="cf-decl">${randDecl(confirmate, ST_LA_ZI)}</div>`, { stare: "cf-verde" }) : ""}
     ${inainte.length ? grup(`Înainte de preluare în iConta.eu — până la ${esc(d.luna_inainte_de_preluare || "")} (${inainte.length}, nu se numără la restanțe)`,
-      semnalHtml({ ton: "info", text: `Dinainte de preluare: ${cate(inainte.length, "declarație", "declarații")} — nu se numără la restanțe`,
+      semnalHtml({ propozitieIntreaga: true, ton: "info", text: `Dinainte de preluare: ${cate(inainte.length, "declarație", "declarații")} — nu se numără la restanțe`,
         actiuneHtml: `<button type="button" class="buton-secundar buton-s cf-inainte-btn" data-fara-actiune="deschide declarațiile de dinainte de preluare, în fereastra lor">Vezi declarațiile</button>` })
       + `<template class="cf-inainte-sablon"><div class="cf-inainte">
         <p class="cf-incr-temei">Luna preluării în iConta.eu e ${esc(d.luna_preluare || "")}${d.luna_preluare_din ? ` (${esc(d.luna_preluare_din)})` : ""}: declarațiile pe ${esc(d.luna_preluare || "")} și după se numără la restanțe, cele până la ${esc(d.luna_inainte_de_preluare || "")} nu se numără la restanțe. O declarație depusă în afara iConta.eu sau de contabilul anterior se marchează pe rândul ei.</p>
@@ -306,7 +306,7 @@ export function randeazaCorpVerdict(d, opt = {}) {
   // documentele perioadei (D300, D394, D390, D301, D112, D406, D100, D101, D205: `reconciliere_surse`) se calcula și nu se arăta
   // deloc — acum are rândurile ei, fiecare cu numele declarației.
   // [15.1-E3, 731] fiecare constatare e un semnal pe rând (36 px) cu „ce e de făcut” pliat; textele explicative lungi stau pliate sub un semnal informativ.
-  const info = (text, detaliiHtml = "") => semnalHtml({ ton: "info", text, detaliiHtml });
+  const info = (text, detaliiHtml = "", rezumat = "") => semnalHtml({ propozitieIntreaga: true, ton: "info", text, detaliiHtml, rezumat });
   const recon = d.reconciliere_surse || null;
   const sectIncrucisat = (() => {
     const verificatori = [vc.tva_incrucisat, vc.d112_incrucisat, vc.d390_incrucisat].filter(Boolean);
@@ -334,7 +334,8 @@ export function randeazaCorpVerdict(d, opt = {}) {
     const dinConstatari = cuFinding.flatMap((v) => (v.constatari || []).map(cuLuna(v)));
     return grup("Declarație vs contabilitate", `<div class="cf-decl" id="cf-incrucisat">${antet}${constatariPeRanduri(dinConstatari)}${
       reconRand.length ? info("Declarațiile recalculate din documente") + constatariPeRanduri(reconRand.map(cuNume)) : ""}${
-      neaplic.map((t) => info(t)).join("")}${limite.map((t) => info(t)).join("")}</div>`, { ajutor: semnAjutorGrup(["F169", "F163", "F162"], "Declarație vs contabilitate") });
+      neaplic.map((t) => info(t)).join("")}${limite.map((t) => info(t, "", t === vc.d390_incrucisat?.limita && t.startsWith("Verificat: D390 bunuri IC")
+        ? "Verificat: bunurile declarate în D390 față de contabilitatea validată și față de ultimul D300 depus." : "")).join("")}</div>`, { ajutor: semnAjutorGrup(["F169", "F163", "F162"], "Declarație vs contabilitate") });
   })();
 
   // «Conformitate facturi emise» — vc.cota_tva_conformitate.
@@ -376,7 +377,7 @@ export function randeazaCorpVerdict(d, opt = {}) {
     ].join("") : "";
     const det = `${fel(t.rezultat)} ${baniSemn(t.suma || 0)} lei`
       + (np ? ` — decontul D300 ${np.perioada ? np.perioada + " " : ""}declară ${fel(np.rezultat)} ${baniSemn(np.declarat)} lei; cifrele, cu perioada și proveniența fiecăreia, în detalii` : "");
-    return grup("Coerență TVA (balanță)", `<div class="cf-decl">${semnalHtml({ ton: ok ? "ok" : "avertisment", text: `TVA vs sold balanță${la}: ${det}`.replace(/\s+/g, " ").trim(), detaliiHtml: detalii })}</div>`);
+    return grup("Coerență TVA (balanță)", `<div class="cf-decl">${semnalHtml({ propozitieIntreaga: true, ton: ok ? "ok" : "avertisment", text: `TVA vs sold balanță${la}: ${det}`.replace(/\s+/g, " ").trim(), detaliiHtml: detalii })}</div>`);
   })();
 
   // «Documente pozate» — vc.documente_pozate (bonuri/note de casa confirmate de client, necontate).
@@ -384,7 +385,7 @@ export function randeazaCorpVerdict(d, opt = {}) {
     const dp = vc.documente_pozate;
     if (!dp) return "";
     const det = dp.ok ? "" : (dp.bonuri_neverificate ? cate(dp.bonuri_neverificate, "bon neverificat", "bonuri neverificate") : "");
-    return grup("Documente pozate", `<div class="cf-decl">${semnalHtml({ ton: dp.ok ? "ok" : "avertisment", text: `Documente confirmate de client, contate${det ? " — " + det : ""}` })}</div>`);
+    return grup("Documente pozate", `<div class="cf-decl">${semnalHtml({ propozitieIntreaga: true, ton: dp.ok ? "ok" : "avertisment", text: `Documente confirmate de client, contate${det ? " — " + det : ""}` })}</div>`);
   })();
 
   // «Verificari contabile» — d.contabil (echilibru, trezorerie, stocuri, Intrastat, regim TVA + sumar incrucisat).
@@ -403,7 +404,7 @@ export function randeazaCorpVerdict(d, opt = {}) {
     const e = d.efactura_spv;
     if (!e) return "";
     const fs = e.facturi || [];
-    const rand = (f) => semnalHtml({ ton: f.depasit ? "eroare" : "avertisment",
+    const rand = (f) => semnalHtml({ propozitieIntreaga: true, ton: f.depasit ? "eroare" : "avertisment",
       text: `${f.numar || ""} · din ${dataRo(f.data_emitere)} · ${f.client || ""} · termen ${dataRo(f.termen)}${f.depasit ? " (depășit)" : ""}`,
       detaliiHtml: f.stare === "respinsa" ? `<p class="cf-incr-temei">Respinsă de ANAF${f.eroare ? `: ${esc(f.eroare)}` : ""} — se corectează și se transmite din nou.</p>` : "" });
     const lista = fs.length ? fs.map(rand).join("")
@@ -674,7 +675,7 @@ export function legaVerdict(corp, nav, firma) {
         const rem = [...new Map(cs.filter((c) => c.remediu).map((c) => [(c.remediu.cauza || "") + "|" + (c.remediu.actiune || ""), c.remediu])).values()];
         const detalii = `<p class="cf-incr-temei">${escm(cs[0].temei || "")}</p>${rem.map((r) => `<p class="cf-incr-remediu"><b>${escm(r.cauza || "")}</b><br>${escm(r.actiune || "")}</p>`).join("")}`;
         // [17.5-Q8, FINAL.9 / F183] fiecare divergență are acțiunea ei (butonul spre importul care o repară), nu numai prima
-        return cs.map((c, i) => semnalHtml({ ton: TON_STARE[stareAfisata(stare)] || "avertisment", text: c.mesaj || "", detaliiHtml: i === 0 ? detalii : "",
+        return cs.map((c, i) => semnalHtml({ propozitieIntreaga: true, ton: TON_STARE[stareAfisata(stare)] || "avertisment", text: c.mesaj || "", detaliiHtml: i === 0 ? detalii : "",
           actiuneHtml: codActiune(c.remediu) ? butonActiune(codActiune(c.remediu), c.remediu) : "" })).join("");
       }).join("");
     };
@@ -685,7 +686,8 @@ export function legaVerdict(corp, nav, firma) {
       ${grupAudit("Coerent", "verde")}
       ${grupAudit("Divergent", "rosu")}
       ${grupAudit("Neverificat", "gri")}
-      ${a.limita ? semnalHtml({ ton: "info", text: a.limita }) : ""}`;
+      ${a.limita ? semnalHtml({ propozitieIntreaga: true, ton: "info", text: a.limita,
+        rezumat: a.limita.startsWith("Verificat (partidă dublă") ? "Verificat (partidă dublă): coerența pachetului preluat." : "" }) : ""}`;
   };
   // primul audit (dovada a ce s-a primit de la contabilul anterior) stă lângă ultimul; o rulare nouă nu-l înlocuiește
   const cerereIstoric = ultimaCerere(corp);   // [17.5-X2, C103] numai ultimul răspuns al istoricului ajunge pe ecran

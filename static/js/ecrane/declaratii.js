@@ -423,7 +423,15 @@ function _zonaFormular() {
 function _randeazaFormularul(corp, nav, deschisD205) {
   if (_FORMULARE[S.tip]) { _FORMULARE[S.tip](corp, nav); return; }
   if (S.tip === "d301") randeazaOperatiuniD301(corp, nav);
-  if (S.tip === "d300") randeazaManualD300(corp, nav);
+  if (S.tip === "d300") {
+    const loc = corp.querySelector("#dec-d300-manual");
+    loc.innerHTML = `<button type="button" class="buton-secundar" id="d300-deschide" data-fara-actiune="deschide formularul de rânduri manuale D300">Adaugă rând manual</button>
+      <button type="button" class="buton-secundar" id="d300-regen" data-actiune="POST /declaratii/d300/valideaza">Regenerează D300</button>`;
+    loc.querySelector("#d300-regen").addEventListener("click", () => regenereaza(corp, nav));
+    loc.querySelector("#d300-deschide").addEventListener("click", () => {
+      nav.deschide("Rânduri manuale D300", (interior) => randeazaManualD300(interior, corp), { intoarcere: true });
+    });
+  }
   if (S.tip === "d205") randeazaFormularD205(corp, nav, deschisD205);
 }
 // eticheta butonului de generare din formular: „Generează” până la prima generare, apoi „Regenerează”
@@ -450,7 +458,7 @@ function _eroareFormular(zona, id, mesaj) { return id ? eroareCamp(zona, id, mes
 // ale lor. Completat = un câmp de text cu ceva scris sau o listă cu o alegere făcută (o listă care pornește aleasă nu se socotește).
 function _completateNeadaugate(corp) {
   const out = [];
-  corp.querySelectorAll('[id^="dec-d"][id$="-form"] button[id*="-add"], #dec-d300-manual button[id$="-add"], #dec-d301-op button[id$="-add"]').forEach((b) => {
+  corp.querySelectorAll('[id^="dec-d"][id$="-form"] button[id*="-add"], #dec-d301-op button[id$="-add"]').forEach((b) => {
     const rand = b.closest("[data-rand-adaugare]") || b.closest(".dec-man-form") || b.parentElement;
     const campuri = [...rand.querySelectorAll("input, select, textarea")].filter((el) => !el.disabled && !el.readOnly
       && !["checkbox", "radio", "hidden"].includes(el.type) && !el.hasAttribute("data-cautare"));
@@ -485,7 +493,7 @@ function _legaModificari(corp) {
       if (corp.querySelector('[aria-invalid="true"]')) { ev.stopImmediatePropagation(); ev.preventDefault(); return; }
     }
   }, true);
-  const zone = () => [...corp.querySelectorAll('[id^="dec-d"][id$="-form"], #dec-d390-clasif, #dec-d301-op, #dec-d300-manual')];
+  const zone = () => [...corp.querySelectorAll('[id^="dec-d"][id$="-form"], #dec-d390-clasif, #dec-d301-op')];
   const laModificare = (ev) => {
     if (!(ev.target instanceof Element) || !zone().some((z) => z.contains(ev.target) || !ev.target.isConnected)) return;
     if (ev.type === "click" && !ev.target.closest("button")) return;
@@ -548,9 +556,9 @@ async function pas2(corp, nav) {
     corp.innerHTML = `
       ${_titluPas2()}<p class="mig-intro">Pasul 2 din 3 — generare</p>
       ${S.tip === "d390" ? '<div id="dec-d390-clasif"></div>' : ""}
-      ${S.tip !== "d390" ? _zonaFormular() : ""}
+      ${S.tip !== "d390" && S.tip !== "d300" ? _zonaFormular() : ""}
       <div class="dec-eroare" id="dec-refuz">${esc((e && e.mesaj) || "Nu s-a putut genera declarația. Verifică datele firmei pentru perioada aleasă.")}</div>
-      `;
+      ${S.tip === "d300" ? _zonaFormular() : ""}`;
     if (S.tip === "d390") randeazaClasificareD390(corp, nav);
     // [lotul 10, deficiența 431] „mesajul de refuz trimite la ce lipsește”: refuzul generatorului (`RefuzGenerare`) poartă notele de
     // deschis (nota de dividende în ciornă -> Registrul jurnal, în luna ei) și / sau ecranul (Date firmă → Asociați)
@@ -597,7 +605,7 @@ async function pas2(corp, nav) {
     <div class="rezumat-fix">${_titluPas2()}<p class="mig-intro">Pasul 2 din 3 — verifică <b>${S.tip.toUpperCase()}</b> · ${etPerioada()}</p></div>   <!-- [lotul 10, 421 / 424, DS cap.9 v2.97 pct.5] declarația și perioada rămân sus -->
     ${S.rezultat.rectificativa ? `<div class="caseta-info" id="dec-rectificativa" role="status"><div class="ci-mesaj">${esc(String(S.rezultat.rectificativa))}</div></div>` : ""}   <!-- [lotul 11, C77] declarația peste una deja depusă pe perioadă; DS cap.5 v2.12 .caseta-info -->
     ${S.tip === "d390" ? '<div id="dec-d390-clasif"></div>' : ""}
-    ${S.tip !== "d390" ? _zonaFormular() : ""}
+    ${S.tip !== "d390" && S.tip !== "d300" ? _zonaFormular() : ""}
     <div id="dec-rezultat">
     ${blocANAF}
     ${constat.length ? `<div class="caseta-info">
@@ -632,6 +640,7 @@ async function pas2(corp, nav) {
     </div>`}
     <div id="dec-invalidat"></div>
     <div id="dec-coada-mesaj">${_blocaj ? `<div class="caseta-atentie" id="dec-blocaj" role="status"><div class="ca-mesaj">${esc(_mesajLangaNote(_blocaj))}</div></div>` : ""}</div></div>
+    ${S.tip === "d300" ? _zonaFormular() : ""}
     <p class="ecran-nota">${esc(S.rezultat.limita || "")}</p>
   `;
   legaSemnale(corp);   // [17.5-Q8, DS.6] „▾ detalii” al avertismentelor lungi
@@ -642,7 +651,7 @@ async function pas2(corp, nav) {
   if (_grupe.length && _locAv) {
     const z = document.createElement("div");
     z.id = "dec-avert-documente";
-    z.innerHTML = `<p class="ecran-nota">Avertismentele nu opresc depunerea; documentele lor, pe cauze:</p>` + _grupe.map((g, i) =>
+    z.innerHTML = `<p class="ecran-nota">${_blocaj ? "Documentele avertismentelor, grupate pe cauze:" : "Avertismentele nu opresc depunerea; documentele lor, pe cauze:"}</p>` + _grupe.map((g, i) =>
       `<div class="dec-avert-grup" data-grup="${i}"><div class="dec-avert-cap">${esc(g.cauza)} ${g.linii != null
         // [17.5-F154, AC328] grupul liniilor fără partener numește ambele unități, pe aceleași linii: „8 linii în 6 note” (nu numărul notelor drept linii)
         ? `(${cate(g.linii, "linie", "linii")} în ${cate((g.note || []).length, "notă", "note")})`
@@ -3370,10 +3379,9 @@ function randeazaFormularD207(corp, nav) {
 // oficiale + lista randurilor disponibile (allow-list minus auto-derivate) vin din backend, nu din JS.
 // Sume in LEI intregi (ca generatorul). catch NON-gol (scrie in #d300-msg / zona) - garda test_catch_vizibil.
 const cerereD300 = ultimaCerere();   // [C103] două ștergeri / adăugări în șir: numai re-citirea ultimei ajunge în grilă
-async function randeazaManualD300(corp, nav) {
+async function randeazaManualD300(zona, declaratie) {
   const actuala = cerereD300();
-  const zona = corp.querySelector("#dec-d300-manual");
-  if (!zona) return;
+
   let d;
   try { d = await api.get(`/tenants/${S.tenant_id}/d300-manual?an=${S.an}&luna=${S.luna}`); if (!actuala()) return; }
   catch (e) { if (!actuala()) return; zona.innerHTML = `<p class="ecran-nota">Nu s-au putut încărca rândurile manuale D300${e && e.mesaj ? " (" + esc(e.mesaj) + ")" : ""}. Reîncarcă declarația.</p>`; return; }
@@ -3385,7 +3393,8 @@ async function randeazaManualD300(corp, nav) {
         <button class="btn-link dec-d300-del" data-actiune="DELETE /tenants/{tenant_id}/d300-manual/{rid}" data-id="${o.id}">șterge</button></div>`).join("")
     : `<div class="stare-goala stare-goala--inline">Niciun rând manual pe ${etPerioada()}. Rândurile pe care generatorul le derivă din facturi apar automat în decont; aici introduci doar ce nu se derivă (scutiri, regularizări, ajustări).</div>`;
   const optiuni = disp.map((r) => `<option value="${esc(r.cod)}" data-cutva="${r.cu_tva ? 1 : 0}" data-cubaza="${r.cu_baza === false ? 0 : 1}">${esc(r.cod)} — ${esc(r.eticheta)}</option>`).join("");
-  zona.innerHTML = `<details class="dec-xml" open><summary>Rânduri manuale D300 — introducere (${randuri.length}) ${semnAjutor("F251")}</summary>
+  zona.innerHTML = `<h2 class="pf-titlu">Rânduri manuale D300 ${semnAjutor("F251")}</h2>
+    <p class="pf-intro">${etPerioada()} · ${cate(randuri.length, "rând manual", "rânduri manuale")}</p>
     ${grila}
     ${disp.length ? `<div class="camp-eticheta" style="margin:10px 0 4px">Adaugă rând:</div>
     <div class="dec-man-form">
@@ -3394,12 +3403,10 @@ async function randeazaManualD300(corp, nav) {
       <label class="camp" style="width:130px" id="d300-baza-wrap"><span class="camp-eticheta">Bază (lei) <span class="oblig">*</span></span><input id="d300-baza" type="number" step="1" class="camp-input"></label>
       <label class="camp" style="width:130px" id="d300-tva-wrap"><span class="camp-eticheta">TVA (lei)</span><input id="d300-tva" type="number" step="1" class="camp-input"></label>
       <label class="camp" style="width:220px"><span class="camp-eticheta">Descriere</span><input id="d300-descriere" class="camp-input"></label>
-      <button class="buton-secundar" id="d300-add" data-actiune="POST /tenants/{tenant_id}/d300-manual">+ adaugă</button>
+      <button class="buton-primar" id="d300-add" data-actiune="POST /tenants/{tenant_id}/d300-manual">+ adaugă</button>
     </div>` : `<p class="ecran-nota" style="margin-top:8px">Toate rândurile manual-acceptabile sunt fie deja introduse, fie derivate automat din facturile perioadei.</p>`}
     <div id="d300-msg"></div>
-    <p style="margin-top:8px"><button class="buton-secundar" id="d300-regen">Regenerează D300</button>
-      <span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>
-  </details>`;
+`;
   const gv = (id) => zona.querySelector(id);
   function sincTva() {
     const sel = gv("#d300-rand"); if (!sel) return;
@@ -3414,7 +3421,7 @@ async function randeazaManualD300(corp, nav) {
   }
   if (gv("#d300-rand")) { gv("#d300-rand").addEventListener("change", sincTva); sincTva(); }
   zona.querySelectorAll(".dec-d300-del").forEach((b) => b.addEventListener("click", async () => {
-    try { await api.del(`/tenants/${S.tenant_id}/d300-manual/${b.dataset.id}`); _panouModificat(corp); randeazaManualD300(corp, nav); }
+    try { await api.del(`/tenants/${S.tenant_id}/d300-manual/${b.dataset.id}`); _panouModificat(declaratie); randeazaManualD300(zona, declaratie); }
     catch (e) { arataRefuzul(zona, e, gv("#d300-msg")); }
   }));
   const bAdd = gv("#d300-add");
@@ -3426,13 +3433,12 @@ async function randeazaManualD300(corp, nav) {
       descriere: gv("#d300-descriere").value.trim() };
     curataEroriCamp(zona);  // [G10] eroare langa camp
     if (cereAlegerile(zona, ["#d300-rand"])) return;   // [FAPT_FISCAL_NECERUT] fără alegere nu se trimite
-    try { await api.post(`/tenants/${S.tenant_id}/d300-manual`, b); _panouModificat(corp); randeazaManualD300(corp, nav); }
+    try { await api.post(`/tenants/${S.tenant_id}/d300-manual`, b); _panouModificat(declaratie); randeazaManualD300(zona, declaratie); }
     catch (e) {
       curataEroriCamp(zona);
       arataRefuzul(zona, e, gv("#d300-msg"), { campuri: _campuriCu(e, "d300-") });   // fallback B (zona) daca #camp lipseste
     }
   });
-  gv("#d300-regen").addEventListener("click", () => regenereaza(corp, nav));
 }
 
 // [poarta_gol_v1 27.07.2026] O declaratie GOALA legitima (firma fara activitate) si una

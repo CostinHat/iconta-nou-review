@@ -2,9 +2,71 @@
 """Scoaterea firmelor sintetice ale plasei de capăt la capăt — o singură definiție, folosită de `conftest.py` (la sfârșitul rulării) și
 de `scripts/e2e_poarta.py` (DUPĂ oprirea aplicației: prins 09.10.2026 — aplicația își recalculează rezumatul firmei în fundal și scria
 `firma_rezumat` / `firma_sursa_versiune` după ce firma fusese ștearsă, lăsând rânduri spre o firmă inexistentă)."""
+import atexit
+from contextlib import contextmanager
 import os
 
 PREFIX_FIRMA = "E2E Probă"
+
+
+# O singură conexiune dedicată pentru firmele retrase în procesul de probă.
+# Blocajele se eliberează împreună, după garda de sfârșit a sesiunii pytest.
+_conexiune_bariere = None
+_firme_retinute = set()
+_bariera_probei = None
+
+
+def inchide_barierele():
+    global _conexiune_bariere
+    if _conexiune_bariere is not None:
+        _conexiune_bariere.close()
+        _conexiune_bariere = None
+    _firme_retinute.clear()
+
+
+atexit.register(inchide_barierele)
+
+
+@contextmanager
+def foloseste_bariera(retine):
+    """Toate retragerile unui modul folosesc aceeași barieră, inclusiv cea oferită de Pilot."""
+    global _bariera_probei
+    anterioara = _bariera_probei
+    _bariera_probei = retine
+    try:
+        yield
+    finally:
+        _bariera_probei = anterioara
+
+
+def bariera_sesiunii(tenant_id):
+    """Rezervă firma pe conexiunea dedicată până după garda de sfârșit a sesiunii."""
+    import psycopg2
+    from core.firma_rezumat import CHEIE_BLOCAJ
+    global _conexiune_bariere
+    if _conexiune_bariere is None:
+        conn = psycopg2.connect(os.environ["DATABASE_URL"])
+        try:
+            conn.autocommit = True
+            with conn.cursor() as cur:
+                cur.execute("SELECT current_database()")
+                if cur.fetchone() != ("iconta_test",):
+                    raise RuntimeError("Bariera firmelor de probă cere baza iconta_test")
+                cur.execute("SET lock_timeout = '30s'")
+        except BaseException:
+            conn.close()
+            raise
+        _conexiune_bariere = conn
+    with _conexiune_bariere.cursor() as cur:
+        cur.execute("SELECT pg_advisory_lock(%s, %s)", (CHEIE_BLOCAJ, tenant_id))
+
+
+def retine_recalcularea(tenant_id):
+    """Lasă lucrătorul pornit să încheie, apoi îi împiedică preluările întârziate."""
+    if tenant_id not in _firme_retinute:
+        retine = _bariera_probei or bariera_sesiunii
+        retine(tenant_id)
+        _firme_retinute.add(tenant_id)
 
 
 def registru_firme():
@@ -46,6 +108,7 @@ def _scoate_una(db, tabele, tid, schema):
         r = cur.fetchone()
         if r and not str(r[0]).startswith(PREFIX_FIRMA):
             return                                         # nu e o firmă a probei: nu se atinge
+        retine_recalcularea(tid)
         from core.tenant_stergere import ordinea_stergerii   # [lotul 11] contoarele derivate la urmă (altfel ștergerea unei surse le recrea)
         # Auditul HTTP își citește firma chiar în INSERT. Scrierile deja pornite
         # trebuie să se încheie înainte de ștergere, iar cele noi să vadă commitul.

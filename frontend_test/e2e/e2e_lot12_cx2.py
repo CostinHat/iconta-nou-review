@@ -218,6 +218,7 @@ def test_def_c148_perioada_indisponibila_spune_data_ca_zz_ll_aaaa(patron, firma_
     pg.click("#fa-salariati")
     pg.wait_for_selector(_F + "#sp-tabel tbody tr.sp-rand", timeout=30000)
     stare = None
+    la_luna_ceruta(patron, "#sp-prev", luna.year, luna.month)
     while luna > tinta:
         prev = pg.inner_text(_F + ".pf-intro")
         luna = (luna - _dt.timedelta(days=1)).replace(day=1)
@@ -255,8 +256,14 @@ def test_def_c148_perioada_indisponibila_spune_data_ca_zz_ll_aaaa(patron, firma_
 #: și succesorul ei), nu scrisă aici: prima lună de după `data_out`
 def _a_luna_golului_tichetului():
     from core import common
-    _din, _v, temei = [x for x in common.COTE["tichet_masa_plafon"] if getattr(x[2], "data_out", None)][0]
-    return (temei.data_out + _dt.timedelta(days=1)).replace(day=1)
+    intervale = sorted(common.COTE["tichet_masa_plafon"], key=lambda rand: rand[0])
+    # Un interval expirat poate fi urmat imediat de succesor, fără lună lipsă.
+    (gol,) = [
+        temei.data_out + _dt.timedelta(days=1)
+        for (_, _, temei), (inceput_urmator, _, _) in zip(intervale, intervale[1:])
+        if temei.data_out is not None and temei.data_out + _dt.timedelta(days=1) < inceput_urmator
+    ]
+    return gol
 
 
 def _a_salariat_c159(firma, nume, tichet):
@@ -277,6 +284,7 @@ def _a_stat_pana_la(patron, firma, tinta):
     pg.click("#fa-salariati")
     pg.wait_for_selector(_F + "#sp-tabel tbody tr.sp-rand", timeout=30000)
     luna, stare = _dt.date(*luna_de_lucru_azi(), 1), None   # [817] ecranul se deschide pe luna de lucru: de aici pornește „← luna”
+    la_luna_ceruta(patron, "#sp-prev", luna.year, luna.month)
     while luna > tinta:
         prev = pg.inner_text(_F + ".pf-intro")
         luna = (luna - _dt.timedelta(days=1)).replace(day=1)

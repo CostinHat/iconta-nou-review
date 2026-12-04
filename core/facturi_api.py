@@ -723,10 +723,14 @@ def lista_facturi(conn, an=None, luna=None, directie=None, limit=None, offset=0)
             # [lotul 11, 443] `serie` pentru afișarea separată în Istoric („F6 nr. 1”, `numarCuSerie`), nu numărul lipit
             "SELECT id, numar, serie, data_emitere, directie, total, tva, total_lei, tva_lei, status, "
             "COALESCE(taxare_inversa, false) AS taxare_inversa, "   # [lotul 13, 546] totalul de plată al facturii primite cu taxare inversă
-            "moneda, tert_nume, tert_cui, tert_adresa, tip, transformat_in_id, storno_din_id, platita_la, data_faptului_generator, tert_tara "
+            "moneda, tert_nume, tert_cui, tert_adresa, tip, transformat_in_id, storno_din_id, platita_la, data_faptului_generator, tert_tara, bon_fiscal_nr, bon_fiscal_data "
             "FROM facturi" + where +
             " ORDER BY data_emitere DESC, id DESC" + limitclause, val)
         out = [dict(r) for r in cur.fetchall()]
+        from core.facturi import e_din_bon_fiscal, motiv_necontare_bon
+        for factura in out:
+            if e_din_bon_fiscal(factura):
+                factura["motiv_necontare"] = motiv_necontare_bon(factura)
         _cu_total_de_plata(out)
         _cu_stare_contare(cur, out)
         _cu_stare_incasare(cur, out)

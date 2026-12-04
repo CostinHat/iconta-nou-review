@@ -63,16 +63,17 @@ export async function randeazaRaporteaza(corp, nav) {
       </div>
       <div id="rap-zona-sesizare" role="tabpanel">
       <label class="camp">
-        <span class="camp-eticheta">Ce ai observat?</span>
-        <textarea id="rap-text" class="camp-input rap-autogrow" rows="6" style="min-height:130px;overflow:hidden;resize:none" placeholder="Descrie ce ai observat, ce nu merge sau ce nu se înțelege... (poți lipi o captură de ecran cu Ctrl+V)"></textarea>
+        <span class="camp-eticheta">Ce ai observat? <span class="oblig">*</span></span>
+        <textarea id="rap-text" required class="camp-input rap-autogrow" rows="6" style="min-height:130px;overflow:hidden;resize:none" placeholder="Descrie ce ai observat, ce nu merge sau ce nu se înțelege... (poți lipi o captură de ecran cu Ctrl+V)"></textarea>
       </label>
       <div class="rap-poze" id="rap-poze-noi"></div>
       <p class="ecran-nota" style="margin:0 0 8px">Opțional: atașează capturi de ecran — cu butonul de mai jos sau lipite direct cu Ctrl+V.</p>
       <div class="rap-actiuni" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <button class="buton-primar" id="rap-trimite">Trimite sesizarea</button>
+        <button class="buton-primar" id="rap-trimite" aria-describedby="rap-motiv" disabled>Trimite sesizarea</button>
         <button class="buton-secundar" id="rap-add-poza" data-fara-actiune="captură într-o sesizare către iConta.eu — orice cont" type="button">Adaugă captură</button>
         <input type="file" id="rap-file" accept="image/png,image/jpeg,image/webp" multiple style="display:none">
       </div>
+      <p class="tip-micut" id="rap-motiv">Completează: Ce ai observat?</p>
       <div id="rap-msg"></div>
       </div>
       <div id="rap-zona-import" role="tabpanel" hidden>
@@ -121,6 +122,18 @@ export async function randeazaRaporteaza(corp, nav) {
   const zonaPoze = corp.querySelector("#rap-poze-noi");
   const inputFile = corp.querySelector("#rap-file");
   const taText = corp.querySelector("#rap-text");
+  const trimite = corp.querySelector("#rap-trimite");
+  const motiv = corp.querySelector("#rap-motiv");
+  const sincronizeazaTrimiterea = () => {
+    const gol = !taText.value.trim();
+    trimite.disabled = gol || inTrimitere;
+    motiv.hidden = !gol;
+    if (gol) trimite.setAttribute("aria-describedby", motiv.id);
+    else trimite.removeAttribute("aria-describedby");
+  };
+  let inTrimitere = false;
+  taText.addEventListener("input", sincronizeazaTrimiterea);
+  sincronizeazaTrimiterea();
 
   function randeazaPozeNoi() {
     zonaPoze.innerHTML = pozeNoi.map((p, i) =>
@@ -283,6 +296,9 @@ export async function randeazaRaporteaza(corp, nav) {
     const msg = corp.querySelector("#rap-msg");
     const text = corp.querySelector("#rap-text").value.trim();
     if (!text) { arataMesaj(msg, "Scrie ce ai observat.", "eroare"); return; }
+    if (inTrimitere) return;
+    inTrimitere = true;
+    sincronizeazaTrimiterea();
     arataMesaj(msg, "Se trimite...", "info");
     try {
       const r = await api.post("/raportari", { text });
@@ -310,6 +326,7 @@ export async function randeazaRaporteaza(corp, nav) {
       };
       setTimeout(asteaptaAI, 3000);
     } catch { arataMesaj(msg, "Nu s-a putut trimite.", "eroare"); }
+    finally { inTrimitere = false; sincronizeazaTrimiterea(); }
   });
 
   // --- [270d] cererea de import din altă aplicație ---

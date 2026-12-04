@@ -36,7 +36,15 @@ def _supervizor(patron, firma):
     patron.pg.wait_for_selector(_F + ".sv-antet", timeout=60000)
     bloc = patron.pg.locator(_F + ".sv-firma", has_text=firma["nume"])
     bloc.first.wait_for(timeout=30000)
-    return [r for r in bloc.first.locator(".cf-incr-rand").all_inner_texts() if "D101" in r]
+    randuri = []
+    for semnal in bloc.first.locator(".ds-semnal-cutie").all():
+        if "D101" not in semnal.locator(".ds-semnal-text").inner_text():
+            continue
+        detalii = semnal.locator(".ds-semnal-plie")
+        if detalii.count() and detalii.get_attribute("aria-expanded") == "false":
+            detalii.click()
+        randuri.append(semnal.inner_text())
+    return randuri
 
 
 def _defecte(text):
@@ -202,7 +210,7 @@ def test_def_184_refuzul_pontajului_scrie_luna_ca_LL_AAAA(patron, firma_sal):
     buton(patron, "pontaj")
     pg.wait_for_selector(_F + "#pj-calendar", timeout=30000)
     antet = pg.inner_text(_F + "h2.pf-titlu >> nth=0")
-    m = re.search(r"· (\d{2})/(\d{4})$", antet.strip())
+    m = re.fullmatch(r"Pontaj(?: · [^·]+)? · (\d{2})/(\d{4})(?: \?)?", antet.strip())
     assert m, antet
     luna, an = int(m.group(1)), int(m.group(2))
     # date-de-pornire: D112 depus la ANAF pe luna stării de plată — depunerea trece prin SPV, nu se poate produce în plasă

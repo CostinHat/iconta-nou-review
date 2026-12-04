@@ -255,7 +255,7 @@ def test_def_483_deblocarea_lunii_cere_motivul_si_se_face(patron, firma_e2e):
     patron.firma(firma_e2e["nume"])
     pg = patron.pg
     _card(patron, "inchidere", "#il-prev")
-    pg.click("#il-prev")
+    la_luna_ceruta(patron, "#il-prev", an, luna)
     pg.wait_for_function("() => (document.querySelector('#il-lock') || {}).textContent === 'Deblochează luna'", timeout=25000)
     pg.click("#il-lock")
     pg.wait_for_selector("#bl-motiv", timeout=10000)

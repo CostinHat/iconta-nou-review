@@ -4,8 +4,8 @@
 Comanda 17.5-F5 pct.8–15. Fiecare măsură are: numele, starea exactă („Se aplică”, „Nu se aplică” cu motivul demonstrat, „Lipsesc date” cu
 lista precisă și locul completării, „Lipsesc date — temei neverificat” când valoarea legală nu e în registrul datat), suma în lei cu sensul
 ei economic și perioada, pașii de calcul, ipotezele, condițiile și temeiul (act, articol, alineat, citat scurt verificat, data de aplicare).
-Nimic nu se scrie: nici note, nici salarii, plăți, declarații, cereri D177, regim ori profil (toate citirile sunt pe o conexiune care se
-închide cu rollback). Cotele și plafoanele vin numai din registrul datat (`core.common.cota`); calculele monetare din motoarele existente
+Nimic nu se scrie: nici note, nici salarii, plăți, declarații, cereri D177, regim ori profil (calculul își anulează operațiile până la propriul punct de revenire).
+Cotele și plafoanele vin numai din registrul datat (`core.common.cota`); calculele monetare din motoarele existente
 (`salarizare.calcul_salariu`, `sponsorizari.credit_sponsorizare`, `d101.genereaza`), cu Decimal și ROUND_HALF_UP.
 
 „Aplicația semnalează și calculează; decizia și consilierea clientului aparțin contabilului.”
@@ -425,12 +425,17 @@ def masuri(conn, schema, la=None, dosar=None):
     import psycopg2.extras as _E
     la = la or _dt.date.today()
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
-        cur.execute('SET LOCAL search_path TO "%s", public' % schema)
-        pr = profil(cur, schema)
-        out = [m1(cur, schema, pr, la), m2(cur, schema, pr, la), m3(conn, cur, schema, pr, la), m4(cur, schema, pr, la), m5(conn, cur, schema, pr, la)]
-        campuri = campuri_dosar(cur, schema, la)
-        sim = simulari(cur, schema, pr, la, dosar) if dosar else {}
-    conn.rollback()
+        # Conexiunea poate aparține lucrătorului, care continuă cu soldurile aceleiași firme.
+        cur.execute("SAVEPOINT masuri_consultanta")
+        try:
+            cur.execute('SET LOCAL search_path TO "%s", public' % schema)
+            pr = profil(cur, schema)
+            out = [m1(cur, schema, pr, la), m2(cur, schema, pr, la), m3(conn, cur, schema, pr, la), m4(cur, schema, pr, la), m5(conn, cur, schema, pr, la)]
+            campuri = campuri_dosar(cur, schema, la)
+            sim = simulari(cur, schema, pr, la, dosar) if dosar else {}
+        finally:
+            cur.execute("ROLLBACK TO SAVEPOINT masuri_consultanta")
+            cur.execute("RELEASE SAVEPOINT masuri_consultanta")
     for m in out:
         if m["cod"] in sim:
             m["simulare"] = sim[m["cod"]]
@@ -454,7 +459,6 @@ def rezumat_cabinet(conn, schema, la=None):
     import psycopg2.extras as _E
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
         pr = profil(cur, schema)
-    conn.rollback()
     if _ma.regim_contabil(pr.get("tip_firma")) != "dubla":
         return {"eligibil": False, "motiv": "partidă simplă (PFA) — în afara v1", "data": r["data"], "se_aplica": [], "lipsesc": [],
                 "economie": "0.00"}

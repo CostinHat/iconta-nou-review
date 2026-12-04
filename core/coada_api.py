@@ -1727,7 +1727,7 @@ def _total_lipsa(rapoarte):
     return sum((t for _c, t in _tva_pe_cote(rapoarte)), _D(0))
 
 
-def avertisment_rapoarte_z(rapoarte):
+def avertisment_rapoarte_z(rapoarte, tip="d300"):
     """[17.5-W, AC184] Primul avertisment din pasul 2 al lui D300 / D394 (și din rezultatul generării): numește rapoartele Z cu nota în ciornă pe care
     decontul nu le cuprinde, cu TVA-ul fiecăruia pe cote, și TVA colectată lipsă; None când nu există niciunul. Formele (singular, fără defalcare,
     total 0,00 lei) le impune comanda 17.5-W."""
@@ -1743,13 +1743,14 @@ def avertisment_rapoarte_z(rapoarte):
         else:
             de_ce.append("%s din %s (fără defalcare pe cote: TVA-ul lui nu se cunoaște)" % (z["numar"], z["data_ro"]))
     total = _total_lipsa(rapoarte)
-    lipsa = (" TVA colectată lipsă din decont: %s (%s)." % (_bani(total, "lei"), "; ".join("%s: %s" % (_cota_text(c), _bani(t, "lei")) for c, t in _tva_pe_cote(rapoarte)))
+    document = "declarație" if tip == "d394" else "decont"
+    lipsa = (f" TVA colectată lipsă din {document}: %s (%s)." % (_bani(total, "lei"), "; ".join("%s: %s" % (_cota_text(c), _bani(t, "lei")) for c, t in _tva_pe_cote(rapoarte)))
              if total else "")
-    return "Din decont lipsește TVA din rapoarte Z în ciornă: %s nu intră în calcul până la validare — %s.%s Validează-%s în Registrul jurnal, apoi generează din nou." % (
+    return f"Din {document} lipsește TVA din rapoarte Z în ciornă: %s nu intră în calcul până la validare — %s.%s Validează-%s în Registrul jurnal, apoi generează din nou." % (
         _cate(n, "raport Z nevalidat", "rapoarte Z nevalidate"), "; ".join(de_ce), lipsa, "l" if n == 1 else "le")
 
 
-def mesaj_refuz_rapoarte_z(rapoarte, cu_lista=True):
+def mesaj_refuz_rapoarte_z(rapoarte, cu_lista=True, tip="d300"):
     """[17.5-W, AC184] Refuzul depunerii. `cu_lista`: rapoartele numite în text (locurile fără butoane: «De depus», API); fără ea, textul de lângă
     butoanele «Deschide nota …», care le numesc deja. «, în total … lei» numai când se cunoaște TVA-ul lipsă (cel puțin un raport cu defalcare)."""
     from core.common import cate as _cate
@@ -1757,17 +1758,18 @@ def mesaj_refuz_rapoarte_z(rapoarte, cu_lista=True):
     n = len(rapoarte)
     total = _total_lipsa(rapoarte)
     lista = " (%s)" % "; ".join("%s din %s" % (z["numar"], z["data_ro"]) for z in rapoarte) if cu_lista else ""
-    return "Declarația nu se depune până la validarea %s: din decont lipsește TVA din %s în ciornă%s%s. Validează-%s în Registrul jurnal, apoi generează din nou." % (
+    document = "declarație" if tip == "d394" else "decont"
+    return f"Declarația nu se depune până la validarea %s: din {document} lipsește TVA din %s în ciornă%s%s. Validează-%s în Registrul jurnal, apoi generează din nou." % (
         "raportului Z" if n == 1 else "rapoartelor Z", _cate(n, "raport Z", "rapoarte Z"), lista,
         ", în total %s" % _bani(total, "lei") if total else "", "l" if n == 1 else "le")
 
 
-def blocaj_rapoarte_z_din(rapoarte):
+def blocaj_rapoarte_z_din(rapoarte, tip="d300"):
     """[17.5-W, AC184] Refuzul (dict cu `cod`, `mesaj`, `mesaj_langa_note`, `note` [{nota_id, data, eticheta}], ca la 436) | None fără rapoarte.
     PURĂ: o singură frază pentru pasul 2, intrarea în coadă, rândul din «De depus» și marcarea ca depusă."""
     if not rapoarte:
         return None
-    return {"ok": False, "cod": COD_RAPOARTE_Z, "mesaj": mesaj_refuz_rapoarte_z(rapoarte), "mesaj_langa_note": mesaj_refuz_rapoarte_z(rapoarte, cu_lista=False),
+    return {"ok": False, "cod": COD_RAPOARTE_Z, "mesaj": mesaj_refuz_rapoarte_z(rapoarte, tip=tip), "mesaj_langa_note": mesaj_refuz_rapoarte_z(rapoarte, cu_lista=False, tip=tip),
             "note": [{"nota_id": z["nota_id"], "data": z["data"], "eticheta": z["eticheta"]} for z in rapoarte]}
 
 
@@ -1799,12 +1801,12 @@ def cu_facturi_excluse(blocaj, excluse):
                 documente=documente)
 
 
-def avertisment_rapoarte_z_decont(conn, schema, perioada):
+def avertisment_rapoarte_z_decont(conn, schema, perioada, tip="d300"):
     """[17.5-W, AC184] Avertismentul rapoartelor Z în ciornă pentru generatoarele D300 și D394 (conexiunea e pe schema firmei; `perioada.luna` e ancora
     decontului): același text și aceeași fereastră ca refuzul. None fără rapoarte în ciornă (sau fără tip_decont)."""
     with conn.cursor() as cur:
         fer = fereastra_decontului(cur, schema, perioada.an, perioada.luna, None)
-        return avertisment_rapoarte_z(rapoarte_z_in_ciorna(cur, None, *fer)) if fer else None
+        return avertisment_rapoarte_z(rapoarte_z_in_ciorna(cur, None, *fer), tip) if fer else None
 
 
 def facturi_straine_cota_interna(cur, schema, de_la, pana_la):
@@ -1830,7 +1832,7 @@ def blocaj_rapoarte_z(cur, schema, tip, an, luna, trim):
     fer = fereastra_decontului(cur, schema, an, luna, trim)
     if not fer:
         return None
-    blocaj = blocaj_rapoarte_z_din(rapoarte_z_in_ciorna(cur, schema, *fer))
+    blocaj = blocaj_rapoarte_z_din(rapoarte_z_in_ciorna(cur, schema, *fer), tip.lower())
     if (tip or "").lower() == "d300":
         blocaj = cu_facturi_excluse(blocaj, facturi_straine_cota_interna(cur, schema, *fer))
     return blocaj

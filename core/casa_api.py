@@ -645,6 +645,7 @@ def _registru_luna(cur, schema, an, luna):
     cur.execute(f"""SELECT i.id AS inregistrare_id, f.tip FROM {schema}.inregistrari i JOIN {schema}.facturi f ON f.id = i.factura_id
                     WHERE i.id = ANY(%s)""", (ids,))
     fel_document = {r["inregistrare_id"]: r["tip"] for r in cur.fetchall()}
+    from core.jurnal_api import raport_z_iso_afisat
     rows = []
     for n in note:
         o = ops.get(n["inregistrare_id"])
@@ -654,7 +655,7 @@ def _registru_luna(cur, schema, an, luna):
             rows.append(dict(o, data=n["data"], suma=v if o["tip"] == "incasare" else -v, nota_status=n["status"], alt_modul=False))
         elif v:
             rows.append({"id": None, "data": n["data"], "tip": "incasare" if v > 0 else "plata", "categorie": None,
-                         "document": n["document_ref"], "partener": n["descriere"], "cui": None, "suma": abs(v),
+                         "document": n["document_ref"], "partener": raport_z_iso_afisat(n["descriere"]) or n["descriere"], "cui": None, "suma": abs(v),
                          "inregistrare_id": n["inregistrare_id"], "chitanta_neclasificata": None, "chitanta_id": None,
                          "nota_status": n["status"], "stornata": False, "storno_de": None, "factura_numar": None, "avans": False,
                          "nir_doc": None, "alt_modul": True,

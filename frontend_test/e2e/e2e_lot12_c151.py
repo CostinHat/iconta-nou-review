@@ -30,7 +30,7 @@ def test_def_c151_chitanta_incasarii_legate_de_factura_numeste_factura(patron, f
     pg.fill("#c-suma", "151")
     pg.fill("#c-cui", "14399840")
     pg.dispatch_event("#c-campuri", "change")
-    pg.wait_for_timeout(800)
+    pg.check("#c-avans")  # Încasare fără factură. Selectarea explicită activează Adaugă (729.1).
     pg.click("#c-adauga")   # factura nebifată: încasarea se salvează fără factură, cu chitanța ei (456 a)
     pg.wait_for_function("() => [...document.querySelectorAll('.fereastra')].pop().innerText.includes('a fost emisă')", timeout=30000)
     ((cid, serie, nr, op_id),) = sql('SELECT id, serie, numar, casa_operatiune_id FROM "%s".chitante WHERE suma = 151 AND factura_id IS NULL' % s)

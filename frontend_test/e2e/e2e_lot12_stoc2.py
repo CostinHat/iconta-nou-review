@@ -251,7 +251,15 @@ def test_def_450_1_stocuri_arata_un_rand_grau_si_borderourile_kg(patron, firma_e
         c.commit()
     dupa = [r for r in _stocuri(patron, firma_e2e) if r[0] == den]
     patron.captura("un_rand")
-    assert len(dupa) == 1 and dupa[0][1] == "kg" and re.match(r"^210(,0+)?$", dupa[0][2]), dupa
+    # Cele două borderouri istorice n-au notă validată. Situația arată cantitatea validată,
+    # iar fișa articolului citește și cantitatea fizică rezultată din ambele mișcări.
+    assert len(dupa) == 1 and dupa[0][1] == "kg" and re.fullmatch(r"0(,0+)?", dupa[0][2]), dupa
+    pg = patron.pg
+    pg.locator("#s-situatie-tabel .s-fisa-art").filter(has_text=den).click()
+    totaluri = pg.locator(".fereastra-overlay:not(.fundal) .cv-fisa-totaluri")
+    totaluri.wait_for(state="visible")
+    assert "În evidență (validat): 0" in totaluri.inner_text()
+    assert "cu ciornele: 210" in totaluri.inner_text()
     assert [r for r in _stocuri(patron, firma_e2e) if r[0] == den] == dupa      # 628: a doua deschidere, aceeași listă
     pg = patron.pg
     pg.click(".fereastra:last-of-type #s-borderou")

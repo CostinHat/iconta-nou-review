@@ -143,28 +143,13 @@ def _rezumat(conn, tid, schema, aspect):
         with conn.cursor(cursor_factory=E.RealDictCursor) as cur:
             d = H.rezumat_cabinet(cur, schema, dt.date(2026, 11, 3))
     else:
-        d = _consultanta_fara_rollback(conn, schema, dt.date(2026, 11, 3))
+        from core import consultanta_fiscala as CF
+        d = CF.rezumat_cabinet(conn, schema, dt.date(2026, 11, 3))
+        with conn.cursor() as cur:
+            cur.execute("SELECT current_schema()")
+            assert cur.fetchone()[0] == schema
     FR.scrie(conn, tid, aspect, d, v, epoca=FR.epoca_pentru(aspect, dt.date(2026, 11, 3)))
     return d
-
-
-class _FaraRollback:
-    """Conexiunea probei, cu `rollback` oprit: calculul 502 (care își anulează singur citirile) nu anulează scrierile probei."""
-
-    def __init__(self, conn):
-        self._c = conn
-
-    def rollback(self):
-        return None
-
-    def __getattr__(self, nume):
-        return getattr(self._c, nume)
-
-
-def _consultanta_fara_rollback(conn, schema, la):
-    """`consultanta_fiscala.rezumat_cabinet` pe conexiunea probei (proba ține scrierile ei până la final, apoi le anulează)."""
-    from core import consultanta_fiscala as CF
-    return CF.rezumat_cabinet(_FaraRollback(conn), schema, la)
 
 
 def _schema(conn, tid):
@@ -226,6 +211,22 @@ def test_consultanta_scrierea_in_sursa_invalideaza_si_valoarea_se_reciteste():
         assert st["stare"] == FR.CURENT and st["date"] == d1
       finally:
         conn.rollback()   # nimic din probă nu rămâne în copie
+
+
+@pytestmark_db
+def test_eroarea_masurilor_pastreaza_tranzactia_si_schema_apelantului():
+    from psycopg2.errors import UndefinedTable
+    from core import consultanta_fiscala as CF, db
+
+    with db.get_conn() as conn:
+        schema = _schema(conn, F1)
+    with db.get_conn(schema) as conn, conn.cursor() as cur:
+        cur.execute("CREATE TEMP TABLE martor_consultanta_v (valoare integer) ON COMMIT DROP")
+        cur.execute("INSERT INTO martor_consultanta_v VALUES (17)")
+        with pytest.raises(UndefinedTable):
+            CF.masuri(conn, "schema_absenta_proba_consultanta", dt.date(2026, 11, 3))
+        cur.execute("SELECT current_schema(), valoare FROM martor_consultanta_v")
+        assert cur.fetchall() == [(schema, 17)]
 
 
 @pytestmark_db

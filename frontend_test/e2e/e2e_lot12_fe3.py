@@ -163,10 +163,8 @@ def test_def_c160_sablonul_platitorului_alege_cota_si_categoria_pe_linie(patron,
     patron.firma(f["nume"])
     _card(patron, "facturi", "#fac-istoric")
     pg.click("#fac-istoric")
-    azi = _dt.date.today()
-    for _ in range((azi.year - ZI.year) * 12 + azi.month - ZI.month):
-        pg.wait_for_selector("#fac-prev", timeout=20000)
-        pg.click("#fac-prev")
+    from conftest import la_luna_ceruta
+    la_luna_ceruta(patron, "#fac-prev", ZI.year, ZI.month)
     pg.wait_for_selector(".fac-frand-btn[data-id='%s']" % fid, timeout=25000)
     pg.click(".fac-frand-btn[data-id='%s']" % fid)
     pg.wait_for_selector("#fd-pdf", timeout=25000)

@@ -147,7 +147,7 @@ def test_def_688_1_luna_blocata_cu_tva_neregularizat_o_singura_actiune_deblochea
     pg = patron.pg
     patron.firma(f["nume"])
     _deschide(patron, "#fa-inchidere", "Închidere lună")
-    pg.click(_F + "#il-prev")
+    la_luna_ceruta(patron, "#il-prev", LUNA_TRECUTA.year, LUNA_TRECUTA.month)
     luna_et = "%02d/%d" % (LUNA_TRECUTA.month, LUNA_TRECUTA.year)
     pg.wait_for_function("(t) => (document.querySelector('.fereastra:last-of-type .pf-intro') || {innerText: ''}).innerText.includes(t)", arg=luna_et, timeout=30000)
     pg.wait_for_function("() => (document.querySelector('.fereastra:last-of-type #il-stare-perioada') || {innerText: ''}).innerText.includes('blocată')", timeout=30000)

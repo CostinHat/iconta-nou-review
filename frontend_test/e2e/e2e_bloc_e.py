@@ -20,6 +20,7 @@ from decimal import Decimal
 
 import pytest
 
+from conftest import arata_blocajele_inchiderii
 from conftest import PREFIX_FIRMA, _ecran, _scoate_firmele_e2e, alege_perioada, alege_tipul, cui_cu_control, nr_crt, perioada_incheiata, \
     sql, zile_de_acum
 
@@ -217,7 +218,7 @@ def _asteapta_text(ecran, text, timeout=30000):
         raise AssertionError("pe ecran nu apare %r; fereastra arată: %s" % (text, ecran.fereastra()[-1500:]))
 
 
-_GATA = {"#il-prev": "() => (document.querySelector('#il-stare-perioada') || {}).textContent && (document.querySelector('#il-controale') || {}).innerText",
+_GATA = {"#il-prev": "() => document.querySelector('.fereastra:last-of-type #il-sem-blocaje') !== null",
          "#j-prev": "() => (document.querySelector('#j-lock') || {}).textContent",
          "#s-prev": "() => { const x = document.querySelector('#s-situatie'); return x && !x.innerText.startsWith('Se încarcă'); }"}
 
@@ -374,10 +375,11 @@ def test_def_160_luna_in_curs_nu_se_inchide_un_singur_loc(patron, firma):
     butonul de blocare e activ și închiderea evidenței e oferită -> deschide Istoric facturi: acolo nu mai e „Închide luna”, doar starea
     și trimiterea la cardul „Închidere lună”."""
     pg = patron.pg
+    zi, = sql("SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Bucharest')::date")[0]
     _inchidere(patron, firma)
-    _la_luna(patron, "#il-prev", AZI.year, AZI.month)   # Închidere lună se deschide pe luna de lucru; întâi luna în curs
-    curenta = "%02d/%d" % (AZI.month, AZI.year)
-    blocaje = pg.inner_text("#il-controale")
+    _la_luna(patron, "#il-prev", zi.year, zi.month)   # Închidere lună se deschide pe luna de lucru; întâi luna în curs
+    curenta = "%02d/%d" % (zi.month, zi.year)
+    blocaje = arata_blocajele_inchiderii(pg).inner_text()
     assert "luna %s nu s-a încheiat" % curenta in blocaje, blocaje
     assert pg.is_disabled("#il-lock"), "„Blochează luna” e activ pe luna în curs, cu blocaje"
     fac = pg.inner_text("#il-facturi")
@@ -385,7 +387,7 @@ def test_def_160_luna_in_curs_nu_se_inchide_un_singur_loc(patron, firma):
     assert pg.locator("#il-fac-inchide").count() == 0
     patron.captura("luna_in_curs")
     pg.click("#il-prev")
-    prec = AZI.replace(day=1) - _dt.timedelta(days=1)
+    prec = zi.replace(day=1) - _dt.timedelta(days=1)
     _asteapta_text(patron, "Luna %02d/%d" % (prec.month, prec.year))
     pg.wait_for_function("() => (document.querySelector('#il-controale') || {}).innerText?.includes('Nimic nu oprește închiderea')",
                          timeout=60000)
@@ -413,6 +415,7 @@ def test_def_c3_clicul_pe_evidenta_facturilor_nu_se_pierde_cat_se_citesc_controa
     mutată înapoi după `await legaBlocareLuna` -> clicul nu face nimic -> pică (gardul de formă: `core/test_legari_await.py`)."""
     pg = patron.pg
     _inchidere(patron, firma)
+    _la_luna(patron, "#il-prev", AZI.year, AZI.month)
     pg.evaluate("""() => { const f = window.fetch; window.fetch = (u, o) => String(u).includes('perioade-blocate')
       ? new Promise((r) => setTimeout(r, 4000)).then(() => f(u, o)) : f(u, o); }""")
     pg.click("#il-prev")
@@ -1371,13 +1374,12 @@ def test_def_215_inchiderea_semnaleaza_amortizarea_lunilor_anterioare(patron, fi
     f = firma_gv
     pg = patron.pg
     mid = _mf(f, "MF215", "3000", 30, "2026-03-10")
-    trecuta = AZI.replace(day=1) - _dt.timedelta(days=1)
+    trecuta = _dt.date(2026, 6, 30)  # MF intrat în martie, aprilie și mai fără amortizare
     try:
         _card(patron, f, "inchidere", "#il-prev")
         _la_luna(patron, "#il-prev", trecuta.year, trecuta.month)
-        pg.wait_for_function("() => { const z = [...document.querySelectorAll('.fereastra')].pop().querySelector('#il-controale');"
-                             " return z && z.querySelector('.ds-semnal'); }", timeout=90000)
-        zona = pg.eval_on_selector(".fereastra:last-of-type #il-controale", "e => e.textContent")   # [15.1, 687.2] rândurile + detaliile pliate
+        arata_blocajele_inchiderii(pg)
+        zona = pg.locator(".fereastra:last-of-type #il-controale").inner_text()
         patron.captura("inchidere")
     finally:
         sql('DELETE FROM "%s".mijloace_fixe WHERE id = %%s' % f["schema"], (mid,))

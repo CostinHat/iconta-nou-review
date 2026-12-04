@@ -39,6 +39,21 @@ def ia(url):
 # pentru un apelant imposibil e o urma de intentie, nu o decizie (R23). Cine are nevoie de `text`
 # il ia din `core.articol_in_act`.
 
+def articol_cli(text, art):
+    # Portalul marchează titlurile structurale cu «+». Citările fără acel
+    # marcaj pot începe pe o linie nouă în interiorul unei note.
+    corp = A.corp_util(text)
+    titluri = list(re.finditer(
+        r"(?:^|\n)[ \t]*\+\s*Articol(?:ul)?\s+(\d+(?:\^\d+)?|[IVXLCDM]+)\b(?!\s+din\b)",
+        corp))
+    pozitii = [i for i, t in enumerate(titluri) if t[1] == art]
+    if len(titluri) >= 2 and len(pozitii) == 1:
+        i = pozitii[0]
+        stop = titluri[i + 1].start() if i + 1 < len(titluri) else len(corp)
+        return " ".join(corp[titluri[i].end():stop].split())
+    return A.fragment(text, art)
+
+
 ident = sys.argv[1]
 arts = sys.argv[2:]
 
@@ -72,16 +87,20 @@ print("   (%d titluri de articol vazute in document)" % _n)
 
 for a in arts:
     print("\n=== art. %s ===" % a)
-    frag = A.fragment(t, a)
+    frag = articol_cli(t, a)
     if frag is None:
         print("   NEGASIT in forma consolidata (tiparul de titlu nu potriveste — de privit manual)")
         continue
     print("   stare: %s | %d caractere"
           % ("ABROGAT" if A.abrogat(frag) else "in vigoare", len(frag)))
-    print("   text : %s" % frag[:260])
+    print("   text : %s" % frag)
+    date = re.findall(r"\(la (\d{2}-\d{2}-\d{4}),", frag)
+    if date:
+        import datetime
+        ultima = max(date, key=lambda x: datetime.datetime.strptime(x, "%d-%m-%Y"))
+        print("   marcaje: %d | ultima data: %s" % (len(date), ultima))
     mk = A.marcaje(frag)
-    if mk:
-        for d, ce in mk[:4]:
-            print("   modificat la %s: %s" % (d, ce[:150]))
-    else:
+    for d, ce in mk[:4]:
+        print("   modificat la %s: %s" % (d, ce[:150]))
+    if not date and not mk:
         print("   fara marcaj de modificare in corpul articolului")

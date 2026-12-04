@@ -250,7 +250,7 @@ def test_def_666_firma_fara_solduri_nu_e_cazul_iar_contul_potrivit_sta_separat(p
     cu eroarea; mesajul pentru 401 se repetă identic pe fiecare rând.” Pașii: (a) firma fără balanță -> Migrare cabinet -> „Solduri
     parteneri”: rândul ei „nu e cazul”; (b) aceeași firmă cu balanța F7 -> Import date -> „Solduri parteneri” -> fișierul cu 4111 Alfa 1.500 +
     Beta 1.000 și 401 Furnizor 1.000 (balanța: 3.000) -> 4111 în nota „se potrivesc (4111)”, 401 singur în caseta de atenție; pe rândul
-    401 motivul scurt „nu intră: pe contul 401 …”, iar lista refuzurilor îl spune o dată.
+    401 motivul scurt „nu intră: pe contul 401 …”, cifrele apar o dată în caseta de atenție, iar lista refuzurilor trimite la ea.
     MUTAȚIA: conturile potrivite și nepotrivite din nou în aceeași casetă -> ROȘU."""
     pg = patron.pg
     _rezumat_parteneri(firma)                        # date de pornire: tura de 5 minute a cronului (firma nouă n-are încă rezumatul)
@@ -271,7 +271,10 @@ def test_def_666_firma_fara_solduri_nu_e_cazul_iar_contul_potrivit_sta_separat(p
     assert "401" in nep and "4111" not in nep, nep
     motiv = _txt(pg, '.mig-prev tbody tr.mig-prev-motive[data-rand="4"]')
     assert motiv == "nu intră: contul 401 nu se potrivește cu soldul lui (cifrele, deasupra tabelului)", motiv
-    assert _txt(pg, "#mig-refuzuri").count("pe 401, partenerii din fișier dau creditor 1.000,00 lei") == 1
+    assert nep.count("401: partenerii dau creditor 1.000,00 lei") == 1, nep
+    assert "creditor 3.000,00 lei" in nep and "diferență 2.000,00 lei — rândul 4 nu intră" in nep, nep
+    refuzuri = _txt(pg, "#mig-refuzuri")
+    assert "Nu se potrivesc cu soldul contului" in refuzuri and "1.000,00 lei" not in refuzuri, refuzuri
 
 
 # ── 667 + 581 + 624 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -555,13 +558,22 @@ def _audit(patron, firma):
     return " ".join(pg.inner_text(_F + "#cf-audit-istoric").split())
 
 
+def _detalii_audit(pg):
+    audit = pg.locator(_F + "#cf-audit-istoric")
+    for buton in audit.locator('.ds-rezumat-plie[aria-expanded="false"], .ds-semnal-plie[aria-expanded="false"]').all():
+        if buton.is_visible():
+            buton.click()
+    return " ".join(audit.inner_text().split())
+
+
 def test_def_609_auditul_scrie_soldurile_si_diferentele_fara_minus(patron, firma):
     """609: „Soldurile creditoare și diferențele apar cu minus («401: −9.520,00»), nu ca sold C.” Pașii: balanța cu 2131 D 24.000 și 2813 C
     6.000, fără registrul mijloacelor fixe -> Control fiscal -> auditul de preluare: „Contul 2813 (amortizarea preluată): registrul 0,00 lei,
     balanța creditor 6.000,00 lei — în registru lipsesc 6.000,00 lei față de balanță.” — nicio sumă cu minus.
     MUTAȚIA: diferența scrisă din nou cu semn -> ROȘU."""
     _balanta_api(patron, firma, (("2131", 24000, 0), ("2813", 0, 6000), ("1012", 0, 18000)))
-    t = _audit(patron, firma)
+    _audit(patron, firma)
+    t = _detalii_audit(patron.pg)
     patron.captura("audit")
     assert ("Contul 2813 (amortizarea preluată): registrul 0,00 lei, balanța creditor 6.000,00 lei — în registru lipsesc 6.000,00 lei față "
             "de balanță.") in t, t[:3000]
@@ -575,7 +587,8 @@ def test_def_623_auditul_spune_temeiul_o_singura_data_pe_verificare(patron, firm
     MUTAȚIA: fiecare constatare cu temeiul ei, ca înainte -> ROȘU."""
     pg = patron.pg
     _balanta_api(patron, firma, (("4423", 0, 2940), ("444", 0, 520), ("4315", 0, 2000), ("5121", 5460, 0)))
-    t = _audit(patron, firma)
+    _audit(patron, firma)
+    t = _detalii_audit(patron.pg)
     patron.captura("audit_grupat")
     assert "Sold de deschidere pe 4423 (TVA de plată, 2.940,00 lei) fără D300 în istoricul importat." in t, t[:3000]
     assert "Sold de deschidere pe 444 (impozit pe venituri din salarii, 520,00 lei) fără D112 în istoricul importat." in t
@@ -591,11 +604,8 @@ def test_def_251_auditul_numeste_textele_stricate_de_un_import_vechi(patron, fir
     [17.5-T] actualizat la DESIGN_SYSTEM.md (cardul-rezumat cu detaliile pliate sub «▾ detalii»; static/js/ds_piese.js:56; R013): contabilul deschide detaliile auditului, testul la fel."""
     _balanta_api(patron, firma, (("4111", 500, 0), ("1012", 0, 500)))
     _parteneri_api(patron, firma, (("4111", ALFA[0], "Br�t�ria Ștefan SRL", 500, 0),))   # date de pornire: textul vechi, stricat
-    t = _audit(patron, firma)
-    # [17.5-T] DS: cardul-rezumat al auditului ține detaliile pliate sub „▾ detalii” (static/js/ds_piese.js:56); nimic nu se deschide singur, deci contabilul le deschide, iar testul la fel
-    for plie in patron.pg.locator(_F + "#cf-audit-istoric .ds-rezumat-plie, " + _F + "#cf-audit-istoric .ds-semnal-plie").all():
-        plie.click()
-    t = " ".join(patron.pg.inner_text(_F + "#cf-audit-istoric").split())
+    _audit(patron, firma)
+    t = _detalii_audit(patron.pg)
     patron.captura("texte_stricate")
     assert "Texte cu litere pierdute la import: soldurile pe parteneri: „Br�t�ria Ștefan SRL”" in t, t[:3000]
     assert "Încarcă din nou fișierul pasului (Import date): acum se citește întreg, cu diacritice." in t

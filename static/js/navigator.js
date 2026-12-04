@@ -319,8 +319,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
     // [15.1-D, 3a] fereastra de cabinet nu poartă firma în lucru de dinainte: bara spune cabinetul. Contextul barei: firma ferestrei (titlul ei „<nume> · CUI <cod>” sau firma pusă în lucru la deschidere); altfel, la cabinet, numele
     // cabinetului cu CUI; la Panou Admin (fără firmă sau cabinet în lucru), „Panou Admin”; clientul din portal, firma lui
     const _u = sesiune.user() || {};
-    const _deFirma = stiva.map((x) => String(x.titlu || "")).find((t) => /· CUI /.test(t))
-      || (sus.firma ? sus.firma.nume + (sus.firma.cui ? " · CUI " + sus.firma.cui : "") : "");
+    const _deFirma = sus.firma ? sus.firma.nume + (sus.firma.cui ? " · CUI " + sus.firma.cui : "") : "";
     const _titluFirma = _u.rol === "client" ? (_u.nume_tenant || "") : _deFirma || (_u.rol === "superadmin" ? "Panou Admin"
       : String(_u.nume_firma || "") + (_u.nume_firma && _u.cui_firma ? " · CUI " + _u.cui_firma : ""));
     const _curent = String(sus.titluCurent || sus.titlu || "");
@@ -723,7 +722,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
       // [15.1-E2] firma ferestrei (bara de sus): cea pusă în lucru chiar înainte de deschidere, altfel a ferestrei din care se deschide aceasta;
       // fereastra de cabinet (deschisă fără firmă) n-o are și bara spune cabinetul, nu ultima firmă lucrată
       // [17.5-F11, AC240] sau firma cerută explicit (`deschideLaFirma`), și când era deja în lucru
-      const firma = firmaCeruta || (_firmaNoua && firmaInLucru ? { nume: firmaInLucru, cui: firmaInLucruCui } : (parinte && parinte.firma) || null);
+      const firma = optiuni?.nivel === "cabinet" ? null : firmaCeruta || (_firmaNoua && firmaInLucru ? { nume: firmaInLucru, cui: firmaInLucruCui } : (parinte && parinte.firma) || null);
       _firmaNoua = false;
       const pasRestaurare = _pasApasat && Date.now() - _pasApasat.t < 3000 ? _pasApasat.sel : null;
       _pasApasat = null;

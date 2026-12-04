@@ -153,6 +153,9 @@ def test_def_c98_primii_pasi_nu_cad_cand_firma_e_stearsa_in_timpul_cererii(brows
         pg.wait_for_timeout(1000)                                # cererile paginii (și citirea cardurilor) s-au încheiat
         assert not any(_facut(pg, k) for k in ("preluare", "anaf", "echipa"))
         e.captura("inainte")
+        # Firma sintetică dispare în tranzacția de mai jos. Rezervăm lucrătorul
+        # înainte de a ține tabelul pe care chiar el l-ar putea citi.
+        curatenie.retine_recalcularea(tid)
         with db.get_conn() as h, h.cursor() as cur:
             cur.execute("SET LOCAL lock_timeout = '20s'")
             # date-de-pornire: blocarea (nu o scriere) care ține cererea între verificarea tabelului firmei și citirea lui

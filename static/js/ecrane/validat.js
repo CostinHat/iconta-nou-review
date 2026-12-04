@@ -60,7 +60,7 @@ function verdictInfo(c) {
   // [deficiența 323, 18.10.2026] declarația DEPĂȘITĂ nu e „respinsă de validator”: verdictul DUK poate fi „valid” pe XML-ul vechi, dar
   // cifrele lui nu mai sunt cele din evidență. Eticheta spune asta, nu „n-a trecut prin validator” / „validator: valid” ca refuz.
   if (c && c.depasita) {
-    return { gata: false, depasita: true, clasa: "val-coer-atentie", text: "depășită — de generat din nou", lipsa: "", iesire: "" };
+    return { gata: false, depasita: true, clasa: "val-coer-atentie", text: "Declarația e depășită — de generat din nou", lipsa: "", iesire: "" };
   }
   if (gata) {
     return { gata: true, clasa: "val-coer-ok", text: "validat cu DUKIntegrator",
@@ -573,7 +573,7 @@ function declaratiiCoada(corp, firme, nav, perm, patruOchi, laSenior, aprobate, 
       // [323] cauza golului se spune după ce e de fapt mai jos: nevalidate (validatorul) și / sau depășite (de generat din nou)
       const cauze = [];
       if (dNu.length) cauze.push(`${cate(dNu.length, "declarație", "declarații")} ${dNu.length === 1 ? "e generată, dar n-a trecut" : "sunt generate, dar n-au trecut"} prin validatorul oficial — deschide-le mai jos: validatorul rulează și verdictul se păstrează`);
-      if (depasite.length) cauze.push(`${cate(depasite.length, "declarație e depășită", "declarații sunt depășite")} — documentele perioadei s-au schimbat după generare; se generează din nou`);
+      if (depasite.length) cauze.push(`${cate(depasite.length, "declarație e depășită", "declarații sunt depășite")}`);
       z1.innerHTML = `<div class="cf-grup-titlu" style="color:var(--verde)">De depus (0)</div>
         <div class="stare-goala">Nimic gata de depus.${cauze.length ? "<br>" + cauze.map((t) => esc(t) + ".").join("<br>") : ""}</div>`;
     }
@@ -589,7 +589,8 @@ function barMaiMulte(zN, corp, nav) {
   const bara = document.createElement("div");
   bara.className = "dec-bara";
   bara.innerHTML = `<label class="set-bifa"><input type="checkbox" id="val-sel-toate"> <span>Selectează toate (${bife.length})</span></label>
-    <button class="buton-primar" id="val-aproba-selectate" data-actiune="POST /coada/aproba-mai-multe" title="${MOTIV_VALIDEAZA_SELECTATE}" disabled>Validează selectate</button>
+    <button class="buton-primar" id="val-aproba-selectate" data-actiune="POST /coada/aproba-mai-multe" aria-describedby="val-selectie-motiv" disabled>Validează selectate</button>
+    <span class="tip-micut" id="val-selectie-motiv">${MOTIV_VALIDEAZA_SELECTATE}</span>
     <div id="val-mai-multe-msg"></div>`;
   const ref = zN.querySelector(".tn-explicatii") || zN.querySelector(".tn-tabel");
   zN.insertBefore(bara, ref);
@@ -600,17 +601,21 @@ function barMaiMulte(zN, corp, nav) {
   // [17.5-F154, AC334] eticheta „Selectează toate (N)”, starea bifei (bifată / parțială), butonul și selecția numără numai notele ELIGIBILE VIZIBILE:
   // se recalculează la orice bifă, la filtrare (căutarea / starea ascund rânduri) și la resetarea filtrului; o notă ascunsă nu intră în acțiune
   const eticheta = bara.querySelector("#val-sel-toate + span");
+  const motivSelectie = bara.querySelector("#val-selectie-motiv");
   const actualizeaza = () => {
     const viz = vazute(), n = alese().length;
     eticheta.textContent = `Selectează toate (${viz.length})`;
     toate.checked = viz.length > 0 && n === viz.length;
     toate.indeterminate = n > 0 && n < viz.length;
     toate.disabled = !viz.length;
-    btn.disabled = !n; btn.title = n ? "" : MOTIV_VALIDEAZA_SELECTATE; btn.textContent = n ? `Validează selectate (${n})` : "Validează selectate";
+    motivSelectie.toggleAttribute("hidden", n > 0);
+    if (n) btn.removeAttribute("aria-describedby"); else btn.setAttribute("aria-describedby", "val-selectie-motiv");
+    btn.disabled = !n; btn.textContent = n ? `Validează selectate (${n})` : "Validează selectate";
   };
   bife.forEach((b) => b.addEventListener("change", actualizeaza));
   toate.addEventListener("change", () => { vazute().forEach((b) => { b.checked = toate.checked; }); actualizeaza(); });
-  new MutationObserver(actualizeaza).observe(zN, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
+  // Filtrarea ascunde rândurile din tabel. Mesajul barei de selecție este în afara tabelului.
+  new MutationObserver(actualizeaza).observe(zN.querySelector("#val-n-tabel"), { subtree: true, attributes: true, attributeFilter: ["hidden"] });
   btn.addEventListener("click", async () => {
     const ids = alese();
     btn.disabled = true;
@@ -851,9 +856,9 @@ function randDeclaratie(c, firme, corp, nav, mod, perm, patruOchi) {
       <div class="val-titlu"><b>${(c.tip||"").toUpperCase()}</b> · ${perDecl}</div>
       <div class="val-sub">${esc(numeFirma(firme, c.tenant_id))} · pregătit de ${esc(c.creat_de_nume || c.creat_de || "—")}</div>
       <div class="val-termen">termen (scadență): ${c.perioada || "—"}</div>
-      ${dep ? `<div class="val-lipsa val-depasita">${esc(dep.mesaj)}</div>`
+      ${dep ? (dep.note_validate?.length ? `<div class="val-lipsa">Validată după generare: ${esc(dep.note_validate.map((n) => n.eticheta).join(", "))}</div>` : "")
         : vi.gata ? "" : `<div class="val-lipsa">${esc(vi.lipsa)} <span class="val-lipsa-iesire">${esc(vi.iesire)}</span></div>`}
-      ${c.surse_nevalidate ? `<div class="val-lipsa val-surse">${esc((c.surse_note || []).length && c.surse_nevalidate_langa_note ? c.surse_nevalidate_langa_note : c.surse_nevalidate)}</div><div class="val-surse-note"></div>` : ""}  <!-- [lotul 11, 436] lângă butoanele notelor, fraza fără lista lor -->
+      ${c.surse_nevalidate ? `<div class="val-lipsa val-surse">${esc((c.surse_note || []).length && c.surse_nevalidate_langa_note ? c.surse_nevalidate_langa_note : c.surse_nevalidate)}</div>${dep && (c.surse_note || []).length ? `<details><summary>Note în ciornă (${c.surse_note.length})</summary><div class="val-surse-note"></div></details>` : '<div class="val-surse-note"></div>'}` : ""}  <!-- [lotul 11, 436] lângă butoanele notelor, fraza fără lista lor -->
       ${c.trecere_motiv ? `<div class="val-lipsa">trecut peste refuz, motiv: ${esc(c.trecere_motiv)}</div>` : ""}
       <button type="button" class="btn-link val-vezi" data-act="vezi">Vezi declarația, XML și verdictul DUK →</button>
     </div>
@@ -870,7 +875,15 @@ function randDeclaratie(c, firme, corp, nav, mod, perm, patruOchi) {
   if (_vezi) _vezi.addEventListener("click", () => deschideContinut(c, nav, corp));
   // [298 + 313] notele nevalidate pe care se sprijină declarația, fiecare cu butonul ei spre Registrul jurnal
   const zSurse = div.querySelector(".val-surse-note");
-  if (zSurse && (c.surse_note || []).length) import("./coada_trimite.js?v=b26ef32cac").then((m) => m.legaturiNote(zSurse, c.tenant_id, c.surse_note));
+  if (zSurse && (c.surse_note || []).length) {
+    const pliere = zSurse.closest("details");
+    const incarca = async () => {
+      const { legaturiNote } = await import("./coada_trimite.js?v=b26ef32cac");
+      if ((!pliere || pliere.open) && !zSurse.childElementCount) legaturiNote(zSurse, c.tenant_id, c.surse_note);
+    };
+    if (pliere) pliere.addEventListener("toggle", () => pliere.open ? incarca() : zSurse.replaceChildren());
+    else incarca();
+  }
   return div;
 }
 

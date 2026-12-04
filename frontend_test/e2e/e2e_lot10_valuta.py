@@ -23,6 +23,7 @@ import datetime as _dt
 
 import pytest
 
+from conftest import arata_blocajele_inchiderii
 from conftest import firma_noua, la_luna_ceruta, sql
 from e2e_bloc_a import AZI, CLIENT, PRODUS, _api, _deschide_emiterea, _ok
 
@@ -74,6 +75,7 @@ def _inchidere(patron, f, an, luna, asteapta):
     la_luna_ceruta(patron, "#il-prev", an, luna)   # [17.5-T, 817] luna cerută se atinge din luna afișată (ecranul se deschide pe luna de lucru), în ambele direcții
     pg.wait_for_function("(l) => document.querySelector('.fereastra:last-of-type .pf-intro').innerText.includes(l)",
                          arg="%02d/%d" % (luna, an), timeout=60000)
+    arata_blocajele_inchiderii(pg)
     pg.wait_for_function("(t) => (document.querySelector('.fereastra:last-of-type #il-controale') || {innerText: ''}).innerText.includes(t)",
                          arg=asteapta, timeout=60000)
     pg.wait_for_selector(".fereastra:last-of-type #il-reevaluare", timeout=60000)

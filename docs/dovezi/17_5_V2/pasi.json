@@ -1,0 +1,32 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "luna-istoric",
+      "operator": "contine",
+      "valoare": "10/2026",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .pf-intro:has(#fac-prev)|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "nota-facturii",
+      "operator": "text_vizibil",
+      "valoare": "4111 = 707",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) #fd-nota-linii|text"
+    },
+    {
+      "id": "a.3",
+      "pas": "explicatie-z-0050",
+      "operator": "text_vizibil",
+      "valoare": "0050 din 22.10.2026",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) #c-tabel tbody[data-tn='n177'] tr.tn-rand td:nth-child(3)|text"
+    },
+    {
+      "id": "a.4",
+      "pas": "antet-f6-din-fiscalos",
+      "operator": "contine",
+      "valoare": "F6 Migrare Test SRL",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra-fir|text"
+    }
+  ]
+}

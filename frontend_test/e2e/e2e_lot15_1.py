@@ -417,7 +417,8 @@ def test_def_687_2_inchidere_luna_semnale_si_amortizare(patron, firma_b):
     patron.firma(firma_b["nume"])
     pg.click("#fa-inchidere")
     pg.wait_for_selector("#il-lock", timeout=20000)
-    pg.click("#il-prev")   # luna precedentă = blocată
+    from conftest import la_luna_ceruta
+    la_luna_ceruta(patron, "#il-prev", an, luna)
     pg.wait_for_function("() => document.querySelector('#il-lock') && document.querySelector('#il-lock').textContent.includes('Deblochează')", timeout=20000)
     text = pg.evaluate("() => document.querySelector('.fereastra-overlay:not(.fundal) .fereastra').innerText")
     assert "Nimic nu oprește închiderea lunii" not in text, "luna blocată spune că nimic nu oprește închiderea"

@@ -64,6 +64,18 @@ def la_luna_ceruta(ecran, buton_inapoi, an, luna):
     _la_luna(ecran, buton_inapoi, an, luna)
 
 
+def arata_blocajele_inchiderii(pg):
+    """Citește rezultatul lunii afișate după desenarea controalelor, inclusiv rândurile comprimate."""
+    zona = pg.locator(".fereastra:last-of-type #il-sem-blocaje")
+    zona.wait_for(state="attached", timeout=90000)
+    mai = zona.locator(".ds-semnale-inca")
+    if mai.count():
+        mai.click()
+    for detalii in zona.locator('.ds-semnal-plie:visible[aria-expanded="false"]').all():
+        detalii.click()
+    return zona
+
+
 def _db():
     from core import db
     try:
@@ -327,6 +339,26 @@ def cui_cu_control(baza8):
 from curatenie import PREFIX_FIRMA  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # frontend_test/: ajutătoarele comune plasei și uneltelor
 from declaratie_tip import alege_tipul  # noqa: E402,F401 — tipul declarației se alege numai prin el (core/test_e2e_perioada.py)
+
+
+def pytest_configure(config):
+    import curatenie
+    # add_cleanup rulează după finalizatorul care numără rândurile orfane.
+    config.add_cleanup(curatenie.inchide_barierele)
+
+
+@pytest.fixture(scope="session")
+def bariere_firme_f156():
+    # Pilotul F157 furnizează deja această fixtură; celelalte module iau bariera comună.
+    from curatenie import bariera_sesiunii
+    return bariera_sesiunii
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _bariera_curateniei(bariere_firme_f156):
+    from curatenie import foloseste_bariera
+    with foloseste_bariera(bariere_firme_f156):
+        yield
 
 
 def _scoate_firmele_e2e(tenant_id=None):

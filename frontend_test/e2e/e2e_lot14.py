@@ -16,12 +16,14 @@ import datetime as _dt
 
 import pytest
 
+from conftest import arata_blocajele_inchiderii
 from conftest import firma_noua, la_luna_ceruta, sql
 from e2e_bloc_c import _declaratie_pas1
 from e2e_bloc_d import PATRON, _api, _date_firma, _deschide, _nota_validata
 
 AZI = _dt.date.today()
 LUNA_TRECUTA = (AZI.replace(day=1) - _dt.timedelta(days=1)).replace(day=1)
+PERIOADA_C206 = _dt.date(2026, 8, 1)
 _F = ".fereastra:last-of-type"
 REZOLUTII = [(1920, 1080), (1366, 768)]
 
@@ -35,9 +37,9 @@ def firma_tva():
                      {"regim_fiscal": "micro", "platitor_tva": True, "tip_decont": "lunar", "operatiuni_ic": False, "inreg_art317": False,
                       "tva_data_inceput": "2026-01-01"})
         assert st == 200, (st, r)
-        zi = LUNA_TRECUTA.replace(day=10).isoformat()
+        zi = PERIOADA_C206.replace(day=10).isoformat()
         _nota_validata(f, zi, "4426", "401", 210, "Factura furnizor T14")
-        _nota_validata(f, LUNA_TRECUTA.replace(day=20).isoformat(), "4111", "4427", 210, "Vanzare T14")
+        _nota_validata(f, PERIOADA_C206.replace(day=20).isoformat(), "4111", "4427", 210, "Vanzare T14")
         yield f
 
 
@@ -54,8 +56,9 @@ def test_def_c206_inchiderea_lunii_cere_regularizarea_tva_si_o_propune(patron, f
     pg = patron.pg
     patron.firma(f["nume"])
     _deschide(patron, "#fa-inchidere", "Închidere lună")
-    trecuta = AZI.replace(day=1) - _dt.timedelta(days=1)
+    trecuta = PERIOADA_C206
     la_luna_ceruta(patron, "#il-prev", trecuta.year, trecuta.month)   # [817] ecranul se deschide pe luna de lucru: luna trecută se cere explicit din luna afișată
+    arata_blocajele_inchiderii(pg)
     pg.wait_for_function("(t) => (document.querySelector('.fereastra:last-of-type #il-controale') || {innerText: ''}).innerText.includes(t)",
                          arg="TVA-ul perioadei nu e regularizat", timeout=30000)
     txt = " ".join(pg.inner_text(_F + " #il-controale").split())
@@ -69,8 +72,9 @@ def test_def_c206_inchiderea_lunii_cere_regularizarea_tva_si_o_propune(patron, f
     assert len(r) == 1 and r[0][1] == "ciorna", r
     st, rez = _api(PATRON, "POST", "/tenants/%d/jurnal/%d/valideaza" % (f["tenant_id"], r[0][0]), {})
     assert st == 200, (st, rez)
-    pg.click(_F + " #il-next")
-    pg.click(_F + " #il-prev")
+    la_luna_ceruta(patron, "#il-prev", 2026, 9)
+    la_luna_ceruta(patron, "#il-prev", trecuta.year, trecuta.month)
+    arata_blocajele_inchiderii(pg)
     pg.wait_for_function("() => !(document.querySelector('.fereastra:last-of-type #il-controale') || {innerText: ''}).innerText.includes('nu e regularizat')", timeout=30000)
     patron.captura("dupa_validare")
     assert "TVA-ul perioadei nu e regularizat" not in pg.inner_text(_F + " #il-controale")

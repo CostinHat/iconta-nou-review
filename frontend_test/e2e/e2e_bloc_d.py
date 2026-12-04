@@ -387,7 +387,9 @@ def test_def_127_fereastra_cozii_spune_ce_contine(patron, firma_gv):
     assert st == 200, (st, r)
     _in_coada(firma_gv)
     _coada(patron)
-    titlu = patron.pg.inner_text(".fereastra:last-of-type #val-titlu").strip()
+    eticheta = patron.pg.locator(".fereastra:last-of-type #val-titlu")
+    assert eticheta.locator(".ajutor-btn:visible").inner_text().strip() == "?"
+    titlu = eticheta.evaluate("el => Array.from(el.childNodes).filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join('').trim()")
     patron.captura()
     assert titlu == "De validat", titlu
     assert patron.pg.inner_text(".fereastra:last-of-type #val-note").upper().startswith("NOTE DE VALIDAT ("), "secțiunea spune ce conține (scrisă cu majuscule din CSS)"
@@ -408,10 +410,18 @@ def test_def_114_clopotelul_ramane_vizibil_si_apasabil(patron):
                          timeout=20000)
     assert pg.locator("#nav-clopot svg").count() == 1
     patron.captura("inainte")
-    pg.click("#nav-clopot")
+    with pg.expect_response(lambda r: r.request.method == "POST" and r.url.split("?")[0].endswith("/notificari/citit")) as citire:
+        pg.click("#nav-clopot")
+    assert citire.value.ok
     pg.wait_for_selector("#nav-clopot-panou .clopot-item", timeout=20000)
-    pg.wait_for_function("() => { const b = document.querySelector('#nav-clopot-badge'); return b && b.textContent.trim() === '' "
-                         "&& !document.querySelector('#nav-clopot').disabled; }", timeout=20000)
+    st, contor = _api(PATRON, "GET", "/notificari/contor")
+    assert st == 200 and contor["necitite"] == 0
+    st, coada = _api(PATRON, "GET", "/coada")
+    assert st == 200
+    note = sum(max(1, len(c.get("membri_ids") or [])) for c in coada["coada"] if c["fel"] == "nota" and c["stare"] == "la_senior")
+    asteptat = "9+" if note > 9 else str(note) if note else ""
+    pg.wait_for_function("(text) => document.querySelector('#nav-clopot-badge').textContent.trim() === text && "
+                         "!document.querySelector('#nav-clopot').disabled", arg=asteptat, timeout=20000)
     patron.captura("dupa")
     assert pg.locator("#nav-clopot svg").count() == 1, pg.inner_html("#nav-clopot")
     cutie = pg.locator("#nav-clopot").bounding_box()
@@ -656,7 +666,7 @@ def test_def_102_prima_intra_in_brut_si_pe_fluturas(patron, firma_sal):
     """102. Salarii: lipseau primele, sporurile și orele suplimentare.
     Pașii contabilului: Stat de plată (luna curentă) -> „Prime, sporuri, ore supl.” pe salariat -> Primă „prima de performanță D”
     500,50 lei -> Adaugă: brutul devine 5.500,50 (5.000 + 500,50), iar compoziția netului arată prima, cu numele ei."""
-    _stat(patron, firma_sal)
+    _stat_la_luna(patron, firma_sal, AZI.year, AZI.month)
     assert "brut 5.000,00" in _rand_salariat(patron), _rand_salariat(patron)
     _adauga_prima(patron, "prima de performanță D", "500.50")
     rand = _rand_salariat(patron)
@@ -673,7 +683,7 @@ def test_def_110_costul_pe_salariat_are_cam_pe_prima(patron, firma_sal):
     Pașii contabilului: Stat de plată cu salariul 5.000 + prima 500,50 (testul 102) -> rândul salariatului: cost = brut + CAM pe
     tot venitul = 5.500,50 + 124 = 5.624,50 (CAM 2,25% din 5.501 la leu; fără primă în bază ar fi 113 -> 5.613,50).
     Temei: CF art.220^4 alin.(1) — baza CAM = suma câștigurilor brute realizate din salarii."""
-    _stat(patron, firma_sal)
+    _stat_la_luna(patron, firma_sal, AZI.year, AZI.month)
     rand = _rand_salariat(patron)
     if "brut 5.500,50" not in rand:          # rulat singur: prima o pune contabilul aici
         _adauga_prima(patron, "prima de performanță D", "500.50")
@@ -688,7 +698,7 @@ def test_def_109_dupa_prima_ciorna_veche_se_inlocuieste_si_merge_la_validare(asi
     primă de 1.000 lei -> „Contabilizează statul”: ecranul spune că ciorna are alte sume și oferă „Înlocuiește ciorna cu nota din
     statul de acum” -> apăsat: ciorna veche iese, nota nouă (cu prima) e singura ciornă a lunii și ajunge în coada contabilului-șef."""
     pg = asistent.pg
-    _stat(asistent, firma_sal, luni_inapoi=1)
+    _stat_la_luna(asistent, firma_sal, LUNA_TRECUTA.year, LUNA_TRECUTA.month)
     pg.click(".fereastra:last-of-type #sp-contare")
     pg.wait_for_selector(".fereastra:last-of-type #sp-contare-scrie", timeout=30000)
     pg.click(".fereastra:last-of-type #sp-contare-scrie")
@@ -1068,7 +1078,7 @@ def test_def_143_ferestrele_cu_tabele_fara_derulare_laterala_la_1920(patron, fir
     patron.captura("mijloace")
     patron.firma(firma_mf["nume"])
     _deschide(patron, "#fa-balanta", "Balanță de verificare")
-    pg.click(".fereastra:last-of-type #b-prev")
+    la_luna_ceruta(patron, "#b-prev", LUNA_TRECUTA.year, LUNA_TRECUTA.month)
     # [lotul 12, 621] tabelul perechilor închiderii stă pliat în `details#b-inchidere`: se așteaptă rândurile balanței, cele vizibile
     pg.wait_for_selector(".fereastra:last-of-type .fd-tabel tbody tr >> visible=true", timeout=30000)
     rez["balanta"] = pg.evaluate(lat)

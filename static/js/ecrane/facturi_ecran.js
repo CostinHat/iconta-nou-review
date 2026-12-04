@@ -731,8 +731,10 @@ async function istoricFacturi(corp, nav, tenantId, opt) {
             <div class="pf-frand-sub">${dataRo(f.data_emitere)}${dir ? " \u00b7 " + dir : ""}${storno}${tipTag}${stareInc}${spv}</div>
           </div>
           <span class="pf-frand-suma">${suma}</span>
-          ${(!opt.client && !f.nota_contare) ? `<span class="btn-link fac-cont" data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/contabilizeaza" data-cid="${f.id}" style="margin-left:8px">Conteaz\u0103</span>` : ""}
-        </button>`;
+          ${(!opt.client && !f.nota_contare && !f.motiv_necontare) ? `<span class="btn-link fac-cont" data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/contabilizeaza" data-cid="${f.id}" style="margin-left:8px">Conteaz\u0103</span>` : ""}
+        </button>${!opt.client && f.motiv_necontare ? `
+          <button type="button" class="buton-secundar fac-cont-bon" data-context-q7="tip-document" data-cid="${f.id}" disabled aria-describedby="fac-bon-motiv-${f.id}">Contează</button>
+          <span class="tip-micut" id="fac-bon-motiv-${f.id}">${esc(f.motiv_necontare)}</span>` : ""}`;
         }).join("");
     const dataInch = per && per.confirmat_la ? dataRo(String(per.confirmat_la).slice(0, 10)) : "";
     // [08.10.2026, retest pct.11] „«Închide luna» apare și în Istoric facturi — un singur loc, cardul.” Aici rămâne numai starea;

@@ -413,9 +413,9 @@ export function meniuActiuni(butoane, { clasa = "", titlu = "Acțiuni", id = "" 
 // butonul de pliere al unui semnal / card: o singură funcție, chemată numai când sunt detalii de arătat (nu e o acțiune care dispare: nu există fără detalii)
 const _butonPlie = (clasa) => `<button type="button" class="buton-secundar ${clasa}" aria-expanded="false" data-fara-actiune="plierea / arătarea detaliilor în fereastra curentă">▾ detalii</button>`;
 
-export function semnalHtml({ ton = "avertisment", text, detaliiHtml = "", actiuneHtml = "" }) {
+export function semnalHtml({ ton = "avertisment", text, detaliiHtml = "", actiuneHtml = "", propozitieIntreaga = false, rezumat = "" }) {
   const t = minusReal(String(text || ""));   // [17.5-F8, AC221] textul gata formatat al serverului: suma negativă cu minusul tipografic
-  const scurt = textSemnal(t);
+  const scurt = rezumat || (propozitieIntreaga ? primaPropozitie(t) : textSemnal(t));
   const are = detaliiHtml || t.trim() !== scurt.trim();
   const detalii = (detaliiHtml || "") + (t.trim() !== scurt.trim() ? `<p class="ds-semnal-intreg">${esc(t)}</p>` : "");
   return `<div class="ds-semnal-cutie"><div class="ds-semnal ds-semnal-${esc(ton)}"><span class="ds-semnal-text" title="${esc(t)}">${esc(scurt)}</span>${

@@ -1212,10 +1212,7 @@ def test_def_42_concediul_medical_intra_in_nota_de_salarii(patron):
     _deschide_firma(patron, "Panificatie Salarii Speciale")
     pg.click("#fa-salariati")
     pg.wait_for_selector("#sp-contare", timeout=30000)
-    pasi = (AZI.year - 2026) * 12 + AZI.month - 10
-    for _ in range(abs(pasi)):
-        pg.click("#sp-prev" if pasi > 0 else "#sp-next")
-        pg.wait_for_selector("#sp-contare", timeout=30000)
+    la_luna_ceruta(patron, "#sp-prev", 2026, 10)
     _propunere(patron)
     linii = _linii_nota(pg)
     zona = pg.inner_text("#sp-contare-zona")

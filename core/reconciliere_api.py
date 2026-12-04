@@ -350,7 +350,7 @@ def lista(conn, schema, status=None):
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         q = f"SELECT * FROM {schema}.extras_linii"
         # [05.10.2026, comanda Costin pct.8] liniile noi ale extrasului apar primele, nu sub cele vechi
-        ordine = " ORDER BY creat_la DESC, data DESC, id DESC"
+        ordine = " ORDER BY data DESC, creat_la DESC, id DESC"
         if status:
             cur.execute(q + " WHERE status=%s" + ordine, (status,))
         else:

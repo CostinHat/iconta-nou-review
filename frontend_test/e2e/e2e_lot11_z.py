@@ -66,12 +66,8 @@ def _istoric_luna(patron, firma):
     pg = patron.pg
     pg.click("#fac-istoric")
     pg.wait_for_selector("#fac-prev", timeout=25000)
-    import datetime as _dt
-    azi = _dt.date.today()
-    for _ in range((azi.year - LUNA.an) * 12 + azi.month - LUNA.luna):
-        pg.click("#fac-prev")
-        pg.wait_for_timeout(400)
-        pg.wait_for_selector("#fac-prev", timeout=25000)
+    from conftest import la_luna_ceruta
+    la_luna_ceruta(patron, "#fac-prev", LUNA.an, LUNA.luna)
 
 
 def _descarca_zip(patron, buton):

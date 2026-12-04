@@ -29,7 +29,7 @@ gardă (`test_criteriile_pilotului_sunt_cele_11_domenii_cu_stare`).
 | 7 | D300 | în probă | scenariul `frontend_test/e2e/e2e_pilot_luna.py`, pasul 30; firma-pilot sintetică, luna 09/2026 |
 | 8 | D394 | în probă | scenariul `frontend_test/e2e/e2e_pilot_luna.py`, pasul 31; firma-pilot sintetică, luna 09/2026 |
 | 9 | D112 | în probă | scenariul `frontend_test/e2e/e2e_pilot_luna.py`, pasul 32; firma-pilot sintetică, luna 09/2026 |
-| 10 | D100 | în probă | scenariul `frontend_test/e2e/e2e_pilot_luna.py`, pasul 34 (cu depunerea); firma-pilot sintetică, luna 09/2026 |
+| 10 | D100 | în probă | scenariul `frontend_test/e2e/e2e_pilot_luna.py`, pasul 34 (refuz la preluare). În V2, F026 verifică separat generarea pe un T3/2026 complet, cod 121 de 10 lei |
 | 11 | balanță | în probă | scenariul `frontend_test/e2e/e2e_pilot_luna.py`, pasul 29; firma-pilot sintetică, luna 09/2026 |
 
 ## Pozițiile pilotului în scenariu (comanda 12.1, CLAUDE.md §2)
@@ -77,7 +77,7 @@ dar o deficiență deschisă îl oprește azi; `xfail(strict=True)`: când se re
 | F081 | Calculul scadențelor | `test_pilot_35_controlul_fiscal_si_incrucisat` | verde |
 | F162 | Control încrucișat: D112 (salarii) față de contabilitate | `test_pilot_32_d112`, `test_pilot_35_controlul_fiscal_si_incrucisat` | verde; verde |
 | F169 | Control încrucișat: declarația de TVA față de contabilitate | `test_pilot_30_d300`, `test_pilot_35_controlul_fiscal_si_incrucisat` | verde; verde |
-| F026 | Declarația D100 | `test_pilot_34_d100` | verde |
+| F026 | Declarația D100 | `test_ac354_f026_trimestru_complet` (T3/2026 pe firma de probă, 707 = 1.000, cod 121 = 10 lei). `test_ac354_f1_refuza_trimestrul_incomplet` și `test_pilot_34_d100` păstrează refuzul la preluare. | verde |
 | F028 | Declarația D112 | `test_pilot_32_d112` | verde |
 | F031 | Declarația D300 | `test_pilot_30_d300` | verde |
 | F034 | Declarația D394 | `test_pilot_31_d394` | verde |

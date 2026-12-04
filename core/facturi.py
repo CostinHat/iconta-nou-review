@@ -111,6 +111,16 @@ def mentiune_bon(f):
     return "conform bon fiscal nr. %s/%s" % (str(f.get("bon_fiscal_nr")).strip(), data_ro(f.get("bon_fiscal_data")))
 
 
+def motiv_necontare_bon(f):
+    """Explicația afișată în listă și la refuzul contării."""
+    from core.pdf_util import data_ro
+    data = data_ro(f.get("bon_fiscal_data"))
+    bon = str(f["bon_fiscal_nr"]).strip()
+    if data:
+        bon += " din " + data
+    return (f"Vânzarea de pe bonul fiscal nr. {bon} este deja înregistrată prin raportul Z. "
+            "Factura nu se contează a doua oară.")
+
 
 def mentiune_storno(f):
     """[deficiența 417, retestul Costin 19.10.2026, PRIORITAR] Trimiterea facturii de stornare la factura stornată: „Stornare factura F1A

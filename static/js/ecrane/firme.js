@@ -2,7 +2,7 @@
 // Click pe o firmă -> aceea se deschide central (fereastra firmei + "În lucru").
 
 import { semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica } from "../ds_piese.js?v=94e7d4f4e6";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
-import { api, textScurt, dataRo, arataMesaj, aduInVedere, confirmaCaseta, deschideLupa, bani, esc, CULORI_CARD, pct, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, cereBlob, dataIso, numarCuSerie, cantitate, pretUnitar, ALEGE, alegeDacaLipseste, selectDaNu, daNu, cereAlegerile, focusFaraSalt, cate, dupaNumar, refuzPeRand, stareNota, pasNota, refuzuriInterne, TEXT_NOTA_INTERNA, atributeInactiv } from "../api.js?v=d70216bf9f";  /* msg_conventie_fe_v1 + generalizare_zi_v1 */
+import { api, textScurt, dataRo, arataMesaj, aduInVedere, confirmaCaseta, deschideLupa, bani, esc, CULORI_CARD, pct, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, cereBlob, dataIso, numarCuSerie, cantitate, stocLaAlegere, pretUnitar, ALEGE, alegeDacaLipseste, selectDaNu, daNu, cereAlegerile, focusFaraSalt, cate, dupaNumar, refuzPeRand, stareNota, pasNota, refuzuriInterne, TEXT_NOTA_INTERNA, atributeInactiv } from "../api.js?v=d70216bf9f";  /* msg_conventie_fe_v1 + generalizare_zi_v1 */
 import { htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul pe salariați și pe mijloace fixe
 import { dupaGenerare, butonGenerat, butonDeGenerat, noteGenerate } from "../api.js?v=d70216bf9f";  /* [8c] după generarea unei note — DS cap.6 v2.98 */
 import { arataRefuzul, cereCompletate, ultimaCerere, pastreazaCampulActiv, baniSemn, minusReal, motivLangaControl } from "../api.js?v=d70216bf9f";  /* [lotul 11, 440] refuzul serverului / câmpurile goale: toate deodată */
@@ -116,6 +116,7 @@ import { htmlTabelNote, legaTabelNote, htmlCautare, textNumar, rulajLinii, locIn
 // randează lista în containerul dat; `inapoi()` revine la panoul cu carduri
 export function randeazaListaFirme(container, nav, inapoi) {
   container.innerHTML = `
+    <h2 class="pf-titlu">Firme existente ${semnAjutor("F269")}</h2>
     <p class="ecran-nota" data-actiune="POST /tenants/{tenant_id}/activare|DELETE /tenants/{tenant_id}" style="margin:10px 0 0">Butonul <strong>Scoate</strong> de pe fiecare rând
        deschide o previzualizare, nu șterge. Acolo se vede care act e care:
        <strong>dezactivarea</strong> e reversibilă (firma iese din listă, datele rămân),
@@ -497,8 +498,7 @@ export function deschideFirma(t, nav) {   // [P2] reutilizat din termene.js — 
   // [deficiența 320] asistentul a deschis una dintre firmele lui: cardul de început „Firmele tale și ce ai voie să faci” e făcut (în
   // ecranul real, nu la apăsarea cardului); o singură dată, fără să aștepte răspunsul
   if (sesiune.rol() === "angajat" && !deschideFirma._vazut) { deschideFirma._vazut = true; api.post("/eu/inceput/firme-vazute", {}).catch(() => {}); }
-  nav.setFirmaInLucru(t.nume || "", t.id, t.cui || "");
-  nav.deschide((t.nume || "Firmă") + " \u00b7 CUI " + (t.cui || ""), (corp) => meniuFirma(corp, nav, t), { lat: "larg" });
+  nav.deschideLaFirma(t, (t.nume || "Firmă") + " \u00b7 CUI " + (t.cui || ""), (corp) => meniuFirma(corp, nav, t), { lat: "larg" });
 }
 
 // meniul de acțiuni pe o firmă (facturi activ; restul se activează pe rând)
@@ -691,7 +691,7 @@ function meniuFirma(corp, nav, t) {
   // si antetul NU se dubleaza. Robustete, nu schimbare vizuala (DS cap.9: antetul = titlul ecranului).
   const antetFirma = (t.nume || "Firmă") + " · CUI " + (t.cui || "");
   corp.innerHTML = `
-    <h2 class="pf-titlu">${esc(antetFirma)}</h2>
+    <h2 class="pf-titlu">${esc(antetFirma)} ${semnAjutor("F269")}</h2>
     <div id="firma-spv" style="margin-bottom:12px"></div>
     <div id="firma-preluare"></div>
     ${grupeazaCarduri(vizibile).map(([g, titluGrup, carduri]) => {
@@ -711,10 +711,10 @@ function meniuFirma(corp, nav, t) {
     }).join("")}
     <div class="firme-scoatere" data-actiune="POST /tenants/{tenant_id}/activare|DELETE /tenants/{tenant_id}" data-zona-drepturi style="margin-top:24px;padding-top:14px;border-top:1px solid #e5e7eb">
       <button class="buton-secundar" id="firma-scoate" data-actiune="POST /tenants/{tenant_id}/activare|DELETE /tenants/{tenant_id}">Scoate firma din portofoliu</button>
-      <p class="ecran-nota" style="margin:8px 0 0">Două acte diferite, în același loc:
+      <details><summary>Detalii despre scoaterea firmei</summary><p>Două acte diferite, în același loc:
          <strong>dezactivarea</strong> e reversibilă (firma iese din listă, datele rămân),
          <strong>ștergerea</strong> nu e (firma dispare cu totul, și se poate doar dacă n-a produs
-         niciun document). Ecranul următor spune care se poate și de ce.</p>
+         niciun document). Ecranul următor spune care se poate și de ce.</p></details>
     </div>`;
 
   corp.querySelectorAll(".firme-grup-btn").forEach((b) => b.addEventListener("click", () => {
@@ -1162,7 +1162,7 @@ function formularSalariatNou(corp, nav, t, dupaSalvare) {
     }
     if (tip === "danu") {
       // [lotul 07.10 B, DS cap.17] DA/NU situațional, fără preselecție; [lotul 13, 676] două butoane alăturate
-      return `<div class="camp"><span class="camp-eticheta">${eticheta}<span class="oblig">*</span></span>${selectScurt(`sn-${id}`, DA_NU, null, eticheta)}</div>`;
+      return `<div class="camp"><span class="camp-eticheta">${eticheta}<span class="oblig">${id === "declaratie_copii" ? "" : "*"}</span></span>${selectScurt(`sn-${id}`, DA_NU, null, eticheta)}</div>`;
     }
     // [lotul 13, 655] sumele și numerele se scriu ca text, citite în format românesc (`sumaRo`): „1.000” = o mie
     const inputTip = tip === "data" ? "date" : "text";
@@ -1199,7 +1199,7 @@ function formularSalariatNou(corp, nav, t, dupaSalvare) {
     <div id="sn-prapastie"></div>
     <p style="margin-top:12px">
       <button class="buton-primar" id="sn-salveaza" data-actiune="POST /tenants/{tenant_id}/salariati">Salveaz\u0103</button>
-      <button class="buton-secundar" id="sn-gata" style="margin-left:6px">Gata, \u00eenapoi la list\u0103</button></p>
+      <button class="buton-secundar" id="sn-gata" hidden style="margin-left:6px">Gata, \u00eenapoi la list\u0103</button></p>
     <div id="sn-mesaj"></div>`;
   legaCorLookup(corp, "sn");  // [F137] lookup ocupatie COR
   legaMotivScutire(corp, "sn-scutit_contrib_minim", "sn-motiv_exceptare");   // [C133]
@@ -1248,7 +1248,9 @@ function formularSalariatNou(corp, nav, t, dupaSalvare) {
     if (Number.isNaN(brut) || !(brut > 0)) l.push("Salariu brut");
     [["sn-ore_zi", "Ore/zi"], ["sn-persoane_intretinere", "Persoane în întreținere"], ["sn-copii_scolarizati", "Copii înscriși în învățământ"],
      ["sn-tichet_masa_valoare", "Tichet de masă"]].forEach(([id, et]) => { if (Number.isNaN(sumaRo(corp.querySelector("#" + id)))) l.push(et + " (număr)"); });
-    if (daNu(corp.querySelector("#sn-declaratie_copii")) === null) l.push("Declarația părintelui pentru copii");
+    const pentruCopii = sumaRo(corp.querySelector("#sn-copii_scolarizati")) > 0;
+    corp.querySelector("#sn-declaratie_copii").closest(".camp").querySelector(".oblig").textContent = pentruCopii ? "*" : "";
+    if (pentruCopii && daNu(corp.querySelector("#sn-declaratie_copii")) === null) l.push("Declarația părintelui pentru copii");
     if (daNu(corp.querySelector("#sn-functie_baza")) === null) l.push("Funcția de bază");
     if (daNu(corp.querySelector("#sn-scutit_contrib_minim")) === null) l.push("Scutit contribuție minimă");
     const campMotiv = corp.querySelector("#sn-motiv_exceptare-camp");
@@ -1313,7 +1315,7 @@ function formularSalariatNou(corp, nav, t, dupaSalvare) {
     const brut = sumaRo(corp.querySelector("#sn-salariu_brut"));
     curataEroriCamp(corp);  // [G10 cap.6 v2.30] eroare langa camp
     // [FAPT_FISCAL_NECERUT] fără alegere nu se trimite; [lotul 11, 440] alegerile și câmpurile lipsă se marchează DEODATĂ, apoi un `return`
-    let lipsa = false; if (cereAlegerile(corp, ["#sn-tip_norma", "#sn-declaratie_copii", "#sn-functie_baza", "#sn-scutit_contrib_minim", "#sn-motiv_exceptare"])) lipsa = true;
+    let lipsa = false; if (cereAlegerile(corp, ["#sn-tip_norma", ...(sumaRo(corp.querySelector("#sn-copii_scolarizati")) > 0 ? ["#sn-declaratie_copii"] : []), "#sn-functie_baza", "#sn-scutit_contrib_minim", "#sn-motiv_exceptare"])) lipsa = true;
     if (cereCompletate(corp, [{ id: "sn-nume", mesaj: "Numele este obligatoriu." },
                               { id: "sn-cnp", mesaj: "CNP-ul este obligatoriu — D112 declară salariatul după CNP." }])) lipsa = true;
     // [lotul 11, 454] CNP-ul completat, dar greșit, se spune la aceeași salvare cu celelalte (nu după răspunsul serverului)
@@ -1340,7 +1342,7 @@ function formularSalariatNou(corp, nav, t, dupaSalvare) {
       persoane_intretinere: _pers || 0,
       data_nastere: corp.querySelector("#sn-data_nastere").value || null,
       copii_scolarizati: _copii || 0,
-      declaratie_copii: daNu(corp.querySelector("#sn-declaratie_copii")),
+      declaratie_copii: daNu(corp.querySelector("#sn-declaratie_copii")) === true,
       judet_casa: corp.querySelector("#sn-judet_casa").value.trim() || null,
       cor: corp.querySelector("#sn-cor").value.trim() || null,
       iban: corp.querySelector("#sn-iban").value.trim().replace(/\s/g, "").toUpperCase() || null,  // [F134]
@@ -1358,6 +1360,7 @@ function formularSalariatNou(corp, nav, t, dupaSalvare) {
       _ciornaSal.sterge();
       if (dupaSalvare) dupaSalvare();
       formularSalariatNou(corp, nav, t, dupaSalvare);
+      corp.querySelector("#sn-gata").hidden = false;
       arataMesaj(corp.querySelector("#sn-mesaj"), `Salariat salvat: ${nume}. Poți adăuga altul sau te întorci la statul de plată.`, "ok");
     } catch (e) {
       curataEroriCamp(corp);
@@ -6003,7 +6006,7 @@ async function ecranRaportZ(corp, nav, t) {
     } catch (e) { if (!actuala()) return; zDesc.innerHTML = `<p class="ecran-nota">Nu s-au putut citi rapoartele Z: ${esc((e && e.mesaj) || "reîncearcă")}.</p>`; return; }
     const rapoarte = d.rapoarte || [];
     const nevalidate = rapoarte.filter((z) => z.status === "ciorna");
-    const optArt = `${ALEGE}` + arts.map((a) => `<option value="${a.id}">${esc(a.denumire)} (stoc ${esc(cantitate(a.stoc))})</option>`).join("");
+    const optArt = `${ALEGE}` + arts.map((a) => `<option value="${a.id}">${esc(a.denumire)} · ${esc(stocLaAlegere(a))}</option>`).join("");
     const optRet = `${ALEGE}` + rets.map((x) => `<option value="${x.id}">${esc(x.denumire)}</option>`).join("");
     const lunaZ = dataRo(`${zAn}-${String(zLuna).padStart(2, "0")}-01`, "luna_an_numeric");
     // [lotul 12, C139] Z-ul validat nu se șterge (a intrat în evidență: corectura e stornarea, OMFP 1802/2014 pct.69); [lotul 13, 675] butoanele
@@ -6539,10 +6542,10 @@ async function ecranInchidereLuna(corp, nav, t, opt = {}) {
           return actiune ? { mesaj: x.mesaj, actiune, vizibil: true } : { mesaj: x.mesaj };
         };
         if (ctl.blocaje.length) semnaleDS(zc.querySelector("#il-sem-blocaje"), ctl.blocaje.map(randBlocaj), { titlu: "Ce oprește închiderea", ton: "eroare", limita: compact ? 1 : 6 });
+        else if (!blocata) zc.querySelector("#il-sem-blocaje").innerHTML = `<div class="ds-semnal ds-semnal-ok"><span class="ds-semnal-text">Nimic nu oprește închiderea lunii.</span></div>`;
         // [17.5-Q8, DS.2 / F025] o singură acțiune principală: când reevaluarea oprește închiderea, pasul de făcut e «Reevaluare valută» (principal, pe rândul
         // blocajului); «Blochează luna», inactiv cât blocajul există, trece secundar (rămâne la locul lui, cu motivul)
         if (cuActiune) { const bl = corp.querySelector("#il-lock"); if (bl) bl.classList.replace("buton-primar", "buton-secundar"); }
-        else if (!blocata) zc.querySelector("#il-sem-blocaje").innerHTML = `<div class="ds-semnal ds-semnal-ok"><span class="ds-semnal-text">Nimic nu oprește închiderea lunii.</span></div>`;
         if (ctl.semnale.length) semnaleDS(zc.querySelector("#il-sem-semnale"), ctl.semnale.map((x) => x.mesaj), { titlu: "Semnale", ton: "avertisment", limita: compact ? 0 : 6 });
         // [deficiența 281, comanda Costin 16.10.2026] amortizarea restantă dintr-o singură acțiune (o notă pe lună); iar când NUMAI ea
         // oprește închiderea, luna se închide cu confirmarea explicită (amortizarea lipsă schimbă profitul — D100/D101)

@@ -2,30 +2,32 @@
 """Casă — deficiențele din DEFICIENTE.md probate în browser, pe firma sintetică a rulării (`firma_e2e`)."""
 import datetime as _dt
 
-from conftest import sql
+from conftest import la_luna_ceruta, sql
 
 
 def _operatiune_cu_nota_validata(firma, suma="1250.00"):
     """O încasare de la client pe drumul aplicației (`casa_api.adauga`: operațiunea + nota ciornă), apoi nota validată."""
     from core import casa_api, db
     s = firma["schema"]
+    data_operatiunii = _dt.date.today()
     with db.get_conn() as c:
-        r = casa_api.adauga(c, s, {"data": _dt.date.today().isoformat(), "tip": "incasare", "categorie": "incasare_client",
+        r = casa_api.adauga(c, s, {"data": data_operatiunii.isoformat(), "tip": "incasare", "categorie": "incasare_client",
                                    "suma": suma, "partener": "Client Proba E2E SRL", "document": "CH E2E 1"})
         c.commit()
     assert "eroare" not in r, r
     sql('UPDATE "%s".inregistrari SET status = \'validata\' WHERE id = %%s' % s, (r["inregistrare_id"],))
-    return r["id"], r["inregistrare_id"]
+    return r["id"], data_operatiunii
 
 
 def test_def_174_operatiunea_cu_nota_validata_se_storneaza_nu_se_sterge(patron, firma_e2e):
     """174. Casă: operațiune cu notă validată are buton „Șterge”.
     Pașii contabilului: deschide firma -> Casă -> pe operațiunea cu nota validată caută acțiunea. Trebuie „Stornează” (nu „Șterge”);
     după stornare, registrul arată operațiunea inversă (−1.250,00 lei), iar nota în roșu e o ciornă care trece prin validare."""
-    oid, iid = _operatiune_cu_nota_validata(firma_e2e)
+    oid, data_operatiunii = _operatiune_cu_nota_validata(firma_e2e)
     pg = patron.pg
     patron.firma(firma_e2e["nume"])
     pg.click("#fa-casa")
+    la_luna_ceruta(patron, "#c-prev", data_operatiunii.year, data_operatiunii.month)
     pg.wait_for_selector(".fereastra:last-of-type [data-storno='%s']" % oid, state="attached", timeout=20000)
     # [lotul 13, 675] „Șterge” stă la locul lui, inactiv, cu motivul: nu e activ
     assert pg.locator(".fereastra:last-of-type [data-del='%s']:not([aria-disabled='true'])" % oid).count() == 0, "operațiunea cu notă validată are „Șterge” activ"
@@ -47,6 +49,9 @@ def test_def_174_operatiunea_cu_nota_validata_se_storneaza_nu_se_sterge(patron, 
 def _rezumat_cf(firma, date, epoca):
     """Rândul de rezumat al firmei pentru Control fiscal, scris cu versiunea surselor de acum și epoca dată."""
     from core import db, firma_rezumat as fr
+    from curatenie import retine_recalcularea
+    # Rezumatul de probă trebuie să rămână cel scris aici până îl citește lista cabinetului.
+    retine_recalcularea(firma["tenant_id"])
     with db.get_conn() as c:
         v = fr.versiune_aspect(c, firma["tenant_id"], "control_fiscal")
         fr.scrie(c, firma["tenant_id"], "control_fiscal", date, v, epoca=epoca)

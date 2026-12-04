@@ -511,7 +511,7 @@ export async function panouConectareSPV(zona) {
   const msg = zona.querySelector("#spv-stare");
   const btn = zona.querySelector("#spv-conecteaza");
   if (st.conectat) {
-    const pana = st.access_expira ? dataRo(st.access_expira, "lung") : "—";
+    const pana = st.access_expira ? dataRo(st.access_expira) : "—";
     const cert = `Certificat ${st.emitent_certificat ? "emis de " + st.emitent_certificat : "(emitent necunoscut)"}; titularul nu e transmis de ANAF.`;
     if (st.expira_curand) arataMesaj(msg, `Conectat, dar accesul expiră curând (${pana}). Reconectează pentru siguranță. ${cert}`, "avert");
     else arataMesaj(msg, `Conectat. ${cert} Acces valabil până la ${pana}.`, "ok");

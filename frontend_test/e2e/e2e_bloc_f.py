@@ -7,6 +7,7 @@ import io
 import re
 from decimal import Decimal
 
+from conftest import arata_blocajele_inchiderii
 from conftest import la_luna_ceruta, linie_nota, sql
 
 FIRMA_TVA = "Comert Micro TVA SRL"              # tenant_003, plătitoare de TVA
@@ -358,12 +359,11 @@ def test_def_197_blocheaza_luna_inactiv_cat_timp_ceva_opreste_inchiderea(patron)
     patron.firma(FIRMA_TVA)
     pg.click("#fa-inchidere")
     pg.wait_for_selector(_fata(pg) + " #il-prev", timeout=30000)
-    la_luna_ceruta(patron, "#il-prev", _azi().year, _azi().month)   # [17.5-T] „luna curentă și cele două dinainte”: luna curentă se cere explicit
-    gata = ("() => { const f = [...document.querySelectorAll('.fereastra')].pop(); const z = f.querySelector('#il-controale');"
-            " return z && z.querySelector('.caseta-info, .caseta-atentie, .ds-semnale, .ds-rezumat-cutie'); }")
+    azi, = sql("SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Bucharest')::date")[0]
+    la_luna_ceruta(patron, "#il-prev", azi.year, azi.month)   # [17.5-T] „luna curentă și cele două dinainte”: luna curentă se cere explicit
     vazute = []
     for i in range(3):
-        pg.wait_for_function(gata, timeout=90000)
+        arata_blocajele_inchiderii(pg)
         pg.wait_for_timeout(1500)   # ce se mai desenează după controale (dreptul, legarea blocării) a avut timp să ruleze
         st = pg.evaluate("""() => { const f = [...document.querySelectorAll('.fereastra')].pop(); const b = f.querySelector('#il-lock');
           const z = f.querySelector('#il-controale');
@@ -377,7 +377,6 @@ def test_def_197_blocheaza_luna_inactiv_cat_timp_ceva_opreste_inchiderea(patron)
     assert any(v["blocaj"] for v in vazute), ("anti-vacuu: nicio lună cu blocaj", vazute)
     assert not [v for v in vazute if v["blocaj"] and v["activ"] and "Deblochează" not in (v["text"] or "")], vazute
     # al doilea loc al butonului: antetul Registrului jurnal, pe luna curentă
-    azi = _azi()
     st, r = _api(patron, "/tenants/%s/perioade-blocate?an=%d&luna=%d" % (_tenant(FIRMA_TVA)[0], azi.year, azi.month))
     patron.firma(FIRMA_TVA)
     pg.click("#fa-jurnal")

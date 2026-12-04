@@ -1,0 +1,67 @@
+produs
+lot: 17.5-V2
+max hook 129
+max poarta_verificator 112
+max poarta_pytest 820
+max poarta_plasa 4890
+runde_verificator_max: 2
+Reperele de intrare sunt cele documentate pentru arborele V r6. Cele șase noduri suplimentare V2 nu au măsurare în această fișă. Arhitectul înscrie în copia serverului ajustarea nativă, dacă măsurarea pentru V2 o impune, și reemite amprenta înainte de pornire.
+fisiere_permise:
+  CLAUDE.md
+  DECIZII.md
+  DEFICIENTE.md
+  PREDARE_LANT.md
+  core/consultanta_fiscala.py
+  core/test_cabinet_consultanta_17_5_F6.py
+  core/firma_rezumat.py
+  frontend_test/e2e/conftest.py
+  frontend_test/e2e/curatenie.py
+  frontend_test/e2e/e2e_lot11_c85_c100.py
+  frontend_test/e2e/e2e_casa.py
+  frontend_test/e2e/e2e_bloc_b.py
+  frontend_test/e2e/e2e_bloc_d.py
+  frontend_test/e2e/e2e_bloc_e.py
+  frontend_test/e2e/e2e_lot11_z.py
+  frontend_test/e2e/e2e_lot12_cx2.py
+  frontend_test/e2e/e2e_lot12_fe3.py
+  frontend_test/e2e/e2e_lot12_firme1.py
+  frontend_test/e2e/e2e_lot13_migr.py
+  frontend_test/e2e/e2e_lot14_3.py
+  frontend_test/e2e/e2e_lot15_1.py
+  scripts/praguri_17_5_V2.txt (nou)
+  scripts/vigoare_articol.py
+  docs/dovezi/17_5_V2/
+  core/casa_api.py
+  core/coada_api.py
+  core/control_fiscal_api.py
+  core/d394.py
+  core/reconciliere_api.py
+  frontend_test/e2e/e2e_pilot_17_5_V.py (nou)
+  scripts/plasa_16_2.manifest (include e2e_pilot_17_5_V.py, 14 noduri; e2e_pilot_17_5_V2.py, 6 noduri)
+  static/js/api.js
+  static/js/cadru.js
+  static/js/ds_piese.js
+  static/js/ecrane/asistent.js
+  static/js/ecrane/control_verdict.js
+  static/js/ecrane/declaratii.js
+  static/js/ecrane/emitere_ecran.js
+  static/js/ecrane/firme.js
+  static/js/ecrane/validat.js
+  static/js/navigator.js
+  static/stil.css
+  frontend_test/e2e/e2e_lot12_c151.py
+  frontend_test/e2e/e2e_lot81.py
+  frontend_test/e2e/e2e_bloc_c.py
+  frontend_test/e2e/e2e_lot12_stoc2.py
+  frontend_test/e2e/e2e_lot12_texte.py
+  PILOT_CRITERII.md
+  core/facturi.py
+  core/contare_facturi.py
+  core/facturi_api.py
+  static/js/ecrane/facturi_ecran.js
+  static/js/ecrane/raporteaza.js
+  static/js/ecrane/setari.js
+  frontend_test/e2e/e2e_bloc_f.py
+  frontend_test/e2e/e2e_lot10_valuta.py
+  frontend_test/e2e/e2e_lot14.py
+  frontend_test/e2e/e2e_pilot_17_5_V2.py (nou)

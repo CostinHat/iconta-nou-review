@@ -357,6 +357,8 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
    primul cadru, deci se vede din primul cadru; estomparea scurtă rămâne. Înainte, în primul cadru fereastra era complet transparentă — blocul fiscal
    al bonului (#d-fiscal) citit atunci era „invizibil” (e2e_bon_cui_17_5_P2 pica la întâmplare, în funcție de momentul citirii). */
 @keyframes aparitie-overlay { from { opacity: .6; } to { opacity: 1; } }
+@keyframes aparitie-fereastra-lucru { from { opacity: .6; } to { opacity: 1; } }
+.fereastra.fer-lucru, .fereastra.fer-tabel { animation-name: aparitie-fereastra-lucru; }
 @keyframes aparitie-fereastra { from { opacity: .6; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 
@@ -3902,6 +3904,8 @@ fieldset { min-width: 0; }
   table.ds-tabel-stiva > :is(tbody, tfoot) > tr > :is(td, th)[colspan]:not([colspan="1"]) { grid-column: 1 / -1; }
   /* [17.5-F12, AC243 — DS v2.139 (1)] celula acțiunilor rândului ia tot rândul cardului: butonul cu eticheta lungă («Marchează depusă în afara
      iConta.eu», 149 px într-o coloană de 157 px pe E_F11) se întinde peste coloanele cardului, nu se strânge și nu-și micșorează fontul */
+  /* AC243. Lățimea minimă a acțiunii contează și când se măsoară dacă tabelul încape fără stivuire. */
+  .cf-rand-decl .cf-extern-btn:not(.buton-fara-rupere) { min-width: 200px; }
   table.ds-tabel-stiva > :is(tbody, tfoot) > tr > td.ds-tabel-actiuni { grid-column: 1 / -1; text-align: right !important; }
   table.ds-tabel-stiva > :is(tbody, tfoot) > tr > td.ds-tabel-actiuni .buton-xs:not(.buton-fara-rupere) { min-width: 200px; }
   table.ds-tabel-stiva > :is(tbody, tfoot) > tr > :is(td, th)[data-eticheta]::before { content: attr(data-eticheta); display: block; font-size: 12px; font-weight: 400; line-height: 16px; color: var(--gri); }
@@ -3928,4 +3932,10 @@ table.ds-tabel-proba :is(th, td) { overflow-wrap: normal !important; word-break:
    corp și acțiunea principală își păstrează bara de 72 px. */
 @media (max-width: 700px) {
   .fereastra-corp.cu-zona:has(> .fereastra-jos) > #c-rezumat { padding-block: 2px; }
+  .fereastra-corp.cu-zona:has(> .fereastra-jos) > #c-rezumat > :is(h2, p, .tip-desc) { margin-bottom: 1px; }
+}
+
+/* Q4 e.1: păstrează în corp controalele de închidere și acțiunea de blocare la 1366×768. */
+@media (max-height: 768px) {
+  .fereastra-corp > #il-stare-perioada { margin-bottom: 2px; }
 }

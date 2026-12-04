@@ -828,6 +828,7 @@ def declaratii_fapt(conn_schema, schema, vector, azi, *, jos=None, sus_zile=PRAG
             # cu achizitii intracomunitare REALE.
             neclar.append(_af.afirmatie(
                 "absenta_observatie", "d205",
+                domeniu_de=f"{Y}-01", domeniu_pana=f"{Y}-12",
                 surse_consultate=f"registrul de note validate pe {Y} (rulaj cont 457)",
                 motiv=f"D205 — nu se poate verifica: există note validate pe {Y}, dar niciun rulaj "
                                     f"pe contul 457 (dividende). Absența unei înregistrări nu dovedește "
