@@ -124,7 +124,7 @@ def test_def_252_facturile_preluate_intra_in_scadentar_si_le_stinge_banca(patron
     pg.set_input_files("#bk-fisier", {"name": "extras_p252.csv", "mimeType": "text/csv", "buffer": extras.encode("utf-8")})
     # o singură linie: „1 linie importată” (singularul, `cate` din firme.js), nu „importate”
     pg.wait_for_function("() => document.querySelector('#bk-mesaj').innerText.includes('linie importată')", timeout=30000)
-    assert "1 linie importată: 1 potrivită pe facturi, 0 fără potrivire" in " ".join(pg.inner_text("#bk-mesaj").split()), \
+    assert "1 linie importată: 1 potrivire exactă, 0 potriviri parțiale, 0 fără potrivire" in " ".join(pg.inner_text("#bk-mesaj").split()), \
         pg.inner_text("#bk-mesaj")
     linie = pg.locator("#bk-lista tbody.tn-nota", has_text="Incasare FA-101").first
     linie.wait_for(timeout=20000)

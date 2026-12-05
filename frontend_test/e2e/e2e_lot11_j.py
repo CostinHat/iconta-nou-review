@@ -132,7 +132,7 @@ def test_def_23_generarea_amortizarii_inactiva_pe_luna_amortizata_cu_nota_numita
 # ================================================================ 422 — contorul „De validat” și clopoțelul
 def _note_pe_card(pg):
     t = pg.inner_text(".cab-card-sinteza[data-cheie='validat']")
-    m = re.search(r"(\d+)\s+(?:de\s+)?not[ăe] de validat", t)
+    m = re.search(r"(\d+)\s+(?:de\s+)?not[ăe]", t)
     return int(m.group(1)) if m else 0
 
 
@@ -163,12 +163,12 @@ def test_def_422_contorul_de_validat_si_clopotelul_urmeaza_actiunile(ana, patron
     pg.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")   # șeful se întoarce în filă
     pg.wait_for_function("(t) => (document.querySelector('#nav-clopot-badge') || {}).textContent === t", arg=_insigna(n0 + 2), timeout=20000)   # 1 necitită + n0 + 1 note
     pg.wait_for_function("(n) => { const t = document.querySelector(\".cab-card-sinteza[data-cheie='validat']\").innerText;"
-                         " const m = t.match(/(\\d+)\\s+(?:de\\s+)?not[ăe] de validat/); return (m ? +m[1] : 0) === n; }",
+                         " const m = t.match(/(\\d+)\\s+(?:de\\s+)?not[ăe]/); return (m ? +m[1] : 0) === n; }",
                          arg=n0 + 1, timeout=20000)
     patron.captura("dupa_trimitere")
     pg.evaluate("async (cid) => { const m = await import('/static/js/api.js'); await m.api.post(`/coada/${cid}/aproba`, {}); }", cid)
     pg.wait_for_function("(t) => (document.querySelector('#nav-clopot-badge') || {}).textContent === t", arg=_insigna(n0), timeout=20000)
     pg.wait_for_function("(n) => { const t = document.querySelector(\".cab-card-sinteza[data-cheie='validat']\").innerText;"
-                         " const m = t.match(/(\\d+)\\s+(?:de\\s+)?not[ăe] de validat/); return (m ? +m[1] : 0) === n; }",
+                         " const m = t.match(/(\\d+)\\s+(?:de\\s+)?not[ăe]/); return (m ? +m[1] : 0) === n; }",
                          arg=n0, timeout=20000)
     patron.captura("dupa_validare")

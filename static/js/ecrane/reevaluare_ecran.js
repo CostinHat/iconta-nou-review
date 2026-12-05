@@ -1,3 +1,4 @@
+import { insereazaFragmentUnic } from "../ds_piese.js?v=94e7d4f4e6";
 // [lotul 10, deficiența 429, comanda Costin 10.1 pct.8] Reevaluarea lunară în valută, PROPUSĂ de aplicație: „La închiderea lunii,
 // aplicația propune singură creanțele și datoriile în valută neîncasate (pe factură), disponibilitățile în valută, cursul din evidență,
 // cursul BNR din ultima zi bancară și diferența pe 665/765; contabilul verifică și generează nota.” Temeiul: OMFP 1802/2014 pct.325
@@ -183,7 +184,7 @@ export async function ecranReevaluareValuta(corp, nav, t, an, luna, opt = {}) {
           pas: pasNota(r),
         });
         if (opt.jurnal) {
-          z.insertAdjacentHTML("afterend", `<p><button class="buton-secundar" id="rv-jurnal" data-actiune="GET /tenants/{tenant_id}/jurnal">Vezi nota în Registrul jurnal →</button></p>`);
+          insereazaFragmentUnic(z, "afterend", `<p><button class="buton-secundar" id="rv-jurnal" data-actiune="GET /tenants/{tenant_id}/jurnal">Vezi nota în Registrul jurnal →</button></p>`);
           corp.querySelector("#rv-jurnal").addEventListener("click", () => opt.jurnal({ an, luna, evidentiaza: [r.inregistrare_id] }));
         }
       } catch (e) {

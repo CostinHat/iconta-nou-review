@@ -15,10 +15,9 @@ BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || echo "")
 # [16.1-C3, pct.3] contractul la început: la primul commit al unei ramuri lucru/* după merge-base cu main, HOOK-ul (nu Code) rulează `publica_lot.py --proba` — rândul pasului a)
 # din jurnal_verificare.csv pe commitul de bază, cu captură; scrie faza „proba_contract” în jurnal. Un lot fără „proba_contract” verde = STOP la publicare.
 case "$BRANCH" in lucru/*)
-    if [ "$(git rev-list --count main..HEAD 2>/dev/null)" = "1" ]; then
-        PYP=./venv/bin/python; [ -x "$PYP" ] || PYP=python3
-        "$PYP" scripts/publica_lot.py --proba || echo "[post-commit] proba_contract ROȘIE: lotul nu se poate publica până la rândul pasului a) pe commitul de bază"
-    fi ;;
+    PYP=./venv/bin/python; [ -x "$PYP" ] || PYP=python3
+    "$PYP" scripts/proba_la_commit.py || echo "[post-commit] proba_contract ROȘIE: consultă jurnalul înainte de publicare"
+    ;;
 esac
 [ "$BRANCH" = "main" ] || exit 0   # alte ramuri de lucru raman in seama executorului
 

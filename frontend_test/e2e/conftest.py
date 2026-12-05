@@ -106,6 +106,8 @@ def sesiune(email, prima_intrare=False):
         s = auth_api.sesiune_pentru_user(conn, u[0]) if u else None
         conn.rollback()
     assert s and s.get("ok"), "contul de test %s nu e disponibil" % email
+    if not prima_intrare:
+        s["user"]["bun_venit_vazut"] = True   # profilul implicit al scenelor este un utilizator revenit
     return ("sessionStorage.setItem('iconta_token'," + json.dumps(s["token"]) + ");"
             "sessionStorage.setItem('iconta_user'," + json.dumps(json.dumps(s["user"])) + ");")
 
@@ -179,6 +181,28 @@ if not getattr(_Page.click, "_cu_details", False):
     _Page.click._cu_details = True
 
 
+def verifica_id_fereastra(pg):
+    """În fereastra activă fiecare ID desemnează un singur element."""
+    repetate = pg.evaluate("""() => {
+      const f = document.querySelector('.fereastra-overlay:not(.fundal) .fereastra');
+      const ids = [...(f?.querySelectorAll('[id]') || [])].map(el => el.id);
+      return ids.filter((id, i) => ids.indexOf(id) !== i);
+    }""")
+    assert not repetate, "ID-uri duplicate în fereastra activă: %r" % repetate
+    lipsuri = pg.evaluate("""() => {
+      const f = document.querySelector('.fereastra-overlay:not(.fundal) .fereastra');
+      if (!f || !window.__interactiuniY) return [];
+      return [...f.querySelectorAll('span,div,p')].filter(el => {
+        if (!window.__interactiuniY.has(el) && !el.onclick) return false;
+        if (el.getAttribute('role') === 'button' && el.tabIndex === 0) return false;
+        if (el.closest('button,a[href],label') || el.querySelector('button,a[href],label,[role="button"],input')) return false;
+        return el.matches('.btn-link,[data-actiune],[role="button"]') || getComputedStyle(el).cursor === 'pointer';
+      }).map(el => el.outerHTML.split('>')[0]);
+    }""")
+    assert not lipsuri, "Acțiuni de clic fără semantică de tastatură: %r" % lipsuri
+
+
+
 class Ecran:
     """O pagină cu un cont logat + ce a observat (erori JS, cereri eșuate) + captura numită după deficiență."""
 
@@ -215,6 +239,7 @@ class Ecran:
 
     def fereastra(self):
         """Textul ferestrei din față (ce citește contabilul)."""
+        verifica_id_fereastra(self.pg)
         return self.pg.evaluate("() => { const f = [...document.querySelectorAll('.fereastra')].pop(); "
                                 "return f ? f.innerText : document.body.innerText; }")
 
@@ -487,3 +512,37 @@ def pytest_ignore_collect(collection_path, config):
     if _sare.sare_fisier(str(collection_path)):
         return True
     return None
+
+
+@pytest.fixture(autouse=True)
+def importurile_din_browser_nu_intorc_500(monkeypatch):
+    """Orice import de fișier exercitat de plasă trebuie să răspundă fără eroare internă."""
+    from urllib.parse import urlsplit
+    from playwright.sync_api import Browser
+    original = Browser.new_context
+    erori = []
+
+    def verifica(raspuns):
+        cerere = raspuns.request
+        cale = urlsplit(raspuns.url).path
+        if cerere.method in ("POST", "PUT") and raspuns.status >= 500:
+            tip = cerere.headers.get("content-type", "")
+            if "multipart/form-data" in tip or "import" in cale:
+                erori.append((cerere.method, cale, raspuns.status))
+
+    def context(self, *args, **kwargs):
+        ctx = original(self, *args, **kwargs)
+        ctx.add_init_script("""(() => {
+          const ascultatori = new WeakSet();
+          const leaga = EventTarget.prototype.addEventListener;
+          EventTarget.prototype.addEventListener = function(tip, ...rest) {
+            if (tip === "click" && this instanceof Element) ascultatori.add(this);
+            return leaga.call(this, tip, ...rest);
+          };
+          window.__interactiuniY = ascultatori;
+        })();""")
+        ctx.on("response", verifica)
+        return ctx
+    monkeypatch.setattr(Browser, "new_context", context)
+    yield
+    assert not erori, erori

@@ -503,7 +503,7 @@ async function actualizeazaFirme(grila) {
     const lista = (r && r.tenants) || [];
     const total = lista.length;
     const active = lista.filter((t) => t.activ).length;
-    zona.innerHTML = `<b>${active}</b> ${dupaNumar(active, "firmă activă", "firme active")}`;
+    zona.innerHTML = active ? `<b>${active}</b> ${dupaNumar(active, "firmă activă", "firme active")}` : "Nicio firmă activă";
   } catch (e) {
     zona.innerHTML = "—";
   }
@@ -541,46 +541,35 @@ async function actualizeazaControl(grila) {
 
 
 // Termene: sinteza din /termene (urmatoarea scadenta)
-async function actualizeazaTermene(grila) {
+export async function actualizeazaTermene(grila) {
   const zona = grila.querySelector('[data-cheie="termene"]');
   if (!zona) return;
   try {
     const r = await api.get("/termene");
-    const u = r && r.urmatoarea;
-    const nrRestante = (r && r.restante) || 0;   // [719, 14.3] restanțele (termen trecut, nedepuse) sunt în /termene, primele
-    if (u) {
-      zona.innerHTML = `${nrRestante ? `<b class="tip-figura">${nrRestante}</b> ${dupaNumar(nrRestante, "restanță", "restanțe")} · ` : ""}Următoarea scadență: <b>${dataRo(u.termen, "zi_luna_text")}</b>`;   // [P1b] dataRo canonic, nu formator local
-      return;
-    }
-    if (nrRestante) {
-      zona.innerHTML = `<b class="tip-figura">${nrRestante}</b> ${dupaNumar(nrRestante, "restanță", "restanțe")} · nicio scadență în 60 de zile`;
-      return;
-    }
-    // [reconciliere_termene 14.08.2026] "Nicio scadență apropiată" suna curat chiar cand exista restante:
-    // fereastra Termene [azi, azi+60] le exclude prin constructie (term<azi), dar semaforul le arata. Distingem
-    // dupa restantele din /control-fiscal (firme cu declaratii lipsa). Fetch-ul e in try-ul exterior (nu catch
-    // gol nou - garda test_catch_vizibil): daca /control-fiscal pica, cade pe acelasi catch ca /termene.
-    const c = await api.get("/control-fiscal");
-    const restante = ((c && c.firme) || []).filter((f) => (f.lipsa || 0) > 0).length;
-    zona.innerHTML = restante
-      ? `Nicio scadență în 60 de zile · <b class="tip-figura">${restante}</b> cu restanță`
-      : "Nicio scadență în 60 de zile";   // [p80_texte_scurte]
-  } catch {}
+    if (!Array.isArray(r?.grupuri) || !Array.isArray(r.neevaluate)) throw new Error("Date incomplete");
+    const aproape = r.grupuri.filter((g) => g.zile >= 0 && g.zile <= 7)
+      .reduce((n, g) => n + g.items.reduce((suma, i) => suma + i.nr_firme, 0), 0);
+    zona.innerHTML = _semaforCard([
+      { n: r.restante, cls: "pct-rosu", txt: dupaNumar(r.restante, "restanță", "restanțe") },
+      { n: aproape, cls: "pct-galben", txt: dupaNumar(aproape, "scadență apropiată", "scadențe apropiate") },
+      { n: r.neevaluate.length, cls: "pct-gri", txt: dupaNumar(r.neevaluate.length, "firmă neevaluată", "firme neevaluate") },
+    ], "Nicio scadență apropiată", 1);
+  } catch { zona.textContent = "Termenele nu au putut fi verificate."; }
 }
-
 
 // Coada pe ecranul principal: patru-ochi ACTIV -> "De validat" (la_senior); DEZACTIVAT -> "De depus".
 // [coada_vizibila_mono_v1] Fluxul declarație->coadă e necondiționat, deci ȘI afișajul trebuie să existe
 // indiferent de patru-ochi. Cu patru-ochi OFF (mono-utilizator) nu există validare în doi: tot ce e în
 // coadă (la_senior + aprobata) e „de depus", altfel coada rămânea invizibilă și nu se putea depune.
-async function actualizeazaValidat(grila) {
+export async function actualizeazaValidat(grila, asistent = false) {
   const zona = grila.querySelector('[data-cheie="validat"]');
   if (!zona) return;
   const card = zona.closest(".cab-card");
   const titluEl = card ? card.querySelector(".cab-card-titlu") : null;
   try {
     const [rc, rpo] = await Promise.all([api.get("/coada"), api.get("/eu/patru-ochi")]);
-    const coada = (rc && rc.coada) || [];
+    if (!Array.isArray(rc?.coada) || typeof rpo?.efectiv !== "boolean") throw new Error("Date incomplete");
+    const coada = rc.coada;
     // [po_efectiv_v1] `efectiv` = politica AND aplicabilitate (aceeasi stare pe care o foloseste
     // enforcement-ul la aprobare). Pe `activ` brut, cardul zicea "De validat" pe un cabinet cu un
     // singur validator, unde nimeni nu are pe cine astepta.
@@ -591,7 +580,6 @@ async function actualizeazaValidat(grila) {
     // intrau în „nevalidate”, iar titlul „De depus” acoperea notele de validat.
     const noteDeValidat = noteDeValidatInCoada(coada);   // [lotul 13, 563] note, nu documente — aceeași funcție ca fereastra „De validat”
     const declaratii = coada.filter((c) => c.fel !== "nota");
-    const laSenior = declaratii.filter((c) => c.stare === "la_senior").length;
     // [R41 partea II] „de depus" numara DOAR ce e gata de depus — `gata_de_depus` vine de la
     // server (coada_api.gata_de_depus), aceeasi definitie pe care o foloseste poarta care refuza
     // depunerea. Pana azi cardul numara tot ce e in coada, deci spunea „3 declaratii de depus"
@@ -605,29 +593,21 @@ async function actualizeazaValidat(grila) {
     const inLucruLista = declaratii.filter((c) => c.stare === "la_senior" || c.stare === "aprobata");
     // [297] declarația DEPĂȘITĂ (datele-sursă s-au schimbat după generare) nu e „neverificată”: se generează din nou — numită separat
     const depasite = inLucruLista.filter((c) => c.depasita).length;
-    const nevalidate = inLucruLista.filter((c) => !c.gata_de_depus && !c.depasita).length;
-    const partDepasite = depasite
-      ? ` · <b class="tip-figura">${depasite}</b> ${dupaNumar(depasite, "depășită", "depășite")}, de generat din nou` : "";
-    _coadaTitlu = titluCardCoada({ patruOchi, note: noteDeValidat });   // [313] aceeași regulă cu fereastra
-    if (titluEl) titluEl.textContent = _coadaTitlu;
-    const partNote = noteDeValidat ? `<b class="tip-figura">${noteDeValidat}</b> ${dupaNumar(noteDeValidat, "notă de validat", "note de validat")}` : "";
-    let s;
-    if (patruOchi) {
-      s = `<b class="tip-figura">${laSenior}</b> ${dupaNumar(laSenior, "declarație de validat", "declarații de validat")}`;
-      if (apGata) s += ` · <b class="tip-figura">${apGata}</b> de depus`;
-      if (nevalidate) s += ` · <b class="tip-figura">${nevalidate}</b> ${dupaNumar(nevalidate, "declarație neverificată", "declarații neverificate")}`;
-    } else {
-      const gata = inLucruLista.filter((c) => c.gata_de_depus).length;
-      s = `<b class="tip-figura">${gata}</b> ${dupaNumar(gata, "declarație de depus", "declarații de depus")}`;
-      if (nevalidate) s += ` · <b class="tip-figura">${nevalidate}</b> ${dupaNumar(nevalidate, "declarație neverificată", "declarații neverificate")}, de deschis`;
+    const titlu = titluCardCoada({ patruOchi, note: noteDeValidat });
+    if (!asistent) {
+      _coadaTitlu = titlu;
+      if (titluEl) titluEl.textContent = titlu;
     }
-    s += partDepasite;
-    zona.innerHTML = partNote ? `${partNote} · ${s}` : s;
-    // [Retest 2 pct.12] ciornele tale, numărate pe card: se văd fără căutare (lista e la capătul ferestrei)
-    try {
-      const rcm = await api.get("/eu/ciorne");
-      if (rcm && rcm.total) zona.innerHTML += ` · <b class="tip-figura">${rcm.total}</b> ${dupaNumar(rcm.total, "notă a ta în ciornă", "note ale tale în ciornă")}`;
-    } catch (e) { /* cardul rămâne cu coada; lista din fereastră spune eșecul */ }
+    const inAsteptare = declaratii.filter((c) => c.stare === "la_senior" && !c.depasita).length;
+    const deVerificat = inLucruLista.filter((c) => !c.gata_de_depus && !c.depasita && (!patruOchi || c.stare !== "la_senior")).length;
+    const parti = [
+      { n: noteDeValidat, txt: dupaNumar(noteDeValidat, "notă", "note") },
+      { n: patruOchi ? inAsteptare : 0, txt: "de validat" },
+      { n: patruOchi ? apGata : inLucruLista.filter((c) => c.gata_de_depus && !c.depasita).length, txt: "de depus" },
+      { n: deVerificat, txt: "de verificat" },
+      { n: depasite, cls: "pct-rosu", txt: dupaNumar(depasite, "depășită", "depășite") },
+    ];
+    zona.innerHTML = _semaforCard(parti, "Nimic de validat", 1);
   } catch (e) {
     zona.textContent = "Coada nu s-a putut încărca; deschide cardul pentru detalii.";   // [lotul 13, e2e 203] nu rămâne textul de pornire
   }

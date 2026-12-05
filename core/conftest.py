@@ -83,3 +83,39 @@ def contor_schema_pastrat():
     yield inainte
     with _db.get_conn() as c, c.cursor() as cur:
         _tp.contor_schema(cur, inainte)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _schemele_create_de_suita():
+    """C252: o schemă nouă poate supraviețui ștergerii rândului firmei. Reținem OID-ul alocat de creator."""
+    from core import db, garda_scheme_test as garda, tenant_provisioning
+    from psycopg2 import OperationalError
+    try:
+        db.init_pool()
+        with db.get_conn() as conn, conn.cursor() as cur:
+            initial = garda.inventar(cur)
+    except OperationalError:
+        # Și testele pure pot folosi conftest.py fără PostgreSQL. Dacă se deschide
+        # ulterior o conexiune, primul creator captează inventarul înainte de DDL.
+        initial = None
+    create = {}
+    original = tenant_provisioning.creeaza_schema
+
+    def creeaza(conn, schema_noua, sql_template):
+        nonlocal initial
+        if initial is None:
+            with conn.cursor() as cur:
+                initial = garda.inventar(cur)
+        original(conn, schema_noua, sql_template)
+        with conn.cursor() as cur:
+            cur.execute("SELECT oid FROM pg_namespace WHERE nspname = %s", (schema_noua,))
+            oid, = cur.fetchone()
+        create[(oid, schema_noua)] = os.environ.get("PYTEST_CURRENT_TEST", "colectare")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(tenant_provisioning, "creeaza_schema", creeaza)
+        yield
+    if initial is None:
+        return
+    with db.get_conn() as conn, conn.cursor() as cur:
+        ramase = garda.incheie(cur, initial, create)
+    assert not ramase, "C252: scheme noi fără proveniență dovedită, păstrate: %r" % ramase

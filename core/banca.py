@@ -89,20 +89,17 @@ def regula_cont(linie):
         tip = "client" if sens == "credit" else "furnizor"
 
     cont_plata, cont_incasare = MONOGRAFIE[tip]
+    sens_invers = (sens == "credit" and cont_incasare is None) or (sens == "debit" and cont_plata is None)
     if sens == "credit":          # bani intră: 5121 = cont
-        cont = cont_incasare
-        if cont is None:
-            raise ValueError(f"tip {tip!r} nu apare ca încasare (credit extras)")
+        cont = cont_incasare or cont_plata
         nota = _nota(banca, cont, suma)
     elif sens == "debit":          # bani ies: cont = 5121
-        cont = cont_plata
-        if cont is None:
-            raise ValueError(f"tip {tip!r} nu apare ca plată (debit extras)")
+        cont = cont_plata or cont_incasare
         nota = _nota(cont, banca, suma)
     else:
         raise ValueError(f"sens necunoscut: {sens!r}")
 
-    return {"nota": nota, "tip": tip, "cui": cui, "tip_detectat": detectat}
+    return {**({"sens_invers": True} if sens_invers else {}), "nota": nota, "tip": tip, "cui": cui, "tip_detectat": detectat}
 
 
 def contabilizeaza_extras(linii):

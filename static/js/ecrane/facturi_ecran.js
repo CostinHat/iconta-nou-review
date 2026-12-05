@@ -162,6 +162,8 @@ export function textCitireSpv(c) {
 // deci două ferestre „Facturi primite” nu se anulează între ele), iar mesajul fiecărei operații se arată de citirea care termină ultima
 const _mesajePrimite = new WeakMap();
 export async function primiteSPV(corp, nav, tenantId, opt, mesaj = null) {
+  // [17.5-Y, AC362] cadrul mută motivul în bara ferestrei (cadru.js:388), iar bara supraviețuiește redesenării: exemplarul vechi iese înainte de a desena din nou
+  for (const vechi of (corp.closest(".fereastra-overlay") || document).querySelectorAll("#fp-verifica-motiv")) vechi.remove();
   const actuala = ultimaCerere(corp)();
   if (mesaj) _mesajePrimite.set(corp, [...(_mesajePrimite.get(corp) || []), mesaj]);
   corp.innerHTML = `<p class="ecran-nota">Se încarcă…</p>`;
@@ -180,6 +182,7 @@ export async function primiteSPV(corp, nav, tenantId, opt, mesaj = null) {
     <div id="fp-spv" style="margin-bottom:10px"></div>
     <p class="pf-intro" id="fp-actiuni">
       <button class="buton-secundar" id="fp-verifica" data-actiune="POST /tenants/{tenant_id}/spv/verifica-acum">Verifică acum în SPV</button>
+      <span class="ds-motiv-inactiv" id="fp-verifica-motiv" hidden></span>
       <label class="buton-secundar" style="margin-left:6px" data-actiune="POST /tenants/{tenant_id}/facturi-primite/import-xml">Importă XML UBL
         <input type="file" id="fp-xml" accept=".xml,.zip" multiple hidden aria-label="Fișier XML UBL al facturii primite"></label>
       <button class="buton-secundar" id="fp-manual" style="margin-left:6px" data-actiune="POST /tenants/{tenant_id}/facturi-primite/manual">Introdu factura de mână</button>
@@ -222,11 +225,13 @@ export async function primiteSPV(corp, nav, tenantId, opt, mesaj = null) {
   // [17.5-F, 823] fără conexiune SPV (aceeași stare pe care o arată #fp-spv: „neconectat”) citirea nu are ce face: butonul rămâne, inactiv, cu motivul la vedere
   // [17.5-H2, 823.1] la fel când cabinetul e conectat, dar certificatul nu are drept pe CUI-ul firmei („neacoperit”: «SPV: fără drept pentru această firmă»)
   const motivSpv = { neconectat: "Firma nu e conectată la SPV", neacoperit: "Firma nu are drept în SPV: certificatul cabinetului nu acoperă CUI-ul ei" }[st && (st.acoperire || (st.conectat ? "neverificat" : "neconectat"))];
-  if (st && motivSpv) {
-    const bV = corp.querySelector("#fp-verifica");
-    bV.disabled = true;
-    bV.insertAdjacentHTML("afterend", ` <span class="ds-motiv-inactiv" id="fp-verifica-motiv">${motivSpv}</span>`);
-  }
+  const bV = corp.querySelector("#fp-verifica");
+  const explicatie = corp.querySelector("#fp-verifica-motiv");
+  bV.disabled = !automat;
+  explicatie.textContent = motivSpv || (!automat ? "Dreptul în SPV nu a putut fi confirmat." : "");
+  explicatie.hidden = !explicatie.textContent;
+  if (explicatie.hidden) bV.removeAttribute("aria-describedby");
+  else bV.setAttribute("aria-describedby", explicatie.id);
   zLista.innerHTML = !lista.length
     ? `<div class="stare-goala">Nicio factură primită de validat.${automat ? " Facturile de la furnizori apar aici automat din SPV; le validezi înainte să intre în cheltuieli." : " Până la conectarea SPV, le încarci cu „Importă XML UBL”."}</div>`
     : `<p class="pf-intro">De la furnizori · de validat înainte de cheltuieli.</p>
@@ -300,7 +305,7 @@ function primitaDetaliu(corp, nav, tenantId, p, opt, categorii331 = []) {
     <div style="margin-top:14px">
       <button class="buton-primar" id="pr-valideaza" data-actiune="POST /tenants/{tenant_id}/facturi-primite/{primita_id}/valideaza"${p.neconcordanta_tva ? ` aria-describedby="pr-neconcordanta"${atributeInactiv("Factura nu se poate contabiliza: TVA-ul din XML nu se reconciliază cu defalcarea pe cote (vezi caseta de sus).")}` : ""}>Validează (scrie nota pe contul ales)</button>
       <button data-actiune="POST /tenants/{tenant_id}/facturi-primite/{primita_id}/respinge" class="btn-link" id="pr-respinge" style="margin-left:10px">Respinge</button>
-      <span class="btn-link" id="pr-xml" style="margin-left:10px">Vezi XML brut</span>
+      <button type="button" class="btn-link" id="pr-xml">Vezi XML brut</button>
     </div>
     <div id="pr-zona" style="margin-top:10px"></div>
     <div id="pr-xml-zona" style="margin-top:10px"></div>`;
@@ -731,8 +736,9 @@ async function istoricFacturi(corp, nav, tenantId, opt) {
             <div class="pf-frand-sub">${dataRo(f.data_emitere)}${dir ? " \u00b7 " + dir : ""}${storno}${tipTag}${stareInc}${spv}</div>
           </div>
           <span class="pf-frand-suma">${suma}</span>
-          ${(!opt.client && !f.nota_contare && !f.motiv_necontare) ? `<span class="btn-link fac-cont" data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/contabilizeaza" data-cid="${f.id}" style="margin-left:8px">Conteaz\u0103</span>` : ""}
-        </button>${!opt.client && f.motiv_necontare ? `
+        </button>
+          ${(!opt.client && !f.nota_contare && !f.motiv_necontare) ? `<button type="button" class="btn-link fac-cont" data-context-q7="stare-document" data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/contabilizeaza" data-cid="${f.id}" style="margin-left:8px">Conteaz\u0103</button>` : ""}
+        ${!opt.client && f.motiv_necontare ? `
           <button type="button" class="buton-secundar fac-cont-bon" data-context-q7="tip-document" data-cid="${f.id}" disabled aria-describedby="fac-bon-motiv-${f.id}">Contează</button>
           <span class="tip-micut" id="fac-bon-motiv-${f.id}">${esc(f.motiv_necontare)}</span>` : ""}`;
         }).join("");
@@ -864,9 +870,9 @@ export async function scadentarEcran(corp, nav, tenantId, opt) {
     let valva = "";
     if (d.optin) {
       const amanat = l.notificare_amanata_pana && l.notificare_amanata_pana >= aziISO;
-      valva = l.notificare_stop ? ` · <b>notificări oprite</b> <span class="btn-link" data-reia="${l.id}" data-actiune="PUT /tenants/{tenant_id}/facturi/{factura_id}/notificare">reia</span>`
-        : amanat ? ` · amânat până ${dataRo(l.notificare_amanata_pana)} <span class="btn-link" data-reia="${l.id}" data-actiune="PUT /tenants/{tenant_id}/facturi/{factura_id}/notificare">reia</span>`
-        : ` · <span class="btn-link" data-stop="${l.id}" data-actiune="PUT /tenants/{tenant_id}/facturi/{factura_id}/notificare">nu notifica</span> <span class="btn-link" data-amana="${l.id}" data-actiune="PUT /tenants/{tenant_id}/facturi/{factura_id}/notificare">amână 30 zile</span>`;
+      valva = l.notificare_stop ? ` · <b>notificări oprite</b> <button type="button" class="btn-link" data-reia="${l.id}" data-actiune="PUT /tenants/{tenant_id}/facturi/{factura_id}/notificare">reia</button>`
+        : amanat ? ` · amânat până ${dataRo(l.notificare_amanata_pana)} <button type="button" class="btn-link" data-reia="${l.id}" data-actiune="PUT /tenants/{tenant_id}/facturi/{factura_id}/notificare">reia</button>`
+        : ` · <button type="button" class="btn-link" data-stop="${l.id}" data-actiune="PUT /tenants/{tenant_id}/facturi/{factura_id}/notificare">nu notifica</button> <button type="button" class="btn-link" data-amana="${l.id}" data-actiune="PUT /tenants/{tenant_id}/facturi/{factura_id}/notificare">amână 30 zile</button>`;
     }
     // [lotul 12, 467] rândul deschide factura (ca în „Istoric facturi”)
     return `
@@ -874,10 +880,10 @@ export async function scadentarEcran(corp, nav, tenantId, opt) {
         <span class="cf-dot" style="background:${s.dot};flex-shrink:0"></span>
         <div class="pf-frand-text">
           <div class="pf-frand-nume">${l.numar ? esc(numarCuSerie(l.serie, l.numar)) : "—"}${l.tert_nume ? " · " + esc(l.tert_nume) : ""}</div>
-          <div class="pf-frand-sub">${sub}${preluata}${partial}${valva}</div>
+          <div class="pf-frand-sub">${sub}${preluata}${partial}</div>
         </div>
         <span class="pf-frand-suma">${cuMoneda(l.suma, l.moneda)}</span>
-      </button>`;
+      </button>${valva}`;
   };
   const randFacturi = (linii) => {
     if (!(linii || []).length) return `<div class="stare-goala">Nicio factură emisă neîncasată.</div>`;
@@ -1344,7 +1350,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         inactiv(bSpv, "Factura e deja trimisă în SPV: se retrimite numai după un răspuns de respingere.");
       }
       zonaSpv.innerHTML = `<span class="fd-stare" style="color:${cul}">SPV: ${ET[st.stare] || st.stare}</span>`
-        + (st.error_message ? ` <span class="btn-link" id="fd-spv-det">vezi mesajul</span>` : "");
+        + (st.error_message ? ` <button type="button" class="btn-link" data-context-q7="stare-document" id="fd-spv-det">vezi mesajul</button>` : "");
       corp.querySelector("#fd-spv-det")?.addEventListener("click", () =>
         arataMesaj(zonaSpv, st.error_message, st.stare === "nok" ? "avert" : "eroare"));
     }

@@ -587,7 +587,7 @@ def test_pozitie_f078_salariatul_se_adauga_si_se_corecteaza_din_ecran(patron, fi
 # ── F073 — Reconciliere bancară ──────────────────────────────────────────────────────────────────────────────────────────────────
 def test_pozitie_f073_extrasul_se_potriveste_exact_pe_combinatie_si_partial(patron, firma_proaspata):
     """F073. Pașii: trei clienți cu facturi deschise (A: 363,00; B: 121,00 + 242,00; C: 121,00, emise pe ruta formularului) -> Bancă ->
-    extrasul cu trei încasări (CUI-ul clientului în descriere): „3 linii importate: 3 potrivite pe facturi, 0 fără potrivire”; A 363,00
+    extrasul cu trei încasări (CUI-ul clientului în descriere): „3 linii importate: 2 potriviri exacte, 1 potrivire parțială, 0 fără potrivire”; A 363,00
     -> „Potrivire exactă” pe factura ei; B 363,00 -> „Potrivire exactă” pe amândouă facturile (121,00 + 242,00); C 60,50 -> „Parțial”, pe
     factura ei cu 60,50 -> „Contează” pe A: nota 5121 = 4111 de 363,00 e creată, iar factura lui A nu mai e deschisă."""
     f = firma_proaspata
@@ -604,7 +604,7 @@ def test_pozitie_f073_extrasul_se_potriveste_exact_pe_combinatie_si_partial(patr
     _card(patron, "banca", "#bk-fisier")
     pg.set_input_files("#bk-fisier", {"name": "extras_f073_%d.csv" % time.time(), "mimeType": "text/csv", "buffer": extras.encode("utf-8")})
     pg.wait_for_function("() => document.querySelector('#bk-mesaj').innerText.includes('importate')", timeout=30000)
-    assert "3 linii importate: 3 potrivite pe facturi, 0 fără potrivire" in pg.inner_text("#bk-mesaj"), pg.inner_text("#bk-mesaj")
+    assert "3 linii importate: 2 potriviri exacte, 1 potrivire parțială, 0 fără potrivire" in pg.inner_text("#bk-mesaj"), pg.inner_text("#bk-mesaj")
     pg.wait_for_selector("#bk-lista tbody.tn-nota:has-text('CUI %s')" % cc, timeout=20000)
 
     def _rand(cui):

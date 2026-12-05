@@ -1,3 +1,4 @@
+import { insereazaFragmentUnic } from "../ds_piese.js?v=94e7d4f4e6";
 // raporteaza.js — cardul Raporteaza (perspectiva utilizatorului care proceseaza).
 // Trimite o observatie catre Admin iConta; vede firul cu raspunsuri; bec rosu = raspunsuri necitite.
 // Strat 2 (text + fir). Imagini: strat 3.
@@ -197,7 +198,7 @@ export async function randeazaRaporteaza(corp, nav) {
       const inchise = fire.filter((f) => f.stare === "inchisa").length;
       const activeF = fire.filter((f) => window._rapCuInchise || f.stare !== "inchisa");
       lista.innerHTML = activeF.map(renderFir).join("");
-      if (inchise) lista.insertAdjacentHTML("beforeend",
+      if (inchise) insereazaFragmentUnic(lista, "beforeend",
         `<button class="btn-link" id="rap-istoric">${window._rapCuInchise ? "Ascunde \u00eenchisele" : `Arat\u0103 \u0219i \u00eenchisele (${inchise})`}</button>`);
       const bi = lista.querySelector("#rap-istoric");
       if (bi) bi.addEventListener("click", () => { window._rapCuInchise = !window._rapCuInchise; incarcaFire(); });
@@ -231,12 +232,12 @@ export async function randeazaRaporteaza(corp, nav) {
     }).join("");
     return `
       <div class="rap-fir" data-id="${f.id}">
-        <div class="rap-fir-cap" data-rol="cap">
+        <button type="button" class="btn-link rap-fir-cap" data-rol="cap" aria-expanded="false">
           <span class="rap-fir-subiect">${esc(titlu || "(sesizare)")}</span>
           ${badge}
           <span class="rap-fir-stare rap-stare-${f.stare}">${stareEt}</span>
           <span class="rap-fir-data">${dataScurta(f.ultim_mesaj_la)}</span>
-        </div>
+        </button>
         <div class="rap-fir-corp" style="display:none">
           <div class="rap-mesaje">${mesaje}</div>
           <div class="rap-replica">
@@ -255,10 +256,11 @@ export async function randeazaRaporteaza(corp, nav) {
     legaFisiere(el, async () => {   // după ștergerea unui fișier: firul se reîncarcă și rămâne deschis
       await incarcaFire();
       const elNou = lista.querySelector(`.rap-fir[data-id="${f.id}"] .rap-fir-corp`);
-      if (elNou) elNou.style.display = "block";
+      if (elNou) { elNou.style.display = "block"; elNou.parentElement.querySelector(".rap-fir-cap").setAttribute("aria-expanded", "true"); }
     });
     cap.addEventListener("click", async () => {
       const deschis = corpFir.style.display !== "none";
+      cap.setAttribute("aria-expanded", String(!deschis));
       corpFir.style.display = deschis ? "none" : "block";
       if (!deschis && f.necitite > 0) {   // [291] firul deschis = vestea văzută: bulina (aici și pe „Suport”) se stinge
         try {
@@ -286,7 +288,7 @@ export async function randeazaRaporteaza(corp, nav) {
         await incarcaFire();
         // redeschide firul
         const elNou = lista.querySelector(`.rap-fir[data-id="${f.id}"] .rap-fir-corp`);
-        if (elNou) elNou.style.display = "block";
+        if (elNou) { elNou.style.display = "block"; elNou.parentElement.querySelector(".rap-fir-cap").setAttribute("aria-expanded", "true"); }
       } catch { btn.disabled = false; refuzPeRand(btn, "Nu s-a putut trimite răspunsul. Reîncearcă."); }
     });
   }

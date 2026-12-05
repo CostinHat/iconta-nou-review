@@ -1417,7 +1417,8 @@ def test_def_107_factura_dupa_nir_fara_factura_nu_incarca_371_a_doua_oara(patron
     pg = patron.pg
     _istoric(patron, firma_tva)
     rand = pg.locator(".fereastra:last-of-type .fac-frand-btn", has_text="FD107").first
-    rand.locator(".fac-cont").click()
+    assert rand.is_visible()
+    pg.locator(".fac-cont[data-cid='%s']" % fid).click()
     pg.wait_for_selector(".fereastra:last-of-type #nir-legat", timeout=30000)
     ales = pg.eval_on_selector(".fereastra:last-of-type #nir-legat", "s => s.options[s.selectedIndex].text")
     patron.captura("propunere")

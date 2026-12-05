@@ -803,10 +803,10 @@ def test_def_52_cardul_numara_notele_ca_fereastra(ana, patron, firma_e2e):
     vazut = []
     for _ in range(4):
         patron.acasa()
-        pg.wait_for_function("() => /not[ăe] de validat/.test((document.querySelector(\".cab-card-sinteza[data-cheie='validat']\") || {}).innerText || '')",
+        pg.wait_for_function("() => /not[ăe]/.test((document.querySelector(\".cab-card-sinteza[data-cheie='validat']\") || {}).innerText || '')",
                              timeout=20000)
         card = pg.inner_text(".cab-card-sinteza[data-cheie='validat']")
-        n_card = int(re.search(r"(\d+)\s+(?:de\s+)?not[ăe] de validat", card).group(1))
+        n_card = int(re.search(r"(\d+)\s+(?:de\s+)?not[ăe]", card).group(1))
         patron.captura("card")
         pg.click("button.cab-card:has([data-cheie='validat'])")
         pg.wait_for_selector("#val-note .cf-grup-titlu", timeout=20000)
@@ -1138,7 +1138,7 @@ def test_def_40_ciorna_de_salarii_a_anei_ajunge_la_validare(ana, patron, firma_e
     assert (_coada_nota(firma_e2e, nid) or (None, None))[1] == "la_senior"
     pp = patron.pg
     patron.acasa()
-    pp.wait_for_function("() => /not[ăe] de validat/.test((document.querySelector(\".cab-card-sinteza[data-cheie='validat']\") || {}).innerText || '')",
+    pp.wait_for_function("() => /not[ăe]/.test((document.querySelector(\".cab-card-sinteza[data-cheie='validat']\") || {}).innerText || '')",
                          timeout=20000)
     pp.click("#nav-clopot")
     pp.wait_for_selector(".clopot-item, .clopot-gol", timeout=20000)

@@ -1,0 +1,66 @@
+produs
+lot: 17.5-Y2
+max hook 129
+max poarta_verificator 112
+max poarta_pytest 754
+max poarta_plasa 5454
+ajustare poarta_plasa +550 s: pragul automat 4904 s; teste noi masurate 81 s (dovada_baza_17_5_Y.log e2e_pilot_17_5_Y.py 81 s; main df082d330692); estimare teste istorice modificate 377 s; total 458 s peste jumatatea marjei de 818 s; 4904 + ceil(1,2 x 458) = 5454 (regula: ajustare_plasa.py)
+runde_verificator_max: 2
+Repere din recipisa V2; arhitectul verifică ajustarea Y pentru populația nouă la recepție.
+plasa_modificabile frontend_test/e2e/e2e_pilot_luna.py frontend_test/e2e/e2e_pozitii_validate.py
+durata_istoric frontend_test/e2e/e2e_pilot_luna.py 270 docs/dovezi/17_5_V2/baza.json
+durata_istoric frontend_test/e2e/e2e_pozitii_validate.py 107 docs/dovezi/17_5_V2/baza.json
+fisiere_permise:
+  CLAUDE.md
+  DECIZII.md
+  DEFICIENTE.md
+  PREDARE_LANT.md
+  core/banca.py
+  core/cautare.py
+  core/conftest.py
+  core/garda_scheme_test.py (nou)
+  core/reconciliere.py
+  core/reconciliere_api.py
+  core/test_garzi_17_5_Y.py (nou)
+  core/uc_tenants.py
+  docs/dovezi/17_5_Y2/
+  docs/dovezi/17_5_Y2/pasi.txt (nou)
+  frontend_test/e2e/conftest.py
+  frontend_test/e2e/e2e_bloc_a.py
+  frontend_test/e2e/e2e_bloc_b.py
+  frontend_test/e2e/e2e_bloc_d.py
+  frontend_test/e2e/e2e_lot11_j.py
+  frontend_test/e2e/e2e_lot12_coada.py
+  frontend_test/e2e/e2e_lot12_p252.py
+  frontend_test/e2e/e2e_lot13_admin2.py
+  frontend_test/e2e/e2e_lot72_declaratii.py
+  frontend_test/e2e/e2e_pilot_17_5_Y.py (nou)
+  frontend_test/e2e/e2e_pilot_luna.py
+  frontend_test/e2e/e2e_pozitii_validate.py
+  frontend_test/fixtures/curatenie_17_5_Y/modele_curatenie/curatenie_server.sh (nou)
+  frontend_test/fixtures/curatenie_17_5_Y/modele_curatenie/protejeaza_tmp.py (nou; exclus din plasa: fixtură a probei concurente de curățenie, rulată de test_garzi_17_5_Y, nu test de plasă)
+  frontend_test/fixtures/curatenie_17_5_Y/proba_concurenta_curatenie_Y.py (nou; exclus din plasa: fixtură a probei concurente de curățenie, rulată de test_garzi_17_5_Y, nu test de plasă)
+  scripts/exceptii_interactiuni_y.tsv (nou)
+  scripts/githooks/post-commit
+  scripts/inventar_interactiuni_y.py (nou)
+  scripts/inventar_motive_y.js (nou)
+  scripts/plasa_16_2.manifest (include e2e_pilot_17_5_Y.py, 14 noduri)
+  scripts/praguri_17_5_Y2.txt (nou)
+  scripts/proba_la_commit.py (nou)
+  static/js/app.js
+  static/js/ds_piese.js
+  static/js/ecrane/ansamblu.js
+  static/js/ecrane/asistent.js
+  static/js/ecrane/cabinet.js
+  static/js/ecrane/compensari_ecran.js
+  static/js/ecrane/etransport_ecran.js
+  static/js/ecrane/facturi_ecran.js
+  static/js/ecrane/firme.js
+  static/js/ecrane/migrare.js
+  static/js/ecrane/operatiuni_ecran.js
+  static/js/ecrane/raporteaza.js
+  static/js/ecrane/reevaluare_ecran.js
+  static/js/ecrane/semafor.js
+  static/js/ecrane/termene.js
+  static/js/ecrane/validat.js
+  static/js/navigator.js

@@ -55,6 +55,7 @@ SINONIME = {
     "amortizare": "mijloace", "casare": "mijloace", "extras": "banca", "nota contabila": "jurnal", "note contabile": "jurnal",
     "chitanta": "casa", "dispozitie": "casa", "factura": "facturi", "facturi": "facturi", "spv": "facturi", "efactura": "facturi",
     "istoric": "facturi", "istoric facturi": "facturi",   # [15.1, 681.1] „istoric” duce la Istoric facturi (fereastra Facturi)
+    "saft": "declaratii",
     "reg": ["rip", "jurnal", "reginventar"],   # [15.1-E3, 681.2] „reg” = registru: întâi Registru încasări/plăți, Registru jurnal, Registrul-inventar
     "balanta": "balanta", "fisa de cont": "fisacont", "sold initial": "import", "preluare": "import", "solduri": "import",
 }
@@ -81,6 +82,7 @@ def normalizeaza(text):
     """Text de comparat: litere mici, fără diacritice (ș/ş, ț/ţ, ă, â, î), spațiile strânse."""
     t = unicodedata.normalize("NFKD", str(text or "").lower())
     t = "".join(ch for ch in t if not unicodedata.combining(ch))
+    t = re.sub(r"(?<=\w)[\-‐‑‒–—](?=\w)", "", t)
     return re.sub(r"\s+", " ", t).strip()
 
 
@@ -172,7 +174,8 @@ def _declaratii_firmei(tip_firma):
 
 def _potriveste(cuvinte, *texte):
     """Scorul potrivirii (0 = nu se potrivește): fiecare cuvânt căutat apare în texte; titlul (primul text) cântărește mai mult."""
-    tot = normalizeaza(" ".join(x for x in texte if x))
+    sursa = " ".join(x for x in texte if x)
+    tot = normalizeaza(sursa) + " " + normalizeaza(re.sub(r"[‐‑‒–—-]", " ", sursa))
     # fiecare cuvânt la începutul unui cuvânt din text („casa” găsește „Casă”, nu „încasare”)
     la_inceput = lambda c, t: re.search(r"(?:^|[^a-z0-9])" + re.escape(c), t) is not None   # noqa: E731
     if not all(la_inceput(c, tot) for c in cuvinte):
@@ -235,6 +238,8 @@ def cauta(q, firma=None):
     if firma:
         for d in _declaratii_firmei(firma.get("tip_firma")):
             s = _potriveste(cuvinte, d["tip"], d["denumire"])
+            if qn == "saft" and d["tip"] == "d406":
+                s += 20
             if s:
                 rez.append((s + (3 if normalizeaza(d["tip"]) == qn else 0),
                             {"fel": "declaratie", "tip": d["tip"], "titlu": "%s — %s" % (d["tip"].upper(), d["denumire"]) if d["denumire"]

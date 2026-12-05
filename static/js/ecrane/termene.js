@@ -97,20 +97,20 @@ function detaliuTermen(corp, nav, grup, item) {
     rand.className = "mig-frand";
     rand.style.cursor = "pointer";   // [P2] rand-firma -> fisa firmei (nu mai e fundatura)
     rand.innerHTML = `
-      <div class="mig-frand-text">
+      <button type="button" class="btn-link mig-frand-text" data-fisa-firma>
         <div class="mig-frand-nume">${esc(f.nume)}</div>
         <div class="mig-frand-sub">perioada ${etichetaPerioada(f.perioada, item.an)} · ${etichetaZile(grup.zile)}${f.inainte_de_preluare ? " · înainte de preluare în iConta.eu" : ""}</div>
-      </div>
+      </button>
       <button type="button" class="buton-secundar buton-xs" data-fara-actiune="navigare: deschide declarația firmei">Deschide declarația</button>
     `;
     // [17.5-M, AC014] drum spre declarația firmei: firma rândului, tipul grupului, perioada rândului; rândul își păstrează clicul spre fișa firmei
-    rand.querySelector("button").addEventListener("click", (ev) => {
+    rand.querySelector("[data-fara-actiune]").addEventListener("click", (ev) => {
       ev.stopPropagation();
       nav.deschide("Declarații", (c2) => randeazaDeclaratii(c2, nav, null, { tenant_id: f.tenant_id, tip: item.tip, an: item.an, luna: f.luna }), { lat: "tabel" });
     });
     // [P2] tenant_id -> id; deschideFirma->meniuFirma cere {id, nume, cui, tip_firma} (contract strict, meniuFirma:241).
     // tip_firma lipsea din payload -> t.tip_firma.toLowerCase() crapa la randarea fisei. Adaugat in /termene.
-    rand.addEventListener("click", () => deschideFirma({ id: f.tenant_id, nume: f.nume, cui: f.cui, tip_firma: f.tip_firma, regim_contabil: f.regim_contabil }, nav));
+    rand.querySelector("[data-fisa-firma]").addEventListener("click", () => deschideFirma({ id: f.tenant_id, nume: f.nume, cui: f.cui, tip_firma: f.tip_firma, regim_contabil: f.regim_contabil }, nav));
     lista.appendChild(rand);
   });
 }

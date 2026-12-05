@@ -8801,6 +8801,7 @@ def banca_rec_import(tenant_id, continut, nume_fisier, ctx, confirma_cont=False)
     for t in tranzactii:
         r = _bk.regula_cont({"sens": "debit" if t["suma"] < 0 else "credit",
                              "suma": abs(t["suma"]), "descriere": t.get("detalii", "")})
+        t["sens_invers"] = bool(r.get("sens_invers"))
         t["cui"], t["tip"], t["nota"], t["tip_detectat"] = r.get("cui"), r.get("tip"), r.get("nota"), r.get("tip_detectat")
     with db.get_conn() as conn:
         schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)

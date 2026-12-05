@@ -53,8 +53,8 @@ export function semaforCard(perechi, mesajOk, verde) {
   const active = perechi.filter((p) => (p.n || 0) > 0);
   if (active.length) {
     const html = active.map((p) =>
-      `<span class="cab-stare"><span class="cab-pct ${p.cls}"></span>${p.n} ${p.txt}</span>`
-    ).join("");
+      `<span class="cab-stare">${p.cls ? `<span class="cab-pct ${p.cls}"></span>` : ""}${p.n} ${p.txt}</span>`
+    ).join(" · ");
     return `<div class="cab-stari">${html}</div>`;
   }
   if ((verde || 0) > 0 && mesajOk) {

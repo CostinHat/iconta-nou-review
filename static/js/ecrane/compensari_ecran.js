@@ -1,3 +1,4 @@
+import { insereazaFragmentUnic } from "../ds_piese.js?v=94e7d4f4e6";
 // [lotul 10, deficiența 428, decizia Costin 20.10.2026 „Construiesc acum”] Compensarea creanțelor și datoriilor reciproce cu același
 // partener: „tabelă de compensări (factura emisă ↔ factura primită, suma, data) și ecran; fiecare compensare stinge cele două facturi și
 // mută TVA-ul prin același punct ca banca și casa.” Temeiul: Codul civil art.1616 (până la concurența celei mai mici datorii), HG 685/1999
@@ -105,7 +106,7 @@ export async function ecranCompensari(corp, nav, t, opt = {}) {
       const z = corp.querySelector("#cz-mesaj");
       dupaGenerare(z, corp.querySelector("#cz-genereaza"), { titlu: mesajDupa.text, note: mesajDupa.notele });
       if (opt.jurnal && mesajDupa.note.length) {
-        z.insertAdjacentHTML("afterend", `<p><button class="buton-secundar" id="cz-jurnal" data-actiune="GET /tenants/{tenant_id}/jurnal">Vezi notele în Registrul jurnal →</button></p>`);
+        insereazaFragmentUnic(z, "afterend", `<p><button class="buton-secundar" id="cz-jurnal" data-actiune="GET /tenants/{tenant_id}/jurnal">Vezi notele în Registrul jurnal →</button></p>`);
         const ids = mesajDupa.note;
         corp.querySelector("#cz-jurnal").addEventListener("click", () => opt.jurnal({ evidentiaza: ids }));
       }

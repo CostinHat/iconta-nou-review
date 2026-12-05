@@ -146,9 +146,10 @@ export async function ecranEtransport(corp, nav, t) {
   // starea necitită nimic nu se schimbă
   let faraDreptSpv = false;
   const aplicaStareaSpv = async () => {
+    const formular = corp.querySelector("#et-din-doc");
     let st = null;
     try { st = await api.get(`/tenants/${t.id}/spv/stare`); } catch { return; }
-    if (!st || !textStareSpv(st).spreConectare) return;
+    if (!formular?.isConnected || !corp.contains(formular) || !st || !textStareSpv(st).spreConectare) return;
     const trimite = corp.querySelector("#et-trimite"), genereaza = corp.querySelector("#et-genereaza");
     if (!trimite || !genereaza) return;
     faraDreptSpv = true;
@@ -157,12 +158,14 @@ export async function ecranEtransport(corp, nav, t) {
     inactiv(trimite, MOTIV_FARA_SPV);
     // [17.5-N3, AC041] butonul real de trimitere stă în bara de jos, ca secundar inactiv, lângă motiv (cadru.js îl mută și îl ține acolo: `data-in-bara`)
     trimite.setAttribute("data-in-bara", "");
+    for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#et-motiv-spv")) vechi.remove();
     const motiv = document.createElement("span");
     motiv.className = "ds-motiv-inactiv"; motiv.id = "et-motiv-spv"; motiv.textContent = MOTIV_FARA_SPV;
     genereaza.closest(".bara-fixa").appendChild(motiv);
   };
 
   const deseneaza = () => {
+    for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#et-motiv-spv")) vechi.remove();
     corp.innerHTML = `
       <h2 class="pf-titlu">e-Transport <span class="semne-ajutor">${semnAjutorGrup(["F044", "F121"], "e-Transport")}</span></h2>
       <p class="pf-intro">Generează XML-ul notificării (v2) pentru încărcare manuală în SPV. UIT-ul vine de la ANAF după upload.</p>

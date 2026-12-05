@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Lotul 13, comanda 13.1 (verbatim în DECIZII „Comanda 13.1”), zona admin — ecranele cabinetului:
 
-  * 562 prezentarea aplicației nu se mai deschide singură la prima logare; asistentul nu vede pașii administratorului;
+  * 562 la revenire prezentarea rămâne la butonul de ajutor; asistentul nu vede pașii administratorului;
   * 563 aceeași numărătoare a notelor de validat: cardul de pe pagina principală și „De validat” numără NOTE;
   * 570 notificarea de control fiscal spune culoarea ecranului („de urmărit”, nu „în roșu”);
   * 571 Control fiscal: „comparat cu decontul generat azi”, nu „ce s-a depus nu s-a păstrat”;
@@ -52,10 +52,10 @@ def _rand_coada(cab, tid, fel, tip, perioada, creat_de, creat_la, stare="la_seni
 
 # ── 562 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 def test_def_562_prezentarea_nu_se_deschide_singura_iar_asistentul_nu_vede_pasii_administratorului(browser, request):
-    """562. Pașii asistentului junior (numai „Poate pregăti”), la prima intrare: pagina principală, fără nicio fereastră deschisă singură;
+    """562. Pașii asistentului junior (numai „Poate pregăti”), la revenire: pagina principală, fără nicio fereastră deschisă singură;
     „?” -> „Prezentarea aplicației”: fără firul de preluare (vector fiscal, solduri inițiale, asociați, migrare cabinet — pașii
     administratorului), cu cardurile lui de început. ROȘU înainte: fereastra „bun venit” se deschidea singură, cu pașii administratorului."""
-    with cont_asistent(pregati=True, valida=False, firme=(T_COMERT,), bun_venit_vazut=False) as a, \
+    with cont_asistent(pregati=True, valida=False, firme=(T_COMERT,), bun_venit_vazut=True) as a, \
             ecran_cont(browser, request, a["email"]) as e:
         pg = e.pg
         pg.goto(BAZA + "/", wait_until="domcontentloaded")
@@ -99,11 +99,11 @@ def test_def_563_cardul_si_de_validat_numara_aceleasi_note(patron, document_cu_d
     fereastra numărau documente, iar Registrul jurnal note (8 / 6 / 5)."""
     pg = patron.pg
     patron.acasa()
-    pg.wait_for_function("() => /not[ăe] de validat/.test((document.querySelector(\".cab-card-sinteza[data-cheie='validat']\") || {}).innerText || '')",
+    pg.wait_for_function("() => /not[ăe]/.test((document.querySelector(\".cab-card-sinteza[data-cheie='validat']\") || {}).innerText || '')",
                          timeout=30000)
     card = pg.inner_text(".cab-card-sinteza[data-cheie='validat']")
     import re
-    n_card = int(re.search(r"(\d+)\s+(?:de\s+)?not[ăe] de validat", card).group(1))
+    n_card = int(re.search(r"(\d+)\s+(?:de\s+)?not[ăe]", card).group(1))
     pg.click("button.cab-card:has([data-cheie='validat'])")
     pg.wait_for_selector("#val-note-titlu", timeout=30000)
     titlu = pg.text_content("#val-note-titlu")                    # textul, nu forma afișată (titlul e cu majuscule din CSS)

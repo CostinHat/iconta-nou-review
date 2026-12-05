@@ -845,3 +845,22 @@ export function listeDSAplica(corp) {
     }
   }
 }
+
+
+export function insereazaFragmentUnic(tinta, pozitie, html) {
+  const frag = document.createRange().createContextualFragment(html);
+  const radacina = frag.firstElementChild;
+  const id = radacina.id || radacina.querySelector("[id]")?.id;
+  if (!id) throw new Error("Fragmentul unic cere un identificator.");
+  const parinte = ["afterend", "beforebegin"].includes(pozitie) ? tinta.parentElement : tinta;
+  const vechi = [...parinte.children].filter((c) => c.dataset.fragmentUnic === id);
+  for (const parte of frag.children) parte.dataset.fragmentUnic = id;
+  if (vechi.length) {
+    vechi.slice(1).forEach((parte) => parte.remove());
+    vechi[0].replaceWith(frag);
+  }
+  else if (pozitie === "afterend") tinta.after(frag);
+  else if (pozitie === "afterbegin") tinta.prepend(frag);
+  else if (pozitie === "beforebegin") tinta.before(frag);
+  else tinta.append(frag);
+}

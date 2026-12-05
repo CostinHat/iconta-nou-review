@@ -1,7 +1,7 @@
 // ansamblu.js — Prezentarea de ANSAMBLU a aplicatiei.
-// O intrare:
+// Intrări în prezentare:
 //   - semnul "?" GENERAL din bara de stare (.nav-ghid) -> oricand;
-//   - [lotul 13, 562] pagina de BUN-VENIT care se deschidea singură la prima logare a fost scoasă: nimic nu se deschide singur.
+//   - AC361: la prima intrare finalizată, pentru utilizatorul cabinetului cu marcajul încă absent.
 // Continut DERIVAT, nu scris separat:
 //   - firul de intrare = STRATURI (migrare.js): pasii de migrare, in ordine, migrarea prima;
 //   - ansamblul = grupele din registru (/ansamblu, SURSA UNICA genereaza_grupe_functii.repartizeaza)
@@ -67,7 +67,7 @@ function _sectiuneSpv() {
 // [lotul 13, deficiența 562 — anexa comenzii 13.1: „La prima intrare a asistentului junior (doar «Poate pregăti»), fereastra se deschide
 // singură (contrar regulii: nimic nu se deschide fără să fie ales) și îi arată pașii de administrator (vector fiscal, solduri inițiale,
 // asociați, migrare cabinet). […] Fereastra încalcă 320: ghidul de început rămâne în butonul de ajutor (?), nu se deschide singur, și e
-// pe rol.”] (1) Prezentarea NU se mai deschide singură la prima logare (pentru niciun rol — CLAUDE.md §9: „Nimic nu se deschide singur”);
+// pe rol.”] AC361 a restabilit prima afișare. Ulterior, prezentarea rămâne în ajutor;
 // o deschide omul din „?”. (2) Pe rol: asistentul nu mai primește firul de preluare (pașii administratorului); primește ce i se potrivește
 // — firmele lui și ce are voie (cardurile lui de început, ca pagina „Primii pași”), plus catalogul filtrat pe drepturi.
 async function _corpAnsamblu(corp) {
@@ -125,7 +125,7 @@ async function _corpAnsamblu(corp) {
 // semnul "?" GENERAL din bara de stare -> modalul de ansamblu (oricand)
 // [deficiența 4, retestul Costin 09.10] fereastra se închide și cu Esc (ascultătorul prezentării, mai sus — 17.5-Q10, X02):
 // e o fereastră de citit, fără nimic de pierdut; X-ul ei rămâne cel al navigatorului
-// [lotul 13, 562] singurul drum spre prezentare (nu se mai deschide singură la prima logare); prima deschidere o marchează văzută
+// Prima deschidere a prezentării marchează profilul utilizatorului.
 // [17.5-Q10, X02] Esc, X și butonul de jos închid prezentarea și după „Primii pași” → „← Înapoi”: la întoarcere navigatorul pune la loc
 // conținutul păstrat al ferestrei (fără o nouă desenare), deci o legătură Esc făcută o dată, pe elementul ferestrei de atunci, se pierdea.
 // Un singur ascultător al prezentării judecă la fiecare Esc: prezentarea e în pagină și e fereastra de deasupra (nu una deschisă peste ea,
@@ -172,6 +172,9 @@ export function deschideAnsamblu() {
   window._navGlobal.deschide("Prezentarea aplicației", (corp) => { _legaInchiderea(corp); _corpAnsamblu(corp).then(() => _butonInchide(corp)); }, { nivel: "cabinet", lat: "larg" });   // [200] o hartă: lată, ca grupele să stea pe coloane
   const u = sesiune.user();
   if (u && u.bun_venit_vazut === false) {
-    api.post("/cont/bun-venit-vazut", {}).then(() => sesiune.marcheazaBunVenit()).catch(() => {});
+    const token = sesiune.token();
+    api.post("/cont/bun-venit-vazut", {}).then(() => {
+      if (sesiune.token() === token) sesiune.marcheazaBunVenit();
+    }).catch(() => {});
   }
 }

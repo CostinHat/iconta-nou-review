@@ -547,6 +547,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
 
   const lista = (c) => {
     if (c) corp = c;
+    for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#op-motiv-inactiv")) vechi.remove();
     uitaFereastra();   // lista nu e un formular început: F5 nu o redeschide singură
     nav.setInapoi(undefined);
     corp.innerHTML = `
@@ -595,6 +596,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
 
   const formular = (corpNou) => {
     if (corpNou) corp = corpNou;
+    for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#op-motiv-inactiv")) vechi.remove();
     memoreazaFereastra({ nume: t.nume || t.denumire || "", drum: ["#fa-operatiuni", `button[data-op="${String(opCurenta.cheie).replace(/[^\w-]/g, "")}"]`] });   // [15.1, 725] F5 readuce aceeași fereastră
     const ziAzi = dataIso();
     const camp = (c, clasaLat = "") => {
@@ -891,13 +893,13 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // [15.1, 720] refuzul 714 se vede imediat după alegerea felului (și a datei), nu abia la „Generează nota”: card-rezumat de eroare, cu drum
     // spre Facturi primite; „Generează nota” rămâne inactiv, cu motivul scris dedesubt
     const zonaRefuz = corp.querySelector("#op-refuz-fel");
+    const btn = corp.querySelector("#op-trimite");
+    const motivEl = corp.querySelector("#op-motiv-inactiv");
     const cerereRefuz = ultimaCerere();
     const verificaRefuz = async () => {
       const actuala = cerereRefuz();
       const fel = (corp.querySelector("#op-fel") || {}).value || "";
       const data = (corp.querySelector("#op-data") || {}).value || dataIso();   // [15.1] fără dată aleasă, regimul de azi
-      const btn = corp.querySelector("#op-trimite");
-      const motivEl = corp.querySelector("#op-motiv-inactiv");
       const curat = () => { zonaRefuz.innerHTML = ""; activ(btn); if (motivEl) motivEl.textContent = ""; };
       if (opCurenta.cheie !== "chirie" || !fel || !data) { curat(); return; }
       try {

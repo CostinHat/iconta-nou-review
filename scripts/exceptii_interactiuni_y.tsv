@@ -1,0 +1,144 @@
+tip	fisier	linie	semnatura	incadrare
+T2	static/js/api.js	259	nod refuz-nevazut	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/api.js	646	"document.addEventListener(""click"", (e) => {"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/api.js	1232	"if (l) l.addEventListener(""click"", (e) => { if (!(e.target instanceof Element) || !e.target.closest(""button, select"")) e.preventDefault(); });"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/api.js	1307	"document.addEventListener(""click"", (e) => {"	delegare; acțiunea este pe ținta descendentă
+T2	static/js/api.js	1487	nod caseta-atentie-activa	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/api.js	1663	"img.addEventListener(""click"", (e) => e.stopPropagation());"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/api.js	1674	"ov.addEventListener(""click"", inchideD);"	fundal de dialog; gest suplimentar de închidere al ferestrei
+T4	static/js/api.js	1943	"o.addEventListener(""click"", (ev) => { if (ev.target === o) inchide(); });"	fundal de dialog; gest suplimentar de închidere al ferestrei
+T4	static/js/api.js	1952	"document.addEventListener(""click"", async (e) => {"	delegare; acțiunea este pe ținta descendentă
+T2	static/js/app.js	24	nod eroare-globala	nod construit în JS; unicitate în rădăcina de montare
+T2	static/js/app.js	47	nod login-boot-eroare	nod construit în JS; unicitate în rădăcina de montare
+T2	static/js/app.js	63	nod login-boot-bine	nod construit în JS; unicitate în rădăcina de montare
+T2	static/js/cadru.js	425	nod fj-motiv-text	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/carduri.js	31	"b.addEventListener(""click"", () => { if (nav.dinRefuz) nav.dinRefuz(); nav.deschide(c.titlu || c.text, (corp) => c.deschide(corp, nav), { lat: ""lucru"", ...(opt && opt.sageataSimpla ? { sageataSimpla: true } : {}) }); });"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ds_piese.js	159	"cutie.querySelectorAll("".ds-lista-rand"").forEach((li) => li.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ds_piese.js	172	"cutie.addEventListener(""click"", (ev) => { if (!(ev.target instanceof Element) || !ev.target.closest(""button, input"")) ev.preventDefault(); });"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/ds_piese.js	323	"ant.addEventListener(""click"", mergi(-1));"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ds_piese.js	324	"urm.addEventListener(""click"", mergi(1));"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ds_piese.js	363	"if (r.laClic) { tr.classList.add(""ds-tabel-apasabil""); tr.tabIndex = 0; tr.addEventListener(""click"", r.laClic); tr.addEventListener(""keydown"", (e) => { if (e.key === ""Enter"") r.laClic(); }); }"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ds_piese.js	430	"radacina.addEventListener(""click"", (e) => {"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/ecrane/activitate_cabinet.js	126	"b.addEventListener(""click"", () => { perioada = b.dataset.per; reincarca(); }));"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/admin_activitate.js	120	"btn.addEventListener(""click"", (ev) => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/admin_raportari.js	78	"b.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T2	static/js/ecrane/ansamblu.js	165	nod ans-inchide	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/asistenti.js	138	btn.onclick = () => {	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/asistenti.js	171	"div.querySelector('[data-act=""edit""]').onclick = () =>"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/asistenti.js	174	"div.querySelector('[data-act=""vezi""]').onclick = (ev) => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/asistenti.js	178	"div.addEventListener(""click"", (ev) => {"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/ecrane/asistenti.js	310	if (bDez) bDez.onclick = () => {	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/asistenti.js	317	if (bReact) bReact.onclick = async () => {	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/asistenti.js	458	if (b) b.onclick = () => deschideEchipaErori(nav);	ascultător dinamic sau container; verificare în fereastra randată
+T2	static/js/ecrane/borderou_ecran.js	97	nod op-deschide-nota	nod construit în JS; unicitate în rădăcina de montare
+T2	static/js/ecrane/borderou_ecran.js	217	nod ba-nou	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/cabinet.js	212	"el.addEventListener(""click"", () => deschideEcran(cheie, nav, corp));"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/clienti_ecran.js	209	"corp.querySelector(`#${P}-nou`).addEventListener(""click"", () => nav.deschide(F.nou.replace(""+ "", """"), (c2) => fisaNoua(c2, nav, t, fel, judete, async (msg) => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/clienti_ecran.js	212	"corp.querySelectorAll(`.${P}-sterge`).forEach((b) => b.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/clienti_ecran.js	245	"corp.querySelectorAll(`.${P}-salveaza`).forEach((b) => b.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/clienti_ecran.js	323	"q(""anaf"").addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/clienti_ecran.js	333	"q(""salveaza"").addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/clienti_ecran.js	457	"q(""renunta"").addEventListener(""click"", () => { zona.innerHTML = """"; });"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/clienti_ecran.js	460	"q(""salveaza"").addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/control_verdict.js	531	"if (!corp.__destinatieLegata) corp.addEventListener(""click"", (ev) => {"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/ecrane/control_verdict.js	566	"cc.addEventListener(""click"", (e) => { const r = e.target instanceof Element && e.target.closest(""[data-cheie]""); if (r) atins = r.dataset.cheie; }, true);"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/ecrane/date_firma.js	535	"corp.querySelectorAll("".rap-tab[data-fila]"").forEach((b) => b.addEventListener(""click"", () => _arataFila(corp, b.dataset.fila)));"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/ecrane/date_firma.js	537	"corp.addEventListener(""click"", (ev) => {"	delegare; acțiunea este pe ținta descendentă
+T2	static/js/ecrane/date_firma.js	741	nod df-inapoi-la	nod construit în JS; unicitate în rădăcina de montare
+T2	static/js/ecrane/date_firma.js	857	nod vf-tva-incasare-anaf-preia	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/declaratii.js	282	"cont.addEventListener(""click"", () => nav.mergi(""Declarații"", (c) => pas2(c, nav)));"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/declaratii.js	482	"corp.addEventListener(""click"", (ev) => {"	delegare; acțiunea este pe ținta descendentă
+T2	static/js/ecrane/declaratii.js	653	nod dec-avert-documente	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/declaratii.js	1287	"if (addNi) addNi.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/declaratii.js	3428	"if (bAdd) bAdd.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/emitere_ecran.js	228	"zona.querySelector(""#"" + ids.da).addEventListener(""click"", () => laRaspuns(true));"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/emitere_ecran.js	229	"zona.querySelector(""#"" + ids.nu).addEventListener(""click"", () => laRaspuns(false));"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/emitere_ecran.js	276	"zona.querySelector(""#"" + ids.da).addEventListener(""click"", () => laRaspuns(true));"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/emitere_ecran.js	277	"zona.querySelector(""#"" + ids.nu).addEventListener(""click"", () => laRaspuns(false));"	ascultător dinamic sau container; verificare în fereastra randată
+T2	static/js/ecrane/emitere_ecran.js	288	nod em-vies-reincearca	nod construit în JS; unicitate în rădăcina de montare
+T2	static/js/ecrane/emitere_ecran.js	290	nod em-vies-rez	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/emitere_ecran.js	594	"corp.querySelectorAll("".rap-tab[data-fila]"").forEach((b) => b.addEventListener(""click"", () => arataFila(b.dataset.fila)));"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/ecrane/emitere_ecran.js	909	"del.addEventListener(""click"", () => { const p = linii.indexOf(l); if (p >= 0) linii.splice(p, 1); deseneazaLinii(); });"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/emitere_ecran.js	1082	"corp.querySelector(""#em-ciorna"").addEventListener(""click"", (ev) => {"	delegare; acțiunea este pe ținta descendentă
+T2	static/js/ecrane/emitere_ecran.js	1404	nod em-spre-istoric	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/etransport_ecran.js	104	"if (del) del.addEventListener(""click"", () => { bunuri.splice(i, 1); deseneazaBunuri(); });"	ascultător dinamic sau container; verificare în fereastra randată
+T2	static/js/ecrane/etransport_ecran.js	163	nod et-motiv-spv	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/etransport_ecran.js	234	"corp.querySelectorAll("".rap-tab[data-fila]"").forEach((b) => b.addEventListener(""click"", () => arataFila(b.dataset.fila)));"	delegare; acțiunea este pe ținta descendentă
+T2	static/js/ecrane/facturi_ecran.js	349	nod pr-vezi-nota	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/facturi_ecran.js	820	"b.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/facturi_ecran.js	974	"corp.querySelector(""#sc-facturi"").addEventListener(""click"", () => { vedere = ""facturi""; deseneaza(); });"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/facturi_ecran.js	975	"corp.querySelector(""#sc-clienti"").addEventListener(""click"", () => { vedere = ""clienti""; deseneaza(); });"	ascultător dinamic sau container; verificare în fereastra randată
+T2	static/js/ecrane/facturi_ecran.js	1669	nod fd-spre-istoric	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/facturi_ecran.js	1801	"b.addEventListener(""click"", () => { stare.font = b.dataset.font; marcheaza(); randPreview(); }));"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/facturi_ecran.js	1804	"b.addEventListener(""click"", () => { stare.culoare = b.dataset.culoare; marcheaza(); randPreview(); }));"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/facturi_ecran.js	2144	"del.addEventListener(""click"", () => { const p = linii.indexOf(l); if (p >= 0) linii.splice(p, 1); deseneazaLinii(); });"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/facturi_ecran.js	2166	"const legaAlegere = (id, laSchimbare) => corp.querySelectorAll(`#${id} button`).forEach((b) => b.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	466	"b.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	1225	"zonaCiorna.addEventListener(""click"", async (ev) => {"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/ecrane/firme.js	1765	"corp.querySelectorAll(""#sp-tabel tbody tr.sp-rand"").forEach((tr) => tr.addEventListener(""click"", () => deschideSal(Number(tr.dataset.sid), tr.dataset.nume)));"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	1820	"const on = (cheie, fn) => { const b = corp.querySelector(`#ss-butoane [data-${cheie}]`); if (b) b.addEventListener(""click"", () => fn(b)); };"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	4311	"radacina.querySelectorAll("".nir-reface"").forEach((b) => b.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	4355	"corp.addEventListener(""click"", (ev) => {"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/ecrane/firme.js	4876	"corp.querySelector(""#c-chit-toggle"").addEventListener(""click"", () =>"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	4881	"corp.querySelectorAll(""[data-leaga]"").forEach((b) => b.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	4901	"corp.querySelectorAll(""[data-chpdf]"").forEach((b) => b.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	4905	"corp.querySelectorAll(""[data-storno]"").forEach((b) => b.addEventListener(""click"", () => {"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/ecrane/firme.js	5504	"b.addEventListener(""click"", () => conteaza(parseInt(b.dataset.cont), null)));"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	5506	"b.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	5511	"b.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	5517	"b.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	5631	"tab.addEventListener(""click"", (ev) => {"	delegare; acțiunea este pe ținta descendentă
+T2	static/js/ecrane/firme.js	5883	nod firma-creata-bine	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/firme.js	6090	"zDesc.querySelectorAll(""[data-zd-fara]"").forEach((b) => b.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	6102	"zDesc.querySelectorAll(""[data-zd-valideaza]"").forEach((b) => b.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	6271	"bLock.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T2	static/js/ecrane/firme.js	6341	nod bl-deblocare	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/firme.js	6518	"bNou.addEventListener(""click"", () => cereMotivDeblocare(bNou, zm, t, an, luna, async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	6938	"corp.querySelectorAll(""[data-val]"").forEach((b) => b.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	6951	"corp.querySelectorAll(""[data-reface]"").forEach((b) => b.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	6972	"corp.querySelectorAll(""[data-retrimite]"").forEach((b) => b.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	7066	"b.addEventListener(""click"", () => { if (zona.children.length > 1) b.parentElement.remove(); });"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	7104	"zona.addEventListener(""click"", (e) => { if (e.target.closest("".je-scoate"")) actualizeazaSalveaza(); });"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/ecrane/firme.js	7237	"lista.querySelectorAll(""[data-analitic]"").forEach((b) => b.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/firme.js	7553	"el.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T2	static/js/ecrane/intocmitor_bilant.js	84	nod cab-inapoi-la	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/login.js	132	"overlay.addEventListener(""click"", (e) => {"	fundal de dialog; gest suplimentar de închidere al ferestrei
+T4	static/js/ecrane/login.js	683	"buton.addEventListener(""click"", creeaza);"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/login.js	728	"o.addEventListener(""click"", (e) => { if (e.target === o) inchide(); });"	fundal de dialog; gest suplimentar de închidere al ferestrei
+T4	static/js/ecrane/login.js	799	"b.addEventListener(""click"", () => deschideFereastraGrupa(GRUPE_FUNC[+b.dataset.i])));"	ascultător dinamic sau container; verificare în fereastra randată
+T2	static/js/ecrane/migrare.js	70	nod mig-exista	nod construit în JS; unicitate în rădăcina de montare
+T2	static/js/ecrane/migrare.js	74	nod mig-deschide-balanta	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/migrare.js	149	"if (nu && buton) nu.addEventListener(""click"", () => { buton.hidden = false; });"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/migrare.js	305	"b.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/migrare.js	422	"rand.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/migrare.js	898	"b.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T2	static/js/ecrane/migrare.js	1073	nod mig-alege	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/migrare.js	1421	"document.addEventListener(""click"", (ev) => {"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/ecrane/mijloace_ecran.js	172	"corp.querySelectorAll(""[data-caseaza]"").forEach((b) => b.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/mijloace_ecran.js	176	"corp.querySelectorAll(""[data-reeval]"").forEach((b) => b.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/mijloace_ecran.js	181	"corp.querySelectorAll(""[data-lipsa]"").forEach((b) => b.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/mijloace_ecran.js	197	"corp.querySelectorAll(""[data-cd]"").forEach((b) => b.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/operatiuni_ecran.js	771	"zonaProp.addEventListener(""click"", async (ev) => {"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/ecrane/operatiuni_ecran.js	1060	"b.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/pachete.js	194	"ov.addEventListener(""click"", (e) => { if (e.target === ov) inchide(); });"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/pachete.js	225	"btnVezi.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/pachete.js	272	"btnTrimite.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/portal.js	396	"el.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/portal.js	631	"img.addEventListener(""click"", () => deschideLupa(img.dataset.lupa)));"	ascultător dinamic sau container; verificare în fereastra randată
+T2	static/js/ecrane/produse_ecran.js	64	nod pr-inapoi-la	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/produse_ecran.js	164	"if (b && sel) b.addEventListener(""click"", () => { sel.value = v; sel.dispatchEvent(new Event(""change"")); curataEroriCamp(zona); focusFaraSalt(sel); });"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/produse_ecran.js	227	"b.addEventListener(""click"", async () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/produse_ecran.js	249	"b.addEventListener(""click"", (e) => {"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/ecrane/raporteaza.js	144	"b.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/recomanda.js	48	"ov.addEventListener(""click"", (e) => { if (e.target === ov) inchide(); });"	fundal de dialog; gest suplimentar de închidere al ferestrei
+T4	static/js/ecrane/rip_ecran.js	80	"b.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/ecrane/salut.js	58	".addEventListener(""click"", () => nav.deschide(b.titlu, (corp) => b.deschide(corp, nav), nivel ? { nivel } : undefined)));"	ascultător dinamic sau container; verificare în fereastra randată
+T2	static/js/ecrane/setari.js	522	nod spv-cuiuri	nod construit în JS; unicitate în rădăcina de montare
+T2	static/js/ecrane/setari.js	542	nod spv-cuiuri-sumar	nod construit în JS; unicitate în rădăcina de montare
+T2	static/js/ecrane/setari.js	587	nod spv-intors	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/ecrane/tabel_note.js	196	"rand.addEventListener(""click"", (ev) => {"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/ecrane/validat.js	876	"btn.addEventListener(""click"", () => {"	ascultător dinamic sau container; verificare în fereastra randată
+T4	static/js/navigator.js	622	"_corp.addEventListener(""click"", (e) => {"	delegare; acțiunea este pe ținta descendentă
+T4	static/js/navigator.js	685	"document.addEventListener(""click"", (e) => {"	delegare; acțiunea este pe ținta descendentă
+T2	static/js/navigator.js	979	nod nav-clopot-panou	nod construit în JS; unicitate în rădăcina de montare
+T4	static/js/navigator.js	1055	"document.addEventListener(""click"", off);"	ascultător dinamic sau container; verificare în fereastra randată

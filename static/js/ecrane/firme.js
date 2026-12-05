@@ -1,7 +1,7 @@
 // firme.js — lista de firme a cabinetului (parte din desktop, NU fereastră).
 // Click pe o firmă -> aceea se deschide central (fereastra firmei + "În lucru").
 
-import { semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica } from "../ds_piese.js?v=94e7d4f4e6";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
+import { insereazaFragmentUnic, semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica } from "../ds_piese.js?v=94e7d4f4e6";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
 import { api, textScurt, dataRo, arataMesaj, aduInVedere, confirmaCaseta, deschideLupa, bani, esc, CULORI_CARD, pct, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, cereBlob, dataIso, numarCuSerie, cantitate, stocLaAlegere, pretUnitar, ALEGE, alegeDacaLipseste, selectDaNu, daNu, cereAlegerile, focusFaraSalt, cate, dupaNumar, refuzPeRand, stareNota, pasNota, refuzuriInterne, TEXT_NOTA_INTERNA, atributeInactiv } from "../api.js?v=d70216bf9f";  /* msg_conventie_fe_v1 + generalizare_zi_v1 */
 import { htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul pe salariați și pe mijloace fixe
 import { dupaGenerare, butonGenerat, butonDeGenerat, noteGenerate } from "../api.js?v=d70216bf9f";  /* [8c] după generarea unei note — DS cap.6 v2.98 */
@@ -1740,7 +1740,7 @@ export async function ecranSalariati(corp, nav, t) {   // exportat: garda S2 în
     const cardInfo = (id, text, titlu, html) => ({ id, ton: "info", text, titlu, deschide: (c) => { c.innerHTML = `<h2 class="pf-titlu">${esc(titlu)}</h2><div class="caseta-info"><span class="ci-mesaj">${html}</span></div>`; } });
     siraCarduri(corp.querySelector("#sp-carduri"), [
       !areIban && stat.length ? cardInfo("sepa", "Fișier plată card (SEPA) indisponibil: niciun salariat nu are IBAN", "Fișier plată card (SEPA)", "Fișierul de plată pe card (SEPA) e indisponibil: niciun salariat nu are IBAN completat. IBAN-ul se pune din fereastra salariatului, butonul „IBAN ⚠”.") : null,
-      !regesOk && permis("POST /tenants/{tenant_id}/reges-poll") ? cardInfo("reges", "Răspunsuri REGES indisponibil: cheile REGES nu sunt configurate", "Răspunsuri REGES", `„Răspunsuri REGES" e indisponibil: cheile REGES nu sunt configurate încă. ${permis("POST /tenants/{tenant_id}/reges-config") ? "Configurează-le cu butonul „Chei REGES”." : "Le configurează administratorul cabinetului."}`) : null,
+      !regesOk && permis("POST /tenants/{tenant_id}/reges-poll") ? cardInfo("reges", "Răspunsuri REGES indisponibile: cheile REGES nu sunt configurate", "Răspunsuri REGES", `Serviciul „Răspunsuri REGES” e indisponibil: cheile REGES nu sunt configurate încă. ${permis("POST /tenants/{tenant_id}/reges-config") ? "Configurează-le cu butonul „Chei REGES”." : "Le configurează administratorul cabinetului."}`) : null,
       pontajNeconf ? cardInfo("pontaj", `Pontajul lunii ${_lunaTxt(an, luna)} nu e confirmat`, "Pontajul lunii", `<span style="color:var(--gri)">●</span> Pontajul lunii ${_lunaTxt(an, luna)} nu e confirmat. ${esc((stat.find((s) => s.regula_pontaj) || {}).regula_pontaj || "")}`) : null], nav);
     const zonaContare = corp.querySelector("#sp-contare-zona");
     // [lotul 07.10 pct.15, comanda Costin 06.10.2026] „Respingerea apare pe statul de plată abia după «Contabilizează statul»; se
@@ -1893,7 +1893,7 @@ function ecranSalariuBaza(corp, nav, t, s, an, luna, dupa) {
       if (!eris.length) arataMesaj(zonaM, (e && e.mesaj) || "Eroare la salvare.", "eroare");
       const ex = e && e.detaliu && e.detaliu.cod === "SALARIU_DATA_OCUPATA" ? e.detaliu.existent : null;
       if (ex) {
-        zonaM.insertAdjacentHTML("beforeend", `<button class="buton-secundar" id="salariu-inlocuieste">Înlocuiește salariul de la ${esc(dataRo(ex.valabil_din))} (${esc(bani(ex.salariu_brut))} → ${esc(bani(ex.salariu_nou))} lei)</button>`);
+        insereazaFragmentUnic(zonaM, "beforeend", `<button class="buton-secundar" id="salariu-inlocuieste">Înlocuiește salariul de la ${esc(dataRo(ex.valabil_din))} (${esc(bani(ex.salariu_brut))} → ${esc(bani(ex.salariu_nou))} lei)</button>`);
         corp.querySelector("#salariu-inlocuieste").addEventListener("click", () => trimite(null, true));
       }
     }
@@ -4033,7 +4033,7 @@ async function ecranBilant(corp, nav, t) {
         arataMesaj(zonaPrec.querySelector(".bl-prec-refuz"), m, "eroare");
         // [lotul 14, 683] bilanțul pe un an care începe înainte de preluare, fără rulajele lui: refuzul trimite la importul balanței, cu butonul spre el
         if (/Import date › Solduri inițiale/.test(m)) {
-          zonaPrec.querySelector(".bl-prec-refuz").insertAdjacentHTML("beforeend", `<p><button class="buton-secundar" id="bl-import-solduri" data-fara-actiune="deschide importul datelor firmei; importul de acolo poartă acțiunea">Deschide Import date › Solduri inițiale</button></p>`);
+          insereazaFragmentUnic(zonaPrec.querySelector(".bl-prec-refuz"), "beforeend", `<p><button class="buton-secundar" id="bl-import-solduri" data-fara-actiune="deschide importul datelor firmei; importul de acolo poartă acțiunea">Deschide Import date › Solduri inițiale</button></p>`);
           zonaPrec.querySelector("#bl-import-solduri").addEventListener("click", () => {
             if (nav.dinRefuz) nav.dinRefuz();   // [445] din refuz: bilanțul de dedesubt se păstrează, X / „← Înapoi” întorc la el
             nav.deschide("Import date", (c2) => meniuMigrarePerFirma(c2, nav, { tenant_id: t.id, nume: t.nume, tip_firma: t.tip_firma }));
@@ -5199,7 +5199,7 @@ function ecranDispozitieNoua(corp, nav, t, cheie) {
         ...(r.avertismente || []).map((a) => (a.mesaj || a.cod || "") + (a.temei ? " · " + a.temei : ""))];
       zPrev.innerHTML = linii.length ? `<div class="caseta-atentie" id="c-previz-avert">${linii.map((x) => `<div class="ca-mesaj">${esc(x)}</div>`).join("")}</div>` : "";
       // [deficiența 406] plata care ar duce casa sub zero: refuzul salvării, spus înainte de „Adaugă”
-      if (r.refuz) { zPrev.insertAdjacentHTML("afterbegin", "<div id=\"c-previz-refuz\"></div>"); arataMesaj(zPrev.querySelector("#c-previz-refuz"), minusReal(r.refuz), "eroare"); }   // [17.5-Q12, F015] minusul ca în tabel
+      if (r.refuz) { insereazaFragmentUnic(zPrev, "afterbegin", "<div id=\"c-previz-refuz\"></div>"); arataMesaj(zPrev.querySelector("#c-previz-refuz"), minusReal(r.refuz), "eroare"); }   // [17.5-Q12, F015] minusul ca în tabel
     }, 250);
   });
   zCampuri.addEventListener("input", programeazaPreviz);
@@ -5561,7 +5561,7 @@ async function ecranBanca(corp, nav, t) {
       const linieExtras = (d) => `  ${dataRo(d.data)} · ${bani(d.suma)} lei · ${d.tip === "incasare" ? "încasare" : "plată"} · ${d.descriere || "fără descriere"}`;
       const randuri = [];
       // [17.5-Q8, FINAL.1 / F011] mesajul numără ca rândurile și cipul: operațiunile băncii (nota propusă, fără factură) separat de liniile fără potrivire
-      if (z.noi) randuri.push(`${cate(z.noi, "linie importată", "linii importate")}: ${cate(z.potrivite, "potrivită", "potrivite")} pe facturi, ${z.fara_potrivire} fără potrivire${
+      if (z.noi) randuri.push(`${cate(z.noi, "linie importată", "linii importate")}: ${cate(z.potrivite - (z.partiale || 0), "potrivire exactă", "potriviri exacte")}, ${cate(z.partiale || 0, "potrivire parțială", "potriviri parțiale")}, ${z.fara_potrivire} fără potrivire${
         z.operatiuni_banca ? ` pe o factură, din care ${z.operatiuni_banca === z.fara_potrivire ? (z.operatiuni_banca === 1 ? "este o operațiune a băncii" : z.operatiuni_banca === 2 ? "amândouă sunt operațiuni ale băncii" : `toate cele ${z.operatiuni_banca} sunt operațiuni ale băncii`) : cate(z.operatiuni_banca, "operațiune a băncii", "operațiuni ale băncii")} (se contează pe nota propusă)${z.operatiuni_banca < z.fara_potrivire ? "; la celelalte alege factura sau contează pe nota propusă" : ""}`
         : " (alege factura sau contează pe nota propusă)"}.`);
       else randuri.push("Nicio linie nouă: nu s-a adăugat nimic.");
@@ -6216,7 +6216,7 @@ async function ecranRaportZ(corp, nav, t) {
         zona.innerHTML = `<div class="caseta-info" id="z-rip"><span class="ci-mesaj">${zInRip(r.numerar, r.card)}</span></div>`;
         // [368] nota internă a Z-ului (TVA-ul pentru D300 / D394): validată automat, sau refuzul ei, cu motivul (ex. Z nedescărcat)
         if (refuzuriInterne(r).length) {
-          zona.insertAdjacentHTML("beforeend", `<div class="caseta-atentie" id="z-interna-refuz"><div class="ca-mesaj">${pasNota(r)}</div></div>`);
+          insereazaFragmentUnic(zona, "beforeend", `<div class="caseta-atentie" id="z-interna-refuz"><div class="ca-mesaj">${pasNota(r)}</div></div>`);
           mergiPeLunaZ(corp.querySelector("#z-data").value || dataIso());
         }
         return;
@@ -6410,6 +6410,8 @@ async function ecranInchidereLuna(corp, nav, t, opt = {}) {
   const dubla = t.regim_contabil === "dubla";   // DS cap.18: cardul e „ambele”, blocarea jurnalului e de partidă dublă
   const cerereNoua = ultimaCerere();   // [C103] luna schimbată în șir (← / →): numai starea lunii afișate ajunge pe ecran
   const deseneaza = async () => {
+    for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#il-amort-motiv")) vechi.remove();
+    for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#il-amort-restanta-motiv")) vechi.remove();
     if (nav.seteazaLuna) nav.seteazaLuna(an, luna);   // [717, 14.3] luna aceasta o moștenește fereastra care se deschide de aici
     corp.innerHTML = `<p class="ecran-nota">Se \u00eencarc\u0103\u2026</p>`;
     const actuala = cerereNoua();
@@ -6450,7 +6452,7 @@ async function ecranInchidereLuna(corp, nav, t, opt = {}) {
     if (bAmort) {
       const motivInactiv = (blocata) => (blocata ? "Luna e blocată: deblochează-o ca să generezi amortizarea." : lunaNeincheiata(an, luna) ? "Amortizarea lunii se generează după ce luna se încheie." : "");
       const arataMotiv = (txt) => {
-        let m = corp.querySelector("#il-amort-motiv");
+        let m = (corp.closest(".fereastra-overlay") || corp).querySelector("#il-amort-motiv");
         if (!m && txt) { m = document.createElement("span"); m.id = "il-amort-motiv"; m.className = "ds-motiv-inactiv"; bAmort.insertAdjacentElement("afterend", m); }
         if (m) m.textContent = txt;
       };
@@ -6496,7 +6498,8 @@ async function ecranInchidereLuna(corp, nav, t, opt = {}) {
       try { ctl = (await api.get(`/tenants/${t.id}/perioade-blocate?an=${an}&luna=${luna}`)).controale; if (!actuala()) return; }
       catch (e) { if (!actuala()) return; arataMesaj(zc, "Nu s-au putut citi controalele lunii" + (e && e.mesaj ? " (" + e.mesaj + ")" : "") + " — reîncearcă.", "eroare"); }
       const bLock = corp.querySelector("#il-lock");
-      let blocata = await legaBlocareLuna(bLock, zm, t, an, luna, deseneaza, nav);   // poarta „ceva oprește închiderea” e în ea (197)
+      let blocata = await legaBlocareLuna(bLock, zm, t, an, luna, deseneaza, nav);
+      if (!actuala()) return;   // poarta „ceva oprește închiderea” e în ea (197)
       { const bA = corp.querySelector("#il-amort"); if (bA && bA.__seteazaBlocata) bA.__seteazaBlocata(blocata); }
       if (!actuala()) return;
       // [688.1, comanda 14.3] lună blocată cu TVA neregularizat: un rând de stare și O SINGURĂ acțiune, „Deblochează și regularizează”;
@@ -6555,7 +6558,7 @@ async function ecranInchidereLuna(corp, nav, t, opt = {}) {
         if (amort.length) {
           // [15.1, 687.1-a] acțiunea principală a ferestrei e blocarea lunii: amortizarea e secundară, iar pe luna blocată stă inactivă, cu motivul scris dedesubt
           const motivAmort = blocata ? "Luna e blocată: deblochează-o ca să generezi amortizarea." : "";
-          zc.insertAdjacentHTML("beforeend", `<p class="ds-actiuni-rand"><button class="buton-secundar" id="il-amort-restanta" data-genereaza-nota="redesenat" data-actiune="POST /tenants/{tenant_id}/amortizare/restanta"${motivAmort ? atributeInactiv(motivAmort) : ""}>Generează amortizarea restantă</button>${motivAmort ? ` <span class="ds-motiv-inactiv" id="il-amort-restanta-motiv">${esc(motivAmort)}</span>` : ""}</p>`);
+          insereazaFragmentUnic(zc, "beforeend", `<p class="ds-actiuni-rand"><button class="buton-secundar" id="il-amort-restanta" data-genereaza-nota="redesenat" data-actiune="POST /tenants/{tenant_id}/amortizare/restanta"${motivAmort ? atributeInactiv(motivAmort) : ""}>Generează amortizarea restantă</button>${motivAmort ? ` <span class="ds-motiv-inactiv" id="il-amort-restanta-motiv">${esc(motivAmort)}</span>` : ""}</p>`);
           zc.querySelector("#il-amort-restanta").addEventListener("click", async () => {
             try {
               const r = await api.post(`/tenants/${t.id}/amortizare/restanta?an=${an}&luna=${luna}`, {});
@@ -6582,7 +6585,7 @@ async function ecranInchidereLuna(corp, nav, t, opt = {}) {
         // care se validează în Registrul jurnal; până atunci luna nu se blochează
         const tvaRegul = ctl.blocaje.filter((b) => b.cod === "TVA_NEREGULARIZAT" && !b.de_validat && !blocata);   // [688.1] nu se oferă într-o lună blocată
         if (tvaRegul.length) {
-          zc.insertAdjacentHTML("beforeend", `<p class="ds-actiuni-rand"><button class="buton-secundar" id="il-tva-regularizare" data-genereaza-nota="redesenat" data-actiune="POST /tenants/{tenant_id}/inchidere/regularizare-tva">Propune regularizarea TVA</button></p>`);
+          insereazaFragmentUnic(zc, "beforeend", `<p class="ds-actiuni-rand"><button class="buton-secundar" id="il-tva-regularizare" data-genereaza-nota="redesenat" data-actiune="POST /tenants/{tenant_id}/inchidere/regularizare-tva">Propune regularizarea TVA</button></p>`);
           zc.querySelector("#il-tva-regularizare").addEventListener("click", async () => {
             try {
               const r = await api.post(`/tenants/${t.id}/inchidere/regularizare-tva?an=${an}&luna=${luna}`, {});
@@ -6598,12 +6601,12 @@ async function ecranInchidereLuna(corp, nav, t, opt = {}) {
         // [17.5-Q6, F025-S] când reevaluarea oprește închiderea, butonul (principal, 429) stă pe rândul blocajului (`randBlocaj` de mai sus); aici numai când nu o oprește
         if (!cuActiune) {
           const cls = "buton-secundar";   // clasa DS cap.1 aleasă înainte (regula BUTOANE citește clasa din atribut)
-          zc.insertAdjacentHTML("beforeend", `<p class="ds-actiuni-rand"><button class="${cls}" id="il-reevaluare" data-actiune="GET /tenants/{tenant_id}/reevaluare-valuta">Reevaluare valută</button></p>`);
+          insereazaFragmentUnic(zc, "beforeend", `<p class="ds-actiuni-rand"><button class="${cls}" id="il-reevaluare" data-actiune="GET /tenants/{tenant_id}/reevaluare-valuta">Reevaluare valută</button></p>`);
           zc.querySelector("#il-reevaluare").addEventListener("click", deschideReevaluare);
         }
         const confirmabile = ctl.blocaje.filter((b) => b.confirmabil);
         if (!blocata && confirmabile.length && confirmabile.length === ctl.blocaje.length) {
-          zc.insertAdjacentHTML("beforeend", `<p class="ds-actiuni-rand"><button class="buton-secundar" id="il-lock-confirma" data-actiune="POST /tenants/{tenant_id}/perioade-blocate">Închide luna fără amortizarea lunilor anterioare</button></p>`);
+          insereazaFragmentUnic(zc, "beforeend", `<p class="ds-actiuni-rand"><button class="buton-secundar" id="il-lock-confirma" data-actiune="POST /tenants/{tenant_id}/perioade-blocate">Închide luna fără amortizarea lunilor anterioare</button></p>`);
           const bC = zc.querySelector("#il-lock-confirma");
           const intrebare = `Închizi luna deși ${esc(confirmabile.map((b) => b.mesaj.split(" — ")[0]).join("; "))}? Amortizarea lipsă schimbă profitul (D100/D101). Confirmarea rămâne în istoricul închiderii, cu numele tău.`;
           // textul întrebării stă în afara handlerului: legarea apelului de buton (scan_drepturi_ui) citește acoladele handlerului
@@ -6882,7 +6885,7 @@ export async function ecranJurnal(corp, nav, t, opt = {}) {   // exportat: garda
       const bAm = corp.querySelector("#j-amort");   // [15.1, 687.1-a] pe luna blocată amortizarea nu se generează: butonul e inactiv, cu motivul scris
       if (!blocata || !bAm || bAm.disabled) return;
       bAm.disabled = true;
-      if (!corp.querySelector("#j-amort-motiv")) bAm.closest("p").insertAdjacentHTML("afterend", '<p class="tip-micut" id="j-amort-motiv">Luna e blocată: deblochează-o ca să generezi amortizarea.</p>');
+      if (!corp.querySelector("#j-amort-motiv")) insereazaFragmentUnic(bAm.closest("p"), "afterend", '<p class="tip-micut" id="j-amort-motiv">Luna e blocată: deblochează-o ca să generezi amortizarea.</p>');
     });
     const eroare = (e, txt) => { arataMesaj(zonaMesaj, (e && e.mesaj) || txt, "eroare"); };
     corp.querySelector("#j-prev").addEventListener("click", () => { luna--; if (luna < 1) { luna = 12; an--; } deseneaza(); });
@@ -8277,7 +8280,7 @@ async function ecranAccesClient(corp, nav, t) {
       <h3 style="margin:0 0 8px">Conturi client ${semnAjutor("F197")}</h3>
       <div id="ac-lista" style="margin-bottom:16px"><p class="ecran-nota">Se încarcă...</p></div>
       <button class="buton-secundar" id="ac-btn-invita" data-actiune="POST /tenants/{tenant_id}/client-acces">Invit\u0103 client nou</button>
-      <button class="buton-secundar" id="ac-btn-preview" data-actiune="POST /tenants/{tenant_id}/acces-portal" style="margin-left:8px">Previzualizeaz\u0103 portalul</button>
+      <button class="buton-secundar" id="ac-btn-preview" disabled data-actiune="POST /tenants/{tenant_id}/acces-portal" style="margin-left:8px">Previzualizeaz\u0103 portalul</button>
       <div id="ac-msg" style="margin-top:10px"></div>
     `;
     mesajSucces = "";
@@ -8305,7 +8308,7 @@ async function ecranAccesClient(corp, nav, t) {
       const cl = r.clienti || [];
       /* [lotul 13, 555] inactiv cu motivul SCRIS lângă el (DS cap.1, ca „Validează” din Bilanț): `title` pe un buton dezactivat nu se
          vede — Chromium nu arată indicația unui element dezactivat; același ajutor ca butonul unei generări făcute */
-      { const _pv = corp.querySelector("#ac-btn-preview"); if (_pv && !cl.length) butonGenerat(_pv, "Previzualizarea cere un cont de client: invită unul cu „Invită client nou”."); }
+      { const _pv = corp.querySelector("#ac-btn-preview"); if (_pv) _pv.disabled = !cl.some((client) => client.activ); if (_pv?.disabled) butonGenerat(_pv, "Previzualizarea cere un cont de client activ. Invită unul cu „Invită client nou”."); }
       if (!cl.length) { zona.innerHTML = `<p class="ecran-nota">Niciun cont de client încă.</p>`; }
       else {
         zona.innerHTML = cl.map((c) => `

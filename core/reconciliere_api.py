@@ -175,7 +175,7 @@ def importa_extras(conn, schema, tranzactii, fisier="", continut=None, cont=None
                     "rezumat": {"total": len(tranzactii), "noi": 0, "deja": 0, "potrivite": 0, "fara_potrivire": 0}}
     linii = [{"suma": Decimal(str(abs(t.get("suma", 0)))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
               "tip": "incasare" if t.get("suma", 0) > 0 else "plata",
-              "cui": t.get("cui"), "descriere": t.get("detalii", ""),
+              "sens_invers": bool(t.get("sens_invers")), "cui": t.get("cui"), "descriere": t.get("detalii", ""),
               "referinta": (t.get("referinta") or "").strip() or None,
               "data": _data_iso(t.get("data"))} for t in tranzactii]
     rezumat = {"total": len(tranzactii), "noi": 0, "deja": 0, "potrivite": 0, "fara_potrivire": 0}
@@ -243,6 +243,8 @@ def importa_extras(conn, schema, tranzactii, fisier="", continut=None, cont=None
                 except Exception as _e:
                     from core import observare as _obs
                     _obs.esec_secundar("sugestie invatata la importul extrasului", _e)   # înghițit, dar nu tăcut
+            if rez["status"] == "galben":
+                rezumat["partiale"] = rezumat.get("partiale", 0) + 1
             status = "potrivit" if rez["status"] in ("verde", "galben") else "nou"
             rezumat["potrivite" if status == "potrivit" else "fara_potrivire"] += 1
             # [17.5-Q8, FINAL.1 / F011] dintre liniile fără potrivire pe o factură, cele cu nota propusă a unei operațiuni a băncii (comision 627 = 5121;

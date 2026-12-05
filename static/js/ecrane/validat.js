@@ -195,6 +195,8 @@ export function introCoada({ poateValida = false, poateDepune = false, admin = f
 const EXPLICATII_COADA = {
   fara_doc: { atentie: true, titlu: "Fără document justificativ",
     text: "o notă nu se validează fără documentul din care provine (Registrul-jurnal, col.3: felul, numărul și data). Respinge-o cu motivul, ca cel care a pregătit-o să scrie referința." },
+  ciorna_fara_doc: { atentie: true, titlu: "Fără document justificativ",
+    text: "Completează felul, numărul și data documentului în Registrul jurnal înainte de trimiterea la validare." },
   document: { atentie: false, titlu: "Document cu mai multe note",
     text: "notele aceleiași facturi (contarea și ieșirea din stoc) se validează împreună: un rând, o validare; liniile fiecărei note sunt în detaliu." },
   respinsa: { atentie: false, titlu: "Respinsă la validare",
@@ -248,6 +250,7 @@ export async function randeazaValidat(corp, nav, opt = {}) {   // [lotul 07.10 p
     ciorne = rci;
   } catch {
     if (!actualaC()) return;
+    for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#val-selectie-motiv")) vechi.remove();
     corp.innerHTML = `<p class="ecran-nota">Nu s-a putut încărca coada.</p>`;
     return;
   }
@@ -334,6 +337,8 @@ export async function randeazaValidat(corp, nav, opt = {}) {   // [lotul 07.10 p
     // [17.5-Q6, F019 — DS-F019] «Note de validat»: 8 documente pe pagină, cu pagina curentă și totalul sub tabel; filtrul nou duce lista la
     // prima pagină, detaliul și acțiunile pe rând o lasă pe aceeași pagină (`corp._val.pagina`)
     pagNote = paginareDS(corp.querySelector("#val-n-tabel"), () => [...corp.querySelectorAll("#val-note tbody.tn-nota")], { pre: "val-n", stare: corp._val });
+  } else {
+    for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#val-selectie-motiv")) vechi.remove();
   }
   if (ciorneMele.length) {
     const zc = corp.querySelector("#val-ciorne");
@@ -481,7 +486,7 @@ function randCiornaMea(f, n, valideaza) {
     stare: n.in_coada === "la_senior" ? { fel: "la_validare", text: "Trimisă la validare", culoare: "var(--galben-text)" }
       : respinsa ? { fel: "respinsa", text: "Respinsă la validare", culoare: "var(--rosu)" }
       : { fel: "ciorna", text: "Nevalidată, netrimisă", culoare: "var(--galben-text)" },
-    semne: [!n.document_ref && { fel: "fara_doc", text: "fără document" }, respinsa && { fel: "respinsa", text: "motivul în detaliu" }].filter(Boolean),
+    semne: [!n.document_ref && { fel: "ciorna_fara_doc", text: "fără document" }, respinsa && { fel: "respinsa", text: "motivul în detaliu" }].filter(Boolean),
     actiuni: b.join(" "),
     detaliu: `${respinsa ? `<div class="caseta-atentie"><div class="ca-mesaj">Respinsă la validare: ${esc(n.motiv_respingere || "fără motiv")}</div></div>` : ""}
       <p class="tn-detaliu-actiuni"><button class="buton-secundar val-ciorna-deschide" data-deschide-ciorna="${n.id}" data-tenant="${f.tenant_id}">Deschide nota în Registrul jurnal</button>
@@ -584,6 +589,7 @@ function declaratiiCoada(corp, firme, nav, perm, patruOchi, laSenior, aprobate, 
 // [08.10.2026, decizia Costin pct.3 la §6 S6] „Coada de validare permite validarea mai multor note deodată (Z-urile vin zilnic).”
 // Bara apare numai când există note pe care le poți valida; serverul trece fiecare notă prin aceeași aprobare și spune ce a refuzat.
 function barMaiMulte(zN, corp, nav) {
+  for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#val-selectie-motiv")) vechi.remove();
   const bife = [...zN.querySelectorAll(".val-sel")];
   if (bife.length < 2) return;
   const bara = document.createElement("div");

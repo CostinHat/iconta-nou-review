@@ -80,7 +80,7 @@ window.addEventListener("unhandledrejection", (e) => {
 import { sesiune } from "./sesiune.js?v=898215e0ee";
 import { api, arataMesaj, esc } from "./api.js?v=d70216bf9f";
 import { ecranLogin } from "./ecrane/login.js?v=3cf5392cac";
-import { creeazaNavigator, deschideDinAdresa } from "./navigator.js?v=3fc6894219";
+import { creeazaNavigator, deschideDinAdresa, prezintaLaPrimaIntrare } from "./navigator.js?v=3fc6894219";
 import { desktopCabinet } from "./ecrane/cabinet.js?v=6c43f558d7";
 import { desktopAsistent } from "./ecrane/asistent.js?v=acd2e4efde";
 import { desktopPortal } from "./ecrane/portal.js?v=ddc9799c28";
@@ -246,8 +246,7 @@ async function randeaza() {
   deschideDinAdresa();
   restaureazaFereastra();   // [15.1, 725] F5 readuce fereastra în care erai
 
-  // [lotul 13, deficiența 562] prezentarea de ansamblu NU se mai deschide singură la prima logare (CLAUDE.md §9: „Nimic nu se deschide
-  // singur”; decizia 320: „ghidul de început rămâne în butonul de ajutor (?), nu se deschide singur, și e pe rol”) — o deschide „?”
+  prezintaLaPrimaIntrare();
 }
 
 sesiune.laSchimbare(randeaza);

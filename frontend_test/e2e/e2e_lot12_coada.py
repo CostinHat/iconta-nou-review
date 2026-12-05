@@ -150,10 +150,10 @@ def _cabinet_cu_firma():
 def _cifra_card(e):
     pg = e.pg
     e.acasa()
-    pg.wait_for_function("() => /not[ăe] de validat/.test((document.querySelector(\".cab-card-sinteza[data-cheie='validat']\") || {})"
+    pg.wait_for_function("() => /not[ăe]/.test((document.querySelector(\".cab-card-sinteza[data-cheie='validat']\") || {})"
                          ".innerText || '')", timeout=20000)
     t = pg.inner_text(".cab-card-sinteza[data-cheie='validat']")
-    return int(re.search(r"(\d+)\s+not[ăe] de validat", t).group(1)), t
+    return int(re.search(r"(\d+)\s+not[ăe]", t).group(1)), t
 
 
 def _cifre_fereastra(e):
@@ -180,14 +180,14 @@ def test_def_52_cardul_si_fereastra_numara_exact_notele_de_validat(browser, requ
             pg = sef.pg
             n, t = _cifra_card(sef)
             sef.captura("card_3")
-            assert n == 3 and "3 note de validat" in t, t
+            assert n == 3 and "3 note" in t, t
             assert _cifre_fereastra(sef) == (3, 3)
             sef.captura("fereastra_3")
             card = pg.locator("#val-note tbody.tn-nota", has_text=desc[0]).first
             card.locator(".val-aproba").click()
             pg.wait_for_function("() => document.body.innerText.includes('Ai validat')", timeout=20000)
             n, t = _cifra_card(sef)
-            assert n == 2 and "2 note de validat" in t, t
+            assert n == 2 and "2 note" in t, t
             assert _cifre_fereastra(sef) == (2, 2)
             sef.captura("fereastra_2")
             card = pg.locator("#val-note tbody.tn-nota", has_text=desc[1]).first

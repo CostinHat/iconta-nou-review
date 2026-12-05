@@ -1028,15 +1028,15 @@ def test_def_203_cardurile_cabinetului_ordine_raporteaza_si_cifre(patron):
     assert firme_card == firme_ecran, (sint["firme"], firme_ecran)
     # [deficiența 224] cifrele cardului Control fiscal (patru lumini = firmele în fiecare stare) față de lista din spate: test_def_224
     patron.acasa()
-    pg.wait_for_function("() => /\\d/.test(document.querySelector('[data-cheie=validat]').innerText)", timeout=60000)
+    pg.wait_for_function("() => /\\d|Nimic de validat/.test(document.querySelector('[data-cheie=validat]').innerText)", timeout=60000)
     val_card = pg.inner_text("[data-cheie=validat]")
     pg.click("button.cab-card:has([data-cheie='validat'])")
     pg.wait_for_selector(".fereastra:last-of-type .cf-grup-titlu", timeout=60000)
     pg.wait_for_timeout(800)
     titluri = pg.eval_on_selector_all(".fereastra:last-of-type .cf-grup-titlu", "els => els.map(e => e.textContent.trim())")
     patron.captura("coada")
-    for eticheta_card, grup in ((r"(\d+) note? de validat", "Note de validat"), (r"(\d+) declarații? de validat", "De validat"),
-                                (r"(\d+) declarații? de depus", "De depus")):
+    for eticheta_card, grup in ((r"(\d+) not[ăe]", "Note de validat"), (r"(\d+) de validat", "De validat"),
+                                (r"(\d+) de depus", "De depus")):
         m = _r.search(eticheta_card, val_card)
         if m:
             g = [t for t in titluri if t.startswith(grup + " (")]
@@ -1387,7 +1387,7 @@ def test_def_26_banca_spune_exact_ce_a_importat_si_ce_nota_a_creat(patron, firma
     pg.wait_for_function("() => document.querySelector('#bk-mesaj').innerText.includes('importate')", timeout=30000)
     mesaj = pg.inner_text("#bk-mesaj")
     patron.captura("import")
-    assert "2 linii importate: 0 potrivite pe facturi, 2 fără potrivire" in mesaj, mesaj
+    assert "2 linii importate: 0 potriviri exacte, 0 potriviri parțiale, 2 fără potrivire" in mesaj, mesaj
     pg.locator("#bk-lista tbody.tn-nota", has_text="Comision administrare cont E2E 26").locator("[data-cont]").click()
     pg.wait_for_function("() => document.querySelector('#bk-mesaj').innerText.includes('creat')", timeout=20000)
     mesaj = pg.inner_text("#bk-mesaj")

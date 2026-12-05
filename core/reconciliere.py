@@ -128,6 +128,10 @@ def potriveste_linie(linie, facturi_deschise):
     """Matching pentru o linie de extras. Vezi docstring modul pentru contract.
     [lotul 12, deficiența 480] Când CUI-ul din descriere nu duce la nicio factură deschisă (sau lipsește), se caută întâi numărul facturii
     scris în descriere („factura F1A7”), apoi codul fiscal al unui partener cu facturi deschise (și codul de TVA al altui stat)."""
+    if linie.get("sens_invers"):
+        return dict(_af.afirmatie(
+            "absenta_observatie", "reconciliere extras", "operațiune bancară în sens invers",
+            surse_consultate="sensul liniei și monografia bancară"), status="rosu", alocari=[])
     suma = _d(linie.get("suma", 0)).copy_abs()
     cui = _forma_cui.stocare(linie.get("cui"))
     facturi = facturi_partener(facturi_deschise, cui, linie.get("tip")) if cui else []

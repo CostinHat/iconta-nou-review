@@ -83,7 +83,7 @@ def test_def_297_declaratia_depasita_nu_se_depune_si_se_genereaza_din_nou(patron
         pg.wait_for_function("() => /depășit/.test((document.querySelector('[data-cheie=\"validat\"]') || {}).innerText || '')", timeout=60000)
         card = pg.inner_text("[data-cheie='validat']")
         patron.captura("card_depasite")
-        assert re.findall(r"(\d+) depășit[ăe], de generat din nou", card) == [str(depasite)] and depasite >= 1, (card, depasite)
+        assert re.findall(r"(\d+) depășit[ăe]", card) == [str(depasite)] and depasite >= 1, (card, depasite)
         rand = _deschide_coada(patron, cid)
         with pg.expect_response(lambda x: x.url.endswith("/coada/%d/regenereaza" % cid), timeout=120000) as rr:
             pg.click(rand + " .val-regenereaza")

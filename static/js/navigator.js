@@ -1087,7 +1087,12 @@ async function _sumarLogin(ecran) {
     ecran.appendChild(t);
     requestAnimationFrame(() => t.classList.add("sumar-toast-vizibil"));
     const inchide = () => { t.classList.remove("sumar-toast-vizibil"); setTimeout(() => t.remove(), 300); };
-    t.addEventListener("click", inchide);
+    const inchidere = document.createElement("button");
+    inchidere.type = "button";
+    inchidere.className = "btn-link";
+    inchidere.textContent = "Închide";
+    inchidere.addEventListener("click", inchide);
+    t.appendChild(inchidere);
     setTimeout(inchide, 7000);
   } catch {}
 }
@@ -1162,3 +1167,10 @@ async function _anunturiBanner(ecran) {
 // uniformizare_fir_v1
 
 // fir_doar_parinti_v1
+
+export function prezintaLaPrimaIntrare() {
+  const utilizator = sesiune.user();
+  if (utilizator && utilizator.bun_venit_vazut === false && !sesiune.estePreview() && utilizator.rol !== "client") {
+    deschideAnsamblu();
+  }
+}

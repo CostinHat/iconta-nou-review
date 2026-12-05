@@ -17,7 +17,7 @@ import { paginaPrincipala, legaBenzile } from "./salut.js?v=f5a3ed7133"; // [225
 import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
 import { randeazaDeclaratii } from "./declaratii.js?v=81366e04ea"; // [p44_declaratii]
 import { randeazaSetari } from "./setari.js?v=9194a8a3d4"; // [p28_setari] acces asistent: Date profil + Schimba parola (gating existent setari.js:8-19)
-import { sectiuneaConsultanta } from "./cabinet.js?v=6c43f558d7";   // [17.5-F6, Cabinet 2] secțiunea «Consultanță», pe firmele asistentului
+import { actualizeazaTermene, actualizeazaValidat, sectiuneaConsultanta } from "./cabinet.js?v=6c43f558d7";   // [17.5-F6, Cabinet 2] secțiunea «Consultanță», pe firmele asistentului
 
 function svg(nume, culoare) {
   return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${culoare}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICOANE[nume] || ""}</svg>`;
@@ -99,6 +99,8 @@ export async function desktopAsistent(continut, nav) {
     grila.appendChild(card);
   }));
 
+  actualizeazaTermene(grila);
+  actualizeazaValidat(grila, true);
   actualizeazaControlAsi(grila);  // [p87_asistent]
   sectiuneaConsultanta(grila, nav);   // [17.5-F6, Cabinet 1–2] ultima, după carduri; nu se desenează fără firme accesibile
 }

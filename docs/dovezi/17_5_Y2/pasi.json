@@ -1,0 +1,25 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "firma-initiala",
+      "operator": "contine",
+      "valoare": "F1 Comert Stoc SRL",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .fir-firma-nume|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "firma-dupa-cautare",
+      "operator": "contine",
+      "valoare": "FISCALOS ICONTA S.R.L.",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .fir-firma-nume|text"
+    },
+    {
+      "id": "a.3",
+      "pas": "reges",
+      "operator": "text_vizibil",
+      "valoare": "Răspunsuri REGES indisponibile",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) #sp-carduri [data-card=\"reges\"]|text"
+    }
+  ]
+}

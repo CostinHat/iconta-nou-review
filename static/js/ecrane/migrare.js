@@ -1,3 +1,4 @@
+import { insereazaFragmentUnic } from "../ds_piese.js?v=94e7d4f4e6";
 // migrare.js  // [p127_mig_loading] — Migrare cabinet  // [p86_fara_intro]  // [p85_fix]: meniu de operațiuni (straturi) + wizard per strat.
 // Strat 1 (Firme) e funcțional: import ANAF -> decizie de finalizare (gata / mai am + notă).
 // Restul straturilor: placeholder până le construim. Starea fiecăruia vine din /migrare/status.
@@ -2592,7 +2593,7 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
   // [17.5-F155, AC327] ziua balanței și ziua soldurilor pe parteneri nu coincid: diferența se spune o dată, sub pași, cu ambele date
   const dp = stare && stare.date_preluare;
   if (dp && dp.difera && lista.querySelector('[data-sursa-preluare="balanta"]') && lista.querySelector('[data-sursa-preluare="parteneri"]')) {
-    lista.insertAdjacentHTML("afterend", `<p class="mig-intro mig-op-sub-alert" id="mig-date-difera">Data balanței (${esc(dataRo(dp.balanta.data))}) și data
+    insereazaFragmentUnic(lista, "afterend", `<p class="mig-intro mig-op-sub-alert" id="mig-date-difera">Data balanței (${esc(dataRo(dp.balanta.data))}) și data
       soldurilor pe parteneri (${esc(dataRo(dp.parteneri.data))}) diferă: soldurile pe parteneri nu sunt la aceeași zi cu balanța de deschidere.
       Stabilește ziua corectă a preluării și reîncarcă fișierul care are altă dată.</p>`);
   }
@@ -2604,7 +2605,7 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
     if (tinta) { nav.mergi(tinta.titlu, (c) => tinta.fn(c, nav)); return; }
   }
   if (!pasiVizibili.filter((p) => p.strat !== "audit_preluare").some((p) => permis(p.actiune || (STRATURI.find((s) => s.cheie === p.strat) || {}).actiune))) {
-    lista.insertAdjacentHTML("afterend", `<p class="ecran-nota drept-motiv" id="mig-fara-drept">Importul datelor firmei cere dreptul «Poate pregăti», pe care nu-l ai. Îl acordă administratorul cabinetului, din ecranul Asistenți.</p>`);
+    insereazaFragmentUnic(lista, "afterend", `<p class="ecran-nota drept-motiv" id="mig-fara-drept">Importul datelor firmei cere dreptul «Poate pregăti», pe care nu-l ai. Îl acordă administratorul cabinetului, din ecranul Asistenți.</p>`);
   }
   _consumaMigMesaj(corp);
 }
