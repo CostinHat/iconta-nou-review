@@ -120,7 +120,7 @@ function ecranActivare(tok) {  /* activare_fe_v1 */
       const d = await r.json();
       if (!r.ok) throw new Error(d.detail || "Eroare");
       location.hash = "";  /* activare_logout_v1: sesiunea veche nu ramane activa */
-      try { sesiune.iesi(); } catch (_e) { sessionStorage.clear(); location.reload(); }
+      try { sesiune.inchideLocal(); } catch (_e) { sessionStorage.clear(); location.reload(); }
     } catch (e) { arataMesaj(msg, e.message, "eroare"); }
   });
 }
@@ -154,7 +154,7 @@ function ecranResetParola(tok) {  /* [reset_parola_v1] setare parola noua din li
       const d = await r.json();
       if (!r.ok) throw new Error(d.detail || "Eroare");
       location.hash = "";  /* parola schimbata -> login normal cu parola noua */
-      try { sesiune.iesi(); } catch (_e) { sessionStorage.clear(); location.reload(); }
+      try { sesiune.inchideLocal(); } catch (_e) { sessionStorage.clear(); location.reload(); }
     } catch (e) { arataMesaj(msg, e.message, "eroare"); }
   });
 }

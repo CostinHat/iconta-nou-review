@@ -18,6 +18,10 @@ Se dovedește pe server (parte DB): query users/tenants/user_tenants.
 """
 from __future__ import annotations
 
+import hashlib
+import uuid
+import logging
+
 from core import nucleu, db
 from core.common import cfg, cfg_secret
 
@@ -81,7 +85,8 @@ def emite_token(user_row, secret=None, durata=None, acum=None):
     """Emite token semnat pentru un user. Pură (delegă la nucleu)."""
     secret = cfg_secret("JWT_SECRET") if secret is None else secret
     durata = cfg("ICONTA_TOKEN_DURATA_SEC", str(8 * 3600), int) if durata is None else durata
-    return nucleu.creeaza_token(construieste_payload(user_row), secret,
+    payload = dict(construieste_payload(user_row), jti=uuid.uuid4().hex)
+    return nucleu.creeaza_token(payload, secret,
                                 durata_sec=durata, acum=acum)
 
 
@@ -94,6 +99,8 @@ def context_din_token(token, secret=None, acum=None):
     r = nucleu.verifica_token(token, secret, acum=acum)
     if not r["ok"]:
         return r
+    if token_revocat(token):
+        return {"ok": False, "mesaj": "Sesiunea s-a încheiat. Intră din nou în cont."}
     p = r["payload"]
     return {"ok": True, "uid": p.get("uid"), "rol": p.get("rol"), "firm": p.get("firm"),
             "iat": p.get("iat"),  # [reset_parola_v1] pt invalidarea sesiunilor la schimbarea parolei
@@ -101,6 +108,41 @@ def context_din_token(token, secret=None, acum=None):
 
 
 # ============================================================
+#  Revocare individuală. În bază se păstrează doar amprenta tokenului semnat.
+def amprenta_token(token):
+    return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+
+def token_revocat(token):
+    with db.get_conn() as conn, conn.cursor() as cur:
+        return _revocare_activa(cur, amprenta_token(token))
+
+
+def _revocare_activa(cur, digest):
+    cur.execute("SELECT to_regclass('public.sesiuni_revocate')")
+    if cur.fetchone()[0] is None:
+        logging.getLogger(__name__).warning("Tabela public.sesiuni_revocate lipsește la verificarea sesiunii.")
+        return False
+    cur.execute("SELECT EXISTS (SELECT 1 FROM public.sesiuni_revocate WHERE amprenta = %s AND expira_la > now())",
+                (digest,))
+    return cur.fetchone()[0]
+
+
+def revoca_token(token):
+    rezultat = nucleu.verifica_token(token, cfg_secret("JWT_SECRET"))
+    if not rezultat["ok"]:
+        return True
+    with db.get_conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT to_regclass('public.sesiuni_revocate')")
+        if cur.fetchone()[0] is None:
+            logging.getLogger(__name__).warning("Tabela public.sesiuni_revocate lipsește la ieșire.")
+            return False
+        cur.execute("DELETE FROM public.sesiuni_revocate WHERE expira_la <= now()")
+        cur.execute("INSERT INTO public.sesiuni_revocate (amprenta, expira_la) VALUES (%s, to_timestamp(%s)) "
+                    "ON CONFLICT (amprenta) DO NOTHING", (amprenta_token(token), rezultat["payload"]["exp"]))
+    return True
+
+
 #  LOGIN — parte DB (se dovedește pe server)
 # ============================================================
 def _tenant_client(conn, u):

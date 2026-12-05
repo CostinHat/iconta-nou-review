@@ -550,6 +550,8 @@ def creeaza_factura(conn, numar, data_emitere, directie, linii,
             _tva_lei_v, _total_lei_v = sume_lei(t, _curs_v)
         except Exception:
             pass   # valută fără curs disponibil: NULL, semnalat la contare/declarație (nu se inventează)
+    if _bon_data and _nsf_creare.e_declarabila(status):
+        _verifica_plafon_bon(conn, _bon_data, _total_lei_v)
     with conn.cursor() as cur:
         # [lotul 10, 428, decizia Costin „Bifă pe client”] beneficiarul afiliat (CF art.282 alin.(6) lit.d): „livrările de bunuri/prestările
         # de servicii pentru care beneficiarul este o persoană afiliată furnizorului/prestatorului potrivit art. 7 pct. 26” nu intră în
@@ -605,6 +607,38 @@ def creeaza_factura(conn, numar, data_emitere, directie, linii,
            "total": float(t["total"]), "tva": float(t["tva"]), "avertismente": _avert_emitere}
     out["contare"] = _conteaza_la_creare(conn, factura_id, directie, tip_v)
     return out
+
+
+def _verifica_plafon_bon(conn, data_bon, total_lei):
+    """Emiterile pentru aceeași firmă și zi văd, în ordine, soldul acelorași rapoarte Z."""
+    from datetime import timedelta
+    from psycopg2.extras import RealDictCursor
+    from core import facturi, nomenclator_status_factura as stari, raport_z, repo_d394, sume_lei
+    from core.pdf_util import bani, data_ro
+
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute("SELECT pg_advisory_xact_lock(hashtext(current_schema()), %s)", (data_bon.toordinal(),))
+        if total_lei is not None and total_lei <= 0:
+            return  # O stornare reduce și un exces istoric.
+        rapoarte = repo_d394.select_rapoarte_z(cur, raport_z.SURSE, data_bon, data_bon + timedelta(days=1))
+        if not rapoarte:
+            return  # Emiterea înainte de primul Z validat rămâne permisă.
+        if total_lei is None:
+            raise ValueError("Factura pe bon fiscal cere o sumă în lei. Completează cursul valutar.")
+        if any(r["baza"] is None or r["tva"] is None for r in rapoarte):
+            raise ValueError("Verifică raportul Z validat cu sumele pe cote pentru %s înainte de emiterea facturii pe bon." % data_ro(data_bon))
+        incasat = sum(r["baza"] + r["tva"] for r in rapoarte)
+        cur.execute("SELECT total, tva, total_lei, tva_lei, moneda, curs_bnr FROM facturi f WHERE "
+                    + facturi.clauza_din_bon("f") + " AND " + stari.clauza_sql("f") + " AND "
+                    + stari.clauza_tip_document("f") + " AND bon_fiscal_data = %s", (data_bon,))
+        try:
+            emis = sum(sume_lei.antet_lei(r)[0] for r in cur.fetchall())
+        except sume_lei.LipsaCurs as eroare:
+            raise ValueError("O factură pe bon din aceeași zi nu are curs valutar. Completează cursul înainte de emitere.") from eroare
+        if emis + total_lei > incasat:
+            raise ValueError("Factura pe bon depășește încasarea Z validată din %s. Încasări: %s lei. "
+                             "Facturat deja: %s lei. Factura curentă: %s lei."
+                             % (data_ro(data_bon), bani(incasat), bani(emis), bani(total_lei)))
 
 
 def _marca_bon(directie, tip, bon_nr, bon_data, data_emitere):

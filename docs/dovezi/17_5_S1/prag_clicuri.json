@@ -1,0 +1,337 @@
+{
+  "schema": 1,
+  "sarcini": {
+    "factura": [
+      [
+        "navigare",
+        "F1 Comert Stoc SRL",
+        "clic"
+      ],
+      [
+        "navigare",
+        "Emite factură",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Verifică CUI",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Linia facturii",
+        "clic"
+      ],
+      [
+        "ecran",
+        "#em-l0-cota 21",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Filă Clasificare TVA și bon fiscal",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Emite factură",
+        "intenție fără scriere"
+      ]
+    ],
+    "extras": [
+      [
+        "navigare",
+        "F1 Comert Stoc SRL",
+        "clic"
+      ],
+      [
+        "navigare",
+        "banca",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Importă extras",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Alege fișierul",
+        "selecție nativă"
+      ],
+      [
+        "ecran",
+        "Contează",
+        "intenție fără scriere"
+      ],
+      [
+        "ecran",
+        "Închide fereastra",
+        "clic"
+      ],
+      [
+        "ecran",
+        "De validat",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Validează",
+        "intenție fără scriere"
+      ]
+    ],
+    "nir": [
+      [
+        "navigare",
+        "F1 Comert Stoc SRL",
+        "clic"
+      ],
+      [
+        "navigare",
+        "PERSONAL ȘI STOCURI",
+        "clic"
+      ],
+      [
+        "navigare",
+        "stocuri",
+        "clic"
+      ],
+      [
+        "ecran",
+        "+ NIR nou",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Verifică CUI",
+        "clic"
+      ],
+      [
+        "ecran",
+        "#sn-factura-sosita false",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Deschide lista #nir-l0-articol",
+        "clic"
+      ],
+      [
+        "ecran",
+        "#nir-l0-articol 7",
+        "clic"
+      ],
+      [
+        "ecran",
+        "#nir-l0-cota_tva 21",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Salvează NIR",
+        "intenție fără scriere"
+      ],
+      [
+        "ecran",
+        "Închide fereastra",
+        "clic"
+      ],
+      [
+        "ecran",
+        "De validat",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Validează",
+        "intenție fără scriere"
+      ]
+    ],
+    "inchidere": [
+      [
+        "navigare",
+        "F1 Comert Stoc SRL",
+        "clic"
+      ],
+      [
+        "navigare",
+        "inchidere",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Amortizare",
+        "intenție fără scriere"
+      ],
+      [
+        "ecran",
+        "Regularizare TVA",
+        "intenție fără scriere"
+      ],
+      [
+        "ecran",
+        "Reevaluare",
+        "intenție fără scriere"
+      ],
+      [
+        "stare",
+        "Blocare",
+        "inaplicabil pe snapshot"
+      ],
+      [
+        "ecran",
+        "Închide evidența facturilor",
+        "intenție fără scriere"
+      ]
+    ],
+    "d300": [
+      [
+        "navigare",
+        "F1 Comert Stoc SRL",
+        "clic"
+      ],
+      [
+        "navigare",
+        "declaratii",
+        "clic"
+      ],
+      [
+        "ecran",
+        "d300 09/2026",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Continuă",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Pune în De depus",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Închide fereastra",
+        "clic"
+      ],
+      [
+        "ecran",
+        "De validat",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Deschide depunerea",
+        "clic"
+      ]
+    ],
+    "d394": [
+      [
+        "navigare",
+        "F1 Comert Stoc SRL",
+        "clic"
+      ],
+      [
+        "navigare",
+        "declaratii",
+        "clic"
+      ],
+      [
+        "ecran",
+        "d394 09/2026",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Continuă",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Pune în De depus",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Închide fereastra",
+        "clic"
+      ],
+      [
+        "ecran",
+        "De validat",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Deschide depunerea",
+        "clic"
+      ]
+    ],
+    "d112": [
+      [
+        "navigare",
+        "F5 SRL Salariati SRL",
+        "clic"
+      ],
+      [
+        "navigare",
+        "declaratii",
+        "clic"
+      ],
+      [
+        "ecran",
+        "d112 09/2026",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Continuă",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Pune în De depus",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Închide fereastra",
+        "clic"
+      ],
+      [
+        "ecran",
+        "De validat",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Deschide depunerea",
+        "clic"
+      ]
+    ],
+    "solicitare": [
+      [
+        "navigare",
+        "F1 Comert Stoc SRL",
+        "clic"
+      ],
+      [
+        "navigare",
+        "solicitari",
+        "clic"
+      ],
+      [
+        "ecran",
+        "Trimite",
+        "intenție fără scriere"
+      ]
+    ]
+  },
+  "total": 61,
+  "viewport": "603x590",
+  "faza": "C",
+  "commit_masurat": "6b9bec0fcb4b0271978ee3895a92eca9cd3c03fd",
+  "arbore_index": "1e6c5ca6bc88553309ecb0f1208f6cff919eafbb",
+  "snapshot": "b89521f50629c7f4a07f1b1352aac248807d92a14b0db6e1e9c0adda40b3a4d9"
+}

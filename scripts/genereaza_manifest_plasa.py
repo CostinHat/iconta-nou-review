@@ -90,6 +90,26 @@ def verifica():
             rele.append("%s: hash diferit" % c)
         elif descoperite(c) != int(n):
             rele.append("%s: %d teste descoperite, manifestul spune %s" % (c, descoperite(c), n))
+    # Exportul de browser e fără .git. Istoricul plafonului se verifică în checkoutul porții.
+    if os.path.realpath(MANIFEST) == os.path.realpath(os.path.join(RAD, "scripts", "plasa_16_2.manifest")):
+        plafon = "docs/dovezi/17_5_S1/prag_clicuri.json"
+        modul = "frontend_test/e2e/e2e_reorganizare_17_5_S1.py"
+        with open(MANIFEST, encoding="utf-8") as fisier:
+            cai = {linie.split("\t", 1)[0] for linie in fisier}
+        if modul not in cai:
+            rele.append("lipsește măsura permanentă a celor opt sarcini")
+        elif not os.path.isfile(os.path.join(RAD, plafon)):
+            rele.append("lipsește plafonul măsurat la recepția S1")
+        else:
+            istoric = subprocess.run(["git", "log", "--diff-filter=A", "--format=%H", "HEAD", "--", plafon],
+                                     cwd=RAD, capture_output=True, text=True, check=True).stdout.splitlines()
+            if len(istoric) > 1:
+                rele.append("plafonul clicurilor a fost șters și reintrodus")
+            elif istoric:
+                original = subprocess.check_output(["git", "show", istoric[0] + ":" + plafon], cwd=RAD)
+                with open(os.path.join(RAD, plafon), "rb") as fisier:
+                    if fisier.read() != original:
+                        rele.append("plafonul clicurilor diferă de cel introdus în S1")
     for m in rele:
         print("[plasa fixa] REFUZ " + m)
     return 1 if rele else 0

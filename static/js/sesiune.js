@@ -14,6 +14,7 @@ const CHEIE_USER = "iconta_user";
 const CHEIE_PV_TOKEN = "iconta_pv_token";
 const CHEIE_PV_USER = "iconta_pv_user";
 
+let _iese = false;
 let _abonati = [];  // callback-uri notificate la schimbarea sesiunii
 
 function _user() {
@@ -81,7 +82,22 @@ export const sesiune = {
   },
 
   // șterge sesiunea (logout sau token expirat)
-  iesi() {
+  iesireInCurs() { return _iese; },
+
+  async iesi() {
+    if (_iese) return;
+    const token = this.token();
+    _iese = true;
+    try {
+      if (token) {
+        const raspuns = await fetch("/auth/iesire", { method: "POST", headers: { Authorization: "Bearer " + token } });
+        if (!raspuns.ok && raspuns.status !== 401) throw new Error("Ieșirea nu a fost confirmată. Încearcă din nou.");
+      }
+      if (this.token() === token) this.inchideLocal();
+    } finally { _iese = false; }
+  },
+
+  inchideLocal() {
     if (sessionStorage.getItem(CHEIE_PV_TOKEN)) {  // [F-preview] logout in preview = curata cheile PV + inchide tab
       sessionStorage.removeItem(CHEIE_PV_TOKEN);
       sessionStorage.removeItem(CHEIE_PV_USER);

@@ -1682,3 +1682,7 @@ La capătul derulării corpului, bara pe două rânduri rămâne la marginea inf
 7. Alegerea declarației afișează inițial desfăcut grupul cu perioadele dinaintea preluării. Toate perioadele eligibile rămân accesibile. Imediat după alegere, „Continuă →” se vede și conduce la declarația și perioada selectate.
 
 Gardul static raportează exemple recognoscibile direct în șablon. La proba de candidat, modul `--q7-probe` al verificatorului verifică măsurile observabile ale fiecărui caz și rezoluții. Acuratețea surselor, rolurilor și stărilor este controlată în parcursul și probele Pilot.
+
+### AC370 — Firmele mele și fereastra firmei (17.5-S1)
+
+După salut, primul bloc de lucru al cabinetului și al asistentului este „Firmele mele”. Tabelul DS arată firma, CUI și un buton XS „Deschide”. Cel mult cinci firme recente au prioritate, în ordinea deschiderii. Browserul păstrează doar identificatorii, pe cheia utilizatorului. Tabelul completează până la zece rânduri din firmele permise de server. Peste zece firme, căutarea verifică toate firmele accesibile. În ferestrele firmei, numele ei din antet este butonul pentru schimbarea firmei. Ferestrele cabinetului își păstrează antetul de cabinet, inclusiv după alegerea unei firme. Alegerea explicită deschide fereastra firmei. Acțiunea principală „Emite factură” respectă drepturile rolului. „Zi de zi” oferă acces direct și la Declarații și Închidere lună. Grupurile păstrează starea în memorie pe firmă.

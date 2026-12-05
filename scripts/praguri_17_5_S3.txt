@@ -1,0 +1,56 @@
+produs
+lot: 17.5-S3
+max hook 129
+max poarta_verificator 112
+max poarta_pytest 716
+max poarta_plasa 4904
+runde_verificator_max: 2
+Valorile numerice se verifică la recepție pe Y2 cu dovada REAL S3.
+plasa_modificabile frontend_test/e2e/e2e_pilot_x05.py
+durata_istoric frontend_test/e2e/e2e_pilot_x05.py 170 docs/dovezi/17_5_Y2/baza.json
+fisiere_permise:
+  CLAUDE.md
+  DECIZII.md
+  DEFICIENTE.md
+  DESIGN_SYSTEM.md
+  PREDARE_LANT.md
+  core/auth_api.py
+  core/catalog_ecrane.json
+  core/cautare.py
+  core/facturi_api.py
+  core/migrare_sesiuni_revocate.py (nou)
+  core/migrari_registru.py
+  core/test_fluxuri_17_5_Q12.py
+  core/test_garzi_17_5_S1.py (nou)
+  core/test_sesiune_fara_pierdere.py
+  core/uc_comun.py
+  docs/dovezi/16_8/pasi.json
+  docs/dovezi/16_8/parcurs_16_8.py
+  docs/dovezi/17_5_S3/
+  docs/dovezi/17_5_S3/parcurs_17_5_S3.py (nou)
+  docs/dovezi/17_5_S3/baza.json (nou)
+  docs/dovezi/17_5_S3/pasi.json (nou)
+  docs/dovezi/17_5_S3/migrare_asteptata.json (nou)
+  docs/dovezi/17_5_S3/pasi.txt (nou)
+  docs/dovezi/17_5_S1/prag_clicuri.json (nou)
+  frontend_test/e2e/e2e_pilot_x05.py
+  frontend_test/e2e/e2e_comanda_1210.py
+  frontend_test/e2e/e2e_lot15_e5.py
+  frontend_test/e2e/e2e_reorganizare_17_5_S1.py (nou)
+  main.py
+  scripts/genereaza_manifest_plasa.py
+  scripts/plasa_16_2.manifest (include e2e_reorganizare_17_5_S1.py, 17 noduri)
+  scripts/poarta_harta.txt
+  scripts/praguri_17_5_S3.txt (nou)
+  static/js/api.js
+  static/js/app.js
+  static/js/cadru.js
+  static/js/ecrane/control_verdict.js
+  static/js/ecrane/facturi_ecran.js
+  static/js/ecrane/firme.js
+  static/js/ecrane/produse_ecran.js
+  static/js/ecrane/salut.js
+  static/js/navigator.js
+  static/js/sesiune.js
+  static/stil.css
+  verificator_conformitate.py

@@ -46,12 +46,15 @@ export function paginaPrincipala(u) {
         </button>`).join("")}
       </div>
     </div>
+    <section class="firmele-mele" aria-labelledby="titlu-firmele-mele"><h2 class="pf-subtitlu" id="titlu-firmele-mele">Firmele mele</h2><div data-firmele-mele></div></section>
     <div class="inceput" id="inceput-carduri" hidden></div>
     <div class="cab-grila"></div>`;
 }
 
 // Leagă benzile (`nivel` = nivelul ferestrei, ca la cardurile paginii) și ține la zi numărul sesizărilor necitite pe „Suport”.
 export function legaBenzile(continut, nav, nivel) {
+  const lista = continut.querySelector("[data-firmele-mele]");
+  import("./firme.js?v=abc2956641").then(m => m.listaFirmelorMele(lista, nav)).catch(() => { lista.textContent = "Lista firmelor nu a putut fi citită."; });
   // [deficiențele 319 + 320] cardurile de început, sub banda de salut, la ambele roluri (pagina principală e una — 225 / 231)
   import("./inceput.js?v=35ccefe2f3").then((m) => m.cardurileDeInceput(continut.querySelector("#inceput-carduri"), nav)).catch(() => {});
   BENZI.forEach((b) => continut.querySelector(`[data-banda="${b.cheie}"]`)

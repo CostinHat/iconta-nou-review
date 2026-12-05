@@ -102,7 +102,7 @@ function semnalConstatare(c) {
     + (r ? `<p class="cf-incr-remediu"><b>${escm(r.cauza || "")}</b>${deFacut ? `<br>Ce e de făcut: ${escm(deFacut)}` : ""}</p>` : "");
   // [17.5-X7, a.10] fără note în ciornă pe cont (câmpul `diferenta_neexplicata` dat de server, nu textul afișat) diferența stă în ACELAȘI rând al constatării, în partea vizibilă
   // (textul scurt al semnalului = prima propoziție, deci punctul final al mesajului se mută după diferență); nu mai există un al doilea rând pentru aceeași diferență
-  const semnal = semnalHtml({ propozitieIntreaga: true, ton: TON_STARE[st] || "avertisment", text: c.diferenta_neexplicata ? `${String(c.mesaj || "").replace(/\.\s*$/, "")} · ${c.diferenta_neexplicata}.` : (c.mesaj || ""), detaliiHtml: detalii, actiuneHtml: cod ? butonActiune(cod, r) : butonDestinatieRefuz(r) });
+  const semnal = semnalHtml({ propozitieIntreaga: true, rezumat: c.rezumat || "", ton: TON_STARE[st] || "avertisment", text: c.diferenta_neexplicata ? `${String(c.mesaj || "").replace(/\.\s*$/, "")} · ${c.diferenta_neexplicata}.` : (c.mesaj || ""), detaliiHtml: detalii, actiuneHtml: cod ? butonActiune(cod, r) : butonDestinatieRefuz(r) });
   // [17.5-W, AC185] câte note în ciornă ating contul comparat (`explicatie_ciorne`, textul îl face serverul): rând informativ imediat sub constatare, ca să nu
   // schimbe numărul rândurilor non-info; prima propoziție (cifrele) se vede fără deschiderea detaliilor. Cu note în ciornă rândul rămâne separat, neschimbat.
   // [17.5-Q12, F169 / F031] cu notele în ciornă numite: fiecare notă (sensul, suma, documentul, locul față de decont) cu legătura ei spre Registrul jurnal,

@@ -22,7 +22,7 @@ DE UNDE VIN REZULTATELE — fiecare dintr-o sursă care există deja, nicio list
     `core/dNNN.DENUMIRE_OFICIALA` (sursa listei publice, `scripts/genereaza_declaratii_lista.py`).
 Din firma în lucru se citește numai forma ei (tipul de firmă: ce funcții are); nicio dată a firmei (nume, sume, documente) nu intră în căutare.
 Sursele JS se citesc o dată și se recitesc numai când fișierul s-a schimbat (data modificării). Căutarea ignoră diacriticele și majusculele;
-fiecare cuvânt scris trebuie să apară. `SINONIME` leagă cuvintele contabilului de fereastra în care lucrează („tichet” -> Salariați: tichetele
+fiecare cuvânt scris trebuie să apară. `SINONIME` leagă cuvintele contabilului de fereastra în care lucrează („Firmele mele” -> Alege firma (catalogul barei), „tichet” -> Salariați: tichetele
 se pun pe rândul salariatului), nu o listă de funcții.
 
 DREPTURI: firma se citește numai dacă utilizatorul are acces la ea (`_schema_sau_404`, același drum ca rutele firmei); ruta fiecărei

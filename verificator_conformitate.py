@@ -3628,7 +3628,19 @@ def reguli_f12(css, cadru, firme, verificator_design, surse_ecrane):
 
 
 _INVENTAR = inventar_ecrane()
-rap["f7_antet"] = reguli_f7(open(os.path.join(BAZA_PY, "static", "stil.css"), encoding="utf-8").read(),
+def reguli_ac370():
+    salut = open(os.path.join(BAZA_PY, "static/js/ecrane/salut.js"), encoding="utf-8").read()
+    nav = open(os.path.join(BAZA_PY, "static/js/navigator.js"), encoding="utf-8").read()
+    rele = []
+    if not 0 <= salut.find('class="firmele-mele"') < salut.find('class="inceput"') < salut.find('class="cab-grila"'):
+        rele.append(("static/js/ecrane/salut.js", 1, "AC370", "Firmele mele trebuie să fie primul bloc după salut"))
+    if 'button type="button" class="btn-link schimba-firma" data-schimba-firma' not in nav:
+        rele.append(("static/js/navigator.js", 1, "AC370", "alegerea firmei cere un buton nativ în antet"))
+    return rele
+
+
+rap["ac370"] = reguli_ac370()
+rap["f7_antet"] =  reguli_f7(open(os.path.join(BAZA_PY, "static", "stil.css"), encoding="utf-8").read(),
                             open(os.path.join(BAZA_PY, "static", "js", "navigator.js"), encoding="utf-8").read())
 rap["pilot_c9"] = reguli_pilot_c9(fisiere)
 rap["f5"] = reguli_f5(fisiere)

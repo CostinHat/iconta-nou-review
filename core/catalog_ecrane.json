@@ -511,7 +511,7 @@
   "firma": "F1",
   "pasi": [
    {
-    "click": "#fa-inchidere"
+    "click": "#zilnic-inchidere"
    }
   ],
   "grup": "firma"
@@ -852,16 +852,13 @@
   "firma": "F1",
   "pasi": [
    {
-    "click": "#fa-facturi"
-   },
-   {
-    "click": "#fac-emite"
+    "click": "#firma-emite-direct"
    }
   ],
   "grup": "firma",
   "catalog": {
    "titlu": "Emite factură",
-   "unde": "Facturi",
+   "unde": "Fereastra firmei",
    "cuvinte": [
     "factura noua"
    ],
@@ -1294,7 +1291,7 @@
   "firma": "F1",
   "pasi": [
    {
-    "click": "#fa-declaratii"
+    "click": "#zilnic-declaratii"
    }
   ],
   "grup": "firma"
@@ -1733,5 +1730,24 @@
     "click": "#fd-storno"
    }
   ]
+ },
+ {
+  "nume": "Alege firma",
+  "nivel": "cabinet",
+  "pasi": [
+   {
+    "click": "button[data-schimba-firma]"
+   }
+  ],
+  "grup": "cabinet",
+  "catalog": {
+   "titlu": "Alege firma",
+   "unde": "Bara de sus",
+   "cuvinte": [
+    "firmele mele",
+    "schimbă firma"
+   ],
+   "firma": false
+  }
  }
 ]

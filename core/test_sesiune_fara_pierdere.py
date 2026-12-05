@@ -75,11 +75,12 @@ def test_sesiunea_expirata_invalidata_sau_de_previzualizare_nu_se_reinnoieste(ca
 
 # ── interfața: structura care produce comportamentul ─────────────────────────────────────────────────────────────────
 def test_un_singur_drum_pentru_cererile_cu_sesiune():
-    """Cele trei căi de cerere din `api.js` (JSON, blob, formular) trec prin `_cuSesiune`; `sesiune.iesi()` apare o singură dată,
-    pe ramura în care omul n-a reautentificat. MUTAȚIE: o cale cu `if (r.status === 401 && token) { sesiune.iesi(); …` repusă -> pică."""
+    """JSON, blob și formular oferă reautentificare prin același drum. La refuz se închide sesiunea locală.
+    O cerere primită cu 401 nu încearcă o nouă ieșire autenticată în locul omului."""
     t = _js("api.js")
     assert len(re.findall(r"await _cuSesiune\(", t)) == 3, "fiecare cale de cerere trece prin _cuSesiune"
-    assert len(re.findall(r"(?m)^\s*sesiune\.iesi\(\);", t)) == 1, "sesiune.iesi() în afara drumului unic: ar pierde ecranul la 401"
+    assert len(re.findall(r"(?m)^\s*sesiune\.inchideLocal\(\);", t)) == 1, "închiderea la refuz are un singur loc"
+    assert not re.search(r"\bsesiune\.iesi\s*\(", t), "401 a declanșat o nouă cerere de ieșire"
     assert re.search(r"await ceraReautentificare\(\)\) return trimite\(sesiune\.token\(\)\)", t), "cererea nu se reia după reautentificare"
     assert re.search(r'fetch\("/auth/reinnoieste"', t) and re.search(r"p\.iat \+ \(p\.exp - p\.iat\) / 2", t), "reînnoirea la jumătatea duratei"
 

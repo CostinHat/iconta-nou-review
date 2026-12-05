@@ -6,7 +6,7 @@ frontend_test/e2e/e2e_pozitii_validate.py	d8738ed98236a556e0373155318c1af0da8d7c
 frontend_test/e2e/e2e_pilot_x09.py	11bfa9c059b5362a82506dbe807a759ca6e4b8875be734df50cf7d376c491fc3	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x09.py
 frontend_test/e2e/e2e_pilot_f017.py	2c9b4fab2bfb3d9f833ea5afc6f5ed45b3e7a08b097a6c5dcd4a2fd061c4315e	1	python -m pytest -q frontend_test/e2e/e2e_pilot_f017.py
 frontend_test/e2e/e2e_pilot_f054.py	f1212415d8dbf319e328cd2a62a5bf7b4d54aa899a394c5e85ccb3c88506ff1f	1	python -m pytest -q frontend_test/e2e/e2e_pilot_f054.py
-frontend_test/e2e/e2e_pilot_x05.py	6a328da7c56f60694bf085412bb9c28bc7899939b0e8267fb6d65d2e0296b2f6	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x05.py
+frontend_test/e2e/e2e_pilot_x05.py	74e1a71385445e572e854148d8fad3d5f356916d18f5d191292fad9d0838d7ed	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x05.py
 frontend_test/e2e/e2e_pilot_x06.py	a693222cf69da5f46368bedd494c93c287a278757c429bbc60d542604ce81a68	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x06.py
 frontend_test/e2e/e2e_pilot_x07.py	c2d9a7949e6a57217f81861bdf32a2cfcd3577008afb8c3d387ed52203abaddb	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x07.py
 frontend_test/e2e/e2e_luna_lucru_17_5_C.py	6554d43464e57050568e4c8c00b3c5edca0730a2f1eada4a78f2a634eca5e7ae	1	python -m pytest -q frontend_test/e2e/e2e_luna_lucru_17_5_C.py
@@ -48,3 +48,4 @@ frontend_test/e2e/e2e_pilot_17_5_F157.py	61af9cd6aa39c5a61d9d84136070db6e1d23b5e
 frontend_test/e2e/e2e_pilot_17_5_V.py	3d7a9606d32e1e206a7c3ae09f8a06673ae2a583d72f77617bbbd5bef022285e	14	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_V.py
 frontend_test/e2e/e2e_pilot_17_5_V2.py	bdf37158d0be7df11ee2aafc5c79731c04ed0173914703f343c8569392ca53d0	6	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_V2.py
 frontend_test/e2e/e2e_pilot_17_5_Y.py	719c3ef33b6344b0eb82d15933d0f63a9d3868f6380f8c399298f751370b6b78	14	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_Y.py
+frontend_test/e2e/e2e_reorganizare_17_5_S1.py	59329ea95a7444eff546b5119798ad7d78b5069cd398c3a00a160685281364d0	17	python -m pytest -q frontend_test/e2e/e2e_reorganizare_17_5_S1.py

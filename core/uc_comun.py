@@ -1769,7 +1769,11 @@ def _construieste_contabil(schema, tid, ctx, an, luna, regim_tva_anaf):
             nivel = max((p.get("nivel") for p in tz_probleme), key=lambda n: {BLOCANT: 2, AVERTISMENT: 1}.get(n, 0))
             # [17.5-F8, AC221] constatările se despart cu „; ” fără punctul fiecăreia (nu „.;”), iar fraza întreagă se încheie cu un punct
             mesaj = tz_probleme[0].get("mesaj") if len(tz_probleme) == 1 else "; ".join(str(p.get("mesaj") or "").rstrip(". ") for p in tz_probleme) + "."
-            contabil.append(_flag_constatare(stare_din_nivel(nivel), "Solduri creditoare trezorerie", mesaj, tz_probleme[0].get("temei"), an, luna))
+            constatare = _flag_constatare(stare_din_nivel(nivel), "Solduri creditoare trezorerie", mesaj, tz_probleme[0].get("temei"), an, luna)
+            conturi = [str(p["cont"]) for p in tz_probleme if p.get("cont")]
+            if conturi:
+                constatare["rezumat"] = "Cont de trezorerie %s: sold creditor." % ", ".join(conturi)
+            contabil.append(constatare)
         # [control_incrucisat_v1 + F163_ui] declaratie vs evidenta. Constatarea INTREAGA e in «Declaratie vs
         # contabilitate»; aici doar sumarul (eticheta + temei). Etichete = EXACT cele filtrate in control.js.
         for cheie in ("tva_incrucisat", "d112_incrucisat", "d390_incrucisat", "cota_tva_conformitate",):   # = ETICHETE_INCRUCISAT (VERDICT_PARITATE citește cheile literale)

@@ -720,7 +720,7 @@ async def _preview_readonly_guard(request: Request, call_next):
     orice mutatie (POST/PUT/DELETE/PATCH -> 403); GET permis. La nivel de request (nu ascuns butoane
     in UI - UI-ul se ocoleste). Tokenul preview e emis de /tenants/{id}/acces-portal, marcat preview=True."""
     _crono.marca("mw_audit_intrare")
-    if request.method in _METODE_MUTATIE:
+    if request.method in _METODE_MUTATIE and not (request.method == "POST" and request.url.path == "/auth/iesire"):
         auth = request.headers.get("authorization")
         if auth and auth.startswith("Bearer "):
             try:
@@ -1712,6 +1712,13 @@ def _login_reset(email):
         return _uc_comun._login_reset(email)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
+
+@app.post("/auth/iesire")
+def auth_iesire(authorization: str = Header(...), ctx=Depends(cere_context)):
+    if not auth_api.revoca_token(authorization[7:]):
+        raise HTTPException(503, "Ieșirea nu a fost confirmată. Încearcă din nou după actualizare.")
+    return {"ok": True}
+
 
 @app.post("/auth/reinnoieste")
 # [comanda Costin 05.10.2026 pct.1a] sesiunea vie se reînnoiește cât se lucrează (tokenul expira la 24 h, în mijlocul facturii).

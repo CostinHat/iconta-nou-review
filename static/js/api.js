@@ -91,7 +91,7 @@ function _mesajEroare(status, date) {
 }
 // [comanda Costin 05.10.2026 pct.1a] UN singur drum pentru orice cerere cu sesiune: (1) tokenul trecut de jumătatea duratei se
 // reînnoiește înainte (`POST /auth/reinnoieste`, o dată pentru toate cererile simultane); (2) la 401 cu sesiune, parola se cere
-// PESTE ecran (`reautentificare.js`) și cererea se reia o dată. `sesiune.iesi()` — care redesena aplicația și pierdea ecranul — se
+// PESTE ecran (`reautentificare.js`) și cererea se reia o dată. Ieșirea din cont — care redesena aplicația și pierdea ecranul — se
 // face numai dacă omul alege „Ieși din cont”. Gard: `core/test_sesiune_fara_pierdere.py`.
 let _reinnoireInCurs = null;
 function _payloadToken(t) {
@@ -110,7 +110,7 @@ async function _reinnoiesteDacaTrebuie() {
   if (!_reinnoireInCurs) {
     _reinnoireInCurs = fetch("/auth/reinnoieste", { method: "POST", headers: { Authorization: "Bearer " + t } })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d && d.token) sesiune.reinnoieste(d.token, d.user); })
+      .then((d) => { if (d && d.token && sesiune.token() === t && !sesiune.iesireInCurs()) sesiune.reinnoieste(d.token, d.user); })
       .catch(() => {})
       .finally(() => { _reinnoireInCurs = null; });
   }
@@ -122,7 +122,7 @@ async function _cuSesiune(trimite) {   // trimite(token) -> Promise<Response>
   const r = await trimite(token);
   if (r.status !== 401 || !token) return r;
   if (!sesiune.estePreview() && await ceraReautentificare()) return trimite(sesiune.token());
-  sesiune.iesi();
+  sesiune.inchideLocal();
   throw { cod: 401, mesaj: "sesiune expirată, autentifică-te din nou" };
 }
 

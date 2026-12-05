@@ -1,0 +1,39 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "drumul-vechi",
+      "operator": "contine",
+      "valoare": "F1 Comert Stoc SRL",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .fir-firma-nume|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "pagina-cabinetului",
+      "operator": "text_vizibil",
+      "valoare": "Firmele mele",
+      "cheie": "dom:.firmele-mele:has(~ .cab-grila) h2|text"
+    },
+    {
+      "id": "a.3",
+      "pas": "fereastra-firmei",
+      "operator": "text_vizibil",
+      "valoare": "Emite factură",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra-jos #firma-emite-direct|text"
+    },
+    {
+      "id": "a.4",
+      "pas": "fereastra-firmei",
+      "operator": "nr_randuri",
+      "valoare": 2,
+      "cheie": "dom:.fereastra-overlay:not(.fundal) #fgc-zilnic button[id^=\"zilnic-\"]|numar"
+    },
+    {
+      "id": "a.5",
+      "pas": "fereastra-firmei",
+      "operator": "nr_randuri",
+      "valoare": 1,
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra-antet button[data-schimba-firma]|numar"
+    }
+  ]
+}

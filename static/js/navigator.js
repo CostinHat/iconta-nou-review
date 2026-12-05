@@ -123,6 +123,15 @@ export function creeazaNavigator(radacina, desktopRandator) {
     });
   }
 
+  const poateAlegeFirma = rol => rol === "admin_firma" || rol === "angajat";
+  function leagaAlegerea(zona) {
+    const buton = zona.querySelector("button[data-schimba-firma]");
+    if (buton) buton.addEventListener("click", async () => {
+      const m = await import("./ecrane/firme.js?v=abc2956641");
+      m.alegeFirmaDinBara(nav);
+    });
+  }
+
   function randeazaDesktop() {
     radacina.innerHTML = "";
     const u = sesiune.user() || {};
@@ -150,7 +159,16 @@ export function creeazaNavigator(radacina, desktopRandator) {
       <button class="nav-clopot" id="nav-clopot" data-deschide="notificari" title="Notificări" aria-label="Notificări"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="nav-clopot-badge" id="nav-clopot-badge"></span></button>
       ${_ieseDinCont()}
     `;
-    bara.querySelector("#nav-iesire").addEventListener("click", () => sesiune.iesi());
+    bara.querySelector("#nav-iesire").addEventListener("click", async (ev) => {
+      const buton = ev.currentTarget;
+      buton.disabled = true;
+      try { await sesiune.iesi(); }
+      catch {
+        buton.disabled = false;
+        buton.textContent = "Reîncearcă ieșirea din cont";
+        buton.setAttribute("aria-label", "Ieșirea nu a fost confirmată. Reîncearcă ieșirea din cont.");
+      }
+    });
     // [lotul 13, deficiența 681] căutarea globală: în antet, mereu vizibilă, pentru contabil și asistent (nu pentru clientul din portal)
     if (u.rol !== "client") puneCautarea(bara, nav);
     bara.querySelector("#nav-ghid").addEventListener("click", deschideAnsamblu);  // [bun_venit_v1]
@@ -329,7 +347,11 @@ export function creeazaNavigator(radacina, desktopRandator) {
     // și CUI-ul, întreg, niciodată scurtat (DS «Antetul ferestrei poartă entitatea»; gard: verificator_conformitate.py::reguli_f7)
     // [17.5-F10, C250] aceeași piesă și când entitatea e chiar fereastra curentă (fereastra firmei): fără învelișul `.fir-firma`, numele lung se rupea pe rânduri
     // și împingea CUI-ul sub bara de sus, în loc să se scurteze cu „…”
-    const _entitate = `<span class="fir-firma" title="${esc(_titluFirma)}">${_entitateHtml(_titluFirma)}</span>`;
+    const selectorFirma = Boolean(sus.firma) && poateAlegeFirma(_u.rol);
+    const entitateText = `<span class="fir-firma" title="${esc(_titluFirma)}">${_entitateHtml(_titluFirma)}</span>`;
+    const _entitate = selectorFirma
+      ? `<button type="button" class="btn-link schimba-firma" data-schimba-firma data-context-q7="rol">${entitateText}</button>`
+      : entitateText;
     const drumHtml = (_titluFirma && !_doarFirma && !_fereastraMica ? `${_entitate}<span class="fir-sep" aria-hidden="true">›</span>` : "")
       + `<span class="fir-acum" aria-current="page">${_doarFirma ? _entitate : esc(_curent)}</span>`;
     // [16.8, 759] bara de sus a ferestrei de lucru: „←” numai unde există un pas înapoi real, firma sau cabinetul, „›” fereastra curentă, căutarea și „✕” (închiderea,
@@ -338,11 +360,13 @@ export function creeazaNavigator(radacina, desktopRandator) {
       <div class="fereastra-antet">
         ${_butonInapoi(sus, areInapoi)}
         <span class="fereastra-fir" title="${esc((_titluFirma && !_doarFirma && !_fereastraMica ? _titluFirma + " › " : "") + (_doarFirma ? _titluFirma : _curent))}">${drumHtml}</span>
+        ${selectorFirma && _fereastraMica && !_doarFirma ? `<button type="button" class="btn-link schimba-firma" data-schimba-firma data-context-q7="rol">${esc(sus.firma.nume)}</button>` : ""}
         <span class="fereastra-spatiu"></span>
         <button class="nav-x" title="Închide" aria-label="Închide"><span aria-hidden="true">✕</span></button>
       </div>
       <div class="fereastra-corp" tabindex="0"></div>
     `;
+    leagaAlegerea(fer);
     if (_u.rol === "client" && !_fereastraMica)
       puneFirmaPortal(fer.querySelector(".fereastra-fir"), _curent);
     // [lotul 13, 681 — precizarea din 26.10.2026] căutarea funcțiilor, accesibilă din fiecare fereastră de lucru: în bara ei de sus, lângă

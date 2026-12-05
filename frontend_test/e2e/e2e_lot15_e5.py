@@ -2,7 +2,7 @@
 """Lotul 15, comanda 15.1-E5 — acțiunea principală a barei de jos, grupul de butoane, bara de sus, lista cu căutare; în browser, pe ecranul real.
 
   * 727.2: clicul pe rândul listei cu căutare alege declarația (nu deschide ajutorul), Enter alege primul rând din filtru; 742: lista are loc pentru 8 rânduri la 1366×768;
-  * bara de jos: fereastra firmei n-are nici principal, nici „Renunță”, nici „Închide”; „←” 40×40 și nicio „✕” în bara de sus (713.1);
+  * bara de jos: pentru administrator, unica acțiune este „Emite factură” (AC370, 759); „←” și „✕” au 40×40 în bara de sus (16.8);
   * grupul de butoane: „— alege —” nu mai e buton, butonul principal e cenușiu până se alege; comutatorul XS din Clienți.
 Dovezile de valoare ale fiecărui câmp sunt în `core/test_lot15_e5_grupuri.py`."""
 import pytest
@@ -44,7 +44,7 @@ def test_bara_de_sus_fara_x_si_bara_de_jos_a_ferestrei_firmei_fara_principal(pat
       return { x: !!x && [Math.round(r.width), Math.round(r.height)], sag: [Math.round(s.width), Math.round(s.height)], principale: F.querySelectorAll('.fereastra-jos .buton-primar').length,
                butoane: [...F.querySelectorAll('.fereastra-jos button')].map((b) => b.innerText.trim()) }; }""")
     assert m["x"] == [40, 40] and m["sag"] == [40, 40], m                           # [16.8] „✕” 40 × 40; „←” (fereastra firmei e deschisă peste „Firme existente”: pas înapoi real) rămâne 40 × 40
-    assert m["principale"] == 0 and m["butoane"] == [], m                           # fereastra firmei: bara fără principal, fără „Renunță”, fără „Închide”
+    assert m["principale"] == 1 and m["butoane"] == ["Emite factură"], m            # AC370, 759: un singur buton în bară
 
 
 def test_emite_factura_tipul_documentului_si_renunta_pe_cardul_ciornei(patron, firma_e5):

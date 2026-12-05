@@ -306,7 +306,7 @@ export function baraDeJos(fer, corp, { renunta }) {
     // acțiunea al cărei loc de origine (zona ecranului) a fost redesenat de ecran e veche: ecranul a scos-o odată cu zona (ex. „Scrie nota” după scriere)
     for (const b of [...loc.children]) if (b.__origine && !b.__origine.isConnected) { b.remove(); if (b === principal) principal = null; }
     const titlu = _normalizeaza((fer.querySelector(".fir-acum") || {}).textContent);
-    const faraPrincipal = FARA_ACTIUNE_PRINCIPALA.test(titlu) || _esteMeniu(corp, bara);   // ecran de stare sau meniu de butoane: bara rămâne, fără principal și fără „Renunță”
+    const faraPrincipal = !corp.querySelector("#firma-emite-direct") && (FARA_ACTIUNE_PRINCIPALA.test(titlu) || _esteMeniu(corp, bara));   // ecran de stare sau meniu de butoane: bara rămâne, fără principal și fără „Renunță”
     if (principal && !principal.isConnected) principal = null;
     // acțiunea de bară care are un original în ecran (găsit de catalog): dacă originalul a dispărut sau nu se mai vede, și butonul din bară pleacă odată cu el
     if (principal && principal.__sursa && (!principal.__sursa.isConnected || !_vizibil(principal.__sursa))) { principal.remove(); principal = null; }

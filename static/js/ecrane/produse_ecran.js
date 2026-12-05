@@ -105,7 +105,7 @@ const etCota = (cota, categorie, cat) => {
   return c + "%" + (categ ? ` (${categ.eticheta})` : "");
 };
 /** [471] Textul propunerii (deja cu sursa ei) și butonul care o pune în listă; la 0% fără categorie, numai textul (categoria o alege omul). */
-const textPropunere = (text, v, cheie) => `${esc(text)}.${v
+const textPropunere = (text, v, cheie) => `${esc(text.trimEnd())}${/[.!?]$/u.test(text.trimEnd()) ? "" : "."}${v
   ? ` <button type="button" class="buton-secundar buton-mic" id="pr-propunere-alege-${cheie}" data-fara-actiune="pune cota propusă în listă">Alege cota propusă</button>`
   : " Alege categoria cotei 0% în listă."}`;
 /** [471] Valoarea selectului pentru o cotă propusă — numai dacă lista o are (cotele listei sunt cele de mai sus, `optCota`; 0% cere

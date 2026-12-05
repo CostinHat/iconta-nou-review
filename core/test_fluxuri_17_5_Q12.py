@@ -375,7 +375,8 @@ def test_ac195_rotatia_cheii_spv_pe_copie_cu_recuperare():
 
 
 def test_ac195_sesiunea_veche_expira_autentificarea_noua_reuseste():
-    from core import auth_api
+    from core import auth_api, db
+    db.init_pool()  # Verificarea sesiunii consultă acum și registrul revocărilor.
     user = {"id": 7, "rol": "cabinet", "accounting_firm_id": 1, "email": "proba@iconta.eu"}
     vechi = auth_api.emite_token(user, secret="secret-vechi-proba-q12-0123456789abcdef")
     assert auth_api.context_din_token(vechi, secret="secret-vechi-proba-q12-0123456789abcdef")["ok"] is True

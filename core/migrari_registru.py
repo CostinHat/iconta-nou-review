@@ -224,6 +224,29 @@ def criteriu_coloana(cur, schemas, tabel, coloana):
     return motive
 
 
+def _plan_revocari(plan):
+    return (plan.fisier, plan.tabel, plan.coloana) == (
+        "core/migrare_sesiuni_revocate.py", "sesiuni_revocate", "amprenta")
+
+
+def _schema_revocari(cur):
+    cur.execute("SELECT to_regclass('public.sesiuni_revocate')")
+    if cur.fetchone()[0] is None:
+        return ["public.sesiuni_revocate lipsește"]
+    cur.execute("SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns "
+                "WHERE table_schema='public' AND table_name='sesiuni_revocate' ORDER BY ordinal_position")
+    if list(cur.fetchall()) != [("amprenta", "text", "NO", None),
+                                ("expira_la", "timestamp with time zone", "NO", None)]:
+        return ["coloanele public.sesiuni_revocate diferă"]
+    cur.execute("SELECT i.indisprimary, pg_get_indexdef(i.indexrelid, 1, true) "
+                "FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid JOIN pg_am a ON a.oid=c.relam "
+                "WHERE i.indrelid='public.sesiuni_revocate'::regclass AND i.indisvalid AND i.indisready "
+                "AND i.indnkeyatts=1 AND i.indpred IS NULL AND a.amname='btree'")
+    if not {(True, "amprenta"), (False, "expira_la")}.issubset(set(cur.fetchall())):
+        return ["cheia primară sau indexul expirării diferă"]
+    return []
+
+
 def evalueaza(sha, conn=None, plan=None):
     """[17.5-P0, B.3] O SINGURĂ evaluare structurată, pe aceeași conexiune și sub ROLLBACK: migrările nerulate ale lui `sha`, deriva dură a
     schemelor față de șablonul lui `sha` și, pentru un plan declarat, rândurile registrului ale fișierului declarat și criteriul coloanei.
@@ -244,7 +267,10 @@ def evalueaza(sha, conn=None, plan=None):
                     cur.execute("SELECT fisier, amprenta, fel, commit FROM public.migrari_rulate WHERE fisier = %s", (plan.fisier,))
                     randuri = [tuple(r) for r in cur.fetchall()]
                 from core import audit_schema as au
-                schema = criteriu_coloana(cur, au._schemele_tenant(cur), plan.tabel, plan.coloana)
+                if _plan_revocari(plan):
+                    schema = _schema_revocari(cur)
+                else:
+                    schema = criteriu_coloana(cur, au._schemele_tenant(cur), plan.tabel, plan.coloana)
         drift = drift_schema(conn, _git("show", "%s:tenant_template.sql" % sha))
     finally:
         conn.rollback()
@@ -298,6 +324,8 @@ def decizie_plan(ev, plan):
     except r.Refuz as ex:
         return "refuz", str(ex)
     if stare == "asteapta_migrare":
+        if _plan_revocari(plan) and (ev["drift"] or ev["schema"] != ["public.sesiuni_revocate lipsește"]):
+            return "refuz", "Derivă independentă sau tabelă publică deja prezentă înainte de migrare."
         if [x for x in (ev["randuri"] or []) if x[1] == plan.digest]:
             return "refuz", "registrul are deja un rând pentru migrarea declarată"
         return stare, ""

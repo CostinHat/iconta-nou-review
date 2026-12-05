@@ -1,0 +1,7 @@
+{
+  "lot": "17.5-S3",
+  "fisier": "core/migrare_sesiuni_revocate.py",
+  "digest": "956e0faf19803414ad5433047c1527d128d24a05821c303bb8d0fde0c852c6ab",
+  "tabel": "sesiuni_revocate",
+  "coloana": "amprenta"
+}

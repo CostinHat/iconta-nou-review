@@ -47,7 +47,7 @@ def ruleaza(pagina, ctx):
         print("[parcurs] pasul %s: %s %s" % (nume, v, rez))
 
     firma(pg)
-    pas("a")                                           # fereastra firmei = prima fereastră: numai „✕”, fără acțiune principală
+    pas("a")                                           # fereastra firmei F1: „✕” în antet și „Emite factură” în bara de jos (AC370)
     pg.click("#fa-jurnal")
     pg.wait_for_selector("#j-nota-noua", state="attached", timeout=20000)
     pas("b")

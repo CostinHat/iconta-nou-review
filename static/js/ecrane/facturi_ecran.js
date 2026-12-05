@@ -981,7 +981,7 @@ export async function scadentarEcran(corp, nav, tenantId, opt) {
 }
 
 // ---------- EMITE ----------
-function emiteFactura(corp, nav, tenantId, opt) {
+export function emiteFactura(corp, nav, tenantId, opt = {}) {
   randeazaEmitere(corp, nav, tenantId, {
     dupaEmitere: () => { nav.inapoiPas(); nav.mergi("Istoric facturi", (c) => istoricFacturi(c, nav, tenantId, opt)); },  // faza_b_traseu_v1
   });

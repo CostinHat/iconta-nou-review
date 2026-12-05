@@ -30,7 +30,7 @@ DEFICIENTE_PROBATE = ("759", "760", "786")   # core/test_deficiente.py::plasa_e2
 
 # pasul -> (deficiențele dovedite, ce se vede)
 HARTA = {
-    "a": ("759", "X05 (1): fereastra firmei, a treia fereastră (peste Firme existente): un „✕” în dreapta sus, „←” vizibil, fără acțiune în bară"),
+    "a": ("759", "X05 (1): fereastra firmei, a treia fereastră (peste Firme existente): un „✕” în dreapta sus, „←” vizibil și o singură acțiune principală „Emite factură” în bara de jos"),
     "b": ("759, 760", "X05 (2)+(3): Registru jurnal: „✕” și „←”, „+ Notă nouă” o singură dată, în bară"),
     "c": ("759, 760", "X05 (2)+(3): Emite factură (regresie: era deja verde)"),
     "d": ("759, 760", "X05 (2)+(3): Stat de plată F5: „Contabilizează statul” o singură dată, în bară"),
@@ -141,6 +141,8 @@ def test_pilot_X05(browser, monkeypatch):
             rele.append("%s: „✕” nu e în dreapta sus a barei (dreapta=%s, sus=%s, 759)" % (nume, m["dreapta"], m["sus"]))
         if m["dubluri"]:
             rele.append("%s: acțiunea principală %s apare și în conținut (760)" % (nume, m["dubluri"]))
+    if masuri["firma"].get("principale") != ["Emite factură"]:
+        rele.append("fereastra firmei: în bara de jos se cere exact «Emite factură» (AC370, 759)")
     for nume in ("jurnal", "emite", "stat", "plan", "model", "d104"):
         if nume in masuri and len(masuri[nume].get("principale", [])) != 1:
             rele.append("%s: bara de jos are %s butoane principale (așteptat unul, 760)" % (nume, masuri[nume].get("principale")))

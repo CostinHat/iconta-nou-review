@@ -1,7 +1,7 @@
 // firme.js — lista de firme a cabinetului (parte din desktop, NU fereastră).
 // Click pe o firmă -> aceea se deschide central (fereastra firmei + "În lucru").
 
-import { insereazaFragmentUnic, semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica } from "../ds_piese.js?v=94e7d4f4e6";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
+import { tabelDS, insereazaFragmentUnic, semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica } from "../ds_piese.js?v=94e7d4f4e6";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
 import { api, textScurt, dataRo, arataMesaj, aduInVedere, confirmaCaseta, deschideLupa, bani, esc, CULORI_CARD, pct, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, cereBlob, dataIso, numarCuSerie, cantitate, stocLaAlegere, pretUnitar, ALEGE, alegeDacaLipseste, selectDaNu, daNu, cereAlegerile, focusFaraSalt, cate, dupaNumar, refuzPeRand, stareNota, pasNota, refuzuriInterne, TEXT_NOTA_INTERNA, atributeInactiv } from "../api.js?v=d70216bf9f";  /* msg_conventie_fe_v1 + generalizare_zi_v1 */
 import { htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul pe salariați și pe mijloace fixe
 import { dupaGenerare, butonGenerat, butonDeGenerat, noteGenerate } from "../api.js?v=d70216bf9f";  /* [8c] după generarea unei note — DS cap.6 v2.98 */
@@ -89,7 +89,7 @@ import { fluxConcediu } from "./flux_concediu.js?v=e550c31fd7";  /* cm_flux_v1 *
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  /* [lotul 13, 655] suma scrisă de om, prin `numarRo` */
 import { MESAJ_NUMAR_RO } from "../api.js?v=d70216bf9f";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
 import { randeazaStareSpv } from "./spv_stare.js?v=d5bf61132b";  /* [lotul 6: 273, 275, 289] */
-import { randeazaFacturi, cereSeriaChitanteiPeLoc } from "./facturi_ecran.js?v=31d9fcd972";   // [lotul 13, 543] seria chitanțelor pe loc
+import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc } from "./facturi_ecran.js?v=31d9fcd972";   // [lotul 13, 543] seria chitanțelor pe loc
 import { cautaInLista } from "./emitere_ecran.js?v=34a0633c1a";   /* [lotul 12, 488] căutarea în listele lungi de articole */
 import { ecranRip } from "./rip_ecran.js?v=bffa8562f1";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza } from "./coada_trimite.js?v=b26ef32cac";  /* [C11, 07.10.2026] bilanțul prin coadă */
@@ -494,10 +494,66 @@ function _randDivergentaNume(corp, nav, t) {
 }
 
 // deschide o firmă: setează "În lucru" + spațiul de lucru (meniu de acțiuni)
+function cheieRecente() {
+  const id = sesiune.user()?.id;
+  return Number.isSafeInteger(id) && id > 0 ? "iconta_firme_recente:" + id : null;
+}
+
+function citesteRecente(cheie) {
+  try {
+    const lista = cheie && JSON.parse(localStorage.getItem(cheie));
+    return Array.isArray(lista) ? [...new Set(lista.filter(id => Number.isSafeInteger(id) && id > 0))].slice(0, 5) : [];
+  } catch { return []; }
+}
+
+function noteazaDeschiderea(id) {
+  const cheie = cheieRecente();
+  if (!cheie || !Number.isSafeInteger(id) || id <= 0) return;
+  const lista = [id, ...citesteRecente(cheie).filter(x => x !== id)].slice(0, 5);
+  try { localStorage.setItem(cheie, JSON.stringify(lista)); }
+  catch { /* Stocarea poate fi dezactivată în browser. */ }
+}
+
+export async function listaFirmelorMele(zona, nav, cautaMereu = false) {
+  function mesaj(text) { zona.textContent = text; }
+  mesaj("Se încarcă firmele…");
+  try {
+    const cheie = cheieRecente();
+    const raspuns = await api.get("/tenants");
+    if (!zona.isConnected || cheie !== cheieRecente()) return;
+    const recente = citesteRecente(cheie);
+    const rang = t => recente.includes(t.id) ? recente.indexOf(t.id) : recente.length;
+    const tenants = [...raspuns.tenants].sort((a, b) => rang(a) - rang(b));
+    zona.innerHTML = `<label class="ds-tabel-cauta-rand" hidden><span class="camp-eticheta">Caută după nume sau CUI</span><input type="search" class="camp-input ds-tabel-cauta"></label><div data-lista-firme></div>`;
+    const camp = zona.querySelector("input");
+    camp.parentElement.hidden = !(cautaMereu || tenants.length > 10);
+    const normal = (x) => String(x ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("ro");
+    const deseneaza = () => {
+      const cheie = normal(camp.value.trim());
+      const firme = tenants.filter(t => normal(t.nume).includes(cheie) || normal(t.cui).includes(cheie));
+      tabelDS(zona.querySelector("[data-lista-firme]"), {
+        coloane: [{ titlu: "Firma", cheie: "nume" }, { titlu: "CUI", cheie: "cui" }, { titlu: "Acțiune", cheie: "actiuni", tip: "actiuni" }],
+        randuri: firme.slice(0, 10).map(t => ({celule: t, actiuni: [{eticheta: "Deschide", laClic: () => deschideFirma(t, nav)}]})),
+        gol: cheie ? "Nicio firmă găsită." : "Nicio firmă disponibilă."
+      });
+    };
+    camp.addEventListener("input", deseneaza);
+    deseneaza();
+  } catch (e) { mesaj(e?.mesaj || "Lista firmelor nu a putut fi citită."); }
+}
+
+export function alegeFirmaDinBara(nav) {
+  nav.deschide("Alege firma", (corp) => {
+    corp.innerHTML = '<h2 class="pf-titlu">Alege firma</h2><div data-alege-firma></div>';
+    listaFirmelorMele(corp.querySelector("[data-alege-firma]"), nav, true);
+  }, { nivel: "cabinet" });
+}
+
 export function deschideFirma(t, nav) {   // [P2] reutilizat din termene.js — deschide fisa firmei
   // [deficiența 320] asistentul a deschis una dintre firmele lui: cardul de început „Firmele tale și ce ai voie să faci” e făcut (în
   // ecranul real, nu la apăsarea cardului); o singură dată, fără să aștepte răspunsul
   if (sesiune.rol() === "angajat" && !deschideFirma._vazut) { deschideFirma._vazut = true; api.post("/eu/inceput/firme-vazute", {}).catch(() => {}); }
+  noteazaDeschiderea(t.id);
   nav.deschideLaFirma(t, (t.nume || "Firmă") + " \u00b7 CUI " + (t.cui || ""), (corp) => meniuFirma(corp, nav, t), { lat: "larg" });
 }
 
@@ -694,11 +750,13 @@ function meniuFirma(corp, nav, t) {
     <h2 class="pf-titlu">${esc(antetFirma)} ${semnAjutor("F269")}</h2>
     <div id="firma-spv" style="margin-bottom:12px"></div>
     <div id="firma-preluare"></div>
+    ${permis("POST /tenants/{tenant_id}/facturi/emite") ? '<button type="button" class="buton-primar" id="firma-emite-direct" data-context-q7="rol" data-actiune-principala data-actiune="POST /tenants/{tenant_id}/facturi/emite">Emite factură</button>' : ""}
     ${grupeazaCarduri(vizibile).map(([g, titluGrup, carduri]) => {
       const deschis = grupuriDeschise(t.id).has(g);
       return `<section class="firme-grup" aria-labelledby="fg-${g}">
       <h3 class="pf-subtitlu ds-grup-titlu" id="fg-${g}"><button type="button" class="firme-grup-btn" aria-expanded="${deschis}" aria-controls="fgc-${g}"><svg class="firme-grup-sageata" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg><span>${titluGrup}</span></button></h3>
       <div class="firme-optiuni" id="fgc-${g}"${deschis ? "" : " hidden"}>
+      ${g === "zilnic" ? vizibile.filter(o => ["declaratii", "inchidere"].includes(o.cheie) && o.activ).map(o => `<button type="button" class="buton-secundar" id="zilnic-${o.cheie}">${esc(o.titlu)}</button>`).join("") : ""}
       ${carduri.map((o) => `
         <button class="firme-optiune" id="fa-${o.cheie}"${o.activ ? "" : ' disabled style="opacity:.55;cursor:default"'}>
           <div class="firme-optiune-icon" style="background:${o.bg}; color:${o.fg}">
@@ -741,6 +799,8 @@ function meniuFirma(corp, nav, t) {
 
   const bAcces = corp.querySelector("#fa-acces");
   if (bAcces) bAcces.addEventListener("click", () => nav.deschide("Acces client", (c2) => ecranAccesClient(c2, nav, t)));
+  const emiteDirect = corp.querySelector("#firma-emite-direct");
+  if (emiteDirect) emiteDirect.addEventListener("click", () => nav.deschide("Emite factură", c => emiteFactura(c, nav, t.id), { lat: "larg" }));
   const bFacturi = corp.querySelector("#fa-facturi");
   if (bFacturi) {
     bFacturi.addEventListener("click", () => {
@@ -775,9 +835,9 @@ function meniuFirma(corp, nav, t) {
   if (bProduse && !bProduse.disabled) {
     bProduse.addEventListener("click", () => { nav.deschide("Produse", (c2) => randeazaProduse(c2, nav, t.id)); });
   }
-  const bDeclaratii = corp.querySelector("#fa-declaratii");  // [decl_firma_v1]
-  if (bDeclaratii && !bDeclaratii.disabled) {
-    bDeclaratii.addEventListener("click", () => { nav.deschide("Declara\u021bii", (c2) => declaratiiPerFirma(c2, nav, { tenant_id: t.id, nume: t.nume }), { lat: "tabel" }); });   // [08.10, W5]
+  const deschideDeclaratii = () => nav.deschide("Declara\u021bii", (c2) => declaratiiPerFirma(c2, nav, { tenant_id: t.id, nume: t.nume }), { lat: "tabel" });
+  for (const buton of corp.querySelectorAll("#fa-declaratii, #zilnic-declaratii")) {
+    if (!buton.disabled) buton.addEventListener("click", deschideDeclaratii);
   }
   const bControl = corp.querySelector("#fa-control");
   if (bControl && !bControl.disabled) {
@@ -805,8 +865,10 @@ function meniuFirma(corp, nav, t) {
   if (bBilant) {
     bBilant.addEventListener("click", () => { nav.deschide("Bilanț anual", (c2) => ecranBilant(c2, nav, t)); });
   }
-  const bInchidere = corp.querySelector("#fa-inchidere");   // [08.10, U3]
-  if (bInchidere) bInchidere.addEventListener("click", () => { nav.deschide("Închidere lună", (c2) => ecranInchidereLuna(c2, nav, t)); });
+  const deschideInchidere = () => { nav.deschide("Închidere lună", (c2) => ecranInchidereLuna(c2, nav, t)); };
+  for (const buton of corp.querySelectorAll("#fa-inchidere, #zilnic-inchidere")) {
+    if (!buton.disabled) buton.addEventListener("click", deschideInchidere);
+  }
   const bStocuri = corp.querySelector("#fa-stocuri");
   if (bStocuri) {
     bStocuri.addEventListener("click", () => { nav.deschide("Stocuri", (c2) => ecranStocuri(c2, nav, t)); });

@@ -4,8 +4,8 @@
    "id": "a.1",
    "pas": "a",
    "operator": "nr_randuri",
-   "valoare": "0",
-   "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra .fj-butoane .fj-principal|numar"
+   "valoare": "1",
+   "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra .fj-butoane button#firma-emite-direct.fj-principal|numar"
   },
   {
    "id": "a.2",
