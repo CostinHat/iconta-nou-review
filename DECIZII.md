@@ -25247,3 +25247,12 @@ Sursa: «auditul Pilot din 13.11.2026, 45 de poziții, pe versiunea 17.5-I»; de
 - Poarta 1 (completă, 07:05–08:23) pe C1: ROȘU, 2.086 de teste, regresie 1 (C294), restanțe 0, invalid 0, infra 0, noi_verzi 21; 91 / 487 / 26 / 3.961 s, sub praguri. Plasa verde (b.1–b.14 trec); pytest 1.902, 1 picat.
 - «dupa» pe C1 (verificatorul code): a.1, a.2, a.3 trec. Verificatorul independent (haiku_1) nu a rulat: C1 nu se poate publica, iar runda se păstrează pentru candidatul reparat (runde_verificator_max 2).
 - Oprirea: repararea C294 cere un fișier din afara `fisiere_permise`; reluarea porții nu are ce relua. R12 nerulat. test.env lăsat cu BAZA_TEST_DIR=snapshot_17_5_F156 (cum l-a pus arhitectul), pentru continuarea pe aceeași bază.
+
+## Lotul 17.5-Y2 (produs, 05.12.2026) — codul lui 17.5-Y C2 a24a9e5c publicat sub nume nou după oprirea C295; ramura `lucru/lot17-5y2` (worktree `~/iconta_lot17_5y2`), din E df082d33 (= 17.5-V2)
+- Intrarea: rândul «pornire» din coadă (11:26:49, praguri 60fd5a90…, pasi 96560a05…). `control_publicare_Y2.sh` rc 0 (main = df082d33). Delta 71c0f79a… aplicată după `git apply --check`; arborele P = 2acafa77 (declarat). Snapshotul F156 = 7f44e063 (BAZA_TEST_DIR din test.env, neschimbat).
+- baza.json refolosită din 17.5-Y (`docs/dovezi/17_5_Y/baza.json`, măsurată nativ 05:11–06:30: 2.065 de teste, 0 picate): aceeași bază df082d33, același manifest 7a8834bf, același snapshot; poarta a acceptat-o (precedentul N3 → N4).
+- «inainte» pe E (worktree `~/iconta_E_lot17_5y2`; `~/iconta_E_y2` e al arhitectului, neatins), după restaurarea nativă rc 0 (77 s): a.1, a.2 trec, a.3 pică. R11: aceeași selecție ca în Y, `semafor.js` neacoperit (C293, limită acceptată).
+- C `705950dd`: hook 106 s (prag 129), proba_contract verde. Poarta unică (completă) pe C, 11:40:47–12:59:53: VERDE — 2.086 de teste, regresie 0, restanță 0, invalid 0, infra 0, noi_verzi 21; fazele 92 / 595 / 4.030 s sub praguri (112 / 754 / 5.454).
+- «dupa» pe C (code): a.1–a.3 trec. haiku_1 pe C (o rundă din cele 2): a.1, a.2, a.3 «corespunde».
+- După C: un singur commit, cu registrele și rândurile / capturile «dupa» / haiku_1; publicarea prin publica_lot.sh. Ramura `lucru/lot17-5y` și `docs/dovezi/17_5_Y` rămân istoric, nepublicate.
+- R12 pe C (calibrarea «abateri: 0 sha=705950dd…», `--iesire ~/dovezi_17_5_Y2/r12`): 603×590 = 20, 1366×768 = 0, 2133×1111 = 0 — identic cu 17.5-Y C2 și cu V2 (C291: firul cabinetului la 603); D177 pasul 2 nedeschis la cele 3 rezoluții, ca la V2.
