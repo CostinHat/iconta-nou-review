@@ -49,3 +49,7 @@ frontend_test/e2e/e2e_pilot_17_5_V.py	3d7a9606d32e1e206a7c3ae09f8a06673ae2a583d7
 frontend_test/e2e/e2e_pilot_17_5_V2.py	bdf37158d0be7df11ee2aafc5c79731c04ed0173914703f343c8569392ca53d0	6	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_V2.py
 frontend_test/e2e/e2e_pilot_17_5_Y.py	719c3ef33b6344b0eb82d15933d0f63a9d3868f6380f8c399298f751370b6b78	14	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_Y.py
 frontend_test/e2e/e2e_reorganizare_17_5_S1.py	59329ea95a7444eff546b5119798ad7d78b5069cd398c3a00a160685281364d0	17	python -m pytest -q frontend_test/e2e/e2e_reorganizare_17_5_S1.py
+frontend_test/e2e/e2e_catalog_17_5_CAT.py	d3b79cf957a49e89fd988a88be417804156bc2d9a550f2ed2a3249d8eb645df4	12	python -m pytest -q frontend_test/e2e/e2e_catalog_17_5_CAT.py
+frontend_test/e2e/e2e_destinatii_17_5_CAT.py	d2bbf4f3a3153f14a949ad119f30bd21d38b8185fc4eb577d001a32d306194f6	29	python -m pytest -q frontend_test/e2e/e2e_destinatii_17_5_CAT.py
+frontend_test/e2e/e2e_meniuri_17_5_CAT.py	15f49f09d5522b69da73e0d63e3d9b19bef2932f10054b3e82bb3dfd2283060f	395	python -m pytest -q frontend_test/e2e/e2e_meniuri_17_5_CAT.py
+frontend_test/e2e/e2e_rezumate_17_5_CAT.py	71c4f627157c5316decd965024f011cf89ed1702cc1cda454132a9c909e67dfd	8	python -m pytest -q frontend_test/e2e/e2e_rezumate_17_5_CAT.py

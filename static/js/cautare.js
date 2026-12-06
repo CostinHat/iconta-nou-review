@@ -20,7 +20,7 @@ import { permis } from "./drepturi.js?v=34d0fb0afd";
 import { sesiune } from "./sesiune.js?v=898215e0ee";   // [17.5-F8, AC235] rolul, pentru destinațiile numai ale administratorului
 
 const ASTEPTARE_MS = 200;
-const TEXT_FARA_FIRMA = "Alege întâi firma în lucru (Firme › Firme existente), apoi caută din nou.";
+const TEXT_FARA_FIRMA = "Alege rezultatul, apoi firma în care vrei să lucrezi.";
 
 function _fereastraSus() {
   const f = [...document.querySelectorAll(".fereastra")];
@@ -59,7 +59,13 @@ async function _fereastraFirmei(nav, t) {
 }
 
 // [17.1] un card dintr-un grup pliat al ferestrei firmei nu se vede: grupul se deschide prin butonul lui de titlu (aceeași stare ca la clicul omului) și rămâne deschis
-function _deschideGrupul(el) { const c = el.closest('.firme-optiuni[hidden]'); const b = c && c.id ? document.querySelector('.firme-grup-btn[aria-controls="' + CSS.escape(c.id) + '"]') : null; if (b && b.getAttribute("aria-expanded") === "false") b.click(); }
+function _deschideGrupul(el) {
+  const sectiune = el.closest(".firme-grup");
+  if (!sectiune) return;
+  const buton = sectiune.querySelector("button.firme-grup-btn[aria-controls]");
+  const zona = buton && sectiune.querySelector("#" + CSS.escape(buton.getAttribute("aria-controls")));
+  if (zona?.contains(el) && zona.hidden && buton.getAttribute("aria-expanded") === "false") buton.click();
+}
 
 async function _cardul(nav, t, cheie) {
   await _fereastraFirmei(nav, t);
@@ -80,7 +86,7 @@ async function _pasiiEcranului(pasi) {
       const sus = _fereastraSus();
       const caut = (r) => {
         if (!r) return null;
-        const lista = p.click ? [...r.querySelectorAll(p.click)] : [...r.querySelectorAll("button, a")];
+        const lista = [...r.querySelectorAll(p.click || p.focus || "button, a")];
         const dupa = p.text ? lista.filter((e) => (e.textContent || "").includes(p.text)) : lista;
         return dupa.find((e) => !e.disabled) || null;
       };
@@ -91,6 +97,12 @@ async function _pasiiEcranului(pasi) {
       }
     }
     _deschideGrupul(el);
+    if (p.focus) {
+      el.scrollIntoView({block: "center"});
+      el.focus({ preventScroll: true });
+      if (document.activeElement !== el) throw new Error("Câmpul cerut nu este disponibil în fereastră.");
+      continue;
+    }
     el.click();
     await new Promise((r) => setTimeout(r, 250));
   }
@@ -98,6 +110,12 @@ async function _pasiiEcranului(pasi) {
 
 // alegerea unui rezultat: fereastra potrivită, pe firma în lucru
 export async function deschideRezultatul(x, nav) {
+  if (x.fel === "functie" && !x.firma) return deschideRezultatul(x.deschidere, nav);
+  if (x.destinatie === "alege_firma") {
+    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=abc2956641");
+    alegeFirmaDinBara(nav);
+    return;
+  }
   if (x.fel === "ecran" && !x.firma) { await _pasiiEcranului(x.pasi); return; }   // ecranele cabinetului nu cer o firmă în lucru
   if (x.fel === "destinatie") {   // [17.5-F8, AC235] destinația butonului „Deschide …” (ecran_destinatie.ECRANE), cu drepturile ei (numai administratorul, ca la refuz)
     const { ECRANE } = await import("./ecrane/ecran_destinatie.js?v=a4d4a558c3");
@@ -109,7 +127,35 @@ export async function deschideRezultatul(x, nav) {
     return;
   }
   const t = await _firmaInLucru(nav);
-  if (!t) throw new Error(TEXT_FARA_FIRMA);
+  if (!t) {
+    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=abc2956641");
+    alegeFirmaDinBara(nav, async (firma) => {
+      try {
+        const raspuns = await api.get("/eu/cautare?q=" + encodeURIComponent(x.titlu) + "&tenant_id=" + encodeURIComponent(firma.id));
+        const identitate = r => r.fel + ":" + (r.id || r.cheie || r.tip);
+        const rezultat = raspuns.rezultate.find(r => identitate(r) === identitate(x));
+        if (!rezultat) throw new Error(x.motiv_firma || "Funcția nu este disponibilă pentru firma aleasă.");
+        await _deschideLaFirma(rezultat, nav, firma);
+      } catch (e) {
+        nav.deschide(x.titlu, corp => {
+          corp.textContent = e?.mesaj || e?.message || "Fereastra nu s-a putut deschide.";
+        });
+      }
+    });
+    return;
+  }
+  return _deschideLaFirma(x, nav, t);
+}
+
+async function _deschideLaFirma(x, nav, t) {
+  if (x.fel === "functie") return _deschideLaFirma(x.deschidere, nav, t);
+  if (x.fel === "bilant") {
+    await _cardul(nav, t, "bilant");
+    const selector = await _asteapta("#bl-tip");
+    selector.value = x.tip;
+    selector.dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
   if (x.fel === "ecran") { await _fereastraFirmei(nav, t); await _pasiiEcranului(x.pasi); return; }
   if (x.fel === "card") { await _cardul(nav, t, x.cheie); return; }
   if (x.fel === "operatiune") {
@@ -195,7 +241,8 @@ export function puneCautarea(bara, nav, opt = {}) {
     // acțiunea unei operațiuni se compune ca la butoanele ei (`actiuneOp`); cele refuzate rolului nu apar
     const { actiuneOp } = await import("./ecrane/operatiuni_ecran.js?v=45b056d629");
     if (!actuala()) return;
-    rezultate = ((r && r.rezultate) || []).filter((x) => (x.ruta ? permis(actiuneOp(x)) : (!x.actiune || permis(x.actiune))));
+    const accesibil = x => x.ruta ? permis(actiuneOp(x)) : (!x.actiune || permis(x.actiune));
+    rezultate = ((r && r.rezultate) || []).filter(x => accesibil(x) && (!x.deschidere || accesibil(x.deschidere)));
     const deFirma = rezultate.some((x) => (x.fel !== "card" && x.fel !== "operatiune" && x.fel !== "ecran") || (x.fel === "ecran" && !x.firma)) || tid;
     deseneaza(rezultate.length ? (deFirma ? "" : TEXT_FARA_FIRMA) : `Nimic găsit pentru „${q}”.`);
   };

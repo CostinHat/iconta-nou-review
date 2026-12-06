@@ -131,7 +131,10 @@ def test_def_d205_semaforul_numara_457_preluat_ca_incomplet(patron, preluata_202
                                      " return t ? t.nextElementSibling.innerText : ''; }", titlu)
     neclar, restante = " ".join(grup("Nu se poate verifica").split()), " ".join(grup("Restanțe").split())
     patron.captura()
-    assert ("D205 pe 2025 — incompletă până la completarea manuală: dividende plătite înainte de preluare (5.000,00 lei)" in neclar), neclar
+    # Firma a fost preluată în iulie. Semaforul arată întâi lunile observate și apoi motivul pe an.
+    assert ("D205 07/2025 – 12/2025 — pe 2025 — incompletă până la completarea manuală: "
+            "dividende plătite înainte de preluare (5.000,00 lei) și dividende distribuite "
+            "înainte de preluare (5.000,00 lei)" in neclar), neclar
     assert "D205" not in restante, restante
 
 

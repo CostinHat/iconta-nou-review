@@ -103,7 +103,11 @@ def test_iesire_si_eticheta_sunt_respectate_iar_calibrarea_se_citeste_din_acelas
     (tmp_path / "calibrare.txt").write_text("x\nabateri: 0 sha=%s\n" % sha, encoding="utf-8")
     capturat = {}
     import calibreaza_16_7 as C
-    monkeypatch.setattr(C, "ruleaza_pe_server", lambda nume, corp, scrie_sha=None: corp())
+    def ruleaza_pe_copia_de_test(nume, corp, scrie_sha=None, *, sincronizeaza_copia):
+        assert sincronizeaza_copia is False
+        return corp()
+
+    monkeypatch.setattr(C, "ruleaza_pe_server", ruleaza_pe_copia_de_test)
     monkeypatch.setattr(M, "matrice", lambda iesire, eticheta: capturat.update(iesire=iesire, eticheta=eticheta) or 0)
     assert M.main(["matrice", "--iesire", str(tmp_path), "--eticheta", "dupa"]) == 0
     assert capturat == {"iesire": str(tmp_path), "eticheta": "dupa"}

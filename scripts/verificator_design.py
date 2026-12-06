@@ -731,7 +731,9 @@ def _pas(pg, pas):
     if "click" in pas:
         loc = pg.locator(pas["click"])
         if pas.get("index_rand"):   # rândul care conține textul (tabelul DS sau rând-buton), apoi elementul din el
-            loc = pg.locator("tr, .firme-rand, button.firme-rand").filter(has_text=pas["index_rand"]).locator(pas["click"])
+            fereastra = pg.locator(".fereastra-overlay:not(.fundal)").last
+            zona = fereastra if fereastra.count() else pg
+            loc = zona.locator("tr, .firme-rand, button.firme-rand").filter(has_text=pas["index_rand"]).locator(pas["click"])
         if pas.get("text"):
             loc = loc.filter(has_text=pas["text"])
         loc.first.click(timeout=20000)

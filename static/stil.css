@@ -3950,3 +3950,9 @@ table.ds-tabel-proba :is(th, td) { overflow-wrap: normal !important; word-break:
   max-block-size: 100%;
   overflow-y: auto;
 }
+
+/* C300. Numele și CUI-ul folosesc corpul de literă al firului de navigare. */
+@media (max-width: 700px) {
+  .fereastra-fir:has(.schimba-firma) { margin-left: 4px; }
+  .fereastra-fir .schimba-firma { font: inherit; padding-inline: 0; }
+}

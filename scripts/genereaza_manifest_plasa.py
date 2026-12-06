@@ -46,7 +46,8 @@ def lista_aprobata():
     text = io.open(SCENARII, encoding="utf-8").read()
     ok = V.pozitii_ok(text)
     dir_ = os.path.join(RAD, "frontend_test", "e2e")
-    fis = {PILOT}
+    # AC374 păstrează în plasă și cazurile-limită ale celor două rezumate de cabinet.
+    fis = {PILOT, "frontend_test/e2e/e2e_rezumate_17_5_CAT.py"}
     for f in sorted(os.listdir(dir_)):
         if f.startswith("e2e_") and f.endswith(".py"):
             t = io.open(os.path.join(dir_, f), encoding="utf-8").read()

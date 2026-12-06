@@ -884,7 +884,9 @@ export function urmaresteBara3(bara3) {
     try { const { api } = await import("./api.js?v=d70216bf9f"); cal = await api.get(`/eu/calitate?de=${_de}`); } catch { cal = null; }
     if (!actuala()) return;
     // [p26_motivationale] iteram peste lista din backend - oricate, flexibil
-    const lista = (cal && cal.ok && cal.motivationale) || [];
+    const lista = ((cal && cal.ok && cal.motivationale) || []).filter((m) =>
+      !(m.cheie === "pregatite" && Number(m.valoare) === 0) &&
+      !(m.cheie === "acceptate" && m.valoare === "—"));
     bara3.innerHTML = lista.map((m, i) =>
       (i ? `<span class="bara3-sep">·</span>` : "") +
       `<span class="bara3-item"><b>${esc(String(m.valoare))}</b> ${esc(m.eticheta)}</span>`

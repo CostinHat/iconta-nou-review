@@ -45,8 +45,10 @@ JS_LISTA = """() => {
           gol: ((F.querySelector('.ds-tabel-gol') || {}).textContent || '').trim()};
 }"""
 JS_FEREASTRA = """() => { const o = [...document.querySelectorAll('.fereastra-overlay:not(.fundal)')]; const t = o[o.length - 1];
+  const titlu = t?.querySelector('h2.pf-titlu')?.cloneNode(true);
+  titlu?.querySelectorAll('button[data-ajutor]').forEach(b => b.remove());
   return t ? {eticheta: (t.querySelector('.fereastra') || {getAttribute: () => ''}).getAttribute('aria-label'), antet: ((t.querySelector('.fereastra-antet') || {}).textContent || '').replace(/\\s+/g, ' ').trim(),
-              titlu: ((t.querySelector('h2.pf-titlu') || {}).textContent || '').trim(), operatie: ((t.querySelector('#op-operatie') || {}).value || null)} : null; }"""
+              titlu: (titlu?.textContent || '').trim(), operatie: ((t.querySelector('#op-operatie') || {}).value || null)} : null; }"""
 
 
 def _pagina(browser, cont, w, h):
@@ -164,8 +166,13 @@ def test_cabinet8_administratorul_sectiunea_cardurile_si_intrarea_directa(browse
         assert len(l2["randuri"]) == ko["n"], (l2, ko)
         total = sum(float(r[3].replace(".", "").replace(",", ".")) for r in l2["randuri"])
         assert abs(total - float(ko["economie"])) < 0.005, (l2, ko)
-        assert ("total %s lei/an" % "{:,.2f}".format(float(ko["economie"])).replace(",", "X").replace(".", ",").replace("X", ".")) in l2["subsol"], l2["subsol"]
-        assert "· %s" % ("{:,.2f}".format(float(ko["economie"])).replace(",", "X").replace(".", ",").replace("X", ".")) in sint["consultanta"], sint
+        economie = float(ko["economie"])
+        suma = f"{economie:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+        assert f"total {suma} lei/an" in l2["subsol"], l2["subsol"]
+        if economie:
+            assert f"· {suma} lei/an" in sint["consultanta"], sint
+        else:
+            assert "lei/an" not in sint["consultanta"], sint
         tinta = l2["randuri"][0][0].split(" · CUI")[0]
         pg.locator(TOP + "table.ds-tabel tbody tr").filter(has_text=tinta).first.click()
         pg.wait_for_selector(TOP + "[data-masura='M5']", timeout=30000)

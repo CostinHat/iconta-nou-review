@@ -22,7 +22,7 @@ from core import erori as _erori
 from core import uc_comun as _uc_comun
 
 
-def declaratii_tipuri(tenant_id, ctx):
+def declaratii_tipuri(tenant_id, ctx, *, doar_disponibilitate=False):
     """[P7 · use-case] Corpul rutei `/declaratii/tipuri`; docstringul ei a ramas in stratul HTTP."""
     if tenant_id is None:
         raise _erori.CerereGresita("Alege firma întâi.")
@@ -31,7 +31,7 @@ def declaratii_tipuri(tenant_id, ctx):
         with conn.cursor() as cur:
             row = repo_firma_profil.profil_fiscal(cur)
             antet = repo_declaratii.antet_firma(cur)   # [lotul 13, 636 / 594] precompletarea formularelor manuale din Date firmă
-            monede = repo_declaratii.monede_bnr(cur)   # [lotul 13, 636] moneda D318 din lista BNR
+            monede = None if doar_disponibilitate else repo_declaratii.monede_bnr(cur)   # [lotul 13, 636] moneda D318 din lista BNR
             oss = repo_declaratii.inregistrat_oss(cur)   # [595.1, 14.2] „Înregistrată în regimul special OSS” din Date firmă
         _vec = ({"tip_firma": row[0], "tip_decont": row[1], "platitor_tva": row[2],
                  "operatiuni_ic": row[3], "regim_fiscal": row[4],   # [R94] regimul intra in vector
@@ -56,6 +56,8 @@ def declaratii_tipuri(tenant_id, ctx):
         _tipuri = [t for t in _tipuri if t != "d398"]
     elif _oss == "de_lamurit" and "d398" in _tipuri and "d398" not in _neap:
         _de_lamurit["d398"] = declaratii_api.DE_LAMURIT_OSS
+    if doar_disponibilitate:
+        return {"tipuri": _tipuri, "neaplicabile": _neap}
     return {"tipuri": _tipuri,
             "periodicitate": {t: declaratii_api.periodicitate_firma(t, _vec if row else None) for t in _tipuri},
             "periodicitate_eticheta": {t: e for t, e in declaratii_api.ETICHETA_PERIODICITATE.items() if t in _tipuri},

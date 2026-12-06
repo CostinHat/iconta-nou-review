@@ -18,6 +18,12 @@ def profil_fiscal(cur):
     return cur.fetchone()
 
 
+def profil_cautare(cur):
+    """Datele care stabilesc ce destinații se pot deschide pe această firmă."""
+    cur.execute("SELECT tip_firma, activitate_exceptata_amef FROM firma_profil WHERE id = 1")
+    return cur.fetchone()
+
+
 def email_firma(cur):
     cur.execute("SELECT email FROM firma_profil WHERE id = 1")
     return cur.fetchone()

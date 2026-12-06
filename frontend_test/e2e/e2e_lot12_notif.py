@@ -204,14 +204,17 @@ def _bara3(pg):
 
 
 def test_def_492_contorul_pregatite_se_actualizeaza_fara_reincarcare(ana492, firma_e2e):
-    """492. Pașii: asistentul nou (nimic pregătit luna aceasta) -> bara de sus: „0 lucrări pregătite luna aceasta” -> Registrul jurnal ->
-    „+ Notă nouă” -> Salvează (nota pleacă la validare) -> fără reîncărcare, bara: „1 lucrare pregătită luna aceasta”."""
+    """492, AC374. Bara ascunde contorul la zero și afișează prima lucrare pregătită fără reîncărcare."""
     import datetime as _dt
+    from urllib.parse import urlsplit
     pg = ana492.pg
     azi = _dt.date.today()
-    _jurnal(ana492, firma_e2e, (azi.year, azi.month))   # deschiderea firmei pornește din „Acasă” (o încărcare a paginii) — înainte de marcaj
-    pg.wait_for_function("() => /pregăti/.test((document.querySelector('.bara3') || {}).innerText || '')", timeout=20000)
-    assert re.search(r"\b0\s+lucrări pregătite luna aceasta", _bara3(pg)), _bara3(pg)
+    with pg.expect_response(lambda r: urlsplit(r.url).path == "/eu/calitate") as cerere:
+        _jurnal(ana492, firma_e2e, (azi.year, azi.month))
+    assert cerere.value.ok and cerere.value.json()["pregatite"] == 0
+    pg.wait_for_selector(".bara3", state="attached")
+    pg.evaluate("() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)))")
+    assert not re.search(r"\b0\s+lucrări pregătite luna aceasta", _bara3(pg)), _bara3(pg)
     pg.evaluate("() => { window.__fara_reincarcare_492 = true; }")   # de aici, o reîncărcare a paginii l-ar șterge
     desc = "E2E 492 %d" % (int(time.time()) % 100000)
     pg.click("#j-nota-noua")

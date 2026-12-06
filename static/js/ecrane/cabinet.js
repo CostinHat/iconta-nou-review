@@ -256,7 +256,9 @@ function _sintezaConsultanta(cheie, card) {
     return (n ? `<b class="tip-figura">${n}</b> ${dupaNumar(n, "firmă cu profit de distribuit", "firme cu profit de distribuit")}`
       : "Nicio firmă cu profit de distribuit") + rec;
   }
-  return `<b class="tip-figura">${n}</b> ${dupaNumar(n, "firmă", "firme")} · ${bani(card.economie || 0)} lei/an${rec}`;
+  const firme = n ? `<b class="tip-figura">${n}</b> ${dupaNumar(n, "firmă", "firme")}` : "Nicio firmă";
+  const economie = Number(card.economie) ? ` · ${bani(card.economie)} lei/an` : "";
+  return firme + economie + rec;
 }
 
 function _titluConsultanta(r) {

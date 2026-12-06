@@ -514,7 +514,7 @@ function noteazaDeschiderea(id) {
   catch { /* Stocarea poate fi dezactivată în browser. */ }
 }
 
-export async function listaFirmelorMele(zona, nav, cautaMereu = false) {
+export async function listaFirmelorMele(zona, nav, cautaMereu = false, laAlegere = t => deschideFirma(t, nav)) {
   function mesaj(text) { zona.textContent = text; }
   mesaj("Se încarcă firmele…");
   try {
@@ -533,7 +533,7 @@ export async function listaFirmelorMele(zona, nav, cautaMereu = false) {
       const firme = tenants.filter(t => normal(t.nume).includes(cheie) || normal(t.cui).includes(cheie));
       tabelDS(zona.querySelector("[data-lista-firme]"), {
         coloane: [{ titlu: "Firma", cheie: "nume" }, { titlu: "CUI", cheie: "cui" }, { titlu: "Acțiune", cheie: "actiuni", tip: "actiuni" }],
-        randuri: firme.slice(0, 10).map(t => ({celule: t, actiuni: [{eticheta: "Deschide", laClic: () => deschideFirma(t, nav)}]})),
+        randuri: firme.slice(0, 10).map(t => ({celule: t, actiuni: [{eticheta: "Deschide", laClic: () => laAlegere(t)}]})),
         gol: cheie ? "Nicio firmă găsită." : "Nicio firmă disponibilă."
       });
     };
@@ -542,10 +542,10 @@ export async function listaFirmelorMele(zona, nav, cautaMereu = false) {
   } catch (e) { mesaj(e?.mesaj || "Lista firmelor nu a putut fi citită."); }
 }
 
-export function alegeFirmaDinBara(nav) {
+export function alegeFirmaDinBara(nav, laAlegere) {
   nav.deschide("Alege firma", (corp) => {
     corp.innerHTML = '<h2 class="pf-titlu">Alege firma</h2><div data-alege-firma></div>';
-    listaFirmelorMele(corp.querySelector("[data-alege-firma]"), nav, true);
+    listaFirmelorMele(corp.querySelector("[data-alege-firma]"), nav, true, laAlegere);
   }, { nivel: "cabinet" });
 }
 

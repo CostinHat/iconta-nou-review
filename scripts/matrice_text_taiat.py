@@ -111,7 +111,7 @@ def rezumat(randuri, eticheta, durata):
     return "\n".join(linii) + "\n"
 
 
-def scrie_rezultate(randuri, iesire, eticheta, durata):
+def scrie_rezultate(randuri, iesire, eticheta, durata, asteptate=None):
     """Scrie baza_text_taiat.csv (antet: ecran, rezoluție, număr, lat, inalt, iesit, stare, motiv), baza_text_taiat.json (cel mult TAIETURI_PE_ECRAN intrări per ecran și
     rezoluție; numărul complet rămâne în CSV) și rezumat.txt în `iesire`. -> 0, sau 1 dacă numărul de rânduri ≠ RANDURI_ASTEPTATE (fișierele se scriu oricum)."""
     os.makedirs(iesire, exist_ok=True)
@@ -123,7 +123,12 @@ def scrie_rezultate(randuri, iesire, eticheta, durata):
     scurt = [{**{k: r[k] for k in ("ecran", "rezolutie", "stare", "motiv", "numar")}, "taiate": r["taiate"][:TAIETURI_PE_ECRAN]} for r in randuri]
     json.dump(scurt, open(os.path.join(iesire, "baza_text_taiat.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     open(os.path.join(iesire, "rezumat.txt"), "w", encoding="utf-8").write(rezumat(randuri, eticheta, durata))
-    if len(randuri) != RANDURI_ASTEPTATE:
+    if asteptate is not None:
+        obtinute = {(r["ecran"], r["rezolutie"]) for r in randuri}
+        if obtinute != asteptate or len(randuri) != len(asteptate):
+            print("[matrice_text_taiat] REFUZ: setul ecran/rezoluție diferă de registru", file=sys.stderr)
+            return 1
+    elif len(randuri) != RANDURI_ASTEPTATE:
         print("[matrice_text_taiat] REFUZ: %d rânduri față de %d" % (len(randuri), RANDURI_ASTEPTATE), file=sys.stderr)
         return 1
     return 0
@@ -169,7 +174,8 @@ def matrice(iesire, eticheta):
             randuri.append(rand_ecran(e["nume"], rez, deschide(e["nume"], rez)))
             r = randuri[-1]
             print("[matrice_text_taiat] %d/%d %s %s: %s, tăieturi=%s" % (len(randuri), len(intrari) * len(REZOLUTII), r["ecran"], rez, r["stare"], r["numar"]), flush=True)
-    return scrie_rezultate(randuri, iesire, eticheta, round(time.time() - t0))
+    asteptate = {(e["nume"], rez) for e in intrari for rez in REZOLUTII}
+    return scrie_rezultate(randuri, iesire, eticheta, round(time.time() - t0), asteptate)
 
 
 # ── calibrarea ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
