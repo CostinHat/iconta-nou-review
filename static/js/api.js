@@ -1406,6 +1406,48 @@ if (typeof MutationObserver !== "undefined") {
 // Ferestrele de LUCRU (navigator.js) NU trec pe aici: rămân doar cu X — un Esc din reflex nu aruncă un formular
 // completat (DECIZII 04.10.2026). Gard: `verificator_conformitate.py` (DIALOG_FARA_INCHIDERE).
 const _stivaDialog = [];
+
+// AC375. Căutăm dialogul din față la fiecare Tab. Un formular poate fi
+// redesenat sau acoperit de altul între două apăsări ale tastei.
+function dialogPentruTab() {
+  const vizibil = el => el && !el.closest("[inert], [hidden], .fundal") &&
+    el.getClientRects().length && getComputedStyle(el).visibility === "visible";
+  const ferestre = document.querySelectorAll(
+    '.fereastra-overlay:not(.fundal), .acces-overlay, .lupa-overlay, [aria-modal="true"]');
+  const ultimul = Array.from(ferestre).reverse().find(vizibil);
+  const info = _stivaDialog.slice().reverse().find(d => vizibil(d.ov));
+  if (info && (!ultimul || info.ov.contains(ultimul) || ultimul.contains(info.ov) ||
+      (ultimul.compareDocumentPosition(info.ov) & Node.DOCUMENT_POSITION_FOLLOWING))) return info.ov;
+  return ultimul;
+}
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.key !== "Tab" || ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+  const dialog = dialogPentruTab();
+  if (!dialog) return;
+  const toate = Array.from(dialog.querySelectorAll(
+    'a[href], area[href], button, input, select, textarea, summary, [tabindex], [contenteditable="true"], iframe, audio[controls], video[controls]'
+  )).filter(el => el.tabIndex >= 0 && !el.matches(":disabled") && !el.closest("[inert], [hidden]") &&
+    el.getClientRects().length && getComputedStyle(el).visibility === "visible");
+  // Un grup radio are o singură oprire la Tab. Ordinea pozitivilor precedă ordinea DOM.
+  const opriri = toate.filter(el => {
+    if (el.type !== "radio" || !el.name) return true;
+    const grup = toate.filter(x => x.type === "radio" && x.name === el.name && x.form === el.form);
+    return el === (grup.find(x => x.checked) || (ev.shiftKey ? grup.at(-1) : grup[0]));
+  }).sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
+  const activ = document.activeElement;
+  const margine = ev.shiftKey ? opriri[0] : opriri.at(-1);
+  if (activ !== margine && dialog.contains(activ) && opriri.includes(activ)) return;
+  ev.preventDefault();
+  const tinta = ev.shiftKey ? opriri.at(-1) : opriri[0];
+  if (tinta) {
+    tinta.focus({ preventScroll: true });
+    tinta.scrollIntoView({ block: "nearest", inline: "nearest" });
+  } else {
+    if (!dialog.hasAttribute("tabindex")) dialog.tabIndex = -1;
+    dialog.focus({ preventScroll: true });
+  }
+});
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   // o fereastră închisă pe altă cale (scoasă din pagină) nu mai are ce închide: se curăță, iar Esc merge la

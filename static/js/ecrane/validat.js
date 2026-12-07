@@ -397,6 +397,16 @@ export async function randeazaValidat(corp, nav, opt = {}) {   // [lotul 07.10 p
     carduri.forEach((c) => { const da = potrivesteText(c.innerText || c.textContent, text); c.hidden = !da; if (da) vd++; });
     const td = corp.querySelector("#val-decl-titlu");
     if (td) td.textContent = `Declarații (${text ? `${vd} din ${carduri.length}` : nDecl})`;
+    // AC376. Fiecare grup are propriul total, inclusiv în validarea în doi.
+    // Titlul inițial rămâne intact pentru resetarea filtrului.
+    for (const grup of corp.querySelectorAll("#val-declaratii > div")) {
+      const titlu = grup.querySelector(":scope > .cf-grup-titlu");
+      const randuri = grup.querySelectorAll(":scope > .val-card");
+      if (!titlu || !randuri.length) continue;
+      const initial = titlu.dataset.titluIntreg ??= titlu.textContent;
+      const cateSeVad = Array.from(randuri).filter(c => !c.hidden).length;
+      titlu.textContent = text ? initial.replace(/\(\d+\)$/, "(" + cateSeVad + " din " + randuri.length + ")") : initial;
+    }
     vazute += vd; total += carduri.length;
     if (elVazute) elVazute.textContent = text ? `se văd: ${vazute} din ${total}` : "";
     if (pagNote) pagNote.aplica(laInceput);   // [17.5-Q6, F019] paginile se refac după filtru; un filtru nou începe de la prima pagină

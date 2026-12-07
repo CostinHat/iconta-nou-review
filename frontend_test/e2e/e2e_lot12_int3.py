@@ -3,7 +3,7 @@
 
   · C194 — o D112 aflată deja în „De depus” nu devenea „depășită” când se corecta fișa salariatului (amprenta perioadei cuprindea numai
     notele și facturile). Acum D112 poartă și amprenta datelor salariaților lunii (`coada_api.amprenta_salarii`); după corectura scutirii
-    (C133, „Corectează datele”) cardul D112 stă la „Depășite — de generat din nou”, cu motivul. O D112 intrată în coadă înainte de reparație
+    (C133, „Corectează datele”) cardul D112 stă la „Depășite — de generat din nou”. Detaliul explică motivul. O D112 intrată în coadă înainte de reparație
     (fără amprenta salariaților) e depășită — nu se poate ști dacă mai e cea din fișe (fail-closed, ca la 17.10.2026).
   · C197 — decizia Costin 12.3 pct.7, verbatim: „C84: livrarea intracomunitară de bunuri fără dovada transportului primește avertisment
     la emitere, nu refuz.” Factura recurentă cu o linie „livrare intracomunitară” se emitea din cron fără avertisment. Acum se emite, iar
@@ -44,7 +44,7 @@ def _api(e, metoda, cale, corp=None):
 def test_def_c194_d112_din_coada_devine_depasita_dupa_corectarea_fisei_salariatului(patron, firma_i3):
     """C194. Pașii: firmă cu un salariat nescutit (angajat 2024, pe ruta „+ Salariat nou”) -> D112 pe luna încheiată în coadă (ruta „Trimite
     în coadă”) -> „De depus”: cardul D112 NU e la „Depășite” -> Salariați -> „Corectează datele”: „Scutit de contribuția minimă” = Da,
-    motivul 5 -> Salvează -> „De depus”: cardul D112 stă la „Depășite — de generat din nou”, cu „Declarația e depășită: după generare s-au
+    motivul 5 -> Salvează -> „De depus”: cardul D112 stă la „Depășite — de generat din nou”. „Vezi declarația” arată „Declarația e depășită: după generare s-au
     schimbat datele salariaților lunii …”. Apoi documentul de dinainte de reparație: aceeași D112 fără amprenta salariaților -> depășită
     („a intrat în coadă înainte ca aplicația să-i păstreze datele-sursă”).
     MUTAȚIA (`mut_lot12_int3.json`): în `coada_api.depasire`, confruntarea amprentei salariaților -> `True` -> cardul rămâne nedepășit ->
@@ -80,18 +80,26 @@ def test_def_c194_d112_din_coada_devine_depasita_dupa_corectarea_fisei_salariatu
         pg.wait_for_function("() => document.body.innerText.includes('Corectura scutirii intră')", timeout=30000)
         assert sql('SELECT scutit_contrib_minim, motiv_exceptare FROM "%s".salariati WHERE id = %%s' % f["schema"], (sid,)) == [(True, 5)]
         rand = _deschide_coada(patron, cid)
-        txt = " ".join(pg.inner_text(rand).split())
-        patron.captura("d112_depasita")
-        assert pg.locator("#val-depasite " + rand).count() == 1, "D112 nu e la „Depășite” după corectarea fișei"
+        def motiv_din_detaliu(rand, nume):
+            card = pg.locator("#val-depasite " + rand)
+            assert card.count() == 1, "D112 nu e la „Depășite”"
+            assert "Declarația e depășită" in card.inner_text()
+            patron.captura(nume)
+            card.locator(".val-vezi").click()
+            motiv = pg.locator(".fereastra-overlay:not(.fundal) .val-depasita")
+            motiv.wait_for(state="visible", timeout=30000)
+            patron.captura(nume + "_motiv")
+            return " ".join(motiv.inner_text().split())
+
+        txt = motiv_din_detaliu(rand, "d112_depasita")
         assert ("Declarația e depășită: după generare s-au schimbat datele salariaților lunii (fișa unui salariat, salariul, un concediu "
                 "medical, o suspendare, pontajul, elementele variabile sau tichetele).") in txt, txt
         # documentul de dinainte de reparație: D112 intrată în coadă fără amprenta salariaților
         # date-de-pornire: D112 intrată în coadă înainte de C194 (payload fără `amprenta_salarii`), cum stă pe producție
         sql("UPDATE public.declaratii_coada SET payload = payload #- '{_surse,amprenta_salarii}' WHERE id = %s", (cid,))
         rand = _deschide_coada(patron, cid)
-        txt = " ".join(pg.inner_text(rand).split())
-        patron.captura("vechi_d112_fara_amprenta_salariatilor")
-        assert pg.locator("#val-depasite " + rand).count() == 1 and "a intrat în coadă înainte ca aplicația să-i păstreze datele-sursă" in txt, txt
+        txt = motiv_din_detaliu(rand, "vechi_d112_fara_amprenta_salariatilor")
+        assert "a intrat în coadă înainte ca aplicația să-i păstreze datele-sursă" in txt, txt
     finally:
         _curata(f, peste)
 

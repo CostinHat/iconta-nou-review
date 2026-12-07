@@ -73,7 +73,10 @@ function _butonInapoi(sus, areInapoi) {
   const ascuns = areInapoi ? "" : ' style="display:none"';
   if (sus.intoarcere && sus.intoarcere.titlu && !(sus.pasi && sus.pasi.length)) {
     const t = esc("Înapoi la " + sus.intoarcere.titlu);
-    if (optiuni.sageataSimpla) return `<button class="nav-sageata nav-inapoi" title="${t}" aria-label="${t}"${ascuns}><span aria-hidden="true">←</span></button>`;   // [AC180] fereastra unui card: numai săgeata, destinația stă în aria-label și title
+    // AC377. Dacă revenirea indică exact firma deja vizibilă în antet, păstrăm
+    // destinația în numele accesibil al săgeții și lăsăm loc numelui și CUI-ului.
+    const numeFirma = sus.firma && sus.firma.nume + (sus.firma.cui ? " · CUI " + sus.firma.cui : "");
+    if (optiuni.sageataSimpla || (numeFirma && sus.intoarcere.titlu === numeFirma && optiuni.lat !== "nota")) return `<button class="nav-sageata nav-inapoi" title="${t}" aria-label="${t}"${ascuns}><span aria-hidden="true">←</span></button>`;   // [AC180] fereastra unui card: numai săgeata, destinația stă în aria-label și title
     return `<button class="nav-sageata nav-inapoi nav-inapoi-la" title="${t}" aria-label="${t}"${ascuns}><span aria-hidden="true">←</span><span>${t}</span></button>`;
   }
   return `<button class="nav-sageata nav-inapoi" title="Înapoi" aria-label="Înapoi"${ascuns}><span aria-hidden="true">←</span></button>`;

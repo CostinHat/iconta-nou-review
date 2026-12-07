@@ -3317,9 +3317,23 @@ select.alegere-sursa { position: absolute !important; width: 1px !important; hei
 .fereastra-antet .cautare-in-fereastra + .fereastra-spatiu { flex: 0 0 0; }
 .fereastra-antet .cautare-in-fereastra .cautare-camp { border: 1.5px solid #b9c2cf; }
 .fereastra-antet .cautare-in-fereastra .cautare-camp:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
-.fereastra-antet .cautare-in-fereastra .cautare-rez { right: 0; left: auto; z-index: 6; }
+/* AC379. Limita listei este spațiul din antet până la marginea dreaptă a câmpului.
+   După câmp rămân două spații de 12 px și butonul de închidere de 40 px. */
+.fereastra-antet:has(> .cautare-in-fereastra) { container-type: inline-size; }
+.fereastra-antet .cautare-in-fereastra .cautare-rez {
+  right: 0; left: auto; z-index: 6; max-width: calc(100cqi - 64px);
+}
+@media (max-width: 560px) {
+  .fereastra-antet .cautare-in-fereastra .cautare-rez { max-width: 100cqi; }
+}
 .cautare-rez { position: absolute; top: calc(100% + 4px); left: 0; width: min(520px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto;
   background: #fff; border: 1px solid #b9c2cf; border-radius: var(--raza); box-shadow: 0 12px 32px rgba(20, 30, 45, 0.25); padding: 6px; }
+/* C307. În cabinet, pe ecran îngust, lista folosește lățimea interioară a barei. */
+@media (max-width: 1024px) {
+  .bara:has(> .cautare-globala) { position: relative; }
+  .bara > .cautare-globala { position: static; }
+  .bara > .cautare-globala .cautare-rez { top: 100%; left: 16px; right: 16px; width: auto; }
+}
 .cautare-rez[hidden] { display: none; }
 .btn-link.cautare-item { text-decoration: none; }
 .cautare-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; border: 0;

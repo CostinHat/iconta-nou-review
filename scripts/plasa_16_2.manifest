@@ -53,3 +53,6 @@ frontend_test/e2e/e2e_catalog_17_5_CAT.py	d3b79cf957a49e89fd988a88be417804156bc2
 frontend_test/e2e/e2e_destinatii_17_5_CAT.py	d2bbf4f3a3153f14a949ad119f30bd21d38b8185fc4eb577d001a32d306194f6	29	python -m pytest -q frontend_test/e2e/e2e_destinatii_17_5_CAT.py
 frontend_test/e2e/e2e_meniuri_17_5_CAT.py	15f49f09d5522b69da73e0d63e3d9b19bef2932f10054b3e82bb3dfd2283060f	395	python -m pytest -q frontend_test/e2e/e2e_meniuri_17_5_CAT.py
 frontend_test/e2e/e2e_rezumate_17_5_CAT.py	71c4f627157c5316decd965024f011cf89ed1702cc1cda454132a9c909e67dfd	8	python -m pytest -q frontend_test/e2e/e2e_rezumate_17_5_CAT.py
+frontend_test/e2e/e2e_focus_17_5_S6.py	a5c5e06c0d8f1c65a00c0ca4907909a5458a0c080a3768e558b464ffc634f238	196	python -m pytest -q frontend_test/e2e/e2e_focus_17_5_S6.py
+frontend_test/e2e/e2e_dialog_17_5_S6.py	725d75202fcdb064fc43da960e0cb171daed21ddf03bbb9d5e9cae5162501ca3	10	python -m pytest -q frontend_test/e2e/e2e_dialog_17_5_S6.py
+frontend_test/e2e/e2e_cautare_17_5_S6.py	fd01966c8743d6290ec129f2ebc4cb2db31c46519329764907b3a6ec3f582aab	3	python -m pytest -q frontend_test/e2e/e2e_cautare_17_5_S6.py

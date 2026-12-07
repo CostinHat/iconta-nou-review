@@ -1,0 +1,36 @@
+produs
+lot: 17.5-S6
+max hook 128
+max poarta_verificator 111
+max poarta_pytest 714
+max poarta_plasa 6873
+runde_verificator_max: 2
+sursa pragurilor 17.5-S6: generate de scripts/praguri_automate.py la 2026-12-06T23:37:31+02:00 din .lot_jurnal.log; loturi folosite: 17.5-Y2, 17.5-S3, 17.5-S5 (3)
+  hook: maxim 106 s (lotul 17.5-Y2, rularea 2705846-1796463349723) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 128 s
+  poarta_verificator: maxim 92 s (lotul 17.5-S5, rularea 2182763-1796579776866) din 3 rulari complete, 0 rulari «intrerupt» ignorate, prag 111 s
+  poarta_pytest: maxim 595 s (lotul 17.5-Y2, rularea 2714420-1796463767035) din 3 rulari complete, 0 rulari «intrerupt» ignorate, prag 714 s
+  poarta_plasa: maxim 5727 s (lotul 17.5-S5, rularea 2182763-1796580443068) din 3 rulari complete, 0 rulari «intrerupt» ignorate, prag 6873 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+Candidat măsurat pentru frontend_test/e2e/e2e_focus_17_5_S6.py 534 s (masurare_S6_server.zip: cand_e2e_focus_17_5_S6.xml)
+Candidat măsurat pentru frontend_test/e2e/e2e_dialog_17_5_S6.py 19 s (masurare_S6_server.zip: cand_e2e_dialog_17_5_S6.xml)
+Candidat măsurat pentru frontend_test/e2e/e2e_cautare_17_5_S6.py 7 s (dovezi/AC379/C/cautare.xml, măsurat local, de confirmat pe server la recepție)
+fisiere_permise:
+  DECIZII.md
+  DEFICIENTE.md
+  PREDARE_LANT.md
+  docs/dovezi/17_5_S6/
+  docs/dovezi/17_5_S6/parcurs_17_5_S6.py (nou)
+  docs/dovezi/17_5_S6/pasi.json (nou)
+  docs/dovezi/17_5_S6/pasi.txt (nou)
+  frontend_test/e2e/e2e_cautare_17_5_S6.py (nou)
+  frontend_test/e2e/e2e_dialog_17_5_S6.py (nou)
+  frontend_test/e2e/e2e_focus_17_5_S6.py (nou)
+  frontend_test/e2e/e2e_lot12_int3.py
+  frontend_test/e2e/e2e_lot72_declaratii.py
+  frontend_test/e2e/e2e_pilot_17_5_F154.py
+  scripts/plasa_16_2.manifest (include e2e_focus_17_5_S6.py 196 noduri, e2e_dialog_17_5_S6.py 10 noduri, e2e_cautare_17_5_S6.py 3 noduri)
+  scripts/praguri_17_5_S6.txt (nou)
+  static/js/api.js
+  static/js/ecrane/validat.js
+  static/js/navigator.js
+  static/stil.css

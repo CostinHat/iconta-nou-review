@@ -163,29 +163,58 @@ def journal(pg):
 
 
 def d394(pg):
-    firm(pg,F1,"control")
-    w=window(pg)
+    # Martorul AC325 din snapshotul S1 provine din F156. Pe F1 luna este goală.
+    nume = "Martor Județ F156"
+    home(pg)
+    lista = pg.locator(".firmele-mele")
+    rand = lista.get_by_role("row").filter(has=pg.get_by_role("cell", name="F6 Migrare Test SRL", exact=True))
+    rand.get_by_role("button", name="Deschide", exact=True).click()
+    w = window(pg)
+    control = w.locator("#fa-control")
+    control.wait_for(state="attached")
+    if not control.is_visible():
+        grup = control.locator("xpath=ancestor::div[starts-with(@id,'fgc-')][1]")
+        w.locator('button[aria-controls="%s"]' % grup.get_attribute("id")).click()
+    control.click()
     w.locator("select.cf-luna-comparata").select_option(label="11/2026")
-    # Destinația aparține aceluiași refuz, nu primului buton din fereastră.
-    row=w.locator(".ds-semnal").filter(has_text=re.compile("lipsește județul",re.I)).last
-    btn=row.get_by_role("button",name=re.compile("client|furnizor|partener",re.I))
+    text = pg.locator(".ds-semnal-intreg").filter(has_text="lipsește județul").filter(has_text=nume)
+    row = w.locator(".ds-semnal-cutie").filter(has=text)
+    expect(row).to_have_count(1)
+    if not row.locator(".ds-semnal-intreg").is_visible():
+        row.locator(".ds-semnal-plie").press("Enter")
+    btn = row.get_by_role("button", name="Deschide fișa clientului", exact=True)
     expect(btn).to_be_visible()
     btn.click()
-    target=w.locator('[aria-label^="Județul:"]:focus')
+    target = w.locator('[aria-label^="Județul:"]:focus')
     expect(target).to_be_visible()
-    assert target.get_attribute("aria-label").removeprefix("Județul:").strip()
+    expect(target).to_have_attribute("aria-label", "Județul: " + nume)
 
 
 def country(pg):
-    firm(pg,F1,"facturi")
-    w=window(pg); w.locator("#fac-emite").click()
+    def germania(zona, selector):
+        lista = zona.locator(selector + " + .ds-lista")
+        lista.locator(".ds-lista-titlu").click()
+        # Pe ecran lat panoul deschis se desprinde de câmp.
+        cauta = window(pg).locator(".ds-lista-cauta:visible")
+        expect(cauta).to_have_count(1)
+        cauta.fill("Germania")
+        expect(cauta.locator("..").get_by_role("option")).to_have_count(1)
+        cauta.press("Enter")
+        expect(zona.locator(selector)).to_have_value("DE")
+
+    firm(pg,F1)
+    w=window(pg)
+    with pg.expect_response(lambda r: r.url.endswith("/ciorne-formular/factura") and r.request.method == "GET") as ciorna:
+        w.locator("#firma-emite-direct").click()
+    ciorna.value.finished()
     w.locator("#em-cui").fill("14399840")
     w.locator("#em-cui").press("Tab")
-    w.locator("#em-tara").select_option("DE")
+    germania(w,"#em-tara")
     expect(w).to_contain_text(re.compile(r"14399840[^\n]*RO|RO[^\n]*14399840"))
     firm(pg,F1,"clienti")
-    row=w.locator("tr").filter(has_text="DANTE").first
-    row.locator('[aria-label^="Țara"]').select_option("DE")
+    row=w.locator('tr[data-partener="cui-14399840"]')
+    expect(row).to_have_count(1)
+    germania(row,"select.cl-tara")
     expect(row).to_contain_text(re.compile(r"14399840[^\n]*RO|RO[^\n]*14399840"))
 
 
@@ -246,37 +275,18 @@ def spv(pg):
 
 
 def filter_notes(pg):
-    home(pg)
-    pg.locator("button.cab-card:has([data-cheie='validat'])").click()
-    w=window(pg); search=w.locator("#val-cauta"); all_box=w.locator("#val-sel-toate")
-    def count():
-        n=w.locator(".val-sel:visible").count()
-        expect(all_box.locator("..")).to_contain_text("(%s)"%n)
-        return n
-    all_box.wait_for()
-    before=count()
-    assert before>=2
-    # Folosește un document vizibil din snapshot, nu numărul fix de note din producție.
-    row=w.locator(".val-sel:visible").first.locator("xpath=ancestor::tbody[1]")
-    tokens=re.findall(r'(?=[\w.-]*\d)[A-Z][\w.-]{3,}',row.inner_text())
-    assert tokens,row.inner_text()
-    search.fill(tokens[0]); expect(w.locator(".val-sel:visible").first).to_be_visible()
-    assert 0<count()<before
-    all_box.check()
-    assert w.locator(".val-sel:visible:checked").count()==count()
-    search.fill("F154-absent-93071")
-    expect(w.locator(".val-sel:visible")).to_have_count(0)
-    assert count()==0
-    expect(w.locator("#val-aproba-selectate")).to_be_disabled()
-    search.fill("")
-    assert count()==before
+    # S1 nu are două note deja trimise. Proba F157 le creează, verifică
+    # identificatorii și selecția la 2, 1, 0 și după resetare, apoi le șterge.
+    from e2e_pilot_17_5_F157 import filter_notes as proba_cu_doua_note
+    proba_cu_doua_note(pg)
 
 
 def ai(pg):
     firm(pg,F1,"produse")
     w=window(pg)
     row=w.locator(".pr-rand").filter(has_text=re.compile(r'\bAI\b')).first
-    toggle=row.locator("details summary")
+    toggle=row.locator("details > summary").filter(has_text=re.compile(r"^\s*▾\s*detalii\s*$",re.I))
+    expect(toggle).to_have_count(1)
     expect(toggle).to_be_visible()
     panel=toggle.locator("..")
     assert panel.get_attribute("open") is None

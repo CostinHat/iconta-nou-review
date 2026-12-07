@@ -248,7 +248,16 @@ def test_def_313_coada_titlul_urmeaza_cardul_renuntarea_fara_motiv_si_notele_num
         card = pg.inner_text("button.cab-card:has([data-cheie='validat']) .cab-card-titlu").strip()
         pg.click("button.cab-card:has([data-cheie='validat'])")
         pg.wait_for_selector(".fereastra:last-of-type #val-titlu", timeout=30000)
-        assert pg.inner_text(".fereastra:last-of-type #val-titlu").strip() == card, card
+        # F019. Ajutorul este un buton distinct în titlu. Verificăm separat butonul și numele exact.
+        titlu = pg.locator(".fereastra-overlay:not(.fundal) #val-titlu")
+        ajutor = titlu.locator(':scope > button.ajutor-btn[data-ajutor="F019"]')
+        assert ajutor.count() == 1 and ajutor.is_visible() and ajutor.inner_text().strip() == "?"
+        nume = titlu.evaluate("""h => {
+            const copie = h.cloneNode(true);
+            copie.querySelector(':scope > button.ajutor-btn[data-ajutor="F019"]').remove();
+            return copie.textContent.trim();
+        }""")
+        assert card and nume == card, (card, nume)
         rand = ".val-card[data-coada-ids='%d']" % cid
         pg.wait_for_selector(rand, timeout=30000)
         pg.click(rand + " .val-respinge")
