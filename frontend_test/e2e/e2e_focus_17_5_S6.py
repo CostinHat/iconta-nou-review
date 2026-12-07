@@ -106,7 +106,7 @@ def limite(pg, dialog, cod):
               return [innerWidth,k,d.contains(a),a===b,a.id||a.className||a.tagName,b.id||b.className||b.tagName];
             }""", sens))
     print("LIMITE", json.dumps([cod, rezultat],ensure_ascii=False), flush=True)
-    assert all(r[2] and r[3] for r in rezultat), (cod, rezultat)
+    return rezultat
 
 
 TINTE = destinatii()
@@ -124,4 +124,6 @@ def test_fereastra_din_registru(f, pas, context_destinatie, request):
             ctx,nume = request.getfixturevalue("firma_de_proba")
         with ctx.new_page() as pg:
             dialog = deschide(pg,f,nume)
-            limite(pg,dialog,cheie(f))
+            cod = cheie(f)
+            rezultat = limite(pg, dialog, cod)
+            assert all(r[2] and r[3] for r in rezultat), (cod, rezultat)
