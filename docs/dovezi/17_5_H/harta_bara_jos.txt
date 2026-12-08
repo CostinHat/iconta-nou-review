@@ -4,11 +4,10 @@ Bonuri și chitanțe | Adaugă document (pozează / încarcă) | activ
 Raport Z | Generează notă | activ
 Casă | + Dispoziție nouă | activ
 Bancă | Importă extras | activ
-Compensări | Generează compensarea | activ
-e-Transport | Doar generează XML (manual) | activ
+Compensări | Compensare nouă | activ   [17.5-S73, C309: DS cap. 2 — la intrare editorul e pliat, iar butonul principal e acțiunea care îl deschide; primarul de după selecție e în secțiunea «După selecție»]
+e-Transport | Adaugă transport | activ   [17.5-S73, C309: DS cap. 2 — la intrare editorul e pliat, iar butonul principal e acțiunea care îl deschide; primarul de după selecție e în secțiunea «După selecție»]
 Magazin online | Sincronizează acum | activ
-Solicitări client | Trimite | activ
-Registratură | Înregistrează | activ
+Registratură | Înregistrează document | activ   [17.5-S73, C309: DS cap. 2 — la intrare editorul e pliat, iar butonul principal e acțiunea care îl deschide; primarul de după selecție e în secțiunea «După selecție»]
 Acces client | Invită client nou | activ
 Bilanț anual | Validează (ANAF) | inactiv
 Capacitate | Deschide Asistenți | activ
@@ -23,13 +22,13 @@ Mijloace fixe | Descarcă PDF | activ   [măsurat pe main 463aaca7 de Code la 17
 Registru jurnal | + Notă nouă | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
 Cartea mare | Descarcă PDF | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
 Balanță de verificare | Descarcă PDF | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
-Plan de conturi | Adaugă | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
-Centre de cost | Adaugă | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
+Plan de conturi | Adaugă cont analitic | activ   [17.5-S73, C309: DS cap. 2 — la intrare editorul e pliat, iar butonul principal e acțiunea care îl deschide; primarul de după selecție e în secțiunea «După selecție»]
+Centre de cost | Adaugă centru de cost | activ   [17.5-S73, C309: DS cap. 2 — la intrare editorul e pliat, iar butonul principal e acțiunea care îl deschide; primarul de după selecție e în secțiunea «După selecție»]
 Verificări | Descarcă PDF | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
 Registrul de evidență fiscală | Descarcă PDF | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
-Registrul-inventar | Înscrie în registru | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
+Registrul-inventar | Înscrie un rând | activ   [17.5-S73, C309: DS cap. 2 — la intrare editorul e pliat, iar butonul principal e acțiunea care îl deschide; primarul de după selecție e în secțiunea «După selecție»]
 Jurnal regim marjă | Descarcă PDF | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
-Registre art. 321 | Înscrie în registru | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
+Registre art. 321 | Înscrie un rând | activ   [17.5-S73, C309: DS cap. 2 — la intrare editorul e pliat, iar butonul principal e acțiunea care îl deschide; primarul de după selecție e în secțiunea «După selecție»]
 Declarații | Continuă → | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
 Control fiscal | Rerulează auditul | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
 Închidere lună | Blochează luna | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
@@ -39,6 +38,16 @@ Parteneri | + Fișă de partener | activ   [17.5-Q12 r2, decizia lui Costin din 
 Contracte | + Șablon nou | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
 Date firmă | Salvează | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
 Rapoarte comerciale | Descarcă PDF | activ   [măsurat pe main 463aaca7 de Code la 17.5-H, F1 și F5; harta de la 14:42 era dinainte de G și G2]
-FĂRĂ buton principal (ferestre-meniu sau liste; bara rămâne goală): Facturi, Operațiuni speciale, Import date, Consultanță fiscală
+FĂRĂ buton principal (ferestre-meniu sau liste; bara rămâne goală): Facturi, Operațiuni speciale, Import date, Consultanță fiscală, Solicitări client
 Notă: «fără buton principal» e starea măsurată azi, nu o decizie de DS pentru fiecare; o fereastră din această listă care primește un buton principal într-un lot schimbă harta printr-un rând cerut în comanda lotului, de către arhitect.
 Notă 17.5-F6 (comanda 17.5-F6 pct.3): «Consultanță fiscală» (funcția 502, cardul #fa-consultanta, ultimul din «Contabilitate») este o fereastră de consultare: bara de jos rămâne fără buton principal; un buton principal apărut în ea e o abatere prinsă de BB4.
+Notă 17.5-S73 (C309, DS cap. 2): «Solicitări client» nu are buton principal la intrare (editorul mesajului e pliat; acțiunea vizibilă e «Scrie un mesaj», în fereastră); după «Scrie un mesaj» butonul principal e «Trimite» (secțiunea «După selecție»).
+După selecție (DS cap. 2, 17.5-S73 C309). Format: «După selecție (firme): fereastră → acțiunea vizibilă la intrare, care deschide editorul → butonul principal din bara de jos după deschidere». Pe firmele numite, testul cere acțiunea vizibilă la intrare (primarul din rândul de sus sau, la ferestrele fără buton principal, butonul din fereastră), o apasă și compară primarul; acțiunea finală nu se apasă.
+După selecție (F1): Compensări → Compensare nouă → Generează compensarea
+După selecție (F1, F5): e-Transport → Adaugă transport → Doar generează XML (manual)
+După selecție (F1): Solicitări client → Scrie un mesaj → Trimite
+După selecție (F1, F5): Registratură → Înregistrează document → Înregistrează
+După selecție (F1, F5): Plan de conturi → Adaugă cont analitic → Adaugă
+După selecție (F1, F5): Centre de cost → Adaugă centru de cost → Adaugă
+După selecție (F1, F5): Registrul-inventar → Înscrie un rând → Înscrie în registru
+După selecție (F1, F5): Registre art. 321 → Înscrie un rând → Înscrie în registru

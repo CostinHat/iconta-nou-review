@@ -112,10 +112,14 @@ FILTRE_DS = ["val-sel-toate", "cs-data", "doc-luna", "pc-cauta", "ac-cauta", "fi
              "bk-stare", "c-stare", "jn-stare", "cf-luna-comparata", "fc-an", "fc-luna", "fc-cont",
              "jm-tip", "jm-luna", "rf-var", "rf-an", "ri-an", "ri-moment", "r3-fel"]
 
+#: [17.5-S73, C312] Bifele de selecție a rândurilor din De validat (static/js/ecrane/validat.js:483, `<input type="checkbox" class="val-sel" data-nota=…>`): alegerea rândului pentru
+#: «Validează selectate», nu editorul lui; numai acest marcaj iese din numărătoare (orice alt câmp vizibil pe rând, inclusiv altă bifă, rămâne PICĂ)
+BIFE_SELECTIE_RAND = 'input[type=checkbox].val-sel[data-nota]'
+
 
 def selectie_initiala(pg, nume):
     """Măsoară controlul vizibil, inclusiv înlocuitorul unui select, înainte de orice editare."""
-    fapte = pg.evaluate(r"""filtre => {
+    fapte = pg.evaluate(r"""({filtre, bife}) => {
       const f = [...document.querySelectorAll(".fereastra")].at(-1);
       const root = f?.querySelector(".fereastra-corp") || f || document.querySelector("#cautare-rez:not([hidden])");
       if (!root) return null;
@@ -124,7 +128,7 @@ def selectie_initiala(pg, nume):
       const et = e => e.id || e.getAttribute("aria-label") || e.name || e.tagName;
       const r = {campuri:[], randuri:[], sectiuni:[]};
       for (const e of root.querySelectorAll('input:not([type=hidden]):not([type=search]),select,textarea,[contenteditable=true],[role=textbox]')) {
-        if (e.matches(":disabled,[readonly],[aria-readonly=true]") || filtre.includes(e.id)) continue;
+        if (e.matches(":disabled,[readonly],[aria-readonly=true]") || filtre.includes(e.id) || e.matches(bife)) continue;
         let alt = null;
         if (e.matches("select.alegere-sursa,select.ds-lista-sursa")) {
           alt = [e.previousElementSibling,e.nextElementSibling].find(x => x?.matches(".alegere-butoane,.ds-lista"));
@@ -137,7 +141,7 @@ def selectie_initiala(pg, nume):
             !(e.matches("form") && e.querySelector('input[type=search]') && !e.querySelector('input:not([type=search],[type=hidden]),textarea,select'))) r.sectiuni.push(et(e));
       }
       return r;
-    }""", FILTRE_DS)
+    }""", {"filtre": FILTRE_DS, "bife": BIFE_SELECTIE_RAND})
     if fapte is None:
         return {"verdict": "NEEXECUTAT", "motive": ["Lipsește suprafața măsurabilă"]}
     exceptat = nume in FERESTRE_FORMULAR or nume.removeprefix("ecran:") in FERESTRE_FORMULAR
@@ -808,7 +812,8 @@ def ecran(nume, rez, director, interventie=None, masuri_alt=None, director_png=N
 
 
 def _pas(pg, pas):
-    """Un pas al registrului: `{"click": CSS, "text": T}` | `{"text": T}` (clic pe butonul cu textul) | `{"pauza": MS}` | `{"scrie": CSS, "valoare": V}`."""
+    """Un pas al registrului: `{"click": CSS, "text": T, "asteapta": CSS}` | `{"text": T}` (clic pe butonul cu textul) | `{"pauza": MS}` | `{"scrie": CSS, "valoare": V}` |
+    `{"factura_stornabila": N}` (Istoric facturi: prima factură care se poate storna, cel mult N luni înapoi, cu detaliul deschis)."""
     if "click" in pas:
         loc = pg.locator(pas["click"])
         if pas.get("index_rand"):   # rândul care conține textul (tabelul DS sau rând-buton), apoi elementul din el
@@ -818,6 +823,8 @@ def _pas(pg, pas):
         if pas.get("text"):
             loc = loc.filter(has_text=pas["text"])
         loc.first.click(timeout=20000)
+        if pas.get("asteapta"):   # [17.5-S73, C314] fereastra deschisă de clic (ex. dialogul confirmării storno) trebuie să fie vizibilă
+            pg.locator(pas["asteapta"]).first.wait_for(state="visible", timeout=15000)
     elif "text" in pas:
         pg.get_by_text(pas["text"], exact=pas.get("exact", False)).first.click(timeout=20000)
     elif "cauta" in pas:   # căutarea de funcții din bara de sus a ferestrei (aceeași cale ca a contabilului)
@@ -834,6 +841,36 @@ def _pas(pg, pas):
             anterior.click()
             anterior.wait_for_element_state("hidden", timeout=15000)
             pg.locator("#fac-prev").wait_for(state="visible")
+    elif "factura_stornabila" in pas:
+        # [17.5-S73, C314] Confirmarea storno cere o factură emisă care se poate storna: primul rând al lunii poate fi chiar o stornare («storno») sau o
+        # factură stornată integral, cu «Stornează» inactiv (aria-disabled, facturi_ecran.js:1228). Se caută înapoi, cel mult N luni, primul rând fără
+        # aceste semne, i se deschide detaliul și se cere «Stornează» vizibil și activ; altfel pasul cade cu luna, factura și motivul butonului.
+        vazute = []
+        for _ in range(int(pas["factura_stornabila"])):
+            pg.locator("#fac-prev").wait_for(state="visible", timeout=15000)
+            luna = (pg.locator(".fereastra-overlay:not(.fundal) .fereastra-corp").last.inner_text() or "").split("Luna ", 1)[-1][:7]
+            candidat = None
+            for r in pg.locator("button.fac-frand-btn").all():
+                text = " ".join((r.inner_text() or "").split())
+                if r.locator(".fac-storno-tag", has_text="storno").count() or "stornat" in text.lower():
+                    vazute.append("%s: %s (neeligibilă)" % (luna, text[:60]))
+                    continue
+                candidat = r
+                break
+            if candidat is not None:
+                doc = " ".join((candidat.inner_text() or "").split())[:60]
+                candidat.click(timeout=20000)
+                buton = pg.locator("#fd-storno")
+                buton.wait_for(state="visible", timeout=15000)
+                stare = buton.evaluate("b => ({inactiv: b.disabled || b.getAttribute('aria-disabled') === 'true', motiv: b.getAttribute('data-motiv-inactiv') || ''})")
+                if stare["inactiv"]:
+                    raise RuntimeError("factura_stornabila: %s, %s: «Stornează» inactiv (%s)" % (luna, doc, stare["motiv"]))
+                break
+            anterior = pg.locator("#fac-prev").element_handle()
+            anterior.click()
+            anterior.wait_for_element_state("hidden", timeout=15000)
+        else:
+            raise RuntimeError("factura_stornabila: nicio factură eligibilă în %d luni (%s)" % (int(pas["factura_stornabila"]), "; ".join(vazute[-6:]) or "nicio factură"))
     elif "scrie" in pas:
         pg.fill(pas["scrie"], pas["valoare"])
         if pas["scrie"] in ("#cautare-globala", "#cautare-fereastra"):

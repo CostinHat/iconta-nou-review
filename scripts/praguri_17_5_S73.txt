@@ -1,0 +1,110 @@
+produs
+lot: 17.5-S73
+max hook 126
+max poarta_verificator 111
+max poarta_pytest 689
+max poarta_plasa 10832
+ajustare poarta_plasa +3258 s: pragul automat 7574 s; teste noi masurate 126 s (dovada_baza_17_5_S73_panou.log e2e_panou_17_5_S7.py 16 s, dovada_baza_17_5_S73_selectie.log e2e_selectie_17_5_S7.py 110 s; main e360d8d91deb); estimare teste istorice modificate 2589 s; total 2715 s peste jumatatea marjei de 1263 s; 7574 + ceil(1,2 x 2715) = 10832 (regula: ajustare_plasa.py)
+runde_verificator_max: 2
+sursa pragurilor 17.5-S7: generate de scripts/praguri_automate.py la 2026-12-07T15:25:59+02:00 din .lot_jurnal.log; loturi folosite: 17.5-S3, 17.5-S5, 17.5-S6 (3)
+  hook: maxim 105 s (lotul 17.5-S6, rularea 4044784-1796628646234) din 9 rulari complete, 0 rulari «intrerupt» ignorate, prag 126 s
+  poarta_verificator: maxim 92 s (lotul 17.5-S6, rularea 4053389-1796628978654) din 4 rulari complete, 0 rulari «intrerupt» ignorate, prag 111 s
+  poarta_pytest: maxim 574 s (lotul 17.5-S5, rularea 2182763-1796579868385) din 4 rulari complete, 0 rulari «intrerupt» ignorate, prag 689 s
+  poarta_plasa: maxim 6311 s (lotul 17.5-S6, rularea 4053389-1796629643979) din 4 rulari complete, 0 rulari «intrerupt» ignorate, prag 7574 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_actiune_principala_17_5_D.py frontend_test/e2e/e2e_bara_jos.py frontend_test/e2e/e2e_catalog_17_5_CAT.py frontend_test/e2e/e2e_dialog_17_5_S6.py frontend_test/e2e/e2e_ferestre_17_5_K.py frontend_test/e2e/e2e_ferestre_firma_17_5_N.py frontend_test/e2e/e2e_focus_17_5_S6.py frontend_test/e2e/e2e_fundatie_17_5_F11.py frontend_test/e2e/e2e_fundatie_17_5_F12.py frontend_test/e2e/e2e_fundatie_17_5_F8.py frontend_test/e2e/e2e_pilot_17_5_F157.py frontend_test/e2e/e2e_pilot_x05.py frontend_test/e2e/e2e_portal_17_5_L.py frontend_test/e2e/e2e_reorganizare_17_5_S1.py
+durata_istoric frontend_test/e2e/e2e_actiune_principala_17_5_D.py 22 docs/dovezi/17_5_S6/baza.json
+durata_istoric frontend_test/e2e/e2e_bara_jos.py 412 docs/dovezi/17_5_S6/baza.json
+durata_istoric frontend_test/e2e/e2e_catalog_17_5_CAT.py 35 docs/dovezi/17_5_S6/baza.json
+durata_istoric frontend_test/e2e/e2e_dialog_17_5_S6.py 24 dovada_baza_17_5_S6_dialog.log
+durata_istoric frontend_test/e2e/e2e_ferestre_17_5_K.py 214 docs/dovezi/17_5_S6/baza.json
+durata_istoric frontend_test/e2e/e2e_ferestre_firma_17_5_N.py 137 docs/dovezi/17_5_S6/baza.json
+durata_istoric frontend_test/e2e/e2e_focus_17_5_S6.py 535 dovada_baza_17_5_S6_focus.log
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F11.py 155 docs/dovezi/17_5_S6/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F12.py 415 docs/dovezi/17_5_S6/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F8.py 125 docs/dovezi/17_5_S6/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_F157.py 178 docs/dovezi/17_5_S6/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_x05.py 173 docs/dovezi/17_5_S6/baza.json
+durata_istoric frontend_test/e2e/e2e_portal_17_5_L.py 90 docs/dovezi/17_5_S6/baza.json
+durata_istoric frontend_test/e2e/e2e_reorganizare_17_5_S1.py 74 docs/dovezi/17_5_S6/baza.json
+Candidat măsurat pentru frontend_test/e2e/e2e_panou_17_5_S7.py 16 s (server 08.12.2026, /home/costin/receptie_17_5_S7_r3/mas_e2e_panou_17_5_S7/junit.xml, 15,463 s, rotunjit în sus)
+Candidat măsurat pentru frontend_test/e2e/e2e_selectie_17_5_S7.py 110 s (server 08.12.2026, /home/costin/receptie_17_5_S7_r3/mas_e2e_selectie_17_5_S7/junit.xml, 109,983 s, rotunjit în sus)
+fisiere_permise:
+  DECIZII.md
+  DEFICIENTE.md
+  PREDARE_LANT.md
+  core/catalog_ecrane.json
+  core/test_ruta_fara_apelant.py
+  core/test_verificator_design_16_7.py
+  docs/dovezi/16_8/parcurs_16_8.py
+  docs/dovezi/17_5_H/harta_bara_jos.txt
+  docs/dovezi/17_5_S3/parcurs_17_5_S3.py
+  docs/dovezi/17_5_S3/pasi.json
+  docs/dovezi/17_5_S5/parcurs_17_5_S5.py
+  docs/dovezi/17_5_S5/pasi.json
+  docs/dovezi/17_5_S6/parcurs_17_5_S6.py
+  docs/dovezi/17_5_S6/pasi.json
+  docs/dovezi/17_5_S7/
+  docs/dovezi/17_5_S7/parcurs_17_5_S7.py (nou)
+  docs/dovezi/17_5_S7/pasi.json (nou)
+  docs/dovezi/17_5_S7/pasi.txt (nou)
+  docs/dovezi/17_5_S73/ (nou)
+  frontend_test/e2e/e2e_actiune_principala_17_5_D.py
+  frontend_test/e2e/e2e_bara_jos.py
+  frontend_test/e2e/e2e_bloc_a.py
+  frontend_test/e2e/e2e_bloc_d.py
+  frontend_test/e2e/e2e_bloc_f.py
+  frontend_test/e2e/e2e_catalog_17_5_CAT.py
+  frontend_test/e2e/e2e_comanda_1210.py
+  frontend_test/e2e/e2e_dialog_17_5_S6.py
+  frontend_test/e2e/e2e_ferestre_17_5_K.py
+  frontend_test/e2e/e2e_ferestre_firma_17_5_N.py
+  frontend_test/e2e/e2e_focus_17_5_S6.py
+  frontend_test/e2e/e2e_fundatie_17_5_F11.py
+  frontend_test/e2e/e2e_fundatie_17_5_F12.py
+  frontend_test/e2e/e2e_fundatie_17_5_F8.py
+  frontend_test/e2e/e2e_inregistrare_libera.py
+  frontend_test/e2e/e2e_invitatii.py
+  frontend_test/e2e/e2e_lot10_ferestre.py
+  frontend_test/e2e/e2e_lot11_w2.py
+  frontend_test/e2e/e2e_lot11_w4.py
+  frontend_test/e2e/e2e_lot12_cx7.py
+  frontend_test/e2e/e2e_lot12_emit.py
+  frontend_test/e2e/e2e_lot12_texte.py
+  frontend_test/e2e/e2e_lot13_portal_p2.py
+  frontend_test/e2e/e2e_lot17_5_f11.py
+  frontend_test/e2e/e2e_lot17_5_f12.py
+  frontend_test/e2e/e2e_lot5_emailuri.py
+  frontend_test/e2e/e2e_panou_17_5_S7.py (nou)
+  frontend_test/e2e/e2e_pilot_17_5_F154.py
+  frontend_test/e2e/e2e_pilot_17_5_F157.py
+  frontend_test/e2e/e2e_pilot_x05.py
+  frontend_test/e2e/e2e_portal_17_5_L.py
+  frontend_test/e2e/e2e_reorganizare_17_5_S1.py
+  frontend_test/e2e/e2e_selectie_17_5_S7.py (nou)
+  frontend_test/e2e/file_ui.py
+  scripts/matrice_text_taiat.py
+  scripts/plasa_16_2.manifest (include e2e_panou_17_5_S7.py 2 noduri, e2e_selectie_17_5_S7.py 34 noduri)
+  scripts/praguri_17_5_S7.txt (nou)
+  scripts/praguri_17_5_S73.txt (nou)
+  scripts/scan_ancore_rute.py
+  scripts/text_taiat_masuri.js
+  scripts/verificator_design.py
+  static/js/cadru.js
+  static/js/ds_piese.js
+  static/js/ecrane/admin.js
+  static/js/ecrane/clienti_ecran.js
+  static/js/ecrane/compensari_ecran.js
+  static/js/ecrane/emitere_ecran.js
+  static/js/ecrane/etransport_ecran.js
+  static/js/ecrane/facturi_ecran.js
+  static/js/ecrane/firme.js
+  static/js/ecrane/migrare.js
+  static/js/ecrane/mijloace_ecran.js
+  static/js/ecrane/portal.js
+  static/js/ecrane/produse_ecran.js
+  static/js/ecrane/salut.js
+  static/js/ecrane/setari.js
+  static/js/ecrane/validat.js
+  static/stil.css
+  verificator_conformitate.py

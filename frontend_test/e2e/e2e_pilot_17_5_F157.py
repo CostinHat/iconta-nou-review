@@ -256,9 +256,17 @@ def country(pg):
     w.locator("#em-tara").select_option("DE")
     expect(w).to_contain_text(re.compile(r"14399840[^\n]*RO|RO[^\n]*14399840"))
     firm(pg,F1,"clienti")
-    row=w.locator("tr[data-partener]").filter(has=pg.get_by_role("cell", name="14399840", exact=True))
+    # [17.5-T] actualizat la C311 / DS cap. 2, AC385 (static/js/ecrane/clienti_ecran.js:202–224, câmpurile rândului pliate până la «Modifică»): rândul DANTE cu CUI 14399840,
+    # unic, își deschide editorul prin [data-editeaza-rand="cl"]; «Țara» se alege numai vizibilă și activă, fără clic forțat
+    row=w.locator("tr[data-partener]").filter(has=pg.get_by_role("cell", name="14399840", exact=True)).filter(has_text="DANTE")
     expect(row).to_have_count(1)
-    row.locator('[aria-label^="Țara"]').select_option("DE")
+    edit=row.locator('[data-editeaza-rand="cl"]')
+    expect(edit).to_have_count(1)
+    edit.click()
+    tara=row.locator('[aria-label^="Țara"]')
+    expect(tara).to_be_visible()
+    expect(tara).to_be_enabled()
+    tara.select_option("DE")
     expect(row).to_contain_text(re.compile(r"14399840[^\n]*RO|RO[^\n]*14399840"))
 
 

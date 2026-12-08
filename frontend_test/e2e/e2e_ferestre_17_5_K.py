@@ -62,6 +62,10 @@ JS_RANDURI = """(sel) => [...document.querySelectorAll('.fereastra-overlay:not(.
   return tops.length;
 })"""
 JS_INALTIMI = """(sel) => [...document.querySelectorAll('.fereastra-overlay:not(.fundal) ' + sel)].map((e) => Math.round(e.getBoundingClientRect().height * 10) / 10)"""
+# [17.5-S73, C310] starea editorului e-Transport (DS cap. 2): pliat la intrare, deschis după «Adaugă transport»; filele vizibile numărate separat
+JS_EDITOR_ET = """() => { const z = document.querySelector('.fereastra-overlay:not(.fundal) #zona-et'), b = document.querySelector('.fereastra-overlay:not(.fundal) [data-selectie="et"]');
+  return { zona: !!z, ascuns: z ? z.hidden : null, expandat: b ? b.getAttribute('aria-expanded') : null, buton: b ? (b.textContent || '').trim() : null, buton_vizibil: !!(b && b.getClientRects().length),
+           file_vizibile: [...document.querySelectorAll('.fereastra-overlay:not(.fundal) .rap-tabs .rap-tab')].filter((e) => e.getClientRects().length).length }; }"""
 JS_POZITIE = """(sel) => { const e = document.querySelector('.fereastra-overlay:not(.fundal) ' + sel); return e ? getComputedStyle(e).position : null; }"""
 # butonul «Renunță»: vizibil (getClientRects, visibility, lățime și înălțime > 0), în corpul ferestrei, cu dimensiunea lui calculată
 JS_RENUNTA = """(sel) => {
@@ -343,12 +347,28 @@ def test_ferestre_17_5_K(browser, capsys):
         verdict("a.1", randuri == [1], "Sinteza zilei 603×590, «Vezi tot»: rânduri de text = %s (așteptat [1])" % (randuri if randuri is not None else "fereastra sau butonul nu s-au deschis"))
 
         # a.2 — AC043: e-Transport F1, 603×590: filele pe un singur rând, înălțime 24–40 px
+        # [17.5-T] actualizat la C310 / DS cap. 2, AC396 (static/js/ecrane/etransport_ecran.js:172, editorul «zona-et» pliat la intrare): editorul pliat se verifică la intrare,
+        # se deschide prin «Adaugă transport», se așteaptă #et-ref vizibil și abia apoi se măsoară cele patru file vizibile
         pg.set_viewport_size({"width": R1[0], "height": R1[1]})
         deschis = _card(pg, parcurs, F1, "#fa-etransport", ".rap-tabs .rap-tab")
-        randuri = pg.evaluate(JS_RANDURI, ".rap-tabs .rap-tab") if deschis else None
-        inalt = pg.evaluate(JS_INALTIMI, ".rap-tabs .rap-tab") if deschis else None
-        ok = deschis and randuri == [1, 1, 1, 1] and bool(inalt) and len(inalt) == 4 and all(24 <= h <= 40 for h in inalt)
-        verdict("a.2", ok, "e-Transport F1 603×590, filele: rânduri de text = %s (așteptat [1, 1, 1, 1]), înălțimi = %s px (așteptat 24–40)" % (randuri, inalt) if deschis else "e-Transport F1 nu s-a deschis")
+        intrare = pg.evaluate(JS_EDITOR_ET) if deschis else None
+        pliat = bool(intrare) and intrare["zona"] and intrare["ascuns"] is True and intrare["expandat"] == "false" and intrare["buton"] == "Adaugă transport" and intrare["buton_vizibil"] and intrare["file_vizibile"] == 0
+        editor = None
+        if pliat:
+            try:
+                pg.click(TOP + '[data-selectie="et"]', timeout=10000)
+                pg.wait_for_selector(TOP + "#et-ref", state="visible", timeout=15000)
+                pg.wait_for_timeout(500)
+                editor = pg.evaluate(JS_EDITOR_ET)
+            except Exception:   # noqa: BLE001 — editorul nu s-a deschis: rezultatul pică
+                editor = None
+        randuri = pg.evaluate(JS_RANDURI, ".rap-tabs .rap-tab") if editor else None
+        inalt = pg.evaluate(JS_INALTIMI, ".rap-tabs .rap-tab") if editor else None
+        ok = bool(editor) and editor["ascuns"] is False and editor["expandat"] == "true" and editor["file_vizibile"] == 4 and randuri == [1, 1, 1, 1] and bool(inalt) and len(inalt) == 4 and all(24 <= h <= 40 for h in inalt)
+        verdict("a.2", ok, ("e-Transport F1 nu s-a deschis" if not deschis else
+                            "e-Transport F1 603×590, la intrare editorul nu e pliat sau «Adaugă transport» lipsește: %s" % intrare if not pliat else
+                            "e-Transport F1 603×590, «Adaugă transport» nu a deschis editorul (#et-ref invizibil)" if not editor else
+                            "e-Transport F1 603×590, după «Adaugă transport»: file vizibile = %d (așteptat 4), rânduri de text = %s (așteptat [1, 1, 1, 1]), înălțimi = %s px (așteptat 24–40)" % (editor["file_vizibile"], randuri, inalt)))
 
         # a.3 — AC057: Control fiscal (firmă) F1, 603×590, rândul D406 01/2026: «Modifică marcarea» / «Anulează marcarea» pe un rând, 20–30 px, nimic ieșit din fereastră
         deschis = _card(pg, parcurs, F1, "#fa-control", ".cf-grup-titlu")

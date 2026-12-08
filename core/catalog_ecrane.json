@@ -9876,13 +9876,11 @@
     "click": "#fac-istoric"
    },
    {
-    "istoric_cu_facturi": 12
+    "factura_stornabila": 12
    },
    {
-    "click": "button.fac-frand-btn"
-   },
-   {
-    "click": "#fd-storno"
+    "click": "#fd-storno",
+    "asteapta": "#fd-storno-ok"
    }
   ]
  },
