@@ -510,6 +510,8 @@ def _cartea_mare(rele, pg, parcurs, rezultate):
 # ── 6. e-Transport F1: AC041 (a.7) ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 def _et_deschide(pg, parcurs):
     ok = _card(pg, parcurs, F1, "#fa-etransport", "#et-trimite")
+    if ok:
+        pg.click(TOP + "[data-selectie=et]", timeout=10000)
     pg.wait_for_timeout(2500)   # starea SPV se citește la deschidere, după desenarea ferestrei
     return ok
 

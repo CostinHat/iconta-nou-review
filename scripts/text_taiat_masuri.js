@@ -4,9 +4,10 @@
 // Fără excepții scrise aici: orice abatere rămâne în numărătoare.
 (() => {
   const toate = [...document.querySelectorAll(".fereastra")];
-  const F = toate[toate.length - 1] || null;
+  const lista = [...document.querySelectorAll(".cautare-rez")].find(e => e.getClientRects().length && e.querySelector(".cautare-item"));
+  const F = lista || toate[toate.length - 1] || null;
   const taiate = [];
-  const rezultat = () => ({ taiate, numar: taiate.length, numar_fara_proba: taiate.filter((t) => !t.proba).length, ferestre: toate.length });
+  const rezultat = () => ({ lista_cautare: !!lista, taiate, numar: taiate.length, numar_fara_proba: taiate.filter((t) => !t.proba).length, ferestre: toate.length });
   if (!F) return rezultat();
   const norm = (t) => (t || "").replace(/\s+/g, " ").trim();
   // copiate identic din scripts/verificator_design_masuri.js (inDetaliiInchise, vizibil): un element dintr-un <details> închis nu e la vedere

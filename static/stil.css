@@ -2920,7 +2920,8 @@ table:where(:not(.tn-tabel)) tbody tr:nth-child(even of :where(:not([hidden]):no
    altele ~10): în grilă, rândul lua înălțimea grupei celei mai lungi și lăsa sub cele scurte goluri de până la 969 px. În coloane
    (ca un ziar) grupele curg una sub alta; o grupă lungă poate continua în coloana următoare (marginea ei se repetă), titlul nu
    rămâne singur la capăt de coloană. */
-.ans-grupe { columns: 230px; column-gap: 14px; }
+/* AC412. Limităm fragmentarea grupelor pe ecrane late, fără a impune coloane pe ecranele înguste. */
+.ans-grupe { columns: 230px 5; column-gap: 14px; }
 .ans-grupa { border: 1px solid #e6ebf1; border-radius: 9px; padding: 10px 12px; margin: 0 0 14px;
   -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .ans-grupa-titlu { break-after: avoid; }
@@ -3510,7 +3511,7 @@ textarea.em-adresa { field-sizing: content; min-height: 44px; height: auto; padd
 .ds-detalii-linie > summary { display: inline; cursor: pointer; color: var(--albastru); font-size: 14px; }
 .ds-detalii-linie[open] > summary { display: block; }
 /* DS 15.1 — F-A: denumirea liniei crește cu textul (nimic tăiat); ștergerea liniei rămâne pe același rând, aliniată sus */
-textarea.em-l-den { field-sizing: content; min-height: 44px; max-height: 132px; resize: none; padding-top: 10px; padding-bottom: 10px; line-height: 22px; box-sizing: border-box; }
+textarea.em-l-den { height: auto; field-sizing: content; min-height: 44px; max-height: 132px; resize: none; padding-top: 10px; padding-bottom: 10px; line-height: 22px; box-sizing: border-box; }
 .em-linie { align-items: start; }
 .em-linie .buton-sters.em-l-sterge { align-self: start; height: 44px; }
 /* DS 15.1 — nota deschisă: fereastra ei, centrată, 720 px (aceeași fereastră ca nota deschisă din listă) */
@@ -3970,3 +3971,16 @@ table.ds-tabel-proba :is(th, td) { overflow-wrap: normal !important; word-break:
   .fereastra-fir:has(.schimba-firma) { margin-left: 4px; }
   .fereastra-fir .schimba-firma { font: inherit; padding-inline: 0; }
 }
+
+/* AC377.1 și C291. Păstrăm numele și CUI-ul pe rânduri distincte când nu încap împreună. */
+@media (max-width: 700px) {
+  .fereastra-antet .nav-sageata.nav-inapoi-la { max-width: 122px; padding-inline: 3px; }
+  .fereastra-fir .fir-firma { flex-wrap: wrap; }
+  .fereastra-fir .fir-firma-nume { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .fereastra-fir .fir-firma-cui { margin-left: 0; }
+  .fereastra-fir > .fir-firma { display: inline; font-size: 12px; line-height: 14px; }
+  .fereastra-fir > .fir-firma .fir-firma-cui { margin-left: .3em; }
+}
+.ds-selectie { margin-block: 6px; }
+.ds-selectie[aria-expanded="true"]::after { content: " ▴"; }
+.ds-selectie[aria-expanded="false"]::after { content: " ▾"; }

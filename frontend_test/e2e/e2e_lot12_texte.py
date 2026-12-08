@@ -117,6 +117,7 @@ def _chei_api(patron, inaltime=None):
     patron.acasa()
     pg.click("button.cab-card:has([data-cheie='setari'])")
     pg.locator(_F + ".set-meniu button", has_text="Chei API").click()
+    pg.locator(_F + '[data-selectie="cheie"]').click()
     pg.wait_for_selector(_F + "#set-cheie-noua", timeout=25000)
     pg.wait_for_selector(_F + "#set-chei-lista:not(:has(.ecran-nota))", timeout=25000)
 

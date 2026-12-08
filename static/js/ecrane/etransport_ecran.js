@@ -169,6 +169,8 @@ export async function ecranEtransport(corp, nav, t) {
     corp.innerHTML = `
       <h2 class="pf-titlu">e-Transport <span class="semne-ajutor">${semnAjutorGrup(["F044", "F121"], "e-Transport")}</span></h2>
       <p class="pf-intro">Generează XML-ul notificării (v2) pentru încărcare manuală în SPV. UIT-ul vine de la ANAF după upload.</p>
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-et" data-selectie="et" data-fara-actiune="arată formularul la cerere">Adaugă transport</button>
+      <div id="zona-et" data-formular-ds hidden>
       <p id="et-din-doc">Completează din document:
         <button type="button" class="buton-secundar" id="et-din-factura" data-actiune="GET /tenants/{tenant_id}/etransport/din-document">Din factură</button>
         <button type="button" class="buton-secundar" id="et-din-nir" data-actiune="GET /tenants/{tenant_id}/etransport/din-document">Din NIR</button></p>
@@ -217,7 +219,7 @@ export async function ecranEtransport(corp, nav, t) {
         </p>
         <div id="et-mesaj"></div>
         </div>
-      </div>`;
+      </div></div>`;
 
     // [lotul 14, 687] formularul pe file (un singur panou la vedere; toate câmpurile rămân în pagină, deci trimiterea le citește pe toate).
     // Un câmp refuzat dintr-o filă ascunsă aduce fila la vedere (eroarea nu se pierde); eticheta filei poartă numărul câmpurilor refuzate.

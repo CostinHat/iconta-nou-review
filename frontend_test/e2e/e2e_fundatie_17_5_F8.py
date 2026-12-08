@@ -494,6 +494,7 @@ def test_fundatie_17_5_F8(browser, capsys):
     def e8(pg, z):
         firma(pg, F1, "#fa-stocuri")
         pg.locator(TOP + "#cv-toggle").click()
+        pg.locator(TOP + '[data-selectie="cv"]').click()
         pg.locator(TOP + "#cv-intrare").wait_for(state="attached")
         stabil(pg)
         m = {"intrare": pg.evaluate("() => { const b = document.querySelector('" + TOP + "#cv-intrare'); const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, Math.min(r.y + r.height / 2, innerHeight - 1)); return {sus: r.top, jos: r.bottom, vizibil_la_deschidere: r.bottom <= innerHeight && !!h && (h === b || b.contains(h))}; }")}

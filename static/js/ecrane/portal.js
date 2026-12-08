@@ -324,10 +324,13 @@ async function randeazaSolicitari(corp, nav, confirmare = "") {
     <p class="pf-intro">Scrie contabilului tău ce ai nevoie.</p>
     ${confirmare ? `<p class="msg-ok" id="sol-confirmare">${esc(confirmare)}</p>` : ""}
     <div class="sol-fir" id="sol-fir">${firHtml}</div>
+    <button type="button" class="buton-secundar ds-selectie" data-fara-zona data-selectie="mesaj-portal" aria-expanded="false" aria-controls="zona-mesaj-portal" data-fara-actiune="arată formularul la cerere">Scrie un mesaj</button>
+    <div id="zona-mesaj-portal" data-formular-ds hidden>
     <div class="sol-trimite">
       <textarea aria-label="Mesajul tău" id="sol-input" placeholder="Scrie un mesaj…" rows="3"></textarea>
       <button class="buton-primar" id="sol-trimite-btn">Trimite mesajul</button>
       <div class="msg-eroare" id="sol-msg"></div>
+    </div>
     </div>
   `;
   const fir = corp.querySelector("#sol-fir");

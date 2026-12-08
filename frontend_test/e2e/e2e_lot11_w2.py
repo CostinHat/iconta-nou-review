@@ -56,29 +56,49 @@ def test_def_440_casa_data_tipul_si_suma_lipsa_toate_deodata(patron, firma_e2e):
 
 # ── 440 — NIR: alegerile lipsă și articolul necompletat se spun DEODATĂ ────────────────────────────────────────────────────
 def test_def_440_nir_alegerile_si_campurile_articolului_toate_deodata(patron, firma_e2e):
-    """440. Pașii: Stocuri -> „+ NIR nou” -> numărul, articol nou cu denumirea, FĂRĂ cantitate și preț, transport 5 lei, fără „factura a
-    sosit?” și fără cota transportului -> „Salvează”: alegerile ȘI cantitatea și prețul articolului marcate deodată, fiecare cu textul
-    lui; caseta le are pe toate patru. Înainte: întâi alegerile; cantitatea și prețul abia la apăsarea următoare (de la server)."""
+    """440 / AC322. NIR incomplet — bara numește simultan toate lipsurile.
+    Se completează pe rând. Salvarea devine disponibilă numai după ultima alegere."""
+    from playwright.sync_api import expect
+
     pregateste_firma(patron, firma_e2e)
     pg = patron.pg
     patron.firma(firma_e2e["nume"])
     _card(patron, "stocuri", "#sn-toggle")
     pg.click("#sn-toggle")
     pg.fill("#sn-numar", "N440")
-    pg.select_option("#nir-l0-articol", "nou")
+    def alege(ident, valoare):
+        pg.locator(f'.alegere-butoane:has(+ #{ident}) button[data-valoare="{valoare}"]').click()
+        expect(pg.locator("#" + ident)).to_have_value(valoare)
+
+    # Pe firma nouă există o singură opțiune reală, aleasă automat (15.1-E5).
+    expect(pg.locator("#nir-l0-articol")).to_have_value("nou")
     pg.fill("#nir-l0-denumire", "Marfa NIR 440")
     pg.fill("#sn-transport", "5")
-    pg.click("#sn-salveaza")
-    pg.wait_for_selector(".refuz-salvare", timeout=10000)
+    buton = pg.locator("#sn-salveaza")
+    bara = pg.locator(".fereastra-overlay:not(.fundal) .fj-text:visible")
+
+    def lipsuri(text):
+        expect(buton).to_be_disabled()
+        expect(buton).to_have_attribute("data-motiv-inactiv", "Completează: " + text)
+        expect(bara).to_have_text("Completează: " + text)
+
+    transport = "cota TVA a transportului"
+    articol = "articolul 1: cantitatea, prețul de achiziție, cota TVA, " + transport
+    lipsuri("factura sosită (Da / Nu), " + articol)
     patron.captura()
-    ids = ["sn-factura-sosita", "sn-transport-cota", "nir-l0-cantitate", "nir-l0-pret_achizitie"]
-    assert set(_invalide(pg, ids).values()) == {"true"}, _invalide(pg, ids)
-    assert _langa(pg, "nir-l0-cantitate") == "Articolul 1: scrie cantitatea, un număr mai mare decât zero."
-    assert _langa(pg, "nir-l0-pret_achizitie") == "Articolul 1: scrie prețul de achiziție, un număr mai mare decât zero."
-    caseta = _caseta(pg)
-    assert len(caseta) == 4, caseta
-    assert any(t.startswith("Factura furnizorului a sosit?") for t in caseta), caseta
-    assert any(t.endswith("— Articolul 1: scrie cantitatea, un număr mai mare decât zero.") for t in caseta), caseta
+    alege("sn-factura-sosita", "false")
+    lipsuri(articol)
+    pg.fill("#nir-l0-cantitate", "1")
+    lipsuri("articolul 1: prețul de achiziție, cota TVA, " + transport)
+    pg.fill("#nir-l0-pret_achizitie", "10")
+    lipsuri("articolul 1: cota TVA, " + transport)
+    alege("nir-l0-cota_tva", "21")
+    lipsuri(transport)
+    alege("sn-transport-cota", "21")
+    expect(buton).to_be_enabled()
+    assert buton.get_attribute("data-motiv-inactiv") is None
+    pg.fill("#nir-l0-cantitate", "")
+    lipsuri("articolul 1: cantitatea")
     assert not sql('SELECT 1 FROM "%s".nir WHERE numar = %%s' % firma_e2e["schema"], ("N440",))   # nimic scris
 
 
@@ -141,6 +161,7 @@ def test_def_445_deschide_produse_din_factura_salveaza_cota_si_intoarce_la_factu
     articol = pg.input_value("#em-l0-articol")
     pg.wait_for_selector("#em-l0-cota-mesaj [data-ecran-destinatie='produse']", timeout=15000)
     pg.click("#em-l0-cota-mesaj [data-ecran-destinatie='produse']")
+    pg.locator(".pr-rand").filter(has_text="Marfa A 445").locator("[data-selectie]").click()
     sel = pg.wait_for_selector(".fereastra:last-of-type .pr-cota-rand[aria-label='Cota TVA Marfa A 445']", timeout=20000)
     cheie = sel.get_attribute("id").replace("pr-cota-", "")
     v21 = pg.eval_on_selector("#pr-cota-" + cheie, "(s) => [...s.options].find((o) => o.value && o.textContent.trim().startsWith('21')).value")

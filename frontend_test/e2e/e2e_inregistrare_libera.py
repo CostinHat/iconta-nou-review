@@ -160,8 +160,8 @@ def test_def_253_inregistrarea_libera_contul_apare_numai_dupa_clicul_pe_linkul_d
     anunt = [m for m in _scrisori(dest) if m["subiect"] == "[iConta.eu] Cabinet nou: %s" % CABINET]
     assert len(anunt) == 1 and EMAIL in anunt[0]["html"]
     pg = superadmin.pg                                                      # „Activitate cabinete”: cabinetul, cu data și calea
-    pg.goto(BAZA + "/", wait_until="domcontentloaded")
-    pg.wait_for_selector(".cab-grila", timeout=30000)
+    superadmin.acasa()  # Închide traseul Înregistrare înainte de a alege Activitate cabinete.
+    assert not pg.locator(".fereastra-overlay:visible").count(), "Panoul Admin este acoperit"
     pg.click("button.cab-card:has([data-cheie='activitate'])")
     rand = pg.locator(".pf-frand", has_text=CABINET)
     rand.wait_for(timeout=60000)                                            # interogarea ia ~5 s pe baza de test
@@ -276,6 +276,7 @@ def test_def_256_pagina_principala_si_ecranele_se_incarca_in_versiunea_noua(supe
     pg.wait_for_selector("#versiune-actualizata", timeout=10000)
     superadmin.captura("acasa_actualizata")
     pg.click("button.cab-card:has([data-cheie='invitatii'])")              # un ecran deschis: nimic nu se reîncarcă singur
+    pg.locator("[data-selectie=inv]").click()
     pg.wait_for_selector("#inv-email", timeout=20000)
     nou2 = publicare_simulata("b")
     pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))")

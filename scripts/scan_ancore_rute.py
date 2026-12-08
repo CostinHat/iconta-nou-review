@@ -69,14 +69,30 @@ def _re_ancora(ancora):
     return r
 
 
+def _referinte(js, ancora):
+    """Aceeași expresie și aceeași ordine ca finditer. Căutăm întâi literalul."""
+    rx = _re_ancora(ancora)
+    if not ancora:
+        yield from rx.finditer(js)
+        return
+    # Ambele ramuri încep cu exact un caracter înaintea ancorei.
+    # La refuz reluăm cu o poziție mai departe (inclusiv suprapuneri).
+    poz = js.find(ancora, 1)
+    while poz != -1:
+        gasit = rx.match(js, poz - 1)
+        if gasit is not None:
+            yield gasit
+        poz = js.find(ancora, gasit.end() + 1 if gasit is not None else poz + 1)
+
+
 def frecventa(js, ancora):
     """De cate ori apare `ancora` in forma in care ar putea fi o referinta de ruta."""
-    return len(_re_ancora(ancora).findall(js))
+    return sum(1 for _ in _referinte(js, ancora))
 
 
 def apare(js, ancora):
     """`ancora` apare macar o data ca referinta de ruta? Inlocuieste `ancora in js`."""
-    return _re_ancora(ancora).search(js) is not None
+    return next(_referinte(js, ancora), None) is not None
 
 
 def masoara(prag=PRAG_IMPLICIT):
@@ -88,14 +104,22 @@ def masoara(prag=PRAG_IMPLICIT):
     # oarba", falsa si in directia comoda. A prins-o cazul cunoscut, nu recitirea.
     if not isinstance(js, str):
         js = "\n".join(js.values() if hasattr(js, "values") else js)
+    # Dicționarul aparține strict acestei citiri a surselor, inclusiv pentru zero.
+    numar = {}
+
+    def frecventa_locala(b):
+        if b not in numar:
+            numar[b] = frecventa(js, b)
+        return numar[b]
+
     orbi, vazute = [], []
     for r in rute:
         bs = bucati(r["cale"])
         if not bs:
             orbi.append((r["metoda"], r["cale"], 0, "nicio bucata literala"))
             continue
-        rara = min(bs, key=lambda b: frecventa(js, b))
-        f = frecventa(js, rara)
+        rara = min(bs, key=frecventa_locala)
+        f = numar[rara]
         if f > prag:
             orbi.append((r["metoda"], r["cale"], f, rara))
         else:

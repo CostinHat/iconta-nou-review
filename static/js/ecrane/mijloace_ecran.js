@@ -51,10 +51,12 @@ export async function ecranMijloace(corp, nav, tenantId, opt = {}) {
   const diferenta = (m) => (m.diferenta == null ? "—"
     : `${bani(m.diferenta)}${(m.luni_neinregistrate || []).length ? `<div class="tip-desc">neînregistrate: ${esc(luniScurte(m.luni_neinregistrate))}</div>` : ""}${
       (m.luni_in_ciorna || []).length ? `<div class="tip-desc">în ciornă, de validat: ${esc(luniScurte(m.luni_in_ciorna))}</div>` : ""}`);
-  const catalogCel = (m) => `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+  const catalogCel = (m) => `<span>${esc(m.cod_catalog || "Fără cod")}</span>
+    <button type="button" class="buton-secundar ds-selectie" data-selectie="mf" aria-controls="zona-mf-${m.id}" aria-expanded="false" data-fara-actiune="deschide editarea codului">Modifică codul</button>
+    <div id="zona-mf-${m.id}" data-formular-ds hidden><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
       <input class="camp-input" style="max-width:120px" id="mf-catalog-${m.id}" value="${esc(m.cod_catalog || "")}" aria-label="Cod din catalog ${esc(m.denumire || "")}">
       <button class="buton-secundar" data-catalog="${m.id}" data-actiune="PUT /tenants/{tenant_id}/mijloace-fixe/{mijloc_id}/cod-catalog">Salvează</button></div>
-    ${m.catalog ? `<div class="tip-desc">${esc(m.catalog.denumire)} · ${m.catalog.ani_min}–${cate(m.catalog.ani_max, "an", "ani")}</div>` : ""}`;
+    </div>${m.catalog ? `<div class="tip-desc">${esc(m.catalog.denumire)} · ${m.catalog.ani_min}–${cate(m.catalog.ani_max, "an", "ani")}</div>` : ""}`;
   // [lotul 13, clasa 674] planul lunar se deschide cu un buton, într-o fereastră (nu un `<details>` pe care se dă clic, sub rând)
   const planLunar = (m) => `<h2 class="pf-titlu">Planul lunar de amortizare — ${esc(m.cod || m.denumire || "")}</h2>
       <p class="pf-intro">${esc(m.denumire || "")} · ${cate(m.plan_lunar.length, "lună", "luni")}</p>

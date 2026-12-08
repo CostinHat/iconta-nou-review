@@ -103,7 +103,7 @@ def test_pilot_X05(browser, monkeypatch):
         masuri["emite"] = pg.evaluate(JS_FEREASTRA)
         parcurs.firma(pg, "F5 SRL Salariati"); pg.click("#fa-salariati"); pg.wait_for_selector("#sp-contare", state="attached", timeout=30000); pg.wait_for_timeout(700)
         masuri["stat"] = pg.evaluate(JS_FEREASTRA)
-        parcurs.firma(pg); pg.click("#fa-planconturi"); pg.wait_for_selector("#pcf-adauga", state="attached", timeout=20000); pg.wait_for_timeout(700)
+        parcurs.firma(pg); pg.click("#fa-planconturi"); pg.locator('[data-selectie="pcf"]').click(); pg.wait_for_selector("#pcf-adauga", state="attached", timeout=20000); pg.wait_for_timeout(700)
         masuri["plan"] = pg.evaluate(JS_FEREASTRA)
         parcurs.firma(pg); pg.click("#fa-facturi"); pg.click("#fac-model"); pg.wait_for_selector("#mf-salveaza", state="attached", timeout=20000); pg.wait_for_timeout(700)
         masuri["model"] = pg.evaluate(JS_FEREASTRA)

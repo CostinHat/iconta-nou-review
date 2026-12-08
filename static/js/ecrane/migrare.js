@@ -2400,6 +2400,8 @@ function importPlanConturiFirma(corp, nav, firma) {
     <p class="mig-intro"><b>${esc(firma.nume)}</b><br>Caut\u0103 \u00een planul existent sau adaug\u0103 un cont nou.</p>
     <input type="text" class="camp-input" id="pc-cauta" aria-label="Caut\u0103 \u00een plan" placeholder="Caut\u0103 dup\u0103 simbol sau denumire\u2026" style="width:100%;margin-bottom:10px">
     <div class="mig-lista" id="pc-rezultate"></div>
+    <button type="button" class="buton-secundar ds-selectie" data-fara-zona data-selectie="cont-import" aria-expanded="false" aria-controls="zona-cont-import" data-fara-actiune="arată formularul la cerere">Adaugă cont nou</button>
+    <div id="zona-cont-import" data-formular-ds hidden>
     <div class="mig-eticheta" style="margin-top:16px">Adaug\u0103 cont nou <span class="oblig">*</span></div>
     <div style="display:flex;gap:8px;margin-top:6px">
       <input type="text" class="camp-input" id="pc-simbol" aria-label="Simbol cont" aria-required="true" placeholder="Simbol (ex: 4428)" style="width:140px">
@@ -2407,6 +2409,7 @@ function importPlanConturiFirma(corp, nav, firma) {
     </div>
     <div class="mig-eroare" id="pc-eroare"></div>
     <button class="buton-primar mig-buton" id="pc-adauga" data-actiune="POST /tenants/{tenant_id}/plan-conturi" style="margin-top:10px">Adaug\u0103 cont</button>
+    </div>
   `;
   const rezZona = corp.querySelector("#pc-rezultate");
   const cautaInput = corp.querySelector("#pc-cauta");

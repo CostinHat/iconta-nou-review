@@ -394,7 +394,13 @@ export async function randeazaValidat(corp, nav, opt = {}) {   // [lotul 07.10 p
     });
     const carduri = [...corp.querySelectorAll("#val-declaratii .val-card")];
     let vd = 0;
-    carduri.forEach((c) => { const da = potrivesteText(c.innerText || c.textContent, text); c.hidden = !da; if (da) vd++; });
+    carduri.forEach((c) => {
+      // AC376.1. Aceeași selecție înainte și după prima deschidere a detaliilor.
+      const noteGasite = c.filtreazaSurse?.(text) || 0;
+      const da = noteGasite > 0 || potrivesteText(c.textCardInitial || c.innerText || c.textContent, text);
+      c.hidden = !da;
+      if (da) vd++;
+    });
     const td = corp.querySelector("#val-decl-titlu");
     if (td) td.textContent = `Declarații (${text ? `${vd} din ${carduri.length}` : nDecl})`;
     // AC376. Fiecare grup are propriul total, inclusiv în validarea în doi.
@@ -894,9 +900,23 @@ function randDeclaratie(c, firme, corp, nav, mod, perm, patruOchi) {
   const zSurse = div.querySelector(".val-surse-note");
   if (zSurse && (c.surse_note || []).length) {
     const pliere = zSurse.closest("details");
+    if (pliere) {
+      const titlu = pliere.querySelector("summary");
+      const copie = div.cloneNode(true);
+      copie.querySelector(".val-surse-note").closest("details").remove();
+      div.textCardInitial = copie.textContent;
+      div.filtreazaSurse = (text) => {
+        const potriviri = c.surse_note.map(n => potrivesteText(n.eticheta || "", text));
+        const nr = potriviri.filter(Boolean).length;
+        titlu.textContent = `Note în ciornă (${text ? nr + " din " : ""}${potriviri.length})`;
+        for (const b of zSurse.querySelectorAll("[data-nota]")) b.hidden = !potriviri[Number(b.dataset.nota)];
+        return nr;
+      };
+    }
     const incarca = async () => {
       const { legaturiNote } = await import("./coada_trimite.js?v=b26ef32cac");
       if ((!pliere || pliere.open) && !zSurse.childElementCount) legaturiNote(zSurse, c.tenant_id, c.surse_note);
+      div.filtreazaSurse?.(corp._val.text);
     };
     if (pliere) pliere.addEventListener("toggle", () => pliere.open ? incarca() : zSurse.replaceChildren());
     else incarca();

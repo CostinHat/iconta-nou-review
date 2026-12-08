@@ -473,7 +473,7 @@ function primitaManuala(corp, nav, tenantId, opt) {
         <span class="em-cui-stare" id="pm-cui-stare"></span></label>
       <label class="camp"><span class="camp-eticheta">Furnizor<span class="oblig">*</span></span><input class="camp-input" id="pm-furnizor" aria-label="Furnizor"></label>
     </div>
-    <div class="grila-doc" style="grid-template-columns:1fr 1fr 1fr 1fr 1fr;margin-top:8px">
+    <div class="grila-doc" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr));margin-top:8px">
       <label class="camp"><span class="camp-eticheta">Seria</span><input class="camp-input" id="pm-serie" aria-label="Seria facturii"></label>
       <label class="camp"><span class="camp-eticheta">Numărul<span class="oblig">*</span></span><input class="camp-input" id="pm-numar" aria-label="Numărul facturii"></label>
       <label class="camp"><span class="camp-eticheta">Data facturii<span class="oblig">*</span></span><input class="camp-input" type="date" id="pm-data" aria-label="Data facturii"></label>
@@ -949,8 +949,10 @@ export async function scadentarEcran(corp, nav, tenantId, opt) {
     const vb = (id, v, text) => `<button class="buton-secundar${vedere === v ? " buton-activ" : ""}" id="${id}" aria-pressed="${vedere === v}">${text}</button>`;
     corp.innerHTML = `
       <h2 class="pf-titlu">Scadențar ${semnAjutor("F131")}</h2>
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-sc" data-selectie="sc" data-fara-actiune="arată configurarea notificărilor">Configurare notificări</button>
+      <div id="zona-sc" data-formular-ds hidden>
       <label class="set-bifa" style="margin:0 0 10px"><input type="checkbox" id="sc-optin" data-actiune="PUT /tenants/{tenant_id}/scadentar/opt-in"${d.optin ? " checked" : ""}> <span>Trimite automat notificări de plată clienților, în numele firmei</span></label>
-      <div id="sc-msg"></div>
+      <div id="sc-msg"></div></div>
       <div class="cf-sumar">
         <span class="cf-pastila"><span class="cf-dot" style="background:${SEM.restanta.dot}"></span>${cate(rez.restanta, "restantă", "restante")}</span>
         <span class="cf-pastila"><span class="cf-dot" style="background:${SEM.scade_curand.dot}"></span>${cate(rez.scade_curand, "scadență apropiată", "scadențe apropiate")}</span>

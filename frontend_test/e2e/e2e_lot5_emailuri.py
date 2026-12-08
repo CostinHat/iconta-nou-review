@@ -42,9 +42,9 @@ def curat():
 def _invita(superadmin):
     """Superadminul: Panou Admin -> „Invitații cabinete” -> emailul -> „Trimite invitația”."""
     pg = superadmin.pg
-    pg.goto(BAZA + "/", wait_until="domcontentloaded")
-    pg.wait_for_selector(".cab-grila", timeout=30000)
-    pg.click("button.cab-card:has([data-cheie='invitatii'])")
+    superadmin.acasa()  # la reintrare nu restabilim peste card fereastra ultimei invitații
+    pg.get_by_role("button").filter(has_text="Invitații cabinete").first.click()
+    pg.locator('[data-selectie="inv"]').click()
     pg.wait_for_selector("#inv-email", timeout=10000)
     pg.fill("#inv-email", EMAIL)
     pg.click("#inv-trimite")

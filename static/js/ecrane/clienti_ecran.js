@@ -199,6 +199,34 @@ async function ecranParteneri(corp, nav, t, fel, opt) {
       }
       ["nume", "oras", "judet"].forEach((c) => el(c, x).addEventListener(c === "judet" ? "change" : "input", () => actualizeazaButon(x)));
       actualizeazaButon(x);
+      // DS §2. Citire până la selecție. Rămâne un singur set de câmpuri, inclusiv pentru refuzuri.
+      const salveazaRand = el("salveaza", x);
+      const tr = salveazaRand.closest("tr");
+      const modifica = document.createElement("button");
+      modifica.type = "button";
+      modifica.className = "buton-secundar";
+      modifica.dataset.editeazaRand = P;
+      modifica.dataset.faraActiune = "arată câmpurile acestui partener";
+      modifica.textContent = "Modifică";
+      salveazaRand.before(modifica);
+      const editoare = [];
+      for (const camp of tr.querySelectorAll("input,select")) {
+        const valoare = document.createElement("span");
+        valoare.textContent = camp.tagName === "SELECT" ? camp.selectedOptions[0]?.textContent || "—" : camp.value || "—";
+        const zona = document.createElement("span");
+        zona.hidden = true;
+        zona.dataset.formularDs = "";
+        camp.before(valoare, zona);
+        zona.append(camp);
+        editoare.push([zona, valoare]);
+      }
+      salveazaRand.hidden = true;
+      modifica.addEventListener("click", () => {
+        for (const [zona, valoare] of editoare) { zona.hidden = false; valoare.hidden = true; }
+        salveazaRand.hidden = false;
+        modifica.hidden = true;
+        focusFaraSalt(el("nume", x));
+      });
     });
     const cautaEl = corp.querySelector(`#${P}-cauta`);
     if (cautaEl) cautaEl.addEventListener("input", () => {
@@ -283,6 +311,7 @@ async function ecranParteneri(corp, nav, t, fel, opt) {
       if (x) {
         const tinta = el(campP || "oras", x);
         corp.querySelector(`tr[data-cheie="${CSS.escape(x.cheie)}"]`).classList.add("val-evidentiat");
+        tinta.closest("tr").querySelector("[data-editeaza-rand]")?.click();
         tinta.scrollIntoView({ block: "center" });
         focusFaraSalt(tinta);
       } else {

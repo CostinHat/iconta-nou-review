@@ -141,9 +141,11 @@ function randeazaLista(corp, tenantId, lista, reincarca, reincarcaCu, cat) {
       </div>
       <div class="pr-rand-drept">
         ${badgeCota(p.cota_tva, p.sursa, p.categorie_tva, cat)}
-        ${p.din_stoc ? `<select class="camp-input pr-mic pr-cota-rand" id="pr-cota-${cheieRand(p)}" aria-label="Cota TVA ${esc(p.denumire)}">${optCota(cat, "— alege cota —")}</select>
+        ${p.din_stoc ? `<button type="button" class="buton-secundar" data-selectie="cota-${cheieRand(p)}" data-fara-zona
+          data-fara-actiune="deschide editorul cotei de stoc" aria-expanded="false" aria-controls="zona-cota-${cheieRand(p)}">Alege cota</button>
+        <span id="zona-cota-${cheieRand(p)}" data-formular-ds hidden><select class="camp-input pr-mic pr-cota-rand" id="pr-cota-${cheieRand(p)}" aria-label="Cota TVA ${esc(p.denumire)}">${optCota(cat, "— alege cota —")}</select>
         <select class="camp-input pr-mic" id="pr-c331-${cheieRand(p)}" aria-label="Bunul cu taxare inversă ${esc(p.denumire)}" hidden>${optC331(cat)}</select>
-        <button class="buton-secundar pr-cota-salveaza" id="pr-cota-salveaza-${cheieRand(p)}" data-cheie="${cheieRand(p)}" data-actiune="POST /tenants/{tenant_id}/produse">Salveaz\u0103 cota</button>`
+        <button class="buton-secundar pr-cota-salveaza" id="pr-cota-salveaza-${cheieRand(p)}" data-cheie="${cheieRand(p)}" data-actiune="POST /tenants/{tenant_id}/produse">Salveaz\u0103 cota</button></span>`
         : `<button class="buton-secundar pr-corecteaza" id="pr-corecteaza-${p.id}" data-id="${p.id}" data-fara-actiune="deschide corectura cotei pe rând">Corectează cota</button>
         <span class="pr-corectura" id="pr-corectura-${p.id}" hidden>
           <select class="camp-input pr-mic" id="pr-cota-${p.id}" aria-label="Cota TVA corectată ${esc(p.denumire)}">${optCota(cat, "— alege cota corectă —")}</select>
@@ -161,7 +163,14 @@ function randeazaLista(corp, tenantId, lista, reincarca, reincarcaCu, cat) {
   const legaAlege = (p, v) => {
     const b = zona.querySelector(`#pr-propunere-alege-${cheieRand(p)}`);
     const sel = zona.querySelector(`#pr-cota-${cheieRand(p)}`);
-    if (b && sel) b.addEventListener("click", () => { sel.value = v; sel.dispatchEvent(new Event("change")); curataEroriCamp(zona); focusFaraSalt(sel); });
+    if (b && sel) b.addEventListener("click", () => {
+      const alege = zona.querySelector(`[data-selectie="cota-${cheieRand(p)}"]`);
+      if (alege && alege.getAttribute("aria-expanded") !== "true") alege.click();
+      sel.value = v;
+      sel.dispatchEvent(new Event("change"));
+      curataEroriCamp(zona);
+      focusFaraSalt(sel);
+    });
   };
   // [C103] căutarea redesenează lista cât propunerea e în zbor: numai desenul cel nou o primește (răspunsul e ținut pe articol)
   const actuala = ultimaCerere(zona)();

@@ -71,6 +71,7 @@ def test_actiune_principala_17_5_D(browser):
         # [17.5-T] actualizat la F12 pct. 6: pe subfereastra reală, Intrare este unicul principal vizibil.
         assert _card(pg, parcurs, "#fa-stocuri"), "cardul Stocuri lipsește"
         pg.locator(TOP + "#cv-toggle").click()
+        pg.locator(TOP + '[data-selectie="cv"]').click()
         pg.locator(TOP + "#cv-art").wait_for(state="attached")
         primare = pg.locator(TOP + ".fereastra").locator("button.buton-primar:visible, button.fj-principal:visible")
         assert primare.count() == 1 and primare.get_attribute("id") == "cv-intrare", "principal greșit în Mișcări"

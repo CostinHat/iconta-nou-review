@@ -335,13 +335,25 @@ def test_def_3_email_client_al_unui_cont_cu_alt_rol_e_refuzat_pe_camp(patron):
 
 
 def test_def_4_bun_venit_se_inchide_din_x_si_cu_esc(browser, request):
-    """4. Bun venit: fereastra se închide doar de la butonul de jos; lipsesc X și Esc.
-    [lotul 13, 562] Prezentarea nu se mai deschide singură la prima logare („nimic nu se deschide singur”; decizia 320: „ghidul de
-    început rămâne în butonul de ajutor (?)”). Pașii: la prima intrare pagina principală, FĂRĂ fereastră de bun venit; din semnul „?”
-    al barei se deschide „Prezentarea aplicației”, cu X în antet; Esc o închide; deschisă din nou, X o închide. Prima deschidere o
-    marchează văzută.
-    [17.5-T] actualizat la 16.8, deficiența 759 (static/js/navigator.js:294): „✕” pe orice fereastră, „←” numai unde există pas înapoi real."""
+    """4 / AC361. La prima intrare finalizată se arată prezentarea o dată.
+    La revenire se poate redeschide din ajutor și închide separat prin Esc și prin ✕."""
+    from conftest import Ecran, TELEFON_TEST, sesiune
     with cont_asistent(firme=(T_COMERT,), bun_venit_vazut=False) as a:
+        # Sesiunea implicită a ecran_cont simulează un utilizator revenit.
+        # Citim aici marcajul real, după completarea datelor obligatorii ale contului efemer.
+        assert sql("SELECT bun_venit_vazut_la IS NULL FROM public.users WHERE id=%s", (a["id"],)) == [(True,)]
+        sql("UPDATE public.users SET telefon=%s, notificari_salvate_la=now() WHERE id=%s", (TELEFON_TEST, a["id"]))
+        with browser.new_context(viewport={"width": 1700, "height": 1000}) as ctx:
+            ctx.add_init_script(sesiune(a["email"], prima_intrare=True))
+            prima = Ecran(ctx.new_page(), request.node.name)
+            prima.pg.goto(e_baza(), wait_until="domcontentloaded")
+            prima.pg.locator(".fereastra .ans-continut").wait_for(state="visible", timeout=20000)
+            prima.pg.wait_for_function("() => JSON.parse(sessionStorage.getItem('iconta_user')).bun_venit_vazut === true", timeout=10000)
+            prima.captura("prima_intrare")
+            prima.pg.keyboard.press("Escape")
+            prima.pg.locator(".fereastra .ans-continut").wait_for(state="detached", timeout=10000)
+            assert not prima.erori and not prima.cereri_rele, (prima.erori, prima.cereri_rele)
+        assert sql("SELECT bun_venit_vazut_la IS NOT NULL FROM public.users WHERE id=%s", (a["id"],)) == [(True,)]
         with ecran_cont(browser, request, a["email"]) as e:
             pg = e.pg
             pg.goto(e_baza(), wait_until="domcontentloaded")
@@ -874,7 +886,21 @@ def _coada(e):
     e.pg.wait_for_timeout(800)
 
 
-def test_def_193_cardurile_cozii_au_latimea_ferestrei(patron):
+@contextlib.contextmanager
+def _declaratie_193(firma):
+    """D300 local pe firma efemeră a modulului. Nu generăm, nu semnăm și nu depunem."""
+    assert sql("SELECT current_database()") == [("iconta_test",)]
+    cab, tid = firma["cabinet_id"], firma["tenant_id"]
+    [(cid,)] = sql("""INSERT INTO public.declaratii_coada (cabinet_id, tenant_id, tip, perioada, stare, payload)
+                     VALUES (%s, %s, 'd300', '2026-11-25', 'la_senior', '{"_an":2026,"_luna":10}'::jsonb)
+                     RETURNING id""", (cab, tid))
+    try:
+        yield cid
+    finally:
+        sql("DELETE FROM public.declaratii_coada WHERE id=%s AND cabinet_id=%s AND tenant_id=%s", (cid, cab, tid))
+
+
+def test_def_193_cardurile_cozii_au_latimea_ferestrei(patron, firma_e2e):
     """193. Coadă: cardurile „De depus” (D300) sunt înghesuite pe o coloană îngustă.
     Pașii: ecran de 1700 × 1000 -> cardul „De depus” / „De validat” -> în fiecare card de declarație textul (declarația, firma,
     termenul, „Vezi declarația…”) are cel puțin 300 px — nu e strivit de butoane într-o coloană îngustă —, iar butoanele stau în
@@ -884,18 +910,22 @@ def test_def_193_cardurile_cozii_au_latimea_ferestrei(patron):
       return [...f.querySelectorAll('.val-card')].map(v => { const r = v.getBoundingClientRect(); const t = v.firstElementChild.getBoundingClientRect();
         const iese = [...v.querySelectorAll('button')].filter(b => { const x = b.getBoundingClientRect(); return x.right > r.right + 1 || x.left < r.left - 1; }).length;
         return {card: Math.round(r.width), text: Math.round(t.width), iese, t: v.innerText.slice(0, 40)}; }); }"""
-    for lat, inalt in ((1700, 1000), (390, 844)):
-        pg.set_viewport_size({"width": lat, "height": inalt})
-        _coada(patron)
-        m = pg.evaluate(masoara)
-        patron.captura("coada_%d" % lat)
-        assert m, "anti-vacuu: nicio declarație în coadă"
-        rele = [x for x in m if x["text"] < min(300, x["card"] - 30) or x["iese"]]
-        assert not rele, (lat, rele)
-        # perioada declarației în forma DS v2.85 cap.4 („T4/2026”, „08/2026”), nu „trim. IV 2026” (văzut pe captura testului)
-        decl = [x for x in m if re.match(r"\s*D\d{3}\b", x["t"])]   # cardurile de DECLARAȚIE (notele din coadă n-au perioadă)
-        assert decl, "anti-vacuu: niciun card de declarație în coadă: %s" % m
-        assert not [x for x in decl if "trim." in x["t"]] and all(re.search(r"T[1-4]/20\d\d|\d\d/20\d\d|\b20\d\d\b", x["t"]) for x in decl), decl
+    with _declaratie_193(firma_e2e) as cid:
+        for lat, inalt in ((1700, 1000), (390, 844)):
+            pg.set_viewport_size({"width": lat, "height": inalt})
+            _coada(patron)
+            tinta = pg.locator(f'#val-declaratii .val-card[data-coada-ids="{cid}"]')
+            tinta.wait_for(state="visible", timeout=20000)
+            assert "D300" in tinta.locator(".val-titlu").inner_text()
+            m = pg.evaluate(masoara)
+            patron.captura("coada_%d" % lat)
+            assert m, "anti-vacuu: nicio declarație în coadă"
+            rele = [x for x in m if x["text"] < min(300, x["card"] - 30) or x["iese"]]
+            assert not rele, (lat, rele)
+            # perioada declarației în forma DS v2.85 cap.4 („T4/2026”, „08/2026”), nu „trim. IV 2026” (văzut pe captura testului)
+            decl = [x for x in m if re.match(r"\s*D\d{3}\b", x["t"])]   # cardurile de DECLARAȚIE (notele din coadă n-au perioadă)
+            assert decl, "anti-vacuu: niciun card de declarație în coadă: %s" % m
+            assert not [x for x in decl if "trim." in x["t"]] and all(re.search(r"T[1-4]/20\d\d|\d\d/20\d\d|\b20\d\d\b", x["t"]) for x in decl), decl
     pg.set_viewport_size({"width": 1700, "height": 1000})
 
 
@@ -1417,7 +1447,14 @@ def test_def_27_linia_facturii_cu_um_pret_din_nomenclator_si_fara_articol_semnal
     pg = patron.pg
     optiuni = pg.eval_on_selector_all("#em-l0-articol option", "els => els.map(e => e.textContent.trim())")
     marfa = [o for o in optiuni if o.startswith(ARTICOL)]
-    assert marfa and re.search(r"· stoc \d+(?:,\d{1,2})? buc$", marfa[0]) and ".000" not in marfa[0], marfa
+    # 24 poate lăsa o ciornă de 1 buc. Verificăm ambele cantități față de stocul firmei.
+    articole = _ok(_api(patron, "GET", "/tenants/%d/stocuri/articole" % firma_e2e["tenant_id"]), "articole")["articole"]
+    [art] = [a for a in articole if a["denumire"] == ARTICOL]
+    assert float(art["stoc_validat"]) == 10 and art["um"] == "buc", art
+    cu_ciorne = float(art["stoc"])
+    assert cu_ciorne in (9, 10), art
+    asteptat = ARTICOL + " · stoc validat 10 buc" + (" · cu ciornele 9 buc" if cu_ciorne == 9 else "")
+    assert marfa == [asteptat], (marfa, asteptat)
     pg.fill("#em-l0-descriere", PRODUS)
     pg.wait_for_function("() => document.querySelector('#em-l0-pret_unitar').value !== ''", timeout=20000)
     assert pg.input_value("#em-l0-pret_unitar") in ("150", "150.0", "150.00", "150,00"), pg.input_value("#em-l0-pret_unitar")

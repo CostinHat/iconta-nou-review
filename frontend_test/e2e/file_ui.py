@@ -7,6 +7,15 @@
 _JS_ARATA_FILA = """(sel) => { let e; try { e = document.querySelector(sel); } catch (x) { return false; }
   const f = [...document.querySelectorAll('.fereastra')].pop(); if (!e || !f || !f.contains(e)) return false;
   for (let i = 0; i < 4; i++) { const p = e.closest('[hidden]'); if (!p || !f.contains(p)) return i > 0;
+    // DS §2. Același gest ca în interfață. Nu înlăturăm hidden și nu activăm butonul de salvare.
+    if (p.hasAttribute("data-formular-ds") || e.matches('[id^="cl-salveaza-"],[id^="fz-salveaza-"]')) {
+      const deschide = p.id && p.hasAttribute("data-formular-ds")
+        ? f.querySelector('button[data-selectie][aria-controls="' + CSS.escape(p.id) + '"]')
+        : p.closest("tr")?.querySelector("button[data-editeaza-rand]");
+      if (!deschide || deschide.disabled || !deschide.getClientRects().length) return false;
+      deschide.click();
+      continue;
+    }
     const k = p.dataset.fila || p.dataset.grup || p.dataset.frecventa || p.dataset.vedere; if (!k) return false;
     const b = f.querySelector('.rap-tab[data-fila="' + k + '"], .rap-tab[data-grup="' + k + '"], [data-vedere-r="' + k + '"]');
     if (!b) return false; b.click(); }
@@ -26,6 +35,8 @@ def _cu_filele_aratate(pg):
         orig = getattr(pg, nume)
 
         def mai(sel, *a, __orig=orig, __nume=nume, **k):
+            if __nume == "wait_for_selector" and k.get("state") in ("hidden", "detached", "attached"):
+                return __orig(sel, *a, **k)
             if __nume == "wait_for_selector" and isinstance(sel, str) and _simplu(sel):
                 # câmpul poate apărea (ecranul se randează) după ce a trecut primul gest: se reîncearcă fila până la termen, ca omul care așteaptă
                 import time as _t

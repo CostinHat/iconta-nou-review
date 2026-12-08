@@ -89,12 +89,19 @@ def test_registrul_are_cele_unsprezece_nume_noi_si_detaliul_factura_fara_acelasi
     reg = json.load(open(os.path.join(RAD, "core", "catalog_ecrane.json"), encoding="utf-8"))
     V = _incarca("verificator_design.py", "vd167r", RAD)
     nume = [e["nume"] for e in reg]
-    noi = ["Declarație %s F1 pasul 2" % d for d in "D104 D107 D110 D114 D177 D205 D307 D398 D710".split()] + ["Declarație D301 F3 pasul 2", "Fereastră mică — confirmare storno F1"]
+    noi = ["Declarație %s F1 pasul 2" % d for d in "D104 D107 D110 D114 D205 D307 D398 D710".split()] + ["Declarație D177 F2 pasul 2", "Declarație D301 F3 pasul 2", "Fereastră mică — confirmare storno F1"]
     assert all(n in nume for n in noi)
     detaliu = next(e for e in reg if e["nume"] == "Detaliu factură F1")
     assert "acelasi_ca" not in detaliu and len(detaliu["pasi"]) == 4
     assert len(set(nume)) == len(nume) and len({V.slug(n) for n in nume}) == len(nume)
-    assert len(reg) == 105
+    assert {"Alege firma", "Datele cabinetului (GDPR)", "Rezultate D394 din cabinet",
+            "Rezultate SPV din De validat"} <= set(nume)
+    assert len(reg) == 109
+    identificatori = {"ecran:" + g["nume"] for g in reg if "catalog" in g}
+    identificatori.update(f["fel"] + ":" + (f.get("id") or f.get("cheie") or f["tip"])
+                          for g in reg for f in g.get("functii", []) if f.get("acces") != "fără ecran")
+    assert set(V.FERESTRE_FORMULAR) <= set(nume) | identificatori
+    assert len(set(V.FERESTRE_FORMULAR)) == len(V.FERESTRE_FORMULAR)
 
 
 # ── (4) ieșirile calibrării și ale matricei, pe același P ─────────────────────────────────────────────────────────────────────────────────

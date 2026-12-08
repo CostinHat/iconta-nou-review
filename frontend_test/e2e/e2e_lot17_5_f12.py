@@ -596,9 +596,14 @@ def _extra_h26(m):
     r = []
     if "restaurare dupa esuata" in ru.get("meta", "") or "restaurare inainte esuata" in ru.get("meta", ""):
         r.append("restaurarea bazei a eșuat")
-    if sorted(ru.get("junit_fisiere") or []) != sorted(x[:-3] for x in m.get("manifest") or []):
+    # a_h26 verifică separat lista și ordinea curente prin --uscat și invocarea-spion.
+    istoric = [r.split("\t", 1)[0].split("/")[-1] for r in
+               _versiune(_PRELUARE_F17, "scripts/plasa_16_2.manifest").splitlines() if r.startswith("frontend_test/e2e/")]
+    if not istoric or len(set(istoric)) != len(istoric):
+        r.append("manifest istoric gol sau duplicat")
+    if sorted(ru.get("junit_fisiere") or []) != sorted(x[:-3] for x in istoric):
         r.append("selecția din JUnit diferă de manifest")
-    if ru.get("argv_doar") != m.get("manifest"):
+    if ru.get("argv_doar") != istoric:
         r.append("selecția comenzii diferă de manifest")
     return r
 
@@ -975,6 +980,8 @@ class Colector:
         try:
             firma(pg, T.F1, "#fa-facturi")
             pg.locator(TOP + "#fac-istoric").click()
+            # Așteaptă lista interceptată înainte de a decide dacă trebuie schimbată luna.
+            pg.locator(TOP + "#fac-prev").wait_for(state="visible", timeout=30000)
             rand = pg.locator(TOP + ".fac-frand-btn[data-id='60']")
             for _ in range(30):
                 if rand.count() and rand.first.is_visible():
@@ -1277,6 +1284,7 @@ class Colector:
         firma(pg, T.F1, "#fa-stocuri")
         pg.locator(TOP + "#cv-toggle").wait_for(state="attached", timeout=30000)
         pg.locator(TOP + "#cv-toggle").click()
+        pg.locator(TOP + '[data-selectie="cv"]').click()
         pg.locator(TOP + "#cv-intrare").wait_for(state="attached", timeout=30000)
         pg.wait_for_timeout(1200)
         self.stabil(pg)
@@ -1318,6 +1326,9 @@ class Colector:
         m["clic"] = clic
         # după intrare ecranul își redesenează zona (sectiuneaCV), iar cadrul transformă din nou bara: cele trei ID-uri, măsurate iar
         pg.wait_for_timeout(1200)
+        self.stabil(pg)
+        # După salvare editorul este din nou pliat. Aceeași alegere trebuie să refacă bara.
+        pg.locator(TOP + '[data-selectie="cv"][aria-expanded="false"]').click()
         self.stabil(pg)
         m["ids_dupa_redesenare"] = pg.evaluate(JS_IDS_H21)
         return m
@@ -1392,24 +1403,37 @@ def _garda_ajutor(fara_text=None):
     return [x[3] for x in ns["reguli_f11"](surse, (RAD / "static/js/cadru.js").read_text(encoding="utf-8"), cat)]
 
 
+# Preluarea publicată F17 conține anexa F12 și diagnosticul F14.
+# Cele două probe istorice au nevoie de versiunile de la acea preluare.
+_PRELUARE_F17 = "2fce0134602391b6ac4fe341a89eeca4245efdea"
+
+
+def _versiune(rev, cale):
+    return subprocess.check_output(["git", "show", rev + ":" + cale], cwd=str(_depozit()), encoding="utf-8")
+
+
 def _delta_catalog(altereaza=False):
-    """Diferențele catalogului față de baza lotului, în afara delta aprobate (rândurile F269–F286 ale anexei, la capăt): rânduri existente schimbate,
-    ordine schimbată, ID dublat, rând nou diferit de anexă. `altereaza` = o copie în memorie cu o celulă existentă schimbată."""
+    """Verifică adăugarea inițială F269–F286, păstrarea ei și absența altor modificări în lotul curent."""
     import io
-    baza = subprocess.run(["git", "merge-base", "HEAD", "main"], cwd=str(_depozit()), capture_output=True, text=True).stdout.strip()   # [17.5-F14] git din arborele exportat
-    vechi = list(csv.DictReader(io.StringIO(subprocess.run(["git", "show", "%s:FUNCTIONALITATI.csv" % baza], cwd=str(_depozit()), capture_output=True,
-                                                           text=True).stdout)))
+
+    def citeste(rev):
+        return list(csv.DictReader(io.StringIO(_versiune(rev, "FUNCTIONALITATI.csv"))))
+
+    baza = subprocess.check_output(["git", "merge-base", "HEAD", "main"], cwd=str(_depozit()), text=True).strip()
+    vechi, preluat, publicat = citeste(_PRELUARE_F17 + "^"), citeste(_PRELUARE_F17), citeste(baza)
     nou = list(csv.DictReader(io.StringIO((RAD / "FUNCTIONALITATI.csv").read_text(encoding="utf-8"))))
+    if not vechi or not publicat or not nou:
+        return ["catalog lipsă sau gol"]
     if altereaza:
         nou[0] = dict(nou[0], Descriere=nou[0]["Descriere"] + " (schimbat)")
     anexa = json.loads((RAD / "docs/dovezi/17_5_F12/anexa_ajutor_17_5_F12.json").read_text(encoding="utf-8"))["randuri_catalog"]
     r = []
-    if not vechi:
-        return ["baza catalogului nu se poate citi"]
-    if nou[:len(vechi)] != vechi:
+    if preluat[:len(vechi)] != vechi or nou[:len(preluat)] != preluat:
         r.append("rânduri existente schimbate sau mutate")
-    if [{k: x[k] for k in vechi[0]} for x in nou[len(vechi):]] != [{k: a[k] for k in vechi[0]} for a in anexa]:
+    if preluat[len(vechi):] != [{k: a[k] for k in vechi[0]} for a in anexa]:
         r.append("rândurile noi diferă de anexă")
+    if nou != publicat or list(nou[0]) != list(publicat[0]):
+        r.append("catalogul diferă de baza lotului curent")
     if len({x["ID"] for x in nou}) != len(nou):
         r.append("ID dublat")
     return r
@@ -1713,6 +1737,12 @@ class ColectorTehnic(Colector):
             r.fulfill(status=200, content_type="application/json", body=json.dumps({"valid": True, "nume": "CLIENT IRLANDA E2E LTD", "adresa": "1 GRAND CANAL SQUARE\nDUBLIN 2", "tara": "IE"}))
         pg.route("**/verifica-vies**", vies)
         try:
+            # Localitatea din VIES completează doar un câmp gol. O ciornă poate avea deja o adresă.
+            oras = pg.locator(TOP + "#em-oras")
+            if oras.input_value():
+                pg.locator(TOP + '[role="tab"][data-fila="tva"]').click()
+                oras.fill("")
+                pg.locator(TOP + '[role="tab"][data-fila="factura"]').click()
             pg.locator(TOP + "#em-cui").fill("IE9999999ZZ")
             pg.locator(TOP + "#em-verifica").click()
             pg.wait_for_function("() => { const e = document.querySelector('" + TOP + "#em-oras'); return e && e.value !== ''; }", timeout=15000)
@@ -2419,10 +2449,12 @@ def colectie(browser):
         raise RuntimeError("bază de test neconfirmată")
     from core import firma_rezumat as _fr
     for t_id, schema in sql("SELECT id, schema_name FROM public.tenants WHERE schema_name LIKE 'tenant_90%%' ORDER BY id"):
-        try:
-            _fr.recalculeaza_firma(t_id, schema, ["termene", "hotarari_aga", "consultanta"])
-        except Exception:   # noqa: BLE001 — rezumatul lipsă se vede la proba care îl cere
-            pass
+        _fr.recalculeaza_firma(t_id, schema, ["hotarari_aga", "consultanta"])
+        # Termene este un aspect greu. Cu lucrătorul oprit pe 8019, h.5 are nevoie
+        # de scadențe calculate pe copie, inclusiv pentru proba cu răspunsuri paralele.
+        greu = _fr.recalculeaza_greu(t_id, schema)
+        if "termene" in greu["erori"]:
+            raise RuntimeError("Pregătire F12, termene, firma %s: %s" % (t_id, greu["erori"]["termene"]))
     sha, murdar = _commit()
     ecran, tehnic, contracte = Colector(sql, BAZA), ColectorTehnic(sql, BAZA), ColectorContracte(sql, BAZA)
     masuri = {i: {} for i in ECRAN + TEHNIC}

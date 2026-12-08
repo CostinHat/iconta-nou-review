@@ -153,12 +153,14 @@ def test_def_410_mesajul_ajustarii_sta_langa_buton(ecran_mic, firma_profit):  # 
     pg.wait_for_selector("#aj-adauga", timeout=30000)
     pg.select_option("#aj-rand", rand)
     pg.select_option("#aj-trim", "1")
-    pg.click("#aj-adauga")
-    pg.wait_for_function("() => (document.querySelector('#aj-mesaj') || {}).innerText", timeout=20000)
+    # F15, AC248. Suma lipsește, deci avertismentul este deja lângă butonul inactiv.
+    assert pg.is_disabled("#aj-adauga")
+    pg.locator("#aj-adauga").scroll_into_view_if_needed()
+    assert "Suma" in pg.inner_text("#aj-adauga-motiv")
     m = pg.evaluate("""() => { const c = %s, rc = c.getBoundingClientRect(), b = document.querySelector('#aj-adauga').getBoundingClientRect();
       // [lotul 13, 515] refuzul de lângă buton stă în caseta „NU s-a salvat.” a butonului (`api.arataRefuzul`: zona lui se ascunde cât stă
       // caseta, același text o singură dată); se măsoară ce vede omul
-      const zm = document.querySelector('#aj-mesaj'), bt = document.querySelector('#aj-adauga');
+      const zm = document.querySelector('#aj-adauga-motiv'), bt = document.querySelector('#aj-adauga');
       const z = zm.hidden && bt._refuz && bt._refuz.isConnected ? bt._refuz : zm, r = z.getBoundingClientRect();
       return {in_corp: r.top >= rc.top - 1 && r.bottom <= rc.bottom + 1, distanta: Math.round(Math.max(0, r.top - b.bottom, b.top - r.bottom)),
               text: z.innerText.trim()}; }""" % _CORP)

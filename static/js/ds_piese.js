@@ -116,7 +116,7 @@ export function listaCuCautare(sel, { gol = "Alege din listă", cautare = "Caut�
   sel.setAttribute("aria-hidden", "true");
   let deschisa = permanenta;   // [15.1-E3, 722] lista permanentă: câmpul de căutare și rândurile sunt la vedere de la început (alegerea e lista, nu un meniu)
   let filtru = "";
-  const opt = () => [...sel.options].filter((o) => !o.hasAttribute("data-alege") && o.value !== "" && (!doarCare || doarCare(o)));
+  const opt = () => [...sel.options].filter((o) => !o.hasAttribute("data-alege") && (o.value !== "" || o.hasAttribute("data-optiune-goala")) && (!doarCare || doarCare(o)));
   const text = (o) => (o.dataset.nume || o.textContent || "").trim();
   const alesTitlu = () => {
     const o = sel.options[sel.selectedIndex];
@@ -135,12 +135,13 @@ export function listaCuCautare(sel, { gol = "Alege din listă", cautare = "Caut�
     const filtrate = randuri.filter((r) => r.grup || !f || (text(r.o) + " " + (r.o.dataset.motiv || "")).toLowerCase().includes(f));
     // un titlu de grup fără niciun rând sub el nu se arată
     const potrivite = filtrate.filter((r, i) => !r.grup || (filtrate[i + 1] && !filtrate[i + 1].grup));
+    // Zona listei de opțiuni rămâne internă, inclusiv peste opt articole. Nu preia câmpurile ferestrei.
     cutie.classList.toggle("ds-lista-permanenta", permanenta);
     cutie.innerHTML = `${permanenta ? "" : `<button type="button" class="ds-lista-titlu buton-secundar" aria-expanded="${deschisa}" data-fara-actiune="deschide lista; alegerea din ea poartă acțiunea formularului"><span class="ds-lista-ales">${esc(alesTitlu())}</span><span aria-hidden="true">▾</span></button>`}
       ${deschisa ? `<div class="ds-lista-panou"><input type="search" class="camp-input ds-lista-cauta" placeholder="${esc(cautare)}" aria-label="${esc(cautare)}" value="${esc(filtru)}">
-        <ul class="ds-lista-randuri" role="listbox"${permanenta ? " data-fara-zona" : ""}>${potrivite.map((r, i) => r.grup
+        <ul class="ds-lista-randuri" role="listbox" data-fara-zona>${potrivite.map((r, i) => r.grup
           ? `<li class="ds-lista-grup" role="presentation">${esc(r.grup)}</li>`
-          : `<li class="ds-lista-rand${r.o.disabled ? " ds-lista-inactiv" : ""}${r.o.selected && r.o.value ? " ds-lista-ales-rand" : ""}" role="option" aria-selected="${!!(r.o.selected && r.o.value)}" data-i="${i}">
+          : `<li class="ds-lista-rand${r.o.disabled ? " ds-lista-inactiv" : ""}${r.o.selected ? " ds-lista-ales-rand" : ""}" role="option" aria-selected="${!!(r.o.selected)}" data-i="${i}">
               <span class="ds-lista-nume" title="${esc(r.o.dataset.detalii || text(r.o))}">${esc(text(r.o))}</span>
               <span class="ds-lista-motiv">${esc(r.o.dataset.motiv || "")}</span></li>
             ${r.o.dataset.detalii ? `<li class="ds-lista-detalii" data-pentru="${i}" hidden>${esc(r.o.dataset.detalii)}</li>` : ""}`).join("")}

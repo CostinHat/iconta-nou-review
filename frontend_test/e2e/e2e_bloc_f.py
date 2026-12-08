@@ -556,6 +556,7 @@ def test_def_183_planul_de_conturi_are_ecran_cu_cautare_analitic_si_stergere_paz
     pg.fill(f + " #pcf-cauta", "4111")
     pg.wait_for_selector(f + " #pcf-lista [data-simbol='4111'] [data-analitic='4111']", timeout=10000)
     pg.click(f + " #pcf-lista [data-analitic='4111']")
+    assert pg.is_visible(f + " #pcf-denumire")
     assert pg.input_value(f + " #pcf-simbol") == "4111."
     pg.fill(f + " #pcf-simbol", "4111.07")
     pg.fill(f + " #pcf-denumire", "Client probă E2E")
@@ -566,6 +567,7 @@ def test_def_183_planul_de_conturi_are_ecran_cu_cautare_analitic_si_stergere_paz
     assert "analitic" in pg.inner_text(f + " #pcf-lista [data-simbol='4111.07']")
     patron.captura("adaugat")
     # analitic nefolosit -> se șterge
+    assert pg.is_visible(f + " #pcf-simbol")
     pg.fill(f + " #pcf-simbol", "4111.08")
     pg.fill(f + " #pcf-denumire", "Analitic de șters E2E")
     pg.click(f + " #pcf-adauga")

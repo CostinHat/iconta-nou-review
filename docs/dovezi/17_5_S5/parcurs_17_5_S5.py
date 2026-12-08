@@ -8,7 +8,7 @@ def ruleaza(pg, ctx):
     if urlsplit(pg.url).hostname not in ("127.0.0.1", "localhost"):
         raise ValueError("Este necesară copia de test locală")
     pg.set_viewport_size({"width": 603, "height": 590})
-    pg.locator(".firmele-mele h2").wait_for()
+    pg.locator('.cab-salut [data-banda="raport"] .cab-card-titlu').wait_for()
     def citeste(nume):
         print(VP.verifica_pagina(pg, ctx.lot, nume, ctx.parcurgere, ctx.verificator, ctx.pasi_json, ctx.csv))
     citeste("cabinet")

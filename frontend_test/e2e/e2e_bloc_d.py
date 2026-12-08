@@ -979,6 +979,7 @@ def test_def_140_registrul_mf_are_durata_catalogul_si_planul_lunar(patron, firma
     _mijloace(patron, firma_mf)
     assert _celule_mf(patron, "MF-D1")[3] == "60 de luni"
     mid = sql('SELECT id FROM "%s".mijloace_fixe WHERE cod = %%s' % firma_mf["schema"], ("MF-D1",))[0][0]
+    pg.click(".fereastra:last-of-type [aria-controls='zona-mf-%d']" % mid)
     pg.fill(".fereastra:last-of-type #mf-catalog-%d" % mid, "2.1.17.2.1")
     pg.click(".fereastra:last-of-type [data-catalog='%d']" % mid)
     pg.wait_for_function("() => { const r = [...document.querySelectorAll('.fereastra')].pop().querySelector('.fd-tabel tbody tr');"

@@ -480,6 +480,7 @@ def test_fundatie_17_5_F11(browser, capsys, record_property):
 
     def g5(pg, z):
         firma(pg, F1, "#fa-regfiscal")
+        pg.locator(TOP + '[data-selectie="aj"]').click()
         pg.wait_for_timeout(3500)
         stabil(pg)
         m = {"principale": pg.evaluate("() => {" + SUS + VIZ + TXT + """ const j = top.querySelector('.fereastra-jos');

@@ -35,8 +35,7 @@ def ruleaza(pg, ctx):
     deschide_f1()
     citeste("drumul-vechi")
     cabinet()
-    if pg.locator(".firmele-mele").count():
-        pg.locator(".firmele-mele tbody button").first.wait_for()
+    pg.locator('.cab-salut [data-banda="raport"] .cab-card-titlu').wait_for()
     citeste("pagina-cabinetului")
     deschide_f1()
     citeste("fereastra-firmei")

@@ -31,6 +31,7 @@ export function numeDeSalut(u) {
 }
 
 // Banda de salut + grila (goală, de umplut de pagină). `u` = utilizatorul din sesiune; numele trece prin `esc` (C37: e text scris de om).
+// AC380. Numai asistentul păstrează tabelul. Cabinetul începe cu zona de lucru.
 export function paginaPrincipala(u) {
   marcheazaSesiuneInterna();
   const nume = numeDeSalut(u);
@@ -46,7 +47,7 @@ export function paginaPrincipala(u) {
         </button>`).join("")}
       </div>
     </div>
-    <section class="firmele-mele" aria-labelledby="titlu-firmele-mele"><h2 class="pf-subtitlu" id="titlu-firmele-mele">Firmele mele</h2><div data-firmele-mele></div></section>
+    ${u?.rol === "angajat" ? `<section class="firmele-mele" aria-labelledby="titlu-firmele-mele"><h2 class="pf-subtitlu" id="titlu-firmele-mele">Firmele mele</h2><div data-firmele-mele></div></section>` : ""}
     <div class="inceput" id="inceput-carduri" hidden></div>
     <div class="cab-grila"></div>`;
 }
@@ -54,7 +55,7 @@ export function paginaPrincipala(u) {
 // Leagă benzile (`nivel` = nivelul ferestrei, ca la cardurile paginii) și ține la zi numărul sesizărilor necitite pe „Suport”.
 export function legaBenzile(continut, nav, nivel) {
   const lista = continut.querySelector("[data-firmele-mele]");
-  import("./firme.js?v=abc2956641").then(m => m.listaFirmelorMele(lista, nav)).catch(() => { lista.textContent = "Lista firmelor nu a putut fi citită."; });
+  if (lista) import("./firme.js?v=abc2956641").then(m => m.listaFirmelorMele(lista, nav)).catch(() => { lista.textContent = "Lista firmelor nu a putut fi citită."; });
   // [deficiențele 319 + 320] cardurile de început, sub banda de salut, la ambele roluri (pagina principală e una — 225 / 231)
   import("./inceput.js?v=35ccefe2f3").then((m) => m.cardurileDeInceput(continut.querySelector("#inceput-carduri"), nav)).catch(() => {});
   BENZI.forEach((b) => continut.querySelector(`[data-banda="${b.cheie}"]`)

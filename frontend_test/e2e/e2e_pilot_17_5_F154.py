@@ -165,10 +165,7 @@ def journal(pg):
 def d394(pg):
     # Martorul AC325 din snapshotul S1 provine din F156. Pe F1 luna este goală.
     nume = "Martor Județ F156"
-    home(pg)
-    lista = pg.locator(".firmele-mele")
-    rand = lista.get_by_role("row").filter(has=pg.get_by_role("cell", name="F6 Migrare Test SRL", exact=True))
-    rand.get_by_role("button", name="Deschide", exact=True).click()
+    firm(pg, "F6 Migrare Test SRL")
     w = window(pg)
     control = w.locator("#fa-control")
     control.wait_for(state="attached")
@@ -214,6 +211,7 @@ def country(pg):
     firm(pg,F1,"clienti")
     row=w.locator('tr[data-partener="cui-14399840"]')
     expect(row).to_have_count(1)
+    row.locator("[data-editeaza-rand=cl]").click()
     germania(row,"select.cl-tara")
     expect(row).to_contain_text(re.compile(r"14399840[^\n]*RO|RO[^\n]*14399840"))
 

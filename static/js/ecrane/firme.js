@@ -966,10 +966,11 @@ async function randeazaSolicitariCabinet(corp, nav, t) {
     <h2 class="pf-titlu">Solicitări client ${semnAjutor("F277")}</h2>
     <p class="pf-intro">Mesaje de la firma-client.</p>
     <div class="sol-fir" id="sol-fir">${firHtml}</div>
-    <div class="sol-trimite">
+    <button type="button" class="buton-secundar ds-selectie" data-selectie="sol" aria-expanded="false" aria-controls="zona-sol" data-fara-actiune="deschide editorul mesajului">Scrie un mesaj</button>
+    <div id="zona-sol" data-formular-ds hidden><div class="sol-trimite">
       <textarea aria-label="Mesaj către client" id="sol-input" placeholder="Scrie un mesaj către client…" rows="3"></textarea>
       <button class="buton-primar" id="sol-trimite-btn" data-actiune="POST /tenants/{tenant_id}/solicitari">Trimite</button>
-    </div>
+    </div></div>
   `;
   const fir = corp.querySelector("#sol-fir");
   if (fir) fir.scrollTop = fir.scrollHeight;
@@ -2804,7 +2805,8 @@ export async function sectiuneaCV(corp, t, zonaM, nav = null) {   // [lotul 13, 
   if (!actuala()) return;
   zona.innerHTML = `
     <div class="cv-bloc">
-      <div class="pf-frand-nume" style="margin-bottom:8px">Fi\u0219e de magazie (cantitativ-valoric, CMP)</div>
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-cv" data-selectie="cv" data-fara-actiune="arată formularul la cerere">Mișcare, fișă de magazie (CMP) sau cod</button>
+      <div id="zona-cv" data-formular-ds hidden>
       <div class="camp-eticheta">Mi\u0219care: articol \u00b7 denumire (nou) \u00b7 dat\u0103 \u00b7 cantitate \u00b7 pre\u021b unitar \u00b7 document</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
         <input type="text" id="cv-art-cauta" class="camp-input" placeholder="Caută articolul în stoc…" aria-label="Caută articolul" autocomplete="off" style="min-width:180px">
@@ -2837,6 +2839,7 @@ export async function sectiuneaCV(corp, t, zonaM, nav = null) {   // [lotul 13, 
         <button class="buton-secundar" id="cv-bc-set" data-actiune="POST /tenants/{tenant_id}/stocuri/articole/{articol_id}/barcode">Atribuie codul articolului selectat</button>
         <input type="number" step="0.001" id="cv-nm" class="camp-input" placeholder="nivel minim" aria-label="Nivel minim de stoc" style="width:120px">
         <button class="buton-secundar" id="cv-nm-set" data-actiune="POST /tenants/{tenant_id}/stocuri/articole/{articol_id}/nivel-minim">Salveaz\u0103 nivelul minim</button>
+      </div>
       </div>
       <div style="margin-top:10px">
         <button data-actiune="POST /tenants/{tenant_id}/stocuri/inventar" class="buton-secundar" id="cv-inv">Inventar (stoc faptic)</button>
@@ -3545,6 +3548,8 @@ async function ecranRegistruFiscal(corp, nav, t) {
       zona.innerHTML = `<h3 style="margin-top:22px">Ajust\u0103ri fiscale pe ${esc(String(an))}</h3>
         <div id="aj-carduri"></div>
         ${dinConturi}${lista}
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-aj" data-selectie="aj" data-fara-actiune="arată formularul la cerere">Adaugă ajustare fiscală</button>
+      <div id="zona-aj" data-formular-ds hidden>
         <div style="display:flex;gap:10px;flex-wrap:wrap;max-width:960px;margin-top:10px">
           <label class="camp"><span class="camp-eticheta">R\u00e2ndul D101 *</span><select id="aj-rand" class="camp-input">${ALEGE}${optiuni}</select></label>
           <label class="camp" id="aj-trim-camp"><span class="camp-eticheta">Trimestrul *</span><select id="aj-trim" class="camp-input">${ALEGE}
@@ -3553,7 +3558,7 @@ async function ecranRegistruFiscal(corp, nav, t) {
           <label class="camp"><span class="camp-eticheta">Descriere</span><input type="text" id="aj-descriere" class="camp-input"></label>
           <label class="camp"><span class="camp-eticheta">Document</span><input type="text" id="aj-document" class="camp-input"></label>
         </div>
-        <div class="bara-fixa" style="margin-top:12px"><button class="buton-secundar" id="aj-adauga" data-actiune="POST /tenants/{tenant_id}/ajustari-fiscale">Adaug\u0103 ajustarea</button><div id="aj-mesaj"></div></div>`; });   // [lotul 11, \u201emesajele l\u00e2ng\u0103 buton\u201d \u2014 DS cap.9 v2.100] zona de mesaj l\u00e2ng\u0103 \u201eAdaug\u0103 ajustarea\u201d, nu sub tabel
+        <div class="bara-fixa" style="margin-top:12px"><button class="buton-secundar" id="aj-adauga" data-actiune="POST /tenants/{tenant_id}/ajustari-fiscale">Adaug\u0103 ajustarea</button><div id="aj-mesaj"></div></div></div>`; });   // [lotul 11, \u201emesajele l\u00e2ng\u0103 buton\u201d \u2014 DS cap.9 v2.100] zona de mesaj l\u00e2ng\u0103 \u201eAdaug\u0103 ajustarea\u201d, nu sub tabel
     // [lotul 14, 687] ce sunt ajustările fiscale (și citatul legal) stau în cardul lor, nu sub titlu
     siraCarduri(zona.querySelector("#aj-carduri"), [{ id: "ce-sunt", ton: "info", text: "Ce sunt ajustările fiscale și cum intră în D100 / D101", titlu: "Ce sunt ajustările fiscale",
       deschide: (c) => { c.innerHTML = `<h2 class="pf-titlu">Ce sunt ajustările fiscale</h2><p class="pf-intro">Ce face diferența dintre profitul contabil și cel impozabil (CF art.19 alin.(1)), pe trimestrul în care s-a produs. Intră cumulat în D100 pe trimestrele I–III și în D101. Pierderea din anii anteriori se scrie o dată pe an și se recuperează cel mult 70% din profit (CF art.31).</p>`; } }], nav);
@@ -3751,7 +3756,8 @@ async function ecranRegistruInventar(corp, nav, t) {
       <p class="pf-intro">${esc(d.temei_completitudine || "")}</p>
       ${tabel}
       ${propuse}
-      <h3 style="margin-top:22px">\u00censcrie un r\u00e2nd</h3>
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-ri" data-selectie="ri" data-fara-actiune="arată formularul la cerere">Înscrie un rând</button>
+      <div id="zona-ri" data-formular-ds hidden>
       <div style="display:flex;gap:10px;flex-wrap:wrap;max-width:960px">
         ${["cont", "element", "gestiune"].map((c) => `<label class="camp"><span class="camp-eticheta">${esc(ETICHETE[c])}</span><input type="text" id="ri-${c}" class="camp-input"></label>`).join("")}
         ${["valoare_contabila", "valoare_inventar"].map((c) => `<label class="camp"><span class="camp-eticheta">${esc(ETICHETE[c])}</span><input type="number" step="0.01" id="ri-${c}" class="camp-input"></label>`).join("")}
@@ -3760,7 +3766,7 @@ async function ecranRegistruInventar(corp, nav, t) {
         <label class="camp"><span class="camp-eticheta">${esc(ETICHETE.document)}</span><input type="text" id="ri-document" class="camp-input"></label>
       </div>
       <p class="pf-intro" id="ri-dif">Diferen\u021ba se calculeaz\u0103 singur\u0103, dup\u0103 norm\u0103: valoarea contabil\u0103 minus valoarea de inventar.</p>
-      <div class="bara-fixa"><div id="ri-eroare"></div><button class="buton-primar" id="ri-adauga" data-actiune="POST /tenants/{tenant_id}/registru-inventar">\u00censcrie \u00een registru</button></div>`;   // [lotul 10, 421/424] acțiunea și refuzul ei, lipite jos
+      <div class="bara-fixa"><div id="ri-eroare"></div><button class="buton-primar" id="ri-adauga" data-actiune="POST /tenants/{tenant_id}/registru-inventar">\u00censcrie \u00een registru</button></div></div>`;   // [lotul 10, 421/424] acțiunea și refuzul ei, lipite jos
 
     corp.querySelector("#ri-an").addEventListener("change", (e) => { exercitiu = Number(e.target.value) || exercitiu; propunere = []; deseneaza(); });
     corp.querySelector("#ri-moment").addEventListener("change", (e) => { momentul = e.target.value; deseneaza(); });
@@ -3774,6 +3780,8 @@ async function ecranRegistruInventar(corp, nav, t) {
       } catch (e) { if (!actuala()) return; arataMesaj((e && (e.mesaj || e.message)) || "nu s-au putut aduce soldurile", "rau"); }
     });
     corp.querySelectorAll(".ri-ia").forEach((b) => b.addEventListener("click", () => {
+      const deschide = corp.querySelector('[data-selectie="ri"]');
+      if (deschide.getAttribute("aria-expanded") === "false") deschide.click();
       const p = propunere[Number(b.dataset.i)];
       if (!p) return;
       corp.querySelector("#ri-cont").value = p.cont;
@@ -3905,7 +3913,8 @@ async function ecranRegistre321(corp, nav, t) {
       <div id="r3-carduri"></div>
       ${tabel}
       ${exceptii}
-      <h3 style="margin-top:22px">\u00censcrie un r\u00e2nd</h3>
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-r3" data-selectie="r3" data-fara-actiune="arată formularul la cerere">Înscrie un rând</button>
+      <div id="zona-r3" data-formular-ds hidden>
       <p class="pf-intro">Num\u0103rul de ordine se d\u0103 singur. C\u00e2mpurile cerute de norm\u0103 nu se pot l\u0103sa goale \u2014 iar dac\u0103 lipse\u0219te unul, \u00ee\u021bi spunem <b>care</b> \u0219i <b>sub ce norm\u0103</b>.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;max-width:960px">
         ${cerute.map((c) => camp(c, tipul(c))).join("")}
@@ -3914,7 +3923,7 @@ async function ecranRegistre321(corp, nav, t) {
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
           ${RETUR.concat(["documente", "data_documente"]).map((c) => camp(c, tipul(c))).join("")}
         </div></details>
-      <div class="bara-fixa"><div id="r3-eroare"></div><button class="buton-primar" id="r3-adauga" data-actiune="POST /tenants/{tenant_id}/registre-art321/{fel}">\u00censcrie \u00een registru</button></div>`;   // [lotul 10, 421/424]
+      <div class="bara-fixa"><div id="r3-eroare"></div><button class="buton-primar" id="r3-adauga" data-actiune="POST /tenants/{tenant_id}/registre-art321/{fel}">\u00censcrie \u00een registru</button></div></div>`;   // [lotul 10, 421/424]
 
     // [lotul 14, 687] ce sunt registrele (cu temeiul legal) și ce cuprinde registrul ales stau în carduri, nu sub titlu
     siraCarduri(corp.querySelector("#r3-carduri"), [{ id: "despre", ton: "info", text: "Cele două registre cerute de art. 321 alin. (4)", titlu: "Registrele art. 321",
@@ -5554,6 +5563,13 @@ async function ecranBanca(corp, nav, t) {
     const aplicaFiltru = () => {
       let v = 0, tot = 0;
       tn.forEach((x) => { const r = x.filtreaza(filtru.text, filtru.stare); v += r.vazute; tot += r.total; });
+      // AC381. Cele două tabele au un singur contor și o singură stare goală.
+      const gol = zonaLista.querySelector("#bk-nimic, #bk-dp-nimic");
+      for (const mesaj of zonaLista.querySelectorAll("#bk-nimic, #bk-dp-nimic")) mesaj.hidden = v > 0 || mesaj !== gol;
+      const secundar = zonaLista.querySelector("#bk-deoparte");
+      if (secundar) secundar.hidden = !secundar.querySelector("tbody.tn-nota:not([hidden])") && !secundar.contains(gol);
+      const faraLucru = zonaLista.querySelector("#bk-gol");
+      if (faraLucru) faraLucru.hidden = Boolean(filtru.text || filtru.stare);
       const z = corp.querySelector("#bk-numar");
       if (z) z.textContent = filtru.text || filtru.stare ? textNumar(v, tot, "linie", "linii") : "";
     };
@@ -7230,14 +7246,16 @@ async function ecranPlanConturi(corp, nav, t) {
     <h2 class="pf-titlu">Plan de conturi ${semnAjutor("F280")}</h2>
     <p class="pf-intro">Conturile firmei: sinteticele planului general și analiticele adăugate de tine, sub contul lor; manual se adaugă numai analitice, sub un sintetic din planul legal.</p>
     <input type="text" class="camp-input" id="pcf-cauta" aria-label="Caută cont" placeholder="Caută după cont sau denumire…" style="width:100%;max-width:520px;margin-bottom:10px">
-    <div class="mig-eticheta">Adaugă analitic</div>
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-pcf" data-selectie="pcf" data-fara-actiune="arată formularul la cerere">Adaugă cont analitic</button>
+      <div id="zona-pcf" data-formular-ds hidden>
     <span class="camp-ajutor">Analiticul se scrie după contul sintetic, cu punct: 4111.01, 401.07.</span>
     <div style="display:flex;gap:8px;margin:6px 0 4px;flex-wrap:wrap;max-width:620px">
       <input type="text" class="camp-input" id="pcf-simbol" aria-label="Simbol cont" placeholder="ex. 4111.01" style="width:160px">
       <input type="text" class="camp-input" id="pcf-denumire" aria-label="Denumire cont" placeholder="Denumire" style="flex:1;min-width:180px">
-      <button class="buton-primar" id="pcf-adauga" data-actiune="POST /tenants/{tenant_id}/plan-conturi">Adaugă</button>
+      <button class="buton-primar" id="pcf-adauga" data-actiune-principala data-actiune="POST /tenants/{tenant_id}/plan-conturi">Adaugă</button>
     </div>
     <div id="pcf-simbol-avert"></div>
+      </div>
     <div id="pcf-mesaj"></div>
     <div class="pf-lista zebra-lista" id="pcf-lista"></div>`;
   const lista = corp.querySelector("#pcf-lista"), msg = corp.querySelector("#pcf-mesaj");
@@ -7297,6 +7315,8 @@ async function ecranPlanConturi(corp, nav, t) {
     const html = blocuri.join("") + orfane.join("");
     lista.innerHTML = html || `<div class="stare-goala">Niciun cont cu „${esc(campCautare.value.trim())}” în simbol sau denumire. Caută după alt termen, sau adaugă contul mai sus.</div>`;
     lista.querySelectorAll("[data-analitic]").forEach((b) => b.addEventListener("click", () => {
+      // Alegerea analiticului de pe rând deschide același editor ca butonul de sus.
+      if (corp.querySelector("#zona-pcf").hidden) corp.querySelector('[data-selectie="pcf"]').click();
       inpS.value = b.dataset.analitic + "."; focusFaraSalt(inpD);
     }));
     lista.querySelectorAll("[data-sterge]").forEach((b) => b.addEventListener("click", () => {
@@ -7365,14 +7385,18 @@ async function ecranCentreCost(corp, nav, t) {
     corp.innerHTML = `
       <h2 class="pf-titlu">Centre de cost ${semnAjutor("F143")}</h2>
       <p class="pf-intro">Dimensiune de management pe rândurile de venituri și cheltuieli: se alege pe notele manuale (Registru jurnal) și pe liniile facturilor (emise și primite); salariații, mijloacele fixe și articolele de stoc își primesc centrul în „Salariați, mijloace fixe, articole”, iar nota salariilor, amortizarea și ieșirea din stoc îl preiau. Un centru scos din uz se dezactivează — rămâne pe notele vechi, nu se mai oferă la note noi.</p>
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-cc" data-selectie="cc" data-fara-actiune="arată formularul la cerere">Adaugă centru de cost</button>
+      <div id="zona-cc" data-formular-ds hidden>
       <div style="display:flex;gap:8px;max-width:760px;margin-bottom:12px;flex-wrap:wrap">
         <input type="text" id="cc-nume" class="camp-input" placeholder="Nume centru (ex: Vânzări, Producție)" aria-label="Nume centru" style="flex:1">
         <button class="buton-primar" id="cc-add" data-actiune="POST /tenants/{tenant_id}/centre-cost">Adaugă</button>
-        <button class="buton-secundar" id="cc-alocari" data-fara-actiune="citire: salariații, mijloacele fixe și articolele cu centrul lor">Salariați, mijloace fixe, articole</button>
       </div>
+        <button class="buton-secundar" id="cc-alocari" data-fara-actiune="citire: salariații, mijloacele fixe și articolele cu centrul lor">Salariați, mijloace fixe, articole</button>
       <div id="cc-mesaj"></div>
+      </div>
       <div class="pf-lista">${centre.length ? centre.map(rand).join("") : '<div class="stare-goala">Niciun centru încă. Adaugă primul.</div>'}</div>
-      <h3 class="cap-titlu" style="margin-top:22px">Realizat pe centre</h3>
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-cc-raport" data-selectie="cc-raport" data-fara-actiune="arată formularul la cerere">Realizat pe centre</button>
+      <div id="zona-cc-raport" data-formular-ds hidden>
       <p class="pf-intro">Din notele validate: cheltuieli (clasa 6) și venituri (clasa 7) pe fiecare centru, în perioada aleasă.</p>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
         <input type="date" id="cc-de" class="camp-input" value="${anCur}-01-01" style="width:160px" aria-label="De la">
@@ -7381,6 +7405,9 @@ async function ecranCentreCost(corp, nav, t) {
         <button class="buton-secundar" id="cc-raport">Vezi realizat</button>
       </div>
       <div id="cc-raport-zona"></div>
+      </div>
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-cc-bugete" data-selectie="cc-bugete" data-fara-actiune="arată formularul la cerere">Bugete și varianță</button>
+      <div id="zona-cc-bugete" data-formular-ds hidden>
       <h3 class="cap-titlu" style="margin-top:22px">Bugete și varianță (anual)</h3>
       <p class="pf-intro">Plan anual pe centru (cheltuieli + venituri), comparat cu realizatul din notele validate ale anului. Abaterea e colorată: <b>roșu</b> = orice abatere nefavorabilă (cheltuieli peste buget sau venituri sub plan), <b>verde</b> = favorabil sau exact pe țintă. Fără culoare dacă bugetul respectiv nu e setat.</p>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
@@ -7388,7 +7415,7 @@ async function ecranCentreCost(corp, nav, t) {
         <input type="number" id="cc-an" class="camp-input" value="${anCur}" style="width:100px">
         <button class="buton-secundar" id="cc-bugete">Vezi bugete</button>
       </div>
-      <div id="cc-bugete-zona"></div>`;
+      <div id="cc-bugete-zona"></div></div>`;
     const msg = corp.querySelector("#cc-mesaj");
     const adauga = async () => {
       const nume = corp.querySelector("#cc-nume").value.trim();
@@ -8086,11 +8113,14 @@ async function ecranRapoarte(corp, nav, t) {
           </div>
         </div>`).join("")}</div>` : `<div class="stare-goala">Nicio variantă salvată încă.</div>`}
       </section>
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-r-var" data-selectie="r-var" data-fara-actiune="arată formularul la cerere">Salvează o variantă</button>
+      <div id="zona-r-var" data-formular-ds hidden>
       <p class="bara-fixa">   <!-- [lotul 10, 421/424] salvarea variantei și mesajul ei, lipite jos -->
         <input class="camp-input" id="r-var-nume" aria-label="Nume variantă" placeholder="Nume variantă (ex. Anul curent, client X)" style="max-width:320px" maxlength="80" autocomplete="off">
         <button class="buton-secundar" id="r-var-salveaza" data-actiune="POST /tenants/{tenant_id}/rapoarte-salvate" style="margin-left:6px">Salvează varianta curentă</button>
         <span class="msg-eroare" id="r-var-msg" style="margin-left:8px"></span>
       </p>
+      </div>
       <div id="r-var-zona"></div>`;
     corp.querySelector("#r-prev").addEventListener("click", () => { an--; deseneaza(); });
     corp.querySelector("#r-next").addEventListener("click", () => { an++; deseneaza(); });
@@ -8161,6 +8191,8 @@ async function ecranRegistratura(corp, nav, t) {
       <p class="pf-intro">Anul ${an} · registru unic de intrare-ieșire
         <button class="buton-secundar" id="rg-prev" style="margin-left:12px">← an</button>
         <button class="buton-secundar" id="rg-next">an →</button></p>
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-rg" data-selectie="rg" data-fara-actiune="arată formularul la cerere">Înregistrează document</button>
+      <div id="zona-rg" data-formular-ds hidden>
       <div class="panou" style="margin-bottom:14px">
         <div class="camp" style="margin-bottom:8px">
           <label class="camp-eticheta">Direcție <span class="oblig">*</span></label>
@@ -8182,6 +8214,7 @@ async function ecranRegistratura(corp, nav, t) {
         </div>
         <button class="buton-primar" id="rg-add" data-actiune="POST /tenants/{tenant_id}/registratura">Înregistrează</button>
         <span class="msg-eroare" id="rg-msg" style="margin-left:8px"></span>
+      </div>
       </div>
       <div class="pf-lista">${(d.inregistrari || []).length
         ? d.inregistrari.map(rand).join("")

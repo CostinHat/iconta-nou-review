@@ -1495,6 +1495,7 @@ def test_fundatie_17_5_F12(browser, capsys, record_property):
         firma(pg, F1, "#fa-stocuri")
         pg.locator(TOP + "#cv-toggle").wait_for(state="attached", timeout=30000)
         pg.locator(TOP + "#cv-toggle").click()
+        pg.locator(TOP + '[data-selectie="cv"]').click()
         pg.locator(TOP + "#cv-intrare").wait_for(state="attached", timeout=30000)
         pg.wait_for_timeout(1200)
         stabil(pg)

@@ -149,26 +149,52 @@ def test_ac238a_semne_in_ferestrele_cu_text_de_ajutor(pg):
 
 
 def test_ac238a_fereastra_fara_text_de_ajutor_ramane_fara_semn(pg):
-    """«Plan de conturi» n-are rând propriu în FUNCTIONALITATI.csv: titlul nu primește semn."""
+    """F280 are ajutor de la F12. Păstrăm și controlul negativ pe «Alege firma»."""
+    import csv
+    from pathlib import Path
+
+    with (Path(__file__).resolve().parents[2] / "FUNCTIONALITATI.csv").open(encoding="utf-8-sig", newline="") as f:
+        catalog = list(csv.DictReader(f))
+    [plan] = [r for r in catalog if r["ID"] == "F280"]
+    assert plan["ajutor"].strip() and "Plan de conturi" in plan["Acces UI"]
     firma(pg, F1, "#fa-planconturi")
-    pg.wait_for_timeout(2000)
+    semn = pg.locator(TOP + '.fereastra-corp h2 [data-ajutor="F280"]')
+    semn.wait_for(state="visible")
+    _pe_rand(_semne(pg), "F280")
+    with pg.expect_response(lambda r: r.url.endswith("/ajutor/F280") and r.request.method == "GET") as raspuns:
+        semn.click()
+    assert raspuns.value.ok and raspuns.value.json()["ajutor"].strip() == plan["ajutor"].strip()
+    corp = pg.locator(TOP + ".aj-continut")
+    corp.wait_for(state="visible")
+    assert "Caută contul sintetic după simbol sau după denumire." in corp.inner_text()
+    pg.keyboard.press("Escape")
+    semn.wait_for(state="visible")
+
+    assert not [r["ID"] for r in catalog if r["Functionalitate"].strip() == "Alege firma" and r["ajutor"].strip()]
+    pg.locator(TOP + "button[data-schimba-firma]").click()
+    pg.locator(TOP + "[data-alege-firma] tbody tr").first.wait_for(state="visible")
+    assert _stare(pg)["titlu"] == "Alege firma"
     m = _semne(pg)
-    assert m is not None and m["semne"] == [], m
+    assert m and m["text"] and m["semne"] == [], m
+    assert pg.locator(TOP + ".fereastra-corp h2 [data-ajutor]").count() == 0
 
 
 # ── AC242 și AC219.1 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 def test_ac242_ajustarea_secundara_cu_refuzul_la_camp(pg):
     firma(pg, F1, "#fa-regfiscal")
+    pg.locator(TOP + '[data-selectie="aj"]').click()
     b = pg.locator(TOP + "#aj-adauga")
     b.wait_for(state="visible", timeout=20000)
     assert b.evaluate("b => b.classList.contains('buton-secundar') && !b.classList.contains('buton-primar') && !b.closest('.fereastra-jos')")
     principale = pg.evaluate("() => {" + SUS + TXT + """ return [...top.querySelectorAll('button.buton-primar, button.fj-principal')]
       .filter(b => b.getClientRects().length).map(b => [txt(b), !!b.closest('.fereastra-jos')]); }""")
     assert principale == [["Descarcă PDF", True]], principale
-    b.click()
-    e = pg.locator(TOP + '.msg-eroare[data-camp="aj-rand"]')
+    # F15, AC248. Refuzul precedă clicul și explică toate datele lipsă.
+    assert b.is_disabled()
+    e = pg.locator(TOP + "#aj-adauga-motiv")
     e.wait_for(state="visible", timeout=5000)
-    assert e.inner_text().strip()
+    assert all(x in e.inner_text() for x in ("Rândul D101", "Trimestrul", "Suma"))
+    assert "aj-adauga-motiv" in b.get_attribute("aria-describedby").split()
 
 
 def test_ac219_1_schimba_seria_pe_un_rand_in_caseta_normala(pg):

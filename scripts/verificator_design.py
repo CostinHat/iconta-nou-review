@@ -69,6 +69,82 @@ RANDURI = {
 }
 
 
+# DS cap. 2. Identități exacte din registru, inclusiv pașii în care scopul e completarea.
+FERESTRE_FORMULAR = [
+    "Fereastră mică — confirmare storno F1", "Raport Z F1", "Bilanț anual F2", "Emite factură F1", "NIR nou F1", "Firmă nouă",
+    "Date firmă F1", "Pachete lunare", "Panou Admin — Înregistrare", "Panou Admin — Notificări",
+    "Declarații F1 pasul 1", "Borderou de achiziție F1", "Chirii / comodat / refacturări F2",
+    "Registru încasări/plăți F4 + Operațiune nouă", "Casă — dispoziție nouă F1",
+    "Registru jurnal — notă nouă F1", "Mijloace fixe — Leasing F1", "Ore suplimentare F5",
+    "Declarație D104 F1 pasul 2", "Declarație D107 F1 pasul 2", "Declarație D110 F1 pasul 2",
+    "Declarație D114 F1 pasul 2", "Declarație D177 F2 pasul 2", "Declarație D205 F1 pasul 2",
+    "Declarație D307 F1 pasul 2", "Declarație D398 F1 pasul 2", "Declarație D710 F1 pasul 2",
+    "Declarație D301 F3 pasul 2",
+    # Destinații distincte sau aliasuri de formular ale căutării, deschise deja prin selecție.
+    "ecran:cabinet.cheie_noua",  # selecția explicită „Generează cheie API”, distinctă de „Chei API”
+    "card:declaratii", "ecran:asistent.declaratii", "ecran:cabinet.suport", "ecran:cabinet.recomanda",
+    "destinatie:date_cabinet", "ecran:setari.profil", "ecran:setari.parola", "ecran:setari.notificari",
+    "ecran:setari.competente", "ecran:setari.cabinet", "ecran:admin.anunturi.destinatari", "ecran:admin.anunturi.mesaj",
+    "ecran:salariat.nou", "ecran:salarii.chei_reges", "card:raportz", "ecran:magazin.config",
+    "card:bilant", "ecran:portal.precomanda", "ecran:import.solduri_parteneri", "card:datefirma",
+    "ecran:contract.sablon", "ecran:factura.numerotare", "ecran:factura.primita_manuala", "ecran:rip.nou",
+    "ecran:stoc.inventar", "ecran:stoc.transfer", "ecran:stoc.reclasificare", "ecran:stoc.inventar_mobil",
+    "ecran:casa.chitanta", "ecran:produs.nou", "ecran:recurenta.sablon", "operatiune:leasing",
+    "operatiune:credit", "operatiune:asociati", "operatiune:avans", "operatiune:agricultor",
+    "operatiune:necorporala", "operatiune:reevaluare", "operatiune:obiect_inv", "operatiune:provizion",
+    "operatiune:productie", "operatiune:inventariere", "operatiune:tva_incasare", "operatiune:marja",
+    "operatiune:marja_turism", "operatiune:taxare_inversa", "operatiune:agricultor_achizitie", "operatiune:aur",
+    "operatiune:decont_valuta", "operatiune:achizitie_ic", "operatiune:vanzare_ic", "operatiune:import_ec",
+    "operatiune:export_ec", "operatiune:decont", "operatiune:contract_special", "operatiune:bacsis",
+    "operatiune:sponsorizare", "operatiune:subventie", "operatiune:chirie", "operatiune:perisabilitati",
+    "operatiune:sgr", "operatiune:ong", "operatiune:lichidare", "declaratie:d100",
+    "declaratie:d101", "declaratie:d104", "declaratie:d107", "declaratie:d110",
+    "declaratie:d112", "declaratie:d114", "declaratie:d177", "declaratie:d204",
+    "declaratie:d205", "declaratie:d207", "declaratie:d208", "declaratie:d212",
+    "declaratie:d216", "declaratie:d230", "declaratie:d300", "declaratie:d301",
+    "declaratie:d307", "declaratie:d311", "declaratie:d318", "declaratie:d390",
+    "declaratie:d394", "declaratie:d398", "declaratie:d406", "declaratie:d603",
+    "declaratie:d710", "bilant:s1003", "bilant:s1005",
+]
+# Selectoare de citire, nu prefixe de formular. Un câmp nou nu este ignorat implicit.
+# Bifa de selecție multiplă a listei validează selecția, fără să modifice rândul.
+FILTRE_DS = ["val-sel-toate", "cs-data", "doc-luna", "pc-cauta", "ac-cauta", "firme-q", "cl-cauta", "fz-cauta", "pt-cauta", "pr-cauta", "pcf-cauta",
+             "bk-stare", "c-stare", "jn-stare", "cf-luna-comparata", "fc-an", "fc-luna", "fc-cont",
+             "jm-tip", "jm-luna", "rf-var", "rf-an", "ri-an", "ri-moment", "r3-fel"]
+
+
+def selectie_initiala(pg, nume):
+    """Măsoară controlul vizibil, inclusiv înlocuitorul unui select, înainte de orice editare."""
+    fapte = pg.evaluate(r"""filtre => {
+      const f = [...document.querySelectorAll(".fereastra")].at(-1);
+      const root = f?.querySelector(".fereastra-corp") || f || document.querySelector("#cautare-rez:not([hidden])");
+      if (!root) return null;
+      const viz = e => e && !e.closest("[hidden],details:not([open]),template") &&
+        e.getClientRects().length && getComputedStyle(e).visibility !== "hidden";
+      const et = e => e.id || e.getAttribute("aria-label") || e.name || e.tagName;
+      const r = {campuri:[], randuri:[], sectiuni:[]};
+      for (const e of root.querySelectorAll('input:not([type=hidden]):not([type=search]),select,textarea,[contenteditable=true],[role=textbox]')) {
+        if (e.matches(":disabled,[readonly],[aria-readonly=true]") || filtre.includes(e.id)) continue;
+        let alt = null;
+        if (e.matches("select.alegere-sursa,select.ds-lista-sursa")) {
+          alt = [e.previousElementSibling,e.nextElementSibling].find(x => x?.matches(".alegere-butoane,.ds-lista"));
+        }
+        if (!viz(e) && !viz(alt)) continue;
+        r[e.closest("tr,[role=row],.pf-frand") ? "randuri":"campuri"].push(et(e));
+      }
+      for (const e of root.querySelectorAll('details[open],[aria-expanded=true]:not([role=combobox]),[data-formular-ds]:not([hidden]),form')) {
+        if (viz(e) && !e.matches("[role=tab]") && !e.closest(".cautare-globala") &&
+            !(e.matches("form") && e.querySelector('input[type=search]') && !e.querySelector('input:not([type=search],[type=hidden]),textarea,select'))) r.sectiuni.push(et(e));
+      }
+      return r;
+    }""", FILTRE_DS)
+    if fapte is None:
+        return {"verdict": "NEEXECUTAT", "motive": ["Lipsește suprafața măsurabilă"]}
+    exceptat = nume in FERESTRE_FORMULAR or nume.removeprefix("ecran:") in FERESTRE_FORMULAR
+    motive = [cheie + ": " + ", ".join(valori[:8]) for cheie, valori in fapte.items() if valori and not exceptat]
+    return {"verdict": "PICĂ" if motive else "TRECE", "motive": motive, "formular": exceptat, **fapte}
+
+
 #: [17.3] Ferestrele care păstrează „Renunță” în bara de jos, pe titlul din `.fir-acum`: aceleași ca `static/js/cadru.js::PASTREAZA_RENUNTA` și ca rândurile «fără ←» / «efect propriu: da»
 #: din docs/dovezi/17_3/inapoi.txt. Intersecția cu EXCEPTII_B e goală; dacă nu, EXCEPTII_B are prioritate.
 PASTREAZA_RENUNTA = ["Încasări/plăți", "Invitații cabinete", "Notificări", "Pachete lunare"]
@@ -713,6 +789,11 @@ def ecran(nume, rez, director, interventie=None, masuri_alt=None, director_png=N
         pg.evaluate("(e) => { window.__exceptieB = e; }", EXCEPTII_B.get(nume))
         pg.evaluate("(l) => { window.__pastreazaRenunta = l; }", PASTREAZA_RENUNTA)
         masuri = pg.evaluate(open(MASURI, encoding="utf-8").read())
+        masuri["ds2"] = selectie_initiala(pg, nume)
+        if eroare:
+            masuri["ds2"] = {"verdict": "NEEXECUTAT", "motive": [eroare]}
+        if masuri["ds2"]["verdict"] == "PICĂ":
+            masuri["pica"]["d"].extend("DS cap. 2 — " + m for m in masuri["ds2"]["motive"])
         if masuri_alt:
             masuri["masuri_alt"] = pg.evaluate(open(masuri_alt, encoding="utf-8").read())
         masuri.update({"ecran": nume, "rezolutie": rez, "firma": e.get("firma"), "nivel": e.get("nivel"), "eroare_deschidere": eroare or None,
@@ -744,8 +825,20 @@ def _pas(pg, pas):
         pg.fill("#cautare-fereastra", pas["cauta"])
         pg.wait_for_timeout(700)
         pg.locator("#cautare-fereastra-rez .cautare-item").first.click(timeout=20000)
+    elif "istoric_cu_facturi" in pas:
+        # Snapshotul S1 are facturi în octombrie. O singură apăsare pe luna precedentă îmbătrânea.
+        for _ in range(int(pas["istoric_cu_facturi"])):
+            if pg.locator("button.fac-frand-btn").first.is_visible():
+                break
+            anterior = pg.locator("#fac-prev").element_handle()
+            anterior.click()
+            anterior.wait_for_element_state("hidden", timeout=15000)
+            pg.locator("#fac-prev").wait_for(state="visible")
     elif "scrie" in pas:
         pg.fill(pas["scrie"], pas["valoare"])
+        if pas["scrie"] in ("#cautare-globala", "#cautare-fereastra"):
+            lista = "#cautare-rez" if pas["scrie"] == "#cautare-globala" else "#cautare-fereastra-rez"
+            pg.locator(lista + " .cautare-item").first.wait_for(state="visible")
     elif "pauza" in pas:
         pass
     else:

@@ -15,7 +15,7 @@
 // Starea o dă piesa: câmpurile obligatorii ale ecranului sunt etichetele cu „*”; cât un câmp vizibil de acest fel e gol, butonul principal e
 // inactiv, cu motivul „Completează: …” în bară. Ecranul spune doar ce e obligatoriu; el nu-și mai ține butonul activ / inactiv.
 
-import { alegereButoane, alegereComutator, alegereText, esteAlege, inactiv, activ, MAX_BUTOANE, cate } from "./api.js?v=d70216bf9f";
+import { focusFaraSalt, alegereButoane, alegereComutator, alegereText, esteAlege, inactiv, activ, MAX_BUTOANE, cate } from "./api.js?v=d70216bf9f";
 import { listaCuCautare, tabeleDSAplica, carduriDSAplica, listeDSAplica, coloaneDateSumeAplica, tiparesteTabel, LISTE_ASTEA } from "./ds_piese.js?v=94e7d4f4e6";
 
 const _normalizeaza = (t) => String(t || "").replace(/\*/g, "").replace(/\s+/g, " ").trim();
@@ -166,7 +166,7 @@ const _vizibilSauInDetails = (b) => {
 };
 
 function _dinCatalog(corp, bara) {
-  const eligibil = (b) => b.tagName === "BUTTON" && !bara.contains(b) && _vizibilSauInDetails(b) && !b.closest("table, template, .tn-actiuni, .pr-rand, .fereastra-antet, .ds-semnal-cutie, .ds-rezumat-cutie, .set-meniu");   // [17.3] intrarea „Schimbă parola” din meniul Setări cont nu e acțiunea ferestrei
+  const eligibil = (b) => b.tagName === "BUTTON" && !b.matches("[data-selectie][aria-expanded=true]") && !bara.contains(b) && _vizibilSauInDetails(b) && !b.closest("table, template, .tn-actiuni, .pr-rand, .fereastra-antet, .ds-semnal-cutie, .ds-rezumat-cutie, .set-meniu");   // [17.3] intrarea „Schimbă parola” din meniul Setări cont nu e acțiunea ferestrei
   const butoane = [...corp.querySelectorAll("button")].filter(eligibil);
   for (const rx of CATALOG_ACTIUNE_PRINCIPALA) {
     const g = butoane.find((b) => rx.test(_normalizeaza(b.textContent)));
@@ -188,7 +188,7 @@ function _proxy(sursa) {
 }
 
 function _alege(corp, bara, areDeja, titlu) {
-  const liber = (b) => !(b.__retras && areDeja !== false);   // o acțiune retrasă din bară nu o ia înapoi cât alta e în bară (altfel s-ar schimba la nesfârșit)
+  const liber = (b) => !b.closest("[data-formular-ds][hidden]") && !(b.__retras && areDeja !== false);   // o acțiune retrasă din bară nu o ia înapoi cât alta e în bară (altfel s-ar schimba la nesfârșit)
   const marcat = [...corp.querySelectorAll("[data-actiune-principala]")].filter((b) => !bara.contains(b) && liber(b)).pop();
   if (marcat) return marcat;
   if (EXPORT_PDF.test(titlu || "")) return _pdfulFerestrei(corp, bara, liber);   // [17.5-D, 819] în ferestrele de export PDF-ul e acțiunea, înaintea barei fixe, a formularului și a catalogului
@@ -279,6 +279,20 @@ function sincronizeazaBaraAdaptiva(corp, bara) {
 
 /** Pune bara de jos pe fereastra `fer`; întoarce `{ sincronizeaza, bara }`. `renunta` = ce face „Renunță” (un pas înapoi / închide) pe ferestrele din PASTREAZA_RENUNTA. */
 export function baraDeJos(fer, corp, { renunta }) {
+  // DS §2. Inclusiv panourile reconstruite după o alegere. Nicio scriere la deschidere.
+  corp.addEventListener("click", (ev) => {
+    const buton = ev.target.closest("button[data-selectie]");
+    if (!buton || !corp.contains(buton)) return;
+    const zona = corp.querySelector("#" + CSS.escape(buton.getAttribute("aria-controls")));
+    if (!zona) return;
+    zona.hidden = !zona.hidden;
+    buton.setAttribute("aria-expanded", String(!zona.hidden));
+    if (!zona.hidden) {
+      const camp = [...zona.querySelectorAll("input, textarea, button")].find(
+        c => !c.disabled && c.tabIndex >= 0 && c.getClientRects().length);
+      if (camp) focusFaraSalt(camp);
+    }
+  });
   const bara = document.createElement("div");
   bara.className = "fereastra-jos";
   bara.innerHTML = `<span class="fj-motiv" aria-live="polite"></span><span class="fj-butoane"></span>`;
@@ -309,7 +323,7 @@ export function baraDeJos(fer, corp, { renunta }) {
     const faraPrincipal = !corp.querySelector("#firma-emite-direct") && (FARA_ACTIUNE_PRINCIPALA.test(titlu) || _esteMeniu(corp, bara));   // ecran de stare sau meniu de butoane: bara rămâne, fără principal și fără „Renunță”
     if (principal && !principal.isConnected) principal = null;
     // acțiunea de bară care are un original în ecran (găsit de catalog): dacă originalul a dispărut sau nu se mai vede, și butonul din bară pleacă odată cu el
-    if (principal && principal.__sursa && (!principal.__sursa.isConnected || !_vizibil(principal.__sursa))) { principal.remove(); principal = null; }
+    if (principal && principal.__sursa && (!principal.__sursa.isConnected || !_vizibil(principal.__sursa) || principal.__sursa.matches("[data-selectie][aria-expanded=true]"))) { principal.remove(); principal = null; }
     // [17.5-F, 822] acțiunea mutată din ecran pe care ecranul a ascuns-o (`hidden`) se întoarce la locul ei și bara rămâne liberă pentru acțiunea următoare a ferestrei
     if (principal && !principal.__sursa && (principal.hidden || (principal.__origine && principal.__origine.parentElement && principal.__origine.parentElement.closest("[hidden]")))) {   // [AC182] și când panoul de unde a venit (tabul) s-a ascuns
       const urma = principal.__origine;

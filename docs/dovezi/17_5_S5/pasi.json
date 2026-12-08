@@ -4,8 +4,8 @@
       "id": "a.1",
       "pas": "cabinet",
       "operator": "text_vizibil",
-      "valoare": "Firmele mele",
-      "cheie": "dom:.firmele-mele h2|text"
+      "valoare": "Suport",
+      "cheie": "dom:.cab-salut [data-banda=\"raport\"] .cab-card-titlu|text"
     },
     {
       "id": "a.2",

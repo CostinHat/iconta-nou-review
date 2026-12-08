@@ -430,6 +430,7 @@ def test_def_c186_refuzul_numai_pe_campuri_nu_mai_vine_si_in_fereastra(patron, f
     pg = patron.pg
     pg.fill("#em-cui", DANTE)
     pg.fill("#em-nume", DANTE_NUME)
+    pg.fill("#em-adresa", "Strada Exemplu 10")
     pg.select_option("#em-l0-articol", label=pg.locator("#em-l0-articol option", has_text=firma_cv["marfa"]).first.inner_text())
     pg.fill("#em-l0-cantitate", "1")
     pg.fill("#em-l0-pret_unitar", "10")

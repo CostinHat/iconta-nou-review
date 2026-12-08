@@ -7,16 +7,14 @@ from playwright.sync_api import expect
 from conftest import BAZA
 from e2e_meniuri_17_5_CAT import sesiune_izolata
 from e2e_pilot_17_5_V import verdict_real
-from e2e_pilot_17_5_F157 import F1, home, window
+from e2e_pilot_17_5_F157 import F1, firm, home, window
 
 SEF = "dovada.71507@sesiuneab.test"
 
 
 def firma(pg):
-    home(pg)
+    firm(pg, F1)
     w = window(pg)
-    rand = pg.locator(".firmele-mele").get_by_role("row").filter(has=pg.get_by_text(F1, exact=True))
-    rand.get_by_role("button", name="Deschide").click()
     expect(w.locator("#firma-emite-direct")).to_be_visible()
     return w
 

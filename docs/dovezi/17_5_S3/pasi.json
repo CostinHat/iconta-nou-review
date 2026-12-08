@@ -11,8 +11,8 @@
       "id": "a.2",
       "pas": "pagina-cabinetului",
       "operator": "text_vizibil",
-      "valoare": "Firmele mele",
-      "cheie": "dom:.firmele-mele:has(~ .cab-grila) h2|text"
+      "valoare": "Suport",
+      "cheie": "dom:.cab-salut [data-banda=\"raport\"] .cab-card-titlu|text"
     },
     {
       "id": "a.3",

@@ -60,7 +60,7 @@ def stare_deschidere(js):
         return "nedeschis", "JSON lipsă"
     if js.get("eroare_deschidere"):
         return "nedeschis", js["eroare_deschidere"]
-    if any(NEDESCHIS_FARA_FEREASTRA in m for r in js.get("pica", {}).values() for m in r):
+    if not js.get("masuri_alt", {}).get("lista_cautare") and any(NEDESCHIS_FARA_FEREASTRA in m for r in js.get("pica", {}).values() for m in r):
         return "nedeschis", NEDESCHIS_FARA_FEREASTRA
     if "masuri_alt" not in js:
         return "nedeschis", "detectorul n-a întors rezultat"
@@ -72,6 +72,8 @@ def rand_ecran(nume, rez, js):
     stare, motiv = stare_deschidere(js)
     alt = js.get("masuri_alt") if isinstance(js, dict) else None
     r = {"ecran": nume, "rezolutie": rez, "stare": stare, "motiv": motiv, "numar": None, "lat": None, "inalt": None, "iesit": None, "taiate": []}
+    if isinstance(js, dict) and "ds2" in js:
+        r["ds2"] = js["ds2"]
     if alt is not None:
         r["taiate"] = alt["taiate"]
         r["numar"] = len(alt["taiate"])
@@ -123,6 +125,13 @@ def scrie_rezultate(randuri, iesire, eticheta, durata, asteptate=None):
     scurt = [{**{k: r[k] for k in ("ecran", "rezolutie", "stare", "motiv", "numar")}, "taiate": r["taiate"][:TAIETURI_PE_ECRAN]} for r in randuri]
     json.dump(scurt, open(os.path.join(iesire, "baza_text_taiat.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     open(os.path.join(iesire, "rezumat.txt"), "w", encoding="utf-8").write(rezumat(randuri, eticheta, durata))
+    if any("ds2" in r for r in randuri):
+        with open(os.path.join(iesire, "selectie_initiala.json"), "w", encoding="utf-8") as f:
+            json.dump([{"ecran": r["ecran"], "rezolutie": r["rezolutie"], "ds2": r.get("ds2")} for r in randuri],
+                      f, ensure_ascii=False, indent=1)
+        if any(r["stare"] != "ok" or r.get("ds2", {}).get("verdict") != "TRECE" for r in randuri):
+            print("[R12] REFUZ: ecran nedeschis ori DS cap. 2 neverificat/roșu", file=sys.stderr)
+            return 1
     if asteptate is not None:
         obtinute = {(r["ecran"], r["rezolutie"]) for r in randuri}
         if obtinute != asteptate or len(randuri) != len(asteptate):
@@ -175,7 +184,11 @@ def matrice(iesire, eticheta):
             r = randuri[-1]
             print("[matrice_text_taiat] %d/%d %s %s: %s, tăieturi=%s" % (len(randuri), len(intrari) * len(REZOLUTII), r["ecran"], rez, r["stare"], r["numar"]), flush=True)
     asteptate = {(e["nume"], rez) for e in intrari for rez in REZOLUTII}
-    return scrie_rezultate(randuri, iesire, eticheta, round(time.time() - t0), asteptate)
+    rc = scrie_rezultate(randuri, iesire, eticheta, round(time.time() - t0), asteptate)
+    if not randuri or any("ds2" not in r for r in randuri):
+        print("[R12] REFUZ: lipsesc măsurătorile DS cap. 2", file=sys.stderr)
+        return 1
+    return rc
 
 
 # ── calibrarea ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

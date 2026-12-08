@@ -715,7 +715,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       const selArticol = `
         <input type="text" class="camp-input em-l-cauta-articol" id="em-l${i}-cauta-articol" aria-label="Caută articolul în stoc" placeholder="Caută articolul în stoc…" autocomplete="off" style="margin-bottom:4px">
         <select class="camp-input em-l-articol" id="em-l${i}-articol" aria-label="Articol de stoc" style="margin-bottom:6px">
-          <option value="">— fără articol (serviciu) —</option>
+          <option value="" data-optiune-goala>— fără articol (serviciu) —</option>
           ${articole.map((a) => `<option value="${a.id}"${String(a.id) === String(l.articol_id) ? " selected" : ""} data-den="${esc(a.denumire)}" data-um="${esc(a.um || "")}" data-cauta="${esc(a.barcode || "")}">${esc(a.denumire)} · ${esc(stocLaAlegere(a))}</option>`).join("")}
         </select>`;
       // [05.10.2026, comanda Costin pct.9] pe o firmă cu stoc, linia fără articol spune că marfa nu se descarcă din gestiune

@@ -49,7 +49,8 @@ def _patron_uid():
 
 # ── 564 — Chei API ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 def _chei_api(patron):
-    deschide_setari_panou(patron, "Chei API", "#set-cheie-noua")
+    deschide_setari_panou(patron, "Chei API", '[data-selectie="cheie"]')
+    patron.pg.locator(_F + '[data-selectie="cheie"]').click()
     patron.pg.wait_for_selector(_F + "#set-chei-lista:not(:has(.ecran-nota))", timeout=25000)
 
 

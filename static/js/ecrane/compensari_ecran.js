@@ -38,6 +38,9 @@ export async function ecranCompensari(corp, nav, t, opt = {}) {
     }
     const parteneri = p.parteneri || [];
     if (ales && !parteneri.some((x) => x.cui === ales)) ales = null;   // partenerul se ALEGE (DS cap.17): niciunul preselectat
+    // DS §17. Cu un singur partener, alegereText ar declanșa change după deschidere
+    // și ar înlocui formularul chiar în timpul primei editări. Aceeași valoare, într-o randare.
+    if (!ales && parteneri.length === 1) ales = parteneri[0].cui;
     const x = parteneri.find((y) => y.cui === ales);
     const facturi = x ? Object.fromEntries([...x.emise, ...x.primite].map((f) => [f.id, f])) : {};
     const perechi = x ? x.perechi : [];
@@ -66,6 +69,9 @@ export async function ecranCompensari(corp, nav, t, opt = {}) {
         <p class="pf-intro">Datoriile reciproce cu același partener se sting prin compensare până la cea mai mică dintre ele (Codul civil
           art.1616), la data ordinului de compensare (HG 685/1999). Fiecare pereche primește o notă 401 = 4111; pe o factură în sistemul TVA
           la încasare, partea compensată mută și TVA-ul, ca o încasare sau o plată.</p>
+      </div>
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-cz" data-selectie="cz" data-fara-zona data-fara-actiune="arată formularul la cerere">Compensare nouă</button>
+      <div id="zona-cz" data-formular-ds hidden>
         ${parteneri.length ? `<div class="grila-doc">
           <label class="camp"><span class="camp-eticheta">Partener</span>
             <select class="camp-input" id="cz-partener">${ales ? "" : ALEGE}${parteneri.map((y) => `<option value="${esc(y.cui)}"${y.cui === ales ? " selected" : ""}>${esc(y.partener || y.cui)} · CUI ${esc(y.cui)}</option>`).join("")}</select></label>
@@ -75,7 +81,6 @@ export async function ecranCompensari(corp, nav, t, opt = {}) {
             <input class="camp-input" id="cz-numar" maxlength="40" value="${esc(corp._czNumar || "")}"></label>
         </div>
         <p id="cz-total"><b>De compensat:</b> ${bani(total)} lei${x ? ` · <b>de încasat de la partener:</b> ${bani(x.emise.reduce((s, f) => s + Number(f.rest), 0))} lei · <b>de plătit partenerului:</b> ${bani(x.primite.reduce((s, f) => s + Number(f.rest), 0))} lei` : ""}</p>` : ""}
-      </div>
       ${!parteneri.length ? `<div class="stare-goala" id="cz-gol">Niciun partener cu facturi emise neîncasate și facturi primite neplătite în același timp.</div>`
         : !ales ? `<div class="stare-goala" id="cz-alege">Alege partenerul: compensarea stinge facturile lui emise cu cele primite.</div>`
         : perechi.length ? `<table class="fd-tabel" id="cz-tabel"><thead><tr><th>Factura emisă (creanța)</th><th class="fd-td-num">Rest de încasat</th>
@@ -88,8 +93,14 @@ export async function ecranCompensari(corp, nav, t, opt = {}) {
         <div id="cz-mesaj"></div>
         <p class="dec-bara"><button class="buton-primar" id="cz-genereaza" data-genereaza-nota data-actiune="POST /tenants/{tenant_id}/compensari"
           ${perechi.length ? "" : "disabled"}>Generează compensarea</button></p>
-      </div>`;
+      </div></div>`;
     const sel = corp.querySelector("#cz-partener");
+    const deschide = corp.querySelector('[data-selectie="cz"]');
+    if (!parteneri.length) {
+      deschide.hidden = true;
+      corp.querySelector("#cz-rezumat").after(corp.querySelector("#cz-gol"), corp.querySelector("#cz-mesaj"));
+    } else if (corp._compensareActiva) deschide.click();
+    deschide.addEventListener("click", () => { corp._compensareActiva = deschide.getAttribute("aria-expanded") !== "true"; });
     if (sel) sel.addEventListener("change", () => { ales = sel.value; Object.keys(sume).forEach((k) => delete sume[k]); mesajDupa = null; deseneaza(); });
     const tine = () => {
       corp._czData = (corp.querySelector("#cz-data") || {}).value;

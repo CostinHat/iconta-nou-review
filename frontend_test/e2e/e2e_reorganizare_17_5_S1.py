@@ -21,16 +21,37 @@ SEF = "dovada.71507@sesiuneab.test"
 ASISTENT = "dovada.71508@sesiuneab.test"
 
 
-@pytest.fixture
-def pagina(browser):
+def _pagina(browser, email):
     assert urlsplit(BAZA).hostname in ("localhost", "127.0.0.1")
     assert sql("SELECT current_database()") == [("iconta_test",)]
     with browser.new_context(viewport={"width": 603, "height": 590}, service_workers="block") as c:
         c.clock.set_fixed_time(MOMENT_REF)
-        c.add_init_script(sesiune(SEF))
+        c.add_init_script(sesiune(email))
         pg = c.new_page()
         pg.set_default_timeout(12000)
         yield pg
+
+
+@pytest.fixture
+def pagina(browser):
+    yield from _pagina(browser, SEF)
+
+
+@pytest.fixture
+def pagina_asistent(browser):
+    yield from _pagina(browser, ASISTENT)
+
+
+CARD_FIRME = "button.cab-card:has([data-cheie='firme'])"
+
+
+def deschide_lista(pg, firma):
+    pg.locator(CARD_FIRME).click()
+    w = window(pg)
+    w.locator("#opt-existente").click()
+    buton = w.locator("#firme-lista button.firme-rand").filter(has=pg.get_by_text(firma, exact=True))
+    expect(buton).to_be_visible()
+    return buton
 
 
 def rand(zona, nume):
@@ -42,28 +63,33 @@ def test_blocul_si_geometria(pagina, lat, inalt, pas):
     with verdict_real(pas):
         pagina.set_viewport_size({"width": lat, "height": inalt})
         home(pagina)
-        zona = pagina.locator(".firmele-mele")
-        expect(zona).to_have_count(1)
-        expect(rand(zona, F1).get_by_role("button", name="Deschide")).to_be_visible()
-        expect(zona.get_by_role("columnheader")).to_have_text(["Firma", "CUI", "Acțiune"])
-        assert zona.evaluate("""e => {
-          const g = e.parentElement.querySelector(':scope > .cab-grila');
-          const a = e.getBoundingClientRect(), b = g.getBoundingClientRect();
-          return a.height > 0 && b.height > 0 && a.bottom <= b.top + 1 &&
-            a.left >= -1 && a.right <= innerWidth+1 && document.documentElement.scrollWidth <= innerWidth+1 &&
-            [...e.querySelectorAll('tbody button')].every(x => {
-              const t=x.getBoundingClientRect(), r=x.closest('tr').getBoundingClientRect();
-              return t.height > 0 && t.width > 0 && t.top >= r.top-1 && t.bottom <= r.bottom+1 && t.right <= a.right+1;
-            });
-        }""")
+        expect(pagina.locator(".firmele-mele")).to_have_count(0)
+        expect(pagina.locator(CARD_FIRME)).to_be_visible()
+        # AC380. Geometria și acțiunile tabelului se păstrează la asistent.
+        with pagina.context.browser.new_context(viewport=pagina.viewport_size, service_workers="block") as c:
+            c.add_init_script(sesiune(ASISTENT))
+            pg = c.new_page()
+            home(pg)
+            zona = pg.locator(".firmele-mele")
+            expect(zona).to_have_count(1)
+            expect(rand(zona, F1).get_by_role("button", name="Deschide")).to_be_visible()
+            expect(zona.get_by_role("columnheader")).to_have_text(["Firma", "CUI", "Acțiune"])
+            assert zona.evaluate("""e => {
+              const g = e.parentElement.querySelector(':scope > .cab-grila');
+              const a = e.getBoundingClientRect(), b = g.getBoundingClientRect();
+              return a.height > 0 && b.height > 0 && a.bottom <= b.top + 1 &&
+                a.left >= -1 && a.right <= innerWidth+1 && document.documentElement.scrollWidth <= innerWidth+1 &&
+                [...e.querySelectorAll('tbody button')].every(x => {
+                  const t=x.getBoundingClientRect(), r=x.closest('tr').getBoundingClientRect();
+                  return t.height > 0 && t.width > 0 && t.top >= r.top-1 && t.bottom <= r.bottom+1 && t.right <= a.right+1;
+                });
+            }""")
 
 
 def test_selectie_reala_si_antet(pagina):
     with verdict_real("b.3"):
         home(pagina)
-        z = pagina.locator(".firmele-mele")
-        expect(z).to_be_visible()
-        rand(z, F1).get_by_role("button", name="Deschide").click()
+        deschide_lista(pagina, F1).click()
         w = window(pagina)
         expect(w.locator("#fa-facturi")).to_be_visible()
         expect(w.locator("#firma-emite-direct")).to_be_visible()
@@ -78,8 +104,10 @@ def test_selectie_reala_si_antet(pagina):
         expect(w.locator("#fg-termene button")).to_have_attribute("aria-expanded", "false")
         expect(w.locator("#zilnic-declaratii")).to_be_visible()
         expect(w.locator("#zilnic-inchidere")).to_be_visible()
+        w.locator("button[data-schimba-firma]").click()
+        expect(liste.get_by_role("row").nth(1)).to_contain_text(F5)
         w.locator(".nav-x").click()
-        expect(z.get_by_role("row").nth(1)).to_contain_text(F5)
+        expect(pagina.locator(".firmele-mele")).to_have_count(0)
 
 
 def test_firmele_asistentului(browser):
@@ -97,7 +125,8 @@ def test_firmele_asistentului(browser):
 
 
 @pytest.mark.parametrize("n,pas", [(0, "b.5"), (10, "b.6"), (11, "b.7")])
-def test_limita_si_cautarea(pagina, n, pas):
+def test_limita_si_cautarea(pagina_asistent, n, pas):
+    pagina = pagina_asistent
     with verdict_real(pas):
         # Caz de limită al prezentării. Drepturile și recența se probează separat pe serverul real.
         firme = [{"id": k, "nume": f"Firma probă {k:02}", "cui": str(90000+k)} for k in range(n)]
@@ -155,15 +184,10 @@ class Traseu:
 
     def intra(self, firma, baza):
         home(self.pg)
-        if baza:
-            self.clic(self.pg.locator("button.cab-card:has([data-cheie='firme'])"), "Firme")
-            self.clic(self.w.locator("#opt-existente"), "Firme existente")
-            self.clic(self.w.locator("#firme-lista button.firme-rand").filter(
-                has=self.pg.get_by_text(firma, exact=True)), firma)
-        else:
-            expect(self.pg.locator(".firmele-mele")).to_be_visible()
-            self.clic(rand(self.pg.locator(".firmele-mele"), firma).get_by_role(
-                "button", name="Deschide"), firma)
+        self.clic(self.pg.locator(CARD_FIRME), "Firme")
+        self.clic(self.w.locator("#opt-existente"), "Firme existente")
+        self.clic(self.w.locator("#firme-lista button.firme-rand").filter(
+            has=self.pg.get_by_text(firma, exact=True)), firma)
         expect(self.w.locator(".fir-firma")).to_contain_text(firma)
 
     def card(self, cheie):
@@ -426,6 +450,7 @@ def masoara(pg, note, baza):
         elif nume == "inchidere":
             inchidere(t)
         elif nume == "solicitare":
+            t.clic(t.w.locator('[data-selectie="sol"]'), "Scrie un mesaj")
             t.w.locator("#sol-input").fill("Răspuns de probă")
             t.clic(t.w.locator("#sol-trimite-btn"), "Trimite", intentie=True)
         else:
@@ -447,7 +472,17 @@ def test_masura_permanenta(pagina, pereche_note):
         assert set(reper["sarcini"]) == set(ISTORIC)
         assert 0 < reper["total"] <= 63
         assert reper["total"] == sum(e[0] != "stare" for v in reper["sarcini"].values() for e in v)
-        assert rezultat["total"] <= reper["total"], (rezultat["total"], reper["total"])
+        # AC380. Numărăm și verificăm separat cele două clicuri suplimentare.
+        # Pentru restul fiecărui parcurs păstrăm reperul măsurat în S3.
+        acces = [["navigare", "Firme", "clic"], ["navigare", "Firme existente", "clic"]]
+        for cheie, traseu in rezultat["sarcini"].items():
+            assert traseu[:2] == acces and traseu[2] == reper["sarcini"][cheie][0], (cheie, traseu)
+        # DS §2. Editorul se deschide o dată, numai pe traseul de răspuns.
+        assert sum(e[1] == "Scrie un mesaj" for e in rezultat["sarcini"]["solicitare"]) == 1
+        supliment = len(ISTORIC) * len(acces) + 1
+        assert rezultat["total"] == sum(e[0] != "stare" for v in rezultat["sarcini"].values() for e in v)
+        assert rezultat["total"] - supliment <= reper["total"], (rezultat["total"], supliment, reper["total"])
+        print("AC380 clicuri", rezultat["total"], "din care acces suplimentar", supliment, flush=True)
         for cheie in ISTORIC:
             inaplicabile = lambda d: [e for e in d["sarcini"][cheie] if e[0] == "stare"]
             assert inaplicabile(rezultat) == inaplicabile(reper), ("stare diferită", cheie)
@@ -492,11 +527,9 @@ def test_rol_refuzat_si_izolare(pagina):
 def test_recente_limita_si_stocare_indisponibila(pagina):
     with verdict_real("b.10"):
         home(pagina)
-        zona = pagina.locator(".firmele-mele")
         pagina.evaluate("localStorage.setItem('iconta_firme_recente:71507','[4,3,2,1,5,6,6]')")
-        deschide = rand(zona, F1).get_by_role("button", name="Deschide", exact=True)
-        expect(deschide, "b.10: firma F1 trebuie să poată fi deschisă din Firmele mele").to_be_visible()
-        deschide.click()
+        deschide_lista(pagina, F1).click()
+        expect(window(pagina).locator("#fa-facturi")).to_be_visible()
         assert pagina.evaluate("JSON.parse(localStorage.getItem('iconta_firme_recente:71507'))") == [105779,4,3,2,1]
         home(pagina)
         pagina.evaluate("""() => {
@@ -507,7 +540,7 @@ def test_recente_limita_si_stocare_indisponibila(pagina):
             return set.call(this,k,v);
           };
         }""")
-        rand(zona,F1).get_by_role("button",name="Deschide").press("Enter")
+        deschide_lista(pagina, F1).press("Enter")
         expect(window(pagina).locator("#fa-facturi")).to_be_visible()
 
 
@@ -579,7 +612,8 @@ def test_iesire_din_bara_si_reintrare(pagina):
                 c.add_init_script(sesiune(SEF))
                 pg = c.new_page()
                 home(pg)
-                expect(pg.locator(".firmele-mele")).to_be_visible()
+                expect(pg.locator(CARD_FIRME)).to_be_visible()
+                expect(pg.locator(".firmele-mele")).to_have_count(0)
         finally:
             pagina.remove_listener("response", retine_raspunsul)
             sql("DELETE FROM public.sesiuni_revocate WHERE amprenta=%s", (digest,))

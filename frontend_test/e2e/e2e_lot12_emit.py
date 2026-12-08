@@ -149,9 +149,9 @@ def test_def_488_articolul_din_stoc_se_cauta_in_lista(patron, firma_emit):
     pg.fill("#em-l0-cauta-articol", "surub")
     pg.dispatch_event("#em-l0-cauta-articol", "input")
     optiuni = pg.eval_on_selector_all("#em-l0-articol option", "els => els.map(e => e.textContent.trim())")
-    assert optiuni == ["— fără articol (serviciu) —", "Șurub M8 zincat · stoc 100 buc"], optiuni
+    assert optiuni == ["— fără articol (serviciu) —", "Șurub M8 zincat · stoc validat 100 buc"], optiuni
     patron.captura("cautare")
-    pg.select_option("#em-l0-articol", label="Șurub M8 zincat · stoc 100 buc")
+    pg.select_option("#em-l0-articol", label="Șurub M8 zincat · stoc validat 100 buc")
     pg.wait_for_function("() => document.querySelector('#em-l0-descriere').value === 'Șurub M8 zincat'", timeout=5000)
     assert pg.input_value("#em-l0-um") == "buc"
     pg.fill("#em-l0-cauta-articol", "xyz")

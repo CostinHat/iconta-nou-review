@@ -9522,7 +9522,7 @@
     "click": "#fac-istoric"
    },
    {
-    "click": "#fac-prev"
+    "istoric_cu_facturi": 12
    },
    {
     "click": "button.fac-frand-btn"
@@ -9584,6 +9584,9 @@
      {
       "click": "button",
       "text": "Chei API"
+     },
+     {
+      "click": "[data-selectie=\"cheie\"]"
      },
      {
       "focus": "#set-cheie-nume"
@@ -9753,9 +9756,9 @@
   ]
  },
  {
-  "nume": "Declarație D177 F1 pasul 2",
+  "nume": "Declarație D177 F2 pasul 2",
   "nivel": "firma",
-  "firma": "F1",
+  "firma": "F2",
   "grup": "firma",
   "pasi": [
    {
@@ -9873,7 +9876,7 @@
     "click": "#fac-istoric"
    },
    {
-    "click": "#fac-prev"
+    "istoric_cu_facturi": 12
    },
    {
     "click": "button.fac-frand-btn"
@@ -9916,5 +9919,44 @@
    ]
   },
   "functii": []
+ },
+ {
+  "nume": "Datele cabinetului (GDPR)",
+  "nivel": "cabinet",
+  "pasi": [
+   {
+    "click": "button.cab-card:has([data-cheie='setari'])"
+   },
+   {
+    "click": "button.meniu-card",
+    "text": "Datele cabinetului (GDPR)"
+   }
+  ],
+  "grup": "cabinet"
+ },
+ {
+  "nume": "Rezultate D394 din cabinet",
+  "nivel": "cabinet",
+  "pasi": [
+   {
+    "scrie": "#cautare-globala",
+    "valoare": "D394"
+   }
+  ],
+  "grup": "cabinet"
+ },
+ {
+  "nume": "Rezultate SPV din De validat",
+  "nivel": "cabinet",
+  "pasi": [
+   {
+    "click": "button.cab-card:has([data-cheie='validat'])"
+   },
+   {
+    "scrie": "#cautare-fereastra",
+    "valoare": "Conectare SPV"
+   }
+  ],
+  "grup": "cabinet"
  }
 ]

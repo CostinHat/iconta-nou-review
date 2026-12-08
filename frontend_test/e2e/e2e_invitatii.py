@@ -99,7 +99,8 @@ def _invita(superadmin):
     pg = superadmin.pg
     pg.goto(BAZA + "/", wait_until="domcontentloaded")
     pg.wait_for_selector(".cab-grila", timeout=30000)
-    pg.click("button.cab-card:has([data-cheie='invitatii'])")
+    pg.get_by_role("button").filter(has_text="Invitații cabinete").first.click()
+    pg.locator('[data-selectie="inv"]').click()
     pg.wait_for_selector("#inv-email", timeout=10000)
     pg.fill("#inv-email", EMAIL)
     pg.click("#inv-trimite")
@@ -130,6 +131,7 @@ def test_invitatie_superadminul_invita_iar_linkul_creeaza_contul_o_singura_data(
     pg = superadmin.pg
     assert link.split("#invitatie=")[0] == os.environ["ICONTA_BAZA_URL"] + "/"   # adresa publică a aplicației, din același mediu
     assert len(link.split("#invitatie=")[1]) == 43                 # token_urlsafe(32)
+    pg.locator("#inv-lista tbody tr", has_text=EMAIL).first.wait_for(state="visible", timeout=10000)
     assert pg.locator("#inv-lista tbody tr", has_text=EMAIL).count() == 1
     superadmin.captura("superadmin")
 

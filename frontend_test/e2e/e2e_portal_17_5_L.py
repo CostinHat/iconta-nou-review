@@ -687,6 +687,7 @@ def g2_mesaje(R, cp, f):
     sinteza = " ".join(carduri.first.locator(".cab-card-sinteza").inner_text().split())
     R.text("AC175-card", "titlu=%s;sinteza=%s" % (titlu_card, sinteza), "titlu=Mesaje către contabil;sinteza=Scrie un mesaj contabilului.", titlu_card == "Mesaje către contabil" and sinteza == "Scrie un mesaj contabilului.", "G2, ecranul de start")
     carduri.first.click(timeout=10000)
+    cp.locator(FER + ' [data-selectie="mesaj-portal"]').click()
     cp.wait_for_selector(FER + " #sol-input", timeout=30000)
     cp.wait_for_timeout(800)
     h2 = " ".join(cp.locator(FER + " .pf-titlu").first.inner_text().split())
@@ -714,6 +715,7 @@ def g2_mesaje(R, cp, f):
     try:
         acasa_pagina(cp)
         deschide_card(cp, ["Mesaje către contabil", "Solicitări"])
+        cp.locator(FER + ' [data-selectie="mesaj-portal"]').click()
         cp.wait_for_selector(FER + " #sol-input", timeout=30000)
         cp.fill(FER + " #sol-input", "Salut L173")
         cp.click(FER + " #sol-trimite-btn", timeout=10000)

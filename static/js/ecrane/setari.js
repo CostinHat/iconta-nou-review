@@ -147,10 +147,13 @@ export async function randeazaSetari(corp, nav) {
         <h2 class="pf-titlu">Chei API <span class="semne-ajutor">${semnAjutorGrup(["F005", "F114"], "Chei API")}</span></h2>
         <p class="mig-intro">Pentru conectarea altor aplicații la datele cabinetului. Cheia se afișează o singură dată.</p>
         <div id="set-chei-lista" data-actiune="GET /cabinet/api-chei"><p class="ecran-nota">Se încarcă...</p></div>
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-cheie" data-selectie="cheie" data-fara-actiune="arată formularul la cerere">Adaugă cheie API</button>
+      <div id="zona-cheie" data-formular-ds hidden>
         <label class="camp-eticheta" for="set-cheie-nume">Nume cheie</label>
         <input id="set-cheie-nume" class="camp-input" type="text" placeholder="ex: integrare CRM">
         <button class="buton-primar" id="set-cheie-noua" data-actiune="POST /cabinet/api-chei">Generează cheie nouă</button>
         <div class="" id="set-msg-chei"></div>
+      </div>
       </div>`;
     legaInapoi();
     _initChei(corp);
@@ -177,6 +180,8 @@ export async function randeazaSetari(corp, nav) {
         <div class="" id="gdpr-export-msg"></div>
       </div>
 
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-gdpr" data-selectie="gdpr" data-fara-actiune="arată formularul la cerere">Solicită ștergerea contului</button>
+      <div id="zona-gdpr" data-formular-ds hidden>
       <div class="panou" style="margin-top:16px">
         <div class="cap-titlu">Cerere de ștergere cont ${semnAjutor("F205")}</div>
         <div class="caseta-atentie"><div class="ca-mesaj">
@@ -195,7 +200,7 @@ export async function randeazaSetari(corp, nav) {
         </label>
         <button class="buton-sters" id="gdpr-cere" data-actiune="POST /gdpr/cerere-stergere" disabled>Trimite cererea de ștergere</button>
         <div class="" id="gdpr-cere-msg"></div>
-      </div>`;
+      </div></div>`;
     legaInapoi();
 
     const btnEx = corp.querySelector("#gdpr-export");

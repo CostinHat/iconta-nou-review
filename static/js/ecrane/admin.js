@@ -264,12 +264,15 @@ async function randeazaAdminInvitatii(corp) {
   corp.innerHTML = `
     <h2 class="pf-titlu">Invitații cabinete ${semnAjutor("F290")}</h2>
     <p class="pf-intro">Invitația creează contul unui cabinet adus de tine, oricum ar fi setată înregistrarea (cardul „Înregistrare”). E valabilă 14 zile și se folosește o singură dată, numai cu emailul invitat.</p>
+      <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-inv" data-selectie="inv" data-fara-actiune="arată formularul la cerere">Invită cabinet</button>
+      <div id="zona-inv" data-formular-ds hidden>
     <div class="rezumat-fix">   <!-- [lotul 10, 421 / 424, DS cap.9 v2.97 pct.5-6] invitația nouă și mesajul ei rămân sus cât derulezi lista -->
     <label class="camp" style="max-width:420px"><span class="camp-eticheta">Email cabinet <span class="oblig">*</span></span>
       <input type="email" id="inv-email" class="camp-input" autocomplete="off" data-bwignore="true" placeholder="nume@cabinet.ro"></label>
     <button class="buton-primar" id="inv-trimite" data-actiune="POST /admin/invitatii">Trimite invitația</button>
     <div id="inv-msg" style="margin-top:10px"></div>
     </div>
+      </div>
     <div id="inv-lista" style="margin-top:16px"></div>`;
   const lista = corp.querySelector("#inv-lista");
   // [lotul 13, găsită la e2e: încărcarea de la deschidere, lentă, sosea DUPĂ cea de după „Trimite invitația” și redesena lista peste

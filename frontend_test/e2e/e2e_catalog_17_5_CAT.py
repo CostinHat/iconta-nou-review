@@ -172,7 +172,8 @@ def test_matricea_alege_firma_chiar_din_cabinet(pagina):
         for lat, h in ((603, 590), (1366, 768)):
             pagina.set_viewport_size({"width": lat, "height": h})
             home(pagina)
-            expect(pagina.locator(".firmele-mele h2")).to_be_visible()
+            expect(pagina.locator("button.cab-card:has([data-cheie='firme']) .cab-card-titlu")).to_have_text("Firme")
+            expect(pagina.locator(".firmele-mele")).to_have_count(0)
             expect(pagina.locator(".fereastra-overlay:visible")).to_have_count(0)
             for pas in intrare["pasi"]:
                 tinta = pas.get("scrie") or pas.get("click")

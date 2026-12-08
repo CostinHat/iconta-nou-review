@@ -111,13 +111,13 @@ def test_def_231_pagina_principala_aceeasi_structura_fara_meniu_lateral(browser,
     with cont_asistent(firme=(T_COMERT,)) as a, ecran_cont(browser, request, a["email"]) as e:
         ma = _pagina(e)
         e.captura("asistent")
-        # AC370: ambele roluri au „Firmele mele” după salut și înaintea grilei.
-        # Zona de început depinde de starea contului (319 și 320).
-        structura = mp["structura"]
-        assert ma["structura"] == structura, (ma["structura"], structura)
-        assert [x for x in structura if x != "inceput"] == [
+        # AC380. Salutul, zona condiționată de început și grila rămân comune.
+        # Tabelul de firme se păstrează exclusiv la asistent.
+        assert [x for x in mp["structura"] if x != "inceput"] == ["cab-salut", "cab-grila"], mp
+        assert [x for x in ma["structura"] if x != "inceput"] == [
             "cab-salut", "firmele-mele", "cab-grila"
-        ], structura
+        ], ma
+        assert [x for x in ma["structura"] if x != "firmele-mele"] == mp["structura"]
         assert ma["meniu_lateral"] == mp["meniu_lateral"] == 0, (ma["meniu_lateral"], mp["meniu_lateral"])
         e.pg.click("button.cab-card:has([data-cheie='firme'])")
         e.pg.wait_for_selector("#firme-lista button.firme-rand", timeout=20000)

@@ -10,7 +10,7 @@ from playwright.sync_api import expect
 
 from conftest import BAZA
 from e2e_pilot_17_5_V import verdict_real
-from e2e_pilot_17_5_F157 import F1, home, window
+from e2e_pilot_17_5_F157 import F1, firm, home, window
 from e2e_meniuri_17_5_CAT import (
     alege_din_cautare, conturi, context_destinatie, ferestre, firma_de_proba,
     forme_cu_reper, functii_si_destinatii, operatiuni, sesiune_izolata,
@@ -40,13 +40,7 @@ def destinatii():
 
 
 def firma(pg, nume):
-    home(pg)
-    lista = pg.locator(".firmele-mele")
-    cauta = lista.get_by_role("searchbox")
-    if cauta.is_visible():
-        cauta.fill(nume)
-    rand = lista.get_by_role("row").filter(has=pg.get_by_role("cell", name=nume, exact=True))
-    rand.get_by_role("button", name="Deschide", exact=True).click()
+    firm(pg, nume)
     expect(window(pg).locator("#firma-emite-direct")).to_be_visible()
 
 
@@ -125,5 +119,14 @@ def test_fereastra_din_registru(f, pas, context_destinatie, request):
         with ctx.new_page() as pg:
             dialog = deschide(pg,f,nume)
             cod = cheie(f)
+            # S7. Include destinațiile fără rând propriu în matricea ferestrelor.
+            from scripts.verificator_design import selectie_initiala
+            for lat, h in [*DIM, (2133, 1111)]:
+                pg.set_viewport_size({"width": lat, "height": h})
+                pg.wait_for_load_state("networkidle", timeout=15000)
+                dialog.evaluate("e => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok(true))))")
+                ds = selectie_initiala(pg, cod)
+                print("DS2", json.dumps([cod,lat,h,ds],ensure_ascii=False), flush=True)
+                assert ds["verdict"] == "TRECE", (cod,lat,h,ds)
             rezultat = limite(pg, dialog, cod)
             assert all(r[2] and r[3] for r in rezultat), (cod, rezultat)

@@ -1,0 +1,18 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "cabinet",
+      "operator": "text_vizibil",
+      "valoare": "Suport",
+      "cheie": "dom:.cab-salut [data-banda=\"raport\"] .cab-card-titlu|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "panou",
+      "operator": "nr_randuri",
+      "valoare": "0",
+      "cheie": "dom:.firmele-mele, [data-firmele-mele], #titlu-firmele-mele|numar"
+    }
+  ]
+}

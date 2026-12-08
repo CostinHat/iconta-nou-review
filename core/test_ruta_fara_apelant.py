@@ -66,7 +66,6 @@ _ARTEFACTE = {
     ("GET", "/portal/facturi"), ("GET", "/portal/firme"),
     ("GET", "/portal/solicitari/contor"),
     ("POST", "/migrare/fisier"),
-    ("GET", "/tenants/{tenant_id}/perioade-blocate/istoric"),
     ("POST", "/tenants/{tenant_id}/s1003-valideaza"), ("GET", "/tenants/{tenant_id}/s1003-xml"),
     ("POST", "/tenants/{tenant_id}/s1005-valideaza"), ("GET", "/tenants/{tenant_id}/s1005-xml"),
     ("POST", "/tenants/{tenant_id}/stat-plata/corectie"),

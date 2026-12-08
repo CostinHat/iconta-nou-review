@@ -9,12 +9,13 @@ def ruleaza(pg, ctx):
     pg.set_viewport_size({"width":603,"height":590})
     def citeste(nume):
         print(VP.verifica_pagina(pg, ctx.lot, nume, ctx.parcurgere, ctx.verificator, ctx.pasi_json, ctx.csv))
-    pg.locator(".firmele-mele h2").wait_for()
+    pg.locator('.cab-salut [data-banda="raport"] .cab-card-titlu').wait_for()
     citeste("cabinet")
-    lista = pg.locator(".firmele-mele")
-    lista.get_by_role("row").filter(has=pg.get_by_text("F1 Comert Stoc SRL",exact=True)).get_by_role(
-        "button",name="Deschide").click()
+    pg.locator("button.cab-card:has([data-cheie='firme'])").click()
     sus = pg.locator(".fereastra-overlay:not(.fundal)")
+    sus.locator("#opt-existente").click()
+    sus.locator("#firme-lista button.firme-rand").filter(
+        has=pg.get_by_text("F1 Comert Stoc SRL", exact=True)).click()
     sus.locator("#firma-emite-direct").wait_for()
     sus.locator('[data-ecran-destinatie="conectare_spv"]').first.press("Enter")
     sus.locator(".fir-acum",has_text="Conectare SPV").wait_for()

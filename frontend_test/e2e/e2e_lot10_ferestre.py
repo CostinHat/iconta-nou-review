@@ -114,6 +114,7 @@ def test_def_421_ferestrele_cu_tabele_iau_ecranul_rezumatul_sus_actiunea_jos(pat
         _card(patron, "reginventar", "#ri-propune")
         pg.click("#ri-propune")
         pg.wait_for_selector(".fereastra:last-of-type .ri-ia", timeout=30000)
+        pg.locator('[data-selectie="ri"]').click()
         r, _o = _verifica(patron, "Registrul-inventar", "#ri-adauga")
         rele += r
         patron.captura("registrul_inventar")

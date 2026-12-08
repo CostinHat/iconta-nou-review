@@ -65,6 +65,7 @@ def ruleaza(pagina, ctx):
     pas("d")
     firma(pg)
     pg.click("#fa-planconturi")
+    pg.locator('[data-selectie="pcf"]').click()
     pg.wait_for_selector("#pcf-adauga", state="attached", timeout=20000)
     pas("e")
     firma(pg)
