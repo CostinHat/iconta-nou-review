@@ -1,6 +1,33 @@
 Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de lucru: §3 lotul, §4 deficiențele, §5 testarea, §6 publicarea, §7 datele cabinetului real, §8 raportul), apoi acest PREDARE_LANT.md, înainte de a începe.
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
+## LOTUL 17.5-S7 — panoul cabinetului (AC380), DS cap. 2, corecții și R12 — OPRIT NEPUBLICAT după poarta 1 ROȘU pe C fa27e0b2
+- Baza este 17.5-S6, publicat pe e360d8d91debd62de863384c051f98eaccff57d3. Snapshotul e S1 b89521f5. Fără migrare.
+- Ramura este `lucru/lot17-5s7` (worktree `~/iconta_lot17_5s7`); worktree-ul E e `~/iconta_E_lot17_5s7`.
+- C `fa27e0b2`:
+  - delta + praguri = arborele 5720a544;
+  - baza nouă pe E: 2.749 / 0;
+  - «inainte» pe E: a.1 trece, a.2 pică;
+  - hook 52 s; proba_contract verde.
+- Poarta 1 pe C: ROȘU, cu 4 regresii de lot, toate efecte ale DS cap. 2 asupra testelor vechi din plasă:
+  - C309: bara de jos față de harta 17.5-H;
+  - C310: K a.2, filele e-Transport;
+  - C311: F157 AC326, Țara în Clienți;
+  - C312: focus «De validat» 603×590, bifele de selecție numărate de `selectie_initiala`; depinde de starea plasei.
+  - Restul porții: 2.811 teste; b.1–b.36 36 / 36; Pilot lună 40 / 40; fazele 36 / 595 / 6.421 s.
+- Alte rezultate pe C:
+  - «dupa»: 2 / 2;
+  - haiku_1: «neefectuată» (C313: pasi_17_5_S7.txt fără descrieri);
+  - modulele din afara plasei: 17 / 17;
+  - R12: tăieturi 0 / 0 / 0 pe 327 de deschideri, dar refuz (C314: «confirmare storno F1» nedeschisă ×3; DS cap. 2 «PICĂ» ×9, clasa C312).
+- Pentru continuare decide arhitectul:
+  - C309–C311: testele și harta în `fisiere_permise` și `plasa_modificabile`, cu forma nouă, sau altă decizie de produs;
+  - C312: scutirea bifelor de rând în `selectie_initiala`;
+  - C313: descrierile oracolului;
+  - C314: pașii sau datele pentru «confirmare storno F1».
+- Apoi urmează un commit corectiv C2, rularea completă rămasă (1 din 2 consumată), «dupa» și haiku_2.
+- Raportul e `~/lot_17_5_S7_raport.md`, ZIP-ul `~/lot_17_5_S7.zip`, iar dosarul extern `~/dovezi_17_5_S7/`.
+
 ## LOTUL 17.5-S6 — AC375, AC376, AC377, AC379, C307 și corecțiile istorice
 - Bază 17.5-S5 publicată la 06.12.2026 22:40 pe 0e13a34df2f996136ba201f581d30334e868c5c4. Snapshot S1 b89521f5. Fără migrare.
 - S-au recuperat secțiunile S4 și S5. Rândul C307 din s5_DEFICIENTE.md lipsea din diferența inițială. S6 preia ambele forme ale tăierii listei de rezultate.
