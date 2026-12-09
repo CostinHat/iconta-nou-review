@@ -25406,3 +25406,18 @@ Sursa: «auditul Pilot din 13.11.2026, 45 de poziții, pe versiunea 17.5-I»; de
   - Publicarea cere o rulare completă nouă pe commitul corecției, a treia a lotului, deci rândul de excepție al arhitectului.
   - Celelalte dovezi de pe C rămân valabile pentru tot în afara docstring-ului: poarta VERDE, Pilot, R12, seriile E / C, istoricele, «dupa», haiku_1.
 
+
+### Corecția 1 a lotului 17.5-K1 (C323, 09–10.12.2026)
+- Lista numelor reale e citită din producție numai prin citire (`default_transaction_read_only=on`, confirmat).
+  - Conținut: numele cabinetelor cu `de_test = false`; din schemele lor, numele și CUI-urile firmelor (`tenants`, `firma_profil`; CUI cu și fără RO); seriile facturilor (niciuna nevidă).
+  - Lista e în `~/.garda_nume/lista.txt` (0600), în afara depozitului: 15 valori (10 din producție, 4 forme ale identificatorului facturii C323, 1 nume sintetic de calibrare).
+  - Valorile nu apar în terminal, în raport, în ZIP sau în Git.
+- OCR: rapidocr-onnxruntime în `~/venv_ocr` (fără root). Calibrarea pe numele sintetic: detectat pe PNG și PDF, zero pe imaginile fără el.
+- Garda externă e `~/.garda_nume/garda_hook.sh`, cu cinci legături în `~/.garda_nume/hooks` (`core.hooksPath`).
+  - pre-commit verifică căile și rândurile adăugate ale diff-ului staged; commit-msg verifică mesajul ($1). Potrivirea e literală, fără majuscule; lista lipsă, goală sau ilizibilă înseamnă refuz.
+  - Apoi `exec` pe `scripts/githooks/<hook>` din directorul în care git rulează hook-ul, cu aceleași argumente, același stdin și același cod de ieșire.
+  - Probată pe o clonă (fără remote): diff murdar și mesaj murdar refuzate, commit curat trecut; mesajul vechi invalid respins de commit-msg; `main` fără PASS refuzat de reference-transaction și de pre-push; post-commit activ (proba_la_commit). Martorul a fost scos.
+- Rescrierea ramurii: `reset --soft` la B și un singur commit prin hook-uri (garda + pre-commit 56 s), cu arborele lui 9e0e2053 și mesajele commiturilor înlocuite păstrate integral. 729c5777 nu mai e strămoșul niciunui ref.
+- Scanările se fac pe diff-urile B..C și B..HEAD, nu pe arborii întregi: trei valori ale listei apar pe main în fișiere neatinse de lot (C324).
+- A treia rulare completă, pe C 8737c8a5, cu rândul «rulare_completa 3» al arhitectului: VERDE.
+- Lanțul de după poartă e refăcut pe C: Pilot, R12, cele șase module K1, cele 17 istorice, «dupa» și haiku_2.

@@ -1617,3 +1617,12 @@ Frazele §4 pct.1: `docs/dovezi/17_5_Q9/fraze_4_1.md` (neschimbate în raport). 
   - Pe ramură, exemplul e înlocuit cu o serie și un număr sintetice. Schimbarea atinge numai docstring-ul; `core/test_k1_banca.py` 9 / 9.
   - O schimbare în `core/` după C nu trece regula strămoșului, iar a treia rulare completă cere rândul «rulare_completa 3 | motiv: …» al arhitectului în `exceptii_17_5_K1.txt`. Lotul se oprește nepublicat; nicio fază de publicare nu a pornit.
 
+  - Corecția 1 (10.12.2026; comanda `corectie_17_5_K1_1.txt`): istoria ramurii e rescrisă local din B 43b15bf5 într-un singur commit, C 8737c8a5b7600b5b48520c1d851fdfc2724ca980, cu arborele lui 9e0e2053. Commiturile vechi (729c5777 … 9e0e2053) nu mai sunt pe ramură și nu s-au împins niciodată.
+  - Scanarea B..C și B..HEAD (rândurile adăugate și scoase ale fiecărui commit și ale diff-ului cumulat, căile, mesajele integrale, `git log -i -G <ERE literal>` pe fiecare valoare) și OCR-ul pe fiecare imagine și PDF din diff: zero potriviri cu lista numelor reale și cu identificatorul facturii C323.
+  - Garda externă a numelor (lista din producție, în afara depozitului, `core.hooksPath` în afara depozitului) refuză de acum un commit cu nume reale în diff-ul staged sau în mesaj și înlănțuie cele cinci hook-uri ale depozitului.
+  - A treia rulare completă, pe C, cu excepția scrisă: VERDE.
+- C324 (găsită de Code, corecția 1) — în producție, unul dintre cabinetele cu `public.accounting_firms.de_test = false` e un cabinet de test (cuvântul de test e în numele lui) și conține firma publică de exemplu din testele depozitului.
+  - De aceea, 3 dintre cele 10 valori ale listei gărzii (numele cabinetului, numele și CUI-ul firmei) apar deja pe main: de 14, 604 și 1.491 de ori, în fișiere neatinse de lot.
+  - În diff-ul lotului (B..C, B..HEAD) apar de 0 ori, așa că scanările lotului sunt verzi. Garda refuză însă orice rând nou care ar repeta aceste valori.
+  - Lista le păstrează, după regula comenzii (`de_test = false`).
+  - Deschisă: marcajul cabinetului în producție îl decid Costin și arhitectul. Code nu scrie în producție.
