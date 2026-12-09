@@ -7,8 +7,8 @@
 // [270d / C36, 15.10.2026] Cererile de import din alta aplicatie apar in „De la utilizatori”, cu aplicatia in titlu; fisierele
 // firului (capturi si exporturi) se arata si se descarca prin ruta autentificata, nu din /static.
 
-import { api, semnAjutor, esc, refuzPeRand } from "../api.js?v=d70216bf9f";
-import { fisiereHTML, legaFisiere } from "./raporteaza.js?v=1c7aa06881";
+import { api, semnAjutor, esc, refuzPeRand, cate, arataMesaj, ALEGE } from "../api.js?v=7198fec7fe";
+import { fisiereHTML, legaFisiere } from "./raporteaza.js?v=d17e3dd06e";
 
 const LUNI = ["ian.","feb.","mar.","apr.","mai","iun.",
               "iul.","aug.","sep.","oct.","noi.","dec."];
@@ -24,14 +24,19 @@ function dataScurta(iso) {
 }
 
 function titluFir(r) {  // subiect sau inceputul primului mesaj; cererea de import: aplicatia
-  const t = r.tip === "cerere_import" ? `Cerere import din ${r.aplicatie || ""}`
+  // [17.5-K1, AC515] textul întreg (rândul crește pe două linii, fără tăiere și fără suprapunere)
+  return r.tip === "cerere_import" ? `Cerere import din ${r.aplicatie || ""}`
     : ((r.subiect && r.subiect.trim()) || (r.text || "").trim() || "(sesizare)");
-  return t.length > 70 ? t.slice(0, 70) + "\u2026" : t;
 }
+// [17.5-K1, AC514 / AC529] filele: „De la utilizatori” = toate sesizările oamenilor (și cele escaladate rămân aici); „De la AI” = coada escaladărilor
+// (asistentul AI le-a trimis la echipă, sau mutate de tine); „Nerăspunse” = firele cu un mesaj al utilizatorului fără răspuns, nelegate de un răspuns
+// dat în alt fir. Un fir apare o singură dată în fiecare filă, cu același ID în toate.
+const FILE = { useri: () => true, tine: (r) => !!r.pentru_admin, nerasp: (r) => !!r.nerasp };
+const _inFila = (r, fila) => (FILE[fila] || FILE.useri)(r);
+let _cauta = "";
 
 function copiazaTot(corp) {
-  const vrei = _tab === "tine";
-  const lista = _toate.filter((r) => !!r.pentru_admin === vrei);
+  const lista = _toate.filter((r) => _inFila(r, _tab));
   if (!lista.length) return;
   const blocuri = lista.map((r, i) => {
     const cap = `[${i + 1}] ${r.cabinet || ""}${r.autor ? " · " + r.autor : ""} (${dataScurta(r.ultim_mesaj_la || r.creat_la)})`;
@@ -63,14 +68,17 @@ export async function randeazaAdminRaportari(corp, nav) {
     <div class="rap-tabs">
       <button class="rap-tab rap-tab-activ" data-tab="useri">De la utilizatori <span class="rap-tab-nr" id="rap-nr-useri"></span></button>
       <button class="rap-tab" data-tab="tine">De la AI <span class="rap-tab-nr" id="rap-nr-tine"></span></button>
+      <button class="rap-tab" data-tab="nerasp"><span data-k1="nerasp">Nerăspunse</span> <span class="rap-tab-nr" id="rap-nr-nerasp"></span></button>
       <span class="rap-tabs-spatiu"></span>
       <button class="buton-secundar rap-copy-tot" id="rap-copy-tot" title="Copiază toate reclamațiile din această filă">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
         <span id="rap-copy-tot-text">Copiază tot</span>
       </button>
     </div>
+    <div class="rap-filtre"><input type="search" class="camp-input rap-cauta" id="rap-cauta" placeholder="Caută: subiect, cabinet, autor" aria-label="Caută în sesizări">
+      <span class="tip-desc" id="rap-numar" role="status"></span> <span id="rap-inchise-loc"></span></div>
     <div class="rap-split">
-      <div class="rap-col-lista"><div id="rap-lista"><p class="ecran-nota">Se încarcă…</p></div></div>
+      <div class="rap-col-lista"><div id="rap-lista" class="rap-lista"><p class="ecran-nota">Se încarcă…</p></div></div>
       <div class="rap-col-fir" id="rap-fir"><div class="rap-gol">Alege o sesizare din stânga.</div></div>
     </div>
   `;
@@ -83,6 +91,8 @@ export async function randeazaAdminRaportari(corp, nav) {
     }));
 
   corp.querySelector("#rap-copy-tot").addEventListener("click", () => copiazaTot(corp));
+  _cauta = "";
+  corp.querySelector("#rap-cauta").addEventListener("input", (e) => { _cauta = e.target.value; randeazaLista(corp, nav); });
 
   await incarcaLista(corp, nav);
 }
@@ -99,33 +109,41 @@ async function incarcaLista(corp, nav) {
 }
 
 function randeazaLista(corp, nav) {
-  const vrei = _tab === "tine";
-  const inchise = _toate.filter((r) => !!r.pentru_admin === vrei && r.stare === "inchisa").length;
-  const lista = _toate.filter((r) => !!r.pentru_admin === vrei && (_cuInchise || r.stare !== "inchisa"));
+  const q = (_cauta || "").trim().toLowerCase();
+  const seCauta = (r) => !q || [titluFir(r), r.cabinet, r.autor, r.text].some((x) => String(x || "").toLowerCase().includes(q));
+  const inchise = _toate.filter((r) => _inFila(r, _tab) && r.stare === "inchisa").length;
+  // [17.5-K1, AC516] lista filtrată are câte un rând pe fir: numărătoarea e a ID-urilor distincte (nu a mesajelor, nici a cutiei listei)
+  const vazute = new Set();
+  const lista = _toate.filter((r) => _inFila(r, _tab) && (_cuInchise || r.stare !== "inchisa") && seCauta(r) && !vazute.has(r.id) && vazute.add(r.id));
 
-  // contoare pe tab-uri (fara raspuns)
-  const nrUseri = _toate.filter((r) => !r.pentru_admin && r.stare !== "raspuns").length;
-  const nrTine  = _toate.filter((r) =>  r.pentru_admin && r.stare !== "raspuns").length;
-  const eU = corp.querySelector("#rap-nr-useri");
-  const eT = corp.querySelector("#rap-nr-tine");
-  if (eU) eU.textContent = nrUseri ? nrUseri : "";
-  if (eT) eT.textContent = nrTine ? nrTine : "";
+  // contoare pe tab-uri: [AC529] bulina = fir nerăspuns (nu starea „răspuns” a ultimului mesaj al asistentului AI)
+  const nr = (f) => _toate.filter((r) => _inFila(r, f) && r.nerasp).length;
+  [["useri", "#rap-nr-useri"], ["tine", "#rap-nr-tine"], ["nerasp", "#rap-nr-nerasp"]].forEach(([f, s]) => {
+    const e = corp.querySelector(s); if (e) e.textContent = nr(f) ? nr(f) : "";
+  });
+  const contorFire = corp.querySelector("#rap-numar");
+  if (contorFire) contorFire.textContent = cate(lista.length, "sesizare", "sesizări");
+  const loc = corp.querySelector("#rap-inchise-loc");
+  if (loc) {
+    loc.innerHTML = "";
+    if (inchise) {
+      const ln = document.createElement("button");
+      ln.className = "btn-link";
+      ln.id = "rap-inchise";
+      ln.textContent = _cuInchise ? "Ascunde \u00eenchisele" : `Arat\u0103 \u0219i \u00eenchisele (${inchise})`;
+      ln.addEventListener("click", () => { _cuInchise = !_cuInchise; randeazaLista(corp, nav); });
+      loc.appendChild(ln);
+    }
+  }
 
   const cont = corp.querySelector("#rap-lista");
   if (!lista.length) {
-    cont.innerHTML = `<div class="rap-gol">${vrei ? "Nicio sesizare de la AI." : "Nicio sesizare de la utilizatori."}</div>`;
+    cont.innerHTML = `<div class="rap-gol stare-goala">${q ? "Nicio sesizare nu se potrivește căutării." : _tab === "tine" ? "Nicio sesizare de la AI." : _tab === "nerasp" ? "Nicio sesizare fără răspuns." : "Nicio sesizare de la utilizatori."}</div>`;
     return;
   }
   cont.innerHTML = "";
-  if (inchise) {
-    const ln = document.createElement("button");
-    ln.className = "btn-link";
-    ln.textContent = _cuInchise ? "Ascunde \u00eenchisele" : `Arat\u0103 \u0219i \u00eenchisele (${inchise})`;
-    ln.addEventListener("click", () => { _cuInchise = !_cuInchise; randeazaLista(corp, nav); });
-    cont.appendChild(ln);
-  }
   lista.forEach((r) => {
-    const faraRaspuns = r.stare !== "raspuns";
+    const faraRaspuns = !!r.nerasp;
     const rand = document.createElement("button");
     rand.className = "rap-rand" + (r.id === _activ ? " rap-rand-activ" : "");
     rand.innerHTML = `
@@ -135,9 +153,10 @@ function randeazaLista(corp, nav) {
           <span class="rap-subiect">${esc(titluFir(r))}</span>
           <span class="rap-cand">${dataScurta(r.ultim_mesaj_la || r.creat_la)}</span>
         </span>
-        <span class="rap-rand-jos">${esc(r.cabinet || "")}${r.autor ? " · " + esc(r.autor) : ""}</span>
+        <span class="rap-rand-jos">${esc(r.cabinet || "")}${r.autor ? " · " + esc(r.autor) : ""}${r.triaj_decizie === "escaladare" ? " · escaladată de asistentul AI" : ""}${r.acoperita_de ? ` · răspuns în firul #${r.acoperita_de}` : ""}</span>
       </span>
     `;
+    rand.dataset.fir = String(r.id);
     rand.addEventListener("click", () => deschideSesizare(corp, nav, r.id));  // master-detail: firul in coloana dreapta, acelasi ecran
     cont.appendChild(rand);
   });
@@ -163,7 +182,9 @@ async function deschideSesizare(corp, nav, id) {
   // marcheaza citit (admin citeste mesajele utilizatorului)
   try { await api.post(`/raportari/${id}/citit`, {}); } catch {}
 
-  const eTine = _tab === "tine";
+  const eTine = !!(_toate.find((x) => x.id === id) || {}).pentru_admin;
+  // [17.5-K1, AC529] firele aceluiași cabinet: răspunsul dat aici poate acoperi alt fir (care iese din «Nerăspunse»)
+  const frati = _toate.filter((r) => r.id !== id && r.cabinet_id != null && r.cabinet_id === (_toate.find((x) => x.id === id) || {}).cabinet_id);
   const etMutare = eTine
     ? "↩ Mută înapoi la „De la utilizatori”"
     : "Nu ține de aplicație → mută la „De la AI”";
@@ -173,6 +194,10 @@ async function deschideSesizare(corp, nav, id) {
       <div class="rap-fir-subiect">${esc(titluFir(cap))}</div>
       <div class="rap-fir-meta">${esc(cap.cabinet || "")}${cap.autor ? " · " + esc(cap.autor) : ""}</div>
       ${triajHtml(cap)}
+      ${cap.acoperita_de ? `<span class="rap-fir-meta" id="rap-acoperit">Răspunsul acestui fir e în firul #${esc(String(cap.acoperita_de))}.</span>` : ""}
+      ${frati.length ? `<span class="rap-leaga"><label for="rap-leaga-fir">Acest răspuns acoperă și firul</label>
+        <select id="rap-leaga-fir" class="camp-input" aria-label="Firul acoperit de răspuns">${ALEGE}${frati.map((r) => `<option value="${r.id}">#${r.id} · ${esc(titluFir(r))}</option>`).join("")}</select>
+        <button type="button" class="buton-secundar" id="rap-leaga" data-actiune="POST /raportari/{rid}/acopera">Leagă</button></span>` : ""}
       <button class="buton-secundar rap-muta" id="rap-muta">${etMutare}</button>
       ${cap.stare !== "inchisa" ? `<button class="buton-secundar rap-muta" id="rap-inchide">\u00cenchide sesizarea</button>` : `<span class="rap-fir-stare rap-stare-inchisa">\u00eenchis\u0103</span>`}
     </div>
@@ -195,6 +220,16 @@ async function deschideSesizare(corp, nav, id) {
     numeImg.textContent = inputImg.files[0] ? inputImg.files[0].name : "";
   });
   fir.querySelector("#rap-trimite").addEventListener("click", () => trimiteRaspuns(corp, nav, id, fir));
+  const bLeaga = fir.querySelector("#rap-leaga");
+  if (bLeaga) bLeaga.addEventListener("click", async () => {
+    const alt = fir.querySelector("#rap-leaga-fir").value;
+    if (!alt) { refuzPeRand(bLeaga, "Alege firul pe care îl acoperă răspunsul."); return; }
+    try {
+      await api.post(`/raportari/${alt}/acopera`, { fir_raspuns: id });
+      await incarcaLista(corp, nav);
+      arataMesaj(fir.querySelector(".rap-fir-cap"), `Firul #${alt} e legat de răspunsul din acest fir: iese din «Nerăspunse» până la un mesaj nou în el.`, "ok");
+    } catch (e) { refuzPeRand(bLeaga, (e && e.mesaj) || "Firele nu s-au legat."); }
+  });
   fir.querySelector("#rap-muta").addEventListener("click", () => mutaSesizare(corp, nav, id, !eTine));
   const bInc = fir.querySelector("#rap-inchide");
   if (bInc) bInc.addEventListener("click", async () => {

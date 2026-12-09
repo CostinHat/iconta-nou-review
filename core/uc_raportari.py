@@ -163,6 +163,19 @@ def raportari_pentru_admin(rid, date, ctx):
     return r
 
 
+def raportari_acopera(rid, corp, ctx):
+    """[17.5-K1, AC529] Legarea explicită a firului `rid` de răspunsul dat în alt fir al aceluiași cabinet (numai echipa iConta)."""
+    if ctx["rol"] != "superadmin":
+        raise _erori.FaraDrept(DOAR_ADMIN_ICONTA)
+    with db.get_conn() as conn:
+        r = _rap.acopera(conn, rid, corp.get("fir_raspuns"), ctx.get("uid"))
+    if not r.get("ok"):
+        if r.get("cod") == "INEXISTENT":
+            raise _erori.Inexistent(r["mesaj"])
+        raise _erori.DateInvalide(r["mesaj"])
+    return r
+
+
 def raportari_imagine(mid, continut, nume_fisier, ctx, cu_exporturi=False):
     """[P7 · use-case] Corpul rutei `/raportari/mesaj/{mid}/imagine` (capturi) si, cu `cu_exporturi`, al rutei
     `/raportari/mesaj/{mid}/fisier` (`raportari_fisier`).

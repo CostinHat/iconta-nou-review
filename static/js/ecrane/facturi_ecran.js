@@ -4,12 +4,12 @@
 //   Detalii / Storno / Model se adauga in pasii urmatori.
 // Apelare: randeazaFacturi(corp, nav, tenantId, { inapoi, titluInapoi })
 import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748";   // [15.1, 725.1]
-import { inactiv, activ, noteGenerate, liniiNotaHtml, api, ultimaCerere, cate, cursValutar, dataRo, arataMesaj, confirmaCaseta, esc, bani, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, dataIso, cantitate, selectDaNu, daNu, cereAlegerile, focusFaraSalt, refuzPeRand, stareNota, numarCuSerie, arataRefuzul, cereCompletate, ALEGE, pastreazaCampulActiv, atributeInactiv, baniSemn, scadentaRelativa, minusReal } from "../api.js?v=d70216bf9f";  /* esc_nc27 */
+import { inactiv, activ, noteGenerate, liniiNotaHtml, api, ultimaCerere, cate, cursValutar, dataRo, arataMesaj, confirmaCaseta, esc, bani, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, dataIso, cantitate, selectDaNu, daNu, cereAlegerile, focusFaraSalt, refuzPeRand, stareNota, numarCuSerie, arataRefuzul, cereCompletate, ALEGE, pastreazaCampulActiv, atributeInactiv, baniSemn, scadentaRelativa, minusReal } from "../api.js?v=7198fec7fe";  /* esc_nc27 */
 import { centreActive, htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul de cost al liniei
 import { randeazaStareSpv } from "./spv_stare.js?v=d5bf61132b";  /* [lotul 6: 273, 275] */
-import { sesiune } from "../sesiune.js?v=898215e0ee";
+import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
-import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=34a0633c1a";
+import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=db675ef9f5";
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444]
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 12, 459.1] datele aduse de la ANAF țin de CUI-ul lor
@@ -274,20 +274,23 @@ function primitaDetaliu(corp, nav, tenantId, p, opt, categorii331 = []) {
     </div>
     <div class="fd-valuta" id="pr-valuta" aria-live="polite" hidden></div>
     <div style="margin-top:10px"><div class="camp-eticheta">Linii</div>
-      <span class="camp-ajutor">Clasifică destinația TVA a fiecărei linii importate: <b>taxabilă</b> (deducere integrală, implicit), <b>scutită</b> (fără deducere), <b>mixtă</b> (intră în pro-rata, art. 300 alin. (5)). Faptul importat rămâne neschimbat — doar îl clasifici.</span>
+      <span class="camp-ajutor">Clasifică destinația TVA a fiecărei linii importate: <b>taxabilă</b> (deducere integrală, implicit), <b>scutită</b> (fără deducere), <b>mixtă</b> (intră în pro-rata, art. 300 alin. (5)), <b>deducere 50% – vehicul</b> (art. 298 alin. (1): vehicul sau combustibil folosit și în alt scop decât activitatea economică). Faptul importat rămâne neschimbat — doar îl clasifici.</span>
+      ${p.avertizare_carburant ? `<div class="caseta-atentie" id="pr-avert-carburant" style="margin:6px 0"><div class="ca-mesaj">${esc(p.avertizare_carburant)}</div></div>` : ""}
       ${linii.map((l, i) => `<div class="pf-linie-clasif" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
         <span class="pf-frand-sub" style="flex:1 1 200px">${esc(l.descriere)} · ${esc(cantitate(l.cantitate))}${l.um ? " " + esc(l.um) : ""} × ${esc(bani(l.pret))} · ${esc(l.cota)}%</span>
         <select class="camp-input pr-dest" data-i="${i}" aria-label="Destinație TVA linie" style="flex:0 0 auto;width:auto" data-butoane="">
           <option value="taxabil" selected>Taxabilă</option>
           <option value="scutit">Scutită</option>
           <option value="mixt">Mixtă</option>
+          <option value="vehicul_50" data-k1="deducere-vehicul">Deducere 50% – vehicul</option>
         </select>
+        ${l.carburant ? `<span class="tip-desc pr-avert-linie" data-linie="${i}">Carburant: verifică dacă se aplică limitarea la 50%.</span>` : ""}
         <input class="camp-input pr-cont-linie" data-i="${i}" id="pr-cont-l${i}" placeholder="contul facturii" aria-label="Contul liniei ${i + 1}" style="flex:0 0 130px;width:130px">
         ${htmlCentru("pr-centru-l" + i, "pr-centru-linie", opt.centre, null, "Centrul de cost al liniei " + (i + 1), "flex:0 0 200px;width:200px")}
       </div>${campuriMf("pr", i)}`).join("") || '<div class="pf-frand-sub">—</div>'}
       ${linii.length > 1 ? '<span class="camp-ajutor">Contul liniei: gol = contul facturii de mai jos. O linie de altă natură (cartea de birou lângă marfă) se contează pe contul ei; numai liniile pe un cont de stoc (371 / 301–303) intră în stoc.</span>' : ""}</div>
     <div class="grila-doc" style="grid-template-columns:2fr 1fr;margin-top:12px">
-      <label class="camp"><span class="camp-eticheta">Contul facturii (sugerat, confirmă): cheltuială, sau 371 / 301–303 la marfă și materiale</span><input class="camp-input" id="pr-cont" value="${esc(p.cont_sugerat || "")}" placeholder="ex. 628 sau 371" aria-label="Contul facturii"></label>
+      <label class="camp"><span class="camp-eticheta">Contul facturii (sugerat, confirmă): cheltuială, sau 371 / 301–303 la marfă și materiale</span><input class="camp-input" id="pr-cont" value="${esc(p.cont_sugerat || "")}" placeholder="ex. 628 sau 371" aria-label="Contul facturii">${p.cont_sugerat_motiv ? `<span class="camp-ajutor" id="pr-cont-motiv">${esc(p.cont_sugerat_motiv)}</span>` : ""}</label>
     </div>
     <div class="grila-doc" style="grid-template-columns:2fr 1fr;margin-top:8px">
       <!-- [lotul 07.10 B, DS cap.17] DA/NU situațional: ales de om (căsuța nebifată răspundea „Nu” în locul lui) -->
@@ -348,7 +351,7 @@ function primitaDetaliu(corp, nav, tenantId, p, opt, categorii331 = []) {
           const bn = document.createElement("button");
           bn.type = "button"; bn.className = "buton-secundar"; bn.id = "pr-vezi-nota"; bn.textContent = "Vezi nota în Registrul jurnal";
           bn.addEventListener("click", async () => {
-            const { ecranJurnal } = await import("./firme.js?v=abc2956641");   // dinamic, ca „nota …” din detaliul facturii
+            const { ecranJurnal } = await import("./firme.js?v=19441e7bca");   // dinamic, ca „nota …” din detaliul facturii
             const [an, luna] = String(p.data || dataIso()).slice(0, 10).split("-").map(Number);
             nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: tenantId }, { an, luna, evidentiaza: ct.inregistrare_id }), { lat: "tabel" });
           });
@@ -534,7 +537,7 @@ function primitaManuala(corp, nav, tenantId, opt) {
         <input class="camp-input pm-camp" data-c="pret_unitar" id="pm-l${i}-pret" value="${esc(l.pret_unitar)}" inputmode="decimal" placeholder="preț fără TVA" aria-label="Prețul unitar fără TVA al liniei ${i}" style="flex:0 0 120px;width:120px">
         <select class="camp-input pm-cota pm-camp" data-c="cota_tva" id="pm-l${i}-cota" aria-label="Cota de TVA a liniei ${i}" style="flex:0 0 auto;width:auto">${ALEGE}${COTE.map((c) => `<option value="${c}"${String(l.cota_tva) === String(c) ? " selected" : ""}>${c}%</option>`).join("")}</select>
         <select class="camp-input pr-dest pm-camp" data-c="dest" aria-label="Destinație TVA linie ${i}" style="flex:0 0 auto;width:auto" data-butoane="">
-          <option value="taxabil"${l.dest === "taxabil" ? " selected" : ""}>Taxabilă</option><option value="scutit"${l.dest === "scutit" ? " selected" : ""}>Scutită</option><option value="mixt"${l.dest === "mixt" ? " selected" : ""}>Mixtă</option></select>
+          <option value="taxabil"${l.dest === "taxabil" ? " selected" : ""}>Taxabilă</option><option value="scutit"${l.dest === "scutit" ? " selected" : ""}>Scutită</option><option value="mixt"${l.dest === "mixt" ? " selected" : ""}>Mixtă</option><option value="vehicul_50" data-k1="deducere-vehicul"${l.dest === "vehicul_50" ? " selected" : ""}>Deducere 50% – vehicul</option></select>
         <input class="camp-input pm-camp pr-cont-linie" data-c="cont" id="pm-l${i}-cont" value="${esc(l.cont)}" placeholder="contul facturii" aria-label="Contul liniei ${i}" style="flex:0 0 130px;width:130px">
         ${htmlCentru(`pm-l${i}-centru`, "pm-camp pm-centru", opt.centre, l.centru, "Centrul de cost al liniei " + i, "flex:0 0 200px;width:200px", 'data-c="centru"')}
         <button class="buton-sters buton-mic pm-sterge" type="button" data-k="${k}" data-fara-actiune="scoate linia din formular, fără scriere" aria-label="Șterge linia ${i}"${linii.length > 1 ? "" : atributeInactiv("Factura are o singură linie: rămâne cel puțin una.")}>Șterge</button>
@@ -1260,6 +1263,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         ${doarEmisa(`<button data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/email" data-actiune-principala class="buton-secundar em-buton-sec fd-email-btn" id="fd-email"${inactivDaca(motiv.trimiteEmail)}>Trimite pe email</button>`)}
         ${opt.client || emisa ? "" : `<button data-actiune="DELETE /tenants/{tenant_id}/facturi/{factura_id}" class="buton-secundar em-buton-sec" id="fd-sterge" data-context-q7="tip-document"${inactivDaca(motiv.sterge)}>Șterge factura</button>`}
         ${opt.client ? "" : doarEmisa(`<button data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/storno" class="buton-secundar em-buton-sec fd-storno-btn" id="fd-storno"${inactivDaca(motiv.storno)}>Storneaz\u0103</button>`)}
+        ${opt.client || emisa ? "" : `<button data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/corectie-tva" class="buton-secundar em-buton-sec" id="fd-corectie-tva">Corecție TVA 50% – vehicul</button>`}
         ${eFactura || !f.tip || f.transformat_in_id ? "" : doarEmisa(`<button class="buton-secundar em-buton-sec" id="fd-transforma" data-context-q7="tip-document" data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/transforma"${inactivDaca(motiv.transforma)}>Transform\u0103 \u00een factur\u0103</button>`)}
         ${f.stare_incasare ? `<span class="fd-stare${f.stare_incasare.stare === "incasata" ? " fd-stare-verde" : ""}">${esc(etichetaIncasare(f))}</span>` : ""}
         ${f.stare_spv ? `<span class="fd-stare${f.stare_spv.stare === "acceptata" ? " fd-stare-verde" : ""}" id="fd-stare-spv" title="${esc(etichetaSpv(f))}">${esc(etichetaSpv(f))}</span>` : ""}
@@ -1561,7 +1565,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         <div id="fd-nota-linii" class="fd-nota-linii">${nota && nota.linii.length ? liniiNotaHtml(nota.linii) : "Nota n-are rânduri de afișat."}</div>
         <p style="margin-top:12px"><button type="button" class="buton-secundar" id="fd-nota-jurnal" data-fara-actiune="navigare la Registrul jurnal; validarea de acolo poartă acțiunea">Deschide în Registrul jurnal</button></p>`;
       c2.querySelector("#fd-nota-jurnal").addEventListener("click", async () => {
-        const { ecranJurnal } = await import("./firme.js?v=abc2956641");   // dinamic: firme.js importă deja ecranul facturilor
+        const { ecranJurnal } = await import("./firme.js?v=19441e7bca");   // dinamic: firme.js importă deja ecranul facturilor
         const [an, luna] = String(nc.data).split("-").map(Number);
         nav.deschide("Registru jurnal", (c3) => ecranJurnal(c3, nav, { id: tenantId }, { an, luna, evidentiaza: nc.id }), { lat: "tabel" });   // [394] [470] pe nota facturii
       });
@@ -1574,6 +1578,28 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
   if (btnVeziStornata) btnVeziStornata.addEventListener("click", () => detaliiFactura(corp, nav, tenantId, f.storno_din_id, opt));
   const btnVeziTransformata = corp.querySelector("#fd-vezi-transformata");
   if (btnVeziTransformata) btnVeziTransformata.addEventListener("click", () => detaliiFactura(corp, nav, tenantId, f.transformat_in_id, opt));
+  // [17.5-K1, AC523] limitarea la 50% (art. 298) pe factura primită deja validată: factura rămâne validată, corecția se leagă de ea și de o
+  // singură notă (nota manuală existentă, aleasă când e ambiguă, sau una nouă); perioada declarată o hotărăște serverul
+  const btnCorectie = corp.querySelector("#fd-corectie-tva");
+  if (btnCorectie) btnCorectie.addEventListener("click", () => {
+    const zona = corp.querySelector("#fd-act-rez");
+    const trimite = async (extra) => {
+      try {
+        const r = await api.post(`/tenants/${tenantId}/facturi/${f.id}/corectie-tva`, extra || {});
+        if (r.cere_alegere) {
+          zona.innerHTML = `<div class="caseta-atentie" id="fd-corectie-alege"><div class="ca-mesaj">${esc(r.mesaj)}</div>
+            <ul>${r.cere_alegere.map((n) => `<li>${esc(dataRo(n.data))} · ${esc(n.descriere || "")} <button type="button" class="buton-secundar" data-leaga-nota="${n.id || n.nota_id}">Leagă nota</button></li>`).join("")}</ul>
+            <button type="button" class="buton-secundar" id="fd-corectie-noua">Scrie o notă nouă</button></div>`;
+          zona.querySelectorAll("[data-leaga-nota]").forEach((b) => b.addEventListener("click", () => trimite({ nota_id: Number(b.dataset.leagaNota) })));
+          zona.querySelector("#fd-corectie-noua").addEventListener("click", () => trimite({ nota_noua: true }));
+          return;
+        }
+        arataMesaj(zona, r.mesaj, "ok");
+        inactiv(btnCorectie, "Factura are corecția TVA.");
+      } catch (e) { refuzPeRand(btnCorectie, (e && e.mesaj) || "Corecția nu s-a făcut."); }
+    };
+    trimite(null);
+  });
   const btnStorno = corp.querySelector("#fd-storno");
   const btnTransforma = corp.querySelector("#fd-transforma");
   // [C63, decizia Costin 19.10.2026: „la transformarea în factură se pune aceeași întrebare ca la orice factură, «Pleacă marfa acum?»”]

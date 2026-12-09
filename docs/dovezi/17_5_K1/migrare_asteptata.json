@@ -1,0 +1,7 @@
+{
+ "lot": "17.5-K1",
+ "fisier": "core/migrare_17_5_k1.py",
+ "digest": "b4b76eec137378c4e7d80bf73f5ddbc7278eff3af9c8610e803e4dab35898ceb",
+ "tabel": "asociati",
+ "coloana": "cota_beneficii"
+}

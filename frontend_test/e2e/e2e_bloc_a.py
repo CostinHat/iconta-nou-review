@@ -336,7 +336,8 @@ def test_def_3_email_client_al_unui_cont_cu_alt_rol_e_refuzat_pe_camp(patron):
 
 def test_def_4_bun_venit_se_inchide_din_x_si_cu_esc(browser, request):
     """4 / AC361. La prima intrare finalizată se arată prezentarea o dată.
-    La revenire se poate redeschide din ajutor și închide separat prin Esc și prin ✕."""
+    La revenire se poate redeschide din ajutor și închide separat prin Esc și prin ✕.
+    [17.5-T] actualizat la AC361 (static/js/ecrane/ansamblu.js:70): prima afișare a prezentării, la prima intrare finalizată."""
     from conftest import Ecran, TELEFON_TEST, sesiune
     with cont_asistent(firme=(T_COMERT,), bun_venit_vazut=False) as a:
         # Sesiunea implicită a ecran_cont simulează un utilizator revenit.

@@ -242,7 +242,7 @@ def actualizeaza_destinatii_linii(cur, schema, fid, destinatii):
     destinatie mixta; achizitia pur taxabila se deduce integral. Contabilul CLASIFICA un fapt
     importat, nu-l editeaza — vezi DESIGN_SYSTEM cap.28 (clasificare per-linie pe ecran de validare).
     """
-    from core.migrare_destinatie_tva import DESTINATII
+    from core.deducere_vehicul import DESTINATII   # [17.5-K1, AC504] art. 300 + «Deducere 50% – vehicul» (art. 298)
     if not destinatii:
         return
     cur.execute(f"SELECT id FROM {schema}.factura_linii WHERE factura_id=%s ORDER BY id",

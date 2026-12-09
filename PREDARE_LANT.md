@@ -1,6 +1,27 @@
 Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de lucru: §3 lotul, §4 deficiențele, §5 testarea, §6 publicarea, §7 datele cabinetului real, §8 raportul), apoi acest PREDARE_LANT.md, înainte de a începe.
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
+## LOTUL 17.5-K1 — sesizările 3575–3578 (AC500–AC530) și C316, cu migrarea unică core/migrare_17_5_k1.py
+- STARE (09.12.2026, seara): OPRIT NEPUBLICAT înaintea lui `publica_lot.sh`, din cauza C323 (date ale cabinetului real într-un docstring din C).
+  - Corecția e comisă pe ramură, după C.
+  - Pentru publicare: arhitectul scrie rândul «rulare_completa 3 | motiv: …» în `~/ghid_incoming/exceptii_17_5_K1.txt`, apoi poarta completă pe commitul corecției, «dupa» și haiku_1 pe noul C, raportul cu noul C și `publica_lot.sh` până la exit 75.
+- Baza e 17.5-S73, publicat pe 43b15bf5a5c9bb5ad0070d3447111a56f93acf7b. Ramura e `lucru/lot17-5k1`, worktree-ul `~/iconta_lot17_5k1`, iar worktree-ul E e `~/iconta_E_lot17_5k1` (cu cele șase module K1 numai în index).
+- Snapshotul de lucru: `~/snapshot_17_5_K1` (S1 b89521f5 + migrarea K1; dump f4b05e8c…), `BAZA_TEST_DIR` din `~/.iconta/test.env`. Dovezile din afara depozitului: `~/dovezi_17_5_K1/`.
+- C = e5a73ce2a3c508ec17d957ea9adf5d17c755de19. Pe C:
+  - poarta finală VERDE (2.850 de teste, 0 regresii);
+  - Pilot lună 40 / 40;
+  - R12: 109 × 3 ok, 0 tăieturi, DS cap. 2 327 / 327 TRECE;
+  - b.1–b.31: 31 / 31 perechi E «pica» / C «trece» (b.14 după reluarea modulului, C322);
+  - modulele istorice: 17 / 17;
+  - «dupa»: 6 / 6; haiku_1: 6 / 6 «corespunde».
+- Publicarea: `sh scripts/publica_lot.sh` până la «AȘTEAPTĂ MIGRAREA» (exit 75). Pașii de producție (backup-inainte, ruleaza --productie, --confirma-migrare) sunt ai operatorului și ai lui Costin.
+- Raportul e `~/lot_17_5_K1_raport.md`, ZIP-ul `~/lot_17_5_K1.zip`.
+- Rămân deschise:
+  - C317: F12 h.15 roșu pe bază, verde pe C;
+  - C318: gărzile de formă roșii pe E;
+  - C320: Bancă la 603×590;
+  - C322: proba b.14 nedeterministă.
+
 ## LOTUL 17.5-S73 — continuarea lui 17.5-S7 (C309–C314) și a lui 17.5-S72 (C315), același worktree
 - Baza e 17.5-S6 (e360d8d9). Ramura e `lucru/lot17-5s7`, worktree-ul `~/iconta_lot17_5s7`, iar worktree-ul E e `~/iconta_E_lot17_5s7`. Peste C fa27e0b2 și registrele S7 ecd48ca5 vine C2 e3ceb878 (testele vechi și harta 17.5-H citesc DS cap. 2, `selectie_initiala` scutește bifele din De validat, traseul confirmării storno, pragurile și dosarul S73).
 - Pe C2:

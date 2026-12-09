@@ -109,6 +109,45 @@ def triaj(subiect, text):
     except Exception as e:
         return {"decizie": "escaladez", "motiv": ("Asistentul AI nu a răspuns (%s)." % type(e).__name__)[:300]}
 
+def alerta_escaladare(raportare_id, transport=None):
+    """[17.5-K1, AC524, decizia Costin 08.12.2026 13:49] O singură alertă WhatsApp către Costin pentru fiecare sesizare escaladată de asistentul AI
+    de la un cabinet REAL (nemarcat de test): numele cabinetului, ora și legătura spre Admin › Raportări — fără subiect, conținut, motiv sau date
+    ale firmei-client. Singura excepție de la regula „pe WhatsApp numai PORNIT și OPRIT ale loturilor”.
+    Unicitatea: revendicarea atomică a sesizării (`raportari.alerta_escaladare_la`, scrisă o dată, `UPDATE … WHERE … IS NULL RETURNING`) ține și la
+    cereri concurente, și după repornire; o reprocesare nu mai trimite. Nu se trimite: la altă decizie decât «escaladare», la cererea de import,
+    la cabinetul de test, la simplul marcaj «pentru admin» (nu trece pe aici). `transport(catre, eticheta, cheie)` = trimiterea (implicit
+    `whatsapp.trimite_notificare`). -> textul trimis sau None."""
+    import datetime as _dt
+    from zoneinfo import ZoneInfo
+    from core import db, whatsapp as _wa
+    from core.common import cfg
+    with db.get_conn() as conn, conn.cursor() as cur:
+        cur.execute("""UPDATE public.raportari r SET alerta_escaladare_la = now()
+                         FROM public.accounting_firms af
+                        WHERE r.id = %s AND af.id = r.cabinet_id AND NOT COALESCE(af.de_test, false) AND r.tip = 'sesizare'
+                          AND r.triaj_decizie = 'escaladare' AND r.alerta_escaladare_la IS NULL
+                    RETURNING af.nume, r.alerta_escaladare_la""", (raportare_id,))
+        rand = cur.fetchone()
+        conn.commit()
+    if not rand:
+        return None
+    nume = " ".join(str(rand[0] or "cabinet").split())[:60]
+    ora = rand[1].astimezone(ZoneInfo("Europe/Bucharest")).strftime("%H:%M")
+    eticheta = "Sesizare escaladată de AI: %s, %s" % (nume, ora)
+    catre = _wa.normalizeaza(cfg("ALERTA_WA_CATRE") or "")
+    if not catre:
+        from core import observare as _obs
+        _obs.esec_secundar("alerta sesizării escaladate %s" % raportare_id, RuntimeError("destinatarul alertei nu e configurat"))
+        return None
+    try:
+        (transport or _wa.trimite_notificare)(catre, eticheta, "raportari")
+    except Exception as e:  # noqa: BLE001 — alerta nu oprește sesizarea; revendicarea rămâne (nicio a doua trimitere)
+        from core import observare as _obs
+        _obs.esec_secundar("alerta sesizării escaladate %s" % raportare_id, e)
+        return None
+    return eticheta
+
+
 def proceseaza(raportare_id, subiect, text):
     """Triaj + scriere rezultat. Apelata in thread separat (nu blocheaza crearea)."""
     from core import db, raportari_api
@@ -124,6 +163,8 @@ def proceseaza(raportare_id, subiect, text):
                 raportari_api.adauga_mesaj(conn, raportare_id, None, "ai", raportari_api.TEXT_ESCALADARE,   # [573] cu diacritice
                     schimba_stare=False, veste=False)   # [291] ecoul cererii, nu o veste: nu aprinde bulina
             conn.commit()
+        if r["decizie"] != "raspund":
+            alerta_escaladare(raportare_id)   # [17.5-K1, AC524] după ce decizia „escaladare” e salvată
     except Exception as e:  # noqa: BLE001 — crearea sesizarii a reusit deja; esecul triajului nu o strica, dar nu e tacut
         from core import observare as _obs
         _obs.esec_secundar("triaj AI al sesizarii %s" % raportare_id, e)

@@ -1,0 +1,157 @@
+produs
+lot: 17.5-K1
+max hook 126
+max poarta_verificator 111
+max poarta_pytest 707
+max poarta_plasa 15146
+ajustare poarta_plasa +7428 s: pragul automat 7718 s; teste noi masurate 0 s (niciun test nou; main 43b15bf5a5c9); estimare teste istorice modificate 6190 s; total 6190 s peste jumatatea marjei de 1287 s; 7718 + ceil(1,2 x 6190) = 15146 (regula: ajustare_plasa.py)
+runde_verificator_max: 2
+sursa pragurilor 17.5-K1: generate de scripts/praguri_automate.py la 2026-12-09T02:35:07+02:00 din .lot_jurnal.log; loturi folosite: 17.5-S5, 17.5-S6, 17.5-S73 (3)
+  hook: maxim 105 s (lotul 17.5-S6, rularea 4044784-1796628646234) din 9 rulari complete, 0 rulari «intrerupt» ignorate, prag 126 s
+  poarta_verificator: maxim 92 s (lotul 17.5-S6, rularea 4053389-1796628978654) din 4 rulari complete, 0 rulari «intrerupt» ignorate, prag 111 s
+  poarta_pytest: maxim 589 s (lotul 17.5-S73, rularea 3589-1796762518625) din 4 rulari complete, 0 rulari «intrerupt» ignorate, prag 707 s
+  poarta_plasa: maxim 6431 s (lotul 17.5-S73, rularea 3589-1796763107399) din 4 rulari complete, 0 rulari «intrerupt» ignorate, prag 7718 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_actiune_principala_17_5_D.py frontend_test/e2e/e2e_ajutor_17_5_R2.py frontend_test/e2e/e2e_alegere_unica_17_5_E.py frontend_test/e2e/e2e_bara_jos.py frontend_test/e2e/e2e_bon_cui_17_5_P2.py frontend_test/e2e/e2e_butoane_la_loc_17_5_F.py frontend_test/e2e/e2e_cabinet_17_5_M.py frontend_test/e2e/e2e_catalog_17_5_CAT.py frontend_test/e2e/e2e_cautare_17_5_S6.py frontend_test/e2e/e2e_cursa_luna_17_5_X2.py frontend_test/e2e/e2e_d300_ciorne_17_5_W.py frontend_test/e2e/e2e_de_validat_17_5_G.py frontend_test/e2e/e2e_declaratii_17_5_J.py frontend_test/e2e/e2e_destinatii_17_5_CAT.py frontend_test/e2e/e2e_dialog_17_5_S6.py frontend_test/e2e/e2e_ferestre_17_5_K.py frontend_test/e2e/e2e_ferestre_17_5_O.py frontend_test/e2e/e2e_ferestre_17_5_Q2.py frontend_test/e2e/e2e_ferestre_17_5_Q4.py frontend_test/e2e/e2e_ferestre_17_5_Q5.py frontend_test/e2e/e2e_ferestre_17_5_Q6.py frontend_test/e2e/e2e_ferestre_firma_17_5_N.py frontend_test/e2e/e2e_focus_17_5_S6.py frontend_test/e2e/e2e_fundatie_17_5_C9.py frontend_test/e2e/e2e_fundatie_17_5_F11.py frontend_test/e2e/e2e_fundatie_17_5_F12.py frontend_test/e2e/e2e_fundatie_17_5_F15.py frontend_test/e2e/e2e_fundatie_17_5_F6.py frontend_test/e2e/e2e_fundatie_17_5_F7.py frontend_test/e2e/e2e_fundatie_17_5_F8.py frontend_test/e2e/e2e_fundatie_17_5_Q10.py frontend_test/e2e/e2e_fundatie_17_5_Q12.py frontend_test/e2e/e2e_fundatie_17_5_Q9.py frontend_test/e2e/e2e_lot12_verif.py frontend_test/e2e/e2e_lot72_facturi.py frontend_test/e2e/e2e_luna_lucru_17_5_C.py frontend_test/e2e/e2e_martor_pilot_17_5_F15.py frontend_test/e2e/e2e_meniuri_17_5_CAT.py frontend_test/e2e/e2e_piese_17_5_H2.py frontend_test/e2e/e2e_pilot_17_5_F157.py frontend_test/e2e/e2e_pilot_17_5_S.py frontend_test/e2e/e2e_pilot_17_5_V.py frontend_test/e2e/e2e_pilot_17_5_V2.py frontend_test/e2e/e2e_pilot_17_5_X.py frontend_test/e2e/e2e_pilot_17_5_Y.py frontend_test/e2e/e2e_pilot_f017.py frontend_test/e2e/e2e_pilot_f054.py frontend_test/e2e/e2e_pilot_luna.py frontend_test/e2e/e2e_pilot_x05.py frontend_test/e2e/e2e_pilot_x06.py frontend_test/e2e/e2e_pilot_x07.py frontend_test/e2e/e2e_pilot_x09.py frontend_test/e2e/e2e_portal_17_5_L.py frontend_test/e2e/e2e_pozitii_validate.py frontend_test/e2e/e2e_reorganizare_17_5_S1.py frontend_test/e2e/e2e_rezumate_17_5_CAT.py frontend_test/e2e/e2e_texte_17_5_I.py
+durata_istoric frontend_test/e2e/e2e_actiune_principala_17_5_D.py 22 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_ajutor_17_5_R2.py 17 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_alegere_unica_17_5_E.py 6 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_bara_jos.py 410 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_bon_cui_17_5_P2.py 4 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_butoane_la_loc_17_5_F.py 27 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_cabinet_17_5_M.py 37 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_catalog_17_5_CAT.py 32 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_cautare_17_5_S6.py 8 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_cursa_luna_17_5_X2.py 25 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_d300_ciorne_17_5_W.py 28 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_de_validat_17_5_G.py 35 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_declaratii_17_5_J.py 135 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_destinatii_17_5_CAT.py 414 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_dialog_17_5_S6.py 16 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_ferestre_17_5_K.py 214 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_ferestre_17_5_O.py 76 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_ferestre_17_5_Q2.py 44 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_ferestre_17_5_Q4.py 6 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_ferestre_17_5_Q5.py 18 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_ferestre_17_5_Q6.py 8 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_ferestre_firma_17_5_N.py 136 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_focus_17_5_S6.py 545 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_C9.py 8 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F11.py 155 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F12.py 415 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F15.py 23 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F6.py 47 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F7.py 49 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F8.py 126 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_Q10.py 8 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_Q12.py 21 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_Q9.py 22 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_lot12_verif.py 29 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_lot72_facturi.py 36 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_luna_lucru_17_5_C.py 35 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_martor_pilot_17_5_F15.py 9 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_meniuri_17_5_CAT.py 1000 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_piese_17_5_H2.py 100 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_F157.py 174 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_S.py 60 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_V.py 54 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_V2.py 16 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_X.py 105 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_Y.py 38 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_f017.py 118 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_f054.py 119 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_luna.py 269 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_x05.py 172 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_x06.py 133 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_x07.py 118 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_x09.py 58 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_portal_17_5_L.py 92 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_pozitii_validate.py 106 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_reorganizare_17_5_S1.py 81 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_rezumate_17_5_CAT.py 6 docs/dovezi/17_5_S73/baza.json
+durata_istoric frontend_test/e2e/e2e_texte_17_5_I.py 125 docs/dovezi/17_5_S73/baza.json
+fisiere_permise:
+  CLAUDE.md
+  DECIZII.md
+  DEFICIENTE.md
+  DESIGN_SYSTEM.md
+  PREDARE_LANT.md
+  core/
+  date_test/
+  docs/dovezi/17_5_K1/ (nou)
+  frontend_test/e2e/e2e_actiune_principala_17_5_D.py
+  frontend_test/e2e/e2e_ajutor_17_5_R2.py
+  frontend_test/e2e/e2e_alegere_unica_17_5_E.py
+  frontend_test/e2e/e2e_banca_17_5_K1.py (nou; exclus din plasa: rulare separata E/C)
+  frontend_test/e2e/e2e_bara_jos.py
+  frontend_test/e2e/e2e_bloc_a.py (C316, docstring)
+  frontend_test/e2e/e2e_bon_cui_17_5_P2.py
+  frontend_test/e2e/e2e_bonuri_17_5_K1.py (nou; exclus din plasa: rulare separata E/C)
+  frontend_test/e2e/e2e_butoane_la_loc_17_5_F.py
+  frontend_test/e2e/e2e_cabinet_17_5_M.py
+  frontend_test/e2e/e2e_catalog_17_5_CAT.py
+  frontend_test/e2e/e2e_cautare_17_5_S6.py
+  frontend_test/e2e/e2e_cursa_luna_17_5_X2.py
+  frontend_test/e2e/e2e_d300_ciorne_17_5_W.py
+  frontend_test/e2e/e2e_de_validat_17_5_G.py
+  frontend_test/e2e/e2e_declaratii_17_5_J.py
+  frontend_test/e2e/e2e_destinatii_17_5_CAT.py
+  frontend_test/e2e/e2e_dialog_17_5_S6.py
+  frontend_test/e2e/e2e_facturi_17_5_K1.py (nou; exclus din plasa: rulare separata E/C)
+  frontend_test/e2e/e2e_ferestre_17_5_K.py
+  frontend_test/e2e/e2e_ferestre_17_5_O.py
+  frontend_test/e2e/e2e_ferestre_17_5_Q2.py
+  frontend_test/e2e/e2e_ferestre_17_5_Q4.py
+  frontend_test/e2e/e2e_ferestre_17_5_Q5.py
+  frontend_test/e2e/e2e_ferestre_17_5_Q6.py
+  frontend_test/e2e/e2e_ferestre_firma_17_5_N.py
+  frontend_test/e2e/e2e_focus_17_5_S6.py
+  frontend_test/e2e/e2e_fundatie_17_5_C9.py
+  frontend_test/e2e/e2e_fundatie_17_5_F11.py
+  frontend_test/e2e/e2e_fundatie_17_5_F12.py
+  frontend_test/e2e/e2e_fundatie_17_5_F15.py
+  frontend_test/e2e/e2e_fundatie_17_5_F6.py
+  frontend_test/e2e/e2e_fundatie_17_5_F7.py
+  frontend_test/e2e/e2e_fundatie_17_5_F8.py
+  frontend_test/e2e/e2e_fundatie_17_5_Q10.py
+  frontend_test/e2e/e2e_fundatie_17_5_Q12.py
+  frontend_test/e2e/e2e_fundatie_17_5_Q9.py
+  frontend_test/e2e/e2e_jurnal_17_5_K1.py (nou; exclus din plasa: rulare separata E/C)
+  frontend_test/e2e/e2e_lot12_verif.py
+  frontend_test/e2e/e2e_lot72_facturi.py
+  frontend_test/e2e/e2e_luna_lucru_17_5_C.py
+  frontend_test/e2e/e2e_martor_pilot_17_5_F15.py
+  frontend_test/e2e/e2e_meniuri_17_5_CAT.py
+  frontend_test/e2e/e2e_piese_17_5_H2.py
+  frontend_test/e2e/e2e_pilot_17_5_F157.py
+  frontend_test/e2e/e2e_pilot_17_5_S.py
+  frontend_test/e2e/e2e_pilot_17_5_V.py
+  frontend_test/e2e/e2e_pilot_17_5_V2.py
+  frontend_test/e2e/e2e_pilot_17_5_X.py
+  frontend_test/e2e/e2e_pilot_17_5_Y.py
+  frontend_test/e2e/e2e_pilot_f017.py
+  frontend_test/e2e/e2e_pilot_f054.py
+  frontend_test/e2e/e2e_pilot_luna.py
+  frontend_test/e2e/e2e_pilot_x05.py
+  frontend_test/e2e/e2e_pilot_x06.py
+  frontend_test/e2e/e2e_pilot_x07.py
+  frontend_test/e2e/e2e_pilot_x09.py
+  frontend_test/e2e/e2e_portal_17_5_L.py
+  frontend_test/e2e/e2e_pozitii_validate.py
+  frontend_test/e2e/e2e_preluare_17_5_K1.py (nou; exclus din plasa: rulare separata E/C)
+  frontend_test/e2e/e2e_raportari_17_5_K1.py (nou; exclus din plasa: rulare separata E/C)
+  frontend_test/e2e/e2e_reorganizare_17_5_S1.py
+  frontend_test/e2e/e2e_rezumate_17_5_CAT.py
+  frontend_test/e2e/e2e_texte_17_5_I.py
+  ghid/
+  main.py
+  scripts/matrice_text_taiat.py
+  scripts/plasa_16_2.manifest (numai SHA-256 ale modulelor istorice; fara teste noi in plasa)
+  scripts/praguri_17_5_K1.txt (nou)
+  scripts/reguli_publicare_migrare.py
+  scripts/scan_ancore_rute.py
+  scripts/text_taiat_masuri.js
+  scripts/verificator_design.py
+  static/
+  tenant_template.sql
+  teste_pdf/

@@ -30,7 +30,7 @@ CE NU FACE, DECLARAT:
     factură→notă din cod, iar includerea lor ar trage în clasă operațiuni care nu sunt facturi;
   * nu atinge **starea** notei: intră `ciorna`, ca la NIR. Patru-ochi rămâne unde e (R47).
 """
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from psycopg2.extras import RealDictCursor
 
@@ -369,16 +369,39 @@ def cont_venit_linie(cont_venit, cont_venit_implicit=None, tip_operatiune=None):
     return (cont_venit or "").strip() or (cont_venit_implicit or "").strip() or "707"
 
 
+#: [17.5-K1, AC503, sesizarea 3576/4: „contul de cheltuială nu e propus deloc, deși eticheta spune «sugerat»”] contul propus după denumirea
+#: liniilor, când furnizorul n-are un cont învățat (acela rămâne primul): (cuvinte, cont, de ce). O sugestie, nu o obligație: câmpul rămâne
+#: editabil și contul ales de contabil se păstrează (OMFP 1802/2014, funcțiunea conturilor 602 și 628).
+SUGESTII_CONT_LINIE = (
+    (("carburant", "combustibil", "benzina", "benzină", "motorina", "motorină", "diesel"), "6022", "combustibil (6022)"),
+    (("medicina muncii", "medicina a muncii", "medicină a muncii", "medicina muncii"), "628", "medicina muncii, serviciu executat de terți (628)"),
+    (("ssm", "securitate si sanatate", "securitate și sănătate", "protectia muncii", "protecția muncii"), "628", "servicii SSM executate de terți (628)"),
+    (("domeniu .ro", "nume de domeniu", "domeniului", "domeniu ", ".ro"), "628", "serviciul de domeniu .ro, executat de terți (628)"),
+)
+
+
+def cont_dupa_linii(linii):
+    """PURĂ. [AC503] (cont, motiv) propus după denumirea liniilor facturii primite — primul cuvânt găsit, în ordinea regulilor; None fără
+    potrivire (contul rămâne de ales)."""
+    for l in linii or []:
+        d = " %s " % str(l.get("descriere") or "").lower()
+        for cuvinte, cont, motiv in SUGESTII_CONT_LINIE:
+            if any(c in d for c in cuvinte):
+                return cont, "propus după denumirea liniei: " + motiv
+    return None
+
+
 def _linii_facturii(cur, schema, fid):
     """Liniile facturii (contul de venit / de cheltuială al liniei, cota, cantitatea, prețul), în ordinea lor."""
     # [lotul 11, C82] + `valoare_neta` (BT-131 de pe factură, la factura importată): valoarea liniei e aceea, nu cantitate × preț
     # [lotul 13, 536] + `centru_cost_id`: centrul liniei ajunge pe rândul de venit / cheltuială al notei (`_note_pe_cote`)
-    cur.execute("SELECT cont_venit, cont_cheltuiala, cota_tva, cantitate, pret_unitar, valoare_neta, centru_cost_id FROM %sfactura_linii "
+    # [17.5-K1, AC504] + `destinatie_tva`: linia cu deducerea limitată la 50% (art. 298) își duce partea nedeductibilă pe cheltuială
+    cur.execute("SELECT cont_venit, cont_cheltuiala, cota_tva, cantitate, pret_unitar, valoare_neta, centru_cost_id, destinatie_tva FROM %sfactura_linii "
                 "WHERE factura_id=%%s ORDER BY id" % _p(schema), (fid,))
     return [dict(r) for r in cur.fetchall()]
 
 
-def _note_pe_cote(linii, curs, nota_baza, nota_tva, tva_factura=None, tva_lei_document=None):
+def _note_pe_cote(linii, curs, nota_baza, nota_tva, tva_factura=None, tva_lei_document=None, limitare_298=False):
     """[lotul 11, decizia Costin 10.3: „Rotunjirea TVA: o singură regulă pe toată aplicația, cea cerută de validatorul e-Factura.”] Notele
     unei facturi din liniile ei, pe REGULA UNICĂ (`core/tva_calcul.py`, EN 16931 BR-DEC-23 / BR-S-08 / BR-CO-17): baza pe (cont, cotă) =
     Σ valorilor nete ale liniilor (la ban), TVA-ul pe COTĂ = baza cotei × cotă / 100, rotunjit o dată — același TVA ca pe PDF și în XML-ul
@@ -405,6 +428,25 @@ def _note_pe_cote(linii, curs, nota_baza, nota_tva, tva_factura=None, tva_lei_do
     for cota in sorted(pc):
         for cont, pe_centru in sorted(baze.get(cota, {}).items()):
             note.extend(_pe_centre(nota_baza, cont, pe_centru, curs))
+        if tva_lei[cota] and limitare_298:
+            # [17.5-K1, AC504] liniile cu «Deducere 50% – vehicul» (art. 298 alin. (1)): TVA-ul lor, partea lor din TVA-ul cotei, se
+            # deduce pe jumătate; cealaltă jumătate e cheltuială, pe contul liniei (6022 = 401), deci 4426 scade cu ea
+            from core import deducere_vehicul as _dv
+            veh = {}
+            for l in linii:
+                if (l.get("destinatie_tva") or "") == _dv.VEHICUL and Decimal(str(l["cota_tva"])) == cota:
+                    veh[l["cont"]] = veh.get(l["cont"], Decimal(0)) + _tc.net_linie(l["cantitate"], l["pret_unitar"], l.get("valoare_neta"))
+            baza_cotei = sum((v for pe_cont in baze.get(cota, {}).values() for v in pe_cont.values()), Decimal(0))
+            if veh and baza_cotei:
+                ramas = tva_lei[cota]
+                for cont, bv in sorted(veh.items()):
+                    tva_v = (tva_lei[cota] * bv / baza_cotei).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                    nd = _dv.nedeductibil(tva_v)
+                    if nd:
+                        d, cr, s = nota_baza(cont, nd)
+                        note.append(_fc._nota(d, cr, s, temei="CF art.298 alin.(1): TVA nedeductibil 50%, vehicul / combustibil"))
+                        ramas -= nd
+                tva_lei = {**tva_lei, cota: ramas}
         if tva_lei[cota]:
             d, cr, s = nota_tva(tva_lei[cota])
             note.append(_fc._nota(d, cr, s, temei=(
@@ -627,10 +669,16 @@ def genereaza_note(cur, schema, f, pe_4428, cont_venit_implicit, cont_cheltuiala
     else:
         nota_tva = lambda s: ("4428" if tvai else "4426", "401", s)   # noqa: E731
         tva_factura = tva_facturii_pe_cote(cur, schema, f, linii)   # [lotul 11, C79] TVA-ul de pe factura furnizorului
+    if tvai and any((l.get("destinatie_tva") or "") == "vehicul_50" for l in linii):
+        # [17.5-K1, AC504] limitarea la 50% pe o factură cu deducerea amânată la plată (TVA la încasare) nu se contează automat: partea
+        # deductibilă trece pe 4426 abia la plată, din TVA-ul întreg al facturii
+        raise RefuzContare("VEHICUL_LA_INCASARE", "Factura e cu TVA la încasare (deducerea amânată la plată): limitarea la 50% (art. 298) nu se "
+                                                  "contează automat. Scrie nota de limitare în Registru jurnal, după plată.")
     return _note_pe_cote([dict(l, cont=(l["cont_cheltuiala"] or "").strip() or cont_cheltuiala or _fc.ACHIZITIE["marfa"]) for l in linii],
                          _curs, lambda c, s: (c, "401", s), nota_tva, tva_factura=tva_factura,
                          # [lotul 11, C81] factura în valută: TVA-ul ei în lei de pe factură (BT-111), împărțit pe cote
-                         tva_lei_document=tva_lei_furnizor(f) if tva_factura is not None else None)
+                         tva_lei_document=tva_lei_furnizor(f) if tva_factura is not None else None,
+                         limitare_298=not f.get("taxare_inversa"))
 
 
 def note_propuse(cur, schema, f, cont_cheltuiala=None):

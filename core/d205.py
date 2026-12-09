@@ -366,8 +366,8 @@ def pull_beneficiari(conn, schema, perioada):
         miscari = _miscari(cur, _sf)
     if not asoc and not istoric:
         return prof, []
-    struct = _dc.structura_la([(a["nume"], a.get("cnp"), a["cota"]) for a in asoc],
-                              [(r["cnp"], r["nume"], r["cota"], r["valabil_pana_la"]) for r in istoric])
+    struct = _dc.structura_la([(a["nume"], a.get("cnp"), a.get("cota_beneficii", a["cota"])) for a in asoc],   # [17.5-K1, AC502]
+                              [(r["cnp"], r["nume"], r.get("cota_beneficii", r["cota"]), r["valabil_pana_la"]) for r in istoric])
     pe = _dc.atribuie_pe_asociati(miscari, perioada.an, lambda d: _c.cota("impozit_dividend", d)[0], struct)
     ordine = [str(a.get("cnp") or "") for a in asoc]
     ordine += sorted((k for k in pe if k not in ordine), key=lambda k: str(pe[k]["nume"] or ""))

@@ -1347,6 +1347,9 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
 .rap-bulina-on { background: var(--rosu-semafor); border-color: var(--rosu-semafor); }
 
 .rap-rand-text { flex: 1 1 auto; min-width: 0; }
+.rap-filtre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 8px; }
+.rap-filtre .rap-cauta { flex: 0 1 320px; }
+.rap-leaga { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 100%; }
 .rap-rand-sus {
   display: flex;
   justify-content: space-between;
@@ -1408,12 +1411,20 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
 .rap-msg-admin .rap-msg-text { background: var(--albastru); color: var(--alb); }
 
 /* ----- compose (raspuns) ----- */
+/* [17.5-K1, AC517] câmpul de răspuns și «Trimite» rămân la vedere împreună, sub istoricul derulabil separat: firul lung derulează în .rap-mesaje,
+   nu împinge editorul sub mesaje (și pe ecranul mic, unde coloanele stau una sub alta, editorul rămâne lipit jos) */
 .rap-compose {
   flex: 0 0 auto;
   border-top: 1px solid var(--linie);
   padding: 10px 12px;
   background: var(--alb);
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
 }
+.rap-col-fir .rap-mesaje { max-height: 45vh; }
+/* coloana firului taie fără să devină ea însăși container de derulare: editorul lipit jos se raportează la derularea ferestrei */
+.fereastra .rap-col-fir { overflow: clip; }
 .rap-text {
   width: 100%;
   resize: vertical;
@@ -3984,3 +3995,11 @@ table.ds-tabel-proba :is(th, td) { overflow-wrap: normal !important; word-break:
 .ds-selectie { margin-block: 6px; }
 .ds-selectie[aria-expanded="true"]::after { content: " ▴"; }
 .ds-selectie[aria-expanded="false"]::after { content: " ▾"; }
+
+/* [17.5-K1, AC518 / AC520] previzualizarea paginilor de bonuri: decupajele unei pagini, fiecare cu imaginea și alegerea lui */
+.bc-decupaje { display: flex; flex-wrap: wrap; gap: 10px; }
+.bc-decupaj { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.bc-decupaj-img { max-width: 140px; max-height: 180px; border: 1px solid var(--gri); }
+/* [17.5-K1, AC511] perioadele vectorului fiscal: rânduri (istoricul și previzualizarea de corectat), nu tabel în fereastră */
+.vf-per-rand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--linie); }
+.vf-per-rand .camp-input { flex: 0 1 auto; width: auto; }

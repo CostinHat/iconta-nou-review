@@ -2,9 +2,9 @@
 // Trei sectiuni: 1) cabinet (cat e de facut vs ritm), 2) pe asistent
 // (incarcare per procesator), 3) timp mediu pe tip de declaratie.
 // Regula 4: control/comparatii doar la cabinet, niciodata la asistent.
-import { api, semnAjutor, esc, cate } from "../api.js?v=d70216bf9f";
+import { api, semnAjutor, esc, cate } from "../api.js?v=7198fec7fe";
 import { randeazaAsistenti } from "./asistenti.js?v=f5149c4025";
-import { tabelDSHtml } from "../ds_piese.js?v=94e7d4f4e6";
+import { tabelDSHtml } from "../ds_piese.js?v=f5e2a31cdf";
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */
 
 function celulaCifra(valoare, eticheta, accent) {

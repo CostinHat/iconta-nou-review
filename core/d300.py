@@ -347,6 +347,7 @@ def calcul_d300(prof, perioada, facturi, manual=None, reclasificari=None):
     # TVA deductibila a achizitiilor MIXTE (alin.5) = singura baza pe care se aplica pro-rata (R31).
     drop_a_scutit_b = drop_a_scutit_t = Decimal(0); drop_a_scutit_n = 0
     ded_mixt_t = Decimal(0)
+    ded_nedeductibil_298 = Decimal(0)   # [17.5-K1, AC504] partea nedeductibilă (50%) a TVA-ului liniilor «Deducere 50% – vehicul», art. 298
     # [Task1 10.08.2026 - cota ZERO, NU se arunca tacit]
     # Livrari 0%: natura scutirii (R14 scutit CU drept/export art.294 vs R15 scutit FARA drept) NU e
     #   capturata in factura -> per-linie avertisment (NU se inventeaza clasificarea; camp lipsa raportat).
@@ -583,6 +584,9 @@ def calcul_d300(prof, perioada, facturi, manual=None, reclasificari=None):
                     ded[ci][0] += baza; ded[ci][1] += tva
                     if dest == "mixt":
                         ded_mixt_t += tva   # [A12 art.300 alin.5] baza pro-rata = DOAR achizitiile mixte
+                    elif dest == "vehicul_50":
+                        from core import deducere_vehicul as _dv
+                        ded_nedeductibil_298 += _dv.nedeductibil(tva)   # achiziția rămâne pe rândul ei; scade numai taxa dedusă (rd. 31)
                 elif ci:   # cotă taxabilă fără rând deductibil auto (ex. 19/5%)
                     drop_a_tax_b += baza; drop_a_tax_t += tva; drop_a_tax_n += 1
                 else:      # cotă 0% achizitie: se clasifica per-factura mai jos (R26 vs art.331 vs forfait)
@@ -789,6 +793,15 @@ def calcul_d300(prof, perioada, facturi, manual=None, reclasificari=None):
     # egal cu R27_2 (nimic de scazut la acest nivel: nu avem TVA restituita
     # cumparatori straini (R29) inca).
     r28_2 = r27_2
+    # [17.5-K1, AC504 / AC523] OPANAF 174/2026, rd.31: „Nu se preia în acest rând taxa pentru care nu se permite exercitarea dreptului de
+    # deducere conform art. 298” — partea nedeductibilă a liniilor vehicul / combustibil și corecțiile perioadei (`corectii_tva`, aceeași
+    # perioadă, decont nedepus) scad subtotalul; corecțiile unei perioade declarate merg la regularizări (R30_2)
+    _corectii = list((prof or {}).get("corectii_tva") or [])
+    r28_2 = r27_2 - _int(ded_nedeductibil_298 + sum((Decimal(str(c["tva_nedeductibil"])) for c in _corectii if not c["regularizare"]),
+                                                    Decimal(0)))
+    _reg = _int(sum((Decimal(str(c["tva_nedeductibil"])) for c in _corectii if c["regularizare"]), Decimal(0)))
+    if _reg:
+        R["R30_2"] = R.get("R30_2", 0) - _reg
     if r28_2:
         R["R28_2"] = r28_2
 
@@ -1433,10 +1446,33 @@ def _incarca_reclasificari(conn, schema, prof, perioada):
     return out
 
 
+def corectii_tva_perioada(conn, schema, perioada):
+    """[17.5-K1, AC523] Corecțiile TVA (`corectii_tva`) declarate în fereastra decontului: [{tva_nedeductibil, regularizare}]. Fereastra =
+    lunile perioadei fiscale (lunar: luna; trimestrial: cele trei). Fără tabelă (schema de dinainte de K1): nicio corecție."""
+    from core.common import fereastra_tva, perioada_tva_tip
+    import psycopg2.extras as _E
+    with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
+        cur.execute("SELECT to_regclass(%s) AS t", ("%s.corectii_tva" % schema,))
+        if cur.fetchone()["t"] is None:
+            return []
+        cur.execute(f"SELECT tip_decont FROM {schema}.firma_profil WHERE id = 1")
+        r = cur.fetchone()
+        try:
+            inc, sf = fereastra_tva(perioada, perioada_tva_tip({"tip_decont": r["tip_decont"] if r else None}))
+        except ValueError:
+            return []
+        cur.execute(f"""SELECT tva_nedeductibil, regularizare FROM {schema}.corectii_tva
+                        WHERE make_date(an_declarare, luna_declarare, 1) >= %s AND make_date(an_declarare, luna_declarare, 1) < %s""",
+                    (inc, sf))
+        return [dict(x) for x in cur.fetchall()]
+
+
 def genereaza(conn, schema, perioada, manual=None, reclasificari=None):
     if perioada.luna is None or not (1 <= perioada.luna <= 12):
         raise ValueError("D300 lunar: luna invalidă: %r" % perioada.luna)
     prof, facturi = pull(conn, schema, perioada)
+    if conn is not None:   # [17.5-K1, AC523] corecțiile TVA (limitarea 50%) care intră în decontul acestei perioade
+        prof = dict(prof, corectii_tva=corectii_tva_perioada(conn, schema, perioada))
     # [F125] SURSA UNICA D390: daca nu s-a dat explicit, se incarca din d390_reclasificare (via
     # d390.pull_reclasificari) pentru lunile ferestrei D300 - ca D300 si D390 sa CITEASCA aceeasi
     # clasificare bun/serviciu (fara loader paralel). Param explicit are prioritate (preview/test).

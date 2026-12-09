@@ -66,6 +66,17 @@ CAMPURI = {
 VALORI_TVA_INCASARE = {True: ("da", "d", "1", "x", "true", "yes", "y"), False: ("nu", "n", "0", "false", "no")}
 
 
+
+def e_suma_tva(text):
+    """PURĂ. [17.5-K1, AC501] Celula coloanei „TVA la încasare” e o SUMĂ (TVA-ul neexigibil: „45,60”, „1.234,56”, „19”), nu indicatorul da / nu
+    (1 / 0 rămân indicator)."""
+    import re as _re_
+    t = str(text or "").strip().replace(" ", "")
+    if t in ("0", "1"):
+        return False
+    return bool(_re_.fullmatch(r"\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+(?:[.,]\d{1,2})?", t)) and any(c.isdigit() for c in t)
+
+
 def valoare_tva_incasare(text):
     """PURĂ. [252, 12.3 pct.5] Celula „TVA la încasare” -> True / False / None (goală). Altă valoare -> ValueError: nu se ghicește."""
     t = _it.norm(text)
@@ -166,21 +177,31 @@ def extrage(continut, nume_fisier="", cont_implicit=None, ignorate=None):
                                          "debitul și creditul citite din rând sunt amândouă 0"))
             continue
         rand = {"cont": cont, "cui": cui, "denumire": den, "debit": deb, "credit": cre, "rand_fisier": nr}
-        tvai = _tva_incasare_din_rand(r, nr, den or cui, i_tvai, _it.celula(r, i_nr) if i_nr >= 0 else None)
-        tva_f = _tva_din_rand(r, nr, den or cui, i_tva, _it.celula(r, i_nr) if i_nr >= 0 else None, deb, cre, cont)
+        # [17.5-K1, AC501, sesizarea 3576/2: „coloana «TVA la încasare» acceptă doar da/nu, dar exportul nostru avea suma TVA neexigibilă”] o
+        # SUMĂ în coloana indicatorului e TVA-ul neexigibil al facturii: indicatorul e «da», iar suma se păstrează (ca din coloana „TVA”)
+        _nr_doc = _it.celula(r, i_nr) if i_nr >= 0 else None
+        suma_in_tvai = None
+        if i_tvai >= 0 and e_suma_tva(_it.celula(r, i_tvai)):
+            suma_in_tvai = _tva_din_rand(r, nr, den or cui, i_tvai, _nr_doc, deb, cre, cont)
+            tvai = True
+        else:
+            tvai = _tva_incasare_din_rand(r, nr, den or cui, i_tvai, _nr_doc)
+        tva_f = _tva_din_rand(r, nr, den or cui, i_tva, _nr_doc, deb, cre, cont)
+        if tva_f is None and suma_in_tvai is not None:
+            tva_f = suma_in_tvai
         if i_nr >= 0:
             doc = _document_din_rand(r, nr, den or cui, cont, deb, cre, i_nr, i_data, i_scad, ignorate)
             if doc is None:
                 continue
             if i_tvai >= 0:
                 doc["tva_la_incasare"] = tvai   # cheia numai când fișierul are coloana: ecranul o arată atunci
-            if i_tva >= 0:
+            if i_tva >= 0 or suma_in_tvai is not None:
                 doc["tva_fisier"] = tva_f   # [252, 13.1] suma TVA din fișier (None = celula goală: se calculează, de verificat)
             rand["document"] = doc
         else:
             if i_tvai >= 0:
                 rand["tva_la_incasare"] = tvai   # forma pe solduri: pe documentul „Sold la <data preluării>” al partenerului
-            if i_tva >= 0:
+            if i_tva >= 0 or suma_in_tvai is not None:
                 rand["tva_fisier"] = tva_f
         out.append(rand)
     if i_nr >= 0:

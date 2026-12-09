@@ -8,16 +8,16 @@
 //   ← stânga-sus -> UN PAS ÎNAPOI pe traseul parcurs (apare doar când există drum);
 //   X dreapta-sus -> ÎNCHIDE fereastra (acasă). Traseul e memorat de navigator (nav.mergi).
 
-import { mutaPastrandFocusul } from "./ds_piese.js?v=94e7d4f4e6";
+import { mutaPastrandFocusul } from "./ds_piese.js?v=f5e2a31cdf";
 import { uitaFereastra, memoreazaFereastra, memoreazaCampul } from "./restaurare.js?v=2e679a8748";   // [15.1, 725; 15.1-E3, 725.3]
-import { sesiune } from "./sesiune.js?v=898215e0ee";
-import { api, esc, inchidereDialog, cate, ultimaCerere, dataRo, semnAjutor, semnAjutorGrup } from "./api.js?v=d70216bf9f";  // esc canonic (cap.10): strip-html data-lossy inlocuit
-import { deschideAnsamblu } from "./ecrane/ansamblu.js?v=14de9f4f58";  // [bun_venit_v1] "?" general (ansamblu)
-import { baraDeJos } from "./cadru.js?v=3add100d6a";   // [15.1-E2, pct.3] bara de jos a ferestrei de lucru
-import { puneCautarea } from "./cautare.js?v=a23ddd5e5f";   // [lotul 13, 681] căutarea globală din antet (versiunea o pune `versioneaza_assets.py --scrie`)
+import { sesiune } from "./sesiune.js?v=6c87afbac5";
+import { api, esc, inchidereDialog, cate, ultimaCerere, dataRo, semnAjutor, semnAjutorGrup, confirmaCaseta } from "./api.js?v=7198fec7fe";  // esc canonic (cap.10): strip-html data-lossy inlocuit
+import { deschideAnsamblu } from "./ecrane/ansamblu.js?v=26b7462a53";  // [bun_venit_v1] "?" general (ansamblu)
+import { baraDeJos } from "./cadru.js?v=b7fc28bec1";   // [15.1-E2, pct.3] bara de jos a ferestrei de lucru
+import { puneCautarea } from "./cautare.js?v=be81d27fff";   // [lotul 13, 681] căutarea globală din antet (versiunea o pune `versioneaza_assets.py --scrie`)
 import * as _coaja from "./coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
 import * as _versiune from "./versiune.js?v=9a0ee2174b";      // [R129] anunta o publicare noua, fara sa intrerupa
-import { numeDeSalut } from "./ecrane/salut.js?v=f5a3ed7133";   // [269] numele din salut, același loc ca pagina principală
+import { numeDeSalut } from "./ecrane/salut.js?v=11b536ae17";   // [269] numele din salut, același loc ca pagina principală
 import { reimprospateazaDrepturi } from "./drepturi.js?v=34d0fb0afd";   // [265] drepturile recitite pe ceasul aplicației
 
 // [p21_bara_lant] contextul barei 1 ca LANT, citit din sesiune.user() (sursa unica)
@@ -130,7 +130,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
   function leagaAlegerea(zona) {
     const buton = zona.querySelector("button[data-schimba-firma]");
     if (buton) buton.addEventListener("click", async () => {
-      const m = await import("./ecrane/firme.js?v=abc2956641");
+      const m = await import("./ecrane/firme.js?v=19441e7bca");
       m.alegeFirmaDinBara(nav);
     });
   }
@@ -194,7 +194,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
         const sumarAdmin = subbara.querySelector("[data-sumar-admin]");
         // [lotul 13, 644 a — clasa 286] „După suspendare bara de sus rămâne «2 cabinete active» până la reîncărcare”: centralizatorul se
         // recitește după orice scriere reușită pe un cabinet (`iconta:schimbare` din api.js, cu căile scrise), ca pagina principală (286)
-        const citesteSumarAdmin = () => import("./api.js?v=d70216bf9f").then(({ api }) => api.get("/admin/activitate/cabinete")).then((r) => {
+        const citesteSumarAdmin = () => import("./api.js?v=7198fec7fe").then(({ api }) => api.get("/admin/activitate/cabinete")).then((r) => {
           const cabinete = (r && r.cabinete) || [];
           const active = cabinete.filter((c) => c.activ).length;
           const firme = cabinete.reduce((s2, c) => s2 + (c.nr_firme || 0), 0);
@@ -308,6 +308,49 @@ export function creeazaNavigator(radacina, desktopRandator) {
     sus.neatins = false;               // [17.5-F11] un pas la care se revine a fost văzut: ce pune el pe traseu de aici înainte nu mai e automat
   }
 
+  // [17.5-K1, AC512, sesizarea 3575/2: „butonul X și tasta Escape nu închid fereastra; a trebuit reîncărcată pagina”] un pas de import (Solduri
+  // inițiale, Solduri parteneri, Asociați …) se declară cu `nav.inchidereImport(murdar)`: pe el X ȘI Esc închid numai fereastra activă (cea de
+  // dedesubt rămâne; pe ultima, pagina principală), focusul revine la elementul care a deschis-o, iar o previzualizare nesalvată (`murdar()`) cere
+  // întâi confirmarea, cu „Rămân în fereastră” = închiderea anulată. Nimic nu se salvează și pagina nu se reîncarcă. Celelalte ferestre de lucru
+  // rămân pe regula lor (Esc nu le închide, DECIZII 04.10.2026).
+  let _declansatorCerut = null;
+  const _textEl = (x) => (x.textContent || "").replace(/\s+/g, " ").trim();
+  const _escPas = (sus) => !!(sus && sus.escInchide && sus.escInchide.pas === (sus.curent || sus.randator));
+  function _focusDeclansator(d) {
+    if (!d) return;
+    // declanșatorul însuși, dacă fereastra de dedesubt nu s-a redesenat; altfel elementul lui (id / data-cheie), apoi cel cu aceeași piesă și același text
+    // fereastra de dedesubt se poate redesena după o cerere: se caută până la 3 s
+    const gaseste = () => (d.el && d.el.isConnected ? d.el : d.sel ? document.querySelector(d.sel) : null)
+      || (d.piesa ? [...document.querySelectorAll(d.piesa)].find((x) => _textEl(x) === d.text) : null);
+    const t0 = Date.now();
+    const incearca = () => {
+      const el = gaseste();
+      if (el && el.focus) { el.focus({ preventScroll: true }); return; }
+      if (Date.now() - t0 < 3000) setTimeout(incearca, 100);
+    };
+    setTimeout(incearca, 50);   // după închiderea confirmării (care își readuce focusul) și după redesenarea ferestrei de dedesubt
+  }
+  function _inchideActiva() {
+    const sus = stiva[stiva.length - 1];
+    if (!sus) return;
+    const fa = () => {
+      const d = sus.declansator;
+      if (stiva.length > 1) nav.inapoi(); else nav.acasa();
+      _focusDeclansator(d);
+    };
+    if (_escPas(sus) && sus.escInchide.murdar()) {
+      confirmaCaseta(null, "Ce ai încărcat în această fereastră nu e salvat. Închizi fereastra fără să salvezi?", fa,
+                     { textOk: "Închide fără să salvezi", textNu: "Rămân în fereastră" });
+      return;
+    }
+    fa();
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !stiva.length || document.getElementById("caseta-atentie-activa")) return;
+    if (!_escPas(stiva[stiva.length - 1])) return;
+    e.preventDefault();
+    _inchideActiva();
+  });
   function randeazaFerestre() {
     // [15.1, 673.2 / 446.2] o fereastră mică (nota, confirmarea) stă PESTE fereastra de dedesubt, care rămâne vizibilă și inertă: nu apare ecranul
     // cabinetului în spatele ei. Fereastra de dedesubt e overlay-ul ei deja desenat (nu se redesenează: nicio cerere, niciun efect)
@@ -390,7 +433,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
     if (bInapoi) bInapoi.addEventListener("click", _pasInapoi);
     // [445] fereastra deschisă dintr-un refuz: X o închide pe ea și întoarce la formularul de plecare (păstrat), nu aruncă tot drumul
     const _bX = fer.querySelector(".nav-x");
-    if (_bX) _bX.addEventListener("click", () => (sus.intoarcere && stiva.length > 1 ? nav.inapoi() : nav.acasa()));
+    if (_bX) _bX.addEventListener("click", () => (_escPas(sus) ? _inchideActiva() : sus.intoarcere && stiva.length > 1 ? nav.inapoi() : nav.acasa()));
     overlay.appendChild(fer);
     radacina.appendChild(overlay);
     fer.classList.toggle("fer-larg", (sus.optiuni || {}).lat === "larg");
@@ -753,7 +796,13 @@ export function creeazaNavigator(radacina, desktopRandator) {
       _firmaNoua = false;
       const pasRestaurare = _pasApasat && Date.now() - _pasApasat.t < 3000 ? _pasApasat.sel : null;
       _pasApasat = null;
-      stiva.push({ pasRestaurare, titlu, randator, curent: randator, pasi: [], neatins: true, optiuni: optiuni || {}, intoarcere, firma, lunaParinte: parinte && (parinte.luna || parinte.lunaParinte) ? { ...(parinte.luna || parinte.lunaParinte) } : null }); randeazaFerestre(); _memoreazaDrum(); },
+      const _act = _declansatorCerut || document.activeElement;   // [17.5-K1, AC512] declanșatorul ferestrei: focusul revine la el la închiderea ei
+      _declansatorCerut = null;
+      const declansator = _act && _act !== document.body && _act.closest ? { el: _act, sel: _act.id ? "#" + CSS.escape(_act.id) : _act.dataset && _act.dataset.cheie ? `[data-cheie="${CSS.escape(_act.dataset.cheie)}"]` : null,
+        piesa: _act.tagName.toLowerCase() + [..._act.classList].map((c) => "." + CSS.escape(c)).join(""), text: _textEl(_act) } : null;
+      stiva.push({ pasRestaurare, titlu, randator, curent: randator, pasi: [], neatins: true, optiuni: optiuni || {}, intoarcere, firma, declansator, lunaParinte: parinte && (parinte.luna || parinte.lunaParinte) ? { ...(parinte.luna || parinte.lunaParinte) } : null }); randeazaFerestre(); _memoreazaDrum(); },
+    // [17.5-K1, AC512] pasul curent e un import: X și Esc închid fereastra activă, cu confirmare când `murdar()` spune că e ceva nesalvat
+    inchidereImport(murdar) { const s = stiva[stiva.length - 1]; if (s) s.escInchide = { pas: s.curent || s.randator, murdar: typeof murdar === "function" ? murdar : () => false }; },
     // [717, 14.3] „Orice fereastră deschisă dintr-o altă fereastră păstrează luna din care vii”: fereastra cu lună o publică (`seteazaLuna`), cea nouă o citește
     // (`lunaParinte`) ca lună de pornire, dacă apelantul nu i-a dat una; ecranele fără lună nu se ating
     seteazaLuna(an, luna) { const s = stiva[stiva.length - 1]; if (s) s.luna = { an, luna }; },
@@ -816,6 +865,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
     // (pusă din nou numai dacă e alta: redesenarea barei nu se repetă — [396]). Fereastra firmei nu se pune în stivă: omul n-a văzut-o, deci „←” readuce fereastra
     // de cabinet din care a plecat, cu derularea și conținutul ei. `t` = { id, nume, cui }.
     deschideLaFirma(t, titlu, randator, optiuni) {
+      _declansatorCerut = document.activeElement;   // [17.5-K1, AC512] înainte ca bara firmei să redeseneze fereastra de dedesubt
       if (String(firmaInLucruId) !== String(t.id) || firmaInLucru !== t.nume || firmaInLucruCui !== String(t.cui || "")) nav.setFirmaInLucru(t.nume || "", t.id, t.cui || "");
       _firmaFereastra = { nume: t.nume || "", cui: String(t.cui || "") };
       nav.deschide(titlu, randator, optiuni);
@@ -884,7 +934,7 @@ export function urmaresteBara3(bara3) {
     const actuala = cerereNoua();
     const _azi = new Date(), _de = `${_azi.getFullYear()}-${String(_azi.getMonth() + 1).padStart(2, "0")}-01`;
     let cal = null;
-    try { const { api } = await import("./api.js?v=d70216bf9f"); cal = await api.get(`/eu/calitate?de=${_de}`); } catch { cal = null; }
+    try { const { api } = await import("./api.js?v=7198fec7fe"); cal = await api.get(`/eu/calitate?de=${_de}`); } catch { cal = null; }
     if (!actuala()) return;
     // [p26_motivationale] iteram peste lista din backend - oricate, flexibil
     const lista = ((cal && cal.ok && cal.motivationale) || []).filter((m) =>
@@ -908,7 +958,7 @@ async function _clopotActualizeazaBadge(container) {  // [p66_badge_ref]
   const badge = (container || document).querySelector("#nav-clopot-badge");
   if (!badge) return;
   try {  // generalizare_zi_v1: notificarile sunt de cabinet; pe client nu interogam (evita 403)
-    const { sesiune } = await import("./sesiune.js?v=898215e0ee");
+    const { sesiune } = await import("./sesiune.js?v=6c87afbac5");
     if (((sesiune.user() || {}).rol) === "client") {
       badge.style.display = "none";
       const btn = (container || document).querySelector("#nav-clopot");
@@ -917,12 +967,12 @@ async function _clopotActualizeazaBadge(container) {  // [p66_badge_ref]
     }
   } catch {}
   try {
-    const { api } = await import("./api.js?v=d70216bf9f");
+    const { api } = await import("./api.js?v=7198fec7fe");
     const r = await api.get("/notificari/contor");
     // [17.5-S, 563] insigna numără și notele de validat (aceeași N ca cifra cardului); coada care nu se poate citi nu ascunde nimic: insigna arată necititele
     let deValidat = 0;
     try {
-      const { noteDeValidatInCoada } = await import("./ecrane/validat.js?v=da3edbd3c6");
+      const { noteDeValidatInCoada } = await import("./ecrane/validat.js?v=92c0c8f47c");
       deValidat = noteDeValidatInCoada(((await api.get("/coada")) || {}).coada || []);
     } catch { deValidat = 0; }
     badge.__noteDeValidat = deValidat;
@@ -973,7 +1023,7 @@ export function urmaresteClopotul(bara) {   // exportată pentru gard (o folose�
 
 async function _clopotDeschideDeValidat(optiuni) {
   try {
-    const { randeazaValidat } = await import("./ecrane/validat.js?v=da3edbd3c6");
+    const { randeazaValidat } = await import("./ecrane/validat.js?v=92c0c8f47c");
     window._navGlobal.acasa();
     window._navGlobal.deschide("De validat", (corp, nn) => randeazaValidat(corp, nn, optiuni), { nivel: "cabinet" });
   } catch (e) { console.warn("[clopot] nu s-a putut deschide De validat:", e); }
@@ -1008,7 +1058,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
     panou.id = "nav-clopot-panou";
     panou.innerHTML = `<div class="clopot-cap"><span>Notificări</span><span class="semne-ajutor">${semnAjutorGrup(["F062", "F115", "F164"], "Notificări")}</span></div><div id="clopot-note-loc"></div><div class="clopot-lista" id="clopot-lista"><div class="clopot-gol">Se încarcă…</div></div>`;
     ecran.appendChild(panou);
-    const { api } = await import("./api.js?v=d70216bf9f");
+    const { api } = await import("./api.js?v=7198fec7fe");
     const lista = panou.querySelector("#clopot-lista");
     // [422] lista deschisă se reumple la o schimbare (o notificare rezolvată de validarea de alături, una nouă de la un coleg)
     const umple = async () => {
@@ -1047,8 +1097,8 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             const [, tid, nid, an, luna] = n.link.split(":").map((x) => parseInt(x, 10));
             if (!Number.isFinite(tid)) { console.warn("[clopot] link jurnal malformat:", n.link); return; }
             try {
-              const { api } = await import("./api.js?v=d70216bf9f");
-              const { ecranJurnal } = await import("./ecrane/firme.js?v=abc2956641");
+              const { api } = await import("./api.js?v=7198fec7fe");
+              const { ecranJurnal } = await import("./ecrane/firme.js?v=19441e7bca");
               const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tid);
               if (!t) { console.warn("[clopot] firma notificării nu e în lista ta:", tid); return; }
               window._navGlobal.acasa();
@@ -1100,7 +1150,7 @@ function _sumarTextTip(tip, n) {
 async function _sumarLogin(ecran) {
   try {
     if (sessionStorage.getItem("iconta_sumar_aratat") === "1") return;
-    const { api } = await import("./api.js?v=d70216bf9f");
+    const { api } = await import("./api.js?v=7198fec7fe");
     const r = await api.get("/notificari/sumar");
     const total = (r && r.necitite) || 0;
     sessionStorage.setItem("iconta_sumar_aratat", "1");
@@ -1141,7 +1191,7 @@ async function _anunturiBanner(ecran) {
   if (u.rol === "client" || u.rol === "superadmin") return;
   let d;
   try {
-    const { api } = await import("./api.js?v=d70216bf9f");
+    const { api } = await import("./api.js?v=7198fec7fe");
     d = await api.get("/eu/anunturi");
   } catch { return; }
   const lista = (d && d.anunturi) || [];
@@ -1168,7 +1218,7 @@ async function _anunturiBanner(ecran) {
     // citirea — un X care închide fără confirmare ar fi o ușă înapoi spre același anunț la intrarea următoare.
     const confirma = async () => {
       try {
-        const { api } = await import("./api.js?v=d70216bf9f");
+        const { api } = await import("./api.js?v=7198fec7fe");
         await api.post(`/eu/anunturi/${a.id}/confirma`, {});
         el.remove();
       } catch (e) {

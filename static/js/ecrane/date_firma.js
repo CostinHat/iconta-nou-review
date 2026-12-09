@@ -6,7 +6,7 @@
 // DS: cap.6 (asterisc pe obligatorii + ghidaj camp-ajutor + validari preventive cu
 // mesaj explicativ), cap.9 (.grila-doc), cap.3 (nav.setInapoi).
 // Apelare: randeazaDateFirma(corp, nav, tenantId, { inapoi })
-import { api, semnAjutor, arataMesaj, esc, eroareCamp, curataEroriCamp, dataRo, alegeDacaLipseste, focusFaraSalt, cate, confirmaCaseta, refuzPeRand, bani, arataRefuzul, numarCuSerie, atributeInactiv, numarRo } from "../api.js?v=d70216bf9f";
+import { api, semnAjutor, arataMesaj, esc, eroareCamp, curataEroriCamp, dataRo, alegeDacaLipseste, focusFaraSalt, cate, confirmaCaseta, refuzPeRand, bani, arataRefuzul, numarCuSerie, atributeInactiv, numarRo, selectDaNu, cereAlegerile } from "../api.js?v=7198fec7fe";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 
 // camp -> {eticheta, obligatoriu, ajutor}. Obligatoriile vin din validatoarele
@@ -145,6 +145,17 @@ function _blocChitante(d) {
       </label>`;
 }
 
+// [17.5-K1, AC530, sesizarea 3578, 15:05] «Închidere lunară 6xx/7xx pe 121»: opțiunea firmei în partidă dublă, oprită inițial
+function _blocInchidere121(d, pfa) {
+  if (pfa) return "";
+  return `
+      <div class="camp camp-rand-intreg" data-k1="inchidere-lunara">
+        <label class="camp-eticheta" for="df-inchidere_lunara_121">Închidere lunară 6xx/7xx pe 121</label>
+        <span class="camp-ajutor">Cu Da, la „Blochează luna” aplicația scrie întâi nota de închidere a lunii, din soldurile de la ultima zi: 121 = 6xx pentru cheltuieli și 7xx = 121 pentru venituri. La redeschiderea lunii nota se stornează. Cu Nu, luna se blochează fără notă, ca până acum.</span>
+        ${selectDaNu('id="df-inchidere_lunara_121"', (d.profil || {}).inchidere_lunara_121 === true, "Închidere lunară 6xx/7xx pe 121")}
+      </div>`;
+}
+
 function _blocStoc(d) {
   const m = (d.profil || {}).metoda_stoc || "";
   return `
@@ -186,7 +197,7 @@ function _blocPreluare(d) {
 // [06.10.2026, comanda Costin §6.4] „Orice modificare se jurnalizează (cine, când, valoare veche → nouă), inclusiv forma juridică
 // și capitalul, iar jurnalul e vizibil cabinetului.”
 const ETICHETE_JURNAL = { forma_juridica: "Forma juridică", capital_subscris: "Capital subscris", capital_varsat: "Capital vărsat",
-  metoda_stoc: "Metoda de stoc", serie_chitanta: "Seria chitanțelor", platitor_tva: "Plătitor de TVA", tip_decont: "Periodicitatea decontului",
+  metoda_stoc: "Metoda de stoc", serie_chitanta: "Seria chitanțelor", inchidere_lunara_121: "Închidere lunară 6xx/7xx pe 121", platitor_tva: "Plătitor de TVA", tip_decont: "Periodicitatea decontului",
   inregistrat_oss: "Înregistrată în regimul special OSS", inreg_art317: "Înregistrat cf. art.317", activitate_exceptata_amef: "Exceptată de la AMEF", activitate_amef: "Activitatea exceptată",
   cont_venit_implicit: "Cont venit implicit", luna_preluare: "Luna preluării", data_infiintare: "Data înființării",
   // [lotul 10, 428 / 431] regimul TVA la încasare (perioadele și „se aplică azi”), asociații și cotele
@@ -276,7 +287,8 @@ function _randuriAsociati(model) {
   return model.map((r, i) => `<tr>
       <td><input type="text" class="camp-input" id="as-${i + 1}-nume" value="${esc(r.nume || "")}" aria-label="Numele asociatului, rândul ${i + 1}"></td>
       <td><input type="text" class="camp-input" id="as-${i + 1}-cnp" value="${esc(r.cnp || "")}" inputmode="numeric" aria-label="CNP sau CUI, rândul ${i + 1}"></td>
-      <td><input type="text" class="camp-input" id="as-${i + 1}-cota" value="${esc(r.cota || "")}" inputmode="decimal" aria-label="Cota în procente, rândul ${i + 1}"></td>
+      <td><input type="text" class="camp-input" id="as-${i + 1}-cota" value="${esc(r.cota || "")}" inputmode="decimal" aria-label="Cota de capital în procente, rândul ${i + 1}"></td>
+      <td><input type="text" class="camp-input" id="as-${i + 1}-cota_beneficii" value="${esc(r.cota_beneficii || "")}" inputmode="decimal" aria-label="Cota de beneficii și pierderi în procente, rândul ${i + 1}"></td>
       <td><button type="button" class="buton-sters" data-as-sterge="${i}" data-fara-actiune="rând în formular; „Salvează” poartă acțiunea" aria-label="Scoate rândul ${i + 1}">Scoate</button></td>
     </tr>`).join("");
 }
@@ -286,9 +298,9 @@ function _blocAsociati(a) {
   const ist = a.istoric || [];
   const perioada = (s) => (s.de_la ? `${dataRo(s.de_la)} – ${dataRo(s.pana_la)}` : `până la ${dataRo(s.pana_la)}`);
   return `
-    <p class="pf-intro">Cine deține părțile sociale și în ce cotă (Legea 31/1990 art. 7 lit. d)). Dividendele se împart după cote (art. 67 alin. (2)), după structura de la data distribuirii.${a.valabila_de_la ? ` Structura de acum e valabilă de la ${dataRo(a.valabila_de_la)}.` : ""}</p>
+    <p class="pf-intro">Cine deține părțile sociale și în ce cotă (Legea 31/1990 art. 7 lit. d)), și partea fiecăruia la beneficii și pierderi (art. 7 lit. f)), din actul constitutiv. Dividendele se împart după cota de beneficii (art. 67 alin. (2)), după structura de la data distribuirii; goală, e aceeași cu cota de capital.${a.valabila_de_la ? ` Structura de acum e valabilă de la ${dataRo(a.valabila_de_la)}.` : ""}</p>
     <table class="fd-tabel" id="as-tabel">
-      <thead><tr><th>Nume</th><th>CNP / CUI</th><th>Cota (%)</th><th>Acțiune</th></tr></thead>
+      <thead><tr><th>Nume</th><th>CNP / CUI</th><th>Cota capital (%)</th><th>Cota beneficii/pierderi (%)</th><th>Acțiune</th></tr></thead>
       <tbody id="as-randuri"></tbody>
     </table>
     <p><button type="button" class="buton-secundar" id="as-adauga" data-fara-actiune="rând în formular; „Salvează” poartă acțiunea">+ Asociat</button>
@@ -303,7 +315,7 @@ function _blocAsociati(a) {
     <h3 class="pf-titlu">Istoricul cesiunilor</h3>
     ${ist.length ? `<table class="fd-tabel" id="as-istoric">
       <thead><tr><th>Perioada</th><th>Asociații și cotele</th></tr></thead>
-      <tbody>${ist.map((s) => `<tr><td>${perioada(s)}</td><td>${s.asociati.map((x) => `${esc(x.nume)} — ${esc(_procent(x.cota))}`).join("; ")}</td></tr>`).join("")}</tbody></table>`
+      <tbody>${ist.map((s) => `<tr><td>${perioada(s)}</td><td>${s.asociati.map((x) => `${esc(x.nume)} — ${esc(_procent(x.cota))}${x.cota_beneficii != null && String(x.cota_beneficii) !== String(x.cota) ? ` (beneficii ${esc(_procent(x.cota_beneficii))})` : ""}`).join("; ")}</td></tr>`).join("")}</tbody></table>`
       : `<div class="stare-goala stare-goala--inline" id="as-istoric-gol">Nicio cesiune înregistrată: structura de mai sus e cea de la început. O cesiune se înregistrează cu data ei, mai sus.</div>`}`;
 }
 
@@ -592,7 +604,7 @@ export async function randeazaDateFirma(corp, nav, tenantId, opt = {}) {
         <select class="camp-input" id="df-cont_venit">${Object.entries(d.conturi_venit || {}).map(([k, t]) =>
           `<option value="${esc(k)}"${String(k) === String(d.profil.cont_venit_implicit) ? " selected" : ""}>${esc(k)} \u2014 ${esc(t)}</option>`).join("")}</select>
       </label>
-      ${_blocAmef(d)}${_blocChitante(d)}${_blocStoc(d)}${_blocPreluare(d)}</div>`)}
+      ${_blocAmef(d)}${_blocChitante(d)}${_blocStoc(d)}${_blocInchidere121(d, pfa)}${_blocPreluare(d)}</div>`)}
     ${pfa ? "" : panou("asociati", `<span class="semne-ajutor">${semnAjutor("F266")}</span>` + _blocAsociati(a))}
     ${panou("istoric", _blocJurnal(d))}
     <div class="bara-fixa"><div id="df-msg"></div>
@@ -658,6 +670,7 @@ export async function randeazaDateFirma(corp, nav, tenantId, opt = {}) {
     // [R77] denumirea din portofoliu: alt tabel, deci alt apel — dar o singură apăsare pentru om.
     const numePortofoliu = (corp.querySelector("#df-nume-portofoliu").value || "").trim();
     const refuzuriClient = numePortofoliu ? [] : [["df-nume-portofoliu", "Completează denumirea din portofoliu."]];
+    if (corp.querySelector("#df-inchidere_lunara_121") && cereAlegerile(corp, ["#df-inchidere_lunara_121"])) return;   // [17.5-K1, AC530] Da / Nu, ales
     const { vf, vecOblig } = _vectorDinFormular(corp, v);
     refuzuriClient.push(...vecOblig);
     // [428] regimul TVA la încasare: se trimite numai dacă s-a schimbat (fiecare salvare a lui întreabă și registrul ANAF)
@@ -903,18 +916,23 @@ function _legaTvaIncasare(corp, nav, tenantId, opt) {
 function _legaAsociati(corp, a) {
   const tb = corp.querySelector("#as-randuri");
   if (!tb || !a) return null;
-  const initial = (a.asociati || []).map((x) => ({ nume: x.nume, cnp: x.cnp, cota: String(x.cota) }));
-  let model = initial.length ? initial.map((x) => ({ ...x })) : [{ nume: "", cnp: "", cota: "" }];
+  // [17.5-K1, AC502] cota de beneficii / pierderi, separată; egală cu cea de capital = nescrisă (aceeași), ca o redeschidere să nu „schimbe” nimic
+  const initial = (a.asociati || []).map((x) => ({ nume: x.nume, cnp: x.cnp, cota: String(x.cota), cota_beneficii: x.cota_beneficii != null ? String(x.cota_beneficii) : "" }));
+  let model = initial.length ? initial.map((x) => ({ ...x })) : [{ nume: "", cnp: "", cota: "", cota_beneficii: "" }];
   const citeste = () => model.forEach((r, i) => {
     r.nume = (corp.querySelector(`#as-${i + 1}-nume`).value || "").trim();
     r.cnp = (corp.querySelector(`#as-${i + 1}-cnp`).value || "").trim();
     r.cota = (corp.querySelector(`#as-${i + 1}-cota`).value || "").trim();
+    r.cota_beneficii = (corp.querySelector(`#as-${i + 1}-cota_beneficii`).value || "").trim();
   });
   const total = () => {
     const s = model.reduce((x, r) => x + (numarRo(r.cota).valoare || 0), 0);   // [655] cota scrisă de om, citită românește (DS cap.6)
     const el = corp.querySelector("#as-total");
     const txt = (Math.round(s * 100) / 100).toString().replace(".", ",");
-    el.textContent = `Total cote: ${txt}%` + (Math.abs(s - 100) < 0.005 ? "" : " — cotele trebuie să însumeze 100% (tot capitalul social).");
+    const sb = model.reduce((x, r) => x + (numarRo(r.cota_beneficii || r.cota).valoare || 0), 0);
+    const txtb = (Math.round(sb * 100) / 100).toString().replace(".", ",");
+    el.textContent = `Total cote: ${txt}%` + (Math.abs(s - 100) < 0.005 ? "" : " — cotele trebuie să însumeze 100% (tot capitalul social).")
+      + ` Beneficii și pierderi: ${txtb}%` + (Math.abs(sb - 100) < 0.005 ? "." : " — trebuie să însumeze 100%.");
   };
   const randeaza = () => {
     tb.innerHTML = _randuriAsociati(model);
@@ -924,7 +942,7 @@ function _legaAsociati(corp, a) {
     total();
   };
   tb.addEventListener("input", () => { citeste(); total(); });
-  corp.querySelector("#as-adauga").addEventListener("click", () => { citeste(); model.push({ nume: "", cnp: "", cota: "" }); randeaza(); });
+  corp.querySelector("#as-adauga").addEventListener("click", () => { citeste(); model.push({ nume: "", cnp: "", cota: "", cota_beneficii: "" }); randeaza(); });
   randeaza();
   return {
     dinFormular() {
@@ -993,6 +1011,8 @@ function _dateDinFormular(corp) {
   date.activitate_amef = corp.querySelector("#df-activitate_amef").value || null;
   date.metoda_stoc = corp.querySelector("#df-metoda_stoc").value || null;   // [06.10.2026 §6.3]
   date.serie_chitanta = corp.querySelector("#df-serie_chitanta").value.trim() || null;   // [decizii 07.10 pct.5]
+  const _il121 = corp.querySelector("#df-inchidere_lunara_121");   // [17.5-K1, AC530] numai în partidă dublă
+  if (_il121 && _il121.value !== "") date.inchidere_lunara_121 = _il121.value;
   // [08.10 §6 pct.4 + retest 08.10 pct.20] luna neschimbată nu se trimite (rămâne ce era); golită sau egală cu propunerea = propunerea
   // (null), nu o valoare fixată; [lotul 12, 147] luna efectivă plafonată la prima notă, nemișcată, nu rescrie tacit luna aleasă
   const _lp = corp.querySelector("#df-luna_preluare");

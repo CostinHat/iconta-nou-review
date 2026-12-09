@@ -21,13 +21,13 @@ def select_inregistrari_linii(cur, inc, sf):
 
 
 def select_asociati(cur):
-    cur.execute("SELECT nume, cnp, cota FROM asociati WHERE cota > 0 ORDER BY nume")
+    cur.execute("SELECT nume, cnp, COALESCE(cota_beneficii, cota) FROM asociati WHERE cota > 0 ORDER BY nume")   # [17.5-K1, AC502] dividendele: cota de beneficii
     return cur.fetchall()
 
 
 def select_asociati_istoric(cur):
     """[lot 19 pct.4e] SQL PROPRIU al căii 2: structurile anterioare ale asociaților (nu importă repo-ul generatorului)."""
-    cur.execute("SELECT cnp, nume, cota, valabil_pana_la FROM asociati_istoric ORDER BY valabil_pana_la, cnp")
+    cur.execute("SELECT cnp, nume, COALESCE(cota_beneficii, cota), valabil_pana_la FROM asociati_istoric ORDER BY valabil_pana_la, cnp")   # [AC502]
     return cur.fetchall()
 
 

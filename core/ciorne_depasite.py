@@ -92,6 +92,8 @@ SURSA_NOTEI = {
     "horeca_z": ("raport_z",),
     "amef": ("raport_z",),
     "inchidere_an": ("inchidere_an",),
+    "inchidere_luna": (),   # [17.5-K1, AC530] nota se scrie validată, la blocarea lunii; se corectează prin redeschidere (stornarea ei)
+    "corectie_tva": (),     # [17.5-K1, AC523] nota corecției TVA a facturii validate; o a doua cerere pe aceeași factură e refuzată
 }
 
 _RE_SAL = re.compile(r"^SAL (\d{2})/(\d{4})$")

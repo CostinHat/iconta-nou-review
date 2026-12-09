@@ -20,13 +20,15 @@ def select_firma_profil(cur):
 
 
 def select_asociati(cur):
-    cur.execute("SELECT nume, cnp, cota FROM asociati WHERE cota > 0")
+    # [17.5-K1, AC502] și cota de beneficii / pierderi (dividendele se împart după ea; NULL = aceeași cu cota de capital)
+    cur.execute("SELECT nume, cnp, cota, COALESCE(cota_beneficii, cota) AS cota_beneficii FROM asociati WHERE cota > 0")
     return cur.fetchall()
 
 
 def select_asociati_istoric(cur):
     """[lot 19 pct.4e] Structurile anterioare ale asociaților (cesiuni), cu data până la care au fost valabile."""
-    cur.execute("SELECT cnp, nume, cota, valabil_pana_la FROM asociati_istoric ORDER BY valabil_pana_la, cnp")
+    cur.execute("SELECT cnp, nume, cota, COALESCE(cota_beneficii, cota) AS cota_beneficii, valabil_pana_la FROM asociati_istoric "
+                "ORDER BY valabil_pana_la, cnp")
     return cur.fetchall()
 
 

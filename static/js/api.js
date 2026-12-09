@@ -2,7 +2,7 @@
 // Atașează automat token-ul (Bearer), tratează erorile uniform.
 // Origin relativ: FastAPI servește și frontendul, și API-ul.
 
-import { sesiune } from "./sesiune.js?v=898215e0ee";
+import { sesiune } from "./sesiune.js?v=6c87afbac5";
 import { ceraReautentificare } from "./reautentificare.js?v=6d1ca7e110";  // [05.10.2026] 401 cu sesiune = parola peste ecran
 import { cate as _cate } from "./plural.js?v=6353d42450";   // [8c] titlul confirmării cu mai multe note („3 note generate”)
 
@@ -81,11 +81,36 @@ function _detaliuStructurat(date) {
   return (d && typeof d === "object" && !Array.isArray(d)) ? d : null;
 }
 
+//: [17.5-K1, AC519, sesizarea 3577/2: „imaginea PNG de 1,7 MB dă «eroare 413»”] pozele peste LIMITA_TRIMITERE se micșorează în browser înainte de
+//: trimitere (`micsoreazaImaginea`); un fișier care tot nu trece primește limita și remediul, nu „eroare 413”
+export const LIMITA_TRIMITERE = 900 * 1024;
+export const MESAJ_413 = "Fișierul e prea mare pentru trimitere: serverul primește cel mult 0,9 MB pe document (pozele mai mari se micșorează singure). "
+  + "Scanează la 150 dpi în JPEG, fotografiază mai de aproape sau trimite PDF-ul pe pagini, apoi încearcă din nou.";
+export async function micsoreazaImaginea(f) {
+  if (!f || !/^image\//.test(f.type || "") || f.size <= LIMITA_TRIMITERE || typeof createImageBitmap !== "function") return f;
+  try {
+    const bmp = await createImageBitmap(f);
+    let latura = 2000, calitate = 0.85, blob = null;
+    for (let i = 0; i < 4; i++) {
+      const r = Math.min(1, latura / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+      blob = await new Promise((rez) => c.toBlob(rez, "image/jpeg", calitate));
+      if (blob && blob.size <= LIMITA_TRIMITERE) break;
+      latura = Math.round(latura * 0.8); calitate = Math.max(0.6, calitate - 0.1);
+    }
+    if (!blob) return f;
+    return new File([blob], (f.name || "poza").replace(/\.[^.]*$/, "") + ".jpg", { type: "image/jpeg" });
+  } catch { return f; }
+}
 function _mesajEroare(status, date) {
   const _d = date && date.detail;
   if (_d && typeof _d === "object") return _d.mesaj || "eroare";  // [G10] detail structurat {mesaj, erori_campuri}
   if (date && (date.detail || date.mesaj)) return date.detail || date.mesaj;
   if (status === 429) return "prea multe încercări — așteaptă un minut și reîncearcă";
+  // [17.5-K1, AC519] 413 (de la proxy-ul serverului, fără corp JSON): limita și ce poate face omul
+  if (status === 413) return MESAJ_413;
   if (status === 502 || status === 503 || status === 504) return "serverul e temporar indisponibil — reîncearcă în câteva momente";
   return "eroare " + status;
 }
@@ -1258,6 +1283,7 @@ export function alegereButoane(sel) {
       b.dataset.faraActiune = "alegere în formular; salvarea formularului poartă acțiunea";
       b.textContent = (o.dataset.buton || o.textContent).trim();   // [15.1] eticheta scurtă a butonului (`data-buton`); textul întreg rămâne în `title`
       if (o.dataset.buton) b.title = o.textContent.trim();
+      if (o.dataset.k1) b.dataset.k1 = o.dataset.k1;   // [17.5-K1] reperul opțiunii (oracolul lotului) trece pe butonul care o arată
       b.__optiune = o;
       b.addEventListener("click", () => {
         if (b.disabled || (_VALOARE_SELECT.get.call(sel) === o.value && !esteAlege(sel.options[_INDEX_SELECT.get.call(sel)]))) return;

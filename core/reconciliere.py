@@ -99,10 +99,35 @@ def numar_in_descriere(serie, numar, descriere):
     return re.search(tipar, str(descriere or "").upper()) is not None
 
 
-def facturi_dupa_numar(facturi_deschise, descriere, tip):
-    """[480] Facturile deschise, pe direcția liniei, al căror număr (cu seria) e scris în descriere — FIFO."""
+def _alfanum(v):
+    """Literele și cifrele textului, cu majuscule, fără spații și separatori („TEST 00427” -> „TEST00427”)."""
+    return re.sub(r"[^0-9A-Z]", "", str(v or "").upper())
+
+
+def numar_complet_in_descriere(serie, numar, descriere):
+    """PURĂ. [17.5-K1, AC505, sesizarea 3576/6] Numărul ÎNTREG al facturii (seria lipită de număr, cum vine din e-Factura: „SERIE00123”, sau
+    seria și numărul) scris în descriere cu spații ori separatori între bucăți („Plat factura SERIE 00123”, „SERIE-00123”). Spațiile și
+    separatorii se scot; seria și zerourile scrise rămân (zerourile din număr sunt ale numărului: „TEST 427” nu e „TEST00427”). Cel puțin 5
+    caractere, cu litere ȘI cifre (un număr scurt ar găsi orice); după el nu urmează altă cifră."""
+    ident = _alfanum(("" if str(serie or "").strip() in ("", "-") else str(serie)) + str(numar or ""))
+    if len(ident) < 5 or not re.search(r"[A-Z]", ident) or not re.search(r"[0-9]", ident):
+        return False
+    text = _alfanum(descriere)
+    i = text.find(ident)
+    while i >= 0:
+        dupa = text[i + len(ident):i + len(ident) + 1]
+        if not dupa.isdigit():
+            return True
+        i = text.find(ident, i + 1)
+    return False
+
+
+def facturi_dupa_numar(facturi_deschise, descriere, tip, complet=False):
+    """[480] Facturile deschise, pe direcția liniei, al căror număr (cu seria) e scris în descriere — FIFO. [17.5-K1, AC505] `complet=True`:
+    numărul întreg, cu seria lipită (`numar_complet_in_descriere`), pentru facturile pe care regula seriei nu le găsește."""
+    potrivit = numar_complet_in_descriere if complet else numar_in_descriere
     rez = [f for f in facturi_deschise if f.get("directie") == _directie(tip) and _d(f.get("sold", 0)) > TOLERANTA
-           and numar_in_descriere(f.get("serie"), f.get("numar"), descriere)]
+           and potrivit(f.get("serie"), f.get("numar"), descriere)]
     return sorted(rez, key=lambda f: (str(f.get("data_emitere") or ""), f["id"]))
 
 
@@ -141,6 +166,26 @@ def potriveste_linie(linie, facturi_deschise):
             from core.pdf_util import serie_nr
             et = ", ".join(serie_nr(f.get("serie"), f.get("numar")).replace(" nr. ", " ") for f in dupa_nr)
             return _pe_facturi(suma, dupa_nr, cui or "număr factură", "numărul facturii din descriere (%s)" % et)
+        complet = [f for f in facturi_dupa_numar(facturi_deschise, linie.get("descriere"), linie.get("tip"), complet=True)
+                   if (not cui or _forma_cui.stocare(f.get("tert_cui")) == cui)
+                   and (str(f.get("moneda") or "RON").upper() == "RON") != bool(linie.get("valuta"))]   # același partener și aceeași monedă
+        if complet:
+            # [17.5-K1, AC505] numărul întreg al facturii, scris cu spații sau separatori: o singură factură deschisă, la suma liniei, se
+            # leagă; același număr pe mai multe facturi deschise ori altă sumă = alegerea contabilului (nicio alocare propusă)
+            from core.pdf_util import serie_nr
+            et = ", ".join(serie_nr(f.get("serie"), f.get("numar")).replace(" nr. ", " ") for f in complet)
+            unde = _Unde("linie_extras", "număr factură", "suma %s" % suma)
+            if len(complet) > 1:
+                return dict(_af.afirmatie("fapt", "reconciliere extras", "numărul din descriere (%s) e pe %s deschise: alege factura"
+                                          % (et, _cate(len(complet), "factură", "facturi")), unde=unde,
+                                          temei_completitudine="facturile deschise numite în descriere, pe direcția liniei"),
+                            status="rosu", alocari=[])
+            if abs(_d(complet[0]["sold"]) - suma) > TOLERANTA:
+                return dict(_af.afirmatie("fapt", "reconciliere extras", "numărul din descriere (%s) e al unei facturi cu alt rest de plată "
+                                          "(%s lei): alege factura" % (et, _d(complet[0]["sold"])), unde=unde,
+                                          temei_completitudine="factura numită în descriere, la suma ei"),
+                            status="rosu", alocari=[])
+            return _pe_facturi(suma, complet, cui or "număr factură", "numărul facturii din descriere (%s)" % et)
         cod = cod_partener_in_descriere(facturi_deschise, linie.get("descriere"), linie.get("tip"))
         if cod:
             cui, facturi = cod, facturi_partener(facturi_deschise, cod, linie.get("tip"))

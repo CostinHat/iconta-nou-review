@@ -1,12 +1,12 @@
 // firme.js — lista de firme a cabinetului (parte din desktop, NU fereastră).
 // Click pe o firmă -> aceea se deschide central (fereastra firmei + "În lucru").
 
-import { tabelDS, insereazaFragmentUnic, semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica } from "../ds_piese.js?v=94e7d4f4e6";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
-import { api, textScurt, dataRo, arataMesaj, aduInVedere, confirmaCaseta, deschideLupa, bani, esc, CULORI_CARD, pct, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, cereBlob, dataIso, numarCuSerie, cantitate, stocLaAlegere, pretUnitar, ALEGE, alegeDacaLipseste, selectDaNu, daNu, cereAlegerile, focusFaraSalt, cate, dupaNumar, refuzPeRand, stareNota, pasNota, refuzuriInterne, TEXT_NOTA_INTERNA, atributeInactiv } from "../api.js?v=d70216bf9f";  /* msg_conventie_fe_v1 + generalizare_zi_v1 */
+import { tabelDS, insereazaFragmentUnic, semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
+import { api, textScurt, dataRo, arataMesaj, aduInVedere, confirmaCaseta, deschideLupa, bani, esc, CULORI_CARD, pct, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, cereBlob, dataIso, numarCuSerie, cantitate, stocLaAlegere, pretUnitar, ALEGE, alegeDacaLipseste, selectDaNu, daNu, cereAlegerile, focusFaraSalt, cate, dupaNumar, refuzPeRand, stareNota, pasNota, refuzuriInterne, TEXT_NOTA_INTERNA, atributeInactiv, micsoreazaImaginea } from "../api.js?v=7198fec7fe";  /* msg_conventie_fe_v1 + generalizare_zi_v1 */
 import { htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul pe salariați și pe mijloace fixe
-import { dupaGenerare, butonGenerat, butonDeGenerat, noteGenerate } from "../api.js?v=d70216bf9f";  /* [8c] după generarea unei note — DS cap.6 v2.98 */
-import { arataRefuzul, cereCompletate, ultimaCerere, pastreazaCampulActiv, baniSemn, minusReal, motivLangaControl } from "../api.js?v=d70216bf9f";  /* [lotul 11, 440] refuzul serverului / câmpurile goale: toate deodată */
-import { inactiv, activ } from "../api.js?v=d70216bf9f";  /* [16.2-A, 729.1] „Adaugă” inactiv, cu „Completează: …” */
+import { dupaGenerare, butonGenerat, butonDeGenerat, noteGenerate } from "../api.js?v=7198fec7fe";  /* [8c] după generarea unei note — DS cap.6 v2.98 */
+import { arataRefuzul, cereCompletate, ultimaCerere, pastreazaCampulActiv, baniSemn, minusReal, motivLangaControl } from "../api.js?v=7198fec7fe";  /* [lotul 11, 440] refuzul serverului / câmpurile goale: toate deodată */
+import { inactiv, activ } from "../api.js?v=7198fec7fe";  /* [16.2-A, 729.1] „Adaugă” inactiv, cu „Completează: …” */
 // [lotul 11, 440] „Corectează datele” salariatului (PUT /salariati): numele câmpurilor din refuzul serverului (`valideaza_salariat`, corpul
 // cererii) -> id-ul de pe ecran, pentru `arataRefuzul`
 const CAMPURI_ED_SALARIAT = { nume: "ed-nume", prenume: "ed-pren", cnp: "ed-cnp", data_angajare: "ed-ang", tip_norma: "ed-norma", ore_zi: "ed-orezi",
@@ -82,33 +82,33 @@ function cnpValid(c) {
   return ctrl === (+c[12]);
 }
 import { lunaDeLucru, uitaLunaDeLucru } from "../luna_lucru.js?v=04c41c46c1";   // [17.5-C, 817] luna propusă la deschidere
-import { sesiune } from "../sesiune.js?v=898215e0ee";
+import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";  /* [267, clasa] ciorna formularelor lungi de creare */  /* [drepturi_rol 04.10.2026] acțiunile a căror rută depinde de stare */
 import { fluxConcediu } from "./flux_concediu.js?v=e550c31fd7";  /* cm_flux_v1 */
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  /* [lotul 13, 655] suma scrisă de om, prin `numarRo` */
-import { MESAJ_NUMAR_RO } from "../api.js?v=d70216bf9f";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
+import { MESAJ_NUMAR_RO } from "../api.js?v=7198fec7fe";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
 import { randeazaStareSpv } from "./spv_stare.js?v=d5bf61132b";  /* [lotul 6: 273, 275, 289] */
-import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc } from "./facturi_ecran.js?v=31d9fcd972";   // [lotul 13, 543] seria chitanțelor pe loc
-import { cautaInLista } from "./emitere_ecran.js?v=34a0633c1a";   /* [lotul 12, 488] căutarea în listele lungi de articole */
+import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc } from "./facturi_ecran.js?v=2811faa475";   // [lotul 13, 543] seria chitanțelor pe loc
+import { cautaInLista } from "./emitere_ecran.js?v=db675ef9f5";   /* [lotul 12, 488] căutarea în listele lungi de articole */
 import { ecranRip } from "./rip_ecran.js?v=bffa8562f1";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza } from "./coada_trimite.js?v=b26ef32cac";  /* [C11, 07.10.2026] bilanțul prin coadă */
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=45b056d629";
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=a448c1a106";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F5, funcția 502]
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] șirul de carduri-rezumat de sub titlu
 import { ecranBorderou } from "./borderou_ecran.js?v=49b400e0ca";   /* [lotul 11, 450 / pct.23] borderoul de achiziție, lângă NIR */
-import { ecranEtransport } from "./etransport_ecran.js?v=004d15f742";
-import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=f2205c0c3c";  // [p96_import_firma] + [Q4] import in masa
+import { ecranEtransport } from "./etransport_ecran.js?v=20c93b6ac0";
+import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=d3f0cfc908";  // [p96_import_firma] + [Q4] import in masa
 import { butonSpreEcran } from "./ecran_destinatie.js?v=a4d4a558c3";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
-import { declaratiiPerFirma } from "./declaratii.js?v=81366e04ea";  // [decl_firma_v1]
-import { CULORI as CULORI_VERDICT, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=2e390e09e8";  // renderer unic verdict control fiscal (DS cap.20)
-import { randeazaProduse } from "./produse_ecran.js?v=867fdd3a75";  // [produse_firma_v1]
+import { declaratiiPerFirma } from "./declaratii.js?v=5376bffd6f";  // [decl_firma_v1]
+import { CULORI as CULORI_VERDICT, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=1e4f77ea05";  // renderer unic verdict control fiscal (DS cap.20)
+import { randeazaProduse } from "./produse_ecran.js?v=f08d8dedff";  // [produse_firma_v1]
 import { ecranMagazin } from "./woo_ecran.js?v=b44ae564c9";  // [wc_extras_v1]
-import { randeazaDateFirma } from "./date_firma.js?v=2661cafce7";  // [date_firma_v1]
-import { ecranMijloace } from "./mijloace_ecran.js?v=6352708e1f";  // [ecran_mf_v1]
-import { ecranReevaluareValuta } from "./reevaluare_ecran.js?v=05ef5e9265";  // [lotul 10, 429]
-import { ecranCompensari } from "./compensari_ecran.js?v=30126917dc";  // [lotul 10, 428 — decizia Costin „Construiesc acum”]
-import { ecranClienti, ecranFurnizori, ecranParteneriFirmei } from "./clienti_ecran.js?v=c6dca8e703";  // [lotul 10, 428 — decizia Costin „Bifă pe client”]; [lotul 11] furnizorii
+import { randeazaDateFirma } from "./date_firma.js?v=bbbbce52bf";  // [date_firma_v1]
+import { ecranMijloace } from "./mijloace_ecran.js?v=24e05a2a4e";  // [ecran_mf_v1]
+import { ecranReevaluareValuta } from "./reevaluare_ecran.js?v=3bb61f289a";  // [lotul 10, 429]
+import { ecranCompensari } from "./compensari_ecran.js?v=ab15c465df";  // [lotul 10, 428 — decizia Costin „Construiesc acum”]
+import { ecranClienti, ecranFurnizori, ecranParteneriFirmei } from "./clienti_ecran.js?v=d22c75c0ef";  // [lotul 10, 428 — decizia Costin „Bifă pe client”]; [lotul 11] furnizorii
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";  // [lotul 12, 459.1] datele aduse de la ANAF țin de CUI-ul lor
 import { htmlTabelNote, legaTabelNote, htmlCautare, textNumar, rulajLinii, locInDetaliu } from "./tabel_note.js?v=db5873ec3a";  // [lotul 12, 617 / 622] tabelul comun de note  // [lotul 11, 444] numele de la ANAF față de fișa partenerului (NIR, casă)
@@ -5387,12 +5387,16 @@ function ecranLeagaDeFactura(corp, nav, t, cheie, op, fs) {
 // [16.10.2026, lotul 6 pct.2b, 276] Soldurile extrasului (MT940 `:60F:` / `:62F:`) față de contul băncii din contabilitate, la aceeași zi.
 function randuriSolduri(sd) {
   if (!sd) return ["Soldurile: extrasul în tabel (.xls, .xlsx, .csv) nu are sold inițial și final, deci nu s-au comparat cu 5121."];
-  return [["initial", "Sold inițial"], ["final", "Sold final"]].filter(([k]) => sd[k]).map(([k, et]) => {
+  // [17.5-K1, AC507] soldurile citite din coloana „sold intermediar”; liniile la care soldul nu se leagă se numesc, fără reconciliere falsă
+  const ab = sd.abateri || [];
+  const r = [["initial", "Sold inițial"], ["final", "Sold final"]].filter(([k]) => sd[k]).map(([k, et]) => {
     const x = sd[k];
     if (x.contabil === null) return `${et} la ${dataRo(x.data)}: ${bani(x.extras)} ${sd.valuta} în extras; în contabilitate necunoscut (ziua e dinaintea soldurilor de preluare).`;
     const d = Number(x.diferenta);
-    return `${et} la ${dataRo(x.data)}: ${bani(x.extras)} ${sd.valuta} în extras, ${bani(x.contabil)} în ${sd.cont} (din notele validate) — ${d === 0 ? "identic" : "diferență " + bani(x.diferenta)}.`;
+    return `${et} la ${dataRo(x.data)}: ${bani(x.extras)} ${sd.valuta} în extras, ${bani(x.contabil)} în ${sd.cont}${sd.iban_mascat ? ` (${sd.iban_mascat})` : ""} (din notele validate) — ${d === 0 && !ab.length ? "identic" : d === 0 ? "identic la total, dar vezi linia de mai jos" : "diferență " + bani(x.diferenta)}.`;
   });
+  ab.forEach((a) => r.push(`Atenție: la linia din ${dataRo(a.data)} (${bani(a.suma)} lei${a.detalii ? `, ${textScurt(a.detalii, 50)}` : ""}) soldul scris în extras diferă cu ${bani(a.diferenta)} lei de soldul de dinainte plus suma liniei; verifică linia înainte de a socoti extrasul reconciliat.`));
+  return r;
 }
 
 // [banca] Import extras + reconciliere pe facturi
@@ -5424,6 +5428,7 @@ async function ecranBanca(corp, nav, t) {
   const CUL = { verde: "var(--verde)", rosu: "var(--rosu)" };   // [05.10.2026] galben/gri de semafor nu mai colorează text (DS cap.8 v2.70)
   const filtru = { text: "", stare: "" };
   const deschise = new Set();
+  const stareBk = { sugestii: [], conturi: [] };   // [17.5-K1] sugestiile contului corespondent și conturile bancare (din lista serverului)
   corp.innerHTML = `
     <div class="rezumat-fix" id="bk-rezumat">
     <h2 class="pf-titlu">Bancă <span class="semne-ajutor">${semnAjutorGrup(["F012", "F011", "F073"], "Bancă")}</span></h2>
@@ -5447,7 +5452,11 @@ async function ecranBanca(corp, nav, t) {
           nu se citesc soldurile.</li>
       </ul>`;
   } };
-  siraCarduri(corp.querySelector("#bk-carduri"), [cardFormate], nav);
+  // [17.5-K1, AC506 / AC527] conturile bancare ale firmei: fiecare IBAN cu analiticul lui (5121.01, 5121.02)
+  const cardConturi = () => ({ id: "conturi", ton: stareBk.conturi.some((c) => c.de_clarificat) ? "atentie" : "info",
+    text: stareBk.conturi.length ? `Conturi bancare: ${stareBk.conturi.map((c) => c.cont).join(", ")}` : "Conturile bancare ale firmei",
+    titlu: "Conturile bancare ale firmei", deschide: (c) => ecranConturiBancare(c, t) });
+  siraCarduri(corp.querySelector("#bk-carduri"), [cardFormate, cardConturi()], nav);
   const zonaMesaj = corp.querySelector("#bk-mesaj");
   const zonaLista = corp.querySelector("#bk-lista");
   const preia = () => { const st = starePastrata(cheie); if (st && st.mesaj) arataMesaj(zonaMesaj, st.mesaj, "ok"); return !!st; };
@@ -5476,10 +5485,11 @@ async function ecranBanca(corp, nav, t) {
   // [675] aceleași butoane pe fiecare linie: „Contează”, „Alege facturile” (pe rând), „Ignoră” / „Readu” (în detaliu)
   function butoaneLinie(l) {
     const np = l.nota_propusa;
-    const contPropus = l.status === "nou" && np && np.debit;
+    const contPropus = l.status === "nou" && np && np.debit && np.sigur !== false;
+    const cuAlegere = alegeCont(l);
     const motivCont = l.status === "contat" ? "Linia e contată: nota ei e în Registrul jurnal."
       : l.status === "ignorat" ? "Linia e pusă deoparte: „Readu” (în detaliul ei) o întoarce la lucru."
-      : l.status === "potrivit" || contPropus ? null : "Linia nu s-a potrivit pe nicio factură: alege facturile.";
+      : l.status === "potrivit" || contPropus || cuAlegere ? null : "Linia nu s-a potrivit pe nicio factură: alege facturile.";
     // [17.5-Q10, F073] linia contată: motivul spune ce a fost contat — facturile stinse (numite) sau operațiunea băncii (comision, dobândă…), care n-are facturi
     const stinse = ((l.alocari || {}).alocari || []).map((a) => (a.factura && a.factura.numar ? numarCuSerie(a.factura.serie, a.factura.numar) : "")).filter(Boolean);
     const motivAlege = l.status === "contat"
@@ -5489,7 +5499,7 @@ async function ecranBanca(corp, nav, t) {
       : l.status === "ignorat" ? "Linia e pusă deoparte: „Readu” (în detaliul ei) o întoarce la lucru."
       : opBanca(l) ? `Linia e o operațiune a băncii (nota propusă ${np.debit} = ${np.credit}), nu plata unei facturi: se contează pe nota propusă.` : null;   // [607]
     // [17.5-Q3, 761] „Contează” e acțiunea liniei, secundară: principalul ferestrei e „Importă extras”, în bară (decizia arhitectului, decizii_bara_17_5_Q3.txt)
-    const bCont = butonRand("buton-secundar", `data-cont="${l.id}" data-actiune="POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/conteaza"`,
+    const bCont = butonRand("buton-secundar", `data-cont="${l.id}"${cuAlegere ? ' data-cu-alegere="1"' : ""} data-actiune="POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/conteaza"`,
       contPropus && l.status === "nou" ? `Contează ${esc(np.debit)}=${esc(np.credit)}` : "Contează", motivCont);
     const bAlege = butonRand("buton-secundar", `data-alege="${l.id}" data-actiune="POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/conteaza"`, "Alege facturile", motivAlege);
     const bIgn = l.status === "ignorat"
@@ -5499,6 +5509,36 @@ async function ecranBanca(corp, nav, t) {
     // [17.5-S, 607.1] motivul fiecărui buton inactiv de pe rând se scrie și pe ecran, în celula lui (o dată pe celulă când cele două butoane au același motiv); title-ul rămâne
     const motive = [...new Set([motivCont, motivAlege].filter(Boolean))].map((m) => `<div class="tip-desc">${esc(m)}</div>`).join("");
     return { peRand: `${bCont} ${bAlege}${motive}`, inDetaliu: bIgn };
+  }
+  // [17.5-K1, AC525 / AC526 / AC509] contul corespondent ales de contabil, cu sugestii editabile, și partenerul; pe o linie contată, corectarea
+  // notei (ciorna se modifică, nota validată se stornează și se rescrie, cu urmă de audit)
+  const alegeCont = (l) => l.status === "nou" && !(((l.alocari || {}).alocari || []).length) && (!l.nota_propusa || l.nota_propusa.sigur === false);
+  const corespondent = (l, np) => np ? (l.tip === "plata" ? np.debit : np.credit) || "" : "";
+  function editorCont(l) {
+    const k = String(l.id), np = l.nota_propusa || {};
+    const aloc = ((l.alocari || {}).alocari || []).length;
+    if (l.status === "ignorat" || (l.status !== "contat" && aloc)) return "";
+    const contata = l.status === "contat";
+    const nc = (l.alocari || {}).nota_contata || {};
+    const val = contata ? corespondent(l, nc) : (np.sigur === false ? "" : corespondent(l, np));
+    const pn = contata ? (nc.partener_nume || "") : (np.partener_nume || np.titular || ""), pc = contata ? (nc.partener_cui || "") : (np.partener_cui || "");
+    return `<div class="bk-cont-cor"${contata ? "" : ' data-k1="cont-corespondent"'}>
+      <p class="pf-frand-sub"><label for="bk-cc-${esc(k)}">${contata ? "Cont corespondent corectat" : "Cont corespondent"}</label>
+        <input id="bk-cc-${esc(k)}" class="camp-input bk-cc" list="bk-sugestii-${l.tip === "plata" ? "p" : "i"}" value="${esc(val)}" autocomplete="off" size="8"></p>
+      <p class="pf-frand-sub"><label for="bk-cp-${esc(k)}">Partener</label> <input id="bk-cp-${esc(k)}" class="camp-input bk-cp" value="${esc(pn)}" size="24" placeholder="numele (la 401, 4111, 4551, 542)">
+        <label for="bk-cpc-${esc(k)}">CUI sau CNP</label> <input id="bk-cpc-${esc(k)}" class="camp-input bk-cpc" value="${esc(pc)}" size="13"></p>
+      <p class="pf-frand-sub">${contata
+        ? butonRand("buton-secundar", `data-corecteaza="${l.id}" data-actiune="POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/corecteaza"`, "Corectează nota", null)
+        : butonRand("buton-secundar", `data-cont-ales="${l.id}" data-actiune="POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/conteaza"`, "Contează pe contul ales", null)}</p>
+    </div>`;
+  }
+  const sugestii = (sens) => `<datalist id="bk-sugestii-${sens === "plata" ? "p" : "i"}">${(stareBk.sugestii || []).filter((s) => s.sens === "ambele" || s.sens === sens)
+    .map((s) => `<option value="${esc(s.cont)}">${esc(s.cont)} — ${esc(s.text)}</option>`).join("")}</datalist>`;
+  function citesteEditor(id) {
+    const z = zonaLista.querySelector(`#bk-det-${CSS.escape(String(id))}`);
+    const v = (s) => ((z && z.querySelector(s)) || {}).value || "";
+    const nume = v(".bk-cp").trim(), cui = v(".bk-cpc").trim();
+    return { cont: v(".bk-cc").trim(), partener: nume || cui ? { nume, cui } : null };
   }
   function randLinie(l) {
     const st = stareLinie(l), b = butoaneLinie(l), k = String(l.id);
@@ -5511,6 +5551,9 @@ async function ecranBanca(corp, nav, t) {
       ...al.map((a) => { const f = a.factura || {}; return `Stinge ${esc(f.numar ? numarCuSerie(f.serie, f.numar) : "factură fără număr")} · ${esc(f.tert || "")} · ${bani(a.suma)} lei`; }),
       np && np.debit && np.credit ? `Nota propusă: ${esc(np.debit)} = ${esc(np.credit)}` : "",
       (l.alocari || {}).incredere ? `Încrederea potrivirii: ${esc({ sigur: "sigur", de_verificat: "de verificat" }[(l.alocari || {}).incredere] || "probabil")}` : "",
+      l.cont_bancar ? `Contul bancar: ${esc(l.cont_bancar)}${l.cont_bancar_iban ? ` (${esc(l.cont_bancar_iban)})` : ""}` : "",
+      np && np.titular ? `Titularul cardului: ${esc(np.titular)} — justificativul plății sunt bonurile din «Bonuri și chitanțe», decontate pe 542` : "",
+      np && np.cere ? esc(np.cere) : "",
     ].filter(Boolean).map((x) => `<p class="pf-frand-sub">${x}</p>`).join("");
     return `<tbody class="tn-nota" data-tn="${esc(k)}" data-linie-id="${l.id}">
       <tr class="tn-rand${deschis ? " tn-deschis" : ""}">
@@ -5521,7 +5564,7 @@ async function ecranBanca(corp, nav, t) {
         <td><span class="bk-stare" style="color:${st.culoare};font-weight:600">● ${esc(st.text)}</span>${st.semne.map((s) => `<div class="tip-desc tn-semn" data-semn="${esc(s.fel)}">${esc(s.text)}</div>`).join("")}</td>
         <td class="tn-actiuni">${b.peRand}</td>
       </tr>
-      <tr class="tn-detaliu" id="bk-det-${esc(k)}"${deschis ? "" : " hidden"}><td colspan="6">${obs}<p class="tn-detaliu-actiuni">${b.inDetaliu}</p></td></tr>
+      <tr class="tn-detaliu" id="bk-det-${esc(k)}"${deschis ? "" : " hidden"}><td colspan="6">${obs}${editorCont(l)}<p class="tn-detaliu-actiuni">${b.inDetaliu}</p></td></tr>
     </tbody>`;
   }
   const randFiltru = (l) => { const st = stareLinie(l); const al = ((l.alocari || {}).alocari || []);
@@ -5551,7 +5594,7 @@ async function ecranBanca(corp, nav, t) {
     loc.innerHTML = htmlCautare("bk", { stari: STARI_BK, valoare: filtru.text, stare: filtru.stare, eticheta: "Caută: sumă, CUI, descriere, factură", scurt: "Caută: sumă, CUI, descriere" });
     // [lotul 14, 687] explicațiile semnelor stau în cardul lor („10 fără potrivire · 2 operațiuni ale băncii”), nu deasupra tabelului
     const explicatiiHtml = chei.length ? `<div class="tn-explicatii" id="bk-explicatii">${at.length ? `<div class="caseta-atentie">${at.map(expl).join("")}</div>` : ""}${inf.length ? `<div class="caseta-info">${inf.map(expl).join("")}</div>` : ""}</div>` : "";
-    siraCarduri(corp.querySelector("#bk-carduri"), [cardFormate, chei.length ? { id: "explicatii", ton: at.length ? "atentie" : "info",
+    siraCarduri(corp.querySelector("#bk-carduri"), [cardFormate, cardConturi(), chei.length ? { id: "explicatii", ton: at.length ? "atentie" : "info",
       text: chei.map((k) => (k === "fara_potrivire" ? `${nr[k]} fără potrivire` : cate(nr[k], EXPLICATII_BK[k].sg, EXPLICATII_BK[k].pl))).join(" · "), titlu: "Ce înseamnă semnele liniilor",
       deschide: (c) => { c.innerHTML = `<h2 class="pf-titlu">Ce înseamnă semnele liniilor</h2>${explicatiiHtml}`; } } : null], nav);
     zonaLista.innerHTML = `<div id="bk-lucru">${lucru.length ? tabelLinii("bk", lucru) : `<div class="stare-goala" id="bk-gol">Nicio linie de contat: toate sunt contate sau puse deoparte.</div>`}</div>
@@ -5578,8 +5621,32 @@ async function ecranBanca(corp, nav, t) {
     const cCauta = loc.querySelector("#bk-cauta"), cStare = loc.querySelector("#bk-stare");
     if (cCauta) cCauta.addEventListener("input", () => { filtru.text = cCauta.value; aplicaFiltru(); });
     if (cStare) cStare.addEventListener("change", () => { filtru.stare = cStare.value; aplicaFiltru(); });
+    zonaLista.insertAdjacentHTML("beforeend", sugestii("plata") + sugestii("incasare"));
     zonaLista.querySelectorAll("[data-cont]").forEach((b) =>
-      b.addEventListener("click", () => conteaza(parseInt(b.dataset.cont), null)));
+      b.addEventListener("click", () => {
+        if (!b.dataset.cuAlegere) { conteaza(parseInt(b.dataset.cont), null); return; }
+        // [AC525] fără propunere sigură, «Contează» deschide alegerea contului corespondent (nimic nu se scrie până la alegere)
+        const k = b.dataset.cont, det = zonaLista.querySelector(`#bk-det-${CSS.escape(k)}`);
+        if (!det) return;
+        deschise.add(k); det.hidden = false;
+        const tb = det.closest("tbody"); if (tb) { tb.querySelector(".tn-rand").classList.add("tn-deschis"); const bd = tb.querySelector(".tn-deschide"); if (bd) bd.setAttribute("aria-expanded", "true"); }
+        const c = det.querySelector(".bk-cc"); if (c) focusFaraSalt(c);
+      }));
+    zonaLista.querySelectorAll("[data-cont-ales]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const e = citesteEditor(b.dataset.contAles);
+        if (!e.cont) { refuzPeRand(b, "Scrie sau alege contul corespondent."); return; }
+        conteaza(parseInt(b.dataset.contAles), null, e, b);
+      }));
+    zonaLista.querySelectorAll("[data-corecteaza]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const e = citesteEditor(b.dataset.corecteaza);
+        try {
+          const r = await api.post(`/tenants/${t.id}/banca/reconciliere/${b.dataset.corecteaza}/corecteaza`, e);
+          arataMesaj(zonaMesaj, `${ceLinie(liniiAfisate.find((x) => x.id === Number(b.dataset.corecteaza)))}${r.mesaj}`, "ok");
+          incarca();
+        } catch (er) { refuzPeRand(b, er.mesaj || "Nota nu s-a corectat."); }
+      }));
     zonaLista.querySelectorAll("[data-ign]").forEach((b) =>
       b.addEventListener("click", async () => {
         try { await api.post(`/tenants/${t.id}/banca/reconciliere/${b.dataset.ign}/ignora`, {}); arataMesaj(zonaMesaj, `${ceLinie(liniiAfisate.find((x) => x.id === Number(b.dataset.ign)))}pusă deoparte (o găsești la „Linii puse deoparte”).`, "ok"); incarca(); }
@@ -5604,40 +5671,65 @@ async function ecranBanca(corp, nav, t) {
     try {
       const r = await api.get(`/tenants/${t.id}/banca/reconciliere`);
       if (!actuala()) return;
+      stareBk.sugestii = r.sugestii_cont || []; stareBk.conturi = r.conturi_bancare || [];
       randeaza(r.linii || []);
     } catch { if (!actuala()) return; arataMesaj(zonaLista, "Nu s-au putut încărca liniile.", "eroare"); }
   }
 
-  async function conteaza(id, alocari) {
+  async function conteaza(id, alocari, ales, buton) {
     zonaMesaj.innerHTML = "";
     try {
-      const r = await api.post(`/tenants/${t.id}/banca/reconciliere/${id}/conteaza`, alocari ? { alocari } : {});
+      const r = await api.post(`/tenants/${t.id}/banca/reconciliere/${id}/conteaza`, alocari ? { alocari } : ales ? { cont: ales.cont, partener: ales.partener } : {});
       arataMesaj(zonaMesaj, mesajContareBanca(r, ceLinie(liniiAfisate.find((x) => x.id === id))), "ok");
       incarca();
-    } catch (e) { arataMesaj(zonaMesaj, e.mesaj || "Eroare la contare", "eroare"); }
+    } catch (e) { if (buton) refuzPeRand(buton, e.mesaj || "Eroare la contare"); else arataMesaj(zonaMesaj, e.mesaj || "Eroare la contare", "eroare"); }
   }
 
   // [lotul 12, C121] extrasul altui cont decât al firmei: serverul nu scrie nimic și întreabă (`cere_confirmare`); importul se reia numai
   // după „Da, e extrasul acestei firme” (avertismentul galben sus, ca la fișierul altei firme din migrare — 599)
-  const importa = async (f, confirmaCont) => {
+  // [17.5-K1, AC506] înainte de import: banca, IBAN-ul mascat, liniile și contul bancar (analiticul) ales; nimic nu se scrie până la alegere
+  function arataPrevizualizare(f, confirmaCont, p, refuz) {
+    const conturi = p.conturi || [];
+    zonaMesaj.innerHTML = `<div class="caseta-info" id="bk-previzualizare">
+      <p><b>Înainte de import:</b> ${cate(p.linii, "linie", "linii")} din ${esc(f.name)}${p.de_la ? `, ${dataRo(p.de_la)} – ${dataRo(p.pana_la)}` : ""}; contul scris în extras: ${p.iban_mascat ? esc(p.iban_mascat) : "niciunul (extras fără IBAN)"}${p.banca ? `, ${esc(p.banca)}` : ""}.</p>
+      <p><label for="bk-cont-ales">Contul bancar pe care intră extrasul</label>
+        <select id="bk-cont-ales" class="camp-input"><option value="">Alege contul</option>${conturi.map((c) => `<option value="${c.id}"${c.id === p.cont_propus ? " selected" : ""}${c.de_clarificat ? " disabled" : ""}>${esc(c.cont)} · ${esc(c.banca || "bancă nenumită")} ${esc(c.iban_mascat)}${c.de_clarificat ? " (de clarificat)" : ""}</option>`).join("")}</select></p>
+      <p id="bk-cont-ales-text" class="tip-desc"></p>
+      <p>${butonRand("buton-secundar", 'id="bk-import-confirma" data-actiune="POST /tenants/{tenant_id}/banca/reconciliere/import"', "Importă pe contul ales", "Alege contul bancar al extrasului.")}</p>
+      <div id="bk-prev-mesaj"></div></div>`;
+    const sel = zonaMesaj.querySelector("#bk-cont-ales"), btn = zonaMesaj.querySelector("#bk-import-confirma"), txt = zonaMesaj.querySelector("#bk-cont-ales-text");
+    if (refuz) arataMesaj(zonaMesaj.querySelector("#bk-prev-mesaj"), refuz.motiv, "eroare");
+    const laAlegere = () => {
+      const c = conturi.find((x) => String(x.id) === sel.value);
+      txt.textContent = c ? `Extrasul va intra pe ${c.cont} (${c.iban_mascat}${c.banca ? ", " + c.banca : ""}), pe toate liniile.` : "";
+      if (c && !(refuz && String(refuz.cont_ales) === sel.value)) activ(btn); else inactiv(btn, refuz && c ? refuz.motiv : "Alege contul bancar al extrasului.");
+    };
+    sel.addEventListener("change", () => { refuz = null; laAlegere(); });
+    laAlegere();
+    btn.addEventListener("click", () => importa(f, confirmaCont, sel.value));
+  }
+  const importa = async (f, confirmaCont, contId) => {
     zonaMesaj.innerHTML = `<p class="ecran-nota">Se citește și se potrivește extrasul...</p>`;
     const fd = new FormData();
     fd.append("fisier", f);
     if (confirmaCont) fd.append("confirma_cont", "true");
+    if (contId) fd.append("cont_bancar_id", String(contId));
     try {
       // [R131] prin `api.postForm`, care e deja instrumentat: refuzul serverului (format
       // necunoscut, fisier ilizibil) ajunge la om cu motivul lui, nu ca „Nu s-a putut citi".
       const r = await api.postForm(`/tenants/${t.id}/banca/reconciliere/import`, fd);
       if (r.cere_confirmare && !confirmaCont) {
         arataMesaj(zonaMesaj, r.cere_confirmare.mesaj, "avert");
-        confirmaCaseta(zonaMesaj, esc(r.cere_confirmare.intrebare), () => importa(f, true), { textOk: "Da, e extrasul acestei firme" });
+        confirmaCaseta(zonaMesaj, esc(r.cere_confirmare.intrebare), () => importa(f, true, contId), { textOk: "Da, e extrasul acestei firme" });
         return;
       }
+      if (r.cere_alegere || r.refuz_cont) { arataPrevizualizare(f, confirmaCont, r.cere_alegere || r.refuz_cont, r.refuz_cont ? { ...r.refuz_cont, cont_ales: contId } : null); return; }
       // [16.10.2026, lotul 6 pct.1c, 277] serverul hotărăște duplicatul pe MIȘCARE (dată, sumă, sens, cont, referință / descriere);
       // mesajul spune ce linii au fost găsite deja și ce linii sunt noi. [05.10.2026 pct.8] noile se numără: potrivite / fără potrivire.
       const z = r.rezumat || { noi: (r.linii || []).length, deja: 0, potrivite: 0, fara_potrivire: 0 };
       const linieExtras = (d) => `  ${dataRo(d.data)} · ${bani(d.suma)} lei · ${d.tip === "incasare" ? "încasare" : "plată"} · ${d.descriere || "fără descriere"}`;
       const randuri = [];
+      if (r.cont_bancar) randuri.push(`Extrasul a intrat pe ${r.cont_bancar.cont}${r.cont_bancar.iban_mascat ? ` (${r.cont_bancar.iban_mascat}${r.cont_bancar.banca ? ", " + r.cont_bancar.banca : ""})` : ""}.`);
       // [17.5-Q8, FINAL.1 / F011] mesajul numără ca rândurile și cipul: operațiunile băncii (nota propusă, fără factură) separat de liniile fără potrivire
       if (z.noi) randuri.push(`${cate(z.noi, "linie importată", "linii importate")}: ${cate(z.potrivite - (z.partiale || 0), "potrivire exactă", "potriviri exacte")}, ${cate(z.partiale || 0, "potrivire parțială", "potriviri parțiale")}, ${z.fara_potrivire} fără potrivire${
         z.operatiuni_banca ? ` pe o factură, din care ${z.operatiuni_banca === z.fara_potrivire ? (z.operatiuni_banca === 1 ? "este o operațiune a băncii" : z.operatiuni_banca === 2 ? "amândouă sunt operațiuni ale băncii" : `toate cele ${z.operatiuni_banca} sunt operațiuni ale băncii`) : cate(z.operatiuni_banca, "operațiune a băncii", "operațiuni ale băncii")} (se contează pe nota propusă)${z.operatiuni_banca < z.fara_potrivire ? "; la celelalte alege factura sau contează pe nota propusă" : ""}`
@@ -5662,6 +5754,45 @@ async function ecranBanca(corp, nav, t) {
   // [673] Banca păstrată (omul scrisese în căutare) se redesenează ea la închiderea ferestrei „Alege facturile”, cu confirmarea
   corp.addEventListener("nav:revenire", () => { if (preia()) incarca(); });
   incarca();
+}
+
+// [17.5-K1, AC506 / AC527] fereastra conturilor bancare ale firmei: lista (IBAN mascat, bancă, analitic, „de clarificat”) și adăugarea / schimbarea
+// analiticului; un analitic nu se dă la două IBAN-uri (serverul refuză, cu următorul liber)
+async function ecranConturiBancare(corp, t) {
+  corp.innerHTML = `<h2 class="pf-titlu">Conturile bancare ale firmei</h2>
+    <p class="pf-intro">Fiecare IBAN are contul lui analitic de disponibil: 5121.01, 5121.02 în lei, 5124.01 în valută. Extrasul intră pe contul IBAN-ului lui, iar Balanța arată fiecare analitic.</p>
+    <div id="cb-lista"></div>
+    <h3 class="pf-subtitlu">Adaugă un cont sau schimbă-i analiticul</h3>
+    <p><label for="cb-iban">IBAN</label> <input id="cb-iban" class="camp-input" size="32" autocomplete="off"></p>
+    <p><label for="cb-banca">Bancă</label> <input id="cb-banca" class="camp-input" size="20"></p>
+    <p><label for="cb-cont">Contul analitic</label> <input id="cb-cont" class="camp-input" size="10" placeholder="ex. 5121.01"></p>
+    <p><label for="cb-valuta">Valuta</label> <select id="cb-valuta" class="camp-input" data-butoane="" aria-label="Valuta contului">${ALEGE}<option value="RON">RON</option><option value="EUR">EUR</option><option value="USD">USD</option></select></p>
+    <div class="bara-fixa"><p class="dec-bara"><button type="button" class="buton-primar" id="cb-salveaza" data-actiune="POST /tenants/{tenant_id}/banca/conturi">Salvează contul</button></p><div id="cb-mesaj"></div></div>`;
+  const zl = corp.querySelector("#cb-lista"), zm = corp.querySelector("#cb-mesaj");
+  const deseneaza = (conturi) => {
+    zl.innerHTML = conturi.length ? `<table class="fd-tabel" id="cb-tabel"><thead><tr><th>IBAN</th><th>Bancă</th><th>Cont</th><th>Stare</th></tr></thead><tbody>${conturi.map((c) =>
+      `<tr data-cb="${c.id}"><td>${esc(c.iban_mascat)}</td><td>${esc(c.banca || "")}</td><td>${esc(c.cont)}</td><td>${c.de_clarificat ? "de clarificat: alege-i analiticul" : "în lucru"}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="stare-goala">Niciun cont bancar în listă. Adaugă IBAN-ul și analiticul lui.</div>`;
+    zl.querySelectorAll("tr[data-cb]").forEach((r) => r.addEventListener("click", () => {
+      const c = conturi.find((x) => String(x.id) === r.dataset.cb);
+      if (!c) return;
+      corp.querySelector("#cb-iban").value = c.iban; corp.querySelector("#cb-banca").value = c.banca || ""; corp.querySelector("#cb-cont").value = c.cont;
+      const cv = corp.querySelector("#cb-valuta"); cv.value = c.valuta || "RON"; cv.dispatchEvent(new Event("change", { bubbles: true }));
+      focusFaraSalt(corp.querySelector("#cb-cont"));
+    }));
+  };
+  // butonul se leagă înaintea cererii listei (un clic dat cât se citește lista nu se pierde — core/test_legari_await.py)
+  corp.querySelector("#cb-salveaza").addEventListener("click", async () => {
+    const v = (s) => corp.querySelector(s).value.trim();
+    if (cereAlegerile(corp, ["#cb-valuta"])) return;   // valuta contului: aleasă, nu presupusă
+    try {
+      const r = await api.post(`/tenants/${t.id}/banca/conturi`, { iban: v("#cb-iban"), banca: v("#cb-banca"), cont: v("#cb-cont"), valuta: v("#cb-valuta") });
+      arataMesaj(zm, `Contul ${r.cont.iban_mascat} e pe ${r.cont.cont}.`, "ok");
+      deseneaza(r.conturi || []);
+    } catch (e) { arataMesaj(zm, (e && e.mesaj) || "Contul nu s-a salvat.", "eroare"); }
+  });
+  try { deseneaza((await api.get(`/tenants/${t.id}/banca/conturi`)).conturi || []); }
+  catch (e) { arataMesaj(zm, (e && e.mesaj) || "Nu s-au putut încărca conturile.", "eroare"); }
 }
 
 // [05.10.2026, comanda Costin pct.8] mesajul contării spune exact ce s-a creat: nota, câte, în ce stare și unde se validează; [lotul 12, C150]
@@ -6922,9 +7053,10 @@ export async function ecranJurnal(corp, nav, t, opt = {}) {   // exportat: garda
         <button class="buton-secundar" id="j-amort" data-genereaza-nota data-actiune="POST /tenants/{tenant_id}/amortizare"${lunaInCurs || amValidata ? " disabled" : ""}${motivAm ? ` aria-describedby="j-amort-motiv"` : ""}>${notaAm && !amValidata ? "Regenerează amortizarea" : "Generează amortizarea"}</button>
         <button class="buton-secundar" id="j-nota-noua" data-actiune="POST /tenants/{tenant_id}/jurnal">+ Notă nouă</button>
         <button class="buton-secundar" id="j-lock">${lunaBlocata ? "Deblocheaz\u0103 luna" : "Blocheaz\u0103 luna"}</button>${semnAjutor("F118")}
-        ${randuriJn.length ? `<span id="j-cautare" style="margin-left:12px">${htmlCautare("jn", { stari: STARI_JN, valoare: filtru.text, stare: filtru.stare })}</span>` : ""}</p>
+        ${randuriJn.length ? `<span id="j-cautare" style="margin-left:12px">${htmlCautare("jn", { stari: STARI_JN, valoare: filtru.text, stare: filtru.stare })}</span>` : ""}
+        <span class="tn-actiuni"><button class="buton-secundar" id="j-valideaza-ciorne" data-k1="valideaza-ciorne" data-in-bara="" data-actiune="POST /tenants/{tenant_id}/jurnal/valideaza-ciorne"${ciorneToate.length ? "" : atributeInactiv("Nicio ciornă în luna asta.")}>Validează toate ciornele filtrate</button></span></p>
       ${motivAm ? `<p class="tip-micut" id="j-amort-motiv">${esc(motivAm)}</p>` : ""}
-      <div id="j-mesaj"></div>
+      <div id="j-mesaj" class="pe-randuri"></div>
       </div>
       <div class="jn-lista">${randuri}</div>${totalizare}`;   // [394, lotul 9] motivul amortizării stă sub rândul de butoane, nu între ele
     const zonaMesaj = corp.querySelector("#j-mesaj");
@@ -6941,6 +7073,38 @@ export async function ecranJurnal(corp, nav, t, opt = {}) {   // exportat: garda
       if (z) z.textContent = filtru.text || filtru.stare ? textNumar(r.vazute, r.total) : "";
     };
     aplicaFiltru();
+    // [17.5-K1, AC528, sesizarea 3578/4] «Validează toate ciornele filtrate» stă în bara de jos, ca acțiune secundară (`data-in-bara`; învelișul `.tn-actiuni`
+    // îl ține în afara catalogului acțiunii principale, care rămâne «+ Notă nouă»), deci nu înalță rezumatul lipit sus. Se aplică notelor rămase la vedere după filtru (căutarea și starea), toate, nu
+    // numai cele derulate în vedere; serverul spune câte sunt ale tale (numărul apare ÎNAINTE de confirmare) și ce rămâne neatins, apoi validează
+    // fiecare ciornă pe drumul validării individuale; refuzurile se explică pe nota lor
+    const bMasa = corp.querySelector("#j-valideaza-ciorne");
+    if (bMasa) bMasa.addEventListener("click", async () => {
+      const vazute = [...corp.querySelectorAll("tbody.tn-nota")].filter((tb) => !tb.hidden).map((tb) => Number(tb.dataset.tn));
+      const ids = vazute.filter((id) => (ultimeleNote.find((n) => n.id === id) || {}).status === "ciorna");
+      if (!ids.length) { refuzPeRand(bMasa, "Nicio ciornă în filtrul ales."); return; }
+      bMasa.disabled = true;
+      let pre;
+      try { pre = await api.post(`/tenants/${t.id}/jurnal/valideaza-ciorne`, { nota_ids: ids }); }
+      catch (e) { bMasa.disabled = false; eroare(e, "Numărătoarea ciornelor n-a reușit."); return; }
+      bMasa.disabled = false;
+      const neatinse = pre.neatinse || [];
+      // ce rămâne neatins, grupat după motiv („8 ciorne: Ciorna altui autor …”), nu același text pe fiecare notă
+      const grupe = new Map();
+      neatinse.forEach((x) => grupe.set(x.motiv, (grupe.get(x.motiv) || 0) + 1));
+      const listaNeatinse = neatinse.length ? `<br><span class="tip-micut">Rămân neatinse: ${[...grupe].map(([m, k]) => esc(`${cate(k, "ciornă", "ciorne")} — ${m}`)).join(" ")}</span>` : "";
+      if (!pre.numar) { arataMesaj(zonaMesaj, `Nicio ciornă de-a ta în filtru: ${neatinse.length ? cate(neatinse.length, "ciornă e", "ciorne sunt") + " ale altui autor." : "nimic de validat."}`, "eroare"); return; }
+      confirmaCaseta(zonaMesaj, `Validezi ${cate(pre.numar, "ciornă", "ciorne")} din filtru? Intră în evidență și nu se mai modifică.${listaNeatinse}`, async () => {
+        bMasa.disabled = true;
+        let r;
+        try { r = await api.post(`/tenants/${t.id}/jurnal/valideaza-ciorne`, { nota_ids: pre.eligibile, confirmat: true }); }
+        catch (e) { bMasa.disabled = false; eroare(e, "Validarea ciornelor n-a reușit."); return; }
+        await deseneaza({ peLoc: true });
+        const refuz = r.refuzate || [];
+        // refuzul fiecărei note, pe rândul lui (textul refuzului numește nota); peste 8, numărul celor rămase
+        const motiv = (x) => (/^Nota /.test(x.motiv) ? x.motiv : `Nota ${x.eticheta}: ${x.motiv}`);
+        arataMesaj(corp.querySelector("#j-mesaj"), `${cate(r.validate, "notă validată", "note validate")}.${refuz.length ? ` Nevalidate: ${refuz.length}.\n` + refuz.slice(0, 8).map(motiv).join("\n") + (refuz.length > 8 ? `\n… și încă ${cate(refuz.length - 8, "notă", "note")} cu refuzul în detaliul ei.` : "") : ""}`, refuz.length ? "eroare" : "ok");
+      }, { textOk: `Validează ${cate(pre.numar, "ciornă", "ciorne")}` });
+    });
     const cCauta = corp.querySelector("#jn-cauta"), cStare = corp.querySelector("#jn-stare");
     if (cCauta) cCauta.addEventListener("input", () => { filtru.text = cCauta.value; aplicaFiltru(); });
     if (cStare) cStare.addEventListener("change", () => { filtru.stare = cStare.value; aplicaFiltru(); });
@@ -7612,32 +7776,96 @@ async function ecranBonuri(corp, nav, t) {
       <p class="pf-intro">Documente pozate de clienți sau adăugate de tine. Alege unul ca să-l verifici și să-l contezi.</p>
       <div style="margin:0 0 12px">
         <button class="buton-secundar" id="bc-adauga" data-fara-actiune="documentul intră ca ciornă prin /portal/bon (rută comună clientului și cabinetului); certificarea poartă acțiunea">Adaugă document (pozează / încarcă)</button>
-        <input type="file" id="bc-fisier" accept="image/*" multiple hidden>
+        <input type="file" id="bc-fisier" accept="image/*,application/pdf,.pdf" multiple hidden>
         <span class="msg-eroare" id="bc-msg" style="margin-left:8px"></span>
       </div>
+      <div id="bc-separare"></div>
       ${(mesajSucces || _bonuriMesaj) ? '<p style="color:var(--verde);font-weight:600;margin:0 0 12px">' + (mesajSucces || _bonuriMesaj) + '</p>' : ""}
       ${itemi}`;
     mesajSucces = ""; _bonuriMesaj = "";
     const bcInput = corp.querySelector("#bc-fisier");  // bon_cabinet_v1
     const bcBtn = corp.querySelector("#bc-adauga");
     bcBtn.addEventListener("click", () => bcInput.click());
+    // [17.5-K1, AC518 / AC519 / AC520] pozele mari se micșorează în browser (sub limita de trimitere); un PDF sau o pagină cu mai multe bonuri
+    // trece întâi prin previzualizarea paginilor (`/bonuri/pagini`): fiecare pagină devine imagine, bonurile ei se separă, iar contabilul
+    // corectează separarea și alege ce se trimite la citire; o poză cu un singur bon merge direct, ca până acum
+    const trimiteDocument = async (fisiere) => {
+      const fd = new FormData();
+      fisiere.forEach((f) => fd.append("fisiere", f));
+      const r = await api.postForm(`/portal/bon?tenant_id=${t.id}`, fd);
+      await api.post(`/portal/bon/${r.bon_id}/confirma?tenant_id=${t.id}`, {});
+      return r;
+    };
+    const reface = () => { bcBtn.disabled = false; bcBtn.textContent = "Adaugă document (pozează / încarcă)"; };
     bcInput.addEventListener("change", async () => {
-      const fs = Array.from(bcInput.files);
+      let fs = Array.from(bcInput.files);
+      bcInput.value = "";
       if (!fs.length) return;
       const msg = corp.querySelector("#bc-msg");
       bcBtn.disabled = true; bcBtn.textContent = "Se citește documentul…";
-      const fd = new FormData();
-      fs.forEach((f) => fd.append("fisiere", f));
       try {
-        const r = await api.postForm(`/portal/bon?tenant_id=${t.id}`, fd);
-        await api.post(`/portal/bon/${r.bon_id}/confirma?tenant_id=${t.id}`, {});
+        fs = await Promise.all(fs.map((f) => micsoreazaImaginea(f)));
+        const pdf = fs.some((f) => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name));
+        if (fs.length === 1 || pdf) {
+          if (pdf && fs.length > 1) { reface(); arataMesaj(msg, "Trimite câte un PDF odată.", "eroare"); return; }
+          const fd = new FormData(); fd.append("fisier", fs[0]);
+          const p = await api.postForm(`/tenants/${t.id}/bonuri/pagini`, fd);
+          if (pdf || p.bonuri > 1 || p.pagini.length > 1) { reface(); arataSepararea(p, fs[0].name); return; }
+        }
+        await trimiteDocument(fs);
         mesajSucces = "Document adăugat — deschide-l din listă ca să-l verifici și să-l contezi.";
         randeazaLista();
       } catch (e) {
-        bcBtn.disabled = false; bcBtn.textContent = "Adaugă document (pozează / încarcă)";
+        reface();
         arataMesaj(msg, e.mesaj || "Nu s-a putut citi documentul. Încearcă o poză mai clară.", "eroare");
       }
     });
+    function arataSepararea(p, nume) {
+      const zona = corp.querySelector("#bc-separare");
+      const intregi = new Set();   // paginile ținute întregi (un singur bon), alese de contabil
+      const scoase = new Set();    // decupajele scoase de contabil (nu sunt bonuri)
+      const deseneaza = () => {
+        zona.innerHTML = `<div class="caseta-info" id="bc-pagini"><p><b>${esc(nume)}</b>: ${cate(p.pagini.length, "pagină", "pagini")}. Verifică bonurile găsite pe fiecare pagină: scoate ce nu e bon sau ține pagina întreagă, apoi trimite-le la citire.</p>
+          ${p.pagini.map((pg) => {
+            const intreaga = intregi.has(pg.nr) || pg.bonuri.length === 1;
+            const lista = intregi.has(pg.nr) ? [{ cheie: "p" + pg.nr + "i", imagine: pg.intreaga }] : pg.bonuri;
+            return `<div class="bc-pagina" data-pagina="${pg.nr}"><p class="pf-frand-sub"><b>Pagina ${pg.nr}</b>: ${intreaga ? "un singur bon" : cate(pg.bonuri.length, "bon găsit", "bonuri găsite")} <button type="button" class="btn-link" data-intreaga="${pg.nr}" data-fara-actiune="alegere în previzualizare; trimiterea bonurilor poartă acțiunea"${pg.bonuri.length > 1 ? "" : atributeInactiv("Pe pagină s-a găsit un singur bon.")}>${intregi.has(pg.nr) ? "Separă bonurile paginii" : "Pagina e un singur bon"}</button></p>
+              <div class="bc-decupaje">${lista.map((b, i) => `<div class="bc-decupaj" data-bon="${esc(b.cheie)}">
+                <img src="${b.imagine}" alt="Bonul ${i + 1} de pe pagina ${pg.nr}" class="bc-decupaj-img"> <span class="tip-desc">Bonul ${i + 1}${scoase.has(b.cheie) ? " — scos" : ""}</span>
+                <button type="button" class="buton-secundar" data-scoate="${esc(b.cheie)}" aria-pressed="${scoase.has(b.cheie)}" data-fara-actiune="alegere în previzualizare; trimiterea bonurilor poartă acțiunea">${scoase.has(b.cheie) ? "Pune bonul înapoi" : "Scoate bonul"}</button></div>`).join("")}</div></div>`;
+          }).join("")}
+          <p><button type="button" class="buton-secundar" id="bc-trimite-bonuri" data-fara-actiune="fiecare bon ales intră ca ciornă prin /portal/bon; certificarea poartă acțiunea">Trimite bonurile alese la citire</button>
+            <button type="button" class="buton-secundar" id="bc-renunta-pagini">Renunță</button></p><div id="bc-pagini-msg"></div></div>`;
+        zona.querySelectorAll("[data-scoate]").forEach((b) => b.addEventListener("click", () => {
+          const k = b.dataset.scoate; if (scoase.has(k)) scoase.delete(k); else scoase.add(k); deseneaza();
+        }));
+        zona.querySelectorAll("[data-intreaga]").forEach((b) => b.addEventListener("click", () => {
+          const n = Number(b.dataset.intreaga); if (intregi.has(n)) intregi.delete(n); else intregi.add(n); deseneaza();
+        }));
+        zona.querySelector("#bc-renunta-pagini").addEventListener("click", () => { zona.innerHTML = ""; });
+        zona.querySelector("#bc-trimite-bonuri").addEventListener("click", async () => {
+          const alese = [];
+          p.pagini.forEach((pg) => {
+            const lista = intregi.has(pg.nr) ? [{ cheie: "p" + pg.nr + "i", imagine: pg.intreaga }] : pg.bonuri;
+            lista.forEach((b, i) => { if (!scoase.has(b.cheie)) alese.push({ pagina: pg.nr, i: i + 1, imagine: b.imagine }); });
+          });
+          const zm = zona.querySelector("#bc-pagini-msg");
+          if (!alese.length) { arataMesaj(zm, "Alege cel puțin un bon.", "eroare"); return; }
+          const reusite = [], esuate = [];
+          for (const a of alese) {
+            try {
+              const blob = await (await fetch(a.imagine)).blob();
+              await trimiteDocument([new File([blob], `pagina${a.pagina}_bon${a.i}.jpg`, { type: "image/jpeg" })]);
+              reusite.push(a);
+            } catch (e) { esuate.push(`pagina ${a.pagina}, bonul ${a.i}: ${(e && e.mesaj) || "nu s-a putut citi"}`); }
+          }
+          // fără salvare parțială neanunțată: se spune ce a intrat și ce nu
+          mesajSucces = `${cate(reusite.length, "bon adăugat", "bonuri adăugate")} din ${esc(nume)}${esuate.length ? `; nu s-au putut citi: ${esc(esuate.join("; "))}` : ""}. Deschide-le din listă ca să le verifici și să le contezi.`;
+          randeazaLista();
+        });
+      };
+      deseneaza();
+    }
     corp.querySelectorAll("[data-doc]").forEach((el) =>
       el.addEventListener("click", () => {  // faza_b_traseu_v1
         const i = parseInt(el.dataset.doc);
@@ -7690,6 +7918,9 @@ async function ecranBonuri(corp, nav, t) {
               <input class="camp-input" type="number" step="0.01" id="d-val-${j}" aria-label="Valoare articol" value="${a.valoare == null ? "" : Number(a.valoare).toFixed(2)}">
               <input class="camp-input" id="d-cont-${j}" value="${a.cont_propus || ""}" placeholder="cont" aria-label="Cont propus">
             </div>`).join("")}</div>`}
+      ${!eChitanta && (b.dubluri || []).length ? `<div class="caseta-atentie" id="d-dubluri" style="margin-top:10px"><div class="ca-mesaj">${(b.dubluri || []).some((d) => d.sigur)
+        ? "Bonul pare deja înregistrat: " : "Verifică înainte de contare — același total și aceeași dată: "}${esc((b.dubluri || []).map((d) => d.text).join("; "))}.</div>
+        ${(b.dubluri || []).some((d) => d.sigur) ? "" : `<label class="camp"><span class="camp-eticheta">Am verificat: nu e o dublură</span>${selectDaNu('id="d-verificat-dublura"', null, "Am verificat: nu e o dublură")}</label>`}</div>` : ""}
       <div style="margin-top:14px">
         <button class="buton-verde" id="d-certifica" data-actiune="${eChitanta ? "POST /tenants/{tenant_id}/bonuri/{bon_id}/stinge" : "POST /tenants/{tenant_id}/bonuri/{bon_id}/aproba"}">${eChitanta ? "Certifică plata (401 = 5311)" : "Certifică și contează"}</button>
         <span class="msg-eroare" id="d-msg" style="margin-left:10px"></span>
@@ -7811,6 +8042,7 @@ async function ecranBonuri(corp, nav, t) {
           grupe[cont] = (grupe[cont] || 0) + val;
         });
         if (!ok) return;
+        if (corp.querySelector("#d-verificat-dublura") && cereAlegerile(corp, ["#d-verificat-dublura"])) return;   // [AC521] coincidența ambiguă: verificată, spusă
         const linii = Object.entries(grupe).map(([cont, valoare]) => ({ cont, valoare: Math.round(valoare * 100) / 100 }));
         btn.disabled = true; btn.textContent = "Se contează...";
         try {
@@ -7820,6 +8052,7 @@ async function ecranBonuri(corp, nav, t) {
             total: parseFloat(v("#d-tot")) || 0,
             tva: parseFloat(v("#d-tva")) || 0,
             linii,
+            verificat_dublura: daNu(corp.querySelector("#d-verificat-dublura")) === true,   // [17.5-K1, AC521]
           });
           _bonuriMesaj = "Bonul a fost contat." + (raspuns && raspuns.avertisment ? " " + esc(raspuns.avertisment) : "");
           nav.inapoiPas();

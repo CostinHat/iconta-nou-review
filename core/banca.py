@@ -20,10 +20,19 @@ REGULI = "2026.1"
 MODUL = "banca"
 
 # cuvinte-cheie din descrierea extrasului -> tip operațiune
+# [17.5-K1, AC508 / AC509] ordinea contează (primul tip găsit câștigă): comisioanele băncii („Taxa lunara pachet ING FIX”, sesizarea 3576/9)
+# înaintea plăților cu cardul; plata cu cardul înaintea furnizorului presupus; creditul bancar numai cu sursa lui scrisă („credit”, „rata”,
+# „trageri”), iar „împrumut” singur nu mai e credit bancar (3576/10: „Împrumut firmă conform contract” e de la asociat sau de la bancă —
+# se cere creditorul, `imprumut`).
 CHEI = {
-    "comision": ["comision", "taxa adm", "speze", "serviciu bancar"],
+    "comision": ["comision", "taxa adm", "speze", "serviciu bancar", "taxa lunara", "taxă lunară", "pachet", "abonament cont",
+                 "taxa administrare", "taxă administrare"],
     "dobanda": ["dobanda", "dobânda"],
-    "credit": ["credit", "imprumut", "împrumut", "rambursare", "rata credit"],
+    "card": ["cumparare pos", "cumpărare pos", "plata pos", "plată pos", "pos ", " pos", "plata card", "plată card", "tranzactie card",
+             "tranzacție card", "card nr", "plata cu cardul", "plată cu cardul"],
+    "credit": ["credit bancar", "rata credit", "rată credit", "trageri credit", "tragere credit", "rambursare credit", "linie de credit",
+               "rambursare", "credit"],
+    "imprumut": ["imprumut", "împrumut"],
     "salarii": ["salar", "avans salar"],
     "impozit_profit": ["impozit profit", "impozit pe profit"],
     "tva": ["tva", "t.v.a"],
@@ -38,6 +47,11 @@ MONOGRAFIE = {
     "comision":       ("627",  None),      # 627 = 5121
     "dobanda":        ("666",  "766"),     # plată 666=5121 / încasare 5121=766
     "credit":         ("5191", "5191"),    # rambursare 5191=5121 / primit 5121=5191
+    # [17.5-K1, AC508] plata cu cardul fără factură pe firmă: avans de trezorerie al titularului cardului, decontat cu bonurile (OMFP 1802/2014,
+    # funcțiunea contului 542); o plată potrivită pe o factură rămâne 401 (potrivirea, nu regula)
+    "card":           ("542",  "542"),
+    # [17.5-K1, AC509] „împrumut” fără sursă certă: nicio notă propusă, contabilul alege creditorul (4551 asociat / 5191 bancă)
+    "imprumut":       (None,   None),
     "salarii":        ("421",  None),      # 421 = 5121
     "impozit_profit": ("4411", None),      # 4411 = 5121 (corectat: NU 441)
     "tva":            ("4423", None),      # 4423 = 5121
@@ -89,6 +103,9 @@ def regula_cont(linie):
         tip = "client" if sens == "credit" else "furnizor"
 
     cont_plata, cont_incasare = MONOGRAFIE[tip]
+    if tip == "imprumut":   # [AC509] fără notă: creditorul se identifică înainte de contare
+        return {"nota": None, "tip": tip, "cui": cui, "tip_detectat": True, "sigur": False,
+                "cere": "Identifică creditorul: asociatul (4551, cu contractul de împrumut) sau banca (5191, creditul pe termen scurt)."}
     sens_invers = (sens == "credit" and cont_incasare is None) or (sens == "debit" and cont_plata is None)
     if sens == "credit":          # bani intră: 5121 = cont
         cont = cont_incasare or cont_plata
@@ -99,7 +116,34 @@ def regula_cont(linie):
     else:
         raise ValueError(f"sens necunoscut: {sens!r}")
 
-    return {**({"sens_invers": True} if sens_invers else {}), "nota": nota, "tip": tip, "cui": cui, "tip_detectat": detectat}
+    # [17.5-K1, AC525] „sigur”: tipul recunoscut din descriere (comision, dobândă, numerar, card…) se contează direct pe nota propusă;
+    # partenerul PRESUPUS din sens (client / furnizor, fără factură potrivită) nu: contabilul alege contul corespondent (și partenerul)
+    if tip == "card":
+        nota["titular"] = titular_card(linie.get("descriere"))
+    return {**({"sens_invers": True} if sens_invers else {}), "nota": nota, "tip": tip, "cui": cui, "tip_detectat": detectat,
+            "sigur": detectat}
+
+
+def titular_card(descriere):
+    """[AC508] Titularul cardului din descrierea plății („… titular POPESCU ION”, „… detinator card: Ion Popescu”), sau None."""
+    m = re.search(r"(?:titular|detinator|deținător)(?:\s+card)?\s*[:\-]?\s*([A-ZĂÂÎȘȚŞŢ][A-Za-zĂÂÎȘȚăâîșțŞŢşţ\.\- ]{2,60})", descriere or "",
+                  re.IGNORECASE)
+    return " ".join(m.group(1).split()).strip(" .-").title() if m else None
+
+
+#: [17.5-K1, AC525] sugestiile editabile ale contului corespondent la «Contează» (sesizarea 3578/1): contul, ce înseamnă, sensul în care se aplică
+SUGESTII_CONT = (
+    ("627", "Comisioane bancare", "plata"),
+    ("581", "Transfer între conturile proprii ale firmei", "ambele"),
+    ("542", "Avans spre decontare (plată cu cardul, retragere de numerar)", "ambele"),
+    ("473", "Operațiune în curs de clarificare", "ambele"),
+    ("4551", "Împrumut de la asociat", "ambele"),
+    ("5191", "Credit bancar pe termen scurt", "ambele"),
+    ("401", "Furnizor (cu partenerul ales)", "plata"),
+    ("4111", "Client (cu partenerul ales)", "incasare"),
+)
+#: conturile corespondente care cer partenerul (analiticul se închide pe partener / asociat / titular)
+CU_PARTENER = ("401", "4111", "4551", "542", "462", "461")
 
 
 def contabilizeaza_extras(linii):

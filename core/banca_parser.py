@@ -127,6 +127,8 @@ def _parse_grid(randuri):
                 if "credit" in c and "credit" not in col: col["credit"] = j
                 if ("suma" in c or "valoare" in c or "amount" in c) and "suma" not in col:
                     col["suma"] = j
+                if "sold" in c and "sold" not in col:   # [17.5-K1, AC507] „Sold intermediar” (ING): soldul contului după linie
+                    col["sold"] = j
             break
     if antet_idx is None:
         return []
@@ -142,6 +144,8 @@ def _parse_grid(randuri):
             suma = _extrage_suma(r, celule, col, n_expected)
             det = celule[col["detalii"]] if col.get("detalii") is not None and col["detalii"] < len(celule) else ""
             curenta = {"data": data_v[:10], "detalii": det, "suma": round(suma, 2)}  # round-ok: suma din extras are deja bani; numai curățarea float
+            if col.get("sold") is not None and col["sold"] < len(celule) and _numar(celule[col["sold"]]) is not None:
+                curenta["sold"] = _numar(celule[col["sold"]])
         elif curenta:
             extra = " ".join(c for c in celule if c)
             if extra: curenta["detalii"] = (curenta["detalii"] + " " + extra).strip()
@@ -270,7 +274,53 @@ def citeste_extras(continut, nume_fisier=""):
         raise ValueError(f"Nu s-a putut citi extrasul ({e}). {FORMAT_ASTEPTAT}")
     if not tranzactii:
         raise ValueError(f"Nu s-au găsit tranzacții în extras. {FORMAT_ASTEPTAT}")
+    if rez.get("sold_initial") is None and rez.get("sold_final") is None and tranzactii and all("sold" in x for x in tranzactii):
+        rez.update(solduri_din_intermediar(tranzactii))
     return dict(rez, tranzactii=tranzactii)
+
+
+def _data_iso_extras(v):
+    m = re.match(r"^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})", str(v or "").strip())
+    if not m:
+        return None
+    z, l, a = m.groups()
+    return "%s-%02d-%02d" % (a if len(a) == 4 else "20" + a, int(l), int(z))
+
+
+def _abateri(lant):
+    """Liniile la care soldul de dinainte + suma liniei diferă de soldul scris după ea (în bani)."""
+    out = []
+    for prev, x in zip(lant, lant[1:]):
+        dif = round(round(x["sold"] * 100) - round(prev["sold"] * 100) - round(x["suma"] * 100))   # round-ok: bani întregi
+        if dif:
+            out.append(dict(data=_data_iso_extras(x["data"]), suma=x["suma"], detalii=x.get("detalii", ""), diferenta=dif / 100))
+    return out
+
+
+def solduri_din_intermediar(tranzactii):
+    """PURĂ. [17.5-K1, AC507, sesizarea 3576/8] Soldul de deschidere și cel de închidere din coloana «sold intermediar» a extrasului în tabel:
+    liniile în ordine cronologică (fișierul poate veni de la cea mai nouă la cea mai veche — se alege, între ordinea fișierului și cea
+    inversă, ordinea crescătoare a datelor în care soldurile se leagă), deschiderea = soldul primei linii minus suma ei, închiderea = soldul
+    ultimei. Pentru +200 cu sold 1.200, apoi −50 cu sold 1.150: deschidere 1.000, închidere 1.150, în ambele ordini ale fișierului.
+    Liniile la care soldul nu se leagă (o diferență de un ban) se întorc numite în `abateri_sold` — nu se socotesc reconciliate.
+    -> {sold_initial, sold_final, abateri_sold}; soldurile în forma MT940 ({suma, data, valuta})."""
+    import datetime as _dt
+    variante = []
+    for lant in (list(tranzactii), list(reversed(tranzactii))):
+        date = [_data_iso_extras(x["data"]) or "" for x in lant]
+        if date != sorted(date):
+            continue
+        variante.append((len(_abateri(lant)), lant))
+    if not variante:
+        lant = sorted(tranzactii, key=lambda x: _data_iso_extras(x["data"]) or "")
+        variante = [(len(_abateri(lant)), lant)]
+    _n, lant = min(variante, key=lambda v: v[0])
+    prima, ultima = lant[0], lant[-1]
+    d0 = _data_iso_extras(prima["data"])
+    zi_dinainte = (_dt.date.fromisoformat(d0) - _dt.timedelta(days=1)).isoformat() if d0 else None
+    return {"sold_initial": {"suma": round(prima["sold"] - prima["suma"], 2), "valuta": "RON", "data": zi_dinainte},  # round-ok: bani din extras
+            "sold_final": {"suma": round(ultima["sold"], 2), "valuta": "RON", "data": _data_iso_extras(ultima["data"])},  # round-ok: bani din extras
+            "abateri_sold": _abateri(lant)}
 
 
 def parse_extras(continut, nume_fisier=""):

@@ -195,7 +195,8 @@ CAMPURI_OSS = ("inregistrat_oss",)
 #: inclusiv forma juridică și capitalul, iar jurnalul e vizibil cabinetului.” Toate câmpurile ecranului, din toate grupurile.
 CAMPURI_JURNAL = CAMPURI_FISCALE + CAMPURI_CAPITAL + CAMPURI_AMEF + CAMPURI_C69 + CAMPURI_BILANT + CAMPURI_OSS + ("cont_venit_implicit", "metoda_stoc", "serie_chitanta",
                                                                     "luna_preluare",   # [08.10 §6 pct.4] „Schimbarea se jurnalizează.”
-                                                                    "data_infiintare")   # [deficiența 229, 12.10.2026]
+                                                                    "data_infiintare",   # [deficiența 229, 12.10.2026]
+                                                                    "inchidere_lunara_121")   # [17.5-K1, AC530]
 
 
 def _instantaneu(conn):
@@ -574,7 +575,8 @@ def citeste_date(conn):
     coloane = (list(CAMPURI_FISCALE) + ["cont_venit_implicit"] + list(CAMPURI_CAPITAL) + ["tip_firma"]
                + list(CAMPURI_AMEF) + ["metoda_stoc", "serie_chitanta", "data_infiintare"] + list(CAMPURI_C69)  # [F182]; [lot 19 d12]; [D394 Î2]; [06.10.2026 §6.3]; [decizii 07.10 pct.5]
                + list(CAMPURI_BILANT)   # [lotul 11, decizia 10.3] interesul public (bilanțul)
-               + list(CAMPURI_OSS))   # [lotul 13, 595] înregistrarea în regimul special OSS (D398)
+               + list(CAMPURI_OSS)   # [lotul 13, 595] înregistrarea în regimul special OSS (D398)
+               + ["inchidere_lunara_121"])   # [17.5-K1, AC530] închiderea lunară a claselor 6 / 7 în 121
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
         cur.execute("SELECT %s FROM firma_profil LIMIT 1" % ", ".join(coloane))
         r = cur.fetchone()
@@ -782,6 +784,23 @@ def salveaza_date(conn, date, tenant_id=None, user_id=None):
             _val["inregistrat_oss"] = _bifa(date, "inregistrat_oss", None)
         except ValueError as e:
             er.camp("inregistrat_oss", str(e))
+    # [17.5-K1, AC530, sesizarea 3578, 15:05] «Închidere lunară 6xx/7xx pe 121»: opțiunea firmei, oprită inițial; numai în partidă dublă
+    # (partida simplă n-are conturile 6 / 7 / 121). Cu ea activă, „Blochează luna” scrie întâi nota de închidere (`inchidere_lunara`).
+    if "inchidere_lunara_121" in (date or {}):
+        from core.uc_comun import bifa as _bifa
+        from core.migrare_api import regim_contabil as _regim
+        try:
+            _il121 = bool(_bifa(date, "inchidere_lunara_121", False))
+        except ValueError as e:
+            er.camp("inchidere_lunara_121", str(e))
+        else:
+            with conn.cursor() as _cur:
+                _cur.execute("SELECT tip_firma FROM firma_profil WHERE id = 1")
+                _tf = (_cur.fetchone() or [None])[0]
+            if _il121 and _regim(_tf) == "simpla":
+                er.camp("inchidere_lunara_121", "Închiderea lunară pe 121 se aplică numai în partidă dublă: firma ține evidența în partidă simplă.")
+            else:
+                _val["inchidere_lunara_121"] = _il121
     # [lotul 10, deficiența 427] „Ce s-a completat se salvează; lipsurile rămân în «Profil incomplet» și blochează doar declarațiile
     # afectate, cum spune deja ecranul.” Un câmp obligatoriu GOL nu mai refuză salvarea: rămâne în `lipsuri()` (panoul și mesajul de
     # după salvare), iar fiecare generator îl oprește pe declarația lui (`core/test_camp_blocant.py` păzește perechile OBLIGATORII).

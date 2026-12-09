@@ -3981,3 +3981,70 @@ ALTER TABLE TENANT_PLACEHOLDER.mijloace_fixe ADD COLUMN IF NOT EXISTS centru_cos
 -- [536 / NIR, decizia Costin (a)] centrul articolului de stoc: ieșirea din stoc îl moștenește
 ALTER TABLE TENANT_PLACEHOLDER.articole ADD COLUMN IF NOT EXISTS centru_cost_id integer REFERENCES TENANT_PLACEHOLDER.centre_cost(id);
 -- [centru_cost_surse_v1] sfârșit
+
+-- [17.5-K1, sesizările 3575–3578] SURSA: core/migrare_17_5_k1.py (aceeași structură pe firmele noi și pe cele migrate)
+-- AC502: cota de beneficii/pierderi separată de cota de capital (NULL = aceeași cu cota de capital)
+ALTER TABLE TENANT_PLACEHOLDER.asociati ADD COLUMN IF NOT EXISTS cota_beneficii numeric;
+ALTER TABLE TENANT_PLACEHOLDER.asociati_istoric ADD COLUMN IF NOT EXISTS cota_beneficii numeric;
+-- AC511: perioadele vectorului fiscal (TVA, obligațiile salariale), cu sursa lor
+CREATE TABLE IF NOT EXISTS TENANT_PLACEHOLDER.vector_fiscal_perioade (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    obligatie text NOT NULL,
+    periodicitate text,
+    de_la date NOT NULL,
+    pana_la date,
+    sursa text NOT NULL DEFAULT 'manual',
+    creat_de_id integer,
+    creat_la timestamp with time zone NOT NULL DEFAULT now(),
+    CONSTRAINT vector_fiscal_perioade_obligatie CHECK (obligatie ~ '^(tva|[0-9]{3})$'),
+    CONSTRAINT vector_fiscal_perioade_periodicitate CHECK (periodicitate IS NULL OR periodicitate IN
+        ('lunar', 'trimestrial', 'semestrial', 'anual')),
+    CONSTRAINT vector_fiscal_perioade_interval CHECK (pana_la IS NULL OR pana_la >= de_la),
+    CONSTRAINT vector_fiscal_perioade_sursa CHECK (sursa IN ('manual', 'anaf', 'pdf')),
+    CONSTRAINT vector_fiscal_perioade_unic UNIQUE (obligatie, de_la)
+);
+-- AC506 / AC527: registrul conturilor bancare ale firmei (IBAN – cont analitic) și legătura liniei de extras cu el
+CREATE TABLE IF NOT EXISTS TENANT_PLACEHOLDER.conturi_bancare (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    iban character varying(34) NOT NULL,
+    banca text,
+    cont_contabil character varying(20) NOT NULL,
+    valuta character varying(3) NOT NULL DEFAULT 'RON',
+    de_clarificat boolean NOT NULL DEFAULT false,
+    sursa text NOT NULL DEFAULT 'manual',
+    creat_la timestamp with time zone NOT NULL DEFAULT now(),
+    CONSTRAINT conturi_bancare_iban_unic UNIQUE (iban),
+    CONSTRAINT conturi_bancare_iban_forma CHECK (iban ~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{8,30}$'),
+    CONSTRAINT conturi_bancare_cont CHECK (cont_contabil ~ '^512[1-5](\.[0-9A-Za-z]{1,8})*$'),
+    CONSTRAINT conturi_bancare_sursa CHECK (sursa IN ('manual', 'migrare', 'extras'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS conturi_bancare_cont_unic ON TENANT_PLACEHOLDER.conturi_bancare (cont_contabil) WHERE NOT de_clarificat;
+ALTER TABLE TENANT_PLACEHOLDER.extras_linii ADD COLUMN IF NOT EXISTS cont_bancar_id integer
+    CONSTRAINT extras_linii_cont_bancar_fk REFERENCES TENANT_PLACEHOLDER.conturi_bancare(id) ON DELETE SET NULL;
+-- AC523: corecția TVA a facturii primite validate (limitarea 50% vehicul), legată de factură și de nota ei, cu perioada decontului
+CREATE TABLE IF NOT EXISTS TENANT_PLACEHOLDER.corectii_tva (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    factura_id integer NOT NULL CONSTRAINT corectii_tva_factura_fk REFERENCES TENANT_PLACEHOLDER.facturi(id) ON DELETE RESTRICT,
+    nota_id integer NOT NULL CONSTRAINT corectii_tva_nota_fk REFERENCES TENANT_PLACEHOLDER.inregistrari(id) ON DELETE CASCADE,
+    nota_preluata boolean NOT NULL DEFAULT false,
+    regim text NOT NULL,
+    tva_initial numeric(14,2) NOT NULL,
+    tva_nedeductibil numeric(14,2) NOT NULL,
+    an_declarare integer NOT NULL,
+    luna_declarare integer NOT NULL,
+    regularizare boolean NOT NULL DEFAULT false,
+    creat_de_id integer,
+    creat_la timestamp with time zone NOT NULL DEFAULT now(),
+    CONSTRAINT corectii_tva_regim CHECK (regim IN ('vehicul_50')),
+    CONSTRAINT corectii_tva_suma CHECK (tva_nedeductibil > 0 AND tva_nedeductibil <= tva_initial),
+    CONSTRAINT corectii_tva_luna CHECK (luna_declarare BETWEEN 1 AND 12),
+    CONSTRAINT corectii_tva_factura_unic UNIQUE (factura_id),
+    CONSTRAINT corectii_tva_nota_unic UNIQUE (nota_id)
+);
+-- AC530: închiderea lunară 6xx/7xx pe 121, opțiune pe firmă (oprită), și nota ei legată de închidere / storno la redeschidere
+ALTER TABLE TENANT_PLACEHOLDER.firma_profil ADD COLUMN IF NOT EXISTS inchidere_lunara_121 boolean NOT NULL DEFAULT false;
+ALTER TABLE TENANT_PLACEHOLDER.perioade_inchideri ADD COLUMN IF NOT EXISTS nota_inchidere_id integer
+    CONSTRAINT perioade_inchideri_nota_inchidere_fk REFERENCES TENANT_PLACEHOLDER.inregistrari(id) ON DELETE SET NULL;
+ALTER TABLE TENANT_PLACEHOLDER.perioade_inchideri ADD COLUMN IF NOT EXISTS nota_storno_id integer
+    CONSTRAINT perioade_inchideri_nota_storno_fk REFERENCES TENANT_PLACEHOLDER.inregistrari(id) ON DELETE SET NULL;
+-- [17.5-K1] sfârșit

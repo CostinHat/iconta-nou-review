@@ -2,7 +2,7 @@
 // grupurile formularului (Document, Furnizor / Client, Sume, Descriere), lățimea câmpului după rol (XS 9, S 16, M 38, L jumătate, XL
 // toată lățimea) și cardul-rezumat de un rând cu detaliile pliate. Dimensiunile sunt în stil.css (`.ds-*`); aici stă numai alegerea
 // clasei, ca ecranele să nu mai aleagă singure lățimi și grupuri.
-import { esc, focusFaraSalt, cate, minusReal } from "./api.js?v=d70216bf9f";
+import { esc, focusFaraSalt, cate, minusReal } from "./api.js?v=7198fec7fe";
 
 // AC336. Conversia în tabel și învelirea lui într-o zonă derulabilă păstrează elementul activ.
 export function mutaPastrandFocusul(parinte, element) {
@@ -765,7 +765,9 @@ export function carduriDSAplica(corp) {
 // butoanele lui) trece ca CONȚINUT al celulei, deci clicul pe rând, editarea în celulă și testele ecranului merg ca înainte. Derularea o dă navigatorul
 // (zona de derulare din jurul tabelului). Idempotent: rândurile adăugate după aceea intră în același tabel. [17.5-H2] Starea goală (`.stare-goala`) nu e înregistrare:
 // o listă fără rânduri reale nu primește cutie, cap sau contor, iar contorul numără numai înregistrări; meniurile și panourile de cifre se marchează `data-fara-piesa`.
-export const LISTE_ASTEA = ".pf-lista, .mig-lista, .jn-lista, .pr-lista, .firme-lista, .sa-asist-lista, .rap-col-lista, .term-grup, .zebra-lista";
+// [17.5-K1, AC515 / AC516] lista sesizărilor din Panou Admin (`.rap-col-lista`) nu mai e aici: coloana întreagă devenea UN rând („1 rând” la patru
+// fire), cu rândurile de două linii suprapuse în celula aceea; lista master-detail își ține rândurile ei și contorul ei (`#rap-numar`, fire distincte)
+export const LISTE_ASTEA = ".pf-lista, .mig-lista, .jn-lista, .pr-lista, .firme-lista, .sa-asist-lista, .term-grup, .zebra-lista";
 const _NU_LISTA = /(card|categorie|tab\b|-tab|pastila|optiune|nav-|op-|cab-|buton|alegere|camp|rap-|ds-|bara-fixa|fj-)/i;
 
 function _titluColoana(lista, sub) {

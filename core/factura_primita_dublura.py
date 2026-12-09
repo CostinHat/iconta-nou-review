@@ -97,3 +97,42 @@ def refuz(existente, sfat=None, camp=None):
     from core import chei_unice as _chei
     return _chei.CheieDublata(mesaj(existente, sfat), valoare=numar(existente[0].get("serie"), existente[0].get("numar")),
                               existent={"facturi": [x.get("id") for x in existente]}, camp=camp)
+
+
+# ---------- [17.5-K1, AC521] bonul care are deja documentul în evidență ----------
+def dubluri_bon(cur, schema, bon_id, cui, data, total):
+    """[17.5-K1, AC521, sesizarea 3577/5: „pentru același bon … am validat deja e-Factura … la «Certifică și contează» cheltuiala și TVA s-ar
+    înregistra de două ori”] Documentele aceleiași firme care sunt deja în evidență pentru același furnizor, aceeași dată și același total: facturile
+    primite neanulate și bonurile deja contate (altele decât acesta). -> (sigure, ambigue): sigure = același furnizor identificat (CUI); ambigue =
+    aceeași dată și același total, dar furnizorul bonului neidentificat (fără CUI): se cere verificarea, nu se refuză orbește."""
+    from decimal import Decimal
+    from core import cui_forma as _cf
+    if not data or total is None:
+        return [], []
+    t = Decimal(str(total))
+    cod = _cf.stocare(cui) if cui else None
+    cur.execute(f"""SELECT 'factura' AS fel, id, numar, serie, tert_nume, tert_cui, data_emitere AS data, COALESCE(total_lei, total) AS total, status
+                    FROM {schema}.facturi WHERE directie = 'primita' AND status NOT IN ('anulata', 'storno') AND storno_din_id IS NULL
+                      AND data_emitere = %s AND abs(COALESCE(total_lei, total) - %s) < 0.01
+                    UNION ALL
+                    SELECT 'bon', id, numar_document, NULL, comerciant, cui, data, total, status FROM {schema}.bonuri
+                    WHERE id <> %s AND inregistrare_id IS NOT NULL AND data = %s AND abs(total - %s) < 0.01
+                    ORDER BY 1, 2""", (data, t, bon_id, data, t))
+    sigure, ambigue = [], []
+    for r in cur.fetchall():
+        x = dict(fel=r[0], id=r[1], numar=r[2], serie=r[3], partener=r[4], cui=r[5], data=str(r[6]), total=str(r[7]), status=r[8])
+        if cod and _cf.stocare(r[5]) == cod:
+            sigure.append(x)
+        elif not cod:
+            ambigue.append(x)
+    return sigure, ambigue
+
+
+def text_dublura_bon(d):
+    """Textul documentului candidat, ca în listele aplicației."""
+    from core import pdf_util as _pu
+    if d["fel"] == "factura":
+        return "factura primită %s de la %s din %s, %s lei" % (_pu.serie_nr(d.get("serie"), d.get("numar")).strip(), d.get("partener") or d.get("cui"),
+                                                              _pu.data_ro(d["data"]), _pu.bani(d["total"]))
+    return "bonul %s de la %s din %s, %s lei, deja contat" % (d.get("numar") or "fără număr", d.get("partener") or d.get("cui"),
+                                                             _pu.data_ro(d["data"]), _pu.bani(d["total"]))

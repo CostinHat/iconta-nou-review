@@ -406,6 +406,13 @@ def solduri_incarca(tenant_id, continut, nume_fisier, ctx):
             # [425] metoda de stoc se cere aici când balanța are sold pe 371 și firma n-o are declarată
             cere_metoda = solduri_api.are_sold_marfa(randuri) and _ms.citeste(cur, schema) is None
         data_propusa = _data_soldurilor(conn, schema)
+        # [17.5-K1, AC500] data scrisă în antetul coloanelor („Sold final 31.10.2026”) e faptul fișierului: ea se propune; antetele cu date
+        # diferite nu propun nimic — alegerea e a contabilului
+        _da = det.get("data_antet")
+        if _da and _da.get("data"):
+            data_propusa = _da["data"]
+        elif _da and _da.get("contradictii"):
+            data_propusa = None
         # [426] „înainte de înlocuire: spune că există deja o balanță, arată totalurile vechi și noi […]; dacă există note pe lunile de
         # după preluare, spune că soldurile lor se recalculează”
         existenta = solduri_api.rezumat(conn)
@@ -428,7 +435,7 @@ def solduri_incarca(tenant_id, continut, nume_fisier, ctx):
     valida, motiv = solduri_api.balanta_valida(randuri)
     baza = {"randuri": randuri, "total_debit": td, "total_credit": tc, "valida": valida and not afara,
             "coloane": det["coloane"], "ignorate": det["ignorate"], "sintetice_inlocuite": det["sintetice_inlocuite"],
-            "fara_sold": det["fara_sold"], "data_propusa": data_propusa, "conturi_in_afara": sorted(afara),
+            "fara_sold": det["fara_sold"], "data_propusa": data_propusa, "conturi_in_afara": sorted(afara), "data_antet": det.get("data_antet"),
             # [425] rulajele anului: citite (și cu ce coloane) sau lipsă — cu ce afectează lipsa lor
             "rulaje": det.get("rulaje", False), "perechi": det.get("perechi", {}),
             "forma_rulaje": det.get("forma_rulaje"),   # [439] perechile cumulate: cu / fără soldul inițial al anului (din date)
@@ -978,6 +985,68 @@ def vector_citeste(tenant_id, ctx):
         return vector_fiscal_api.citeste(conn)
 
 
+def factura_corectie_tva(tenant_id, factura_id, corp, ctx):
+    """[17.5-K1, AC523] Corecția TVA (limitarea 50% vehicul) a facturii primite validate; `nota_id` = nota manuală aleasă, `nota_noua` = fără ea."""
+    from core import deducere_vehicul as _dv
+    schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    with db.get_conn() as conn:
+        nid = corp.get("nota_id")
+        r = _dv.corecteaza(conn, schema, tenant_id, factura_id, ctx["uid"], nota_id=int(nid) if nid not in (None, "") else None,
+                           nota_noua=_uc_comun.bifa(corp, "nota_noua", False))
+        if r.get("eroare"):
+            raise _erori.DateInvalide(r["eroare"])
+        return r
+
+
+def vector_perioade(tenant_id, ctx):
+    """[17.5-K1, AC511] Perioadele vectorului fiscal (TVA, obligațiile salariale) și periodicitatea D112 din ele."""
+    from core import vector_fiscal_perioade as _vp
+    schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    with db.get_conn() as conn:
+        return {"perioade": _vp.lista(conn, schema), "d112": _vp.d112(conn, schema)}
+
+
+def vector_perioade_citeste(tenant_id, continut, ctx):
+    """[17.5-K1, AC511] Previzualizarea perioadelor din PDF-ul «Vector fiscal»: nimic nu se scrie până la confirmare."""
+    from core import vector_fiscal_perioade as _vp
+    _uc_comun._schema_sau_404(ctx, tenant_id)
+    if not continut or continut[:5] != b"%PDF-":
+        raise _erori.FormatNeacceptat("Alege PDF-ul «Vector fiscal» descărcat din SPV (fișier .pdf).")
+    return {"sursa": "pdf", "perioade": _vp.din_pdf(continut)}
+
+
+def vector_perioade_anaf(tenant_id, ctx):
+    """[17.5-K1, AC511] Previzualizarea perioadelor de TVA din ANAF (prin sursa disponibilă), de completat cu periodicitatea."""
+    from core import vector_fiscal_perioade as _vp
+    _uc_comun._schema_sau_404(ctx, tenant_id)
+    with db.get_conn() as cpub:
+        with cpub.cursor() as cur:
+            row = repo_tenants.nume_si_cui_spatiat(cur, tenant_id)
+    if not row or not row[1]:
+        raise _erori.DateInvalide("Firma n-are CUI: perioadele nu se pot cere de la ANAF.")
+    return {"sursa": "anaf", "perioade": _vp.din_anaf(row[1])}
+
+
+def vector_perioade_salveaza(tenant_id, corp, ctx):
+    """[17.5-K1, AC511] Confirmarea perioadelor (după previzualizare și corectare): atomic, fără suprapuneri, fără dubluri la reimport."""
+    from core import vector_fiscal_perioade as _vp
+    schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    with db.get_conn() as conn:
+        r = _vp.salveaza(conn, schema, corp.get("perioade") or [], corp.get("sursa") or "manual", ctx["uid"])
+        r["d112"] = _vp.d112(conn, schema)
+        return r
+
+
+def vector_perioada_sterge(tenant_id, pid, ctx):
+    """[17.5-K1, AC511] Scoate o perioadă scrisă greșit."""
+    from core import vector_fiscal_perioade as _vp
+    schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    with db.get_conn() as conn:
+        if not _vp.sterge(conn, schema, pid):
+            raise _erori.Inexistent("Perioada nu există.")
+        return {"perioade": _vp.lista(conn, schema), "d112": _vp.d112(conn, schema)}
+
+
 def vector_salveaza(tenant_id, date, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/vector`; docstringul ei a ramas in stratul HTTP."""
     schema = _uc_comun._schema_sau_404(ctx, tenant_id)
@@ -1502,6 +1571,15 @@ def cabinet_urme_portal(tenant_id, ctx):
     return {"urme": urme, "nr": len(urme)}
 
 
+def bonuri_pagini(tenant_id, continut, nume_fisier, ctx):
+    """[17.5-K1, AC518 / AC520] Previzualizarea paginilor și a bonurilor separate (core/bonuri_pagini.py); nimic scris."""
+    from core import bonuri_pagini as _bp
+    _uc_comun._schema_sau_404(ctx, tenant_id)
+    if len(continut or b"") > 20_000_000:
+        raise _erori.IntrarePreaMare("Documentul are peste 20 MB: scanează-l la 150 dpi sau trimite-l pe pagini.")
+    return _bp.previzualizare(continut, nume_fisier or "")
+
+
 def bonuri_de_verificat(tenant_id, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/bonuri/de-verificat`; docstringul ei a ramas in stratul HTTP."""
     with db.get_conn() as conn:
@@ -1529,6 +1607,12 @@ def bonuri_de_verificat(tenant_id, ctx):
                  "primit_la": r[14].isoformat() if r[14] else None,
                  "orientare": r[15] or 0,
                  "cui_cumparator": r[16], "tva_deductibil": None, "avertismente": []}
+            # [17.5-K1, AC521] documentul deja în evidență pentru același furnizor, dată și total, arătat înainte de certificare
+            from core import factura_primita_dublura as _fpd
+            with conn.cursor() as _cd:
+                _sig, _amb = _fpd.dubluri_bon(_cd, schema, b["id"], b["cui"], r[3], r[4])
+            b["dubluri"] = [dict(d, text=_fpd.text_dublura_bon(d), sigur=True) for d in _sig] + [
+                dict(d, text=_fpd.text_dublura_bon(d), sigur=False) for d in _amb]
             bonuri.append(b)
             if b["tip"] != "bon":
                 continue
@@ -1560,6 +1644,22 @@ def bon_aproba(tenant_id, bon_id, b, ctx):
             if (rt[0] or "bon") != "bon":
                 raise _erori.CerereGresita("documentul e chitanță; folosește stingerea de factură, nu contarea pe cheltuială")
         _uc_comun._cere_luna_deschisa(conn, schema, b.data)   # [R42 (a)] nota poartă data bonului
+        # [17.5-K1, AC521] o singură contare pe document: blocajul pe bon ține clicul repetat și a doua cerere API; documentul deja în
+        # evidență (factura primită sau bonul contat al aceluiași furnizor, aceeași dată, același total) oprește contarea, cu documentul numit
+        from core import factura_primita_dublura as _fpd
+        with conn.cursor() as cur:
+            cur.execute(f"SELECT inregistrare_id, cui FROM {schema}.bonuri WHERE id = %s FOR UPDATE", (bon_id,))
+            _rb = cur.fetchone()
+            if _rb and _rb[0]:
+                raise _erori.Conflict("Bonul e deja contat: o a doua contare ar dubla cheltuiala și TVA-ul.")
+            sigure, ambigue = _fpd.dubluri_bon(cur, schema, bon_id, _rb[1] if _rb else None, b.data, b.total)
+        if sigure:
+            raise _erori.Conflict("Bonul pare deja înregistrat: %s. Nu l-am contat, ca să nu se dubleze cheltuiala și TVA-ul." % "; ".join(
+                _fpd.text_dublura_bon(d) for d in sigure))
+        if ambigue and not getattr(b, "verificat_dublura", False):
+            raise _erori.Conflict("Verifică înainte de contare: %s are aceeași dată și același total, iar furnizorul bonului nu e identificat. "
+                                  "Dacă bonul e alt document, bifează «Am verificat: nu e o dublură»." % "; ".join(
+                                      _fpd.text_dublura_bon(d) for d in ambigue))
         suma_linii = sum(l.valoare for l in b.linii)
         if abs(suma_linii - b.total) > 0.05:
             raise _erori.CerereGresita(f"suma articolelor ({suma_linii}) != total ({b.total})")
@@ -1747,12 +1847,23 @@ def perioada_blocheaza(tenant_id, an, luna, ctx, confirma_amortizare=False):
                     cod="PERIOADA_NU_SE_POATE_INCHIDE",
                     motive=motive, ciorne=ciorne, facturi=facturi_desch, blocaj=bl, blocaje=ctl["blocaje"],
                     semnale=ctl["semnale"]))
+        # [17.5-K1, AC530] cu «Închidere lunară 6xx/7xx pe 121» activă: nota de închidere a lunii, validată, ÎNAINTE de blocare (aceeași
+        # tranzacție: ori nota și blocarea, ori niciuna); opțiunea oprită = blocarea de până acum
+        from core import inchidere_lunara as _il121
+        try:
+            nota121 = _il121.inchide(conn, schema, an, luna)
+        except ValueError as e:
+            raise _erori.DateInvalide(str(e))
         with conn.cursor() as cur:
             repo_contabilitate.blocheaza_perioada(cur, schema, an, luna, ctx["uid"])
         _ui.scrie(conn, schema, an, luna, "inchisa", ctx["uid"],
                   motiv=("închisă cu confirmare explicită: " + "; ".join(b["mesaj"] for b in trecute)) if trecute else None)
+        _il121.leaga_actul(conn, schema, an, luna, "inchisa", nota_inchidere_id=(nota121 or {}).get("nota_id"))
         conn.commit()
-    return {"blocat": f"{luna:02d}/{an}", "semnale": ctl["semnale"], "confirmate": [b["mesaj"] for b in trecute]}
+    out = {"blocat": f"{luna:02d}/{an}", "semnale": ctl["semnale"], "confirmate": [b["mesaj"] for b in trecute]}
+    if nota121:   # [17.5-K1, AC530] numai cu nota închiderii lunare: opțiunea oprită lasă răspunsul ca înainte
+        out["inchidere_121"] = nota121
+    return out
 
 
 def tenant_amortizare_restanta(tenant_id, an, luna, ctx):
@@ -1868,9 +1979,19 @@ def perioada_deblocheaza(tenant_id, an, luna, motiv, ctx):
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
         with conn.cursor() as cur:
             repo_contabilitate.deblocheaza_perioada(cur, schema, an, luna)
+        # [17.5-K1, AC530] luna închisă cu nota în 121: stornarea ei, legată de notă (soldurile 6 / 7 de dinainte se restabilesc)
+        from core import inchidere_lunara as _il121
+        try:
+            st = _il121.storneaza(conn, schema, an, luna) or {}
+        except ValueError as e:
+            raise _erori.DateInvalide(str(e))
         _ui.scrie(conn, schema, an, luna, "redeschisa", ctx["uid"], motiv.strip())
+        _il121.leaga_actul(conn, schema, an, luna, "redeschisa", **st)
         conn.commit()
-    return {"deblocat": f"{luna:02d}/{an}"}
+    out = {"deblocat": f"{luna:02d}/{an}"}
+    if st:   # [17.5-K1, AC530] numai când luna fusese închisă cu nota în 121
+        out["storno_121"] = st
+    return out
 
 
 def perioade_istoric(tenant_id, an, luna, ctx):
@@ -2859,7 +2980,9 @@ def banca_rec_lista(tenant_id, status, ctx):
         schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
-        return {"linii": _rec.lista(conn, schema, status)}
+        from core import banca as _bk, conturi_bancare as _cb   # [17.5-K1, AC525 / AC527] sugestiile contului corespondent, conturile bancare
+        return {"linii": _rec.lista(conn, schema, status), "conturi_bancare": _cb.lista(conn, schema),
+                "sugestii_cont": [{"cont": c, "text": x, "sens": s} for c, x, s in _bk.SUGESTII_CONT], "cu_partener": list(_bk.CU_PARTENER)}
 
 
 def banca_rec_conteaza(tenant_id, linie_id, corp, ctx):
@@ -2869,7 +2992,9 @@ def banca_rec_conteaza(tenant_id, linie_id, corp, ctx):
         schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
-        rez = _rec.conteaza(conn, schema, linie_id, corp.get("alocari"))
+        p = corp.get("partener") or {}   # [17.5-K1, AC525 / AC526] contul corespondent ales și partenerul
+        rez = _rec.conteaza(conn, schema, linie_id, corp.get("alocari"), cont=corp.get("cont"),
+                            partener={"cui": p.get("cui"), "nume": p.get("nume")} if p else None)
         if rez and not rez.get("eroare"):
             from core import eticheta_nota as _et   # [258] notele create, numite ca în Registrul jurnal (nu prin id)
             with conn.cursor() as _c:
@@ -4705,6 +4830,7 @@ def facturi_trimiteri_spv(tenant_id, ctx):
 def facturi_primite_lista(tenant_id, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/facturi-primite`; docstringul ei a ramas in stratul HTTP."""
     from core import efactura_import as _ef
+    from core import deducere_vehicul as _dv, contare_facturi as _cf_sug
     with db.get_conn() as conn:
         schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
         if not schema:
@@ -4734,8 +4860,18 @@ def facturi_primite_lista(tenant_id, ctx):
                                  "neconcordanta_tva": _ef.neconcordanta_tva(f),
                                  "de_completat": de_completat,
                                  "linii": [{"descriere": l["descriere"], "cantitate": str(l["cantitate"]), "um": l.get("um") or "",
-                                            "pret": str(l["pret_unitar"]), "cota": str(l["cota_tva"])}
-                                           for l in (f.get("linii") or [])]})
+                                            "pret": str(l["pret_unitar"]), "cota": str(l["cota_tva"]),
+                                            "carburant": _dv.e_carburant(l["descriere"])}   # [17.5-K1, AC522]
+                                           for l in (f.get("linii") or [])],
+                                 # [17.5-K1, AC522] aceeași avertizare ca la bon, înainte de validare
+                                 "avertizare_carburant": _dv.avertizare(f.get("linii") or [])})
+                    # [17.5-K1, AC503] contul învățat pe furnizor rămâne primul; fără el, contul propus după denumirea liniilor
+                    if not info["cont_sugerat"]:
+                        _cs = _cf_sug.cont_dupa_linii(f.get("linii") or [])
+                        if _cs:
+                            info["cont_sugerat"], info["cont_sugerat_motiv"] = _cs
+                    else:
+                        info["cont_sugerat_motiv"] = "contul folosit ultima dată la acest furnizor"
                 except Exception as e:
                     info.update({"parsabila": False, "eroare_parse": str(e)[:200]})
                 out.append(info)
@@ -6501,8 +6637,9 @@ def _dividend_propus(conn, schema, corp, pentru_nota=True):
         # SQL-ul asociaților (`repo_d205`) e necalificat — schema firmei se fixează aici, pe tranzacție, nu se presupune
         repo_contabilitate.search_path_firma(cur, schema)
         asoc, istoric = _rd.select_asociati(cur), _rd.select_asociati_istoric(cur)
-        structura = _dc.structura_la([(a["nume"], a.get("cnp"), a["cota"]) for a in asoc],
-                                     [(r["cnp"], r["nume"], r["cota"], r["valabil_pana_la"]) for r in istoric])(data_hot)
+        # [17.5-K1, AC502] dividendele, după cota de beneficii / pierderi (Legea 31/1990 art. 67 alin. (2))
+        structura = _dc.structura_la([(a["nume"], a.get("cnp"), a["cota_beneficii"]) for a in asoc],
+                                     [(r["cnp"], r["nume"], r["cota_beneficii"], r["valabil_pana_la"]) for r in istoric])(data_hot)
         if not structura:
             raise _refuz_dividend(_da.FARA_ASOCIATI, ecran="date_firma")
         # [17.5-F12, 501.3] rezerva legală și pierderea înaintea distribuirii (blocul #op-t5-…), dacă e completat: disponibilul legal se judecă
@@ -8790,9 +8927,12 @@ def cabinet_documente_balanta(tenant_id, an, luna, ctx):
 
 
 
-def banca_rec_import(tenant_id, continut, nume_fisier, ctx, confirma_cont=False):
-    """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/banca/reconciliere/import`; docstringul ei a ramas in stratul HTTP."""
-    from core import banca_parser, banca as _bk, reconciliere_api as _rec
+def banca_rec_import(tenant_id, continut, nume_fisier, ctx, confirma_cont=False, cont_bancar_id=None, doar_previzualizare=False):
+    """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/banca/reconciliere/import`; docstringul ei a ramas in stratul HTTP.
+    [17.5-K1, AC506] Contul bancar al extrasului (`core.conturi_bancare.cont_pentru_import`): cu două sau mai multe conturi în registru și fără
+    un IBAN recunoscut, nimic nu se scrie până la alegerea analiticului — răspunsul e previzualizarea (`cere_alegere`: banca, IBAN-ul mascat,
+    conturile, liniile); un IBAN recunoscut incompatibil cu alegerea = refuz (`refuz_cont`), tot fără scriere."""
+    from core import banca_parser, banca as _bk, reconciliere_api as _rec, conturi_bancare as _cb
     try:
         extras = banca_parser.citeste_extras(continut, nume_fisier or "")
     except Exception as e:
@@ -8803,16 +8943,70 @@ def banca_rec_import(tenant_id, continut, nume_fisier, ctx, confirma_cont=False)
                              "suma": abs(t["suma"]), "descriere": t.get("detalii", "")})
         t["sens_invers"] = bool(r.get("sens_invers"))
         t["cui"], t["tip"], t["nota"], t["tip_detectat"] = r.get("cui"), r.get("tip"), r.get("nota"), r.get("tip_detectat")
+        t["sigur"], t["cere"] = r.get("sigur", True), r.get("cere")
     with db.get_conn() as conn:
         schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+        cb, motiv, alegere = _cb.cont_pentru_import(conn, schema, extras["cont"], cont_bancar_id)
+        date_ = sorted(str(_rec._data_iso(x.get("data"))) for x in tranzactii)
+        prev = {"iban_mascat": _cb.iban_mascat(extras["cont"]) if extras["cont"] else None,
+                "banca": (_cb.dupa_iban(conn, schema, extras["cont"]) or {}).get("banca") if extras["cont"] else None,
+                "linii": len(tranzactii), "de_la": date_[0] if date_ else None, "pana_la": date_[-1] if date_ else None,
+                "conturi": [c for c in _cb.lista(conn, schema)], "cont_propus": (cb or {}).get("id")}
+        if motiv:
+            return _uc_comun._raspuns({"linii": [], "deja": [], "refuz_cont": dict(prev, motiv=motiv),
+                                       "rezumat": {"total": len(tranzactii), "noi": 0, "deja": 0, "potrivite": 0, "fara_potrivire": 0}})
+        if alegere or doar_previzualizare:
+            return _uc_comun._raspuns({"linii": [], "deja": [], "cere_alegere": prev,
+                                       "rezumat": {"total": len(tranzactii), "noi": 0, "deja": 0, "potrivite": 0, "fara_potrivire": 0}})
         # [16.10.2026, lotul 6, 277 / 276b] liniile noi + cele găsite deja (aceeași mișcare), apoi soldurile extrasului față de 5121
         rez = _rec.importa_extras(conn, schema, tranzactii, nume_fisier or "", continut, cont=extras["cont"],
-                                  cont_confirmat=bool(confirma_cont))   # [lotul 12, C121] extrasul altui cont: confirmat de contabil
-        rez["solduri"] = _rec.compara_solduri(conn, schema, extras["sold_initial"], extras["sold_final"])
+                                  cont_confirmat=bool(confirma_cont), cont_bancar=cb)   # [lotul 12, C121] extrasul altui cont: confirmat de contabil
+        rez["solduri"] = _rec.compara_solduri(conn, schema, extras["sold_initial"], extras["sold_final"], cont=(cb or {}).get("cont"))
+        if rez["solduri"] is not None and extras.get("abateri_sold") is not None:
+            rez["solduri"]["abateri"] = extras["abateri_sold"]   # [AC507] liniile la care soldul intermediar nu se leagă
+        if rez["solduri"] is not None and cb:
+            rez["solduri"]["iban_mascat"] = cb.get("iban_mascat")
         return _uc_comun._raspuns(rez)
 
+
+def banca_conturi(tenant_id, ctx):
+    """[17.5-K1, AC506 / AC527] Conturile bancare ale firmei (IBAN – analitic)."""
+    from core import conturi_bancare as _cb
+    with db.get_conn() as conn:
+        schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
+        if not schema:
+            raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+        return {"conturi": _cb.lista(conn, schema)}
+
+
+def banca_cont_salveaza(tenant_id, corp, ctx):
+    """[17.5-K1, AC506 / AC527] Adaugă sau schimbă analiticul unui cont bancar al firmei."""
+    from core import conturi_bancare as _cb
+    with db.get_conn() as conn:
+        schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
+        if not schema:
+            raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+        c = _cb.salveaza(conn, schema, corp.get("iban"), corp.get("cont"), corp.get("banca"), corp.get("valuta") or "RON", corp.get("id"))
+        return {"cont": c, "conturi": _cb.lista(conn, schema)}
+
+
+def banca_rec_corecteaza(tenant_id, linie_id, corp, ctx):
+    """[17.5-K1, AC525 / AC526] Corectarea notei unei linii contate (contul corespondent, partenerul), cu urmă de audit."""
+    from core import reconciliere_api as _rec
+    with db.get_conn() as conn:
+        schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
+        if not schema:
+            raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+        p = corp.get("partener") or {}
+        r = _rec.corecteaza(conn, schema, tenant_id, linie_id, ctx["uid"], cont=corp.get("cont"),
+                            partener={"cui": p.get("cui"), "nume": p.get("nume")} if p else None)
+        if r is None:
+            raise _erori.Inexistent("Linia de extras nu există.")
+        if r.get("eroare"):
+            raise _erori.DateInvalide(r["eroare"])
+        return r
 
 
 def contracte_genereaza(tenant_id, corp, ctx):
@@ -9026,16 +9220,99 @@ def jurnal_valideaza(tenant_id, nota_id, ctx):
     deblocare a lui R59: *„ruta actualizeaza `mijloace_fixe` la validarea notei"*). Aceeasi
     tranzactie ca validarea: ori nota e validata SI registrul urcat, ori niciuna.
     """
-    from core import coada_api as _cq
     with db.get_conn() as conn:
         schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
-        _uc_comun._cere_perioada_deschisa(conn, schema, nota_id)
-        rez = _cq.valideaza_documentul(conn, schema, nota_id)   # [lotul 12, C107] notele documentului se validează împreună, ca în coadă
-        if isinstance(rez, dict) and rez.get("ok"):
-            _aplica_reevaluarea(conn, schema, nota_id)
-        return _uc_comun._jurnal_rez(rez)
+        return _valideaza_nota(conn, schema, nota_id)
+
+
+def _valideaza_nota(conn, schema, nota_id):
+    """Validarea unei note din Registrul jurnal, în tranzacția apelantului: perioada deschisă, documentul întreg, reevaluarea. Drumul unic
+    al rutei de validare a unei note și al validării în masă a ciornelor filtrate (17.5-K1, AC528)."""
+    from core import coada_api as _cq
+    _uc_comun._cere_perioada_deschisa(conn, schema, nota_id)
+    rez = _cq.valideaza_documentul(conn, schema, nota_id)   # [lotul 12, C107] notele documentului se validează împreună, ca în coadă
+    if isinstance(rez, dict) and rez.get("ok"):
+        _aplica_reevaluarea(conn, schema, nota_id)
+    return _uc_comun._jurnal_rez(rez)
+
+
+#: [17.5-K1, AC528] cel mult atâtea note într-o cerere de validare în masă (o lună a unei firme are de obicei sub o mie)
+VALIDARE_MASA_MAX = 2000
+
+
+def jurnal_valideaza_ciorne(tenant_id, corp, ctx):
+    """[17.5-K1, AC528, sesizarea 3578/4: „Registrul jurnal obligă la validarea fiecărei ciorne”] «Validează toate ciornele filtrate».
+    `corp` = {"nota_ids": notele rămase la vedere după filtrul ecranului, "confirmat": bool}. Fără confirmare: numărătoarea (ce se va valida
+    și ce rămâne neatins, cu motivul), nimic scris. Cu confirmare: fiecare ciornă PROPRIE a firmei (autorul = utilizatorul cererii, sau nota
+    fără autor, scrisă de import — aceeași regulă ca `ciorna_altui`: nota fără autor nu e a altuia) trece prin
+    validarea individuală (`_valideaza_nota`), în tranzacția ei, cu rândul notei blocat (`FOR UPDATE`): o a doua cerere concurentă așteaptă și
+    găsește nota validată — fiecare notă se validează exact o dată. Ciornele altui autor (oricare ar fi rolul tău), ale altei firme sau deja validate rămân
+    neatinse; un refuz al validării (perioada închisă, fără document, depășită …) se explică pe nota lui, iar celelalte merg mai departe."""
+    from core import eticheta_nota as _et
+    try:
+        ids = sorted({int(x) for x in (corp.get("nota_ids") or [])})
+    except (TypeError, ValueError):
+        raise _erori.DateInvalide("Lista notelor e greșită.")
+    if len(ids) > VALIDARE_MASA_MAX:
+        raise _erori.DateInvalide("Prea multe note într-o cerere (cel mult %d): restrânge filtrul." % VALIDARE_MASA_MAX)
+    uid = ctx["uid"]
+    with db.get_conn() as conn:
+        schema = auth_api.schema_tenant(conn, uid, tenant_id)
+        if not schema:
+            raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+        with conn.cursor() as cur:
+            cur.execute(f"SELECT id, status, creat_de_id FROM {schema}.inregistrari WHERE id = ANY(%s)", (ids,))
+            gasite = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
+            etichete = dict(_et.note(cur, schema, list(gasite)))
+    eligibile, neatinse = [], []
+    for nid in ids:
+        if nid not in gasite:
+            neatinse.append({"id": nid, "eticheta": "nota cerută", "motiv": "Nu e o notă a acestei firme."})
+            continue
+        status, autor = gasite[nid]
+        if status != "ciorna":
+            continue   # deja validată: nu e ciornă, nu intră în numărătoare
+        if autor is not None and autor != uid:
+            neatinse.append({"id": nid, "eticheta": etichete.get(nid, "nota"),
+                             "motiv": "Ciorna altui autor: o validezi individual, după ce o verifici."})
+            continue
+        eligibile.append(nid)
+    if not corp.get("confirmat"):
+        return {"numar": len(eligibile), "eligibile": eligibile, "neatinse": neatinse}
+    validate, refuzate = set(), {}
+    # trecerile se reiau cât timp una din ele mai validează ceva: o ieșire din stoc refuzată fiindcă NIR-ul ei (tot din filtru) era încă ciornă
+    # trece la a doua; un refuz care rămâne după ultima trecere se explică pe nota lui
+    de_incercat = list(eligibile)
+    while de_incercat:
+        refuzate = {}
+        for nid in de_incercat:
+            if nid in validate:
+                continue   # validată odată cu documentul ei (altă notă a aceluiași document)
+            try:
+                with db.get_conn() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(f"SELECT status FROM {schema}.inregistrari WHERE id = %s FOR UPDATE", (nid,))
+                        r = cur.fetchone()
+                    if not r or r[0] != "ciorna":
+                        continue   # validată între timp (altă cerere): exact o dată
+                    rez = _valideaza_nota(conn, schema, nid)
+                validate.update(int(x) for x in ((rez or {}).get("validate") or [nid]))
+            except _erori.EroareDeDomeniu as e:
+                det = e.detaliu
+                refuzate[nid] = det.get("mesaj") if isinstance(det, dict) else str(det)
+            except Exception as e:  # noqa: BLE001 — numai refuzurile bazei (reguli de fond, perioadă, drept) se explică; restul urcă
+                refuz = _erori.refuz_din_baza(e)
+                if not refuz:
+                    raise
+                refuzate[nid] = refuz[1]
+        reincercat = [n for n in refuzate if n not in validate]
+        if not reincercat or len(reincercat) == len(de_incercat):
+            break
+        de_incercat = reincercat
+    refuzate = [{"id": nid, "eticheta": etichete.get(nid, "nota"), "motiv": m} for nid, m in refuzate.items() if nid not in validate]
+    return {"validate": len(validate), "validate_ids": sorted(validate), "refuzate": refuzate, "neatinse": neatinse}
 
 
 def jurnal_depasita(tenant_id, nota_id, ctx):

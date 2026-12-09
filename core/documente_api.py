@@ -61,11 +61,11 @@ def balanta(conn, schema, an, luna):
                 FROM {schema}.solduri_initiale GROUP BY cont
             ),
             linii AS (
-                SELECT l.cont_debit AS cont, l.suma AS deb, 0::numeric AS cred, i.data
+                SELECT l.cont_debit AS cont, l.suma AS deb, 0::numeric AS cred, i.data, l.cont_credit LIKE '121%%' AS inch
                 FROM {schema}.inregistrari_linii l JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id
                 WHERE i.data < %s AND i.status = 'validata'
                 UNION ALL
-                SELECT l.cont_credit, 0, l.suma, i.data
+                SELECT l.cont_credit, 0, l.suma, i.data, l.cont_debit LIKE '121%%'
                 FROM {schema}.inregistrari_linii l JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id
                 WHERE i.data < %s AND i.status = 'validata'
             ),
@@ -73,21 +73,23 @@ def balanta(conn, schema, an, luna):
                          SUM(deb) FILTER (WHERE data < %s) AS ant_d, SUM(cred) FILTER (WHERE data < %s) AS ant_c,
                          SUM(deb) FILTER (WHERE data >= %s AND data < %s) AS prec_d,
                          SUM(cred) FILTER (WHERE data >= %s AND data < %s) AS prec_c,
-                         SUM(deb) FILTER (WHERE data >= %s) AS rul_d, SUM(cred) FILTER (WHERE data >= %s) AS rul_c
+                         SUM(deb) FILTER (WHERE data >= %s) AS rul_d, SUM(cred) FILTER (WHERE data >= %s) AS rul_c,
+                         SUM(deb) FILTER (WHERE inch AND data >= %s) AS inch_d, SUM(cred) FILTER (WHERE inch AND data >= %s) AS inch_c
                   FROM linii GROUP BY cont)
             SELECT COALESCE(si.cont, r.cont) AS cont,
                    COALESCE(pc.denumire, si.denumire, '') AS denumire,   -- [Retest 2 pct.2] planul firmei întâi (importul poate fi fără diacritice)
                    COALESCE(si.sd,0), COALESCE(si.sc,0), COALESCE(r.ant_d,0), COALESCE(r.ant_c,0),
-                   COALESCE(r.prec_d,0), COALESCE(r.prec_c,0), COALESCE(r.rul_d,0), COALESCE(r.rul_c,0)
+                   COALESCE(r.prec_d,0), COALESCE(r.prec_c,0), COALESCE(r.rul_d,0), COALESCE(r.rul_c,0),
+                   COALESCE(r.inch_d,0), COALESCE(r.inch_c,0)
             FROM si FULL OUTER JOIN r ON r.cont = si.cont
             LEFT JOIN {schema}.plan_conturi pc ON pc.simbol = COALESCE(si.cont, r.cont)
             ORDER BY 1
-        """, (sfarsit, sfarsit, inceput_an, inceput_an, inceput_an, inceput, inceput_an, inceput, inceput, inceput))
+        """, (sfarsit, sfarsit, inceput_an, inceput_an, inceput_an, inceput, inceput_an, inceput, inceput, inceput, inceput_an, inceput_an))
         rows = cur.fetchall()
         prel = _rp.preluate(cur, schema, an)
         prel = prel["conturi"] if prel and prel["ref"] < sfarsit else {}
         randuri = []
-        for cont, den, sd, sc, ant_d, ant_c, prec_d, prec_c, rul_d, rul_c in rows:
+        for cont, den, sd, sc, ant_d, ant_c, prec_d, prec_c, rul_d, rul_c, inch_d, inch_c in rows:
             sd, sc = float(sd), float(sc)
             p = prel.get(cont)
             prel_d, prel_c = (float(p["rul_d"]), float(p["rul_c"])) if p else (0.0, 0.0)
@@ -106,6 +108,8 @@ def balanta(conn, schema, an, luna):
                             "si_d": sd, "si_c": sc,
                             "prec_d": float(prec_d), "prec_c": float(prec_c),
                             "prel_d": prel_d, "prel_c": prel_c,   # [425] partea preluată din `prec_*` (0 fără rulaje preluate)
+                            # [17.5-K1, AC530] partea anului închisă în 121 de notele aplicației (închiderea lunară sau anuală), ca s-o scoată `rulaje_cumulate`
+                            "inch_d": float(inch_d), "inch_c": float(inch_c),
                             "rul_d": float(rul_d), "rul_c": float(rul_c),
                             "tot_d": round(tot_d, 2), "tot_c": round(tot_c, 2),  # round-ok: sumă / diferență de valori care au deja bani: curăță zgomotul float, nu întâlnește ,xx5
                             "sf_d": round(tot_d - tot_c, 2) if tot_d > tot_c else 0,  # round-ok: sumă / diferență de valori care au deja bani: curăță zgomotul float, nu întâlnește ,xx5
@@ -142,12 +146,16 @@ def rulaje_cumulate(r, parte):
     cumulat; acum `rul_*` e luna, deci cumulatul se cere pe nume.
 
     [lotul 10, deficiența 425] Rulajele PRELUATE din `prec_*` (`prel_*`) intră fără închiderea în 121 (`rulaje_preluate.fara_inchidere`):
-    la o firmă care închidea lunar, 707 preluat are 180.000 pe credit și tot 180.000 pe debit (închiderea), iar cumulul net ar fi 0."""
+    la o firmă care închidea lunar, 707 preluat are 180.000 pe credit și tot 180.000 pe debit (închiderea), iar cumulul net ar fi 0.
+
+    [17.5-K1, AC530] La fel închiderea în 121 scrisă în aplicație (nota lunară «Închidere lunară 6xx/7xx pe 121», nota anuală): `inch_*` e
+    rulajul anului cu 121 de partea cealaltă (`balanta`), scos din cumul — OMFP 1802/2014, funcțiunea contului 121: închiderea mută soldul,
+    nu e venit sau cheltuială (aceeași regulă ca `bilant_api.rulaje_67`, C15)."""
     from core import rulaje_preluate as _rp
     d, c = r.get("prel_d", 0), r.get("prel_c", 0)
     fd, fc = _rp.fara_inchidere(r["cont"], d, c)
     inchidere = (d - fd) if parte == "d" else (c - fc)
-    return r["prec_" + parte] + r["rul_" + parte] - inchidere
+    return r["prec_" + parte] + r["rul_" + parte] - inchidere - r.get("inch_" + parte, 0)
 
 
 def avertisment_balanta(conn, schema, an):

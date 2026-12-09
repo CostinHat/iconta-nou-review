@@ -101,6 +101,10 @@ def inregistreaza(cur, fisier, amp, fel, commit=None, motiv=None):
 #: `core/test_migrari_registru.py::test_ordinea_numeste_tot_ce_creeaza_alta_migrare`; `nerulate` le pune în ordine, iar
 #: `ruleaza` refuză o migrare cât timp una din cele de dinaintea ei e nerulată pe aceeași bază.
 DUPA = {
+    # [17.5-K1] migrarea lotului adaugă coloane pe tabelele create de acestea (asociati_istoric, perioade_inchideri) și citește
+    # coloanele lor (extras_linii.cont_extras, inregistrari pentru legăturile notelor)
+    "core/migrare_17_5_k1.py": ("core/migrare_asociati_istoric.py", "core/migrare_extras_miscare.py", "core/migrare_inchideri.py",
+                                "core/migrare_validare_note.py"),
     # [lotul 12] migrările noi, după cele ale tabelelor pe care le citesc
     "core/migrare_lot13_salarii.py": ("core/migrare_decizii_0710.py",),
     "core/migrare_anunturi_trimiteri.py": ("core/migrare_invitatii_cabinet.py",),   # [lotul 13, 646] coloanele trimiterilor pe tabela anunțurilor creată acolo
@@ -247,6 +251,129 @@ def _schema_revocari(cur):
     return []
 
 
+def _plan_k1(plan):
+    """[17.5-K1] Planul cu lista explicită a diferențelor (`reguli_publicare_migrare.ASTEPTARI`), nu cu o singură coloană."""
+    return plan is not None and _reguli().asteptare_plan(plan) is not None
+
+
+#: [17.5-K1] coloanele cerute după migrare în fiecare schemă de firmă: (tabelă, coloană) -> (tip, nulabil, implicit)
+K1_COLOANE = {
+    ("asociati", "cota_beneficii"): ("numeric", "YES", None),
+    ("asociati_istoric", "cota_beneficii"): ("numeric", "YES", None),
+    ("extras_linii", "cont_bancar_id"): ("integer", "YES", None),
+    ("firma_profil", "inchidere_lunara_121"): ("boolean", "NO", "false"),
+    ("perioade_inchideri", "nota_inchidere_id"): ("integer", "YES", None),
+    ("perioade_inchideri", "nota_storno_id"): ("integer", "YES", None),
+}
+#: [17.5-K1] constrângerile cerute: tabelă -> {nume: tip pg_constraint} (p cheie primară, u unicitate, c verificare, f legătură)
+K1_CONSTRANGERI = {
+    "vector_fiscal_perioade": {"vector_fiscal_perioade_pkey": "p", "vector_fiscal_perioade_obligatie": "c",
+                               "vector_fiscal_perioade_periodicitate": "c", "vector_fiscal_perioade_interval": "c",
+                               "vector_fiscal_perioade_sursa": "c", "vector_fiscal_perioade_unic": "u"},
+    "conturi_bancare": {"conturi_bancare_pkey": "p", "conturi_bancare_iban_unic": "u", "conturi_bancare_iban_forma": "c",
+                        "conturi_bancare_cont": "c", "conturi_bancare_sursa": "c"},
+    "corectii_tva": {"corectii_tva_pkey": "p", "corectii_tva_regim": "c", "corectii_tva_suma": "c", "corectii_tva_luna": "c",
+                     "corectii_tva_factura_unic": "u", "corectii_tva_nota_unic": "u"},
+}
+#: [17.5-K1] legăturile cerute: (tabelă, constrângere, coloană, tabela referită, la ștergerea referitului: n SET NULL, r RESTRICT, c CASCADE)
+K1_LEGATURI = (("extras_linii", "extras_linii_cont_bancar_fk", "cont_bancar_id", "conturi_bancare", "n"),
+               ("perioade_inchideri", "perioade_inchideri_nota_inchidere_fk", "nota_inchidere_id", "inregistrari", "n"),
+               ("perioade_inchideri", "perioade_inchideri_nota_storno_fk", "nota_storno_id", "inregistrari", "n"),
+               ("corectii_tva", "corectii_tva_factura_fk", "factura_id", "facturi", "r"),
+               ("corectii_tva", "corectii_tva_nota_fk", "nota_id", "inregistrari", "c"))
+_IBAN_NORM = "upper(regexp_replace(coalesce(%s, ''), '\\s+', '', 'g'))"
+
+
+def _legatura(cur, schema, tabel, nume, coloana, referita, la_stergere="n"):
+    """None dacă legătura există exact (cheie străină pe coloana dată, spre `referita`.id, cu regula de ștergere dată); altfel motivul."""
+    cur.execute("SELECT c.contype, rn.nspname, rt.relname, c.confdeltype, "
+                "       (SELECT array_agg(a.attname::text) FROM pg_attribute a WHERE a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)) "
+                "  FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid JOIN pg_namespace n ON n.oid = t.relnamespace "
+                "  LEFT JOIN pg_class rt ON rt.oid = c.confrelid LEFT JOIN pg_namespace rn ON rn.oid = rt.relnamespace "
+                " WHERE n.nspname = %s AND t.relname = %s AND c.conname = %s", (schema, tabel, nume))
+    r = cur.fetchone()
+    if r is None:
+        return "%s.%s lipsește" % (schema, nume)
+    if tuple(r[:4]) != ("f", schema, referita, la_stergere) or list(r[4] or []) != [coloana]:
+        return "%s.%s diferă: %s" % (schema, nume, tuple(r))
+    return None
+
+
+def _public_k1(cur):
+    """[17.5-K1] Lipsurile schemei public față de migrarea K1, în ordinea `ASTEPTARI[...]['public_lipsa']`: înainte de rulare toate
+    patru, după rulare niciuna. Un tip sau o legătură altfel decât cere migrarea = motivul numit (obiect străin)."""
+    out = []
+    cur.execute("SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns "
+                "WHERE table_schema = 'public' AND table_name = 'raportari' "
+                "AND column_name IN ('acoperita_de', 'acoperita_la', 'alerta_escaladare_la')")
+    are = {r[0]: tuple(r[1:]) for r in cur.fetchall()}
+    for col, tip in (("acoperita_de", "integer"), ("acoperita_la", "timestamp with time zone"),
+                     ("alerta_escaladare_la", "timestamp with time zone")):
+        if col not in are:
+            out.append("public.raportari.%s lipsește" % col)
+        elif are[col] != (tip, "YES", None):
+            out.append("public.raportari.%s este %s" % (col, are[col]))
+    m = _legatura(cur, "public", "raportari", "raportari_acoperita_de_fk", "acoperita_de", "raportari")
+    if m:
+        out.append(m)
+    return out
+
+
+def _firme_k1(cur, scheme, rulat_la):
+    """[17.5-K1] Diferențele fiecărei scheme de firmă față de ce cere migrarea după rulare: coloane (tip, nulabil, implicit),
+    tabelele noi cu constrângerile lor, indexul unic parțial al conturilor, legăturile, apoi datele migrate (numai rândurile scrise
+    înainte de rulare, `rulat_la` din registru: aplicația veche poate scrie rânduri noi între rulare și repornire). -> listă de motive."""
+    out = []
+    for s in scheme:
+        if not db_schema_valida(s):
+            out.append("schemă invalidă %r" % s)
+            continue
+        cur.execute("SELECT table_name, column_name, data_type, is_nullable, column_default FROM information_schema.columns "
+                    "WHERE table_schema = %s AND (table_name, column_name) IN %s", (s, tuple(K1_COLOANE)))
+        are = {(r[0], r[1]): tuple(r[2:]) for r in cur.fetchall()}
+        for k, v in K1_COLOANE.items():
+            if are.get(k) != v:
+                out.append("%s.%s.%s: %s" % (s, k[0], k[1], are.get(k, "lipsește")))
+        for tabel, cerute in K1_CONSTRANGERI.items():
+            cur.execute("SELECT c.conname, c.contype FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid "
+                        "JOIN pg_namespace n ON n.oid = t.relnamespace WHERE n.nspname = %s AND t.relname = %s", (s, tabel))
+            gasite = dict(cur.fetchall())
+            for nume, tip in cerute.items():
+                if gasite.get(nume) != tip:
+                    out.append("%s.%s: constrângerea %s %s" % (s, tabel, nume, "lipsește" if nume not in gasite else "diferă"))
+        cur.execute("SELECT pg_get_indexdef(i.indexrelid), i.indisunique, i.indisvalid FROM pg_index i "
+                    "JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_namespace n ON n.oid = c.relnamespace "
+                    "WHERE n.nspname = %s AND c.relname = 'conturi_bancare_cont_unic'", (s,))
+        ix = cur.fetchone()
+        if ix is None or not (ix[1] and ix[2] and "(cont_contabil)" in ix[0] and "WHERE (NOT de_clarificat)" in ix[0]):
+            out.append("%s.conturi_bancare_cont_unic: %s" % (s, "lipsește" if ix is None else "diferă"))
+        for leg in K1_LEGATURI:
+            m = _legatura(cur, s, *leg)
+            if m:
+                out.append(m)
+        if rulat_la is None or out:
+            continue
+        ib = _IBAN_NORM % "l.cont_extras"
+        cur.execute(f"""SELECT
+            (SELECT count(*) FROM "{s}".asociati WHERE creat_la < %s AND cota IS NOT NULL AND cota_beneficii IS NULL),
+            (SELECT count(*) FROM "{s}".asociati_istoric WHERE creat_la < %s AND cota_beneficii IS NULL),
+            (SELECT count(*) FROM "{s}".extras_linii l WHERE l.creat_la < %s AND l.cont_bancar_id IS NULL
+                AND {ib} ~ '^[A-Z]{{2}}[0-9]{{2}}[A-Z0-9]{{8,30}}$'),
+            (SELECT count(*) FROM "{s}".extras_linii l JOIN "{s}".conturi_bancare c ON c.id = l.cont_bancar_id WHERE {ib} <> c.iban)
+        """, (rulat_la, rulat_la, rulat_la))
+        a, ai, fara, gresit = cur.fetchone()
+        for n, text in ((a, "asociați fără cota de beneficii convertită"), (ai, "rânduri din istoricul asociaților fără cota de beneficii"),
+                        (fara, "linii de extras cu IBAN fără contul bancar legat"), (gresit, "linii de extras legate de alt IBAN")):
+            if n:
+                out.append("%s: %d %s" % (s, n, text))
+    return out
+
+
+def db_schema_valida(s):
+    from core import db
+    return db.schema_valida(s)
+
+
 def evalueaza(sha, conn=None, plan=None):
     """[17.5-P0, B.3] O SINGURĂ evaluare structurată, pe aceeași conexiune și sub ROLLBACK: migrările nerulate ale lui `sha`, deriva dură a
     schemelor față de șablonul lui `sha` și, pentru un plan declarat, rândurile registrului ale fișierului declarat și criteriul coloanei.
@@ -259,16 +386,25 @@ def evalueaza(sha, conn=None, plan=None):
     try:
         with conn.cursor() as cur:
             lipsa = nerulate(cur, migrari_la_commit(sha))
-            randuri = schema = None
+            randuri = schema = scheme = public = None
             if plan is not None:
                 randuri = []
+                rulat_la = None
                 cur.execute("SELECT to_regclass('public.migrari_rulate') IS NOT NULL")
                 if cur.fetchone()[0]:
                     cur.execute("SELECT fisier, amprenta, fel, commit FROM public.migrari_rulate WHERE fisier = %s", (plan.fisier,))
                     randuri = [tuple(r) for r in cur.fetchall()]
+                    if _plan_k1(plan):
+                        cur.execute("SELECT max(rulat_la) FROM public.migrari_rulate WHERE fisier = %s AND amprenta = %s",
+                                    (plan.fisier, plan.digest))
+                        rulat_la = cur.fetchone()[0]
                 from core import audit_schema as au
                 if _plan_revocari(plan):
                     schema = _schema_revocari(cur)
+                elif _plan_k1(plan):   # [17.5-K1] lista explicită: public înainte (`public`), toate obiectele și datele după (`schema`)
+                    scheme = au._schemele_tenant(cur)
+                    public = _public_k1(cur)
+                    schema = public + _firme_k1(cur, scheme, rulat_la)
                 else:
                     schema = criteriu_coloana(cur, au._schemele_tenant(cur), plan.tabel, plan.coloana)
         drift = drift_schema(conn, _git("show", "%s:tenant_template.sql" % sha))
@@ -276,7 +412,7 @@ def evalueaza(sha, conn=None, plan=None):
         conn.rollback()
         if proprie:
             conn.close()
-    return dict(lipsa=lipsa, drift=drift, randuri=randuri, schema=schema, motiv=None)
+    return dict(lipsa=lipsa, drift=drift, randuri=randuri, schema=schema, scheme=scheme, public=public, motiv=None)
 
 
 def verifica(sha, conn=None):
@@ -319,13 +455,19 @@ def decizie_plan(ev, plan):
         # după rulare, schema tot nu e la șablon (tip, nulabilitate, alte lipsuri): refuz, cu deriva numită pe chei
         return "refuz", "deriva schemei după migrare: %s" % "; ".join(
             "%s %s=%s" % (sch, k, v) for sch, d in sorted(ev["drift"].items()) for k, v in sorted(d.items()) if v)
+    k1 = _plan_k1(plan)
     try:
-        stare = r.situatie(plan, ev["lipsa"], ev["drift"])
+        if k1:   # [17.5-K1] lista explicită și completă a diferențelor, numai pentru fișierul și digestul declarate
+            stare = r.situatie_lista(plan, ev["lipsa"], ev["drift"], ev.get("scheme"), ev.get("public"))
+        else:
+            stare = r.situatie(plan, ev["lipsa"], ev["drift"])
     except r.Refuz as ex:
         return "refuz", str(ex)
     if stare == "asteapta_migrare":
         if _plan_revocari(plan) and (ev["drift"] or ev["schema"] != ["public.sesiuni_revocate lipsește"]):
             return "refuz", "Derivă independentă sau tabelă publică deja prezentă înainte de migrare."
+        if k1 and ev["randuri"]:
+            return "refuz", "registrul are deja un rând discordant pentru fișierul declarat: %s" % (ev["randuri"],)
         if [x for x in (ev["randuri"] or []) if x[1] == plan.digest]:
             return "refuz", "registrul are deja un rând pentru migrarea declarată"
         return stare, ""

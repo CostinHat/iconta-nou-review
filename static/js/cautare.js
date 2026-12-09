@@ -15,9 +15,9 @@
 // singur); fiecare rezultat e un buton (DS cap.2a, 674); alegerea (clic / Enter) deschide fereastra potrivită PESTE ce e deschis — ce s-a
 // tastat într-o fereastră de dedesubt se păstrează (DS cap.3, `nav` păstrează corpul ferestrei). Operațiunile refuzate rolului nu apar (`permis`).
 // Gard: `core/test_lot13_ds_cautare.py` (server + structură) + e2e `frontend_test/e2e/e2e_lot13_ds.py::test_def_681_*`.
-import { api, esc, ultimaCerere } from "./api.js?v=d70216bf9f";
+import { api, esc, ultimaCerere } from "./api.js?v=7198fec7fe";
 import { permis } from "./drepturi.js?v=34d0fb0afd";
-import { sesiune } from "./sesiune.js?v=898215e0ee";   // [17.5-F8, AC235] rolul, pentru destinațiile numai ale administratorului
+import { sesiune } from "./sesiune.js?v=6c87afbac5";   // [17.5-F8, AC235] rolul, pentru destinațiile numai ale administratorului
 
 const ASTEPTARE_MS = 200;
 const TEXT_FARA_FIRMA = "Alege rezultatul, apoi firma în care vrei să lucrezi.";
@@ -53,7 +53,7 @@ async function _firmaInLucru(nav) {
 async function _fereastraFirmei(nav, t) {
   const sus = _fereastraSus();
   if (sus && sus.querySelector('[id^="fa-"]') && String(sus.getAttribute("aria-label") || "").startsWith(String(t.nume || ""))) return;
-  const { deschideFirma } = await import("./ecrane/firme.js?v=abc2956641");
+  const { deschideFirma } = await import("./ecrane/firme.js?v=19441e7bca");
   deschideFirma(t, nav);
   await _asteapta('[id^="fa-"]');
 }
@@ -112,7 +112,7 @@ async function _pasiiEcranului(pasi) {
 export async function deschideRezultatul(x, nav) {
   if (x.fel === "functie" && !x.firma) return deschideRezultatul(x.deschidere, nav);
   if (x.destinatie === "alege_firma") {
-    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=abc2956641");
+    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=19441e7bca");
     alegeFirmaDinBara(nav);
     return;
   }
@@ -128,7 +128,7 @@ export async function deschideRezultatul(x, nav) {
   }
   const t = await _firmaInLucru(nav);
   if (!t) {
-    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=abc2956641");
+    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=19441e7bca");
     alegeFirmaDinBara(nav, async (firma) => {
       try {
         const raspuns = await api.get("/eu/cautare?q=" + encodeURIComponent(x.titlu) + "&tenant_id=" + encodeURIComponent(firma.id));
@@ -165,7 +165,7 @@ async function _deschideLaFirma(x, nav, t) {
   }
   if (x.fel === "declaratie") {
     await _fereastraFirmei(nav, t);
-    const { randeazaDeclaratii } = await import("./ecrane/declaratii.js?v=81366e04ea");
+    const { randeazaDeclaratii } = await import("./ecrane/declaratii.js?v=5376bffd6f");
     nav.deschide("Declarații", (c2) => randeazaDeclaratii(c2, nav, { tenant_id: t.id, nume: t.nume }, { tenant_id: t.id, tip: x.tip }),
       { lat: "tabel" });
     return;
@@ -239,7 +239,7 @@ export function puneCautarea(bara, nav, opt = {}) {
     }
     if (!actuala()) return;   // a sosit răspunsul unei căutări mai vechi
     // acțiunea unei operațiuni se compune ca la butoanele ei (`actiuneOp`); cele refuzate rolului nu apar
-    const { actiuneOp } = await import("./ecrane/operatiuni_ecran.js?v=45b056d629");
+    const { actiuneOp } = await import("./ecrane/operatiuni_ecran.js?v=a448c1a106");
     if (!actuala()) return;
     const accesibil = x => x.ruta ? permis(actiuneOp(x)) : (!x.actiune || permis(x.actiune));
     rezultate = ((r && r.rezultate) || []).filter(x => accesibil(x) && (!x.deschidere || accesibil(x.deschidere)));

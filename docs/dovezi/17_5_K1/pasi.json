@@ -1,0 +1,46 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "banca",
+      "operator": "text_vizibil",
+      "valoare": "Bancă",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra h2|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "jurnal-ciorne",
+      "operator": "text_vizibil",
+      "valoare": "Validează toate ciornele filtrate",
+      "cheie": "dom:[data-k1=\"valideaza-ciorne\"]|text"
+    },
+    {
+      "id": "a.3",
+      "pas": "banca-conteaza",
+      "operator": "text_vizibil",
+      "valoare": "Cont corespondent",
+      "cheie": "dom:[data-k1=\"cont-corespondent\"] label|text"
+    },
+    {
+      "id": "a.4",
+      "pas": "factura-tva",
+      "operator": "text_vizibil",
+      "valoare": "Deducere 50% – vehicul",
+      "cheie": "dom:[data-k1=\"deducere-vehicul\"]|text"
+    },
+    {
+      "id": "a.5",
+      "pas": "inchidere-lunara",
+      "operator": "text_vizibil",
+      "valoare": "Închidere lunară 6xx/7xx pe 121",
+      "cheie": "dom:[data-k1=\"inchidere-lunara\"] label|text"
+    },
+    {
+      "id": "a.6",
+      "pas": "raportari-nerasp",
+      "operator": "text_vizibil",
+      "valoare": "Nerăspunse",
+      "cheie": "dom:[data-k1=\"nerasp\"]|text"
+    }
+  ]
+}

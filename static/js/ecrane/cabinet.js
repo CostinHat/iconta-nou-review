@@ -2,23 +2,23 @@
 // Banda de salut cu „Recomandă” și „Suport” (salut.js, aceeași la asistent) + cardurile pastel, fiecare cu sinteza lui.
 // Click pe card -> deschide fereastra/funcția corespunzătoare.
 
-import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD, arataMesaj, dataIso, cate, dupaNumar } from "../api.js?v=d70216bf9f";  /* esc_nc27 */
-import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=60f4db5322";  // [p87_asistent] [224]
-import { sesiune } from "../sesiune.js?v=898215e0ee";
+import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD, arataMesaj, dataIso, cate, dupaNumar } from "../api.js?v=7198fec7fe";  /* esc_nc27 */
+import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=5f072d24c2";  // [p87_asistent] [224]
+import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme } from "./firme.js?v=abc2956641";
+import { randeazaListaFirme } from "./firme.js?v=19441e7bca";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=45b056d629";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
-import { tabelDS } from "../ds_piese.js?v=94e7d4f4e6";   // [17.5-F6] lista firmelor fiecărui card de consultanță
-import { randeazaMigrare } from "./migrare.js?v=f2205c0c3c";
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=a448c1a106";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
+import { tabelDS } from "../ds_piese.js?v=f5e2a31cdf";   // [17.5-F6] lista firmelor fiecărui card de consultanță
+import { randeazaMigrare } from "./migrare.js?v=d3f0cfc908";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
 import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=80b751d073"; // [p17_activitate]
-import { randeazaSetari } from "./setari.js?v=9194a8a3d4"; // [p28_setari]
-import { randeazaRaporteaza } from "./raporteaza.js?v=1c7aa06881"; // [p34_raporteaza] din Sinteza zilei („sesizări noi”)
-import { paginaPrincipala, legaBenzile } from "./salut.js?v=f5a3ed7133"; // [225 + 231] banda de sus, aceeași la ambele roluri
+import { randeazaSetari } from "./setari.js?v=5ebe0a7675"; // [p28_setari]
+import { randeazaRaporteaza } from "./raporteaza.js?v=d17e3dd06e"; // [p34_raporteaza] din Sinteza zilei („sesizări noi”)
+import { paginaPrincipala, legaBenzile } from "./salut.js?v=11b536ae17"; // [225 + 231] banda de sus, aceeași la ambele roluri
 import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
-import { randeazaTermene, etichetaZile } from "./termene.js?v=ed935d769a";
-import { randeazaValidat, titluCardCoada, noteDeValidatInCoada } from "./validat.js?v=da3edbd3c6";
+import { randeazaTermene, etichetaZile } from "./termene.js?v=d486fea74d";
+import { randeazaValidat, titluCardCoada, noteDeValidatInCoada } from "./validat.js?v=92c0c8f47c";
 import { randeazaSupervizor } from "./supervizor.js?v=1e447c47be"; // [supervizor] rulare LA CERERE
 import { randeazaAsistenti } from "./asistenti.js?v=f5149c4025";
 import { randeazaCapacitate } from "./capacitate.js?v=dc89f45f4d"; // [p71_capacitate]

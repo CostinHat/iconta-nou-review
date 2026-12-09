@@ -11,8 +11,8 @@
 // server). Transportul (`ciornaPeServer`) e același pentru ciorna facturii (`emitere_ecran.js`). Înregistrarea cabinetului rămâne în
 // browser: înaintea contului nu există utilizator pe server. Gard: core/test_ciorna_formular.py, core/test_lot12_emit_ciorna.py + e2e
 // test_def_267_*, test_def_495_*.
-import { api } from "./api.js?v=d70216bf9f";
-import { sesiune } from "./sesiune.js?v=898215e0ee";
+import { api } from "./api.js?v=7198fec7fe";
+import { sesiune } from "./sesiune.js?v=6c87afbac5";
 
 const PASTRARE_ZILE = 7;
 

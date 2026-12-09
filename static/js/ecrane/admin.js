@@ -2,14 +2,14 @@
 // Spatiu separat de cabinet: doar functiile de administrare iConta.
 // Acum: cardul Raportari (raspuns la sesizari). Extensibil (adaugi un dict in DEF).
 
-import { sesiune } from "../sesiune.js?v=898215e0ee";
-import { api, semnAjutor, ultimaCerere, arataMesaj, dataRo, ICOANE, CULORI_CARD, esc, focusFaraSalt, cate, refuzPeRand, confirmaCaseta } from "../api.js?v=d70216bf9f";
-import { randeazaAdminRaportari } from "./admin_raportari.js?v=ac9c083ad5";
+import { sesiune } from "../sesiune.js?v=6c87afbac5";
+import { api, semnAjutor, ultimaCerere, arataMesaj, dataRo, ICOANE, CULORI_CARD, esc, focusFaraSalt, cate, refuzPeRand, confirmaCaseta } from "../api.js?v=7198fec7fe";
+import { randeazaAdminRaportari } from "./admin_raportari.js?v=ee73d9bd63";
 import { randeazaAdminActivitate } from "./admin_activitate.js?v=4fa2160082";
 import { randeazaAdminSanatate } from "./admin_sanatate.js?v=5ca3b1cd8f";
 import { randeazaAdminAnalytics, marcheazaSesiuneInterna } from "./admin_analytics.js?v=225e8b7459";
-import { numeDeSalut } from "./salut.js?v=f5a3ed7133";
-import { panouNotificari } from "./setari.js?v=9194a8a3d4";   // [17.10.2026, lotul 7] același panou ca în Setări cont   // [269] numele din salut, același loc ca pagina principală
+import { numeDeSalut } from "./salut.js?v=11b536ae17";
+import { panouNotificari } from "./setari.js?v=5ebe0a7675";   // [17.10.2026, lotul 7] același panou ca în Setări cont   // [269] numele din salut, același loc ca pagina principală
 
 // iconite SVG inline (autonome)
 function svg(cheie, fg) {

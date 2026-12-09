@@ -44,10 +44,12 @@ def _tip(cod):
 
 def curenta(cur):
     """Structura curentă: [{id, nume, cnp, cota (text, fără zerouri inutile), tip}], cota descrescător."""
-    cur.execute("SELECT id, nume, cnp, cota FROM asociati ORDER BY cota DESC, nume, id")
+    cur.execute("SELECT id, nume, cnp, cota, COALESCE(cota_beneficii, cota) FROM asociati ORDER BY cota DESC, nume, id")
     out = []
-    for i, nume, cnp, cota in (_rand(r) for r in cur.fetchall()):
-        out.append({"id": i, "nume": nume or "", "cnp": cnp or "", "cota": _cota_text(cota), "tip": _tip(cnp)})
+    for i, nume, cnp, cota, cota_b in (_rand(r) for r in cur.fetchall()):
+        # [17.5-K1, AC502] cota de beneficii / pierderi, separată de cea de capital (NULL în bază = aceeași)
+        out.append({"id": i, "nume": nume or "", "cnp": cnp or "", "cota": _cota_text(cota), "cota_beneficii": _cota_text(cota_b),
+                    "tip": _tip(cnp)})
     return out
 
 
@@ -60,10 +62,11 @@ def _cota_text(c):
 def istoric(cur):
     """Structurile ANTERIOARE, cea mai nouă prima: [{de_la (ISO|None = de la început), pana_la (ISO), asociati: [{nume, cnp, cota}]}].
     `de_la` = ziua de după structura precedentă (garanția „fără goluri”, `asociati_import_api.arhiveaza_pentru_cesiune`)."""
-    cur.execute("SELECT valabil_pana_la, cnp, nume, cota FROM asociati_istoric ORDER BY valabil_pana_la, cota DESC, cnp")
+    cur.execute("SELECT valabil_pana_la, cnp, nume, cota, COALESCE(cota_beneficii, cota) FROM asociati_istoric "
+                "ORDER BY valabil_pana_la, cota DESC, cnp")
     grupe = {}
-    for pana, cnp, nume, cota in (_rand(r) for r in cur.fetchall()):
-        grupe.setdefault(pana, []).append({"nume": nume or "", "cnp": cnp or "", "cota": _cota_text(cota)})
+    for pana, cnp, nume, cota, cota_b in (_rand(r) for r in cur.fetchall()):
+        grupe.setdefault(pana, []).append({"nume": nume or "", "cnp": cnp or "", "cota": _cota_text(cota), "cota_beneficii": _cota_text(cota_b)})
     out, precedenta = [], None
     for pana in sorted(grupe):
         out.append({"de_la": (precedenta + _dt.timedelta(days=1)).isoformat() if precedenta else None,
@@ -85,9 +88,11 @@ def structura_la(cur, data):
     veche structură arhivată cu valabil_pana_la >= d; altfel cea curentă."""
     from core import dividende_curs as _dc
     d = data if isinstance(data, _dt.date) else _dt.date.fromisoformat(str(data)[:10])
-    cur.execute("SELECT nume, cnp, cota FROM asociati")
+    # [17.5-K1, AC502] dividendele se împart după cota de beneficii (Legea 31/1990 art. 67 alin. (2), „dacă prin actul constitutiv nu s-a
+    # prevăzut altfel”); fără ea, după cota de capital
+    cur.execute("SELECT nume, cnp, COALESCE(cota_beneficii, cota) FROM asociati")
     cur_ = [tuple(_rand(r)) for r in cur.fetchall()]
-    cur.execute("SELECT cnp, nume, cota, valabil_pana_la FROM asociati_istoric")
+    cur.execute("SELECT cnp, nume, COALESCE(cota_beneficii, cota), valabil_pana_la FROM asociati_istoric")
     ist = [tuple(_rand(r)) for r in cur.fetchall()]
     return _dc.structura_la(cur_, ist)(d)
 
@@ -96,9 +101,10 @@ def citeste(cur):
     """Tot ce arată secțiunea „Asociați” din Date firmă."""
     c = curenta(cur)
     total = sum((Decimal(x["cota"]) for x in c), Decimal(0))
+    total_b = sum((Decimal(x["cota_beneficii"]) for x in c), Decimal(0))
     de_la = valabila_de_la(cur)
-    return {"asociati": c, "total_cota": _cota_text(total), "valabila_de_la": de_la.isoformat() if de_la else None,
-            "istoric": istoric(cur)}
+    return {"asociati": c, "total_cota": _cota_text(total), "total_cota_beneficii": _cota_text(total_b),
+            "valabila_de_la": de_la.isoformat() if de_la else None, "istoric": istoric(cur)}
 
 
 #: regula respingerii (asociati_import_api.verifica_randuri) -> coloana din tabelul ecranului; fără coloană = refuz pe set
@@ -128,7 +134,8 @@ def randuri_din_corp(randuri):
     out = []
     for i, r in enumerate(randuri or [], start=1):
         cod = _forma_cui.stocare(r.get("cnp")) or ""
-        out.append({"nume": str(r.get("nume") or "").strip(), "cnp": cod, "cota": _cota(r.get("cota")), "rand_fisier": i})
+        out.append({"nume": str(r.get("nume") or "").strip(), "cnp": cod, "cota": _cota(r.get("cota")), "rand_fisier": i,
+                    "cota_beneficii": _cota(r.get("cota_beneficii"))})   # [17.5-K1, AC502] gol = aceeași cu cota de capital
     return out
 
 

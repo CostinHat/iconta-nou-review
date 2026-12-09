@@ -12,10 +12,10 @@
 // ca butoanele. Asistentului fără firme i se spune asta, nu i se arată un fir pe care nu-l poate parcurge.
 // [pct.7] Termenul de rezolvare („se rezolvă în maximum 48 de ore”) a ieșit din fraza despre Suport: nu e un angajament
 // decis (Costin). Fraza rămâne, fără termen.
-import { api, esc, semnAjutor, cate } from "../api.js?v=d70216bf9f";
-import { STRATURI } from "./migrare.js?v=f2205c0c3c";
+import { api, esc, semnAjutor, cate } from "../api.js?v=7198fec7fe";
+import { STRATURI } from "./migrare.js?v=d3f0cfc908";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
-import { sesiune } from "../sesiune.js?v=898215e0ee";
+import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 
 // [deficiența 230, comanda Costin 12.10.2026] numărul pasului e poziția lui în firul AFIȘAT, nu `nr` din STRATURI: pentru asistent

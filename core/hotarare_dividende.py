@@ -317,6 +317,8 @@ def _rulaje_an(cur, schema, an, pana_la):
     v = Decimal("0")
     for r in cur.fetchall():
         r = dict(r)
+        if str(r["cont_debit"]).startswith("121") or str(r["cont_credit"]).startswith("121"):
+            continue   # [17.5-K1, AC530; C15] închiderea în 121 (lunară sau anuală) mută soldul, nu e venit sau cheltuială
         s = Decimal(str(r["suma"]))
         if str(r["cont_credit"]).startswith("7"):
             v += s

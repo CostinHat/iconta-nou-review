@@ -101,9 +101,27 @@ def _pnid():
     return cfg("WHATSAPP_PHONE_NUMBER_ID", PHONE_NUMBER_ID)
 
 
+def _noteaza_simulat(cale, corp):
+    """[17.5-K1, AC524] Transportul simulat al probei își notează trimiterea (`<director>/trimise.jsonl`): calea, șablonul, parametrii și
+    destinatarul ca amprentă (sha256) și mascat — numărul nu se scrie în clar."""
+    import hashlib
+    import os
+    d = os.environ.get(CHEIE_SIMULAT)
+    if not d:
+        return
+    catre = str(corp.get("to") or "")
+    sablon = (corp.get("template") or {})
+    rand = {"cale": cale.split("/", 1)[-1], "sablon": sablon.get("name"), "to_sha256": hashlib.sha256(catre.encode()).hexdigest(),
+            "to_mascat": ("…" + catre[-3:]) if catre else "",
+            "parametri": [p.get("text") for c in (sablon.get("components") or []) for p in (c.get("parameters") or []) if "text" in p]}
+    with open(os.path.join(d, "trimise.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps(rand, ensure_ascii=False) + "\n")
+
+
 def _cere(cale, corp):
     sim = _raspuns_simulat()
     if sim is not None:
+        _noteaza_simulat(cale, corp)
         if sim.get("error"):
             raise _refuz(int(sim.get("http") or 400), sim["error"])
         return sim

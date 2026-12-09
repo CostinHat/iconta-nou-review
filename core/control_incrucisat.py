@@ -861,7 +861,38 @@ def verifica_d112(conn, schema, an, luna):
             "modul": MODUL, "reguli": REGULI}
 
 
-def verifica_tva(conn, schema, an, luna):
+def _verifica_tva_dupa_vector(conn, schema, an, luna, pv):
+    """[17.5-K1, AC510] Verificarea TVA a lunii (an, luna) pe perioada decontului care o cuprinde, după vectorul valabil atunci (`pv` =
+    `vector_fiscal_perioade.periodicitate_la`): pauza înregistrării -> fără decont; decontul perioadei nedepus -> lipsa lui, spusă; depus ->
+    comparația obișnuită, pe perioada aceea (verifica_tva cu periodicitatea perioadei, ancorată pe ultima ei lună)."""
+    periodicitate, perioada = pv
+    if periodicitate == "pauza":
+        return {"an": an, "luna": luna, "perioada": "%02d/%d" % (luna, an), "stare": "verde", "constatari": [], "facturi_necontabilizate": [],
+                "limita": "Luna %02d/%d e în pauza înregistrării în scopuri de TVA (istoricul vectorului fiscal): nu are decont D300." % (luna, an),
+                "nu_se_aplica": ["D300 pentru %02d/%d: nu se datorează — în luna aceasta firma nu era înregistrată în scopuri de TVA "
+                                 "(istoricul vectorului fiscal)." % (luna, an)],
+                "modul": MODUL, "reguli": REGULI}
+    luni, _de, _pana, eticheta = _fereastra_tva(periodicitate, an, luna)
+    gasit, _rand = _d300_depus_randuri(conn, schema, an, luni[-1])
+    if not gasit:
+        return {"an": an, "luna": luni[-1], "perioada": eticheta, "stare": "gri", "facturi_necontabilizate": [],
+                "constatari": [_gri_liber("d300", "TVA", "D300 %s nedepus." % eticheta,
+                                          "Lipsește decontul D300 %s (luna %02d/%d e în %s, după vectorul fiscal: TVA %s din %s): comparația "
+                                          "declarației cu contabilitatea se face după depunerea lui." % (
+                                              eticheta, luna, an, eticheta, periodicitate, _pu_data(perioada["de_la"])), an, luni[-1],
+                                          {"fel": "investigatie", "cauza": "decontul perioadei nu e încă depus",
+                                           "actiune": "Generează și depune D300 %s din Declarații." % eticheta, "facturi": []})],
+                "limita": "Perioada comparată: %s (după vectorul fiscal). Decontul ei nu e depus: nu se compară cu altă perioadă." % eticheta,
+                "modul": MODUL, "reguli": REGULI}
+    return verifica_tva(conn, schema, an, luni[-1], _periodicitate=periodicitate)
+
+
+def _pu_data(iso):
+    from core import pdf_util as _pu
+    return _pu.data_ro(iso)
+
+
+def verifica_tva(conn, schema, an, luna, _periodicitate=None):
     """Verificare TVA: D300 vs contabilitate + cauza + remediu.
     Conexiunea trebuie pozitionata pe schema: get_conn(schema) (ca la declaratii).
     Intoarce si starea GRI daca D300 nu se poate genera (nu ascunde necunoscutul)."""
@@ -877,6 +908,17 @@ def verifica_tva(conn, schema, an, luna):
         _prof["platitor_tva"] = _row[0]
         if len(_row) > 1:
             _prof["tip_decont"] = _row[1]
+    if _periodicitate is not None:   # [17.5-K1, AC510] perioada vine din istoricul vectorului (a trecut deja prin el)
+        _prof["tip_decont"], _prof["platitor_tva"] = _periodicitate, True
+    # [17.5-K1, AC510, sesizarea 3576/11] firma cu istoricul vectorului fiscal: perioada decontului e cea care CUPRINDE luna analizată, după
+    # periodicitatea valabilă atunci (TVA trimestrial din 12.11.2026 -> noiembrie e în T4/2026, nu T3); decontul ei nedepus încă se spune
+    # („lipsește T4”), nu se înlocuiește cu trimestrul dinainte; o lună din pauza înregistrării n-are decont. Fără istoric în vector rămâne
+    # regula 694 de mai jos (perioada completă care se depune).
+    from core import vector_fiscal_perioade as _vfp
+    with conn.cursor() as _c_v:
+        _pv = _vfp.periodicitate_la(_c_v, schema, "tva", an, luna) if _periodicitate is None else None
+    if _pv is not None:
+        return _verifica_tva_dupa_vector(conn, schema, an, luna, _pv)
     # [lotul 14, 694] comparația e pe perioada fiscală COMPLETĂ care se depune (T3 în octombrie), nu pe fereastra în curs (T4)
     an, luna, _perioada_txt = perioada_comparata(_prof.get("tip_decont"), an, luna)
     if _prof.get("platitor_tva") is False:

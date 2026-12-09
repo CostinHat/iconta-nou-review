@@ -1,9 +1,9 @@
 // login.js — poarta de intrare.
 // Bara sus: logo + buton "Acces". Acces deschide central un modal umbrit
 // cu 2 optiuni: Intra in cont (login existent) / Client nou (inregistrare cabinet).
-import { api, arataMesaj, arataRefuzul, CULORI_CARD, ICOANE, esc, semnAjutor, semnAjutorGrup, inchidereDialog, focusFaraSalt, cate } from "../api.js?v=d70216bf9f";
+import { api, arataMesaj, arataRefuzul, CULORI_CARD, ICOANE, esc, semnAjutor, semnAjutorGrup, inchidereDialog, focusFaraSalt, cate } from "../api.js?v=7198fec7fe";
 import { PRETURI_TITLU, preturiHTML } from "./preturi.js?v=0e00a65657";  // [preturi_v1] sursa unica a continutului de preturi
-import { sesiune } from "../sesiune.js?v=898215e0ee";
+import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";  // [267] ciorna formularului de înregistrare
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 12, 459.1] datele aduse de la ANAF țin de CUI-ul lor
 import { sesiuneInternaDeschisa } from "./admin_analytics.js?v=225e8b7459";   // [lotul 13, 649] vizitele noastre nu se numără

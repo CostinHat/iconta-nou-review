@@ -1,0 +1,459 @@
+{
+ "lot": "17.5-K1",
+ "snapshot": "snapshot_17_5_K1",
+ "director": "~/snapshot_17_5_K1 (în afara depozitului și a fișierelor arhitectului)",
+ "dump_sha256": "f4b05e8c1ac59a5791b6fd2d0d5ce50a81a605e463fd14c21e63a6d72abcb904",
+ "sursa": {
+  "cale": "~/ghid_incoming/snapshot_17_5_S1/iconta_test.dump",
+  "sha256": "b89521f50629c7f4a07f1b1352aac248807d92a14b0db6e1e9c0adda40b3a4d9"
+ },
+ "migrare": {
+  "fisier": "core/migrare_17_5_k1.py",
+  "sha256": "b4b76eec137378c4e7d80bf73f5ddbc7278eff3af9c8610e803e4dab35898ceb",
+  "aplicata": "python -m core.migrari_registru ruleaza core/migrare_17_5_k1.py (fără --productie), o singură dată, pe S1 restaurat cu baza_test.sh"
+ },
+ "versiune_cod": {
+  "commit": "43b15bf5a5c9bb5ad0070d3447111a56f93acf7b",
+  "nota": "E 43b15bf5 + migrarea K1 necomisă (arborele lotului)"
+ },
+ "postgres": "dump creat la 2026-12-09 06:49:02 EET de pg_dump 16.15, din serverul 16.15 (antetul arhivei, pg_restore -l); restaurat după repornirea la 16.16 (unattended-upgrades, 06:49:29)",
+ "construit": "2026-12-09T06:47:38+02:00 .. 06:56:19+02:00 (restaurarea K1 reluată după repornirea PostgreSQL de unattended-upgrades la 06:49:29)",
+ "martori_inainte": {
+  "scheme": 28,
+  "registru_randuri": 212,
+  "public_raportari_k1": [],
+  "firme_F": {
+   "F1 Comert Stoc SRL": {
+    "schema": "tenant_9049",
+    "facturi": 28,
+    "inregistrari": 97,
+    "inregistrari_linii": 139,
+    "extras_linii": 11,
+    "asociati": 0,
+    "perioade_inchideri": 3,
+    "note_total_debit_eq_credit": [
+     "74128.64",
+     139
+    ],
+    "rulaj_512_validat": "9767.00",
+    "k1": {
+     "conturi_bancare": null,
+     "vector_fiscal_perioade": null,
+     "corectii_tva": null,
+     "coloane": []
+    }
+   },
+   "F2 Profit Amortizare SRL": {
+    "schema": "tenant_9050",
+    "facturi": 6,
+    "inregistrari": 22,
+    "inregistrari_linii": 29,
+    "extras_linii": 5,
+    "asociati": 2,
+    "perioade_inchideri": 0,
+    "note_total_debit_eq_credit": [
+     "120264.00",
+     29
+    ],
+    "rulaj_512_validat": "0",
+    "k1": {
+     "conturi_bancare": null,
+     "vector_fiscal_perioade": null,
+     "corectii_tva": null,
+     "coloane": []
+    }
+   },
+   "F3 Intracomunitar SRL": {
+    "schema": "tenant_9051",
+    "facturi": 3,
+    "inregistrari": 4,
+    "inregistrari_linii": 7,
+    "extras_linii": 0,
+    "asociati": 0,
+    "perioade_inchideri": 0,
+    "note_total_debit_eq_credit": [
+     "25975.00",
+     7
+    ],
+    "rulaj_512_validat": "0",
+    "k1": {
+     "conturi_bancare": null,
+     "vector_fiscal_perioade": null,
+     "corectii_tva": null,
+     "coloane": []
+    }
+   },
+   "F4 PFA Sistem Real": {
+    "schema": "tenant_9052",
+    "facturi": 0,
+    "inregistrari": 0,
+    "inregistrari_linii": 0,
+    "extras_linii": 0,
+    "asociati": 0,
+    "perioade_inchideri": 0,
+    "note_total_debit_eq_credit": [
+     "0",
+     0
+    ],
+    "rulaj_512_validat": "0",
+    "k1": {
+     "conturi_bancare": null,
+     "vector_fiscal_perioade": null,
+     "corectii_tva": null,
+     "coloane": []
+    }
+   },
+   "F5 SRL Salariati SRL": {
+    "schema": "tenant_9053",
+    "facturi": 0,
+    "inregistrari": 4,
+    "inregistrari_linii": 15,
+    "extras_linii": 0,
+    "asociati": 0,
+    "perioade_inchideri": 0,
+    "note_total_debit_eq_credit": [
+     "35990.00",
+     15
+    ],
+    "rulaj_512_validat": "0",
+    "k1": {
+     "conturi_bancare": null,
+     "vector_fiscal_perioade": null,
+     "corectii_tva": null,
+     "coloane": []
+    }
+   },
+   "F6 Migrare Test SRL": {
+    "schema": "tenant_9055",
+    "facturi": 7,
+    "inregistrari": 4,
+    "inregistrari_linii": 9,
+    "extras_linii": 0,
+    "asociati": 2,
+    "perioade_inchideri": 0,
+    "note_total_debit_eq_credit": [
+     "47581.00",
+     9
+    ],
+    "rulaj_512_validat": "0",
+    "k1": {
+     "conturi_bancare": null,
+     "vector_fiscal_perioade": null,
+     "corectii_tva": null,
+     "coloane": []
+    }
+   },
+   "F7 Preluare Test SRL": {
+    "schema": "tenant_9057",
+    "facturi": 2,
+    "inregistrari": 1,
+    "inregistrari_linii": 1,
+    "extras_linii": 0,
+    "asociati": 0,
+    "perioade_inchideri": 0,
+    "note_total_debit_eq_credit": [
+     "14000.00",
+     1
+    ],
+    "rulaj_512_validat": "0",
+    "k1": {
+     "conturi_bancare": null,
+     "vector_fiscal_perioade": null,
+     "corectii_tva": null,
+     "coloane": []
+    }
+   }
+  }
+ },
+ "martori_dupa": {
+  "scheme": 28,
+  "registru_randuri": 213,
+  "public_raportari_k1": [
+   "acoperita_de",
+   "acoperita_la",
+   "alerta_escaladare_la"
+  ],
+  "firme_F": {
+   "F1 Comert Stoc SRL": {
+    "schema": "tenant_9049",
+    "facturi": 28,
+    "inregistrari": 97,
+    "inregistrari_linii": 139,
+    "extras_linii": 11,
+    "asociati": 0,
+    "perioade_inchideri": 3,
+    "note_total_debit_eq_credit": [
+     "74128.64",
+     139
+    ],
+    "rulaj_512_validat": "9767.00",
+    "k1": {
+     "conturi_bancare": 1,
+     "vector_fiscal_perioade": 0,
+     "corectii_tva": 0,
+     "coloane": [
+      "cont_bancar_id",
+      "cota_beneficii",
+      "cota_beneficii",
+      "inchidere_lunara_121",
+      "nota_inchidere_id",
+      "nota_storno_id"
+     ],
+     "conturi": [
+      [
+       "RO49AAAA1B31007593840000",
+       "5121",
+       "RON",
+       false,
+       "migrare"
+      ]
+     ],
+     "linii_legate": 2,
+     "asociati_cota_diferita": 0
+    }
+   },
+   "F2 Profit Amortizare SRL": {
+    "schema": "tenant_9050",
+    "facturi": 6,
+    "inregistrari": 22,
+    "inregistrari_linii": 29,
+    "extras_linii": 5,
+    "asociati": 2,
+    "perioade_inchideri": 0,
+    "note_total_debit_eq_credit": [
+     "120264.00",
+     29
+    ],
+    "rulaj_512_validat": "0",
+    "k1": {
+     "conturi_bancare": 1,
+     "vector_fiscal_perioade": 0,
+     "corectii_tva": 0,
+     "coloane": [
+      "cont_bancar_id",
+      "cota_beneficii",
+      "cota_beneficii",
+      "inchidere_lunara_121",
+      "nota_inchidere_id",
+      "nota_storno_id"
+     ],
+     "conturi": [
+      [
+       "RO49AAAA1B31007593840001",
+       "5121",
+       "RON",
+       false,
+       "migrare"
+      ]
+     ],
+     "linii_legate": 0,
+     "asociati_cota_diferita": 0
+    }
+   },
+   "F3 Intracomunitar SRL": {
+    "schema": "tenant_9051",
+    "facturi": 3,
+    "inregistrari": 4,
+    "inregistrari_linii": 7,
+    "extras_linii": 0,
+    "asociati": 0,
+    "perioade_inchideri": 0,
+    "note_total_debit_eq_credit": [
+     "25975.00",
+     7
+    ],
+    "rulaj_512_validat": "0",
+    "k1": {
+     "conturi_bancare": 1,
+     "vector_fiscal_perioade": 0,
+     "corectii_tva": 0,
+     "coloane": [
+      "cont_bancar_id",
+      "cota_beneficii",
+      "cota_beneficii",
+      "inchidere_lunara_121",
+      "nota_inchidere_id",
+      "nota_storno_id"
+     ],
+     "conturi": [
+      [
+       "RO49AAAA1B31007593840003",
+       "5121",
+       "RON",
+       false,
+       "migrare"
+      ]
+     ],
+     "linii_legate": 0,
+     "asociati_cota_diferita": 0
+    }
+   },
+   "F4 PFA Sistem Real": {
+    "schema": "tenant_9052",
+    "facturi": 0,
+    "inregistrari": 0,
+    "inregistrari_linii": 0,
+    "extras_linii": 0,
+    "asociati": 0,
+    "perioade_inchideri": 0,
+    "note_total_debit_eq_credit": [
+     "0",
+     0
+    ],
+    "rulaj_512_validat": "0",
+    "k1": {
+     "conturi_bancare": 0,
+     "vector_fiscal_perioade": 0,
+     "corectii_tva": 0,
+     "coloane": [
+      "cont_bancar_id",
+      "cota_beneficii",
+      "cota_beneficii",
+      "inchidere_lunara_121",
+      "nota_inchidere_id",
+      "nota_storno_id"
+     ],
+     "conturi": [],
+     "linii_legate": 0,
+     "asociati_cota_diferita": 0
+    }
+   },
+   "F5 SRL Salariati SRL": {
+    "schema": "tenant_9053",
+    "facturi": 0,
+    "inregistrari": 4,
+    "inregistrari_linii": 15,
+    "extras_linii": 0,
+    "asociati": 0,
+    "perioade_inchideri": 0,
+    "note_total_debit_eq_credit": [
+     "35990.00",
+     15
+    ],
+    "rulaj_512_validat": "0",
+    "k1": {
+     "conturi_bancare": 1,
+     "vector_fiscal_perioade": 0,
+     "corectii_tva": 0,
+     "coloane": [
+      "cont_bancar_id",
+      "cota_beneficii",
+      "cota_beneficii",
+      "inchidere_lunara_121",
+      "nota_inchidere_id",
+      "nota_storno_id"
+     ],
+     "conturi": [
+      [
+       "RO14BTRL0130120512345678",
+       "5121",
+       "RON",
+       false,
+       "migrare"
+      ]
+     ],
+     "linii_legate": 0,
+     "asociati_cota_diferita": 0
+    }
+   },
+   "F6 Migrare Test SRL": {
+    "schema": "tenant_9055",
+    "facturi": 7,
+    "inregistrari": 4,
+    "inregistrari_linii": 9,
+    "extras_linii": 0,
+    "asociati": 2,
+    "perioade_inchideri": 0,
+    "note_total_debit_eq_credit": [
+     "47581.00",
+     9
+    ],
+    "rulaj_512_validat": "0",
+    "k1": {
+     "conturi_bancare": 1,
+     "vector_fiscal_perioade": 0,
+     "corectii_tva": 0,
+     "coloane": [
+      "cont_bancar_id",
+      "cota_beneficii",
+      "cota_beneficii",
+      "inchidere_lunara_121",
+      "nota_inchidere_id",
+      "nota_storno_id"
+     ],
+     "conturi": [
+      [
+       "RO14BTRLRONCRT0000006001",
+       "5121",
+       "RON",
+       false,
+       "migrare"
+      ]
+     ],
+     "linii_legate": 0,
+     "asociati_cota_diferita": 0
+    }
+   },
+   "F7 Preluare Test SRL": {
+    "schema": "tenant_9057",
+    "facturi": 2,
+    "inregistrari": 1,
+    "inregistrari_linii": 1,
+    "extras_linii": 0,
+    "asociati": 0,
+    "perioade_inchideri": 0,
+    "note_total_debit_eq_credit": [
+     "14000.00",
+     1
+    ],
+    "rulaj_512_validat": "0",
+    "k1": {
+     "conturi_bancare": 0,
+     "vector_fiscal_perioade": 0,
+     "corectii_tva": 0,
+     "coloane": [
+      "cont_bancar_id",
+      "cota_beneficii",
+      "cota_beneficii",
+      "inchidere_lunara_121",
+      "nota_inchidere_id",
+      "nota_storno_id"
+     ],
+     "conturi": [],
+     "linii_legate": 0,
+     "asociati_cota_diferita": 0
+    }
+   }
+  }
+ },
+ "martori_S1_verificati": {
+  "baza": "iconta_test",
+  "AC360": {
+   "schema": "public",
+   "tabela": "sesiuni_revocate",
+   "randuri": 0
+  },
+  "AC325": {
+   "firma": "F6 Migrare Test SRL",
+   "perioada": "11/2026",
+   "nume_partener": "Martor Județ F156",
+   "factura_id": 7,
+   "client_id": 1,
+   "destinatie": "clienti",
+   "camp": "partener:nume-MARTOR_JUDET_F156:judet"
+  },
+  "AC328": {
+   "firma": "F1 Comert Stoc SRL",
+   "perioada": "10/2026",
+   "nr_linii": 8,
+   "note_ids": [
+    114,
+    115,
+    116,
+    117,
+    121,
+    122
+   ]
+  }
+ }
+}

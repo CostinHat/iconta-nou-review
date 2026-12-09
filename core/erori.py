@@ -191,3 +191,27 @@ class RefuzGenerare(ValueError):
         unde = UNDE_ECRAN.get(self.ecran, self.ecran) if self.ecran else ("notele contabile numite" if self.note else self.TIP)
         return _af.afirmatie("neconformitate", self.TIP, str(self), unde=unde, regula="refuz de generare, cu ținta reparării",
                              mesaj=str(self), note=self.note, ecran=self.ecran, camp_ecran=self.camp_ecran)
+
+
+def refuz_din_baza(exc):
+    """[17.5-K1, AC528] Refuzul spus de bază (trigger-ele regulilor de fond, perioada blocată, ciorna altuia, termenul unei operații), pe
+    înțelesul contabilului: (cod HTTP, text) sau None dacă excepția nu e un asemenea refuz. Un singur loc pentru handlerul global din `main.py`
+    și pentru validarea în masă, care explică refuzul pe nota lui și merge mai departe."""
+    msg = str(exc)
+    if "PERIOADA_BLOCATA" in msg:
+        from core import perioada as _per   # [lotul 12] același text ca în Registrul jurnal: „Luna 10/2026 e închisă.” (sursa unică)
+        return 423, (_per.text_exceptie(exc) if _per.ETICHETA in msg else "Perioada este blocată.")
+    # [reguli_fond_v1, 09.10.2026] regulile de fond din bază (core/migrare_reguli_fond.py) refuză cu textul pentru contabil, după eticheta
+    # `REGULA_CONTABILA:` — 409 (conflict cu starea evidenței), nu traceback 500
+    if "REGULA_CONTABILA:" in msg:
+        return 409, msg.split("REGULA_CONTABILA:")[1].split("\n")[0].strip()
+    # [15.10.2026, deficiența 246] ciorna altui utilizator (core/migrare_ciorne_proprii.py) — 403: nu e o stare a evidenței, e un drept
+    if "DREPT_CIORNA:" in msg:
+        return 403, msg.split("DREPT_CIORNA:")[1].split("\n")[0].strip()
+    # [C201, lotul 13] o operație oprită de un termen al bazei (`lock_timeout` / tranzacție uitată deschisă, `db.optiuni_sesiune`):
+    # 503 cu textul pentru contabil (nimic nu s-a scris, reluarea reușește)
+    from core import db as _db
+    blocaj = _db.text_blocaj(exc)
+    if blocaj:
+        return 503, blocaj
+    return None

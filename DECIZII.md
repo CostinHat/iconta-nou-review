@@ -25362,3 +25362,47 @@ Sursa: «auditul Pilot din 13.11.2026, 45 de poziții, pe versiunea 17.5-I»; de
   - F11 14 / 14;
   - F12 319 / 319 (`verifica_junit_F12.py`: «318 măsuri pe e3ceb878…»).
 - «dupa» pe C2: a.1 și a.2 trec. haiku_2 pe C2: a.1 și a.2 «corespunde». Runde independente: haiku_1 pe C (S7, «neefectuată») și haiku_2 pe C2. Rulări complete: 2 din 2 (S7 1, S73 1). Reluări: 0.
+
+## Lotul 17.5-K1 — sesizările 3575–3578 (AC500–AC530) și C316, cu migrarea unică core/migrare_17_5_k1.py
+- Baza este 17.5-S73, publicat pe 43b15bf5a5c9bb5ad0070d3447111a56f93acf7b. Snapshotul de lucru este snapshot_17_5_K1 (S1 b89521f5 + migrarea K1, dump f4b05e8c…), în afara depozitului.
+- Migrarea: un singur fișier, `core/migrare_17_5_k1.py`, declarat în `docs/dovezi/17_5_K1/migrare_asteptata.json` (digest b4b76eec…). Planul K1 are lista explicită a diferențelor în `scripts/reguli_publicare_migrare.py::ASTEPTARI` și verificarea după aplicare în `core/migrari_registru.py` (`_plan_k1`, `_firme_k1`, `_public_k1`).
+  - Niciun alt modul de migrare nu se schimbă în lot: `core/migrare_inchideri.py` rămâne octet cu octet cel de pe E. Altfel amprenta lui nouă ar apărea ca a doua migrare nerulată. Legarea notelor închiderii lunare de actul consemnat se face în `core/inchidere_lunara.leaga_actul`.
+- Deciziile luate pe varianta cea mai sigură pentru contabil (comanda: «Code alege varianta cea mai sigură și o listează la E»):
+  - AC528: «ciornele proprii» sunt cele cu autorul = utilizatorul cererii, plus nota fără autor (scrisă de import). E aceeași regulă ca `ciorna_altui`, unde nota fără autor nu e a altuia. Ciorna altui autor rămâne neatinsă, oricare ar fi rolul.
+    - Validarea trece notă cu notă prin drumul validării individuale (`uc_tenants._valideaza_nota`), fiecare notă în tranzacția ei, cu rândul blocat (`FOR UPDATE`). Trecerile se reiau cât timp mai validează ceva.
+    - Refuzurile bazei (regulile de fond, perioada, dreptul) au textul dintr-un singur loc, `erori.refuz_din_baza`, folosit și de handlerul global.
+  - AC530: nota de închidere lunară se scrie validată, la blocarea lunii, din soldurile 6 / 7 de la ultima zi (`bilant_api.sold_la`, `motor.inchidere_din_solduri`), cu aceeași regulă ca închiderea anului.
+    - Redeschiderea o stornează (minus, validată, aceeași dată). Închiderea anuală, decembrie și o blocare repetată nu dublează nimic, pentru că totul se calculează din solduri. Opțiunea oprită lasă blocarea ca înainte. Închiderile istorice rămân fără note.
+    - Clasa C15 (închiderea în 121 nu e venit sau cheltuială) se aplică și cumulului anului din balanță (`documente_api.rulaje_cumulate`: indicatorii clientului, cash-flow) și rezultatului dividendelor interimare (`hotarare_dividende._rulaje_an`). Ambele numărau și nota anuală.
+  - AC525 / AC526: linia cu propunere sigură se contează direct: factura potrivită, comisionul, numerarul, cardul cu titular. Linia cu partener presupus și împrumutul fără sursă deschid alegerea contului corespondent. Corectarea unei note validate o stornează și o rescrie, cu urmă în audit_log.
+  - AC506: previzualizarea cu alegerea contului apare numai când firma are două sau mai multe conturi bancare și extrasul nu-și numește IBAN-ul. Un IBAN recunoscut, diferit de alegere, blochează confirmarea.
+  - AC510: perioada TVA după vector se aplică numai firmelor care au perioade în vector; restul rămân pe regula de până acum (694).
+  - AC512: Esc și ✕ închid numai pașii de import (opțiune explicită), cu confirmare când previzualizarea e nesalvată. Restul ferestrelor de lucru rămân pe regula veche.
+  - AC513: garda de stabilizare e generică, pe listele Migrare cabinet: încărcarea se vede (`role=status`, `aria-busy`), iar o activare veche se ignoră.
+  - AC519: pozele peste 0,9 MB se micșorează în browser; 413 primește limita și remediul. Configurația nginx nu e în perimetru.
+  - AC522: avertizarea facturii are textul bonului (`bon_tva_deductibil`) plus calea spre alegerea regimului, numai pe linia de carburant. Regimul nu se schimbă singur.
+  - AC515 / AC516: lista firelor din Panou Admin › Raportări nu mai e transformată în tabelul DS (`.rap-col-lista` scos din `ds_piese.LISTE_ASTEA`): coloana întreagă devenea un singur rând. Contorul ei (`#rap-numar`) numără ID-urile distincte ale listei filtrate.
+  - AC524: alerta la escaladare pleacă o singură dată pe sesizare. Sesizarea e revendicată atomic (`raportari.alerta_escaladare_la`), numai la cabinet real (`de_test = false`), tip «sesizare» și decizia «escaladare» salvată. Textul are cabinetul și ora, iar cheia duce în Admin › Raportări.
+    - O cădere a transportului nu reia trimiterea.
+    - Transportul simulat al probei își notează trimiterile în `trimise.jsonl`, cu destinatarul ca amprentă.
+  - AC529: firul e «nerăspuns» cât ultimul mesaj al utilizatorului e mai nou decât ultimul răspuns al echipei și decât legarea lui. Confirmarea automată a asistentului AI nu stinge bulina. Legarea e numai în același cabinet.
+  - AC521: dublura sigură (același furnizor identificat) oprește certificarea (Conflict). Coincidența fără furnizor identificat cere alegerea explicită Da / Nu «Am verificat: nu e o dublură».
+  - Conformitatea DS: bifele situaționale au devenit `selectDaNu` sau butoane, iar tabelele perioadelor vectorului au devenit rânduri. Clasificările din `scripts/scan_selecturi_ecrane.py` nu s-au atins: fișierul nu e în perimetru.
+- Candidații, în ordine:
+  - 729c5777: primul C. `core/migrare_inchideri.py` modificat, deci a doua migrare. Oprit de clonarea R12 înaintea oricărei porți.
+  - 532290a0: poarta 1 ROȘU, 5 regresii de lot (2 × `test_poarta_inchidere`, bara de jos BB2, X05, X09).
+  - 06659205: reparațiile; reluarea porții REIA_CURAT (298 de teste, 0 regresii).
+  - e5a73ce2: C316 / C321, schemele de probă; poarta finală VERDE.
+- Pe C e5a73ce2:
+  - poarta finală: 2.850 de teste, 0 regresii, «reparat 1» (F12, C317); pytest 1.960 / 0 picate / 3 sărite; plasa 889 / 889; fazele 37 / 616 / 6.480 s (praguri 111 / 707 / 15.146);
+  - Pilot lună 40 / 40;
+  - R12: 109 × 3 deschideri ok, 0 tăieturi, DS cap. 2 327 / 327 TRECE;
+  - b.1–b.31: 31 / 31 perechi E / C (b.14 după reluarea modulului, C322);
+  - modulele istorice din afara plasei: 17 / 17, 527 de noduri;
+  - «dupa»: 6 / 6; haiku_1: 6 / 6 «corespunde».
+  - Rulări complete: 2 din 2; reluări: 1 din 2.
+- Oprire înaintea publicării (C323): C e5a73ce2 conține în `core/reconciliere.py` (docstring AC505) seria și numărul unei facturi a cabinetului real.
+  - Varianta sigură: nu public. Corecția (exemplu sintetic) e comisă pe ramură, după C.
+  - Publicarea cere o rulare completă nouă pe commitul corecției, a treia a lotului, deci rândul de excepție al arhitectului.
+  - Celelalte dovezi de pe C rămân valabile pentru tot în afara docstring-ului: poarta VERDE, Pilot, R12, seriile E / C, istoricele, «dupa», haiku_1.
+

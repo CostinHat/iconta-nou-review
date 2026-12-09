@@ -7,8 +7,8 @@
 // Locul: Setări cont → Date cabinet (`setari.js` îl pune sub numele și CUI-ul cabinetului) și refuzul bilanțului („Deschide Date cabinet”,
 // `ecran_destinatie.js`, cheia `date_cabinet`), cu câmpul lipsă adus în vedere (`camp`, id-urile `cab-…`).
 // DS: cap.6 (asterisc pe obligatorii, ajutor sub etichetă, refuzul lângă câmp), cap.17 (lista cu „— alege —” când nu e nimic salvat).
-import { api, arataMesaj, esc, eroareCamp, curataEroriCamp, alegeDacaLipseste, focusFaraSalt } from "../api.js?v=d70216bf9f";
-import { sesiune } from "../sesiune.js?v=898215e0ee";
+import { api, arataMesaj, esc, eroareCamp, curataEroriCamp, alegeDacaLipseste, focusFaraSalt } from "../api.js?v=7198fec7fe";
+import { sesiune } from "../sesiune.js?v=6c87afbac5";
 
 export async function panouIntocmitor(zona, opt = {}) {
   zona.innerHTML = `<p class="ecran-nota">Se încarcă…</p>`;

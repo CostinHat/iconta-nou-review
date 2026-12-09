@@ -329,6 +329,53 @@ def declaratie(repo, sha, lot):
     return obj
 
 
+# ---------- [17.5-K1, comanda pct. 3] planul cu mai multe diferențe: lista exactă și completă, fixată în cod ----------
+#: (lot, fișier) -> starea dinaintea migrării declarate: diferențele DURE ale fiecărei scheme de firmă față de șablonul versiunii
+#: (forma `core.audit_schema.compara`) și lipsurile din schema public (forma `core.migrari_registru._public_k1`). Numai planul
+#: numit aici; orice alt plan rămâne pe regula unei singure coloane (`situatie`, contractul de mai sus, neschimbat).
+ASTEPTARI = {
+    ("17.5-K1", "core/migrare_17_5_k1.py"): dict(
+        tabele_lipsa=["conturi_bancare", "corectii_tva", "vector_fiscal_perioade"],
+        coloane_lipsa={"asociati": ["cota_beneficii"], "asociati_istoric": ["cota_beneficii"], "extras_linii": ["cont_bancar_id"],
+                       "firma_profil": ["inchidere_lunara_121"], "perioade_inchideri": ["nota_inchidere_id", "nota_storno_id"]},
+        public_lipsa=["public.raportari.acoperita_de lipsește", "public.raportari.acoperita_la lipsește",
+                      "public.raportari.alerta_escaladare_la lipsește", "public.raportari_acoperita_de_fk lipsește"]),
+}
+
+
+def asteptare_plan(plan):
+    """Lista exactă a planului (dicționarul din ASTEPTARI) sau None pentru planurile cu o singură coloană."""
+    return None if plan is None else ASTEPTARI.get((plan.lot, plan.fisier))
+
+
+def situatie_lista(plan, lipsa, drift, scheme, public):
+    """Ca `situatie`, pentru un plan din ASTEPTARI: «asteapta_migrare» numai cu perechea fișier/SHA a planului singura nerulată, cu
+    exact diferențele listate în FIECARE schemă de firmă (nicio schemă deja atinsă, nicio altă derivă) și cu exact lipsurile listate în
+    schema public; «pregatit» fără nerulate și fără derivă. Orice altceva e Refuz: migrare parțială, obiect străin, altă migrare
+    restantă, stare necunoscută."""
+    a = asteptare_plan(plan)
+    if a is None:
+        raise Refuz("Planul nu are lista diferentelor asteptate")
+    if lipsa is None or drift is None or scheme is None or public is None:
+        raise Refuz("Stare necunoscuta")
+    if not lipsa and not drift:
+        return "pregatit"
+    if list(lipsa) != [(plan.fisier, plan.digest)]:
+        raise Refuz("Set migrari diferit")
+    if not scheme or sorted(drift) != sorted(scheme):
+        raise Refuz("Migrare partiala: schemele fara diferentele asteptate %s" % sorted(set(scheme) - set(drift))[:5])
+    for schema, raport in drift.items():
+        if not re.fullmatch(r"tenant_[0-9]+", schema):
+            raise Refuz("Schema neasteptata")
+        if any(raport[k] for k in ("tip_dif", "nullable_dif", "triggere_lipsa")):
+            raise Refuz("Deriva independenta")
+        if list(raport["tabele_lipsa"]) != a["tabele_lipsa"] or dict(raport["coloane_lipsa"]) != a["coloane_lipsa"]:
+            raise Refuz("Alte diferente in %s" % schema)
+    if list(public) != a["public_lipsa"]:
+        raise Refuz("Schema public difera de starea dinaintea migrarii: %s" % ("; ".join(public) or "nimic lipsa"))
+    return "asteapta_migrare"
+
+
 def plan_din_git(repo, lot, c, e, baza):
     """Planul migrării declarate, verificat pe obiectele Git (baza ≺ C ≼ E, același blob regulat pe C și E, digest, apartenența
     la lot); None = nicio declarație la C și la E (traseul obișnuit). Un plan corupt sau discordant e Refuz."""

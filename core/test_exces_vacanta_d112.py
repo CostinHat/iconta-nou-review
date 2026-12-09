@@ -38,6 +38,11 @@ def conn():
             yield c, sid
         finally:
             c.rollback()
+            # [17.5-K1] stabilizat: schema de probă nu rămâne în baza de test. Refăcută din șablonul cu blocul K1, ea are tabele și legături pe
+            # care snapshotul nu le are (corectii_tva -> facturi / inregistrari), iar `pg_restore --clean` nu mai poate scoate cheile lor primare.
+            with c.cursor() as cur:
+                cur.execute("DROP SCHEMA IF EXISTS %s CASCADE" % SCHEMA)
+            c.commit()
 
 
 @pytest.mark.skipif(not _DBOK or not _duk.poate_valida("d112"), reason="DB/DUK d112")

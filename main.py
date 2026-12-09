@@ -374,23 +374,13 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 @app.exception_handler(Exception)
 async def _handler_perioada_blocata(request: Request, exc: Exception):
     from fastapi.responses import JSONResponse as _JR
-    msg = str(exc)
-    if "PERIOADA_BLOCATA" in msg:
-        from core import perioada as _per   # [lotul 12] același text ca în Registrul jurnal: „Luna 10/2026 e închisă.” (sursa unică)
-        return _JR(status_code=423, content={"detail": _per.text_exceptie(exc) if _per.ETICHETA in msg else "Perioada este blocată."})
-    # [reguli_fond_v1, 09.10.2026] regulile de fond din bază (core/migrare_reguli_fond.py) refuză cu textul pentru contabil, după eticheta
-    # `REGULA_CONTABILA:` — 409 (conflict cu starea evidenței), nu traceback 500
-    if "REGULA_CONTABILA:" in msg:
-        return _JR(status_code=409, content={"detail": msg.split("REGULA_CONTABILA:")[1].split("\n")[0].strip()})
-    # [15.10.2026, deficiența 246] ciorna altui utilizator (core/migrare_ciorne_proprii.py) — 403: nu e o stare a evidenței, e un drept
-    if "DREPT_CIORNA:" in msg:
-        return _JR(status_code=403, content={"detail": msg.split("DREPT_CIORNA:")[1].split("\n")[0].strip()})
-    # [C201, lotul 13] o operație oprită de un termen al bazei (`lock_timeout` / tranzacție uitată deschisă, `db.optiuni_sesiune`):
-    # 503 cu textul pentru contabil (nimic nu s-a scris, reluarea reușește), nu traceback 500; rămâne în jurnal ca avertisment
-    _blocaj = db.text_blocaj(exc)
-    if _blocaj:
-        logging.getLogger("iconta").warning("termen al bazei la %s %s: %s", request.method, request.url.path, str(exc).strip()[:300])
-        return _JR(status_code=503, content={"detail": _blocaj})
+    # [17.5-K1] perioada blocată, regulile de fond, ciorna altuia, termenul bazei: textul pentru contabil, dintr-un singur loc
+    # (`erori.refuz_din_baza`, folosit și de validarea în masă); termenul bazei rămâne în jurnal ca avertisment
+    _refuz = _erori.refuz_din_baza(exc)
+    if _refuz:
+        if _refuz[0] == 503:
+            logging.getLogger("iconta").warning("termen al bazei la %s %s: %s", request.method, request.url.path, str(exc).strip()[:300])
+        return _JR(status_code=_refuz[0], content={"detail": _refuz[1]})
     # [log_500_v1] traceback vizibil pt erori necunoscute inainte de re-raise
     logging.getLogger("iconta").exception("Eroare 500 la %s %s", request.method, request.url.path)
     raise exc
@@ -1605,6 +1595,7 @@ class AsociatRand(BaseModel):
     nume: str = ""
     cnp: str = ""
     cota: float = 0
+    cota_beneficii: Optional[float] = None   # [17.5-K1, AC502] cota de beneficii / pierderi; lipsă = aceeași cu cota de capital
     tip: str = "fizica"
     rand_fisier: Optional[int] = None
 class AsociatiImportIn(BaseModel):
@@ -3333,6 +3324,60 @@ def vector_salveaza(tenant_id: int, date: VectorIn, ctx=Depends(cere_drept(_drep
         raise _http_din(e)
 
 
+@app.post("/tenants/{tenant_id}/facturi/{factura_id}/corectie-tva")
+def factura_corectie_tva(tenant_id: int, factura_id: int, corp: dict = Body(default={}), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    """[17.5-K1, AC523] Limitarea la 50% (art. 298) pe o factură primită deja validată: corecția legată de factură și de o singură notă."""
+    try:
+        return _uc_tenants.factura_corectie_tva(tenant_id, factura_id, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/tenants/{tenant_id}/vector/perioade")
+def vector_perioade(tenant_id: int, ctx=Depends(cere_cabinet)):
+    """[17.5-K1, AC511] Perioadele vectorului fiscal (TVA, obligațiile salariale) și periodicitatea D112."""
+    try:
+        return _uc_tenants.vector_perioade(tenant_id, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/vector/perioade/citeste")
+def vector_perioade_citeste(tenant_id: int, fisier: UploadFile = File(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    """[17.5-K1, AC511] Previzualizarea perioadelor din PDF-ul «Vector fiscal» (nimic scris)."""
+    try:
+        return _uc_tenants.vector_perioade_citeste(tenant_id, _octetii(fisier), ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/vector/perioade/anaf")
+def vector_perioade_anaf(tenant_id: int, ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    """[17.5-K1, AC511] Previzualizarea perioadelor de TVA din ANAF (nimic scris)."""
+    try:
+        return _uc_tenants.vector_perioade_anaf(tenant_id, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/vector/perioade")
+def vector_perioade_salveaza(tenant_id: int, corp: dict = Body(default={}), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    """[17.5-K1, AC511] Confirmarea perioadelor vectorului (fără suprapuneri, fără dubluri la reimport)."""
+    try:
+        return _uc_tenants.vector_perioade_salveaza(tenant_id, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.delete("/tenants/{tenant_id}/vector/perioade/{perioada_id}")
+def vector_perioada_sterge(tenant_id: int, perioada_id: int, ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    """[17.5-K1, AC511] Scoate o perioadă a vectorului scrisă greșit."""
+    try:
+        return _uc_tenants.vector_perioada_sterge(tenant_id, perioada_id, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
 # [20.10.2026, lotul 10, deficiența 428] Regimul TVA la încasare pe firmă (CF art.282 alin.(3), (3^1), (5)): perioada curentă, ștergerea
 # unei perioade scrise greșit, verificarea în registrul ANAF (RTVAI). Dreptul: „Poate pregăti”, ca regimul de TVA (PIVOT DECIZII 04.10).
 @app.post("/tenants/{tenant_id}/tva-incasare")
@@ -4103,6 +4148,16 @@ class RaportZ(BaseModel):
     total_21: float = 0
     numerar: float = 0
     card: float = 0
+@app.post("/tenants/{tenant_id}/bonuri/pagini")
+def bonuri_pagini(tenant_id: int, fisier: UploadFile = File(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    """[17.5-K1, AC518 / AC520] Paginile unui document de bonuri (PDF scanat sau poză) și bonurile separate de pe fiecare: previzualizarea, fără
+    scriere; bonurile alese se trimit apoi la citire pe drumul obișnuit (`/portal/bon`)."""
+    try:
+        return _uc_tenants.bonuri_pagini(tenant_id, _octetii(fisier), fisier.filename, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
 @app.get("/tenants/{tenant_id}/bonuri/de-verificat")
 def bonuri_de_verificat(tenant_id: int, ctx=Depends(cere_cabinet)):
     try:
@@ -4118,6 +4173,7 @@ class BonAproba(BaseModel):
     total: float
     tva: float = 0
     linii: list[BonLinie]
+    verificat_dublura: bool = False   # [17.5-K1, AC521] contabilul a verificat coincidența ambiguă: bonul nu e o dublură
 @app.post("/tenants/{tenant_id}/bonuri/{bon_id}/aproba")
 # [R55, 26.08.2026] Rolul e aici fiindca ruta scrie nota `validata` DIRECT — deci produce
 # EVIDENTA, nu o propunere, si sare peste poarta de validare. Din cele 40 de rute care scriu
@@ -5852,6 +5908,15 @@ def raportari_pentru_admin(rid: int, date: PentruAdminIn, ctx=Depends(cere_cabin
 
 
 # [p35_raportari_imagine] [C36, 15.10.2026] capturile intră în depozitul privat (`core.fisiere_private`), nu în directorul servit
+@app.post("/raportari/{rid}/acopera")
+def raportari_acopera(rid: int, corp: dict = Body(default={}), ctx=Depends(cere_cabinet)):
+    """[17.5-K1, AC529] Răspunsul dat în firul `fir_raspuns` acoperă firul `rid` (același cabinet): firul iese din «Nerăspunse»."""
+    try:
+        return _uc_raportari.raportari_acopera(rid, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
 @app.post("/raportari/mesaj/{mid}/imagine")
 def raportari_imagine(mid: int, fisier: UploadFile = File(...), ctx=Depends(cere_cabinet)):
     try:
@@ -5914,10 +5979,40 @@ def eu_permisiuni(ctx=Depends(cere_cabinet)):
 # --- reconciliere bancara ---
 @app.post("/tenants/{tenant_id}/banca/reconciliere/import")
 def banca_rec_import(tenant_id: int, fisier: UploadFile = File(...), confirma_cont: bool = Form(False),
+                     cont_bancar_id: str = Form(""), previzualizare: bool = Form(False),
                      ctx=Depends(cere_drept(_drepturi.PREGATI))):
     # [lotul 12, C121] `confirma_cont`: contabilul a confirmat că extrasul altui cont decât al firmei e totuși al ei
+    # [17.5-K1, AC506] `cont_bancar_id`: contul bancar (analiticul) ales la previzualizare; `previzualizare`: numai citirea, fără scriere
     try:
-        return _uc_tenants.banca_rec_import(tenant_id, _octetii(fisier), fisier.filename, ctx, confirma_cont=confirma_cont)
+        return _uc_tenants.banca_rec_import(tenant_id, _octetii(fisier), fisier.filename, ctx, confirma_cont=confirma_cont,
+                                            cont_bancar_id=(cont_bancar_id or None), doar_previzualizare=previzualizare)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/tenants/{tenant_id}/banca/conturi")
+def banca_conturi(tenant_id: int, ctx=Depends(cere_cabinet)):
+    """[17.5-K1, AC506 / AC527] Conturile bancare ale firmei: IBAN, banca, analiticul 512x."""
+    try:
+        return _uc_tenants.banca_conturi(tenant_id, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/banca/conturi")
+def banca_cont_salveaza(tenant_id: int, corp: dict = Body(default={}), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    """[17.5-K1, AC506 / AC527] Adaugă un cont bancar (IBAN + analitic) sau îi schimbă analiticul."""
+    try:
+        return _uc_tenants.banca_cont_salveaza(tenant_id, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/banca/reconciliere/{linie_id}/corecteaza")
+def banca_rec_corecteaza(tenant_id: int, linie_id: int, corp: dict = Body(default={}), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    """[17.5-K1, AC525 / AC526] Corectează din Bancă nota unei linii contate (contul corespondent, partenerul), cu urmă de audit."""
+    try:
+        return _uc_tenants.banca_rec_corecteaza(tenant_id, linie_id, corp, ctx)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 
@@ -6164,6 +6259,15 @@ def jurnal_valideaza(tenant_id: int, nota_id: int, ctx=Depends(cere_drept(_drept
     # orice nota care nu e `ciorna`, deci nu ating evidenta. E munca zilnica a asistentului.
     try:
         return _uc_tenants.jurnal_valideaza(tenant_id, nota_id, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/jurnal/valideaza-ciorne")
+# [17.5-K1, AC528] «Validează toate ciornele filtrate»: numărătoarea fără confirmare, apoi validarea notă cu notă pe drumul validării individuale
+def jurnal_valideaza_ciorne(tenant_id: int, corp: dict = Body(default={}), ctx=Depends(cere_drept(_drepturi.VALIDA))):
+    try:
+        return _uc_tenants.jurnal_valideaza_ciorne(tenant_id, corp, ctx)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 

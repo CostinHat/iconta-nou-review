@@ -207,7 +207,9 @@ def toate_raportarile(conn):
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
         cur.execute(
             "SELECT r.id, r.subiect, r.stare, r.tip, r.aplicatie, r.creat_la, r.ultim_mesaj_la, "
-            "       r.pentru_admin, r.triaj_decizie, r.triaj_motiv, "  # [p38_pentru_admin] [lotul 13, 573] decizia și motivul triajului AI
+            "       r.pentru_admin, r.triaj_decizie, r.triaj_motiv, r.cabinet_id, r.acoperita_de, r.acoperita_la, "  # [p38_pentru_admin] [lotul 13, 573] decizia și motivul triajului AI; [17.5-K1, AC529] firul acoperit
+            "       (SELECT max(m3.creat_la) FROM public.raportari_mesaje m3 WHERE m3.raportare_id = r.id AND m3.rol_autor = 'utilizator') AS ultim_utilizator, "
+            "       (SELECT max(m4.creat_la) FROM public.raportari_mesaje m4 WHERE m4.raportare_id = r.id AND m4.rol_autor = 'admin') AS ultim_admin, "
             "       u.prenume, u.nume, u.email, af.nume AS cabinet, "
             "       (SELECT COUNT(*) FROM public.raportari_mesaje m "
             "          WHERE m.raportare_id = r.id AND m.rol_autor='utilizator' AND m.citit=false) AS necitite, "
@@ -229,8 +231,42 @@ def toate_raportarile(conn):
                 "pentru_admin": bool(r["pentru_admin"]),  # [p38_pentru_admin]
                 "triaj_decizie": r["triaj_decizie"], "triaj_motiv": r["triaj_motiv"],   # [573]
                 "text": (r["text"] or ""),  # [p40_text_lista]
+                # [17.5-K1, AC529] firul e „nerăspuns” cât ultimul mesaj al utilizatorului e după ultimul răspuns al echipei și după legarea
+                # lui de un răspuns dat în alt fir; citirea, confirmarea automată a asistentului AI și autorul nu-l sting
+                "cabinet_id": r["cabinet_id"], "acoperita_de": r["acoperita_de"],
+                "nerasp": nerasp(r["ultim_utilizator"], r["ultim_admin"], r["acoperita_la"]) and r["stare"] != "inchisa",
             })
     return {"ok": True, "raportari": fire}
+
+
+def nerasp(ultim_utilizator, ultim_admin, acoperita_la):
+    """PURĂ. [17.5-K1, AC529] Firul așteaptă răspuns: are un mesaj al utilizatorului mai nou decât ultimul răspuns al echipei iConta și decât
+    momentul în care a fost legat de răspunsul dat în alt fir."""
+    if ultim_utilizator is None:
+        return False
+    return all(x is None or ultim_utilizator > x for x in (ultim_admin, acoperita_la))
+
+
+def acopera(conn, raportare_id, fir_raspuns_id, admin_id=None):
+    """[17.5-K1, AC529, sesizarea 3578: „bulina roșie rămâne pe fir când răspunsul s-a dat în alt fir al aceluiași utilizator”] Legarea explicită:
+    răspunsul din firul `fir_raspuns_id` acoperă firul `raportare_id` (aceluiași cabinet). Firul acoperit iese din «Nerăspunse» până la un mesaj
+    nou al utilizatorului în el. Refuz: cabinete diferite, același fir, fir inexistent, firul de răspuns fără niciun răspuns al echipei."""
+    if int(raportare_id) == int(fir_raspuns_id):
+        return {"ok": False, "cod": "ACELASI_FIR", "mesaj": "Un fir nu se leagă de el însuși."}
+    with conn.cursor() as cur:
+        cur.execute("SELECT id, cabinet_id FROM public.raportari WHERE id = ANY(%s) FOR UPDATE", ([int(raportare_id), int(fir_raspuns_id)],))
+        cab = dict(cur.fetchall())
+        if len(cab) < 2:
+            return {"ok": False, "cod": "INEXISTENT", "mesaj": "Unul din fire nu există."}
+        if cab[int(raportare_id)] is None or cab[int(raportare_id)] != cab[int(fir_raspuns_id)]:
+            return {"ok": False, "cod": "ALT_CABINET", "mesaj": "Firele sunt ale unor cabinete diferite: răspunsul unui cabinet nu acoperă sesizarea altuia."}
+        cur.execute("SELECT 1 FROM public.raportari_mesaje WHERE raportare_id = %s AND rol_autor = 'admin' LIMIT 1", (int(fir_raspuns_id),))
+        if not cur.fetchone():
+            return {"ok": False, "cod": "FARA_RASPUNS", "mesaj": "Firul ales n-are încă un răspuns al echipei iConta."}
+        cur.execute("UPDATE public.raportari SET acoperita_de = %s, acoperita_la = now() WHERE id = %s", (int(fir_raspuns_id), int(raportare_id)))
+        cur.execute("INSERT INTO public.audit_log (user_id, actiune, entitate, entitate_id, detalii) VALUES (%s, 'raportare_acoperita', "
+                    "'raportare', %s, %s)", (admin_id, int(raportare_id), '{"acoperita_de": %d}' % int(fir_raspuns_id)))
+    return {"ok": True, "acoperita_de": int(fir_raspuns_id)}
 
 
 def firul_complet(conn, raportare_id, cerut_de_uid=None, e_superadmin=False):
@@ -240,7 +276,7 @@ def firul_complet(conn, raportare_id, cerut_de_uid=None, e_superadmin=False):
     relaxare la cabinet. Fara context (apel superadmin/intern) ramane pe id. Vezi test_izolare_raportari.py."""
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
         _baza = (
-            "SELECT r.id, r.subiect, r.stare, r.tip, r.aplicatie, r.autor_id, r.triaj_decizie, r.triaj_motiv, "
+            "SELECT r.id, r.subiect, r.stare, r.tip, r.aplicatie, r.autor_id, r.triaj_decizie, r.triaj_motiv, r.cabinet_id, r.acoperita_de, "
             "       u.prenume, u.nume, u.email, af.nume AS cabinet "
             "  FROM public.raportari r "
             "  LEFT JOIN public.users u ON u.id = r.autor_id "
@@ -261,7 +297,8 @@ def firul_complet(conn, raportare_id, cerut_de_uid=None, e_superadmin=False):
         "autor": _nume(f["prenume"], f["nume"], f["email"]),
         "cabinet": f["cabinet"], "mesaje": mesaje,
         # [573] decizia triajului AI și motivul ei: numai pentru echipa iConta (utilizatorul nu vede motivul intern)
-        **({"triaj_decizie": f["triaj_decizie"], "triaj_motiv": f["triaj_motiv"]} if (e_superadmin or cerut_de_uid is None) else {}),
+        **({"triaj_decizie": f["triaj_decizie"], "triaj_motiv": f["triaj_motiv"], "cabinet_id": f["cabinet_id"],
+            "acoperita_de": f["acoperita_de"]} if (e_superadmin or cerut_de_uid is None) else {}),
         "text": next((m["text"] for m in mesaje if m.get("rol_autor") == "utilizator"), "")}}  # [titlu_fir]
 
 

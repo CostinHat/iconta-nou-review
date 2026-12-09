@@ -105,6 +105,7 @@ def extrage_balanta_detaliat(continut, nume_fisier=""):
         return {"randuri": [], "coloane": {}, "ignorate": [], "sintetice_inlocuite": [], "fara_sold": 0, "rulaje": False,
                 "perechi": {}}
     antet, start = _it.gaseste_antet(brut, CAMPURI, obligatorii=("cont",), nume_fisier=nume_fisier)
+    data_antet = data_din_antet(brut[:start])   # [17.5-K1, AC500] „Sold final 31.10.2026” în antetul coloanelor
     i_cont = _it.coloana(antet, CAMPURI["cont"], camp="cont")
     i_den = _it.coloana(antet, CAMPURI["denumire"], exclus=(i_cont,), camp="denumire")
     i_deb, i_cre = _it.pereche_sold_final(antet, nume_fisier)
@@ -173,7 +174,7 @@ def extrage_balanta_detaliat(continut, nume_fisier=""):
         verifica_rulaje(out)
     for x in citite:
         x.pop("_perechi", None)
-    return {"randuri": out,
+    return {"randuri": out, "data_antet": data_antet,
             "coloane": {"cont": _it.eticheta(antet, i_cont), "debit": _it.eticheta(antet, i_deb),
                         "credit": _it.eticheta(antet, i_cre)},
             "ignorate": ignorate, "sintetice_inlocuite": inlocuite, "fara_sold": fara_sold, "rulaje": cu_rulaje,
@@ -522,6 +523,35 @@ def _adauga_conturi_lipsa(conn, randuri):
             "INSERT INTO plan_conturi (simbol, denumire) VALUES (%s, %s) "
             "ON CONFLICT (simbol) DO NOTHING", conturi)
         return cur.rowcount
+
+
+_RE_DATA_ANTET = _re.compile(r"\b(\d{1,2})[./-](\d{1,2})[./-](\d{4})\b")
+
+
+def data_din_antet(randuri_antet):
+    """PURĂ. [17.5-K1, AC500, sesizarea 3576/1: „coloanele fișierului spun «Sold final 31.10.2026»”] Data soldurilor finale scrisă în antetul
+    balanței: celulele de deasupra datelor care pomenesc soldul final („Sold final 31.10.2026”, „Solduri finale la 31.10.2026”) și au o dată.
+    -> {"data": 'AAAA-LL-ZZ', "text": celula} cu o singură dată; {"contradictii": [date], "texte": [...]} cu mai multe date diferite (alegerea e a
+    contabilului); None fără dată în antet."""
+    import datetime as _dt
+    gasite = {}
+    for r in randuri_antet or []:
+        for c in r:
+            s = str(c or "").strip()
+            if not s or "final" not in s.lower():
+                continue
+            for m in _RE_DATA_ANTET.finditer(s):
+                try:
+                    d = _dt.date(int(m.group(3)), int(m.group(2)), int(m.group(1))).isoformat()
+                except ValueError:
+                    continue
+                gasite.setdefault(d, s)
+    if not gasite:
+        return None
+    if len(gasite) == 1:
+        d, s = next(iter(gasite.items()))
+        return {"data": d, "text": s}
+    return {"contradictii": sorted(gasite), "texte": [gasite[d] for d in sorted(gasite)]}
 
 
 def data_balantei(v, azi=None):

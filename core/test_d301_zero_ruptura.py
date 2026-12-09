@@ -81,6 +81,11 @@ def conn():
             yield c
         finally:
             c.rollback()
+            # [17.5-K1] stabilizat: schema de probă nu rămâne în baza de test. Refăcută din șablonul cu blocul K1, ea are tabele și legături pe
+            # care snapshotul nu le are (corectii_tva -> facturi / inregistrari), iar `pg_restore --clean` nu mai poate scoate cheile lor primare.
+            with c.cursor() as cur:
+                cur.execute("DROP SCHEMA IF EXISTS %s CASCADE" % _SCHEMA)
+            c.commit()
 
 
 def _op1(cur, an=2026, luna=8):

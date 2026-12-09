@@ -31,7 +31,11 @@ from core import import_tabel as _it
 CAMPURI = {
     "nume": ("nume asociat", "denumire asociat", "=nume", "nume*", "asociat*", "denumire*"),
     "cod": ("cnp cui", "cnp", "cui", "cif", "cod fiscal", "=cod"),
-    "cota": ("cota*", "procent*", "participare", "%"),
+    # [17.5-K1, AC502, sesizarea 3576/3] cota de capital și, separat, cota de beneficii / pierderi (Legea 31/1990 art. 7 lit. f: actul constitutiv
+    # arată „partea fiecărui asociat la beneficii și pierderi”; art. 67 alin. (2): dividendele, după cota de participare, „dacă prin actul constitutiv
+    # nu s-a prevăzut altfel”). Fișierul vechi, cu o singură cotă, rămâne valabil: cota de beneficii e atunci aceeași.
+    "cota": ("cota capital", "cota de capital", "cota la capital", "cota participare capital", "cota*", "procent*", "participare", "%"),
+    "cota_beneficii": ("cota beneficii pierderi", "cota beneficii", "cota de beneficii", "cota la beneficii", "beneficii*"),
 }
 #: [lotul 11] numele câmpului în refuzul coloanelor ambigue (`import_tabel.coloana`), în limba contabilului — nu cheia internă
 #: (garda: core/test_lot11_import_etichete_camp.py)
@@ -39,6 +43,7 @@ ETICHETE_CAMP = {
     "nume": "numele asociatului",
     "cod": "CNP-ul / CUI-ul asociatului",
     "cota": "cota de participare",
+    "cota_beneficii": "cota de beneficii și pierderi",
 }
 
 
@@ -67,7 +72,8 @@ def extrage(continut, nume_fisier=""):
     col = lambda camp, exclus=(): _it.coloana(antet, CAMPURI[camp], exclus=exclus, camp=ETICHETE_CAMP[camp])
     i_cod = col("cod")
     i_nume = col("nume", (i_cod,))
-    i_cota = col("cota", (i_cod, i_nume))
+    i_cb = col("cota_beneficii", (i_cod, i_nume))   # [AC502] întâi cota de beneficii, ca „cota*” să nu le confunde
+    i_cota = col("cota", (i_cod, i_nume, i_cb))
     if i_nume < 0 and i_cod < 0:
         raise ValueError("nu se găsește coloana nume/cod asociat - fișier nerecunoscut")
     randuri = randuri[start - 1:]
@@ -80,6 +86,7 @@ def extrage(continut, nume_fisier=""):
         # unui asociat persoană juridică); înainte `.replace("RO", "")` îl scotea de oriunde („FRRO123456789” -> „FR123456789”)
         cod = _forma_cui.stocare(cel(i_cod)) or ""
         cota = _numar(cel(i_cota))
+        cota_b = _numar(cel(i_cb)) if i_cb >= 0 and cel(i_cb) else None   # [AC502] None = aceeași cu cota de capital
         # [364, comanda Costin 8.2] rândul fără nume NU mai dispare în tăcere (7 rânduri -> „6 asociați”, totalul cotelor fără el): se
         # citește și se respinge numit (`verifica_randuri`). Numai rândul complet gol se sare.
         if not (nume_v or cod or cel(i_cota)):
@@ -94,7 +101,7 @@ def extrage(continut, nume_fisier=""):
             tip = "juridica"
         else:
             valid, motiv, tip = False, "fără CNP / CUI", ""
-        out.append({"nume": nume_v, "cnp": cod, "cota": cota,
+        out.append({"nume": nume_v, "cnp": cod, "cota": cota, "cota_beneficii": cota_b,
                     "tip": tip, "cnp_valid": valid, "cnp_motiv": motiv, "rand_fisier": nr})
     return out
 
@@ -105,7 +112,13 @@ def coerenta_cote(randuri, respinse=()):
     nume, dublură…) nu intră, deci nici cota lor nu se adună."""
     respinse = {str(x) for x in respinse}
     total = round(sum((r.get("cota") or 0) for r in randuri if str(r.get("rand_fisier")) not in respinse), 2)  # round-ok: sumă / diferență de valori care au deja bani: curăță zgomotul float, nu întâlnește ,xx5
-    return {"total": total, "coincide": abs(total - 100.0) < 0.01}
+    out = {"total": total, "coincide": abs(total - 100.0) < 0.01}
+    # [17.5-K1, AC502] cota de beneficii, verificată separat: și ea dă exact 100% (când fișierul o are)
+    if any(r.get("cota_beneficii") is not None for r in randuri):
+        tb = round(sum((r.get("cota_beneficii") if r.get("cota_beneficii") is not None else (r.get("cota") or 0))  # round-ok: procente
+                       for r in randuri if str(r.get("rand_fisier")) not in respinse), 2)
+        out.update(total_beneficii=tb, coincide_beneficii=abs(tb - 100.0) < 0.01)
+    return out
 
 
 def rezumat(conn):
@@ -212,6 +225,15 @@ def verifica_randuri(randuri, anaf=None):
             er.append(respinge("asociat", i, "cota_invalida",
                                "%s: cota %s%% nu e o cotă de participare (între 0 și 100)"
                                % (eticheta, ("%g" % cota).replace(".", ",") if cota is not None else r.get("cota"))))
+        if r.get("cota_beneficii") is not None:   # [17.5-K1, AC502] cota de beneficii / pierderi, aceeași regulă
+            try:
+                cb = float(r.get("cota_beneficii"))
+            except (TypeError, ValueError):
+                cb = None
+            if cb is None or cb < 0 or cb > 100:
+                er.append(respinge("asociat", i, "cota_invalida",
+                                   "%s: cota de beneficii %s%% nu e o cotă (între 0 și 100)"
+                                   % (eticheta, ("%g" % cb).replace(".", ",") if cb is not None else r.get("cota_beneficii"))))
     # [384] cotele se adună numai pe rândurile care intră (cele fără respingere pe rând)
     c = coerenta_cote(randuri or [], {e.get("rand") for e in er})
     if (randuri or []) and not c["coincide"]:
@@ -220,6 +242,10 @@ def verifica_randuri(randuri, anaf=None):
         # [366] domeniul se scrie în cuvinte („toți asociații”), nu „-”: ecranul îl arată lângă mesaj (era „rând undefined”)
         er.append(respinge("asociati (toti)", "toți asociații", "cote_nu_dau_suta",
                            "cotele asociaților care intră însumează %s%%, nu 100%%" % ("%g" % c["total"]).replace(".", ",")))
+    if (randuri or []) and c.get("coincide_beneficii") is False:   # [17.5-K1, AC502] cele două totaluri se controlează separat
+        er.append(respinge("asociati (toti)", "toți asociații", "cote_nu_dau_suta",
+                           "cotele de beneficii și pierderi ale asociaților care intră însumează %s%%, nu 100%%"
+                           % ("%g" % c["total_beneficii"]).replace(".", ",")))
     return er
 
 
@@ -274,7 +300,7 @@ def arhiveaza_pentru_cesiune(conn, data_cesiune):
         if ultima is not None and pana <= ultima:
             raise ValueError("data cesiunii (%s) trebuie să fie după ultima cesiune înregistrată (structura "
                              "anterioară e valabilă până la %s)." % (_data_ro(dc), _data_ro(ultima)))
-        cur.execute("SELECT nume, cnp, cota FROM asociati WHERE cota > 0")
+        cur.execute("SELECT nume, cnp, cota, cota_beneficii FROM asociati WHERE cota > 0")
         vechi = cur.fetchall()
         if not vechi:
             raise ValueError("firma n-are înregistrată structura asociaților de dinaintea cesiunii — fără ea, perioada de "
@@ -286,9 +312,9 @@ def arhiveaza_pentru_cesiune(conn, data_cesiune):
         with _chei.refuza_dublura(cur, ("asociati_istoric_uniq",), lambda cur, e: _chei.CheieDublata(
                 "În timp ce salvai, altă salvare a înregistrat deja o cesiune cu structura valabilă până la %s. Cesiunea ta nu s-a "
                 "scris: reîncarcă pagina și verifică istoricul asociaților." % _data_ro(pana), valoare=_chei.valoarea(e))):
-            for nume, cnp, cota in vechi:
-                cur.execute("INSERT INTO asociati_istoric (cnp, nume, cota, valabil_pana_la) VALUES (%s,%s,%s,%s)",
-                            (cnp or "", nume, cota, pana))
+            for nume, cnp, cota, cota_b in vechi:
+                cur.execute("INSERT INTO asociati_istoric (cnp, nume, cota, cota_beneficii, valabil_pana_la) VALUES (%s,%s,%s,%s,%s)",
+                            (cnp or "", nume, cota, cota_b if cota_b is not None else cota, pana))
                 arhivati += 1
     return arhivati
 
@@ -391,8 +417,9 @@ def importa(conn, randuri, data_cesiune=None, anaf=None, inlocuieste=False):
         with _chei.refuza_dublura(cur, ("asociati_cnp_uniq",), _refuz_asociat_scris_intre_timp):
             for r in randuri:
                 cur.execute(
-                    "INSERT INTO asociati (nume, cnp, cota) VALUES (%s,%s,%s)",
-                    (r["nume"], r.get("cnp", ""), r.get("cota", 0)))
+                    "INSERT INTO asociati (nume, cnp, cota, cota_beneficii) VALUES (%s,%s,%s,%s)",
+                    (r["nume"], r.get("cnp", ""), r.get("cota", 0),
+                     r.get("cota_beneficii") if r.get("cota_beneficii") is not None else r.get("cota", 0)))   # [AC502]
                 n += 1
     return {"importati": n, "arhivati": arhivati,
             "inlocuit": {"randuri": vechi["randuri"]} if vechi["randuri"] and not data_cesiune else None}

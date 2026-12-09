@@ -534,6 +534,8 @@ ETICHETE_SURSA = {
     "horeca_z": "raportul Z",
     "amef": "raportul Z din casa de marcat",
     "inchidere_an": "închiderea anului",
+    "inchidere_luna": "închiderea lunară în 121",   # [17.5-K1, AC530]
+    "corectie_tva": "corecția TVA a facturii primite (deducere 50% – vehicul)",   # [17.5-K1, AC523]
     "regularizare_tva": "regularizarea TVA a perioadei",   # [lotul 14, 688]
     # [lotul 10, deficiența 430d] notele din Operațiuni speciale (dividende, leasing, provizioane…): până azi „sursa: facturile”
     "operatiuni": "operațiunile speciale",
