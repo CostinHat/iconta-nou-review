@@ -2,9 +2,9 @@ Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de l
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
 ## LOTUL 17.5-K1 — sesizările 3575–3578 (AC500–AC530) și C316, cu migrarea unică core/migrare_17_5_k1.py
-- STARE (10.12.2026): corecția 1 (C323) e făcută. Istoria ramurii e rescrisă din B într-un singur commit, C = 8737c8a5b7600b5b48520c1d851fdfc2724ca980, cu arborele lui 9e0e2053; vechiul C e5a73ce2 și commiturile lui nu mai sunt pe ramură.
+- STARE (10.12.2026, 00:20): OPRIT NEPUBLICAT înaintea lui `publica_lot.sh`, din cauza C324. Scanarea ZIP-ului nu dă zero pe trei valori `de_test = false` ale unui cabinet de test, care sunt deja pe main; lotul a introdus 0. Decid arhitectul și Costin: marcajul în producție, lista sau domeniul scanării. Corecția 1 (C323) e făcută. Istoria ramurii e rescrisă din B într-un singur commit, C = 8737c8a5b7600b5b48520c1d851fdfc2724ca980, cu arborele lui 9e0e2053; vechiul C e5a73ce2 și commiturile lui nu mai sunt pe ramură.
   - Pe C: poarta 3 (completă, cu excepția arhitectului) VERDE; dovezile «dupa» / haiku_2 sunt după C.
-  - Publicarea: `publica_lot.sh` până la «AȘTEAPTĂ MIGRAREA» (exit 75); pașii de producție sunt ai operatorului.
+  - După decizie: ZIP-ul refăcut și scanat, `--verifica "$C" HEAD 17.5-K1`, apoi `publica_lot.sh` până la «AȘTEAPTĂ MIGRAREA» (exit 75). Poarta 3 pe C e verde, deci o schimbare numai în registre sau dovezi nu cere rulare nouă.
   - Garda externă a numelor reale e activă pe depozit (`core.hooksPath` = `~/.garda_nume/hooks`, lista în `~/.garda_nume/lista.txt`, în afara depozitului).
 - Baza e 17.5-S73, publicat pe 43b15bf5a5c9bb5ad0070d3447111a56f93acf7b. Ramura e `lucru/lot17-5k1`, worktree-ul `~/iconta_lot17_5k1`, iar worktree-ul E e `~/iconta_E_lot17_5k1` (cu cele șase module K1 numai în index).
 - Snapshotul de lucru: `~/snapshot_17_5_K1` (S1 b89521f5 + migrarea K1; dump f4b05e8c…), `BAZA_TEST_DIR` din `~/.iconta/test.env`. Dovezile din afara depozitului: `~/dovezi_17_5_K1/`.

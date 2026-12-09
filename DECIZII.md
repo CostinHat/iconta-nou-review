@@ -25421,3 +25421,4 @@ Sursa: «auditul Pilot din 13.11.2026, 45 de poziții, pe versiunea 17.5-I»; de
 - Scanările se fac pe diff-urile B..C și B..HEAD, nu pe arborii întregi: trei valori ale listei apar pe main în fișiere neatinse de lot (C324).
 - A treia rulare completă, pe C 8737c8a5, cu rândul «rulare_completa 3» al arhitectului: VERDE.
 - Lanțul de după poartă e refăcut pe C: Pilot, R12, cele șase module K1, cele 17 istorice, «dupa» și haiku_2.
+- Oprire înaintea publicării (C324): scanarea recursivă a ZIP-ului nu dă zero. Cele trei valori `de_test = false` ale unui cabinet de test sunt în fișierele întregi ale diff-ului (deja pe B, lotul a adăugat 0) și în JUnit-ul seriei E. Varianta sigură: nu pornesc `publica_lot.sh` peste o condiție a comenzii care pică și nu schimb lista comenzii. Decizia e a arhitectului.

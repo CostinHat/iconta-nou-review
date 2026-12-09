@@ -1625,4 +1625,6 @@ Frazele §4 pct.1: `docs/dovezi/17_5_Q9/fraze_4_1.md` (neschimbate în raport). 
   - De aceea, 3 dintre cele 10 valori ale listei gărzii (numele cabinetului, numele și CUI-ul firmei) apar deja pe main: de 14, 604 și 1.491 de ori, în fișiere neatinse de lot.
   - În diff-ul lotului (B..C, B..HEAD) apar de 0 ori, așa că scanările lotului sunt verzi. Garda refuză însă orice rând nou care ar repeta aceste valori.
   - Lista le păstrează, după regula comenzii (`de_test = false`).
-  - Deschisă: marcajul cabinetului în producție îl decid Costin și arhitectul. Code nu scrie în producție.
+  - ZIP-ul lotului (fișierele întregi ale diff-ului, scrise de `publica_lot.py::zip_lot`, plus anexele) are 15 fișiere cu aceste trei valori: 14 fișiere din `fisiere/`, cu exact aceleași apariții ca pe B (lotul a adăugat 0), și JUnit-ul seriei E `banca.xml` (datele de test ale firmei publice).
+  - Condiția corecției 1 («zero potriviri» în ZIP) nu se poate îndeplini cu lista definită prin `de_test = false`. De aceea lotul s-a oprit nepublicat înaintea lui `publica_lot.sh`.
+  - Deschisă: decid Costin și arhitectul. Variantele sunt marcajul cabinetului în producție, scoaterea celor trei valori din listă sau o scanare a ZIP-ului numai pe conținutul introdus de lot. Code nu scrie în producție și nu schimbă lista comenzii.
