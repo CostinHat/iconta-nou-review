@@ -1,6 +1,18 @@
 Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de lucru: §3 lotul, §4 deficiențele, §5 testarea, §6 publicarea, §7 datele cabinetului real, §8 raportul), apoi acest PREDARE_LANT.md, înainte de a începe.
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
+## LOTUL 17.5-S73 — continuarea lui 17.5-S7 (C309–C314) și a lui 17.5-S72 (C315), același worktree
+- Baza e 17.5-S6 (e360d8d9). Ramura e `lucru/lot17-5s7`, worktree-ul `~/iconta_lot17_5s7`, iar worktree-ul E e `~/iconta_E_lot17_5s7`. Peste C fa27e0b2 și registrele S7 ecd48ca5 vine C2 e3ceb878 (testele vechi și harta 17.5-H citesc DS cap. 2, `selectie_initiala` scutește bifele din De validat, traseul confirmării storno, pragurile și dosarul S73).
+- Pe C2:
+  - diagnosticul 1 / 1 / 38 / 196;
+  - R12: 109 ×3 ok, 0 tăieturi, DS 327 / 327;
+  - poarta S73 VERDE (2.811 teste, 0 regresii; 38 / 589 / 6.431 s);
+  - 17 / 17 module din afara plasei;
+  - «dupa» 2 / 2;
+  - haiku_2 2 / 2 «corespunde».
+- Publicarea se face prin `publica_lot.sh`, fără migrare. Raportul e `~/lot_17_5_S73_raport.md`, ZIP-ul `~/lot_17_5_S73.zip`, dosarul `~/dovezi_17_5_S7/` (subdosarul `S73/`).
+- Rămâne C316: garda `verifica_lista_17_5_T.py` pe `e2e_bloc_a.py::test_def_4` (marker 17.5-T lipsă în delta S7).
+
 ## LOTUL 17.5-S7 — panoul cabinetului (AC380), DS cap. 2, corecții și R12 — OPRIT NEPUBLICAT după poarta 1 ROȘU pe C fa27e0b2
 - Baza este 17.5-S6, publicat pe e360d8d91debd62de863384c051f98eaccff57d3. Snapshotul e S1 b89521f5. Fără migrare.
 - Ramura este `lucru/lot17-5s7` (worktree `~/iconta_lot17_5s7`); worktree-ul E e `~/iconta_E_lot17_5s7`.

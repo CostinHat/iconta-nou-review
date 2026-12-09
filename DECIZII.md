@@ -25330,3 +25330,35 @@ Sursa: «auditul Pilot din 13.11.2026, 45 de poziții, pe versiunea 17.5-I»; de
   - Diagnosticul plasei pe cele patru module regresate: focus trece izolat (C312 depinde de starea plasei); F157 AC326, K a.2 și bara de jos pică determinist (C309–C311).
   - R12 pe C (calibrarea «abateri: 0», matricea cu `--sincronizeaza-copia`, 13:29–13:59): 109 ecrane × 3 = 327 de deschideri; tăieturi 0 / 0 / 0 (C291 închisă pe C). R12 refuză: «confirmare storno F1» e nedeschisă ×3 (C314), iar DS cap. 2 e «PICĂ» pe 9 deschideri (De validat, Coada de declarații F1 și Rezultate SPV din De validat, clasa C312).
 - Decizia: lotul se oprește nepublicat după poarta 1, cu 1 din 2 rulări complete consumate. Testele din C309–C311 și harta barei de jos sunt în afara `fisiere_permise` și a `plasa_modificabile`, pe care Code nu le poate extinde (R14). C312 se repară în regula arhitectului din `verificator_design.py`. C313 ține de oracolul recepționat. C314 ține de datele copiei de dovadă sau de pașii catalogului. Decizia aparține arhitectului.
+
+## Lotul 17.5-S73 — continuarea lui 17.5-S7 (C309–C314) și a lui 17.5-S72 (C315)
+- Baza e tot 17.5-S6, publicat pe e360d8d91debd62de863384c051f98eaccff57d3. Fără migrare și fără schimbare de schemă. Continuarea folosește worktree-ul `~/iconta_lot17_5s7`, ramura `lucru/lot17-5s7`, peste HEAD-ul S7 ecd48ca5 (C fa27e0b2). Commitul registrelor S7 e păstrat, iar delta S7 nu s-a reaplicat.
+- Pornirea a venit din coadă, la 08.12.2026 21:20:34, cu pragurile 150cd2cb… și pașii afdee630…, egale cu fișierele din `~/ghid_incoming`. Semnalele: «POATE PORNI», «FISA VERDE» și excepția de verdict a lui Costin (21:18). `control_publicare_S7.sh ~/iconta_nou` a dat rc 0 (S6 pe e360d8d9). În jurnal: 0 publicări S7, 0 publicări S72, o singură pornire S73. Cele 14 fișiere din `manifest_17_5_S73.json` sunt egale.
+- Perimetrul (C315): ambele intrări noi sunt în `fisiere_permise`, iar diff-ul E..HEAD (79 de fișiere) și cele 20 de căi scrise de comandă sunt permise. Adaosul R14 (trei module în `plasa_modificabile`, plus harta 17.5-H în listă) e conform.
+- `docs/dovezi/17_5_S73/`:
+  - `baza.json` e copia octet cu octet a bazei S7 (3c3af7d3…: E, manifest 6b6e5558…, snapshot S1 b89521f5…, 2.749 / 0);
+  - `pasi.json`, `pasi.txt` (a.1, a.2) și `parcurs_17_5_S73.py` sunt copiate fără schimbări din S7.
+  - REAL pe E (dovezile arhitectului S73): b.1–b.36, fiecare «pica» o dată prin AssertionError (36 / 36, JUnit).
+- «inainte» pe E (21:22:33–21:24:16, după restaurare, cu martorii egali): a.1 trece, a.2 pică («găsit 3, așteptat 0»: tabelul «Firmele mele»).
+- Deciziile lui Code, pe varianta cea mai sigură:
+  - Harta 17.5-H păstrează formatul vechi pentru intrare. Primarul de după selecție stă într-o secțiune nouă, fără « | », pe care `_harta()` nu o citește, așa că ajutorul vechi e neschimbat. Pentru ea există un ajutor nou, `_harta_dupa_selectie()`.
+  - «Solicitări client» trece pe lista fără buton principal (absența primarului se verifică explicit, prin BB4).
+  - C312 scutește numai marcajul real al bifelor din De validat, nu toate bifele.
+  - C314: traseul de confirmare caută o factură care se poate storna, iar «Detaliu factură F1» (b.33) rămâne neschimbat.
+- C2 e3ceb878838221a2a468409de00045114e82a131 (08.12.2026 21:35:45–21:36:42, hook 50 s din 126, proba_contract verde; manifestul: numai SHA-urile celor trei module; `manifest_refuzuri` și `produs_refuzuri` goale). R11: `neacoperite: []`. Rutele: 535 = 484 + 11 gri + 0 roșii + 40 excluse. `monitor_praguri.sh 17.5-S73`: în regulă.
+- Diagnosticul plasei pe C2 (`diag_C2.manifest`, o restaurare, 21:37:04–22:03:35): H 1 / 1, K 1 / 1, F157 38 / 38, focus 196 / 196.
+- R12 pe C2 (calibrarea «abateri: 0 sha=e3ceb878…», matricea `--eticheta C2 --sincronizeaza-copia`, 22:08–22:37, 1.552 s):
+  - 109 deschideri ok la fiecare rezoluție (603×590, 1366×768, 2133×1111), 0 tăieturi;
+  - DS cap. 2: 327 / 327 TRECE;
+  - confirmarea storno F1 deschisă ×3 (F1A nr. 42), D177 F2 ×3, Rezultate D394 / SPV ×3.
+- Poarta S73 (a doua și ultima rulare completă pe ansamblul S7–S73), pe C2, 22:40:46–00:38:58: VERDE.
+  - 2.811 teste; regresie 0, restanță 0, invalid 0, infra 0, noi_verzi 60.
+  - pytest 1.921 / 0 picate / 5 sărite; plasa 889 / 889; focus 196 / 196; Pilot lună 40 / 40; b.1–b.36 «trece» o dată fiecare.
+  - Fazele: 38 / 589 / 6.431 s (praguri 111 / 689 / 10.832).
+- Modulele din afara plasei pe C2, fiecare cu restaurare (00:39:49–02:01:46): 17 / 17 verzi.
+  - bloc A 44 / 44, cu 200 la 1700×1000 și pragurile 30 / 60 px;
+  - înregistrarea liberă 6 / 6, cu Turnstile;
+  - lot11 W2 5 / 5;
+  - F11 14 / 14;
+  - F12 319 / 319 (`verifica_junit_F12.py`: «318 măsuri pe e3ceb878…»).
+- «dupa» pe C2: a.1 și a.2 trec. haiku_2 pe C2: a.1 și a.2 «corespunde». Runde independente: haiku_1 pe C (S7, «neefectuată») și haiku_2 pe C2. Rulări complete: 2 din 2 (S7 1, S73 1). Reluări: 0.
