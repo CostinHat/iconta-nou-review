@@ -28,5 +28,8 @@ def ruleaza(pg, ctx):
         (document.querySelector('#bc-adauga') !== null && document.querySelector('#bc-pagini') === null)""")
     buton = w.locator("#bc-reincearca")
     if buton.count():
-        buton.scroll_into_view_if_needed()
+        # [17.5-K3] imaginile decupajelor se încarcă după randare; bara de jos fixă acoperă marginea de jos a zonei derulabile,
+        # deci butonul se aduce în mijlocul ferestrei (scroll_into_view_if_needed îl socotea deja vizibil sub bară)
+        pg.wait_for_function("() => Array.from(document.querySelectorAll('#bc-reluare img')).every(i => i.complete)")
+        buton.evaluate("b => b.scrollIntoView({block: 'center'})")
     verifica_pas.verifica_pagina(pg, ctx.lot, "bon_refuzat", ctx.parcurgere, ctx.verificator, ctx.pasi_json, ctx.csv)
