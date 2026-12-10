@@ -1,0 +1,18 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "lista_bonuri",
+      "operator": "text_vizibil",
+      "valoare": "Adaugă document (pozează / încarcă)",
+      "cheie": "dom:#bc-adauga|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "bon_refuzat",
+      "operator": "text_vizibil",
+      "valoare": "Reîncearcă",
+      "cheie": "dom:#bc-reincearca|text"
+    }
+  ]
+}

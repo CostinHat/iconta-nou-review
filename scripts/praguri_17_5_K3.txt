@@ -1,0 +1,17 @@
+produs
+lot: 17.5-K3
+max hook 126
+max poarta_verificator 111
+max poarta_pytest 740
+max poarta_plasa 7776
+runde_verificator_max: 2
+sursa pragurilor 17.5-K3: generate de scripts/praguri_automate.py la 2026-12-10T10:07:08+02:00 din .lot_jurnal.log; loturi folosite: 17.5-S6, 17.5-S73, 17.5-K1 (3)
+  hook: maxim 105 s (lotul 17.5-S6, rularea 4044784-1796628646234) din 16 rulari complete, 0 rulari «intrerupt» ignorate, prag 126 s
+  poarta_verificator: maxim 92 s (lotul 17.5-S6, rularea 4053389-1796628978654) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 111 s
+  poarta_pytest: maxim 616 s (lotul 17.5-K1, rularea 1920398-1796816277836) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 740 s
+  poarta_plasa: maxim 6480 s (lotul 17.5-K1, rularea 1920398-1796816893261) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 7776 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+fisiere_permise:
+  static/js/ecrane/firme.js
+  docs/dovezi/17_5_K3/ (nou)
+  scripts/praguri_17_5_K3.txt (nou)

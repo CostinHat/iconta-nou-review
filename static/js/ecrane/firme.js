@@ -7789,14 +7789,69 @@ async function ecranBonuri(corp, nav, t) {
     // [17.5-K1, AC518 / AC519 / AC520] pozele mari se micșorează în browser (sub limita de trimitere); un PDF sau o pagină cu mai multe bonuri
     // trece întâi prin previzualizarea paginilor (`/bonuri/pagini`): fiecare pagină devine imagine, bonurile ei se separă, iar contabilul
     // corectează separarea și alege ce se trimite la citire; o poză cu un singur bon merge direct, ca până acum
-    const trimiteDocument = async (fisiere) => {
-      const fd = new FormData();
-      fisiere.forEach((f) => fd.append("fisiere", f));
-      const r = await api.postForm(`/portal/bon?tenant_id=${t.id}`, fd);
-      await api.post(`/portal/bon/${r.bon_id}/confirma?tenant_id=${t.id}`, {});
-      return r;
-    };
     const reface = () => { bcBtn.disabled = false; bcBtn.textContent = "Adaugă document (pozează / încarcă)"; };
+    const motiv = (e) => e?.mesaj || e?.message || "Trimiterea nu a reușit.";
+    function fisierDecupat(imagine, nume) {
+      const prefix = "data:image/jpeg;base64,";
+      if (!imagine.startsWith(prefix)) throw new Error("Decupajul nu este o imagine JPEG.");
+      const octeti = Uint8Array.from(atob(imagine.slice(prefix.length)), (c) => c.charCodeAt(0));
+      return new File([octeti], nume, { type: "image/jpeg" });
+    }
+    async function citesteSelectia(selectie, nume, adaugate = 0) {
+      const zona = corp.querySelector("#bc-separare");
+      bcBtn.disabled = true;
+      zona.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+      const ramase = [];
+      for (const doc of selectie) {
+        try {
+          if (!doc.bonId) {
+            const fd = new FormData();
+            const fisiere = doc.fisiere || [fisierDecupat(doc.imagine, doc.nume)];
+            fisiere.forEach((fisier) => fd.append("fisiere", fisier));
+            const r = await api.postForm(`/portal/bon?tenant_id=${t.id}`, fd);
+            doc.bonId = r.bon_id;
+          } else {
+            // Răspunsul confirmării se poate pierde după salvare. Nu recreăm documentul.
+            const lista = await api.get(`/tenants/${t.id}/bonuri/de-verificat`);
+            if (lista.bonuri.some((bon) => bon.id === doc.bonId)) { adaugate++; continue; }
+          }
+          await api.post(`/portal/bon/${doc.bonId}/confirma?tenant_id=${t.id}`, {});
+          adaugate++;
+        } catch (e) {
+          doc.motiv = motiv(e);
+          ramase.push(doc);
+        }
+      }
+      const bilant = cate(adaugate, "bon adăugat", "bonuri adăugate") + " din " + nume + ".";
+      if (!ramase.length) {
+        mesajSucces = esc(bilant);
+        await randeazaLista();
+        return;
+      }
+      bcBtn.textContent = "Adaugă document (pozează / încarcă)";
+      zona.innerHTML = `<div class="caseta-atentie" id="bc-reluare"><p>${esc(bilant)}</p>
+        ${ramase.map((doc, i) => `<div class="bc-decupaj" data-ramas="${i}"><strong>${esc(doc.eticheta)}</strong>
+          <p>${esc(doc.motiv)}</p></div>`).join("")}
+        <p>Imaginile de mai sus rămân aici cât timp păstrezi fereastra deschisă.</p>
+        <button type="button" class="buton-secundar" id="bc-reincearca" data-fara-actiune="reia numai documentele rămase">Reîncearcă</button>
+        <button type="button" class="buton-secundar" id="bc-inchide-reluarea">Închide și revino la listă</button></div>`;
+      ramase.forEach((doc, i) => {
+        const rand = zona.querySelector(`[data-ramas="${i}"]`);
+        function adaugaPoza(url) {
+          const img = document.createElement("img");
+          img.className = "bc-decupaj-img"; img.alt = doc.eticheta; img.src = url;
+          rand.appendChild(img);
+        }
+        if (doc.imagine) adaugaPoza(doc.imagine);
+        else doc.fisiere.forEach((f) => {
+          const cititor = new FileReader();
+          cititor.onload = () => adaugaPoza(cititor.result);
+          cititor.readAsDataURL(f);
+        });
+      });
+      zona.querySelector("#bc-reincearca").addEventListener("click", () => citesteSelectia(ramase, nume, adaugate));
+      zona.querySelector("#bc-inchide-reluarea").addEventListener("click", () => randeazaLista());
+    }
     bcInput.addEventListener("change", async () => {
       let fs = Array.from(bcInput.files);
       bcInput.value = "";
@@ -7812,12 +7867,10 @@ async function ecranBonuri(corp, nav, t) {
           const p = await api.postForm(`/tenants/${t.id}/bonuri/pagini`, fd);
           if (pdf || p.bonuri > 1 || p.pagini.length > 1) { reface(); arataSepararea(p, fs[0].name); return; }
         }
-        await trimiteDocument(fs);
-        mesajSucces = "Document adăugat — deschide-l din listă ca să-l verifici și să-l contezi.";
-        randeazaLista();
+        await citesteSelectia([{ eticheta: fs.map((f) => f.name).join(", "), fisiere: fs }], fs[0].name);
       } catch (e) {
         reface();
-        arataMesaj(msg, e.mesaj || "Nu s-a putut citi documentul. Încearcă o poză mai clară.", "eroare");
+        arataMesaj(msg, motiv(e), "eroare");
       }
     });
     function arataSepararea(p, nume) {
@@ -7847,21 +7900,11 @@ async function ecranBonuri(corp, nav, t) {
           const alese = [];
           p.pagini.forEach((pg) => {
             const lista = intregi.has(pg.nr) ? [{ cheie: "p" + pg.nr + "i", imagine: pg.intreaga }] : pg.bonuri;
-            lista.forEach((b, i) => { if (!scoase.has(b.cheie)) alese.push({ pagina: pg.nr, i: i + 1, imagine: b.imagine }); });
+            lista.forEach((b, i) => { if (!scoase.has(b.cheie)) alese.push({ eticheta: `Pagina ${pg.nr}, bonul ${i + 1}`, nume: `pagina${pg.nr}_bon${i + 1}.jpg`, imagine: b.imagine }); });
           });
           const zm = zona.querySelector("#bc-pagini-msg");
           if (!alese.length) { arataMesaj(zm, "Alege cel puțin un bon.", "eroare"); return; }
-          const reusite = [], esuate = [];
-          for (const a of alese) {
-            try {
-              const blob = await (await fetch(a.imagine)).blob();
-              await trimiteDocument([new File([blob], `pagina${a.pagina}_bon${a.i}.jpg`, { type: "image/jpeg" })]);
-              reusite.push(a);
-            } catch (e) { esuate.push(`pagina ${a.pagina}, bonul ${a.i}: ${(e && e.mesaj) || "nu s-a putut citi"}`); }
-          }
-          // fără salvare parțială neanunțată: se spune ce a intrat și ce nu
-          mesajSucces = `${cate(reusite.length, "bon adăugat", "bonuri adăugate")} din ${esc(nume)}${esuate.length ? `; nu s-au putut citi: ${esc(esuate.join("; "))}` : ""}. Deschide-le din listă ca să le verifici și să le contezi.`;
-          randeazaLista();
+          await citesteSelectia(alese, nume);
         });
       };
       deseneaza();
