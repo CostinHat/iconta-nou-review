@@ -2,7 +2,7 @@
 """Dezabonarea numai pe emailurile INFORMATIVE (deficiența 268; comanda 4 a lotului 5, verbatim în DECIZII: „emailurile tranzacționale nu
 au deloc «Dezabonează-te» și nici antet List-Unsubscribe … Dezabonarea rămâne numai pe emailurile informative/de promovare”).
 
-Ce apără, pe baza de TEST, cu adrese sintetice (`@proba-dezabonare.test`, șterse la sfârșit) și Brevo ÎNLOCUIT (`urlopen` prins: nimic
+Ce apără, pe baza de TEST, cu adrese sintetice (`@proba-dezabonare.invalid.ro`, șterse la sfârșit) și Brevo ÎNLOCUIT (`urlopen` prins: nimic
 nu pleacă în afară):
   1. GARDA DE STRUCTURĂ (AST): orice trimitere de email din codul de producție trece prin `observare`; `informativ=True` stă EXACT pe
      locurile din `dezabonare.INFORMATIVE` (fișier + funcția care trimite) — un email tranzacțional marcat informativ, sau un informativ
@@ -29,7 +29,7 @@ import pytest
 from core import db, dezabonare as dez, observare, uc_public
 
 RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DOMENIU = "@proba-dezabonare.test"
+DOMENIU = "@proba-dezabonare.invalid.ro"
 A = "ana" + DOMENIU
 B = "bogdan" + DOMENIU
 FAMILIA = ("trimite_email_html", "trimite_email_html_sau_semnaleaza")
@@ -90,6 +90,10 @@ def mediu(monkeypatch):
     class _Raspuns:
         status = 201
 
+        def read(self):
+            return b'{"messageId":"proba"}'
+
+
         def __enter__(self):
             return self
 
@@ -101,6 +105,11 @@ def mediu(monkeypatch):
         return _Raspuns()
 
     monkeypatch.setattr(urllib.request, "urlopen", _urlopen)
+    from core import livrare_email
+    monkeypatch.setattr(livrare_email,"inscrie",lambda *a:1)
+    monkeypatch.setattr(livrare_email,"noteaza",lambda *a:None)
+    monkeypatch.setattr("core.canal_intern.rezerva",lambda tip:("loc",None,set()))
+    monkeypatch.delenv("ALERTA_WA_CATRE", raising=False)
     monkeypatch.setenv("BREVO_API_KEY", "cheie-de-proba")
     monkeypatch.delenv("ICONTA_EMAIL_CUTIE", raising=False)
     monkeypatch.setenv("ICONTA_BAZA_URL", "https://iconta.eu")
@@ -220,7 +229,7 @@ def test_emailul_informativ_are_subsolul_si_antetele(mediu):
     assert observare.trimite_email_html(A, "Proba 268", "<p>Corp</p>", informativ=True) is True
     (corp,) = mediu
     link = dez.link(A)
-    assert link.startswith("https://iconta.eu/public/dezabonare?e=ana%40proba-dezabonare.test&s=")
+    assert link.startswith("https://iconta.eu/public/dezabonare?e=ana%40proba-dezabonare.invalid.ro&s=")
     assert corp["headers"] == {"List-Unsubscribe": "<%s>" % link, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}
     assert corp["htmlContent"].startswith("<p>Corp</p>")
     assert _linkul_de_dezabonare(corp["htmlContent"]) == link
@@ -261,7 +270,7 @@ def test_pagina_semnatura_get_post(mediu):
     (buton,) = el.cu_id("dz-confirma")
     (formular,) = [e for e in el.toate if e[0] == "form"]
     assert cod == 200 and buton[0] == "button" and formular[1]["method"] == "post"
-    assert formular[1]["action"] == "/public/dezabonare?e=ana%40proba-dezabonare.test&s=" + dez.semnatura(A)
+    assert formular[1]["action"] == "/public/dezabonare?e=ana%40proba-dezabonare.invalid.ro&s=" + dez.semnatura(A)
     assert dez.MESAJ_CE_RAMANE in el.texte("p")                               # pagina spune ce vine în continuare
     assert _sql("SELECT count(*) FROM public.emailuri_dezabonate WHERE email = %s", (A,)) == [(0,)]   # GET nu dezabonează
     assert uc_public.dezabonare_confirma(A, dez.semnatura(A))[0] == 200

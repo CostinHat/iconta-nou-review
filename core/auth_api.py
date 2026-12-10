@@ -76,6 +76,8 @@ def construieste_payload(user_row):
         "rol": user_row["rol"],
         "firm": user_row.get("accounting_firm_id"),
     }
+    if user_row.get("generatie"):
+        p["generatie"] = user_row["generatie"]
     if user_row.get("preview"):  # [F-preview] token de previzualizare portal (read-only), tab-local
         p["preview"] = True
     return p
@@ -102,7 +104,14 @@ def context_din_token(token, secret=None, acum=None):
     if token_revocat(token):
         return {"ok": False, "mesaj": "Sesiunea s-a încheiat. Intră din nou în cont."}
     p = r["payload"]
-    return {"ok": True, "uid": p.get("uid"), "rol": p.get("rol"), "firm": p.get("firm"),
+    from core.factor_cabinet import ROLURI
+    if p.get("rol") in ROLURI:
+        with db.get_conn() as conn, conn.cursor() as cur:
+            cur.execute("SELECT generatie FROM public.factor_cabinet WHERE user_id=%s", (p.get("uid"),))
+            rand = cur.fetchone()
+        if (rand[0] if rand else None) != p.get("generatie"):
+            return {"ok": False, "mesaj": "Setarea de securitate s-a schimbat. Intră din nou în cont."}
+    return {"ok": True, "generatie":p.get("generatie"), "uid": p.get("uid"), "rol": p.get("rol"), "firm": p.get("firm"),
             "iat": p.get("iat"),  # [reset_parola_v1] pt invalidarea sesiunilor la schimbarea parolei
             "preview": bool(p.get("preview"))}  # [F-preview] read-only enforcement pe backend
 
@@ -164,7 +173,7 @@ def _tenant_client(conn, u):
     return row["nume"], bool(row["accounting_firm_id"])
 
 
-def sesiune_pentru_user(conn, user_id, secret=None):
+def sesiune_pentru_user(conn, user_id, secret=None, cod=None, reinnoire=None):
     """Emite token + user pentru un user_id deja autentificat (magic link). # sesiune_pentru_user_v1"""
     import psycopg2.extras as _E
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
@@ -181,6 +190,13 @@ def sesiune_pentru_user(conn, user_id, secret=None):
     if u["accounting_firm_id"] and u["firma_activa"] is False:
         # [lotul 13, 645] cabinetul suspendat: apelantul spune motivul ales (`uc_admin.mesaj_suspendare(cabinet_id)`)
         return {"ok": False, "cod": "CABINET_SUSPENDAT", "mesaj": "Cabinetul este suspendat.", "cabinet_id": u["accounting_firm_id"]}
+    from core import factor_cabinet
+    if reinnoire is None:
+        refuz = factor_cabinet.verifica(conn, u, cod)
+        if refuz:
+            return refuz
+    else:
+        u["generatie"] = reinnoire.get("generatie")
     token = emite_token(u, secret=secret)
     nume_tenant, tenant_are_cabinet = _tenant_client(conn, u)
     return {"ok": True, "token": token,
@@ -197,7 +213,7 @@ def sesiune_pentru_user(conn, user_id, secret=None):
                      "bun_venit_vazut": bool(u.get("bun_venit_vazut_la"))}}
 
 
-def login(conn, email, parola, secret=None):
+def login(conn, email, parola, secret=None, cod=None):
     """
     Caută userul după email, verifică activ + parolă (dual format), emite token.
     Întoarce {ok, token, user:{id,rol,nume,firm}} sau {ok:False, cod, mesaj}.
@@ -225,6 +241,10 @@ def login(conn, email, parola, secret=None):
     if u["accounting_firm_id"] and u["firma_activa"] is False:
         return {"ok": False, "cod": "CABINET_SUSPENDAT", "mesaj": "Cabinetul este suspendat.", "cabinet_id": u["accounting_firm_id"]}
 
+    from core import factor_cabinet
+    refuz = factor_cabinet.verifica(conn, u, cod)
+    if refuz:
+        return refuz
     token = emite_token(u, secret=secret)
     # [[p90_client_bara]] pentru client: numele firmei lui (tenant) + daca e gestionat de cabinet
     nume_tenant, tenant_are_cabinet = _tenant_client(conn, u)

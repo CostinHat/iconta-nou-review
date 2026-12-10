@@ -989,7 +989,7 @@ def _verifica_si_alerta():
               "(RAM, conexiuni, încărcare care scad singure) nu se trimit: le vezi în panoul „Sănătate server” din Panou Admin.</p></div>")
     # fara alerta: chiar asta e alerta (acelasi canal, Brevo) — esecul ramane in jurnal
     _obs.trimite_email_html_sau_semnaleaza("email alerta sanatate", email,
-                                           "Alertă iConta.eu — sănătate server" if alerte else "iConta.eu — sănătate server: rezolvat", html)
+                                           "Alertă iConta.eu — sănătate server" if alerte else "iConta.eu — sănătate server: rezolvat", html, intern=True)
 
 def _ciclu_sanatate():
     """Un ciclu al buclei de sanatate, cu mai multe procese in minte.
@@ -1017,6 +1017,11 @@ def _ciclu_sanatate():
         _instante.retrage_liderul_mort(conn, "sanatate")
         sunt_lider = _instante.cere_lider(conn, "sanatate")
     if sunt_lider:
+        try:
+            from core import livrare_email
+            livrare_email.ciclu()
+        except Exception as exc:
+            _obs.esec_secundar("Control livrări", exc, alerta=True)
         _verifica_si_alerta()
         # [deficiența 320, 17.10.2026] termenele de peste trei zile, o dată pe zi, pe instanța lider (`core/notificari_termene.py`)
         try:
@@ -1054,7 +1059,7 @@ def admin_sanatate_test_alerta(ctx=Depends(cere_cabinet)):
     if not email:
         raise HTTPException(500, "email superadmin negăsit")
     r = _obs.trimite_email_html(email, "TEST Alertă iConta.eu — sănătate server",   # [317] diacritice, ca alerta reală
-        "<p>Test manual al alertei de sănătate. Dacă ai primit acest email, livrarea funcționează.</p>")
+        "<p>Test manual al alertei de sănătate. Dacă ai primit acest email, livrarea funcționează.</p>", intern=True)
     return {"trimis_catre": email, "rezultat": str(r)}
 
 @app.get("/admin/sanatate/istoric")
@@ -1244,7 +1249,15 @@ def tipare_ai_panou(ctx=Depends(cere_drept(_drepturi.ADMIN))):
 # ============================================================
 #  MODELE intrare
 # ============================================================
+class SetareFactorIn(BaseModel):
+    actiune: str
+    parola: str = ""
+    cod: str = ""
+    activare: str = ""
+
+
 class LoginIn(BaseModel):
+    cod_factor: Optional[str] = None
     email: str
     parola: str
     cod_acces: Optional[str] = None  # [beta_gate_v1] poarta beta
@@ -1720,9 +1733,19 @@ def auth_reinnoieste(ctx=Depends(cere_context)):
         raise _http_din(e)
 
 @app.post("/auth/login")
-def login(date: LoginIn):
+def login(date: LoginIn, request: Request):
     try:
-        return _uc_auth.login(date)
+        return _uc_auth.login(date, ip=_ip_autentificare(request))
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/securitate/factor")
+def factor_cont(date: SetareFactorIn, request: Request, ctx=Depends(cere_cabinet)):
+    from core import factor_cabinet
+    from fastapi.responses import JSONResponse
+    try:
+        return JSONResponse(factor_cabinet.setare(ctx,date,_ip_autentificare(request)), headers={"Cache-Control":"no-store"})
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 
@@ -2067,6 +2090,14 @@ class ResetSeteazaIn(BaseModel):
     token: str
     parola: str
 
+def _ip_autentificare(request):
+    # Uvicorn interpretează XFF numai de la proxy-urile autorizate. În rest contează peer-ul.
+    peer = request.client.host if request.client else "?"
+    if peer in ("127.0.0.1", "::1"):
+        return request.headers.get("x-real-ip") or peer
+    return peer
+
+
 def _ip_client(request):
     # [xff_realip_v1] nginx suprascrie X-Real-IP cu $remote_addr (nefalsificabil); primul hop XFF e
     # controlat de client -> citim X-Real-IP, altfel ULTIMUL hop XFF (adaugat de nginx), altfel peer TCP.
@@ -2127,12 +2158,13 @@ def magic_link_cere(date: MagicCereIn, request: Request):
         raise _http_din(e)
 
 class MagicLoginIn(BaseModel):
+    cod_factor: Optional[str] = None
     token: str
 
 @app.post("/public/magic-login")
-def magic_login(date: MagicLoginIn):
+def magic_login(date: MagicLoginIn, request: Request):
     try:
-        return _uc_public.magic_login(date)
+        return _uc_public.magic_login(date, ip=_ip_autentificare(request))
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 
@@ -8426,6 +8458,14 @@ def public_robots():
            + "Disallow: /\n"                # restul suprafetei (app, /auth, rute API)
            "Sitemap: %s/sitemap-index.xml\n" % _GHID_BAZA)   # [07.10.2026, comanda Costin B] indexul de sitemap-uri
     return Response(content=txt, media_type="text/plain; charset=utf-8")
+
+
+@app.get("/admin/incident-email")
+def admin_incident_email(ctx=Depends(cere_rol("superadmin"))):
+    from core import livrare_email
+    from fastapi.responses import JSONResponse
+    from core import canal_intern
+    return JSONResponse({"inceput": livrare_email.incident_activ(), "depasiri": canal_intern.depasiri(), "sigilare_disponibila": livrare_email.sigilare_disponibila()}, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/admin/versiune")

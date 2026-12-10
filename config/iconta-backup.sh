@@ -4,7 +4,7 @@
 #      MEREU si primul; esecul lui pica scriptul (vizibil in systemd), cum trebuie.
 #   2) OFF-SITE - copie pe Hetzner Storage Box prin rsync-over-SSH (cheie dedicata,
 #      port 23), retentie 30 zile (mai lunga ca local). FAIL-SAFE: orice esec off-site
-#      NU pica backup-ul local; se numara esecurile consecutive; la N -> email Brevo.
+#      NU pica backup-ul local; se numara esecurile consecutive; la N -> alertă în aplicație.
 #   Off-site care esueaza TACIT e mai rau decat lipsa lui -> se logheaza + alerteaza.
 set -euo pipefail
 
@@ -13,22 +13,38 @@ TS=$(date +%Y%m%d_%H%M%S)
 OUT="$DIR/iconta_v2_$TS.dump"
 
 # ---- 1) BACKUP LOCAL (SACRU) ----
-# [14.10.2026, comanda Costin pct.5] Esecul dump-ului LOCAL era TACUT: `set -e` oprea scriptul inaintea oricarei alerte (alerta
-# exista numai pentru off-site). Acum orice esec pana la sfarsitul pasului local trimite email (acelasi canal Brevo), apoi scriptul
-# cade vizibil, ca inainte. A doua plasa, independenta de acest script: `core/backup_verificare.py` (zilnic 04:30, din aplicatie).
+# Utilizatorul postgres înregistrează numai tipul. Aplicația aplică plafonul global.
+_alerta() {
+  local tip="$1"
+  [ ! -e "$DIR/.alertat_$tip" ] || return 0
+  if PGCONNECT_TIMEOUT=5 psql -X -w -v ON_ERROR_STOP=1 -d iconta_v2 -v tip="$tip" <<'SQL'
+INSERT INTO public.alerte_cooldown(categorie,ultima_trimitere)
+VALUES ('s8:backup:' || :'tip',clock_timestamp()) ON CONFLICT (categorie) DO NOTHING;
+SQL
+  then
+    touch "$DIR/.alertat_$tip" || echo "Marcajul de backup lipsește" >&2
+  else
+    # Directorul dedicat are setgid și grupul aplicației. Nu expune directorul dumpurilor.
+    local marcaje="${ICONTA_BACKUP_MARCAJE:-/var/lib/iconta/alerte-backup}"
+    local tmp
+    if tmp=$(mktemp "$marcaje/.$tip.XXXXXXXX") && chmod 0640 "$tmp" && mv -fT -- "$tmp" "$marcaje/$tip"; then
+      touch "$DIR/.alertat_$tip"
+      echo "$(date -Is) alerta de backup $tip a rămas pe disc" >&2
+    else
+      [ -z "${tmp:-}" ] || rm -f -- "$tmp"
+      echo "$(date -Is) alerta de backup $tip nu a putut fi înregistrată nici pe disc" >&2
+    fi
+  fi
+}
 _alerta_local() {
   echo "$(date -Is) backup LOCAL ESUAT (linia $1)" >&2
-  if [ -n "${BREVO_API_KEY:-}" ]; then
-    curl -s -X POST https://api.brevo.com/v3/smtp/email \
-      -H "api-key: ${BREVO_API_KEY}" -H "content-type: application/json" \
-      -d "{\"sender\":{\"email\":\"contact@iconta.eu\",\"name\":\"iConta Alerte\"},\"to\":[{\"email\":\"${ICONTA_ALERTA_EMAIL:-contact@iconta.eu}\"}],\"subject\":\"[iConta] Backup LOCAL esuat\",\"textContent\":\"pg_dump-ul local al bazei iconta_v2 a esuat (linia $1 din iconta-backup.sh). Nu exista backup proaspat. Verifica: journalctl -u iconta-backup.\"}" >/dev/null 2>&1 \
-      || echo "$(date -Is) alerta email NETRIMISA (Brevo indisponibil)" >&2
-  fi
+  _alerta local
 }
 trap '_alerta_local $LINENO' ERR
 pg_dump -d iconta_v2 -Fc -f "$OUT"
 find "$DIR" -name 'iconta_v2_*.dump' -mtime +7 -delete
 echo "$(date -Is) backup LOCAL OK: $OUT ($(du -h "$OUT" | cut -f1))"
+rm -f "$DIR/.alertat_local"
 trap - ERR   # pasul local s-a incheiat; off-site-ul are propria lui alerta (mai jos)
 
 # ---- 2) COPIE OFF-SITE (fail-safe) ----
@@ -71,19 +87,10 @@ offsite() {
 # `if offsite` suspenda set -e in corpul functiei -> esecul off-site NU pica scriptul
 if offsite; then
   echo 0 > "$FAIL_FILE"
+  rm -f "$DIR/.alertat_offsite"
 else
   n=$(( $(cat "$FAIL_FILE" 2>/dev/null || echo 0) + 1 ))
   echo "$n" > "$FAIL_FILE"
   echo "$(date -Is) backup OFF-SITE ESUAT (esec consecutiv #${n}) - LOCAL e OK" >&2
-  # FAZA 2: email Brevo la N esecuri consecutive (acelasi canal ca core/observare.py).
-  # BREVO_API_KEY vine prin EnvironmentFile in systemd (citit ca root, injectat inainte
-  # de drop la postgres). curl direct = acelasi endpoint Brevo, fara dependenta de codul
-  # app pe care userul postgres nu-l poate accesa.
-  if [ "$n" -ge "$FAIL_PRAG" ] && [ -n "${BREVO_API_KEY:-}" ]; then
-    curl -s -X POST https://api.brevo.com/v3/smtp/email \
-      -H "api-key: ${BREVO_API_KEY}" -H "content-type: application/json" \
-      -d "{\"sender\":{\"email\":\"contact@iconta.eu\",\"name\":\"iConta Alerte\"},\"to\":[{\"email\":\"${ICONTA_ALERTA_EMAIL:-contact@iconta.eu}\"}],\"subject\":\"[iConta] Backup off-site esuat (${n} rulari consecutive)\",\"textContent\":\"Backup-ul off-site catre Storage Box a esuat ${n} rulari consecutive. Backup-ul LOCAL functioneaza (nu s-au pierdut date). Verifica cheia SSH / reteaua / spatiul Storage Box.\"}" >/dev/null 2>&1 \
-      && echo "$(date -Is) alerta email trimisa (esec off-site #${n})" \
-      || echo "$(date -Is) alerta email NETRIMISA (Brevo indisponibil)" >&2
-  fi
+  if [ "$n" -ge "$FAIL_PRAG" ]; then _alerta offsite; fi
 fi

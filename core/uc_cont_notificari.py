@@ -91,6 +91,10 @@ def _stare(cur, uid):
     st["complet"] = bool(p[5]) or (bool(r[0]) and bool(p[1]))
     st["nota_emailuri_cont"] = NOTA_EMAILURI_CONT
     st["nota_sinteza"] = _nota_sinteza(cur, uid, st["grupuri"])
+    if p[2] == "superadmin":
+        st.update(canal="email", whatsapp_disponibil=False, acord=False, doar_email=True,
+                  whatsapp_motiv="Notificările platformei se trimit prin email.",
+                  nota_emailuri_cont="Bifele decid ce primești pe email. Clopoțelul păstrează toate notificările.")
     return st
 
 
@@ -129,6 +133,8 @@ def telefon_seteaza(date, ctx):
 
 def cere_cod(date, ctx):
     """Bifa de acord + codul pe WhatsApp. Fără bifă nu se trimite nimic (nici codul)."""
+    if ctx.get("rol") == "superadmin":
+        raise _erori.FaraDrept("Notificările platformei se trimit prin email.")
     if not date.acord:
         raise _refuz_camp(_erori.CerereGresita, COD_ACORD_LIPSA, "not-acord", MESAJ_ACORD_LIPSA)
     with db.get_conn() as conn:
@@ -185,6 +191,8 @@ def canal_seteaza(date, ctx):
     Acordul retras: canalul e email. WhatsApp cere numărul confirmat și acordul. Salvarea bifelor cere telefonul (prima intrare)."""
     import json
     from core import notificari as _n
+    if date.canal == "whatsapp" and ctx.get("rol") == "superadmin":
+        raise _erori.FaraDrept("Notificările platformei se trimit prin email.")
     if date.canal not in CANALE:
         raise _refuz_camp(_erori.CerereGresita, COD_CANAL_INVALID, "not-canal", MESAJ_CANAL_INVALID)
     with db.get_conn() as conn:

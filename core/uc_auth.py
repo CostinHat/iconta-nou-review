@@ -18,25 +18,33 @@ from core import repo_utilizatori
 from core import cui_forma as _forma_cui
 
 
-def login(date):
+def login(date, ip=None):
     """[P7 · use-case] Corpul rutei `/auth/login`; docstringul ei a ramas in stratul HTTP."""
     _email = (date.email or "").strip().lower()
-    if _uc_comun._login_blocat(_email):  # [login_lockout_v1] 5 esecuri / 15 min per cont
-        raise _erori.PreaDes("Prea multe încercări eșuate pentru acest cont. Încearcă din nou peste câteva minute.")
+    from core import protectie_login as gard
+    alerta = None
     with db.get_conn() as conn:
-        r = auth_api.login(conn, date.email, date.parola)
+        sursa = gard.incepe(conn,ip,_email)
+        r = auth_api.login(conn, date.email, date.parola, cod=getattr(date, "cod_factor", None))
+        if r.get("necesita_cod"):
+            return {"necesita_cod": True}
+        if r["ok"]:
+            gard.sp.login_reset(conn,_email)
+        elif r.get("cod") != "CABINET_SUSPENDAT":
+            alerta = gard.esec(conn,sursa,_email)
+    gard.semnal(alerta)
     if not r["ok"] and r.get("cod") == "CABINET_SUSPENDAT":
         # [lotul 13, 645] parola e corectă (auth_api o verifică înaintea suspendării), deci omul cabinetului află motivul ales, fără
         # linie de contact; nota internă a suspendării nu se arată
         from core import uc_admin as _uc_admin
         raise _erori.Neautentificat(_uc_admin.mesaj_suspendare(r.get("cabinet_id")))
     if not r["ok"]:
-        _uc_comun._login_esec(_email)
+        if r.get("cod") == "FACTOR_INVALID":
+            raise _erori.Neautentificat(r["mesaj"])
         if _asteapta_confirmare(_email, date.parola):
             from core import inregistrare_libera as _il
             raise _erori.Neautentificat(_il.MESAJ_NECONFIRMAT)
         raise _erori.Neautentificat(r["mesaj"])
-    _uc_comun._login_reset(_email)
     # [beta_gate_v1 SCOS 14.08] poarta "Site in lucru" eliminata - acces liber (decizie Costin).
     try:
         with db.get_conn() as conn2:
@@ -76,7 +84,7 @@ def reinnoieste(ctx):
             r = repo_main.select_u(cur, ctx)
         if r and r[1] is not None and ctx.get("iat") is not None and ctx["iat"] < r[1]:
             raise _erori.Neautentificat(MESAJ_REINNOIRE_INVALIDATA)
-        s = auth_api.sesiune_pentru_user(conn, ctx["uid"])
+        s = auth_api.sesiune_pentru_user(conn, ctx["uid"], reinnoire=ctx)
         conn.rollback()
     if not s.get("ok") and s.get("cod") == "CABINET_SUSPENDAT":   # [645] motivul suspendării, ca la logare
         from core import uc_admin as _uc_admin
@@ -151,6 +159,8 @@ def register(date, ip=None):
     eu”): contul se creează pe loc — linkul a ajuns la emailul invitat, deci emailul e dovedit. FĂRĂ invitație: numai dacă
     înregistrarea e liberă (comutatorul din Panou Admin, `setari_platforma`) și emailul poate pleca; atunci formularul devine o CERERE
     ÎN AȘTEPTARE (`inregistrare_libera`) și pleacă linkul de confirmare — contul, acordul și firma apar abia la clic."""
+    from core import protectie_login
+    protectie_login.inscriere()
     _versiune_termeni = _valideaza_formularul(date)
     if str(getattr(date, "invitatie", "") or "").strip():
         return _register_cu_invitatie(date, _versiune_termeni)
@@ -255,7 +265,8 @@ def _trimite_confirmarea(email, nume_cabinet, tok):
             "singură dată. Până la confirmare contul nu există: nu te poți autentifica și nu se creează nicio firmă.</p>"
             "<p>Dacă nu tu ai cerut contul, ignoră acest email — fără clic nu se creează nimic.</p>") % (
                 _esc(nume_cabinet), link, _esc(_cate(_il.VALABILITATE_ORE, "oră", "ore")))
-    return _obs.trimite_email_html_sau_semnaleaza("email confirmare inregistrare", email, "Confirmă contul iConta.eu", html, alerta=True)
+    from core import inregistrare_libera as _il
+    return _obs.trimite_email_html_sau_semnaleaza("email confirmare inregistrare", email, "Confirmă contul iConta.eu", html, alerta=True, cerere=_il._hash(tok))
 
 
 def inregistrari_neconfirmate(ctx):
@@ -367,7 +378,7 @@ def _anunta_cabinet_nou(nume_cabinet, email, cale):
     html = ("<p>Cabinet nou pe iConta.eu: <b>%s</b> (%s), creat la %s, prin %s.</p>"
             "<p>Îl vezi în Panou Admin &rarr; Activitate cabinete.</p>") % (_esc(nume_cabinet), _esc(email), _esc(acum), _esc(cale))
     return _obs.trimite_email_html_sau_semnaleaza("email anunt cabinet nou", dest, "[iConta.eu] Cabinet nou: %s" % nume_cabinet,
-                                                  html)   # [lotul 13, 13.1 pct.1] tranzacțional: Postmark, rezerva Brevo
+                                                  html, intern=True)
 
 
 def _anaf_firma_proprie(cui):

@@ -197,9 +197,9 @@ def _mediu(baza):
         if not dsn:
             raise SystemExit("DSN-ul de producție nu se poate citi (%s) — refuz" % mediu_test.CALE_DB_ENV)
         env["DATABASE_URL"] = dsn
-    for k in ("ANTHROPIC_API_KEY", "BREVO_API_KEY"):      # nimic trimis în afară dintr-o amprentă
-        os.environ.pop(k, None)
     os.environ.update(env)
+    for k in ("POSTMARK_SERVER_TOKEN", "ANTHROPIC_API_KEY", "BREVO_API_KEY", "RESEND_API_KEY", "WHATSAPP_TOKEN"):      # nimic trimis în afară dintr-o amprentă
+        os.environ.pop(k, None)
     os.environ["PGOPTIONS"] = READ_ONLY
 
 

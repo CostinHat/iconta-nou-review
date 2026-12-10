@@ -338,8 +338,8 @@ def test_rutele_publice_ale_lotului(monkeypatch):
 
 
 # ── 6. Postmark ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-def test_tranzactionalele_pe_postmark_cand_exista_tokenul(monkeypatch):
-    """MUTAȚIE: `not informativ and` scos din condiția Postmark -> informativul pleacă pe Postmark -> pică (al doilea assert)."""
+def test_tranzactionalele_brevo_chiar_cu_token_vechi(monkeypatch):
+    """AC411. Tranzacționale fără antetul de dezabonare, informative cu antet."""
     from core import observare as O
     cereri = []
 
@@ -353,18 +353,21 @@ def test_tranzactionalele_pe_postmark_cand_exista_tokenul(monkeypatch):
             return False
 
         def read(self):
-            return json.dumps({"ErrorCode": 0, "MessageID": "x"}).encode()
+            return json.dumps({"messageId":"x"}).encode()
 
     monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout=0: cereri.append(req) or _R())
     monkeypatch.delenv("ICONTA_EMAIL_CUTIE", raising=False)
+    from core import livrare_email
+    monkeypatch.setattr(livrare_email, "inscrie", lambda *args: 1)
+    monkeypatch.setattr(livrare_email,"noteaza",lambda *a:None)
     monkeypatch.setenv("POSTMARK_SERVER_TOKEN", "pm")
     monkeypatch.setenv("BREVO_API_KEY", "bv")
     monkeypatch.setattr(O, "refuz_dezabonare", lambda catre: None)
     assert O.trimite_email_html("a@b.ro", "Resetare", "<p>x</p>") is True
     assert O.trimite_email_html("a@b.ro", "Sinteza", "<p>x</p>", informativ=True) is True
-    assert [r.full_url for r in cereri] == ["https://api.postmarkapp.com/email", "https://api.brevo.com/v3/smtp/email"]
-    assert cereri[0].headers["X-postmark-server-token"] == "pm"
-    assert json.loads(cereri[0].data)["MessageStream"] == "outbound"
+    assert [r.full_url for r in cereri] == ["https://api.brevo.com/v3/smtp/email", "https://api.brevo.com/v3/smtp/email"]
+    assert cereri[0].headers["Api-key"] == "bv"
+    assert "headers" not in json.loads(cereri[0].data) and "headers" in json.loads(cereri[1].data)
     src = io.open(os.path.join(RAD, "core", "uc_public.py"), encoding="utf-8").read() + io.open(
         os.path.join(RAD, "core", "uc_auth.py"), encoding="utf-8").read()
     for eticheta in ("email resetare parola", "email link de logare", "email confirmare inregistrare"):

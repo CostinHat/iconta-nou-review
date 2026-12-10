@@ -137,6 +137,22 @@ def test_tiparele_de_secrete_dau_exact_lista_inchisa():
     (`CAB_PAROLA = "…"`) ar fi apărut aici ca intrări nedeclarate."""
     tipare = {n: re.compile(t) for n, t, _d in ss.TIPARE if n in _TIPARE}
     assert set(tipare) == set(_TIPARE), "scannerul nu mai are tiparele: %s" % (set(_TIPARE) - set(tipare))
+    # S8. DSN-ul fictiv pe socket privat, numele unei chei sessionStorage și
+    # cele trei expandări ale variabilei shell. Se leagă de linia S7 întreagă,
+    # inclusiv sintaxa, și de apariția unică. Un literal înlocuit rămâne roșu.
+    import hashlib
+    linii_inerte = {
+        ('docs/dovezi/17_5_F156/c266/server_privat.py', 'SIR_CONEXIUNE_CU_PAROLA'):
+            '3489e061acefc3756d86671f805c2e1df385fd49e2a6b1a07c844302935bd2a8',
+        ('frontend_test/e2e/e2e_portal_17_5_L.py', 'PAROLA_ATRIBUITA'):
+            'ecb2ae4e9c04e162373300c3879339024500a48be3acb99b3d234569668df870',
+        ('scripts/baza_test.sh', 'PGPASSWORD'):
+            '839ce622f6771cb75e55bd23ca6567371e7f978177b47b832046821f9de1e58e',
+        ('scripts/calibreaza_16_1_C3.py', 'PGPASSWORD'):
+            '00012fb143a7b3a8c2cd14a7c4dc13220af99d2a32a9d982c34ec322685c0bb8',
+        ('scripts/porneste_8019.sh', 'PGPASSWORD'):
+            'fb7a4a45e0d6d18bd41d9aed6cdd542d92ea8333a03ac913f69805c60934f83c',
+    }
     gasit = Counter()
     for f in _urmarite():
         t = _text(f)
@@ -145,8 +161,12 @@ def test_tiparele_de_secrete_dau_exact_lista_inchisa():
         for n, rx in tipare.items():
             k = len(rx.findall(t))
             if k:
+                if (f, n) in linii_inerte:
+                    linii = [x for x in t.splitlines() if rx.search(x)]
+                    assert k == len(linii) == 1 and hashlib.sha256(linii[0].encode()).hexdigest() == linii_inerte[(f, n)], (f, n)
                 gasit[(f, n)] = k
     declarat = {k: v[0] for k, v in _PERMISE.items()}
+    declarat.update({x: 1 for x in linii_inerte})
     noi = sorted("%s [%s] x%d" % (f, n, k) for (f, n), k in gasit.items() if declarat.get((f, n)) != k)
     disparute = sorted("%s [%s] (declarat %d, găsit %d)" % (f, n, v, gasit.get((f, n), 0))
                        for (f, n), v in declarat.items() if gasit.get((f, n), 0) != v)

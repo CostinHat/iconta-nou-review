@@ -1,3 +1,4 @@
+import { cereCod } from "../factor.js";
 // login.js — poarta de intrare.
 // Bara sus: logo + buton "Acces". Acces deschide central un modal umbrit
 // cu 2 optiuni: Intra in cont (login existent) / Client nou (inregistrare cabinet).
@@ -365,11 +366,18 @@ export function ecranLogin(radacina) {
       buton.disabled = true;
       buton.textContent = "Se verifică…";
       try {
-        const r = await api.post("/auth/login", {
+        const dateLogin = {
           email: email.value.trim(),
           parola: parola.value,
           cod_acces: (document.getElementById("login-cod")?.value || "").trim(),
-        });
+        };
+        let r = await api.post("/auth/login", dateLogin);
+        if (r.necesita_cod) {
+          const cod_factor = await cereCod();
+          if (!cod_factor) throw { mesaj: "Autentificarea a fost anulată." };
+          r = await api.post("/auth/login", { ...dateLogin, cod_factor });
+        }
+        if (!r.token) throw { mesaj: "Autentificarea nu a reușit. Încearcă din nou." };
         sesiune.intra(r.token, r.user);
       } catch (e) {
         arataEroare(e.mesaj || "Autentificare eșuată.");
@@ -438,7 +446,7 @@ export function ecranLogin(radacina) {
         <img class="login-logo-img" src="/static/logo_login.png" alt="iConta.eu">
         <span class="login-tagline">Contabilitatea cu control fiscal</span>
       </div>
-      <div class="caseta-info" id="reg-verifica"><div class="ci-mesaj">Emailul de confirmare a plecat la <b>${esc(em)}</b>. Apasă linkul din el (valabil ${esc(cate(ore || 24, "oră", "ore"))}) ca să activezi contul. Până atunci contul nu există: nu te poți autentifica și nu se creează nicio firmă.</div></div>
+      <div class="caseta-info" id="reg-verifica"><div class="ci-mesaj">Verifică mesajul de confirmare la <b>${esc(em)}</b>. Apasă linkul din el (valabil ${esc(cate(ore || 24, "oră", "ore"))}) ca să activezi contul. Până atunci contul nu există: nu te poți autentifica și nu se creează nicio firmă.</div></div>
       <p class="ecran-nota" style="margin:12px 0 0">Nu l-ai primit în câteva minute? Verifică și dosarul Spam.</p>
     `;
     modal.querySelector("#acces-x").addEventListener("click", inchideOverlay);

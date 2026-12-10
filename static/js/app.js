@@ -1,3 +1,4 @@
+import { cereCod } from "./factor.js";
 // app.js — punctul de pornire. Login -> navigator cu desktopul rolului.
 
 // [handler_global_erori_v1] Design System: nicio tacere la eroare, nici la nivel de aplicatie.
@@ -167,16 +168,23 @@ async function randeaza() {
   const _mag = (location.hash.match(/#magic=([\w-]+)/) || [])[1];  /* magic_login_fe_v1 */
   if (_mag) {
     location.hash = "";
-    fetch("/public/magic-login", { method: "POST",
+    const intraCuLink = (cod_factor) => fetch("/public/magic-login", { method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: _mag }) })
+      body: JSON.stringify({ token: _mag, cod_factor }) })
       .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
-      .then(({ ok, d }) => {
-        if (!ok) { randeaza(); _bannerLoginEroare(d.detail || "Linkul de logare a expirat sau a fost deja folosit. Intră în cont cu emailul și parola, sau cere un link nou."); return; }
+      .then(async ({ ok, d }) => {
+        if (ok && d.necesita_cod) {
+          const cod = await cereCod();
+          if (cod) return intraCuLink(cod);
+          randeaza();
+          return;
+        }
+        if (!ok || !d.token) { randeaza(); _bannerLoginEroare(d.detail || "Linkul de logare a expirat sau a fost deja folosit. Intră în cont cu emailul și parola, sau cere un link nou."); return; }
         sesiune.intra(d.token, d.user);
         location.reload();
       })
       .catch(() => { randeaza(); _bannerLoginEroare("Nu s-a putut finaliza logarea prin link (probabil o problemă de rețea). Reîncearcă, sau intră cu emailul și parola."); });
+    intraCuLink();
     return;
   }
   /* [R62, 26.08.2026] Confirmarea schimbarii de adresa. Ruta si gardul ei existau de ieri;

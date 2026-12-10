@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
 """Alerta la eșecul backup-ului LOCAL (comanda Costin 14.10.2026, pct.5, verbatim în DECIZII „Lotul 2”) — cele două plase:
-  1. `config/iconta-backup.sh`: un `pg_dump` căzut trimite email (curl Brevo) ÎNAINTE ca scriptul să cadă — până azi `set -e` îl
+  1. `config/iconta-backup.sh`: un `pg_dump` căzut înregistrează alerta în PostgreSQL ÎNAINTE ca scriptul să cadă — până azi `set -e` îl
      oprea fără nicio alertă;
   2. `core/backup_verificare.py`: ultimul dump vechi / trunchiat / necitibil / lipsă -> `RuntimeError` (jobul cron alertează).
 Totul pe fișiere și programe FALSE, într-un director temporar (fără bază, fără /var/backups).
 MUTAȚII: `trap ... ERR` scos din script -> ROȘU; pragul de vârstă ocolit -> ROȘU; citirea integrală scoasă -> ROȘU."""
-import json
 import os
 import subprocess
 import time
@@ -31,14 +30,29 @@ def test_scriptul_alerteaza_cand_dumpul_local_cade(tmp_path):
     bin_ = tmp_path / "bin"
     bin_.mkdir()
     _exe(bin_ / "pg_dump", "exit 1\n")
-    marca = tmp_path / "corp_trimis.json"
-    _exe(bin_ / "curl", 'while [ $# -gt 0 ]; do [ "$1" = "-d" ] && printf "%%s" "$2" > %s; shift; done\n' % marca)
-    r = subprocess.run(["bash", str(script)], capture_output=True, text=True,
-                       env=dict({k: v for k, v in os.environ.items() if k != "ICONTA_ALERTA_EMAIL"},   # destinatarul implicit
-                                PATH="%s:%s" % (bin_, os.environ["PATH"]), BREVO_API_KEY="x"))
-    assert r.returncode != 0                                         # scriptul cade vizibil, ca înainte
-    corp = json.loads(marca.read_text())                             # și a trimis alerta înainte (corpul cererii către Brevo)
-    assert (corp["subject"], corp["to"]) == ("[iConta] Backup LOCAL esuat", [{"email": "contact@iconta.eu"}])
+    marca = tmp_path / "cerere"
+    _exe(bin_ / "psql", 'cat > "$MARCA.sql"\n[ -z "$REFUZ" ] || exit 1\necho "$@" > "$MARCA"\n')
+    _exe(bin_ / "curl", 'touch "$MARCA.curl"; exit 1\n')
+    def ruleaza(**modificari):
+        env = dict(PATH="%s:%s" % (bin_, os.environ["PATH"]), MARCA=str(marca))
+        env.update(modificari)
+        return subprocess.run(["bash", str(script)], capture_output=True, text=True, env=env)
+    assert ruleaza(REFUZ="da").returncode and not marca.exists()
+    r = ruleaza()
+    assert r.returncode != 0
+    assert "tip=local" in marca.read_text() and "s8:backup:" in (tmp_path/"cerere.sql").read_text()
+    assert "curl" not in src and "API_KEY" not in src
+    marca.unlink()
+    assert ruleaza().returncode and not marca.exists()  # Același incident, alt proces.
+    _exe(bin_ / "pg_dump", 'touch "$5"\n')
+    _exe(bin_ / "rsync", "exit 1\n")
+    _exe(bin_ / "sftp", 'exit 1\n')
+    assert ruleaza().returncode == 0 and not marca.exists()
+    assert ruleaza().returncode == 0 and "tip=offsite" in marca.read_text()
+    marca.unlink()
+    assert ruleaza().returncode == 0 and not marca.exists()
+    _exe(bin_ / "pg_dump", 'exit 1\n')
+    assert ruleaza().returncode and marca.exists()
 
 
 def _dump(d, nume, octeti, ore_in_urma):

@@ -2,7 +2,7 @@
 """scripts/alerta_whatsapp.py — alertele lanțului de loturi către Costin (comanda 17.2-A, C227).
 
   python scripts/alerta_whatsapp.py lot <lot> <stare> [<sha> [<motiv>]]   stare = PORNIT | publicat | nepublicat
-  python scripts/alerta_whatsapp.py proba                                 o alertă de probă (lotul «PROBA»)
+  python scripts/alerta_whatsapp.py proba                                 probă locală în jurnal, fără expediere
   python scripts/alerta_whatsapp.py fara-secrete <cale>...                REFUZ (ieșire 1) dacă o cale conține o valoare secretă
 
 Lanțul unei alerte, în ordine: șablonul `iconta_alerta_lot`; mesajul text liber (merge numai în fereastra de 24 de ore după ce Costin a scris
@@ -28,7 +28,7 @@ STARI = ("PORNIT", "publicat", "nepublicat")
 LOT_RE = re.compile(r"[0-9]+\.[0-9]+(-[A-Z][0-9]*)?")
 MOTIV_IMPLICIT = "motiv nescris, vezi raportul lotului"
 LUNGIME_PARAMETRU = 160
-SECRETE = ("WHATSAPP_TOKEN", "WHATSAPP_PIN", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_APP_SECRET", "ALERTA_WA_CATRE")
+SECRETE = ("BREVO_API_KEY", "RESEND_API_KEY", "MFA_FERNET_KEY", "LIVRARE_FERNET_KEY", "WHATSAPP_TOKEN", "WHATSAPP_PIN", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_APP_SECRET", "ALERTA_WA_CATRE")
 UTILIZARE = ("utilizare: alerta_whatsapp.py lot <lot> <PORNIT|publicat|nepublicat> [<sha> [<motiv>]] | proba | fara-secrete <cale>...")
 
 #: șablonul alertei (UTILITY, fără conținut fiscal); trimis spre aprobare de `scripts/whatsapp_meta.py sabloane --trimite`
@@ -52,7 +52,7 @@ def compune(lot, stare, sha, motiv, acum):
         v2 = "PORNIT %s" % ora
     elif stare == "publicat":
         sha = (sha or "").strip()
-        v2 = "publicat %s %s" % (sha[:8], ora) if sha and sha != "-" else "publicat %s" % ora
+        v2 = "OPRIT %s: publicat" % ora + (" " + sha[:8] if sha and sha != "-" else "")
     else:
         v2 = "OPRIT %s: %s" % (ora, curata(motiv or "") or MOTIV_IMPLICIT)
     return curata(lot), curata(v2)
@@ -158,7 +158,7 @@ def _email(v1, v2):
         return
     try:
         ok = observare.trimite_email_html(adresa, "[iConta.eu] Lotul %s: %s" % (v1, v2),
-                                          "<p>Lotul %s: %s</p>" % (html.escape(v1), html.escape(v2)))
+                                          "<p>Lotul %s: %s</p>" % (html.escape(v1), html.escape(v2)), intern=True)
     except Exception as e:  # noqa: BLE001
         _jurnal(v1, v2, "email", "netrimis: %s" % type(e).__name__)
         return
@@ -178,7 +178,7 @@ def _lant(v1, v2, stare):
 
 def alerta(lot, stare, sha="", motiv="", acum=None):
     """Alerta unui lot. Nu ridică nimic; un nume de lot în afara formei nu trimite nimic."""
-    if not LOT_RE.fullmatch(lot or ""):
+    if not LOT_RE.fullmatch(lot or "") or stare not in STARI:
         _jurnal(lot, "-", "-", "lot ignorat")
         return
     v1, v2 = compune(lot, stare, sha, motiv, acum or datetime.datetime.now())
@@ -187,7 +187,7 @@ def alerta(lot, stare, sha="", motiv="", acum=None):
 
 def proba(acum=None):
     acum = acum or datetime.datetime.now()
-    _lant("PROBA", "proba alertă %s" % acum.strftime("%H:%M"), "PORNIT")
+    _jurnal("PROBA", "probă locală %s" % acum.strftime("%H:%M"), "-", "fără trimitere")
 
 
 def _fisiere(cai):

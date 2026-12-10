@@ -121,12 +121,14 @@ def marcheaza_trimis(cur, token):
 def neconfirmate(cur, acum=None):
     """[deficiența 282] Cererile neconfirmate (și cele expirate, până la ștergerea lor după PASTRARE_ZILE), cele mai noi întâi."""
     acum = acum or datetime.datetime.now(datetime.timezone.utc)
-    cur.execute("SELECT id, creat_la, nume_cabinet, email, email_trimis_la, expira_la, retrimiteri FROM public.inregistrari_in_asteptare "
+    cur.execute("SELECT id, creat_la, nume_cabinet, email, email_trimis_la, expira_la, retrimiteri, "
+                "(SELECT stare FROM public.livrari_tranzactionale WHERE cerere=i.token_hash) "
+                "FROM public.inregistrari_in_asteptare i "
                 "WHERE confirmata_la IS NULL ORDER BY creat_la DESC")
     return [{"id": r[0], "creat_la": r[1].isoformat(), "nume_cabinet": r[2], "email": r[3],
              "email_trimis_la": r[4].isoformat() if r[4] else None, "expira_la": r[5].isoformat(), "expirata": r[5] < acum,
              "se_sterge_la": (r[5] + datetime.timedelta(days=PASTRARE_ZILE)).isoformat(),   # [316]
-             "retrimiteri": r[6]} for r in cur.fetchall()]
+             "retrimiteri": r[6], "livrare": r[7]} for r in cur.fetchall()]
 
 
 def cerere_neconfirmata(cur, cerere_id):

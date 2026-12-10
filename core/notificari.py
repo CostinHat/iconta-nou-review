@@ -211,14 +211,17 @@ def html_email(tip, text=None):
     notificării din clopoțel, fără conținutul fiscal (motivul, cifrele rămân în aplicație). Pe WhatsApp pleacă în continuare numai
     eticheta (șablonul Meta)."""
     rez = rezumat(text)
+    numai_email = TIPURI[tip]["cine"] == "superadmin"
     detaliu = ("<p style='background:#f3f6fa;border-left:3px solid #3d8fd6;padding:8px 12px'>%s</p>"
                "<p style='color:#374151'>Detaliile sunt în aplicație.</p>" % _esc(rez)) if rez else ""
     return ("<div style='font-family:Arial,sans-serif;max-width:520px'>"
             "<p><b>%s</b></p>%s"
             "<p><a href='%s' style='background:#3d8fd6;color:#fff;padding:9px 18px;border-radius:6px;text-decoration:none'>"
             "Deschide iConta.eu</a></p>"
-            "<p style='color:#6b7280;font-size:12px'>Notificările tale vin pe email. Le poți primi pe WhatsApp din Setări cont → "
-            "Notificări.</p></div>") % (_esc(_propozitie(TIPURI[tip]["eticheta"])), detaliu, _esc(link(tip)))
+            "<p style='color:#6b7280;font-size:12px'>%s</p></div>") % (
+                _esc(_propozitie(TIPURI[tip]["eticheta"])), detaliu, _esc(link(tip)),
+                "Această notificare vine pe email." if numai_email else
+                "Notificările tale vin pe email. Le poți primi pe WhatsApp din Setări cont → Notificări.")
 
 
 def subiect_email(tip):
@@ -234,7 +237,8 @@ def _jurnal(nid, user_id, tip, canal, stare, mesaj_id=None, rezerva=False, detal
 
 
 def _pe_email(nid, d, tip, rezerva=False, detaliu=None):
-    ok = _obs.trimite_email_html_sau_semnaleaza("notificare %s" % tip, d["email"], subiect_email(tip), html_email(tip, d.get("text")))
+    ok = _obs.trimite_email_html_sau_semnaleaza("notificare %s" % tip, d["email"], subiect_email(tip), html_email(tip, d.get("text")),
+                                                  intern=TIPURI[tip]["cine"]=="superadmin")
     _jurnal(nid, d["uid"], tip, "email", "trimis" if ok else "netrimis", rezerva=rezerva, detaliu=detaliu)
     return "email" if ok else "netrimis"
 
@@ -243,6 +247,9 @@ def livreaza(nid, d, tip):
     """O notificare, pe canalul omului. Întoarce canalul pe care a plecat: 'whatsapp' | 'email' | 'netrimis'."""
     if tip not in TIPURI:
         raise ValueError("tip de notificare fără etichetă de livrare: %r" % tip)
+    # D1. Preferința salvată înainte de S8 nu poate devia alertele platformei.
+    if TIPURI[tip]["cine"] == "superadmin":
+        return _pe_email(nid, d, tip)
     if pe_whatsapp(d):
         try:
             mid = _wa.trimite_notificare(d["telefon"], TIPURI[tip]["eticheta"], TIPURI[tip]["deschide"])

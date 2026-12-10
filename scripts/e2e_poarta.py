@@ -38,7 +38,7 @@ TEMP = os.environ.get("E2E_TEMP", "/tmp/e2e_poarta")
 
 #: cheile canalelor care trimit mesaje unor oameni (email, WhatsApp): proba nu le primește. Garda `core/test_proba_fara_trimitere.py`
 #: compară lista cu cheile pe care le citesc modulele de trimitere.
-CHEI_TRIMITERE = ("BREVO_API_KEY", "POSTMARK_SERVER_TOKEN", "WHATSAPP_TOKEN")
+CHEI_TRIMITERE = ("BREVO_API_KEY", "RESEND_API_KEY", "POSTMARK_SERVER_TOKEN", "WHATSAPP_TOKEN")
 
 
 def _env_test():
@@ -53,6 +53,9 @@ def _env_test():
                 env[k.strip()] = v.strip().strip('"').strip("'")
     # nimic trimis în afară din probă: fiecare cheie a unui canal care TRIMITE spre oameni (`CHEI_TRIMITERE`) se scoate — [C, lotul 9]
     # cheile WhatsApp au intrat în `api_keys.env` (comanda 9.1 D1), iar proba le-ar fi moștenit
+    from cryptography.fernet import Fernet
+    for secret in ("MFA_FERNET_KEY","LIVRARE_FERNET_KEY"):
+        env[secret] = Fernet.generate_key().decode()
     for k in CHEI_TRIMITERE:
         env.pop(k, None)
     # [15.10.2026, lotul 4] emailurile aplicației de probă se scriu în cutia de test (`observare._in_cutia_de_test`): linkul de

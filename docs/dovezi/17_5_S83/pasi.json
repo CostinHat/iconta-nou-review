@@ -1,0 +1,18 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "cabinet",
+      "operator": "text_vizibil",
+      "valoare": "Suport",
+      "cheie": "dom:.cab-salut [data-banda=\"raport\"] .cab-card-titlu|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "setari",
+      "operator": "text_vizibil",
+      "valoare": "Autentificare în doi pași",
+      "cheie": "dom:#set-factor-card|text"
+    }
+  ]
+}

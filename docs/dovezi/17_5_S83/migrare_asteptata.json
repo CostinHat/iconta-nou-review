@@ -1,0 +1,7 @@
+{
+  "lot": "17.5-S83",
+  "fisier": "core/migrare_securitate_s8.py",
+  "digest": "0e42fe809d46b80174fad907a320851aae1ca844ef0552f66b45623b2f19514a",
+  "tabel": "factor_cabinet",
+  "coloana": "user_id"
+}

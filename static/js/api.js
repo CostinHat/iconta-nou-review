@@ -141,10 +141,34 @@ async function _reinnoiesteDacaTrebuie() {
   }
   await _reinnoireInCurs;
 }
-async function _cuSesiune(trimite) {   // trimite(token) -> Promise<Response>
+let rotatieFactor = null;
+
+async function _cuSesiune(trimite, schimbaFactor = false) {   // trimite(token) -> Promise<Response>
   await _reinnoiesteDacaTrebuie();
   const token = sesiune.token();
+  if (schimbaFactor && token) {
+    // Serverul invalidează generația precedentă înainte să sosească aici noul token.
+    const rotatie = { vechi: token, nou: null };
+    rotatieFactor = rotatie;
+    rotatie.raspuns = (async () => {
+      const raspuns = await trimite(token);
+      if (raspuns.ok && sesiune.token() === token) {
+        const date = await raspuns.clone().json();
+        if (date.token && sesiune.token() === token) {
+          rotatie.nou = date.token;
+          sesiune.reinnoieste(date.token);
+        }
+      }
+      return raspuns;
+    })();
+    return rotatie.raspuns;
+  }
   const r = await trimite(token);
+  const rotatie = rotatieFactor;
+  if (r.status === 401 && rotatie && token === rotatie.vechi) {
+    try { await rotatie.raspuns; } catch { /* se aplică reautentificarea obișnuită */ }
+    if (rotatie.nou && sesiune.token() === rotatie.nou) return trimite(rotatie.nou);
+  }
   if (r.status !== 401 || !token) return r;
   if (!sesiune.estePreview() && await ceraReautentificare()) return trimite(sesiune.token());
   sesiune.inchideLocal();
@@ -163,7 +187,7 @@ async function _cere(metoda, cale, corp) {
     const h = Object.assign({}, optiuni.headers);
     if (token) h["Authorization"] = "Bearer " + token;
     return fetch(cale, Object.assign({}, optiuni, { headers: h }));
-  });
+  }, cale === "/securitate/factor" && ["activeaza", "dezactiveaza"].includes(corp?.actiune));
 
   let date = null;
   try { date = await r.json(); } catch { date = null; }

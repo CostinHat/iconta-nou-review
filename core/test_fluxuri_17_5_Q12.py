@@ -181,8 +181,11 @@ def test_ac192_niciun_transport_extern_nici_rezerva(monkeypatch, capsys):
             return False
 
         def read(self):
-            return b'{"ErrorCode": 0}'
+            return b'{"messageId":"x"}'
     monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: apeluri.append(req.full_url) or Raspuns())
+    from core import livrare_email
+    monkeypatch.setattr(livrare_email,"inscrie",lambda *a:1)
+    monkeypatch.setattr(livrare_email,"noteaza",lambda *a:None)
     monkeypatch.setenv("POSTMARK_SERVER_TOKEN", "pm_fals")
     monkeypatch.setenv("BREVO_API_KEY", "brevo_fals")
     monkeypatch.delenv("ICONTA_EMAIL_CUTIE", raising=False)
@@ -192,7 +195,7 @@ def test_ac192_niciun_transport_extern_nici_rezerva(monkeypatch, capsys):
     jurnal = capsys.readouterr().out
     assert "domeniu rezervat de test" in jurnal and "a@exemplu" not in jurnal          # jurnalul fără partea personală a adresei
     assert observare.trimite_email_html("control@iconta.eu", "Probă", "<p>x</p>") is True
-    assert apeluri == ["https://api.postmarkapp.com/email"]                           # controlul permis trece pe transport
+    assert apeluri == ["https://api.brevo.com/v3/smtp/email"]                           # controlul permis trece pe transport
 
 
 def test_ac192_cutia_de_test_ramane_transportul_de_proba(monkeypatch, tmp_path):
@@ -378,8 +381,10 @@ def test_ac195_sesiunea_veche_expira_autentificarea_noua_reuseste():
     from core import auth_api, db
     db.init_pool()  # Verificarea sesiunii consultă acum și registrul revocărilor.
     user = {"id": 7, "rol": "cabinet", "accounting_firm_id": 1, "email": "proba@iconta.eu"}
-    vechi = auth_api.emite_token(user, secret="secret-vechi-proba-q12-0123456789abcdef")
-    assert auth_api.context_din_token(vechi, secret="secret-vechi-proba-q12-0123456789abcdef")["ok"] is True
-    assert auth_api.context_din_token(vechi, secret="secret-nou-proba-q12-0123456789abcdef0")["ok"] is False      # după rotație
-    nou = auth_api.emite_token(user, secret="secret-nou-proba-q12-0123456789abcdef0")
-    assert auth_api.context_din_token(nou, secret="secret-nou-proba-q12-0123456789abcdef0")["ok"] is True
+    import secrets
+    prima, a_doua = secrets.token_hex(32), secrets.token_hex(32)
+    vechi = auth_api.emite_token(user, secret=prima)
+    assert auth_api.context_din_token(vechi, secret=prima)["ok"] is True
+    assert auth_api.context_din_token(vechi, secret=a_doua)["ok"] is False      # după rotație
+    nou = auth_api.emite_token(user, secret=a_doua)
+    assert auth_api.context_din_token(nou, secret=a_doua)["ok"] is True

@@ -15,6 +15,8 @@ export async function randeazaSetari(corp, nav) {
       { titlu: "Contul meu", itemi: [
         { cheie: "profil", titlu: "Date profil" },
         { cheie: "parola", titlu: "Schimbă parola" },
+        ...(["admin_firma", "angajat", "superadmin"].includes(u.rol)
+          ? [{ cheie: "factor", titlu: "Autentificare în doi pași" }] : []),
         { cheie: "notificari", titlu: "Notificări" },   // [17.10.2026, lotul 7 pct.2.2]
       ] },
       { titlu: "Cabinet", itemi: eAdmin ? [
@@ -40,6 +42,7 @@ export async function randeazaSetari(corp, nav) {
         const b = document.createElement("button");
         b.className = "acces-card meniu-card";
         b.textContent = it.titlu;
+        if (it.cheie === "factor") b.id = "set-factor-card";
         b.addEventListener("click", () => nav.mergi(it.titlu, (c) => { corp = c; deschide(it.cheie); }));  // faza_b2_traseu_v1
         meniuri[i].appendChild(b);
       });
@@ -54,6 +57,7 @@ export async function randeazaSetari(corp, nav) {
     else if (cheie === "gdpr") randeazaGDPR();
     else if (cheie === "profil") randeazaProfil();
     else if (cheie === "parola") randeazaParola();
+    else if (cheie === "factor") sectiuneFactor(corp);
     else if (cheie === "notificari") panouNotificari(corp);
   }
 
@@ -402,7 +406,7 @@ export async function panouNotificari(zona, opt = {}) {
   zona.innerHTML = `
     <div class="panou" data-zona-derulare>
       <h2 class="pf-titlu">Notificări</h2><div class="semne-ajutor">${semnAjutorGrup(["F257", "F261"], "Notificări")}</div>
-      <p class="ecran-nota">Notificările din clopoțel îți vin și pe canalul ales aici. Pe WhatsApp primești un mesaj scurt, fără date fiscale, cu linkul spre aplicație. Confirmarea contului, resetarea parolei și linkul de logare vin mereu pe email.</p>
+      <p class="ecran-nota">${st.doar_email ? "Notificările selectate din clopoțel îți vin și pe email." : "Notificările din clopoțel îți vin și pe canalul ales aici. Pe WhatsApp primești un mesaj scurt, fără date fiscale, cu linkul spre aplicație. Confirmarea contului, resetarea parolei și linkul de logare vin mereu pe email."}</p>
       <label class="camp">
         <span class="camp-eticheta">Telefon</span>
         <span class="camp-ajutor">Cu prefixul țării (+40 7xx xxx xxx) sau ca număr românesc (07xx xxx xxx).</span>
@@ -457,6 +461,8 @@ export async function panouNotificari(zona, opt = {}) {
     $("#not-canal").value = s.canal;
     const wa = $("#not-canal").querySelector('option[value="whatsapp"]');
     wa.disabled = !deschis(s);
+    wa.hidden = !!s.doar_email;
+    $("#not-canal").closest("label").hidden = !!s.doar_email;
     $("#not-motiv-canal").textContent = motivWa(s);
   }
   arata(st);
@@ -598,4 +604,84 @@ function asteaptaIntoarcerea(zona, inainte) {
   }
   document.addEventListener("visibilitychange", laIntoarcere);
   window.addEventListener("focus", laIntoarcere);
+}
+
+export async function sectiuneFactor(corp) {
+  corp.innerHTML = '<div id="set-factor" class="panou" aria-live="polite">Se verifică setarea…</div>';
+  const zona = corp.querySelector("#set-factor");
+  let activ;
+  try {
+    ({ activ } = await api.post("/securitate/factor", { actiune: "stare" }));
+  } catch (e) {
+    arataMesaj(zona, e.mesaj || "Setarea nu poate fi citită acum.", "eroare");
+    return;
+  }
+  zona.removeAttribute("aria-live");
+  zona.innerHTML = `<form>
+    <p class="ecran-nota">${activ ? "Verificarea este activă. Pentru dezactivare, confirmă parola și codul." : "Pentru activare ai nevoie de parola actuală și de aplicația de autentificare."}</p>
+    <label class="camp"><span class="camp-eticheta">Parola actuală</span>
+      <input class="camp-input" type="password" autocomplete="off" data-bwignore="true" required></label>
+    <div hidden data-configurare>
+      <p class="ecran-nota">Scanează codul QR sau introdu cheia în aplicația de autentificare. Confirmă codul de 6 cifre în 5 minute.</p>
+      <img alt="Cod QR pentru aplicația de autentificare"><p>Cheie pentru introducere manuală<br><code></code></p>
+    </div>
+    <label class="camp" ${activ ? "" : "hidden"}><span class="camp-eticheta">${activ ? "Cod din aplicație sau cod de recuperare" : "Cod din aplicație"}</span>
+      <input class="camp-input" autocomplete="one-time-code" maxlength="24"></label>
+    <p role="alert"></p>
+    <button class="buton-primar" type="submit">${activ ? "Dezactivează verificarea" : "Începe configurarea"}</button>
+  </form>`;
+  const [parola, cod] = zona.querySelectorAll("input");
+  const formular = zona.querySelector("form");
+  formular.id = "formular-factor-" + crypto.randomUUID();
+  const confirma = zona.querySelector("button");
+  // Bara de jos mută acțiunea principală în afara formularului.
+  confirma.setAttribute("form", formular.id);
+  const mesaj = zona.querySelector("[role=alert]");
+  let activare = "";
+  cod.required = activ;
+  formular.onsubmit = async (e) => {
+    e.preventDefault();
+    if (confirma.disabled) return;
+    confirma.disabled = true;
+    mesaj.textContent = "";
+    try {
+      const actiune = activ ? "dezactiveaza" : (activare ? "activeaza" : "incepe");
+      const r = await api.post("/securitate/factor", { actiune, parola: parola.value, cod: cod.value.trim(), activare });
+      if (actiune === "incepe") {
+        if (!zona.isConnected) return;
+        activare = r.activare;
+        zona.querySelector("code").textContent = r.cheie;
+        zona.querySelector("img").src = r.qr;
+        zona.querySelector("[data-configurare]").hidden = cod.parentElement.hidden = false;
+        cod.required = true;
+        confirma.textContent = "Activează verificarea";
+        cod.focus({ preventScroll: true });
+        return;
+      }
+      if (sesiune.token() !== r.token) return;
+      zona.innerHTML = '<p role="status"></p>';
+      zona.firstChild.textContent = r.activ ? "Verificare activată. Salvează codurile de recuperare. Se afișează o singură dată. Fiecare cod este valabil o singură dată." : "Verificare dezactivată.";
+      if (r.activ) {
+        const lista = document.createElement("pre");
+        lista.textContent = r.rezerve.join("\n");
+        const copiaza = document.createElement("button");
+        copiaza.type = "button";
+        copiaza.className = "buton-secundar";
+        copiaza.textContent = "Copiază codurile";
+        const stare = document.createElement("p");
+        stare.setAttribute("role", "status");
+        copiaza.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(lista.textContent);
+            stare.textContent = "Codurile au fost copiate.";
+          } catch {
+            stare.textContent = "Selectează codurile și copiază-le manual.";
+          }
+        };
+        zona.append(lista, copiaza, stare);
+      }
+    } catch (err) {
+      mesaj.textContent = err.mesaj || "Setarea nu a putut fi salvată.";
+    } finally { confirma.disabled = false; }
+  };
 }

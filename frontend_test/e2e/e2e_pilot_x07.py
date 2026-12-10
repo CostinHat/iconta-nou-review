@@ -34,7 +34,8 @@ CONS = ["hotarari_aga", "consultanta"]
 TITLURI_CONS = ["Hotărâri AGA", "Consultanță fiscală"]
 # [17.5-T] actualizat la comanda 17.5-F6 pct.4: oracolul lotului 17.2 rămâne neatins; parcursul și inventarul verdictelor folosesc aceeași copie F6 (x07_pasi.json)
 PASI_X07 = os.path.join(RAD, "docs", "dovezi", "17_5_F6", "x07_pasi.json")
-SETARI = [["Date profil", "Schimbă parola", "Notificări"], ["Date cabinet", "Ce pot face", "Datele cabinetului (GDPR)"], ["Chei API", "Conectare SPV"]]
+# [17.5-T] actualizat la comanda 17.5-S82 pct.5 (AC414): cardul factorului urmează după parola contului.
+SETARI = [["Date profil", "Schimbă parola", "Autentificare în doi pași", "Notificări"], ["Date cabinet", "Ce pot face", "Datele cabinetului (GDPR)"], ["Chei API", "Conectare SPV"]]
 TITLURI_SETARI = ["Contul meu", "Cabinet", "Conexiuni"]
 
 # prefixul aserțiunii -> ce se vede

@@ -66,6 +66,8 @@ def _garzi():
 
 # Rute de scriere pe firmă care NU stau pe `cere_drept`, fiecare cu motivul. Lista nu poate crește tăcut.
 _FARA_DREPT_PE_FIRMA = {
+    ("POST", "/tenants/{tenant_id}/hotarare-dividende/{fel}"):
+        "Export DOCX/PDF al propunerii. Verifică apartenența firmei, fără alocare de număr, cu rollback.",
     ("POST", "/api/v1/firme/{tenant_id}/facturi"):
         "API-ul public pentru integrări: se autentifică prin CHEIA API a cabinetului (`cere_api_key`), nu prin "
         "sesiunea unui om — nu există rol sau bifă de citit; cheia o emite doar administratorul (ADMIN)",
@@ -86,6 +88,15 @@ def test_exceptiile_au_motiv_si_exista():
     for k, motiv in _FARA_DREPT_PE_FIRMA.items():
         assert k in g, "excepția %s nu mai e rută — scoate-o" % (k,)
         assert len(motiv) > 60, "excepția %s fără motiv scris" % (k,)
+
+
+def test_exportul_hotararii_verifica_firma_si_anuleaza_tranzactia():
+    import inspect
+    from core import uc_tenants
+    sursa = inspect.getsource(uc_tenants.hotarare_dividende)
+    assert 'auth_api.schema_tenant(conn, ctx["uid"], tenant_id)' in sursa
+    assert "if not schema:" in sursa and "raise _erori.Inexistent" in sursa
+    assert "pentru_nota=False" in sursa and "conn.rollback()" in sursa and ".commit(" not in sursa
 
 
 def test_ANTI_VACUU_gaseste_gardurile():

@@ -9,7 +9,7 @@ import { randeazaAdminActivitate } from "./admin_activitate.js?v=4fa2160082";
 import { randeazaAdminSanatate } from "./admin_sanatate.js?v=5ca3b1cd8f";
 import { randeazaAdminAnalytics, marcheazaSesiuneInterna } from "./admin_analytics.js?v=225e8b7459";
 import { numeDeSalut } from "./salut.js?v=11b536ae17";
-import { panouNotificari } from "./setari.js?v=5ebe0a7675";   // [17.10.2026, lotul 7] același panou ca în Setări cont   // [269] numele din salut, același loc ca pagina principală
+import { panouNotificari, sectiuneFactor } from "./setari.js?v=5ebe0a7675";   // [17.10.2026, lotul 7] același panou ca în Setări cont   // [269] numele din salut, același loc ca pagina principală
 
 // iconite SVG inline (autonome)
 function svg(cheie, fg) {
@@ -18,6 +18,9 @@ function svg(cheie, fg) {
 
 // cardurile panoului Admin iConta (extensibil)
 const DEF = [
+  { cheie:"factor", titlu:"Autentificare în doi pași", icon:"settings", ...CULORI_CARD.ardezie,
+    sinteza:"Configurează verificarea contului de administrator",
+    actiune:(nav) => nav.deschide("Autentificare în doi pași", sectiuneFactor) },
   { cheie:"raportari", titlu:"Raportări", icon:"solicitari", ...CULORI_CARD.violet,   // [05.10.2026] „report” nu mai e în ICOANE — desena gol
     sinteza:"Răspunde la sesizările utilizatorilor",
     actiune:(nav) => nav.deschide("Raportări", (corp) => randeazaAdminRaportari(corp, nav)) },
@@ -39,7 +42,7 @@ const DEF = [
     actiune:(nav) => nav.deschide("Invitații cabinete", (corp) => randeazaAdminInvitatii(corp)) },
   // [17.10.2026, lotul 7 pct.2.2–2.3] canalul notificărilor superadminului (sesizările, cererile de import, alertele legislative)
   { cheie:"notificari_cont", titlu:"Notificări", icon: "mail", ...CULORI_CARD.ardezie,
-    sinteza:"Telefonul și canalul tău: email sau WhatsApp",
+    sinteza:"Preferințe pentru notificările prin email",
     actiune:(nav) => nav.deschide("Notificări", (corp) => panouNotificari(corp)) },
   // [15.10.2026, „Lotul 4” pct.6, verbatim în DECIZII] comutatorul înregistrării, fără publicare
   { cheie:"inregistrare", titlu:"Înregistrare", icon: "users", ...CULORI_CARD.albastru,
@@ -56,8 +59,49 @@ export function desktopAdmin(continut, nav) {
       <div class="cab-salut-nume">${nume ? "Bună, " + esc(nume) : "Bună"}</div>
       <div class="cab-salut-data">Panou Admin iConta — ${azi}</div>
     </div>
+    <div id="incident-email" class="caseta-atentie" role="alert" hidden><div class="ca-mesaj"></div></div>
     <div class="cab-grila"></div>
   `;
+  const banda = continut.querySelector("#incident-email");
+  let ocupat = false, repeta = false;
+  async function verificaLivrarea() {
+    if (!banda.isConnected) {
+      window.clearInterval(ceas);
+      window.removeEventListener("focus", verificaLivrarea);
+      return;
+    }
+    if (ocupat) { repeta = true; return; }
+    ocupat = true;
+    try {
+      const r = await api.get("/admin/incident-email");
+      if (!r || !Array.isArray(r.depasiri) || r.inceput === undefined) return;
+      const parti = [];
+      if (r.inceput) {
+        const ora = dataRo(r.inceput, "cu_ora");
+        parti.push("Emailurile tranzacționale nu se livrează. Incident început la " + ora + " (ora locală). Verifică Brevo și Resend.");
+      }
+      if (r.sigilare_disponibila === false) {
+        parti.push("Cheia de sigilare a emailurilor lipsește sau este invalidă. Emailurile pleacă fără copie pentru reexpediere.");
+      }
+      if (r.depasiri.length) {
+        const tipuri = r.depasiri.map(x => x.tip + " (" + dataRo(x.ora, "cu_ora") + ")").join(", ");
+        parti.push("Plafonul de 20 de alerte pe zi a fost atins. Alerte păstrate în jurnal, fără email: " + tipuri + ".");
+      }
+      const mesaj = parti.join(" ");
+      if (banda.firstChild.textContent !== mesaj) banda.firstChild.textContent = mesaj;
+      banda.hidden = !mesaj;
+    } catch { /* O citire eșuată nu închide incidentul. */ }
+    finally {
+      ocupat = false;
+      if (repeta) {
+        repeta = false;
+        queueMicrotask(verificaLivrarea);
+      }
+    }
+  }
+  const ceas = window.setInterval(verificaLivrarea, 30000);
+  window.addEventListener("focus", verificaLivrarea);
+  queueMicrotask(verificaLivrarea);
   const grila = continut.querySelector(".cab-grila");
   DEF.forEach((c) => {
     const card = document.createElement("button");
@@ -349,8 +393,14 @@ async function cereriNeconfirmate(zona) {
   }
   const v = r.cereri || [];
   if (!v.length) { zona.innerHTML = `<div class="stare-goala">Nicio cerere neconfirmată.</div>`; return; }
+  function livrare(x) {
+    if (x.livrare === "livrat") return "Livrat";
+    if (["refuz", "refuz_destinatar", "refuz_furnizor", "esec"].includes(x.livrare)) return "Nelivrat";
+    if (["acceptat", "expediere", "reexpediere"].includes(x.livrare)) return "În așteptare";
+    return "Livrare neconfirmată";
+  }
   const trimis = (x) => x.email_trimis_la
-    ? `trimis ${dataRo(x.email_trimis_la, "cu_ora")}${x.retrimiteri ? ` (${cate(x.retrimiteri, "retrimitere", "retrimiteri")})` : ""}` : "netrimis";
+    ? `${livrare(x)} · cerut ${dataRo(x.email_trimis_la, "cu_ora")}${x.retrimiteri ? ` (${cate(x.retrimiteri, "retrimitere", "retrimiteri")})` : ""}` : "netrimis";
   // [deficiența 316, comanda Costin 17.10.2026 7.2] cererea expirată rămâne în listă, marcată „expirată” (cu data la care se șterge);
   // data, emailul și butonul nu se mai rup pe rânduri (`.ins-cereri`, fără `overflow-wrap: anywhere` pe coloanele lor)
   // [lotul 11, decizia Costin 10.3: „rezumatul fix, mesajele lângă buton […]: da, reorganizezi ecranele”] confirmarea lui „Retrimite
@@ -365,7 +415,7 @@ async function cereriNeconfirmate(zona) {
     try {
       const x = await api.post(`/admin/inregistrari-neconfirmate/${b.dataset.retrimite}/retrimite`, {});
       await cereriNeconfirmate(zona);
-      arataMesaj(zona.querySelector("#ins-cereri-msg"), `Confirmarea a plecat din nou pe ${x.email}: link nou, valabil ${cate(x.valabila_ore, "oră", "ore")}.`, "ok");
+      arataMesaj(zona.querySelector("#ins-cereri-msg"), `Am cerut o nouă confirmare pentru ${x.email}: link nou, valabil ${cate(x.valabila_ore, "oră", "ore")}.`, "ok");
     } catch (e) { b.disabled = false; refuzPeRand(b, (e && e.mesaj) || "Confirmarea nu s-a putut retrimite."); }
   }));
 }

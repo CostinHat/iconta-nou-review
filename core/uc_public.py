@@ -71,19 +71,31 @@ def motiv_link_nevalid(cur, tok, fel):
     return "Linkul de logare nu e valid. Cere unul nou cu „Trimite-mi link de logare”."
 
 
-def magic_login(date):
+def magic_login(date, ip=None):
     """[P7 · use-case] Corpul rutei `/public/magic-login`; docstringul ei a ramas in stratul HTTP."""
     tok = (date.token or "").strip()
-    if not tok.startswith("ml_"):
-        raise _erori.Neautentificat(MESAJ_LINK_INVALID)
+    from core import protectie_login as gard
+    alerta = None
     with db.get_conn() as conn, conn.cursor() as cur:
-        r = repo_utilizatori.cont_din_token_activare(cur, _uc_comun._hash_tok(tok))
+        sursa = gard.incepe(conn,ip)
+        hash_link = _uc_comun._hash_tok(tok)
+        cur.execute("SELECT t.user_id,lower(u.email) FROM public.tokene_activare t JOIN public.users u ON u.id=t.user_id "
+                    "WHERE t.token_hash=%s AND NOT t.folosit AND t.expira>now() FOR UPDATE OF t", (hash_link,))
+        r = cur.fetchone() if tok.startswith("ml_") else None
         if not r:
-            raise _erori.Neautentificat(motiv_link_nevalid(cur, tok, "logare"))
-        repo_utilizatori.marcheaza_tokenul_folosit(cur, _uc_comun._hash_tok(tok))
-        conn.commit()
-    with db.get_conn() as conn:
-        rez = auth_api.sesiune_pentru_user(conn, r[0])
+            alerta = gard.esec(conn,sursa)
+            rez = {"ok":False, "mesaj":motiv_link_nevalid(cur,tok,"logare") if tok.startswith("ml_") else MESAJ_LINK_INVALID}
+        else:
+            gard.incepe(conn,ip,r[1])
+            rez = auth_api.sesiune_pentru_user(conn,r[0],cod=getattr(date,"cod_factor",None))
+            if rez.get("necesita_cod"):
+                return {"necesita_cod":True}
+            if rez.get("ok"):
+                repo_utilizatori.marcheaza_tokenul_folosit(cur,hash_link)
+                gard.sp.login_reset(conn,r[1])
+            elif rez.get("cod") == "FACTOR_INVALID":
+                alerta = gard.esec(conn,sursa,r[1])
+    gard.semnal(alerta)
     if not rez.get("ok") and rez.get("cod") == "CABINET_SUSPENDAT":
         # [lotul 13, 645] linkul fără parolă al unui cabinet suspendat: motivul ales, ca la logarea cu parolă
         from core import uc_admin as _uc_admin

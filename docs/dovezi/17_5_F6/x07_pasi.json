@@ -172,7 +172,7 @@
    "id": "b.3",
    "pas": "setari",
    "operator": "egal",
-   "valoare": "Date profil,Schimbă parola,Notificări",
+   "valoare": "Date profil,Schimbă parola,Autentificare în doi pași,Notificări",
    "cheie": "dom:.fereastra-overlay:not(.fundal) h3.ds-grup-titlu:nth-of-type(1) + .set-meniu .meniu-card|text"
   },
   {
@@ -340,7 +340,7 @@
    "id": "f.4",
    "pas": "setari",
    "operator": "nr_randuri",
-   "valoare": "8",
+   "valoare": "9",
    "cheie": "dom:.fereastra-overlay:not(.fundal) .set-meniu .meniu-card|numar"
   },
   {

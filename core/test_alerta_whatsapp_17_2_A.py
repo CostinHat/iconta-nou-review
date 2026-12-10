@@ -103,8 +103,8 @@ def test_compune_textul_fiecarei_stari(amb):
     A = amb
     ora = datetime.datetime(2026, 11, 7, 11, 40)
     assert A.compune("17.2", "PORNIT", "", "", datetime.datetime(2026, 11, 7, 10, 48)) == ("17.2", "PORNIT 10:48")
-    assert A.compune("17.2", "publicat", "0123456789abcdef0123456789abcdef01234567", "", ora) == ("17.2", "publicat 01234567 11:40")
-    assert A.compune("17.2", "publicat", "-", "", ora) == ("17.2", "publicat 11:40")
+    assert A.compune("17.2", "publicat", "0123456789abcdef0123456789abcdef01234567", "", ora) == ("17.2", "OPRIT 11:40: publicat 01234567")
+    assert A.compune("17.2", "publicat", "-", "", ora) == ("17.2", "OPRIT 11:40: publicat")
     assert A.compune("17.2", "nepublicat", "-", "poarta roșie", ora) == ("17.2", "OPRIT 11:40: poarta roșie")
     assert A.compune("17.2", "nepublicat", "-", "", ora) == ("17.2", "OPRIT 11:40: motiv nescris, vezi raportul lotului")
 
@@ -174,6 +174,12 @@ def test_lant_nepublicat_trimite_si_email_dupa_whatsapp(amb):
     assert _canale(A) == ["sablon"]
 
 
+def test_d1_proba_si_starea_necunoscuta_nu_trimit(amb):
+    amb.proba(acum=ACUM)
+    amb.alerta("17.2","incident",acum=ACUM)
+    assert amb.fals.cereri == [] and amb.fals.emailuri == []
+
+
 def test_lant_publicat_reusit_nu_trimite_email(amb):
     A = amb
     A.alerta("17.2", "publicat", "abcdef0123456789", acum=ACUM)
@@ -203,12 +209,12 @@ def test_lant_email_cazut_nu_ridica(amb, rezultat):
 
 
 # ── (10) secretele ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-def test_lant_secretele_nu_apar_nicaieri(amb, capsys):
+def test_lant_secretele_nu_apar_nicaieri(amb, capsys, monkeypatch):
     A = amb
     M = _incarca("whatsapp_meta.py", "meta")
     A.fals.program = ["Meta a refuzat cererea (HTTP 400, cod 132001): destinatar %s token TOKEN_FALS_17_2_A" % DEST, "Meta a refuzat cererea (HTTP 400, cod 2): b"]
     A.alerta("17.2", "PORNIT", acum=ACUM)
-    M.wa.inregistreaza_numarul = lambda pin: {"success": True}
+    monkeypatch.setattr(M.wa, "inregistreaza_numarul", lambda pin: {"success": True})
     assert M.cli(["inregistreaza"]) == 0
     assert M.cli(["sabloane", "--trimite"]) == 0
     M._get = lambda url: (200, urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["hub.challenge"][0])

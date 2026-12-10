@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(RAD, "scripts"))
 import e2e_poarta  # noqa: E402
 
 #: modulele care trimit spre oameni (email, WhatsApp)
-MODULE_TRIMITERE = ("core/observare.py", "core/whatsapp.py")
+MODULE_TRIMITERE = ("core/observare.py", "core/whatsapp.py", "core/canal_intern.py", "core/livrare_email.py")
 
 
 def _chei_de_trimitere():
@@ -23,13 +23,14 @@ def _chei_de_trimitere():
     for f in MODULE_TRIMITERE:
         txt = open(os.path.join(RAD, f), encoding="utf-8").read()
         chei |= {k for k in re.findall(r'(?:cfg|environ\.get|getenv)\("([A-Z0-9_]+)"', txt)
-                 if re.search(r"(_TOKEN|_API_KEY)$", k) and "VERIFY" not in k}
+                 if re.search(r"(_TOKEN|_API_KEY|_BREVO_KEY)$", k) and "VERIFY" not in k}
     return chei
 
 
 def test_proba_scoate_fiecare_cheie_de_trimitere():
     chei = _chei_de_trimitere()
-    assert {"BREVO_API_KEY", "POSTMARK_SERVER_TOKEN", "WHATSAPP_TOKEN"} <= chei, chei   # calibrare: cititorul vede cele trei cunoscute
+    assert {"BREVO_API_KEY", "RESEND_API_KEY", "WHATSAPP_TOKEN"} <= chei, chei
+    assert "POSTMARK_SERVER_TOKEN" in e2e_poarta.CHEI_TRIMITERE
     lipsa = chei - set(e2e_poarta.CHEI_TRIMITERE)
     assert not lipsa, "cheile de trimitere %s nu sunt scoase din mediul probei (`e2e_poarta.CHEI_TRIMITERE`)" % sorted(lipsa)
 
@@ -43,3 +44,19 @@ def test_mediul_probei_nu_are_cheile(monkeypatch):
         monkeypatch.setenv(k, "cheie-de-proba")
     env = e2e_poarta._env_test()
     assert not [k for k in e2e_poarta.CHEI_TRIMITERE if k in env], [k for k in e2e_poarta.CHEI_TRIMITERE if k in env]
+
+
+def test_amprentele_nu_reintroduc_din_fisier_cheile_scoase(tmp_path):
+    """În proces separat. Un fișier de test cu chei sintetice nu are voie să reactiveze transportul."""
+    import subprocess
+    d = tmp_path / ".iconta"
+    d.mkdir()
+    chei = (*e2e_poarta.CHEI_TRIMITERE, "ANTHROPIC_API_KEY")
+    (d / "test.env").write_text("ICONTA_MEDIU=test\n" + "".join(k + "=simulat\n" for k in chei))
+    program = ("import sys,os;sys.path.insert(0,'scripts');import amprente_declaratii as a;"
+               "a._mediu('test');assert os.environ.get('ICONTA_MEDIU')=='test';"
+               "assert not set(sys.argv[1:]).intersection(os.environ)")
+    env = {"HOME": str(tmp_path), "PATH": os.environ["PATH"], "PYTHONPATH": os.environ.get("PYTHONPATH","")}
+    env.update(dict.fromkeys(chei, "simulat"))
+    p = subprocess.run([sys.executable, "-c", program, *chei], env=env, cwd=RAD, capture_output=True)
+    assert p.returncode == 0, "Transport reactivat sau verificare imposibilă în procesul de probă"

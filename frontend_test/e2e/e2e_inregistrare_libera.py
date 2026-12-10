@@ -296,7 +296,7 @@ def test_def_256_pagina_principala_si_ecranele_se_incarca_in_versiunea_noua(supe
 def test_def_282_cererile_neconfirmate_apar_in_panou_admin_cu_retrimiterea(superadmin, curat):
     """282. Panou Admin: cererile de înregistrare neconfirmate nu apăreau nicăieri.
     Pașii superadminului: o cerere neconfirmată, cu linkul expirat -> Panou Admin -> „Înregistrare”: „Cereri neconfirmate” arată data,
-    cabinetul, emailul, „trimis …” și „a expirat …” -> „Retrimite confirmarea” -> mesajul „Confirmarea a plecat din nou”, rândul spune
+    cabinetul, emailul, „Livrare neconfirmată …” și „a expirat …” -> „Retrimite confirmarea” -> mesajul „Am cerut o nouă confirmare”, rândul spune
     „1 retrimitere” și noua expirare, iar în cutia poștală sosește emailul cu un link nou."""
     import datetime as _dt
     from core import db, inregistrare_libera as il
@@ -317,10 +317,11 @@ def test_def_282_cererile_neconfirmate_apar_in_panou_admin_cu_retrimiterea(super
     superadmin.captura("cereri")
     lat = pg.evaluate("() => { const c = [...document.querySelectorAll('.fereastra-corp')].pop(); return [c.scrollWidth, c.clientWidth]; }")
     assert lat[0] <= lat[1] + 1, ("285: tabelul nu încape în fereastră", lat)
-    assert EMAIL in t and "trimis " in t and "expirată pe " in t and "se șterge pe " in t, t
+    assert EMAIL in t and "Livrare neconfirmată" in t and "expirată pe " in t and "se șterge pe " in t, t
     pg.click(rand + " [data-retrimite]")
     pg.wait_for_selector("#ins-cereri-msg.msg-ok", timeout=20000)
     superadmin.captura("retrimisa")
+    assert "Am cerut o nouă confirmare" in pg.inner_text("#ins-cereri-msg")
     t = pg.inner_text(rand)
     assert "1 retrimitere" in t and "expirată" not in t and "valabilă până la" in t, t
     noi = _scrisori(EMAIL)[inainte:]

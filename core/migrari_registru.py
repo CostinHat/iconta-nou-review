@@ -233,6 +233,49 @@ def _plan_revocari(plan):
         "core/migrare_sesiuni_revocate.py", "sesiuni_revocate", "amprenta")
 
 
+def _plan_acces(plan):
+    return (plan.fisier, plan.tabel, plan.coloana) == (
+        "core/migrare_securitate_s8.py", "factor_cabinet", "user_id")
+
+
+def _schema_acces(cur):
+    ts = "timestamp with time zone"
+    modele = {
+        "factor_cabinet": [
+            ("user_id", "bigint", "NO", None), ("secret_sigilat", "text", "YES", None),
+            ("generatie", "text", "NO", None), ("ultim_pas", "bigint", "NO", None), ("rezerve", "ARRAY", "NO", None)],
+        "livrari_tranzactionale": [
+            ("id", "bigint", "NO", "nextval('livrari_tranzactionale_id_seq'::regclass)"),
+            ("furnizor", "text", "NO", None), ("referinta", "text", "YES", None), ("cerere", "text", "YES", None),
+            ("stare", "text", "NO", None), ("continut", "bytea", "YES", None),
+            ("creat_la", ts, "NO", "now()"), ("control_la", ts, "NO", "now()")]}
+    erori = []
+    for nume, coloane in modele.items():
+        cur.execute("SELECT to_regclass(%s)", ("public." + nume,))
+        if cur.fetchone()[0] is None:
+            erori.append("public." + nume + " lipsește")
+            continue
+        cur.execute("SELECT column_name,data_type,is_nullable,replace(column_default,'public.','') "
+                    "FROM information_schema.columns WHERE table_schema='public' AND table_name=%s "
+                    "AND (column_name<>'rezerve' OR udt_name='_text') ORDER BY ordinal_position", (nume,))
+        if list(cur.fetchall()) != coloane:
+            erori.append("Coloane diferite în public." + nume)
+        cur.execute("SELECT replace(pg_get_constraintdef(oid),'public.','') FROM pg_constraint "
+                    "WHERE conrelid=to_regclass(%s) AND convalidated AND contype IN ('p','f','u')", ("public." + nume,))
+        asteptat = ({"PRIMARY KEY (user_id)", "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"}
+                    if nume == "factor_cabinet" else {"PRIMARY KEY (id)", "UNIQUE (cerere)", "UNIQUE (furnizor, referinta)"})
+        if {r[0] for r in cur.fetchall()} != asteptat:
+            erori.append("Chei diferite în public." + nume)
+        if nume == "livrari_tranzactionale":
+            cur.execute("SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid JOIN pg_am a ON a.oid=c.relam "
+                        "WHERE i.indrelid='public.livrari_tranzactionale'::regclass AND i.indisvalid AND i.indisready "
+                        "AND i.indnkeyatts=1 AND i.indpred IS NULL AND a.amname='btree' "
+                        "AND pg_get_indexdef(i.indexrelid,1,true)='control_la'")
+            if cur.fetchone() is None:
+                erori.append("Lipsește indexul pentru control_la")
+    return erori
+
+
 def _schema_revocari(cur):
     cur.execute("SELECT to_regclass('public.sesiuni_revocate')")
     if cur.fetchone()[0] is None:
@@ -405,6 +448,8 @@ def evalueaza(sha, conn=None, plan=None):
                     scheme = au._schemele_tenant(cur)
                     public = _public_k1(cur)
                     schema = public + _firme_k1(cur, scheme, rulat_la)
+                elif _plan_acces(plan):
+                    schema = _schema_acces(cur)
                 else:
                     schema = criteriu_coloana(cur, au._schemele_tenant(cur), plan.tabel, plan.coloana)
         drift = drift_schema(conn, _git("show", "%s:tenant_template.sql" % sha))
@@ -464,6 +509,9 @@ def decizie_plan(ev, plan):
     except r.Refuz as ex:
         return "refuz", str(ex)
     if stare == "asteapta_migrare":
+        if _plan_acces(plan) and (ev["drift"] or ev["schema"] != [
+                "public.factor_cabinet lipsește", "public.livrari_tranzactionale lipsește"]):
+            return "refuz", "Schema publică nu este în starea inițială pentru S8."
         if _plan_revocari(plan) and (ev["drift"] or ev["schema"] != ["public.sesiuni_revocate lipsește"]):
             return "refuz", "Derivă independentă sau tabelă publică deja prezentă înainte de migrare."
         if k1 and ev["randuri"]:

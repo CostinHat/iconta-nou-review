@@ -1,0 +1,71 @@
+produs
+lot: 17.5-S83
+max hook 93
+max poarta_verificator 53
+max poarta_pytest 740
+max poarta_plasa 7776
+runde_verificator_max: 2
+sursa pragurilor 17.5-S82: generate de scripts/praguri_automate.py la 2026-12-10T17:58:09+02:00 din .lot_jurnal.log; loturi folosite: 17.5-S73, 17.5-K1, 17.5-K3 (3)
+  hook: maxim 77 s (lotul 17.5-K1, rularea 1324970-1796801746257) din 16 rulari complete, 0 rulari «intrerupt» ignorate, prag 93 s
+  poarta_verificator: maxim 44 s (lotul 17.5-K1, rularea 1509848-1796806180391) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 53 s
+  poarta_pytest: maxim 616 s (lotul 17.5-K1, rularea 1920398-1796816277836) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 740 s
+  poarta_plasa: maxim 6480 s (lotul 17.5-K1, rularea 1920398-1796816893261) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 7776 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_pilot_x07.py
+durata_istoric frontend_test/e2e/e2e_pilot_x07.py 119 docs/dovezi/17_5_K3/baza.json
+Candidat măsurat pentru frontend_test/e2e/e2e_securitate_17_5_S8.py 29 s (server 10.12.2026, /home/costin/receptie_17_5_S82/serie_C/REAL.xml pe C 9ddfb477d69c, 28,537 s, rotunjit în sus)
+fisiere_permise:
+  DECIZII.md
+  DEFICIENTE.md
+  PREDARE_LANT.md
+  config/iconta-backup.service
+  config/iconta-backup.sh
+  core/auth_api.py
+  core/canal_intern.py (nou)
+  core/factor_cabinet.py (nou)
+  core/inregistrare_libera.py
+  core/livrare_email.py (nou)
+  core/migrare_securitate_s8.py (nou)
+  core/migrari_registru.py
+  core/notificari.py
+  core/observare.py
+  core/protectie_login.py (nou)
+  core/test_alerta_whatsapp_17_2_A.py
+  core/test_backup_verificare.py
+  core/test_dezabonare.py
+  core/test_drepturi_rol.py
+  core/test_fara_secrete_in_git.py
+  core/test_fluxuri_17_5_Q12.py
+  core/test_lot12_reev2_268_1.py
+  core/test_lot13_portal_postmark.py
+  core/test_notificari_canal.py
+  core/test_proba_fara_trimitere.py
+  core/test_securitate_17_5_S8.py (nou)
+  core/uc_auth.py
+  core/uc_cont_notificari.py
+  core/uc_public.py
+  core/verifica_configurare_s8.py (nou)
+  docs/dovezi/17_5_S83/migrare_asteptata.json (nou)
+  docs/dovezi/17_5_S83/parcurs_17_5_S83.py (nou)
+  docs/dovezi/17_5_S83/pasi.json (nou)
+  docs/dovezi/17_5_S83/pasi.txt (nou)
+  frontend_test/e2e/e2e_inregistrare_libera.py
+  frontend_test/e2e/e2e_securitate_17_5_S8.py (nou)
+  main.py
+  scripts/alerta_whatsapp.py
+  scripts/amprente_declaratii.py
+  scripts/e2e_poarta.py
+  scripts/plasa_16_2.manifest (include e2e_securitate_17_5_S8.py, 8 noduri)
+  scripts/praguri_17_5_S83.txt (nou)
+  static/js/app.js
+  static/js/ecrane/admin.js
+  static/js/ecrane/login.js
+  static/js/ecrane/setari.js
+  static/js/factor.js (nou)
+  static/js/reautentificare.js
+  static/js/api.js
+  scripts/lant_probe_paralel.py (nou)
+  docs/dovezi/17_5_S83/ (nou)
+  docs/dovezi/17_5_F6/x07_pasi.json
+  frontend_test/e2e/e2e_pilot_x07.py
+  scripts/poarta_harta.txt

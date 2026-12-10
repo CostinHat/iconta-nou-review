@@ -1,3 +1,4 @@
+import { cereCod } from "./factor.js";
 // reautentificare.js — sesiunea a expirat ÎN TIMPUL lucrului: parola se cere PESTE ecran, nu pe o pagină nouă.
 //
 // [comanda Costin 05.10.2026 pct.1a] „un contabil nu pierde niciodată ce a completat — nici la expirarea sesiunii”. Măsurat:
@@ -50,10 +51,17 @@ function _deschide() {
       if (!parola.value) { eroare.textContent = "Scrie parola."; parola.focus({ preventScroll: true }); return; }
       btn.disabled = true;
       try {
-        const r = await fetch("/auth/login", { method: "POST", headers: { "Content-Type": "application/json" },
-                                               body: JSON.stringify({ email: campEmail.value.trim(), parola: parola.value }) });
+        const verifica = (cod_factor) => fetch("/auth/login", { method: "POST", headers: { "Content-Type": "application/json" },
+                                               body: JSON.stringify({ email: campEmail.value.trim(), parola: parola.value, cod_factor }) });
+        let r = await verifica();
         let d = null;
         try { d = await r.json(); } catch { d = null; }
+        if (r.ok && d?.necesita_cod) {
+          const cod = await cereCod();
+          if (!cod) { btn.disabled = false; return; }
+          r = await verifica(cod);
+          d = await r.json();
+        }
         if (!r.ok || !d || !d.token) {
           eroare.textContent = (d && (d.detail || d.mesaj)) || "Nu s-a putut verifica parola. Reîncearcă.";
           btn.disabled = false;

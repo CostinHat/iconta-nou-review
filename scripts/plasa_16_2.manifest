@@ -8,7 +8,7 @@ frontend_test/e2e/e2e_pilot_f017.py	2c9b4fab2bfb3d9f833ea5afc6f5ed45b3e7a08b097a
 frontend_test/e2e/e2e_pilot_f054.py	f1212415d8dbf319e328cd2a62a5bf7b4d54aa899a394c5e85ccb3c88506ff1f	1	python -m pytest -q frontend_test/e2e/e2e_pilot_f054.py
 frontend_test/e2e/e2e_pilot_x05.py	7ee8c8b0489fef7e28be170b54c131f0b33ff1a600bc74d1b942836185e7750e	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x05.py
 frontend_test/e2e/e2e_pilot_x06.py	a693222cf69da5f46368bedd494c93c287a278757c429bbc60d542604ce81a68	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x06.py
-frontend_test/e2e/e2e_pilot_x07.py	c2d9a7949e6a57217f81861bdf32a2cfcd3577008afb8c3d387ed52203abaddb	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x07.py
+frontend_test/e2e/e2e_pilot_x07.py	648e9c6f510430918ef871584e2b5f261072a2eae4b15f4727d8f139fde44047	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x07.py
 frontend_test/e2e/e2e_luna_lucru_17_5_C.py	6554d43464e57050568e4c8c00b3c5edca0730a2f1eada4a78f2a634eca5e7ae	1	python -m pytest -q frontend_test/e2e/e2e_luna_lucru_17_5_C.py
 frontend_test/e2e/e2e_actiune_principala_17_5_D.py	03db8525f57af06c1e98f7345ad88d7f67595036d4236ed0c6f232c977f74cf6	1	python -m pytest -q frontend_test/e2e/e2e_actiune_principala_17_5_D.py
 frontend_test/e2e/e2e_alegere_unica_17_5_E.py	6db1d160a8224d7fb566d646a7d270e0c49487f769db6205f534cfe14f0aaf6e	1	python -m pytest -q frontend_test/e2e/e2e_alegere_unica_17_5_E.py
@@ -58,3 +58,4 @@ frontend_test/e2e/e2e_dialog_17_5_S6.py	a388afd46e49c3b025cccbbf9f4a2dc5f0a091ad
 frontend_test/e2e/e2e_cautare_17_5_S6.py	fd01966c8743d6290ec129f2ebc4cb2db31c46519329764907b3a6ec3f582aab	3	python -m pytest -q frontend_test/e2e/e2e_cautare_17_5_S6.py
 frontend_test/e2e/e2e_panou_17_5_S7.py	99f6b26e1b2b7657d7597860463c199722e9b3cfd6db762bba4d26154d0ea148	2	python -m pytest -q frontend_test/e2e/e2e_panou_17_5_S7.py
 frontend_test/e2e/e2e_selectie_17_5_S7.py	d779f88a175755f0399e4c427f9b054033418577fc40a0d78bbce3f4dff59e9b	34	python -m pytest -q frontend_test/e2e/e2e_selectie_17_5_S7.py
+frontend_test/e2e/e2e_securitate_17_5_S8.py	4a6174f2f9b5d3c23635401ae6b2e65312a7552e2ddbe5e5b9b026d13ee28394	8	python -m pytest -q frontend_test/e2e/e2e_securitate_17_5_S8.py
