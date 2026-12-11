@@ -1,0 +1,18 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "cabinet",
+      "operator": "text_vizibil",
+      "valoare": "Suport",
+      "cheie": "dom:.cab-salut [data-banda=\"raport\"] .cab-card-titlu|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "selector",
+      "operator": "text_vizibil",
+      "valoare": "?",
+      "cheie": "dom:h2.pf-titlu button[data-ajutor=\"F269\"]|text"
+    }
+  ]
+}
