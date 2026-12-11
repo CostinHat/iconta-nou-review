@@ -55,7 +55,9 @@ def test_achizitie_331_zero_NU_merge_la_R26():
     f = {"directie": "primita", "categorie_331": "cereale", "linii": [(1, 300, 0)]}
     res = calcul_d300(_prof(), Perioada(2026, luna=8), [f])
     assert res.R.get("R26_1", 0) == 0, "art.331 nu e scutit -> nu R26"
-    assert any("art.331" in a and "300 lei" in a for a in res.avertismente)
+    # [17.5-T] actualizat la AC544 (core/d300.py:962 — `motiv_cota_331_lipsa`, textul «art. 331», cu spațiu, cel din Codul fiscal), același sens: avertismentul
+    # numește articolul și baza achizițiilor fără cotă
+    assert any("art. 331" in a and "300 lei" in a for a in res.avertismente)
 
 
 def test_forfait_orfan_zero_NU_merge_la_R26():

@@ -509,6 +509,9 @@ def P(S, monkeypatch, tmp_path):
     e2e.TEMP = vd.TEMP
     e2e._exporta = exporta
     e2e._env_test = lambda: {k: str(tmp_path / k) for k in ("ICONTA_AI_SIMULAT", "ICONTA_ANAF_SIMULAT", "ICONTA_BON_DIR")}
+    # [17.5-T] actualizat la AC535.2 (scripts/verificator_design.py:638 cere `e2e_poarta.antet_csp(arb)` — antetul CSP al configurației nginx pe
+    # serverul pornit): modulul simulat oferă aceeași funcție, cu argumentele uvicorn ale antetului; aserțiunile testelor rămân neschimbate
+    e2e.antet_csp = lambda arbore: ["--header", "Content-Security-Policy:default-src 'self'"]
     dft = types.ModuleType("dovada_firme_test")
     dft.tinta_de_test = lambda env: None
     monkeypatch.setitem(sys.modules, "e2e_poarta", e2e)
