@@ -1,0 +1,6 @@
+rulare	mutatie (numai pe copia exportata)	F022	F162	mesajul F162	junit_sha256
+r1_normal	-	trece	trece	-	244a5406f9459b1dac74265b098eb5b1ecd0332f6751eb58fe1357ecc6815da0
+r2_istoric_intarziat	main.py: istoricul auditului răspunde după 3 s	trece	trece	-	a0f311ea42c1d242e9903062245f759008c47587ce17072a1ed98b01e9b7470d
+r3_istoric_intarziat	main.py: istoricul auditului răspunde după 3 s	trece	trece	-	72f6bc5bdc4bd44bb55a497612ab7ba9978da17dc210657fb1df7e94d06918c5
+r4_forma_C52_istoric_intarziat	main.py istoric +3 s; testul în forma C52 (fără așteptarea prefixelor)	trece	pica	AssertionError: Verificat (partidă dublă	3035d9e33e2ff5f59381b4ffa26a21fa954898588497758edc4e2a07bf66f035
+r5_semnal_lipsa	main.py: istoricul fără audit (semnalul «Verificat (partidă dublă» lipsește)	trece	pica	AssertionError: Locator expected to be attached	a6e8f605d13ebb3696daa49cbbff3533059a917b9404efa51ef2d2dee0d62a37

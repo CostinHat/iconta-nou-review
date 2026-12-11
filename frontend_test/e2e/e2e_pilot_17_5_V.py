@@ -205,10 +205,13 @@ def test_ac348_semnale(pagina, nume):
         detaliu(pagina, nume)
         semnale = window(pagina).locator(".ds-semnal-text")
         expect(semnale.first).to_be_attached()
+        filtre = ("Verificat: bunurile declarate în D390",) if nume == F2 else ("Cont de trezorerie 5121", "Verificat (partidă dublă")
+        # [17.5-T] stabilizat: AC754 (C343), istoricul auditului sosește după primul semnal, așteaptă acum câte un rând .ds-semnal-text pentru fiecare prefix din filtre
+        for prefix in filtre:
+            expect(semnale.filter(has_text=re.compile("^" + re.escape(prefix))).first).to_be_attached()
         texte = semnale.all_text_contents()
         assert any("Verificat" in t or "trezorerie" in t.lower() for t in texte), texte
         assert not [t for t in texte if t.rstrip().endswith("…")]
-        filtre = ("Verificat: bunurile declarate în D390",) if nume == F2 else ("Cont de trezorerie 5121", "Verificat (partidă dublă")
         for prefix in filtre:
             randuri = semnale.filter(has_text=re.compile("^" + re.escape(prefix)))
             assert randuri.count() > 0, prefix
