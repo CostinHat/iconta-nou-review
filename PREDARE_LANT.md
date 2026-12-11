@@ -1,6 +1,16 @@
 Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de lucru: §3 lotul, §4 deficiențele, §5 testarea, §6 publicarea, §7 datele cabinetului real, §8 raportul), apoi acest PREDARE_LANT.md, înainte de a începe.
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
+## LOTUL 17.5-K5 — retestul cabinetului (K4, confruntarea B/F, A) și declarațiile (D1), pe S83 publicat
+- STARE (11.12.2026, 19:5x): OPRIT NEPUBLICAT după poarta 2 VERDE pe C 926efcbb234fed8b6700572039cb6a7f30966219 (2.928 de teste, 0 regresii; 37 / 600 / 6.824 s), «dupa» a.1 / a.2 trec, haiku_1 a.2 «corespunde», a.1 «nejudecabil». Oprirea: C341 — `pasi_17_5_K5.txt` fără antet, deci `publica_lot.py` dă STOP «oracol modificat» (a.1). Decid arhitectul și Costin: oracolul corectat (cu antet) pentru o pornire nouă pe același C, sau altă cale. C, baza (2.793 / 0) și dovezile sunt pe ramură; probele E / C nu cer reluare dacă C rămâne același.
+- E = e982d364 (17.5-S83 publicat). Ramura `lucru/lot17-5k5`, worktree `~/iconta_lot17_5k5`; lanțul în `~/lant_K5/{E,C,dev}` (în afara vecinătății `~/iconta_publicat`, C333).
+- Baza nativă K5 pe E: 2.793 / 0 (`docs/dovezi/17_5_K5/baza.json`). «inainte» pe E: a.1 trece, a.2 pică.
+- C = 926efcbb (delta neschimbată 51929fd8 + D1 + materialele K4 + C335 + C339 / C340). Poarta 1 pe 18149b50 ROȘU (9 regresii pytest, plasa curată); poarta 2 pe C VERDE.
+- Probele E / C, R12 (327 / 327, 0 tăieturi), C333 (QR decodat cu zxing-cpp offline) și D1 pe ecran: `~/dovezi_17_5_K5/` (receptie/, R12/, diag_d1/).
+- D1 parțial: făcute AC436, AC438, AC440, AC441, AC442, AC444 (parțial), AC445 (parțial), AC448, AC449 a), AC451 b), AC459, AC418; rămase AC439, AC443, AC446, AC447, AC449 b), AC451 a) c) d), AC428, AC432 și catalogul / căutarea celor 18 (C338).
+- Deschise: C322, C333 (măsurarea R118 în unelte), AC540 (lipsește PDF-ul real), P2 (cere calificarea arhitectului), C334 (proba B vs codul RAPOARTE_Z_NEVALIDATE), C338 (garda registrului roșie pe E). Deschisă și C341 (oprirea). Următorul C liber: C342.
+- Raport `~/lot_17_5_K5_raport.md`, ZIP `~/lot_17_5_K5.zip`, dovezi `~/dovezi_17_5_K5/`.
+
 ## LOTUL 17.5-S83 — AC411, AC413, AC414, AC415 pe K3 publicat (continuarea lui 17.5-S8 / S82), cu migrarea core/migrare_securitate_s8.py
 - STARE (11.12.2026): poarta 1 VERDE pe C 1927ca086fa5e4c3562d04ba8bd6b3b0d76d8ea1, apoi `publica_lot.sh` până la «AȘTEAPTĂ MIGRAREA» (exit 75). Pașii de producție (acordul lui Costin, configurarea iconta-backup verificată de operator, backup-inainte, `ruleaza --productie`, `--confirma-migrare`) sunt ai operatorului.
 - E = 3ff5e235 (17.5-K3 publicat). Ramura `lucru/lot17-5s83`, worktree `~/iconta_lot17_5s83`. Worktree-urile detașate ale lanțului: `~/lant_S83/C` (C) și `~/lant_S83/E` (E), în afara vecinătății lui `~/iconta_publicat` (C333).
