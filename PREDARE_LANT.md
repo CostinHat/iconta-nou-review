@@ -1,6 +1,34 @@
 Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de lucru: §3 lotul, §4 deficiențele, §5 testarea, §6 publicarea, §7 datele cabinetului real, §8 raportul), apoi acest PREDARE_LANT.md, înainte de a începe.
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
+## LOTUL 17.5-S83 — AC411, AC413, AC414, AC415 pe K3 publicat (continuarea lui 17.5-S8 / S82), cu migrarea core/migrare_securitate_s8.py
+- STARE (11.12.2026): poarta 1 VERDE pe C 1927ca086fa5e4c3562d04ba8bd6b3b0d76d8ea1, apoi `publica_lot.sh` până la «AȘTEAPTĂ MIGRAREA» (exit 75). Pașii de producție (acordul lui Costin, configurarea iconta-backup verificată de operator, backup-inainte, `ruleaza --productie`, `--confirma-migrare`) sunt ai operatorului.
+- E = 3ff5e235 (17.5-K3 publicat). Ramura `lucru/lot17-5s83`, worktree `~/iconta_lot17_5s83`. Worktree-urile detașate ale lanțului: `~/lant_S83/C` (C) și `~/lant_S83/E` (E), în afara vecinătății lui `~/iconta_publicat` (C333).
+- C = delta S83 (arborele 06ef5193) + pragurile (6e170db9) + baza.json refolosită din S82 (c3bab248…, 2.785 / 0) + «inainte» pe E (a.1 trece, a.2 pică). Hook 51 s, proba_contract verde.
+- Pe C: poarta 1 VERDE (3.026 de teste, 0 regresii; 38 / 664 / 6.813 s); REAL 8 / 8 trec; serviciu 35 / 35; K1 6 / 6; b.25 și b.25 la plafon epuizat trec; concurența AC524 cu o singură expediere; probele suplimentare (incident, plafon, plan, mutația D1 roșie) verzi; AC524 19 / 19 pe E și C; înregistrarea liberă 6 / 6 (Turnstile); R12 109 × 3 ok, 0 tăieturi; «dupa» 2 / 2; haiku_1 2 / 2 «corespunde».
+- Snapshotul de lucru: `BAZA_TEST_DIR=~/snapshot_17_5_S8` (dddb0f7e…). Ținta de revenire la o oprire definitivă nepublicată: `~/snapshot_17_5_K1` (f4b05e8c…). Pauza «AȘTEAPTĂ MIGRAREA» păstrează copia.
+- Raport `~/lot_17_5_S83_raport.md`, ZIP `~/lot_17_5_S83.zip`, dosar `~/dovezi_17_5_S83/`. Rămân deschise C322 și C333. Următorul C liber: C334.
+
+## LOTUL 17.5-S82 — AC411, AC413, AC414, AC415 pe K3 publicat (continuarea lui 17.5-S8) — OPRIT NEPUBLICAT înaintea lui C (C332)
+- E = 3ff5e235 (17.5-K3 publicat). Ramura `lucru/lot17-5s82` (worktree `~/iconta_lot17_5s82`) e încă la E, fără commit; necomise: `docs/dovezi/17_5_S82/` (baza.json, «inainte», parcursul și pasi.json din fișă).
+- Pe E: baza nativă 2.785 / 0; REAL 8 / 8 «pica» (AssertionError); b.25 trece; K1 6 / 6; concurența cu o expediere; «inainte» a.1 trece / a.2 pică. Statice pe candidat: arbore d0ef8aa4 / d08798ee, recepția VERDE, R11 0 neacoperite (C325), X07 cu meniul nou (C326), C328 închisă.
+- Oprirea: C332, `scripts/baza_test.sh` (din deltă) e în PAZITE, iar lotul e «produs». Decide arhitectul. Baza nativă și «inainte» sunt pe același E și se pot refolosi dacă E, manifestul și snapshotul rămân aceleași.
+- Copia de test e la ținta K1 (pct. 9), cu `BAZA_TEST_DIR=~/snapshot_17_5_K1`. O corecție S82 cere din nou snapshotul S8.
+- Raport `~/lot_17_5_S82_raport.md`, ZIP `~/lot_17_5_S82.zip`, dosar `~/dovezi_17_5_S82/`. Următorul C liber: C333.
+
+## LOTUL 17.5-K3 — AC535, citirea bonurilor pe producție (10.12.2026)
+- Baza E = ad201375 (17.5-K1 publicat). Ramura `lucru/lot17-5k3`, worktree `~/iconta_lot17_5k3`. C cd3c6925 (poarta 1 VERDE, haiku_1 dezacord a.2 → C330), C2 2107bddf (poarta 2 VERDE, 2.785 / 0; «dupa» 2 / 2; haiku_2 2 / 2 «corespunde»); un commit de dovezi după C2.
+- Probele externe (antet CSP integral): E 7 conform contractului, C2 7 / 7; REAL local C2 b.1 / b.2 trec. Dosare: `~/dovezi_17_5_K3*`.
+- Publicarea prin `publica_lot.sh`, fără migrare. Raport `~/lot_17_5_K3_raport.md`, ZIP `~/lot_17_5_K3.zip`.
+- Rămân deschise: C329 (recepția --instalat), clasa C330 (`text_vizibil` fără acoperire), C331 (butonul principal în reluare). Următorul C liber: C332. Ordinea: K3 → S82 → K4 (garda AC535.2, P2, b.20).
+
+## LOTUL 17.5-S8 — AC411, AC413, AC414, AC415 pe K1 publicat, cu migrarea core/migrare_securitate_s8.py
+- STARE (10.12.2026, 09:45): OPRIT NEPUBLICAT după poarta 1 ROȘU pe C 1d2a58dfa3527b04f40021d3cbbb98c2e4846b00 (o rulare completă consumată din 2). Candidatul e oprit de AC197: faza poarta_pytest 757 s > 740 s (C327, probele E în paralel pe 2 nuclee, nereclasificabile G2). Regresia de lot C326: `e2e_pilot_x07.py` b.3 / f.4 față de cardul AC414 din Setări cont; `docs/dovezi/17_5_F6/x07_pasi.json` e în afara listei permise.
+- E = ad20137502c590afa176a0c07be60d043f6c171b (17.5-K1 publicat). Ramura `lucru/lot17-5s8`, worktree `~/iconta_lot17_5s8`; worktree-ul E pentru «inainte»: `~/iconta_E_lot17_5s8`. Mediul E paralel (/var/tmp/s8_E) e desființat.
+- Pe E: baza 2.785 / 0 (docs/dovezi/17_5_S8/baza.json), REAL 8 / 8 «pica», «inainte» a.1 trece / a.2 pică. Pe C: b.1–b.8 8 / 8, Pilot lună 40 / 40, hook 50 s, proba_contract verde.
+- Pentru continuare decid arhitectul și Costin: C326 (x07_pasi.json în fișă), C327 (pragul poarta_pytest sau lanțul E înaintea porții), C325 (rândul hărții pentru static/js/factor.js), C328 (capturile probe/E, probe/C în ghid). Apoi un commit corectiv și rularea completă rămasă.
+- Raport `~/lot_17_5_S8_raport.md`, ZIP `~/lot_17_5_S8.zip`, dovezi `~/dovezi_17_5_S8/`. Următorul C liber: C329.
+
 ## LOTUL 17.5-K1 — sesizările 3575–3578 (AC500–AC530) și C316, cu migrarea unică core/migrare_17_5_k1.py
 - STARE (10.12.2026, 00:20): OPRIT NEPUBLICAT înaintea lui `publica_lot.sh`, din cauza C324. Scanarea ZIP-ului nu dă zero pe trei valori `de_test = false` ale unui cabinet de test, care sunt deja pe main; lotul a introdus 0. Decid arhitectul și Costin: marcajul în producție, lista sau domeniul scanării. Corecția 1 (C323) e făcută. Istoria ramurii e rescrisă din B într-un singur commit, C = 8737c8a5b7600b5b48520c1d851fdfc2724ca980, cu arborele lui 9e0e2053; vechiul C e5a73ce2 și commiturile lui nu mai sunt pe ramură.
   - Pe C: poarta 3 (completă, cu excepția arhitectului) VERDE; dovezile «dupa» / haiku_2 sunt după C.

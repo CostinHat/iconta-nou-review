@@ -25422,3 +25422,42 @@ Sursa: «auditul Pilot din 13.11.2026, 45 de poziții, pe versiunea 17.5-I»; de
 - A treia rulare completă, pe C 8737c8a5, cu rândul «rulare_completa 3» al arhitectului: VERDE.
 - Lanțul de după poartă e refăcut pe C: Pilot, R12, cele șase module K1, cele 17 istorice, «dupa» și haiku_2.
 - Oprire înaintea publicării (C324): scanarea recursivă a ZIP-ului nu dă zero. Cele trei valori `de_test = false` ale unui cabinet de test sunt în fișierele întregi ale diff-ului (deja pe B, lotul a adăugat 0) și în JUnit-ul seriei E. Varianta sigură: nu pornesc `publica_lot.sh` peste o condiție a comenzii care pică și nu schimb lista comenzii. Decizia e a arhitectului.
+
+## Lotul 17.5-S8 — AC411, AC413, AC414, AC415 pe K1 publicat, cu migrarea core/migrare_securitate_s8.py (10.12.2026)
+- Identități: `control_publicare_S8.sh` → «Publicare 17.5-K1 confirmată pe main ad20137502c5…»; snapshotul S8 dddb0f7e… egal cu fișa; REAL-ul arhitectului 8 / 8 «pica» prin AssertionError; delta aplicată pe E = arborele 355be2b0 (egal cu `arbore_candidat_17_5_S8.txt`), 47 / 47 bloburi egale, recepția statică VERDE pe depozit și pe worktree (rulată din dosarul r2, C328).
+- Ordinea: `--baza` pe E înaintea commitului (manifestul trebuie să fie al bazei), cu delta pusă deoparte; apoi «inainte», C și lanțul paralel.
+- Baza pe E (`poarta_lot.sh --baza`, 05:26–07:26): 2.785 de teste, 0 picate; verificator 37,3 s, pytest 595,5 s, proba de mediu 28,7 s, plasa 6.347,2 s.
+- «inainte» pe E (07:27:58–07:28:00): a.1 trece, a.2 pică.
+- C 1d2a58dfa3527b04f40021d3cbbb98c2e4846b00 = arborele 355be2b0 + pragurile + baza.json + «inainte»; hook 53 s (respins de commit-msg, prag 8 fișiere noi) și 50 s; proba_contract verde.
+- Mediul E paralel (pct. 7): worktree detașat pe E, HOME separat, cluster PostgreSQL 16 temporar (initdb, 127.0.0.1:55433, rolurile iconta_test_user și iconta_user), port HTTP 8031, temp, lacăt și jurnal proprii, fără nicio cheie de transport. Prima variantă (sub /home/costin) era imbricată în HOME-ul lui C și ar fi fost refuzată de `verifica_izolare`; mutată în /var/tmp/s8_E. `test_izolare.py`: VERDE.
+- Lanțul (`scripts/lant_probe_paralel.py`, mod poartă): E 358,6 s (cod 0), C 7.636,3 s (cod 1), suprapunere 358,6 s, lanț 7.636,3 s.
+- Poarta 1 pe C: ROȘU — 3.026 de teste, regresie 1 (C326, X07 b.3 / f.4), noi_verzi 241; verificator 55 s, pytest 660 s (faza 757 s, peste pragul 740: C327, candidat oprit AC197), proba de mediu 27 s, plasa 6.690 s. Pilot lună 40 / 40; b.1–b.8 8 / 8.
+- Varianta sigură: oprire nepublicată. Candidatul e oprit de AC197 (nicio reluare și nicio rulare completă nouă pe el), iar reparația lui C326 cere un fișier din afara listei permise.
+- Neexecutate (oprire la roșu): seria C din afara plasei (b.25, plafonul epuizat, server/proba_*), Turnstile integral, R12, DS, «dupa», runda independentă, comparația context_din_token, migrarea.
+- Mediul E e desființat după păstrarea dovezilor (`~/dovezi_17_5_S8/lant/`).
+
+## Lotul 17.5-K3 (10.12.2026) — AC535, citirea bonurilor pe producție
+- Delta arhitectului (`delta_AC535_firme.diff`, 3c25b7b8…) e aplicată neschimbată pe E ad201375; arborele E+delta 15a29acf e egal cu cel declarat de recepție. Fără migrare, fără `?v=` nou: staticul se servește cu `Cache-Control: no-cache` (main.py, nocache_static_v1).
+- Baza nativă pe E (`poarta_lot.sh --baza`, manifestul K1 6ad1c841…): 2.785 / 0; nodul X07 118,2 s.
+- Parcursul K3 e al lui Code (CLAUDE.md §3, 16.3): după dezacordul haiku_1 pe a.2 (C330) l-am corectat în C2 (așteptarea imaginilor + `scrollIntoView({block: 'center'})`), ceea ce a cerut a doua și ultima rulare completă. Oracolul (pasi_17_5_K3.txt / pasi.json) nu s-a schimbat.
+- Registrele lotului (DEFICIENTE, DECIZII, PREDARE_LANT) nu sunt în `fisiere_permise`; stau în `~/dovezi_17_5_K3/registre/` și în ZIP, ca la 17.5-S5.
+- Probele externe (antetul CSP integral, REAL local pe C) rulează înaintea porții, secvențial, nu în paralel cu ea (lecția C327).
+
+## Lotul 17.5-S82 (10.12.2026) — AC411, AC413, AC414, AC415 pe K3 publicat, oprit nepublicat înaintea lui C (C332)
+- Identități: `control_publicare_S82.sh` → «Publicare 17.5-K3 confirmată pe main 3ff5e235f4ffaa1147b159659a22f9539100a07c» (rc 0); snapshotul S8 dddb0f7e… egal cu fișa; ținta de revenire `~/snapshot_17_5_K1/iconta_test.dump` f4b05e8c… egală cu fișa arhitectului.
+- Restaurarea snapshotului S82 pe iconta_test (18:24, 72 s): 68 de tabele publice, `factor_cabinet` și `livrari_tranzactionale` prezente (0 rânduri), la fel ca în inventarul dumpului.
+- Baza nativă pe E (`poarta_lot.sh --baza`, manifestul K3 6ad1c841…, înaintea deltei și a pragurilor; 18:25:39–20:24:31): 2.785 de teste, 0 picate; verificator 42,2 s, pytest 515,9 s, proba de mediu 26,0 s, plasa 6.374,6 s. `docs/dovezi/17_5_S82/baza.json` necomis, copie în `~/dovezi_17_5_S82/`.
+- Seria E (20:24:35–20:28:42) și «inainte» pe E (20:28:51–20:31:42): vezi DEFICIENTE.
+- Delta aplicată pe o copie a lui E: arborele d0ef8aa4 (egal cu fișa), 50 / 50 bloburi; cu pragurile, d08798ee (egal cu verificarea completă). Recepția statică VERDE din ghid_incoming.
+- Varianta sigură: oprire înaintea commitului C și a porții. Delta atinge `scripts/baza_test.sh` (PAZITE) într-un lot «produs», deci publicarea ar da STOP sigur după ~2 h de poartă și ar consuma o rulare completă (C332). Nu am modificat delta și nici pragurile.
+- Pct. 9: copia de test e readusă la ținta K1 (tabelele S82 scoase într-o tranzacție cu RESTRICT, restaurare rc 0, inventar egal cu dumpul, martorii K1 prezenți); `BAZA_TEST_DIR=~/snapshot_17_5_K1` în test.env.
+
+## Lotul 17.5-S83 (10–11.12.2026) — AC411, AC413, AC414, AC415 pe K3 publicat, cu migrarea core/migrare_securitate_s8.py
+- Identități: `control_publicare_S83.sh` rc 0 («Publicare 17.5-K3 confirmată pe main 3ff5e235…»); pachetul 118 / 118 fișiere egale cu `manifest_17_5_S83.json` (amprenta e1d2c1fe…); manifestul plasei pe E 6ad1c841… egal cu baza.json S82.
+- Copia de test: `BAZA_TEST_DIR=~/snapshot_17_5_S8` (găsit deja în test.env, pus la recepție), restaurare 81 s, 68 de tabele publice egale cu dumpul (factor_cabinet, livrari_tranzactionale).
+- Baza: `reia_baza_E.py --copiaza` → baza.json S82 copiată octet cu octet (c3bab248…, 2.785 / 0); seria E S82 refolosită (247 s). «inainte» nou pe E sub identitatea S83: a.1 trece, a.2 pică.
+- Delta aplicată pe E: arborele 06ef5193 (egal cu fișa), 49 / 49 bloburi; cu pragurile, 6e170db9 (egal cu verificarea completă). C332 VERDE, recepția statică VERDE, R11 0 neacoperite, garda 17.5-T 0 erori.
+- C = 1927ca08 (hook 52 s refuzat de commit-msg pentru 19 fișiere noi fără «multe-fisiere-ok», apoi 51 s verde). Poarta 1 VERDE (23:00:46–01:06:38).
+- Lanțul de după verde rulează din worktree-uri detașate în `~/lant_S83/` (C333): prima serie C din `~/iconta_lot17_5s83` a servit staticul publicat și a fost oprită; rezultatele ei sunt păstrate în `~/dovezi_17_5_S83/serie_C_r1_static_publicat/`.
+- `verifica_qr.py` nu a rulat: modulul `zxingcpp` lipsește din mediile serverului, iar comanda interzice instalarea. QR-ul local (`data:image/png;base64`, fără cerere externă) e verificat de b.1 / b.2.
+- Publicarea: `publica_lot.sh` până la «AȘTEAPTĂ MIGRAREA»; pașii operatorului (pct. 8) nu sunt ai lui Code.
