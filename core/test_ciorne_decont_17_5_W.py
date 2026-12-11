@@ -97,7 +97,7 @@ def test_avertismentul_cu_doua_rapoarte_e_textul_impus_si_rapoartele_stau_in_ord
     assert coada_api.avertisment_rapoarte_z(z) == (
         "Din decont lipsește TVA din rapoarte Z în ciornă: 2 rapoarte Z nevalidate nu intră în calcul până la validare — "
         "Z-8000000001-0042 din 20.10.2099 (TVA 11%: 10,90 lei; TVA 21%: 21,00 lei); Z-8000000001-0043 din 21.10.2099 (TVA 21%: 21,00 lei). "
-        "TVA colectată lipsă din decont: 52,90 lei (11%: 10,90 lei; 21%: 42,00 lei). Validează-le în Registrul jurnal, apoi generează din nou.")
+        "TVA colectată lipsă din decont: 52,90 lei (11%: 10,90 lei; 21%: 42,00 lei). Validează-le în Raport Z după descărcarea pe articol sau confirmarea «Fără marfă din stoc», apoi generează din nou.")
 
 
 def test_refuzul_cu_doua_rapoarte_are_textul_cu_lista_si_textul_de_langa_butoane():
@@ -109,9 +109,9 @@ def test_refuzul_cu_doua_rapoarte_are_textul_cu_lista_si_textul_de_langa_butoane
     assert (r["ok"], r["cod"]) == (False, "RAPOARTE_Z_NEVALIDATE")
     assert r["mesaj"] == ("Declarația nu se depune până la validarea rapoartelor Z: din decont lipsește TVA din 2 rapoarte Z în ciornă "
                           "(Z-8000000001-0042 din 20.10.2099; Z-8000000001-0043 din 21.10.2099), în total 52,90 lei. "
-                          "Validează-le în Registrul jurnal, apoi generează din nou.")
+                          "Validează-le în Raport Z după descărcarea pe articol sau confirmarea «Fără marfă din stoc», apoi generează din nou.")
     assert r["mesaj_langa_note"] == ("Declarația nu se depune până la validarea rapoartelor Z: din decont lipsește TVA din 2 rapoarte Z în ciornă, "
-                                     "în total 52,90 lei. Validează-le în Registrul jurnal, apoi generează din nou.")
+                                     "în total 52,90 lei. Validează-le în Raport Z după descărcarea pe articol sau confirmarea «Fără marfă din stoc», apoi generează din nou.")
     assert [(n["data"], n["eticheta"].startswith("nota "), n["eticheta"].split(" — ")[1]) for n in r["note"]] == [
         ("2099-10-20", True, "Z-8000000001-0042, TVA 31,90 lei"), ("2099-10-21", True, "Z-8000000001-0043, TVA 21,00 lei")]
 
@@ -124,10 +124,10 @@ def test_cu_un_singur_raport_textele_sunt_la_singular():
     assert coada_api.avertisment_rapoarte_z(z) == (
         "Din decont lipsește TVA din rapoarte Z în ciornă: 1 raport Z nevalidat nu intră în calcul până la validare — "
         "Z-8000000001-0043 din 21.10.2099 (TVA 21%: 21,00 lei). TVA colectată lipsă din decont: 21,00 lei (21%: 21,00 lei). "
-        "Validează-l în Registrul jurnal, apoi generează din nou.")
+        "Validează-l în Raport Z după descărcarea pe articol sau confirmarea «Fără marfă din stoc», apoi generează din nou.")
     assert coada_api.blocaj_rapoarte_z_din(z)["mesaj"] == (
         "Declarația nu se depune până la validarea raportului Z: din decont lipsește TVA din 1 raport Z în ciornă "
-        "(Z-8000000001-0043 din 21.10.2099), în total 21,00 lei. Validează-l în Registrul jurnal, apoi generează din nou.")
+        "(Z-8000000001-0043 din 21.10.2099), în total 21,00 lei. Validează-l în Raport Z după descărcarea pe articol sau confirmarea «Fără marfă din stoc», apoi generează din nou.")
 
 
 # ── (ii) raport fără defalcare; (vi) total 0,00 lei ──────────────────────────────────────────────────────────────────────────────────────────
@@ -153,13 +153,13 @@ def test_cand_niciun_raport_nu_are_defalcare_totalul_lipsa_se_omite():
             _z(cur, "2099-10-21", "Z-8000000001-0043", [])
         z = _rapoarte(c, "2099-10-01", "2099-11-01")
     assert "TVA colectată lipsă" not in coada_api.avertisment_rapoarte_z(z)
-    assert coada_api.avertisment_rapoarte_z(z).endswith("Validează-le în Registrul jurnal, apoi generează din nou.")
+    assert coada_api.avertisment_rapoarte_z(z).endswith("Validează-le în Raport Z după descărcarea pe articol sau confirmarea «Fără marfă din stoc», apoi generează din nou.")
     assert coada_api.blocaj_rapoarte_z_din(z)["mesaj"] == (
         "Declarația nu se depune până la validarea rapoartelor Z: din decont lipsește TVA din 2 rapoarte Z în ciornă "
-        "(Z-8000000001-0042 din 20.10.2099; Z-8000000001-0043 din 21.10.2099). Validează-le în Registrul jurnal, apoi generează din nou.")
+        "(Z-8000000001-0042 din 20.10.2099; Z-8000000001-0043 din 21.10.2099). Validează-le în Raport Z după descărcarea pe articol sau confirmarea «Fără marfă din stoc», apoi generează din nou.")
     assert coada_api.blocaj_rapoarte_z_din(z)["mesaj_langa_note"] == (
         "Declarația nu se depune până la validarea rapoartelor Z: din decont lipsește TVA din 2 rapoarte Z în ciornă. "
-        "Validează-le în Registrul jurnal, apoi generează din nou.")
+        "Validează-le în Raport Z după descărcarea pe articol sau confirmarea «Fără marfă din stoc», apoi generează din nou.")
 
 
 # ── (iii) niciun raport în ciornă = nici avertisment, nici refuz ──────────────────────────────────────────────────────────────────────────────

@@ -3,7 +3,7 @@ import { insereazaFragmentUnic } from "../ds_piese.js?v=f5e2a31cdf";
 // Strat 1 (Firme) e funcțional: import ANAF -> decizie de finalizare (gata / mai am + notă).
 // Restul straturilor: placeholder până le construim. Starea fiecăruia vine din /migrare/status.
 
-import { api, semnAjutor, semnAjutorGrup, ultimaCerere, esc, dataRo, bani, CULORI_CARD, baniRotund, arataMesaj, confirmaCaseta, cantitate, focusFaraSalt, eroareCamp, curataEroriCamp, ALEGE, dataIso, cate, dupaNumar, selectDaNu, daNu, cereAlegerile, alegeDacaLipseste } from "../api.js?v=7198fec7fe";
+import { api, semnAjutor, semnAjutorGrup, ultimaCerere, esc, dataRo, bani, CULORI_CARD, baniRotund, arataMesaj, confirmaCaseta, cantitate, focusFaraSalt, eroareCamp, curataEroriCamp, ALEGE, dataIso, cate, dupaNumar, selectDaNu, daNu, cereAlegerile, alegeDacaLipseste } from "../api.js?v=eba84d58c0";
 
 // C2 (audit tenant_003): mesaj de succes care supravietuieste nav.inapoiPas() (tiparul _bonuriMesaj din
 // firme.js). Setat de handlerele de salvare INAINTE de inapoiPas; consumat la re-randarea ecranului la care
@@ -83,7 +83,7 @@ async function _existaPas(corp, firma, strat, nav = null) {
           an = z.getFullYear(); luna = z.getMonth() + 1;
         }
       } catch { /* fără dată citită: luna de lucru */ }
-      const { deschideBalanta } = await import("./firme.js?v=19441e7bca");
+      const { deschideBalanta } = await import("./firme.js?v=a2532907dd");
       await deschideBalanta(nav, firma.tenant_id, an, luna);
     });
     el.append(" ", b);
@@ -2668,7 +2668,10 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
     { titlu: "Articole \u0219i stoc ini\u021bial", desc: "Nomenclator + cantit\u0103\u021bi la CMP (gestiune CV)", strat: "articole", fn: (c, n) => importArticoleFirma(c, n, firma) },
     { titlu: "Re\u021bete (HoReCa)", desc: "Re\u021betar: ingrediente \u0219i cantit\u0103\u021bi pe por\u021bie", strat: "retete", fn: (c, n) => importReteteFirma(c, n, firma) },
     // [15.1-E4] „Audit de preluare” (coerența internă a pachetului preluat) stă în Control fiscal al firmei; catalogul căutării îl pune în Import date, deci și aici există intrarea
-    { titlu: "Audit de preluare", desc: "Coerența internă a pachetului preluat", strat: "audit_preluare", fn: async () => { const { deschideControlFirma } = await import("./firme.js?v=19441e7bca"); await deschideControlFirma(nav, firma.tenant_id); } },
+    { titlu: "Audit de preluare", desc: "Coerența internă a pachetului preluat", strat: "audit_preluare", fn: async (corp, nav) => {
+        const { ecranAuditPreluare } = await import("./control_verdict.js?v=c3f17eae78");
+        ecranAuditPreluare(corp, nav, firma);
+      } },
   ];
   // [368 / 371] fiecare pas are stratul lui; aplicabilitatea pe regim vine NUMAI din `/migrare/straturi` (`migrare_api.STRATURI_META`)
   // ascunde straturile neaplicabile regimului (ex: PFA nu vede partida dubla). aplicabile = garantat
@@ -2694,7 +2697,7 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
     // importuri fără strat, scrisă pe pas; poarta din drepturi.js ascunde pasul refuzat rolului
     const _act = p.actiune || (STRATURI.find((s) => s.cheie === p.strat) || {}).actiune;
     if (_act) rand.dataset.actiune = _act;
-    if (p.strat === "audit_preluare") rand.dataset.faraActiune = "navigare la Control fiscal al firmei; auditul de acolo poartă acțiunea";
+    if (p.strat === "audit_preluare") rand.dataset.faraActiune = "deschide auditul de preluare al firmei";
     const ps = pasi[p.strat];
     const sursa = _sursaPreluare(p.strat, stare && stare.date_preluare);
     rand.innerHTML = `
@@ -2705,7 +2708,7 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
       </div>
       ${_badgePas(ps)}
     `;
-    rand.addEventListener("click", () => (p.strat === "audit_preluare" ? p.fn() : nav.mergi(p.titlu, (c) => p.fn(c, nav))));  // titlul = pasul; firma e in antet (fisa) sau in intro (drum cabinet) - DS cap.1
+    rand.addEventListener("click", () => (nav.mergi(p.titlu, (c) => p.fn(c, nav))));  // titlul = pasul; firma e in antet (fisa) sau in intro (drum cabinet) - DS cap.1
     lista.appendChild(rand);
   });
   // [17.5-F155, AC327] ziua balanței și ziua soldurilor pe parteneri nu coincid: diferența se spune o dată, sub pași, cu ambele date

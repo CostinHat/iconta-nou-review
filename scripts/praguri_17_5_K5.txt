@@ -1,0 +1,52 @@
+produs
+lot: 17.5-K5
+max hook 93
+max poarta_verificator 53
+max poarta_pytest 797
+max poarta_plasa 9229
+ajustare poarta_plasa +1053 s: pragul automat 8176 s; teste noi masurate 0 s (niciun test nou; main e982d364675e); estimare teste istorice modificate 877 s; total 877 s peste jumatatea marjei de 1363 s; 8176 + ceil(1,2 x 877) = 9229 (regula: ajustare_plasa.py)
+runde_verificator_max: 2
+sursa pragurilor 17.5-K5: generate de scripts/praguri_automate.py la 2026-12-11T05:01:20+02:00 din .lot_jurnal.log; loturi folosite: 17.5-K1, 17.5-K3, 17.5-S83 (3)
+  hook: maxim 77 s (lotul 17.5-K1, rularea 1324970-1796801746257) din 17 rulari complete, 0 rulari «intrerupt» ignorate, prag 93 s
+  poarta_verificator: maxim 44 s (lotul 17.5-K1, rularea 1509848-1796806180391) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 53 s
+  poarta_pytest: maxim 664 s (lotul 17.5-S83, rularea 2258873-1796936520673) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 797 s
+  poarta_plasa: maxim 6813 s (lotul 17.5-S83, rularea 2258873-1796937185037) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 8176 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_fundatie_17_5_F12.py frontend_test/e2e/e2e_pilot_f017.py frontend_test/e2e/e2e_pilot_luna.py frontend_test/e2e/e2e_reorganizare_17_5_S1.py
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F12.py 418 docs/dovezi/17_5_S83/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_f017.py 118 docs/dovezi/17_5_S83/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_luna.py 264 docs/dovezi/17_5_S83/baza.json
+durata_istoric frontend_test/e2e/e2e_reorganizare_17_5_S1.py 77 docs/dovezi/17_5_S83/baza.json
+fisiere_permise:
+  CLAUDE.md
+  DECIZII.md
+  DEFICIENTE.md
+  DESIGN_SYSTEM.md
+  FUNCTIONALITATI.csv
+  PREDARE_LANT.md
+  anaf_surse/
+  core/
+  date_test/
+  docs/dovezi/16_2_B/parcurs_16_2_B.py
+  docs/dovezi/16_2_B/pasi.json
+  docs/dovezi/17_5_K5/ (nou)
+  frontend_test/e2e/conftest.py
+  frontend_test/e2e/e2e_control_17_5_post_K1.py (nou; exclus din plasa: rulare separata E/C)
+  frontend_test/e2e/e2e_fundatie_17_5_F12.py
+  frontend_test/e2e/e2e_pilot_f017.py
+  frontend_test/e2e/e2e_pilot_luna.py
+  frontend_test/e2e/e2e_receptie_17_5_K5.py (nou; exclus din plasa: rulare separata E/C)
+  frontend_test/e2e/e2e_reorganizare_17_5_S1.py
+  ghid/
+  main.py
+  scripts/dovada_firme_test.py
+  scripts/e2e_poarta.py
+  scripts/matrice_text_taiat.py
+  scripts/plasa_16_2.manifest (numai SHA-256 ale modulelor istorice; fara teste noi in plasa)
+  scripts/poarta_harta.txt
+  scripts/praguri_17_5_K5.txt (nou)
+  scripts/scan_ancore_rute.py
+  scripts/text_taiat_masuri.js
+  scripts/verificator_design.py
+  static/
+  teste_pdf/

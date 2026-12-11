@@ -60,9 +60,10 @@ SEL_FIRMA = {"Consultanță fiscală": "#fa-consultanta", "Solicitări client": 
 H2_AFISAT = {"C6": "Consolidare portofoliu"}
 ANEXA_SHA = '518fbc1558f2089eb45f9a5d3613f14edebf5c23bd75d057fb8b76b33c301395'
 AJUTOR = {
+ # AC569: textul F269 păstrează cele 18 linii și explică schimbarea firmei din antet.
  "F269": {
   "titlu": "Firmele cabinetului (lista și migrarea)",
-  "sha": "373fcf93c2fc54eed0e2028887a241fd625b7713a33406e413f81c20f9d3ae3d",
+  "sha": "23be358657b1eb24740801b8f3a8719c55c961b5ce8eaa80242d00aa4fb30102",
   "n": 18
  },
  "F270": {

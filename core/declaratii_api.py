@@ -252,8 +252,10 @@ def _d398(conn, schema, b):   # TVA regim special OSS (UE/non-UE), trimestriala
     return d398.genereaza(conn, schema, Perioada(b["an"], luna=luna), b.get("manual") or {})
 
 
-def _d399(conn, schema, b):   # TVA regim special import IOSS, trimestriala
-    return d399.genereaza(conn, schema, Perioada(b["an"], luna=int(b.get("luna") or 12)), b.get("manual") or {})
+def _d399(conn, schema, b):   # TVA regim special MOSS (istoric), trimestriala
+    # [17.5-K5, AC436 fișa 14] ecranul trimite trimestrul: luna de sfârșit a trimestrului (T1 -> 3), nu decembrie din oficiu
+    luna = b.get("luna") or (int(b["trim"]) * 3 if b.get("trim") else 12)
+    return d399.genereaza(conn, schema, Perioada(b["an"], luna=int(luna)), b.get("manual") or {})
 
 
 def _d403(conn, schema, b):   # informativa asigurari de viata - DAC2/CRS (anuala)
@@ -450,7 +452,11 @@ def tipuri():
 #: [18.10.2026, comanda Costin 8.1 pct.6: „D710 «trimestrial»”] ce scrie ecranul lângă tip, unde periodicitatea-parametru (perioada aleasă) nu
 #: e un termen: D710 nu se depune periodic, ci la cerere, când se corectează un D100 — pe perioada acelui D100 (în iConta: impozitul micro,
 #: 121, și impozitul pe profit, 103, amândouă trimestriale). „D710 · trimestrial” se citea ca o obligație trimestrială.
-ETICHETA_PERIODICITATE = {"d710": "la cerere — corectează un D100 (pe trimestrul lui)"}
+ETICHETA_PERIODICITATE = {"d710": "la cerere — corectează un D100 (pe trimestrul lui)",
+                          # [17.5-K5, AC449 a)] D110 nu e o obligație lunară recurentă: se depune la restituirea / regularizarea impozitului
+                          # reținut în plus, pe luna restituirii (CPF art. 170 alin. (1)–(2); OPANAF 2779/2017, anaf_surse/opanaf_2779_2017_d110.pdf),
+                          # și ulterior, în termenul de prescripție; luna aleasă e perioada fiscală a restituirii
+                          "d110": "la restituire / regularizare — pe luna în care s-a restituit impozitul reținut în plus"}
 
 
 def periodicitate(tip):
@@ -490,6 +496,10 @@ def periodicitate_firma(tip, prof=None):
 # ============================================================
 #  VALIDARE CERERE — PURĂ (testabilă fără DB)
 # ============================================================
+#: [17.5-K5, AC436] anul minim al cererii pentru formularele care se depun pe perioade istorice (fișele D130, D393, D399 din contractul D1)
+AN_MINIM_ISTORIC = {"d130": 2010, "d393": 2010, "d399": 2015}
+
+
 def valideaza_cerere(tip, body, per_efectiv=None):
     """
     Verifică tip + parametrii ceruți de periodicitate. Întoarce listă erori
@@ -507,8 +517,10 @@ def valideaza_cerere(tip, body, per_efectiv=None):
     per = per_efectiv or per   # [C7] efectivă bate statica pentru setul TVA-decont
 
     an = body.get("an")
-    if not isinstance(an, int) or an < 2020 or an > 2100:
-        erori.append("an invalid: %r (se așteaptă întreg 2020-2100)" % (an,))
+    # [17.5-K5, AC436 fișele 06, 11, 14] declarațiile istorice (D130 și D393 pe 2015, D399 MOSS pe 2015–2021) se pregătesc pe anii lor
+    an_min = AN_MINIM_ISTORIC.get(tip, 2020)
+    if not isinstance(an, int) or an < an_min or an > 2100:
+        erori.append("an invalid: %r (se așteaptă întreg %d-2100)" % (an, an_min))
 
     # [probare invalid, 03.09.2026] O valoare TRIMISĂ și greșită se spune pe numele ei, chiar
     # dacă periodicitatea firmei n-o cere. Instanța: pe o firmă cu TVA trimestrial, `luna=13`
@@ -725,6 +737,28 @@ def refuza_perioada_neincheiata(tip, body):
         raise _RefuzGenerare(motiv)
 
 
+#: [17.5-K5, AC459] formularele anuale al căror an e un exercițiu (nu un eveniment: D106 la aprobare, D108 la înființare / desființare,
+#: D169 / D169N / D213 / D214 la act sau la constatare)
+ANUALE_EVENIMENT = frozenset(("d106", "d108", "d169", "d169n", "d213", "d214"))
+
+
+def _refuz_inainte_de_infiintare(conn, schema, tip, body):
+    """[17.5-K5, AC459] „Dacă exercițiul ales s-a încheiat înainte de înființarea firmei, afișează formularul, exercițiul, data înființării și
+    motivul refuzului.” Exercițiul calendaristic `an` s-a încheiat la 31.12.an; firma înființată după această dată nu avea exercițiul."""
+    import datetime as _dt
+    from core.pdf_util import data_ro as _data_ro
+    if periodicitate(tip) != "anual" or tip in ANUALE_EVENIMENT or not isinstance(body.get("an"), int):
+        return
+    from core.bilant_api import data_infiintare
+    with conn.cursor() as cur:
+        inf = data_infiintare(cur, schema)
+    if inf and _dt.date(body["an"], 12, 31) < inf:
+        from core.erori import RefuzGenerare as _RG
+        raise _RG("%s pe exercițiul %d nu se generează: exercițiul s-a încheiat la 31.12.%d, înainte de înființarea firmei (%s), deci firma "
+                  "nu avea acest exercițiu. Alege un exercițiu din perioada de existență a firmei (primul este %d)."
+                  % (tip.upper(), body["an"], body["an"], _data_ro(inf), inf.year))
+
+
 # ============================================================
 #  DISPATCH — alege adaptorul, cheamă genereaza. Parte DB (pe server).
 # ============================================================
@@ -786,6 +820,23 @@ def genereaza(conn, schema, tip, body):
                 rulaje_preluate.refuza_fereastra(cur, schema, date(an, 1, 1), date(an + 1, 1, 1), f"D101 pe {an}")
     if tip in _neap:
         raise ValueError(_neap[tip])
+    # [17.5-K5, AC436] declarațiile speciale: forma firmei sau perioada care dovedește că nu se datorează, evenimentul din formular care
+    # o exclude (D214 prematură, D213 sub praguri), apoi valorile calculate de aplicație din ce a scris contabilul (D101G: rândul 1 din
+    # rezultatele membrilor; D120: rândurile produsului) — înaintea generatorului, deci și înaintea XML-ului și a validatorului
+    from core import declaratii_speciale as _sp
+    if tip in _sp.SPECIALE:
+        from core.erori import RefuzGenerare as _RG
+        _luna_sp = body.get("luna") or (int(body["trim"]) * 3 if body.get("trim") else None)
+        _motiv = _sp.eligibilitate(tip, body["an"], _luna_sp, _vec.get("tip_firma"))
+        if _motiv:
+            raise _RG(_motiv[0].upper() + _motiv[1:] + ".")
+        _ev = _sp.refuz_eveniment(tip, body.get("manual"))
+        if _ev:
+            raise _RG(_ev)
+        body = {**body, "manual": _sp.pregateste_manual(tip, body.get("manual"), body["an"], _luna_sp)[0]}
+    # [17.5-K5, AC459] declarațiile anuale ale unui exercițiu încheiat înainte de înființarea firmei: refuz explicat, înaintea XML-ului și a
+    # validatorului (generare și regenerare directă). Formularele cu eveniment sau cu perioade neanuale își păstrează regula lor.
+    _refuz_inainte_de_infiintare(conn, schema, tip, body)
     if tip == "d216" and (body.get("manual") or {}).get("imobile") and not d216.permite_cladiri(_vec.get("tip_firma")):
         raise ValueError("D216: clădirile rezidențiale se declară numai de persoane fizice. "
                          "Persoanele juridice pot declara autoturismele eligibile (CF art. 500^1 alin. (1)).")

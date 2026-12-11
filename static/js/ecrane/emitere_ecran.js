@@ -8,10 +8,10 @@
 // validarea per-linie o face BACKENDUL (facturi_api.linii_campuri_lipsa -> 422.campuri {camp,eticheta}); frontendul
 // NU mai filtreaza randuri si plaseaza erorile langa campul lor prin eroareCamp (cap.6 mecanism A).
 import { cardRezumat, rezumatHtml } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1, F-A.1] caseta SPV de după emitere
-import { api, ultimaCerere, pastreazaCampulActiv, arataMesaj, cate, bani, baniSemn, cursValutar, dataRo, esc, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, dataIso, cantitate, stocLaAlegere, confirmaCaseta, focusFaraSalt, aduInVedere, numarCuSerie, arataRefuzul, cereCompletate } from "../api.js?v=7198fec7fe";
-import { inactiv, activ } from "../api.js?v=7198fec7fe";   // [17.5-Q3, F172 / F252] starea butonului de emitere, cu motivul scris în bară de cadru
+import { api, ultimaCerere, pastreazaCampulActiv, arataMesaj, cate, bani, baniSemn, cursValutar, dataRo, esc, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, dataIso, cantitate, stocLaAlegere, confirmaCaseta, focusFaraSalt, aduInVedere, numarCuSerie, arataRefuzul, cereCompletate } from "../api.js?v=eba84d58c0";
+import { inactiv, activ } from "../api.js?v=eba84d58c0";   // [17.5-Q3, F172 / F252] starea butonului de emitere, cu motivul scris în bară de cadru
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
-import { textStareSpv } from "./spv_stare.js?v=d5bf61132b";  /* [lotul 6, 275c] */
+import { textStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6, 275c] */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { optiuniTara as _optiuniTara, taraDinCui, nepotrivireTara } from "./tari_partener.js?v=47a26608a6";   // [lotul 12, C160] sursa unică
 import { butonSpreEcran } from "./ecran_destinatie.js?v=a4d4a558c3";  // [lotul 07.10 pct.2] refuzul care trimite în alt ecran are buton spre el
@@ -43,7 +43,9 @@ export async function randeazaEmitere(corp, nav, tenantId, opt = {}) {
 
   const neconfigurat = !num.configurata;  // numerotare_configurata_v1
   if (neconfigurat) {
-    configureazaNumerotare(corp, nav, tenantId, opt, tvaProfil, tvaIncasare);
+    if (nav.titluCurent?.() !== "Configurare emitere") {
+      nav.mergi("Configurare emitere", (c) => configureazaNumerotare(c, nav, tenantId, opt, tvaProfil, tvaIncasare));
+    } else configureazaNumerotare(corp, nav, tenantId, opt, tvaProfil, tvaIncasare);
   } else {
     // [punte_stoc_v1] F172: la firma de CABINET cu gestiune cantitativa (are articole), incarca
     // articolele de stoc pentru selectorul pe linie. Portalul client NU tine
@@ -143,7 +145,7 @@ function configureazaNumerotare(corp, nav, tenantId, opt, tvaProfil = null, tvaI
     if (platitorTva === null) lipsa = eroareCamp(corp, "em-tva-da", "Alege dacă firma e plătitoare de TVA.") || lipsa;
     if (lipsa) return;
     await salveazaConfig(tenantId, serie, start, tvaDinProfil ? null : platitorTva);
-    if (opt.dupaSalvare) opt.dupaSalvare(); else randeazaEmitere(corp, nav, tenantId, opt);   // [pct.4] din „Schimbă seria”: înapoi la factură
+    if (opt.dupaSalvare) opt.dupaSalvare(); else nav.mergi("Emite factură", (c) => randeazaEmitere(c, nav, tenantId, opt));   // [pct.4] din „Schimbă seria”: înapoi la factură
   });
 
   zona.querySelector("#em-salveaza-config2").addEventListener("click", async () => {
@@ -154,7 +156,7 @@ function configureazaNumerotare(corp, nav, tenantId, opt, tvaProfil = null, tvaI
     if (platitorTva === null) lipsa = eroareCamp(corp, "em-tva-da", "Alege dacă firma e plătitoare de TVA.") || lipsa;
     if (lipsa) return;
     await salveazaConfig(tenantId, serie, 1, tvaDinProfil ? null : platitorTva);
-    if (opt.dupaSalvare) opt.dupaSalvare(); else randeazaEmitere(corp, nav, tenantId, opt);   // [pct.4] din „Schimbă seria”: înapoi la factură
+    if (opt.dupaSalvare) opt.dupaSalvare(); else nav.mergi("Emite factură", (c) => randeazaEmitere(c, nav, tenantId, opt));   // [pct.4] din „Schimbă seria”: înapoi la factură
   });
 }
 
@@ -188,7 +190,7 @@ function schimbaNumerotarea(corp, nav, tenantId, opt, tvaProfil, tvaIncasare) {
     if (!Number.isFinite(start) || start < 1) lipsa = eroareCamp(zona, "em-numar-nou", "Completează următorul număr al seriei (cel puțin 1).") || lipsa;
     if (lipsa) return;
     await salveazaConfig(tenantId, serie, start, null);
-    if (opt.dupaSalvare) opt.dupaSalvare(); else randeazaEmitere(corp, nav, tenantId, opt);
+    if (opt.dupaSalvare) opt.dupaSalvare(); else nav.mergi("Emite factură", (c) => randeazaEmitere(c, nav, tenantId, opt));
   });
 }
 
@@ -253,7 +255,7 @@ export function htmlCotaLinie(id, l, cote, platitor) {
 export function htmlCategorieLinie(id, l, categ) {
   if (!categ.length) return "";
   // [15.1-E3, F-A.3] grup de butoane (cele 7 categorii fără TVA, pe un rând care se rupe), nu listă derulantă: lista rămâne sursa valorii, nevăzută
-  return `<select class="camp-input em-l-categorie" id="${id}" aria-label="Categoria de TVA a liniei cu cota 0%"${l.cota_tva === 0 ? "" : " hidden"} data-butoane="7">
+  return `<select class="camp-input em-l-categorie" id="${id}" aria-label="Categoria liniei «Fără TVA»"${l.cota_tva === 0 ? "" : " hidden"} data-butoane="7">
              <option value="" data-alege>—</option>
              ${categ.map((c) => `<option value="${esc(c.cod)}" data-buton="${esc(c.buton || c.eticheta)}"${l.categorie_tva === c.cod ? " selected" : ""}>${esc(c.eticheta)}</option>`).join("")}
            </select>`;
@@ -857,7 +859,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
               actualizeazaC331();
             }
             if (r.um && !l.umScris) { l.um = r.um; l.umPropus = true; const e = zonaLinii.querySelector("#em-l" + p + "-um"); if (e) e.value = r.um; }
-            if (r.pret_unitar && (l.pret_unitar === "" || l.pret_unitar == null)) {   // prețul de vânzare din nomenclator: propunere
+            if (monedaSel === "RON" && r.pret_unitar && (l.pret_unitar === "" || l.pret_unitar == null)) {   // prețul de vânzare din nomenclator: propunere
               l.pret_unitar = r.pret_unitar; l.pretPropus = true;
               const e = zonaLinii.querySelector("#em-l" + p + "-pret_unitar"); if (e) e.value = r.pret_unitar;
             }
@@ -886,7 +888,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     const selCentru = zonaLinii.querySelector("#em-l" + i + "-centru");   // [lotul 13, 536]
     if (selCentru) selCentru.addEventListener("change", () => { l.centru_cost_id = valoareCentru(selCentru.value); });
     const selCateg = zonaLinii.querySelector("#em-l" + i + "-categorie");
-    if (selCateg) selCateg.addEventListener("change", () => { l.categorie_tva = selCateg.value || null; l.cotaAleasa = true; l.categoriePropusa = false; actualizeazaC331(); });
+    if (selCateg) selCateg.addEventListener("change", () => { l.categorie_tva = selCateg.value || null; l.cotaAleasa = true; l.categoriePropusa = false; actualizeazaC331(); recalc(); });
     cant.addEventListener("input", () => { l.cantitate = parseFloat(cant.value) || 0; recalc(); });
     um.addEventListener("input", () => { l.um = um.value.trim(); l.umScris = true; l.umPropus = false; });
     // [pct.1b] prețul golit rămâne GOL (era `|| 0`: un câmp șters pleca drept preț 0, pe care nu-l scrisese nimeni)
@@ -938,6 +940,17 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   // O linie de valoare ZERO nu blocheaza totalul: la valoare zero, TVA-ul e zero orice cota ar avea,
   // deci necunoasterea ei nu schimba nimic. Asa, o linie goala nou-adaugata nu face totalul „—".
   function recalc() {
+    const faraCategorie = platitor ? linii.findIndex(l => l.cota_tva === 0 && !l.categorie_tva) : -1;
+    const faraPret = monedaSel && monedaSel !== "RON" ? linii.findIndex(l => l.articol_id && (l.pret_unitar === "" || l.pret_unitar == null)) : -1;
+    const motivPret = "Completează prețul în ";
+    const motivCategorie = "Completează categoria «Fără TVA» la linia ";
+    if (faraCategorie >= 0) {
+      inactiv(btnEmite, motivCategorie + (faraCategorie + 1) + ".");
+    } else if (faraPret >= 0) {
+      inactiv(btnEmite, motivPret + monedaSel + " la linia " + (faraPret + 1) + ".");
+    } else if ([motivCategorie, motivPret].some(prefix => (btnEmite.dataset.motivInactiv || "").startsWith(prefix))) {
+      activ(btnEmite);
+    }
     let baza = 0, tva = 0, faraCota = 0;
     linii.forEach((l) => {
       if (!l) return;
@@ -1270,9 +1283,18 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   const notaMon = corp.querySelector("#em-moneda-nota");
   if (selMon) {
     selMon.addEventListener("change", () => {
+      const schimbata = monedaSel !== selMon.value;
       monedaSel = selMon.value;
+      if (schimbata) {
+        linii.forEach((l, i) => {
+          if (!l.pretPropus) return;
+          l.pret_unitar = "";
+          l.pretPropus = false;
+          corp.querySelector("#em-l" + i + "-pret_unitar").value = "";
+        });
+      }
       if (notaMon) notaMon.textContent = monedaSel === "RON"
-        ? "" : "TVA se convertește în lei la cursul BNR (art. 319).";
+        ? "" : `Prețurile din nomenclator sunt în lei. Completează prețul de vânzare în ${monedaSel} pentru fiecare articol. TVA se convertește în lei la cursul BNR (art. 319).`;
       recalc();
     });
   }

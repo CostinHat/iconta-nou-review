@@ -155,22 +155,23 @@ def revoca_token(token):
 #  LOGIN — parte DB (se dovedește pe server)
 # ============================================================
 def _tenant_client(conn, u):
-    """Pentru un CLIENT: (nume_tenant, tenant_are_cabinet) din tenantul lui (user_tenants, LIMIT 1).
+    """Pentru un CLIENT: (nume_tenant, tenant_are_cabinet, nume_cabinet) din tenantul lui (user_tenants, LIMIT 1).
     tenant_are_cabinet = tenantul e gestionat de un cabinet (accounting_firm_id setat). Determinarea
     gratuit-vs-cabinet e la nivel de TENANT, NU user.firm (care e NULL la ORICE client, deci nu putea
-    distinge gratuit de client-portal gestionat). Vezi DECIZII.md 18.07 F161. Non-client -> (None, False)."""
+    distinge gratuit de client-portal gestionat). Vezi DECIZII.md 18.07 F161. Non-client -> (None, False, None)."""
     import psycopg2.extras as _E
     if u["rol"] != "client":
-        return None, False
+        return None, False, None
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
         cur.execute(
-            "SELECT t.nume, t.accounting_firm_id FROM public.user_tenants ut "
+            "SELECT t.nume, t.accounting_firm_id, af.nume AS nume_cabinet FROM public.user_tenants ut "
             "JOIN public.tenants t ON t.id = ut.tenant_id "
+            "LEFT JOIN public.accounting_firms af ON af.id = t.accounting_firm_id "
             "WHERE ut.user_id = %s ORDER BY ut.tenant_id LIMIT 1", (u["id"],))
         row = cur.fetchone()
     if not row:
-        return None, False
-    return row["nume"], bool(row["accounting_firm_id"])
+        return None, False, None
+    return row["nume"], bool(row["accounting_firm_id"]), row["nume_cabinet"]
 
 
 def sesiune_pentru_user(conn, user_id, secret=None, cod=None, reinnoire=None):
@@ -198,12 +199,12 @@ def sesiune_pentru_user(conn, user_id, secret=None, cod=None, reinnoire=None):
     else:
         u["generatie"] = reinnoire.get("generatie")
     token = emite_token(u, secret=secret)
-    nume_tenant, tenant_are_cabinet = _tenant_client(conn, u)
+    nume_tenant, tenant_are_cabinet, cabinet_client = _tenant_client(conn, u)
     return {"ok": True, "token": token,
             "user": {"id": u["id"], "rol": u["rol"], "email": u.get("email"),  # [05.10.2026] reautentificarea peste ecran
                      "nume": u.get("nume"), "prenume": u.get("prenume"),
                      "firm": u["accounting_firm_id"],
-                     "nume_firma": u.get("nume_firma"),
+                     "nume_firma": cabinet_client if u["rol"] == "client" else u.get("nume_firma"),
                      "cui_firma": u.get("cui_firma"),   # [15.1-E2] bara de sus a ferestrei: cabinetul cu CUI
                      "nume_tenant": nume_tenant,
                      "tenant_are_cabinet": tenant_are_cabinet,
@@ -247,12 +248,12 @@ def login(conn, email, parola, secret=None, cod=None):
         return refuz
     token = emite_token(u, secret=secret)
     # [[p90_client_bara]] pentru client: numele firmei lui (tenant) + daca e gestionat de cabinet
-    nume_tenant, tenant_are_cabinet = _tenant_client(conn, u)
+    nume_tenant, tenant_are_cabinet, cabinet_client = _tenant_client(conn, u)
     return {"ok": True, "token": token,
             "user": {"id": u["id"], "rol": u["rol"], "email": u.get("email"),  # [05.10.2026] reautentificarea peste ecran
                      "nume": u.get("nume"), "prenume": u.get("prenume"),
                      "firm": u["accounting_firm_id"],
-                     "nume_firma": u.get("nume_firma"),
+                     "nume_firma": cabinet_client if u["rol"] == "client" else u.get("nume_firma"),
                      "cui_firma": u.get("cui_firma"),   # [15.1-E2] bara de sus a ferestrei: cabinetul cu CUI
                      "nume_tenant": nume_tenant,
                      "tenant_are_cabinet": tenant_are_cabinet,

@@ -3,7 +3,7 @@
 // Origin relativ: FastAPI servește și frontendul, și API-ul.
 
 import { sesiune } from "./sesiune.js?v=6c87afbac5";
-import { ceraReautentificare } from "./reautentificare.js?v=6d1ca7e110";  // [05.10.2026] 401 cu sesiune = parola peste ecran
+import { ceraReautentificare } from "./reautentificare.js?v=222bbf710a";  // [05.10.2026] 401 cu sesiune = parola peste ecran
 import { cate as _cate } from "./plural.js?v=6353d42450";   // [8c] titlul confirmării cu mai multe note („3 note generate”)
 
 // [cap1_feedback_async_v1] Design System cap.1: butonul declansator se dezactiveaza

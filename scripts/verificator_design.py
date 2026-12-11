@@ -635,7 +635,7 @@ def _porneste_sub_lacat():
     for k in ("ICONTA_AI_SIMULAT", "ICONTA_ANAF_SIMULAT", "ICONTA_BON_DIR"):
         os.makedirs(env[k], exist_ok=True)
     log = open(os.path.join(TEMP, "uvicorn.log"), "w")
-    app = subprocess.Popen([py, "-m", "uvicorn", "main:app", "--port", str(PORT)], cwd=arb, env=env, stdout=log, stderr=subprocess.STDOUT,
+    app = subprocess.Popen([py, "-m", "uvicorn", "main:app", "--port", str(PORT), *e2e_poarta.antet_csp(arb)], cwd=arb, env=env, stdout=log, stderr=subprocess.STDOUT,
                            start_new_session=True)
     fd, martor, eroare = None, None, None
     try:

@@ -16,6 +16,7 @@ cheama functia de aici prin adaptorul `_http`.
 
 from core import db, auth_api, declaratii_api, control_fiscal_api, declaratii_componente, repo_declaratii, d207
 from core import repo_firma_profil
+from core import declaratii_speciale
 from core.common import azi_ro
 from core.mesaje import FARA_ACCES_TENANT
 from core import erori as _erori
@@ -71,8 +72,11 @@ def declaratii_tipuri(tenant_id, ctx, *, doar_disponibilitate=False):
             "firma": {**{k: v for k, v in antet.items() if k not in ("platitor_tva", "inreg_art317")}, "cod_tva": _cod_tva_firma(antet),
                       "d216_cladiri": declaratii_api.d216.permite_cladiri(_vec.get("tip_firma")),
                       "d216_plafoane": declaratii_api.d216.PLAFOANE},
+            # [17.5-K5, AC436] grupul «Declarații speciale»: fișele cu întrebarea, motivul «Nu», câmpurile și valorile din Date firmă ale firmei alese
+            "speciale": declaratii_speciale.pentru_ecran(row[0] if row else None, antet),
             # [lotul 13, 653] statele de rezidență acceptate de validatorul D207 (lista cu căutare a formularului)
-            "nomenclatoare": {"d207_stat_r": sorted(d207.STAT_R), "monede_bnr": ["RON"] + [m for m in monede if m != "RON"]}}
+            "nomenclatoare": {"d207_stat_r": sorted(d207.STAT_R), "monede_bnr": ["RON"] + [m for m in monede if m != "RON"],
+                              "d603_categorii": {str(k): v for k, v in declaratii_api.d603.CATEGORII.items()}}}
 
 
 def _cod_tva_firma(antet):
@@ -175,11 +179,13 @@ def declaratie_valideaza(tip, date, ctx):
     if not schema:
         raise _erori.Inexistent(FARA_ACCES_TENANT)
     aduce_localitati_parteneri(schema, tip)   # [lotul 10, C69] ANAF înaintea tranzacției de generare
+    import time as _time
+    _t0 = _time.monotonic()   # [17.5-K5, AC448] generarea și validarea DUK măsurate separat
     try:
         with db.get_conn(schema) as conn:
             xml, res = declaratii_api.genereaza(conn, schema, tip, body)
             poarta_cererii(conn, schema, tip, body, xml, res)   # [lotul 12, C19] rectificativa D394 numai confirmată
-            blocaj = blocaj_depunere(conn, schema, tip, body)
+            blocaj = blocaj_depunere(conn, schema, tip, body, res)
             fata = fata_de_balanta(conn, schema, tip, res)   # [17.5-Q12, F031] la același moment, în aceeași tranzacție
     except ValueError as e:   # [lotul 10, 431] refuzul cu trimitere (`RefuzGenerare`) ajunge la ecran ca obiect, celelalte ca text
         raise _erori.DateInvalide(e.detaliu() if isinstance(e, _erori.RefuzGenerare) else str(e))
@@ -198,12 +204,60 @@ def declaratie_valideaza(tip, date, ctx):
     # inceputul aceleiasi divergente tacute pe care a reparat-o R165.
     _an = getattr(res, "an", None) or body.get("an")
     _luna = getattr(res, "luna", None) or body.get("luna")
+    _t1 = _time.monotonic()
     rez = _duk.valideaza(xml, tip, an=_an, luna=_luna)  # java blocant
+    _t2 = _time.monotonic()
+    from core import coada_api as _coada
+    campuri = campuri_rezultat(tip, res)
+    sinteza_speciala = _sinteza_speciala(tip, body)
+    if sinteza_speciala:
+        campuri["sinteza"] = sinteza_speciala + list(campuri.get("sinteza") or [])
     return {"tip": tip, "stare": rez["stare"], "erori": rez["erori"],
             "severitate": rez.get("severitate"),  # [A2] E:(eroare) vs A:(atentionare) - frontendul il citeste
             "temei": rez["temei"], "limita": rez["limita"],
-            **campuri_rezultat(tip, res), "blocaj_depunere": blocaj, "fata_de_balanta": fata,
+            **campuri, "blocaj_depunere": blocaj, "fata_de_balanta": fata,
+            # [17.5-K5, AC438] amprenta XML-ului validat: „Pune în De depus” o trimite înapoi, iar coada refuză un XML schimbat după validare
+            "amprenta_xml": _coada.amprenta_xml(xml),
+            "durate_ms": {"generare": int((_t1 - _t0) * 1000), "validare": int((_t2 - _t1) * 1000)},
             "xml_b64": _b64.b64encode(xml.encode()).decode()}
+
+
+def _sinteza_speciala(tip, body):
+    """[17.5-K5, AC436 pasul 2] Declarațiile speciale: pentru cine este, calculul aplicației cu proveniența lui și termenul legal (separat de
+    valorile tehnice din XML). Celelalte declarații: []."""
+    from core import declaratii_speciale as _sp
+    if tip in ("d301", "d390") and body.get("luna"):
+        # [17.5-K5, AC418] termenul legal, natura lui și scadența tehnică din XML, fiecare cu sensul ei: D301 e declarație cu plată (creanță) —
+        # scadența de 25 decembrie se mută pe 21 decembrie (CPF art. 155 alin. (2)); D390 e informativă — 25 decembrie nelucrător se mută pe
+        # prima zi lucrătoare; nr_evid din XML-ul D301 poartă scadența nominală (structura ANAF D301, poz. 12–17), verificată de DUK
+        from core import scadente as _sc
+        from core.pdf_util import data_ro as _data_ro
+        an, luna = int(body["an"]), int(body["luna"])
+        nom = _sc._data_nominala(tip, an, luna=luna)
+        leg = _sc.scadenta_data(tip, an, luna=luna)
+        natura = ("declarație cu plată (creanță fiscală)" if _sc.declara_creanta(tip) else "declarație informativă")
+        out = ["Termenul legal de depunere: %s — %s; %s." % (_data_ro(leg), natura, _sc.TEMEI_TERMEN[tip][0])]
+        if leg != nom:
+            out.append("Termenul nominal e %s; %s." % (_data_ro(nom), "scadența de 25 decembrie a creanțelor fiscale se mută pe 21 decembrie "
+                       "(Codul de procedură fiscală, art. 155 alin. (2))" if _sc.declara_creanta(tip) and (nom.month, nom.day) == (12, 25)
+                       else "termenul care cade într-o zi nelucrătoare se mută pe prima zi lucrătoare"))
+        if tip == "d301":
+            out.append("În XML, numărul de evidență a plății poartă scadența nominală %s (structura ANAF D301, poziția 12–17)." % _data_ro(nom))
+        return out
+    if tip == "d603":   # [17.5-K5, AC451 b)] la «Verifică», denumirea categoriei alese, nu numai codul din XML
+        c = str((body.get("manual") or {}).get("exceptare") or "")
+        den = declaratii_api.d603.CATEGORII.get(int(c)) if c.isdigit() else None
+        return ["Categoria de exceptare %s: %s." % (c, den)] if den else []
+    if tip not in _sp.SPECIALE:
+        return []
+    f = _sp.SPECIALE[tip]
+    luna = body.get("luna") or (int(body["trim"]) * 3 if body.get("trim") else None)
+    out = ["Pentru cine este: " + f["pentru_cine"], "Temei: " + f["temei"] + "."]
+    out += _sp.pregateste_manual(tip, body.get("manual"), body.get("an"), luna)[1]
+    t = _sp.termen(tip, body.get("an"), luna, body.get("manual"))
+    if t:
+        out.append("Termenul legal: " + t[1] + ".")
+    return out
 
 
 def fata_de_balanta(conn, schema, tip, res):
@@ -219,14 +273,54 @@ def fata_de_balanta(conn, schema, tip, res):
         return None
 
 
-def blocaj_depunere(conn, schema, tip, body):
+def blocaj_documente(conn, schema, tip, res):
+    """Cauze de omisiune identificate chiar în datele din care s-a construit declarația."""
+    motive, note, documente = [], [], []
+    if tip == "d300" and getattr(res, "motiv_cota_331_lipsa", None):
+        motive.append(res.motiv_cota_331_lipsa)
+    elif tip == "d394":
+        for grup in getattr(res, "documente_excluse", ()):
+            motive.append(grup["cauza"] + ". Completează documentele și generează din nou.")
+            documente.extend(grup["facturi"])
+    elif tip == "d406":
+        from datetime import timedelta
+        from core import coada_api
+        from core.common import cate
+        for grup in documente_avertismente(res):
+            if grup.get("fel") == "fara_nota":
+                documente.extend(grup["facturi"])
+                motive.append(cate(len(grup["facturi"]), "factură", "facturi") + " fără notă de contare validată în perioadă. Verifică documentele și validează notele.")
+            elif grup.get("linii"):
+                note.extend(grup["note"])
+                motive.append(cate(grup["linii"], "linie", "linii") + " pe 401 / 4111 fără partener. Completează partenerul pe nota indicată.")
+        if res.data_inceput and res.data_sfarsit:
+            with conn.cursor() as cur:
+                z = coada_api.rapoarte_z_in_ciorna(cur, schema, res.data_inceput, res.data_sfarsit + timedelta(days=1))
+            if z:
+                motive.append("Rapoarte Z nevalidate: " + ", ".join(r["numar"] for r in z) + ". Verifică descărcarea în Raport Z și validează.")
+                note.extend({k: r[k] for k in ("nota_id", "data", "eticheta")} for r in z)
+    if motive:
+        mesaj = " ".join(motive)
+        return {"ok": False, "cod": "DOCUMENTE_INCOMPLETE", "mesaj": mesaj, "mesaj_langa_note": mesaj, "note": note, "documente": documente}
+    return None
+
+
+def blocaj_depunere(conn, schema, tip, body, res=None, *, cere_documente_incomplete=False):
     """[lotul 10, deficiența 436, comanda Costin 10.2 pct.6, verbatim în DECIZII] „când declarația știe că are cifra greșită din note
     nevalidate, depunerea se blochează până la validare, cu motivul lângă buton, la toate declarațiile.” Refuzul pe care pasul 2 îl arată
     lângă „Trimite în coadă” (butonul inactiv) — același ca la intrarea în coadă (`uc_coada.coada_adauga`) și la depunere
     (`coada_api.refuz_note_nevalidate`): `coada_api.blocaj_declaratie` pe perioada CERERII. {cod, mesaj, note} | None."""
     from core import coada_api as _coada
+    nou = blocaj_documente(conn, schema, tip, res) if res is not None else None
+    if cere_documente_incomplete and not nou:
+        return None  # coada continuă porțile existente, inclusiv așteptarea notelor
     with conn.cursor() as cur:
-        return _coada.blocaj_declaratie(cur, schema, tip, body.get("an"), body.get("luna"), body.get("trim"))
+        anterior = _coada.blocaj_declaratie(cur, schema, tip, body.get("an"), body.get("luna"), body.get("trim"))
+    if not anterior or not nou:
+        return anterior or nou
+    return dict(anterior, mesaj=anterior["mesaj"] + " " + nou["mesaj"],
+                mesaj_langa_note=anterior.get("mesaj_langa_note", anterior["mesaj"]) + " " + nou["mesaj_langa_note"],
+                note=anterior.get("note", []) + nou["note"], documente=anterior.get("documente", []) + nou["documente"])
 
 
 _LUNA_O_CIFRA = __import__("re").compile(r"\bluna (\d)/(\d{4})\b")
@@ -262,14 +356,14 @@ def campuri_rezultat(tip, res):
 
 
 def documente_avertismente(res):
-    """[17.5-Q10, F034 / F035] Grupurile de documente ale avertismentelor D394 / D406 (care NU opresc depunerea; blocajul e `blocaj_declaratie`):
+    """[17.5-Q10, F034 / F035] Grupurile de documente ale avertismentelor D394 / D406 (folosite și de controlul documentelor incomplete):
     [{cauza, facturi: [{factura_id, eticheta}], note: [{nota_id, eticheta, data}]}]. PURĂ: citește numai rezultatul motorului."""
     grupuri = [{"cauza": g["cauza"], "facturi": g["facturi"], "note": []} for g in (getattr(res, "documente_excluse", None) or [])]   # D394, F034
     nj = [x for x in (getattr(res, "nepotriviri_jurnal", None) or []) if len(x) == 4]
     fara = [{"factura_id": i, "eticheta": "factura %s" % nr} for nr, _fl, fn, i in nj if fn is None]
     alte = [{"factura_id": i, "eticheta": "factura %s" % nr} for nr, _fl, fn, i in nj if fn is not None]
     if fara:
-        grupuri.append({"cauza": "Facturi fără notă de contare validată în perioadă", "facturi": fara, "note": []})
+        grupuri.append({"fel": "fara_nota", "cauza": "Facturi fără notă de contare validată în perioadă", "facturi": fara, "note": []})
     if alte:
         grupuri.append({"cauza": "Facturi cu alte conturi în notă decât în factură", "facturi": alte, "note": []})
     note = getattr(res, "note_terti_fara_partener", None) or []
@@ -293,11 +387,13 @@ def declaratie_genereaza(tip, date, ctx):
     # 2) pe schema tenantului (SET LOCAL search_path în get_conn, PgBouncer-safe):
     #    modulul rulează pe conexiunea deja poziționată, NU mai setează el search_path
     aduce_localitati_parteneri(schema, tip)   # [lotul 10, C69] ANAF înaintea tranzacției de generare
+    import time as _time
+    _t0 = _time.monotonic()   # [17.5-K5, AC448] generarea și validarea DUK măsurate separat
     try:
         with db.get_conn(schema) as conn:
             xml, res = declaratii_api.genereaza(conn, schema, tip, body)
             poarta_cererii(conn, schema, tip, body, xml, res)   # [lotul 12, C19] rectificativa D394 numai confirmată
-            blocaj = blocaj_depunere(conn, schema, tip, body)
+            blocaj = blocaj_depunere(conn, schema, tip, body, res)
             fata = fata_de_balanta(conn, schema, tip, res)   # [17.5-Q12, F031]
     except ValueError as e:   # [lotul 10, 431] refuzul cu trimitere (`RefuzGenerare`) ajunge la ecran ca obiect, celelalte ca text
         raise _erori.DateInvalide(e.detaliu() if isinstance(e, _erori.RefuzGenerare) else str(e))

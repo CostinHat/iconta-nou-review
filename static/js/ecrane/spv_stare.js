@@ -2,7 +2,7 @@
 // emisă): conexiunea cabinetului, ultima citire a CUI-ului firmei și răspunsul ANAF (`GET /tenants/{id}/spv/stare`,
 // `spv_conector.stare_firma`). Când lipsește ceva ce se repară în Setări cont → Conectare SPV, mesajul are butonul spre acolo
 // (`ecran_destinatie.butonSpreEcran`). O singură sursă a textului — nu câte o frază pe ecran.
-import { api, arataMesaj, cate, dataRo } from "../api.js?v=7198fec7fe";
+import { api, arataMesaj, cate, dataRo } from "../api.js?v=eba84d58c0";
 import { cardRezumat } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1, 687.1-SPV]
 import { butonSpreEcran } from "./ecran_destinatie.js?v=a4d4a558c3";
 
@@ -13,7 +13,19 @@ const _ora = (iso) => { const d = new Date(iso); return `${dataRo(iso)}, ${Strin
  * acoperă acest CUI. Trebuie spus dacă certificatul acoperă CUI-ul firmei (clasa 289).”] „Conectat” e starea CABINETULUI; despre firmă se
  * spune dacă certificatul are drept pe CUI-ul ei — `st.acoperire`, clasificat de server (`spv_conector.acoperire_cui`, din ultima citire
  * a CUI-ului cu tokenul activ). Niciun text de mai jos nu mai spune „SPV: conectat” despre o firmă al cărei CUI nu e confirmat. */
+function valabilitateCertificat(st) {
+  if (!st?.conectat) return "";
+  return st.certificat_expira ? "Certificatul este valabil până la " + dataRo(st.certificat_expira) + "."
+    : "Data expirării certificatului nu este disponibilă.";
+}
 export function textStareSpv(st) {
+  const rez = stareDreptSpv(st);
+  const expirare = valabilitateCertificat(st);
+  if (expirare) rez.text += " " + expirare;
+  return rez;
+}
+
+function stareDreptSpv(st) {
   const ac = (st && st.acoperire) || (st && st.conectat ? "neverificat" : "neconectat");
   const cui = st && st.cui ? ` (${st.cui})` : "";
   if (ac === "neconectat") {
@@ -51,14 +63,14 @@ export async function randeazaStareSpv(zona, nav, tenantId) {
     arataMesaj(zona.querySelector(".spv-stare-text"), `Starea SPV a firmei nu s-a putut citi (${e.mesaj || "eroare"}).`, "avert");
     return null;
   }
-  const t = textStareSpv(st);
+  const t = stareDreptSpv(st);
   // [15.1, 687.1-SPV] starea SPV e un card-rezumat de un rând („SPV: fără drept pentru această firmă” + „Deschide Conectare SPV”); explicația și ce e de făcut,
   // pliate sub „▾ detalii”
   // [17.5-Q4, 866] prima propoziție (starea, cu momentul ultimei verificări) se arată întreagă pe rândul cardului, fără „…”; restul explicației, sub „▾ detalii”
   const [scurt, ...rest] = t.text.split(/(?<=\.)\s+/);
   const detalii = rest.join(" ");
   zona.innerHTML = "";
-  const card = cardRezumat({ text: scurt.replace(/\.$/, ""), ton: t.tip === "ok" ? "ok" : "avertisment", detalii, intreg: true });
+  const card = cardRezumat({ text: [scurt.replace(/\.$/, ""), valabilitateCertificat(st)].filter(Boolean).join(" · "), ton: t.tip === "ok" ? "ok" : "avertisment", detalii, intreg: true });
   card.classList.add("spv-stare-text");
   zona.appendChild(card);
   if (t.spreConectare) butonSpreEcran(card.querySelector(".ds-rezumat"), "conectare_spv", nav, tenantId, { clasa: "buton-secundar" });

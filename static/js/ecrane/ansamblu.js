@@ -12,8 +12,8 @@
 // ca butoanele. Asistentului fără firme i se spune asta, nu i se arată un fir pe care nu-l poate parcurge.
 // [pct.7] Termenul de rezolvare („se rezolvă în maximum 48 de ore”) a ieșit din fraza despre Suport: nu e un angajament
 // decis (Costin). Fraza rămâne, fără termen.
-import { api, esc, semnAjutor, cate } from "../api.js?v=7198fec7fe";
-import { STRATURI } from "./migrare.js?v=d3f0cfc908";
+import { api, esc, semnAjutor, cate } from "../api.js?v=eba84d58c0";
+import { STRATURI } from "./migrare.js?v=67b33c5c3d";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";

@@ -1,7 +1,7 @@
 // recomanda.js — cardul Recomanda: invita un cabinet in iConta.
 // Trimite email(uri) de invitatie cu buton "Incearca iConta".
 // "Vezi ce trimite" = preview exact al emailului (acelasi HTML ca cel trimis).
-import { api, esc, arataMesaj, inchidereDialog, cate, semnAjutor } from "../api.js?v=7198fec7fe";
+import { api, esc, arataMesaj, inchidereDialog, cate, semnAjutor } from "../api.js?v=eba84d58c0";
 
 export function randeazaRecomanda(corp, nav) {
   // [17.5-F12, AC238.b] semnul «?» pe titlu (anexa arhitectului, C3 · F271)

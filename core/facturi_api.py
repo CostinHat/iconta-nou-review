@@ -329,7 +329,8 @@ def creeaza_factura(conn, numar, data_emitere, directie, linii,
                     tert_platitor_tva=None, tert_tara="RO", tip_operatiune="normal",
                     furnizor_tva_incasare=False, tert_pf=False, tip="factura", axa_ic=None,
                     curs=None, data_curs=None, curs_sursa=None, cota_la_data=None,
-                    bon_fiscal_nr=None, bon_fiscal_data=None, tert_oras=None, tert_judet=None, serie=None):
+                    bon_fiscal_nr=None, bon_fiscal_data=None, tert_oras=None, tert_judet=None, serie=None,
+                    storno_pe_bon=False):
     """
     Inserează factura + liniile, într-o tranzacție. total/tva calculate din linii.
     Întoarce {ok, factura_id, total, tva}.
@@ -550,8 +551,10 @@ def creeaza_factura(conn, numar, data_emitere, directie, linii,
             _tva_lei_v, _total_lei_v = sume_lei(t, _curs_v)
         except Exception:
             pass   # valută fără curs disponibil: NULL, semnalat la contare/declarație (nu se inventează)
-    if _bon_data and _nsf_creare.e_declarabila(status):
-        _verifica_plafon_bon(conn, _bon_data, _total_lei_v)
+    if _bon_data:
+        _verifica_bon_unic(conn, _bon_nr, _bon_data, storno_pe_bon)
+        if _nsf_creare.e_declarabila(status):
+            _verifica_plafon_bon(conn, _bon_data, _total_lei_v)
     with conn.cursor() as cur:
         # [lotul 10, 428, decizia Costin „Bifă pe client”] beneficiarul afiliat (CF art.282 alin.(6) lit.d): „livrările de bunuri/prestările
         # de servicii pentru care beneficiarul este o persoană afiliată furnizorului/prestatorului potrivit art. 7 pct. 26” nu intră în
@@ -609,6 +612,21 @@ def creeaza_factura(conn, numar, data_emitere, directie, linii,
     return out
 
 
+def _verifica_bon_unic(conn, numar, data_bon, storno):
+    """Serializăm emiterile firmei pentru ziua bonului, inclusiv înaintea primului Z."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT pg_advisory_xact_lock(hashtext(current_schema()), %s)", (data_bon.toordinal(),))
+        if storno:
+            return
+        cur.execute("""SELECT numar FROM facturi WHERE directie='emisa'
+                       AND bon_fiscal_data=%s AND btrim(bon_fiscal_nr)=%s
+                       AND storno_din_id IS NULL ORDER BY id LIMIT 1""", (data_bon, numar))
+        document = cur.fetchone()
+        if document:
+            raise ValueError(f"Bonul fiscal {numar} din {data_bon:%d.%m.%Y} are deja factura "
+                             f"{document[0]}. Nu se poate emite o a doua factură pentru același bon.")
+
+
 def _verifica_plafon_bon(conn, data_bon, total_lei):
     """Emiterile pentru aceeași firmă și zi văd, în ordine, soldul acelorași rapoarte Z."""
     from datetime import timedelta
@@ -617,7 +635,6 @@ def _verifica_plafon_bon(conn, data_bon, total_lei):
     from core.pdf_util import bani, data_ro
 
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
-        cur.execute("SELECT pg_advisory_xact_lock(hashtext(current_schema()), %s)", (data_bon.toordinal(),))
         if total_lei is not None and total_lei <= 0:
             return  # O stornare reduce și un exces istoric.
         rapoarte = repo_d394.select_rapoarte_z(cur, raport_z.SURSE, data_bon, data_bon + timedelta(days=1))
@@ -1996,7 +2013,7 @@ def storneaza(conn, factura_id, retur=None):
                         data_faptului_generator=orig.get("data_faptului_generator"),
                         # [decizia A 02.10] storno-ul unei facturi emise pe baza bonului fiscal nu e nici el o vânzare:
                         # moștenește marca, altfel ar scădea din D300 / evidență o vânzare care n-a fost numărată
-                        bon_fiscal_nr=orig.get("bon_fiscal_nr"), bon_fiscal_data=orig.get("bon_fiscal_data"),
+                        bon_fiscal_nr=orig.get("bon_fiscal_nr"), bon_fiscal_data=orig.get("bon_fiscal_data"), storno_pe_bon=True,
                         cota_la_data=orig.get("data_emitere"),  # [3i] cota validata pe data operatiunii de baza (art.282(9))
                         serie=serie)   # [lotul 11, 443] seria la INSERT, înaintea contării („Contare factura F1A nr. 11”)
     with conn.cursor() as cur:

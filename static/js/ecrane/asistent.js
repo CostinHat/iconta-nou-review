@@ -6,17 +6,17 @@
 // principală are aceeași structură la ambele roluri.” PIVOT pe [p90_arbore 06.09.2026] (arborele de navigare din stânga): banda de
 // sus și benzile „Recomandă” / „Suport” vin din salut.js, ca la cabinet; dedesubt, numai grila de carduri.
 
-import { api, ICOANE, CULORI_CARD } from "../api.js?v=7198fec7fe";
+import { api, ICOANE, CULORI_CARD } from "../api.js?v=eba84d58c0";
 import { semaforCardControl } from "./semafor.js?v=5f072d24c2";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
 import { randeazaTermene } from "./termene.js?v=d486fea74d";
 import { randeazaValidat } from "./validat.js?v=92c0c8f47c";
-import { randeazaListaFirme } from "./firme.js?v=19441e7bca";
+import { randeazaListaFirme } from "./firme.js?v=a2532907dd";
 import { paginaPrincipala, legaBenzile } from "./salut.js?v=11b536ae17"; // [225 + 231] banda de sus, aceeași la ambele roluri
 import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
-import { randeazaDeclaratii } from "./declaratii.js?v=5376bffd6f"; // [p44_declaratii]
-import { randeazaSetari } from "./setari.js?v=5ebe0a7675"; // [p28_setari] acces asistent: Date profil + Schimba parola (gating existent setari.js:8-19)
+import { randeazaDeclaratii } from "./declaratii.js?v=94a148c892"; // [p44_declaratii]
+import { randeazaSetari } from "./setari.js?v=9a1506776f"; // [p28_setari] acces asistent: Date profil + Schimba parola (gating existent setari.js:8-19)
 import { actualizeazaTermene, actualizeazaValidat, sectiuneaConsultanta } from "./cabinet.js?v=0fce6e8790";   // [17.5-F6, Cabinet 2] secțiunea «Consultanță», pe firmele asistentului
 
 function svg(nume, culoare) {

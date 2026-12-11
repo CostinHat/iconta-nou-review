@@ -19,7 +19,7 @@
 // existentă `verifica-cui`, cu propunerea numelui de la ANAF — 444), documentele lui și soldul din contabilitate, cu aceeași regulă ca balanța
 // (`clienti_api.sold_partener`: soldul de preluare + notele validate; ciornele separat). Nimic nu se recalculează în ecran.
 import { meniuActiuni, tiparesteTabel } from "../ds_piese.js?v=f5e2a31cdf";
-import { api, semnAjutor, arataMesaj, esc, selectDaNu, daNu, eroareCamp, curataEroriCamp, focusFaraSalt, bani, dataRo, cate, confirmaCaseta, cereAlegerile, atributeInactiv, inactiv, activ } from "../api.js?v=7198fec7fe";
+import { api, semnAjutor, arataMesaj, esc, selectDaNu, daNu, eroareCamp, curataEroriCamp, focusFaraSalt, bani, dataRo, cate, confirmaCaseta, cereAlegerile, atributeInactiv, inactiv, activ } from "../api.js?v=eba84d58c0";
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 13, 640] datele aduse de la ANAF țin de CUI-ul lor
 import { optiuniTara, taraDinCui, nepotrivireTara } from "./tari_partener.js?v=47a26608a6";   // [17.5-F155, AC326] aceeași listă și același motiv ca la emitere
 
@@ -525,7 +525,7 @@ export async function ecranFisaPartener(corp, nav, t, cheie, opt = {}) {
   try {
     f = await api.get(`/tenants/${t.id}/parteneri-firma/fisa?cheie=${encodeURIComponent(cheie)}`);
   } catch (e) {
-    corp.innerHTML = `<h2 class="pf-titlu">Fișa partenerului</h2><div id="pp-mesaj"></div>`;
+    corp.innerHTML = `<h2 class="pf-titlu">Fișa partenerului ${semnAjutor("F018")}</h2><div id="pp-mesaj"></div>`;
     arataMesaj(corp.querySelector("#pp-mesaj"), "Fișa nu s-a putut citi" + (e && e.mesaj ? ": " + e.mesaj : "") + ".", "eroare");
     return;
   }
@@ -544,7 +544,7 @@ export async function ecranFisaPartener(corp, nav, t, cheie, opt = {}) {
       <td>${esc(d.stare || "")}</td></tr>`;
   corp.innerHTML = `
     <div class="rezumat-fix" id="pp-rezumat">
-      <h2 class="pf-titlu">Fișa partenerului</h2>
+      <h2 class="pf-titlu">Fișa partenerului ${semnAjutor("F018")}</h2>
       <p class="pf-intro" id="pp-antet"><b id="pp-nume">${esc(f.nume || "Partener")}</b> · Cod fiscal: ${esc(f.cui || "fără cod (persoană fizică sau firmă neînregistrată)")}${f.rol ? " · " + esc(f.rol) : ""}
         <button type="button" class="buton-secundar" id="pp-anaf" style="margin-left:10px"
           data-actiune="GET /tenants/{tenant_id}/verifica-cui/{cui}"${f.cui ? "" : atributeInactiv("Partenerul n-are cod fiscal: ANAF n-are ce verifica.")}>Verifică la ANAF</button>
@@ -556,7 +556,7 @@ export async function ecranFisaPartener(corp, nav, t, cheie, opt = {}) {
     <div id="pp-editare"></div>
     <h3 class="pf-subtitlu">Datele partenerului</h3>
     ${(f.fise || []).length ? `<div class="pf-lista">${fiseDeAfisat(f.fise).map(([x, comun]) => fisaText(x, comun)).join("")}</div>`
-      : `<p class="pf-intro" id="pp-fara-fisa">Partenerul n-are fișă: datele lui vin din documente. Fișa se face din Clienți sau Furnizori.</p>`}
+      : `<p class="pf-intro" id="pp-fara-fisa">Partenerul n-are fișă: datele lui vin din documente. Pentru a crea fișa aici, apasă „Editează”. O poți crea și din lista Parteneri cu „+ Fișă de partener”.</p>`}
     ${t.regim_contabil === "simpla" ? `<p class="pf-intro" id="pp-sold-simpla">Firma ține contabilitatea în partidă simplă: nu are conturi de
       clienți și furnizori, deci nici sold pe partener.</p>` : `
     <h3 class="pf-subtitlu">Soldul din contabilitate la ${dataRo(s.la)}</h3>
@@ -585,7 +585,7 @@ export async function ecranFisaPartener(corp, nav, t, cheie, opt = {}) {
     confirmaCaseta(corp.querySelector("#pp-mesaj"), `Ștergi fișa ${esc(f.nume || f.cui || "")}? Partenerul nu are documente; fișa (cu localitatea și județul) dispare din registru.`, async () => {
       try {
         for (const x of f.fise) await api.del(FEL[x.fel].urlUna(t.id, x.id));
-        corp.innerHTML = `<h2 class="pf-titlu">Fișa partenerului</h2><div id="pp-mesaj"></div>`;
+        corp.innerHTML = `<h2 class="pf-titlu">Fișa partenerului ${semnAjutor("F018")}</h2><div id="pp-mesaj"></div>`;
         arataMesaj(corp.querySelector("#pp-mesaj"), `Fișa ${f.nume || f.cui} a fost ștearsă.`, "ok");
       } catch (e) { arataMesaj(corp.querySelector("#pp-mesaj"), (e && e.mesaj) || "Fișa nu s-a șters.", "eroare"); }
     }, { textOk: "Șterge fișa" });

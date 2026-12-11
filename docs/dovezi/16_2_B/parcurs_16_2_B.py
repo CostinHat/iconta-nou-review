@@ -208,8 +208,12 @@ def _pas_j_refuz(pg, ctx):
     if pg.query_selector("#c-avans-dest"):
         pg.click("button[data-valoare=\"stocuri\"]", timeout=5000)
     pg.wait_for_timeout(1000)
-    pg.click("#c-adauga")
-    pg.wait_for_timeout(2500)
+    pg.wait_for_function("""() => {
+        const b = document.querySelector('#c-adauga');
+        return b && (b.disabled || b.getAttribute('aria-disabled') === 'true') &&
+            b.dataset.motivInactiv?.includes('nu încape în casă');
+    }""")
+    pg.locator(".fj-motiv:visible").filter(has_text="nu încape în casă").wait_for()
     print("[format] refuzul plății: %r" % pg.evaluate("Array.from(document.querySelectorAll('#c-mesaj, #c-previz-refuz')).map(e => e.innerText)"))
 
 

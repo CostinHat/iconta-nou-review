@@ -15,7 +15,7 @@
 // Starea o dă piesa: câmpurile obligatorii ale ecranului sunt etichetele cu „*”; cât un câmp vizibil de acest fel e gol, butonul principal e
 // inactiv, cu motivul „Completează: …” în bară. Ecranul spune doar ce e obligatoriu; el nu-și mai ține butonul activ / inactiv.
 
-import { focusFaraSalt, alegereButoane, alegereComutator, alegereText, esteAlege, inactiv, activ, MAX_BUTOANE, cate } from "./api.js?v=7198fec7fe";
+import { focusFaraSalt, alegereButoane, alegereComutator, alegereText, esteAlege, inactiv, activ, MAX_BUTOANE, cate } from "./api.js?v=eba84d58c0";
 import { listaCuCautare, tabeleDSAplica, carduriDSAplica, listeDSAplica, coloaneDateSumeAplica, tiparesteTabel, LISTE_ASTEA } from "./ds_piese.js?v=f5e2a31cdf";
 
 const _normalizeaza = (t) => String(t || "").replace(/\*/g, "").replace(/\s+/g, " ").trim();
@@ -448,6 +448,12 @@ export function baraDeJos(fer, corp, { renunta }) {
   const programeaza = () => { if (!plan) plan = requestAnimationFrame(() => { plan = 0; sincronizeaza(); }); };
   corp.addEventListener("input", programeaza, true);
   corp.addEventListener("change", programeaza, true);
+  // După tratarea selecției de către formular, butonul și motivul lui trebuie să concorde.
+  corp.addEventListener("change", () => {
+    if (plan) cancelAnimationFrame(plan);
+    plan = 0;
+    sincronizeaza();
+  });
   // [17.5-X, 763] schimbarea STĂRII butonului principal care stă el însuși în bară (fără proxy: `disabled`, `aria-disabled`, motivul) reface bara; schimbările din bară scrise de
   // `sincronizeaza` cu aceeași valoare nu o reprogramează (`oldValue` diferit de cel de acum): textul «Se citesc controalele lunii…» nu mai rămâne după încărcare
   const STARE_PRINCIPAL = ["disabled", "aria-disabled", "data-motiv-inactiv"];

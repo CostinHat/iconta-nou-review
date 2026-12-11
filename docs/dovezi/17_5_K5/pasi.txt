@@ -1,0 +1,2 @@
+a.1 | cabinet | Cabinet B | text_vizibil | Suport | În banda cabinetului se vede Suport. | Reper pe E.
+a.2 | selector | Firmele mele › Alege firma | text_vizibil | ? | În titlul «Alege firma» este vizibil butonul «?» pentru ajutorul selectorului. | X05 punctul 24.

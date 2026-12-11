@@ -463,6 +463,7 @@ def stare_conexiune(conn, principal, acum_dt=None):
         r = cur.fetchone()
     if not r:
         return {"conectat": False}
+    from core import spv_certificat_public
     prag = acum_dt + timedelta(days=MARJA_REFRESH_ZILE)
     return {
         "conectat": True,
@@ -470,6 +471,7 @@ def stare_conexiune(conn, principal, acum_dt=None):
         # [deficiența 289a] emitentul certificatului — claim-ul `issuer` al JWT-ului ANAF (ARHITECTURA_SPV.md, decodat pe tokenul real
         # din 18.07.2026: „issuer-ul certificatului (ex. DigiSign)”). Titularul NU e în token: ANAF nu-l trimite.
         "emitent_certificat": emitent_certificat(r[3]),
+        "certificat_expira": spv_certificat_public.expirare(principal.kind, principal.id, r[0]),
         "access_expira": r[1].isoformat() if r[1] else None,
         "refresh_expira": r[2].isoformat() if r[2] else None,
         "expira_curand": bool(r[1] and r[1] <= prag),

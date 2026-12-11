@@ -173,6 +173,12 @@ _DIACRITICE_TEMEI = {
 _RE_CUVANT = __import__("re").compile(r"[A-Za-z]+")
 
 
+_TEMEI_ZAHAR = __import__("re").compile(
+    r"(?=.*pâin)(?=.*zahăr adăugat\s*(?:>=|≥)\s*10\s*g\s*/\s*100\s*g)(?=.*cot[aă] redus[ăa])",
+    __import__("re").IGNORECASE | __import__("re").DOTALL,
+)
+
+
 def cu_diacritice(text):
     """Temeiul cu diacritice, pentru afișare (PURĂ). Majuscula inițială a cuvântului se păstrează; restul textului, neatins."""
     if not text:
@@ -184,7 +190,14 @@ def cu_diacritice(text):
         if not nou or nou == w.lower():
             return w
         return nou[0].upper() + nou[1:] if w[0].isupper() else nou
-    return _RE_CUVANT.sub(_cuvant, text)
+    afisat = _RE_CUVANT.sub(_cuvant, text)
+    if _TEMEI_ZAHAR.search(afisat):
+        return ("Pentru pâine, verifică ingredientele și declarația nutrițională. "
+                "Dacă există zahăr adăugat și conținutul total de zahăr este de cel puțin "
+                "10 g/100 g, cota redusă nu se aplică. Sub acest prag sau în lipsa zahărului "
+                "adăugat, produsul trebuie să îndeplinească și celelalte condiții ale cotei reduse "
+                "(Codul fiscal, art. 291 alin. (2) lit. b) pct. 3).")
+    return afisat
 
 
 def _temei_afisat(d):

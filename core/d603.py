@@ -47,6 +47,14 @@ import re
 
 NS = "mfp:anaf:dgti:d603:declaratie:v1"
 COD_EXCEPTARE = (2, 3, 4)  # _listaExceptare din validator (coduri categorie exceptare CASS)
+#: [17.5-K5, AC451 b)] denumirea fiecărei categorii, din structura ANAF D603 din 28.04.2022, atributul «exceptare», pct. 31
+#: (anaf_surse/structura_d603_28042022.pdf). Codul 1 (cetățenii români cu domiciliu sau reședință în România) e în structura oficială, dar nu în
+#: lista acceptată de modul (COD_EXCEPTARE) — diferența e consemnată în răspunsul AC451.
+CATEGORII = {
+    2: "străin sau apatrid cu ședere temporară prelungită ori cu domiciliu în România",
+    3: "cetățean UE/SEE, elvețian sau britanic cu drept de ședere în România pentru mai mult de trei luni",
+    4: "lucrător frontalier dintr-un stat UE/SEE, Elveția sau Regatul Unit care lucrează în România și se întoarce în statul de reședință",
+}
 _NEDIGIT = re.compile(r"\D")
 _IBAN_OK = re.compile(r"^RO[A-Z0-9]{22}$")
 _ISO = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")

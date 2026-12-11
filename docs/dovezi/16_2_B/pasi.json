@@ -334,7 +334,7 @@
    "pas": "j-refuz",
    "operator": "text_contine",
    "valoare": "nu încape în casă",
-   "cheie": "dom:.msg-eroare[data-camp=\"c-suma\"]|text"
+   "cheie": "dom:.fereastra-overlay:not(.fundal) .fj-motiv|text"
   },
   {
    "id": "j.6",
@@ -355,7 +355,7 @@
    "pas": "j-refuz",
    "operator": "text_contine",
    "valoare": "1.778,46",
-   "cheie": "dom:.msg-eroare[data-camp=\"c-suma\"]|text"
+   "cheie": "dom:.fereastra-overlay:not(.fundal) .fj-motiv|text"
   }
  ]
 }

@@ -2,8 +2,8 @@
 // Trei sectiuni: 1) cabinet (cat e de facut vs ritm), 2) pe asistent
 // (incarcare per procesator), 3) timp mediu pe tip de declaratie.
 // Regula 4: control/comparatii doar la cabinet, niciodata la asistent.
-import { api, semnAjutor, esc, cate } from "../api.js?v=7198fec7fe";
-import { randeazaAsistenti } from "./asistenti.js?v=f5149c4025";
+import { api, semnAjutor, esc, cate } from "../api.js?v=eba84d58c0";
+import { randeazaAsistenti } from "./asistenti.js?v=e49d9e892d";
 import { tabelDSHtml } from "../ds_piese.js?v=f5e2a31cdf";
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */
 
@@ -52,9 +52,8 @@ export async function randeazaCapacitate(corp, nav) {
       <div class="cap-ecran">
         <h2 class="pf-titlu">${esc(nav.titluCurent ? nav.titluCurent() : "")} ${semnAjutor("F014")}</h2>
         <div class="stare-goala">
-          <p>Într-o echipă care crește, munca nu se împarte singură în mod egal.</p>
-          <p>Unii duc trei firme, alții șapte — și afli abia când cineva cedează în perioada de declarații. Capacitate îți arată cine cât duce, unde e presiune și unde e loc, ca s-o echilibrezi din vreme, nu în criză.</p>
-          <p>Semnalul are sens de la 5 persoane care lucrează declarații în sus. Momentan sunt ${asistenti.length}, inclusiv administratorul dacă are competențe — până atunci, îi vezi pe toți dintr-o privire.</p>${tabelPersoane}
+          <p>Verifică firmele atribuite și declarațiile în lucru pentru fiecare coleg. Pentru a schimba repartizarea, deschide Asistenți.</p>
+          <p>Semnalul de încărcare se calculează de la 5 persoane care lucrează declarații. Acum sunt ${asistenti.length}.</p>${tabelPersoane}
           <p>${butonAsistenti}</p>
         </div>
       </div>`;

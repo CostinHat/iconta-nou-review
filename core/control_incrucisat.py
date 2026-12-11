@@ -258,7 +258,12 @@ def fata_de_balanta(conn, schema, res):
         # aceeași perioadă): componentele din note și restul efectiv; numai un rest nenul rămâne „diferență neexplicată”
         if c.get("cont") in ("4423", "4424") and c.get("stare") == "rosu" and c.get("regularizare"):
             c["explicatie_ciorne"] = c["explicatie_rezultat"]
-    return {"perioada": "%02d/%d" % (luna, an) if _sf.month - _inc.month in (1, -11) else "%s – %s" % (_inc.isoformat(), _sf.isoformat()),
+    # [17.5-K5, AC442] intervalul trimestrului se afișează cu ultima zi inclusă („01.07.2026 – 30.09.2026”), nu cu limita tehnică semi-deschisă a
+    # interogării („2026-07-01 – 2026-10-01”); interogarea rămâne pe [început, sfârșit)
+    import datetime as _dtp
+    from core.pdf_util import data_ro as _data_ro
+    return {"perioada": "%02d/%d" % (luna, an) if _sf.month - _inc.month in (1, -11)
+            else "%s – %s" % (_data_ro(_inc), _data_ro((_sf - _dtp.timedelta(days=1)))),
             "constatari": [c for c in cs if c.get("cont") in ("4427", "4426", "4423", "4424")]}
 
 
@@ -875,14 +880,16 @@ def _verifica_tva_dupa_vector(conn, schema, an, luna, pv):
     luni, _de, _pana, eticheta = _fereastra_tva(periodicitate, an, luna)
     gasit, _rand = _d300_depus_randuri(conn, schema, an, luni[-1])
     if not gasit:
+        sursa = ("după vectorul fiscal: TVA %s din %s" % (periodicitate, _pu_data(perioada["de_la"]))
+                 if perioada else "după periodicitatea TVA din Date firmă")
         return {"an": an, "luna": luni[-1], "perioada": eticheta, "stare": "gri", "facturi_necontabilizate": [],
                 "constatari": [_gri_liber("d300", "TVA", "D300 %s nedepus." % eticheta,
-                                          "Lipsește decontul D300 %s (luna %02d/%d e în %s, după vectorul fiscal: TVA %s din %s): comparația "
+                                          "Lipsește decontul D300 %s (luna %02d/%d e în %s, %s): comparația "
                                           "declarației cu contabilitatea se face după depunerea lui." % (
-                                              eticheta, luna, an, eticheta, periodicitate, _pu_data(perioada["de_la"])), an, luni[-1],
+                                              eticheta, luna, an, eticheta, sursa), an, luni[-1],
                                           {"fel": "investigatie", "cauza": "decontul perioadei nu e încă depus",
                                            "actiune": "Generează și depune D300 %s din Declarații." % eticheta, "facturi": []})],
-                "limita": "Perioada comparată: %s (după vectorul fiscal). Decontul ei nu e depus: nu se compară cu altă perioadă." % eticheta,
+                "limita": "Perioada comparată: %s (%s). Decontul ei nu e depus: nu se compară cu altă perioadă." % (eticheta, sursa),
                 "modul": MODUL, "reguli": REGULI}
     return verifica_tva(conn, schema, an, luni[-1], _periodicitate=periodicitate)
 
@@ -912,11 +919,16 @@ def verifica_tva(conn, schema, an, luna, _periodicitate=None):
         _prof["tip_decont"], _prof["platitor_tva"] = _periodicitate, True
     # [17.5-K1, AC510, sesizarea 3576/11] firma cu istoricul vectorului fiscal: perioada decontului e cea care CUPRINDE luna analizată, după
     # periodicitatea valabilă atunci (TVA trimestrial din 12.11.2026 -> noiembrie e în T4/2026, nu T3); decontul ei nedepus încă se spune
-    # („lipsește T4”), nu se înlocuiește cu trimestrul dinainte; o lună din pauza înregistrării n-are decont. Fără istoric în vector rămâne
-    # regula 694 de mai jos (perioada completă care se depune).
+    # („lipsește T4”), nu se înlocuiește cu trimestrul dinainte; o lună din pauza înregistrării n-are decont. Fără istoric se folosește profilul trimestrial cunoscut.
     from core import vector_fiscal_perioade as _vfp
     with conn.cursor() as _c_v:
         _pv = _vfp.periodicitate_la(_c_v, schema, "tva", an, luna) if _periodicitate is None else None
+    # În prima lună după trimestru, controlul de scadență (694) privește trimestrul
+    # încheiat. În a doua lună, acea scadență a trecut: analizăm trimestrul lunii alese.
+    if _pv is None and _periodicitate is None and luna % 3 == 2 and _prof.get("platitor_tva") is True:
+        tip = str(_prof.get("tip_decont") or "").strip().lower()
+        if tip == "t" or "trim" in tip:
+            _pv = ("trimestrial", None)  # AC539: periodicitate cunoscută, fără dată istorică inventată
     if _pv is not None:
         return _verifica_tva_dupa_vector(conn, schema, an, luna, _pv)
     # [lotul 14, 694] comparația e pe perioada fiscală COMPLETĂ care se depune (T3 în octombrie), nu pe fereastra în curs (T4)
@@ -1864,7 +1876,7 @@ def _interpreteaza(cheie, eticheta, temei, rap, an=None, luna=None):
     if div or susp or dez:
         parti = [_descrie_div(d) for d in div[:6]]
         for s in susp[:6]:
-            parti.append("salariat %s: %s (date de verificat, nu un caz fiscal)." % (s.get("salariat"), s.get("motiv")))
+            parti.append("salariat %s: %s (date de verificat, nu un caz fiscal)." % (s.get("cine") or s.get("salariat"), s.get("motiv")))
         if dez:
             parti.append("dubla înregistrare dezechilibrată în declarație: debit %s, credit %s (diferența %s)."
                          % (_lei(dez["debit"]), _lei(dez["credit"]), _lei(dez["diferenta"])))

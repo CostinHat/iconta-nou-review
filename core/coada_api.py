@@ -1746,7 +1746,7 @@ def avertisment_rapoarte_z(rapoarte, tip="d300"):
     document = "declarație" if tip == "d394" else "decont"
     lipsa = (f" TVA colectată lipsă din {document}: %s (%s)." % (_bani(total, "lei"), "; ".join("%s: %s" % (_cota_text(c), _bani(t, "lei")) for c, t in _tva_pe_cote(rapoarte)))
              if total else "")
-    return f"Din {document} lipsește TVA din rapoarte Z în ciornă: %s nu intră în calcul până la validare — %s.%s Validează-%s în Registrul jurnal, apoi generează din nou." % (
+    return f"Din {document} lipsește TVA din rapoarte Z în ciornă: %s nu intră în calcul până la validare — %s.%s Validează-%s în Raport Z după descărcarea pe articol sau confirmarea «Fără marfă din stoc», apoi generează din nou." % (
         _cate(n, "raport Z nevalidat", "rapoarte Z nevalidate"), "; ".join(de_ce), lipsa, "l" if n == 1 else "le")
 
 
@@ -1759,7 +1759,7 @@ def mesaj_refuz_rapoarte_z(rapoarte, cu_lista=True, tip="d300"):
     total = _total_lipsa(rapoarte)
     lista = " (%s)" % "; ".join("%s din %s" % (z["numar"], z["data_ro"]) for z in rapoarte) if cu_lista else ""
     document = "declarație" if tip == "d394" else "decont"
-    return f"Declarația nu se depune până la validarea %s: din {document} lipsește TVA din %s în ciornă%s%s. Validează-%s în Registrul jurnal, apoi generează din nou." % (
+    return f"Declarația nu se depune până la validarea %s: din {document} lipsește TVA din %s în ciornă%s%s. Validează-%s în Raport Z după descărcarea pe articol sau confirmarea «Fără marfă din stoc», apoi generează din nou." % (
         "raportului Z" if n == 1 else "rapoartelor Z", _cate(n, "raport Z", "rapoarte Z"), lista,
         ", în total %s" % _bani(total, "lei") if total else "", "l" if n == 1 else "le")
 

@@ -41,6 +41,14 @@ TEMP = os.environ.get("E2E_TEMP", "/tmp/e2e_poarta")
 CHEI_TRIMITERE = ("BREVO_API_KEY", "RESEND_API_KEY", "POSTMARK_SERVER_TOKEN", "WHATSAPP_TOKEN")
 
 
+def antet_csp(arbore):
+    """Argumentele uvicorn pentru antetul exact al configurației nginx din arborele probat."""
+    import re
+    with open(os.path.join(arbore, "config", "nginx-iconta"), encoding="utf-8") as config:
+        (politica,) = re.findall(r'^\s*add_header\s+Content-Security-Policy\s+"([^"]+)"\s+always;', config.read(), re.M)
+    return ["--header", "Content-Security-Policy:" + politica]
+
+
 def _env_test():
     env = dict(os.environ)
     for cale in (os.path.expanduser("~/.iconta/test.env"), os.path.expanduser("~/.iconta/api_keys.env")):
@@ -218,7 +226,7 @@ def _main(argv):
         print("[e2e] portul %d e ocupat (alt proces): refuz — un rezultat de la el n-ar fi al codului probat; ținut de: %s" % (PORT, "; ".join(VD._descrie(p) for p in VD.proprietari_port(PORT))))
         return 3
     log = open(os.path.join(iesire, "uvicorn.log"), "w")
-    app = subprocess.Popen([py, "-m", "uvicorn", "main:app", "--port", str(PORT)], cwd=arb, env=env, stdout=log,
+    app = subprocess.Popen([py, "-m", "uvicorn", "main:app", "--port", str(PORT), *antet_csp(arb)], cwd=arb, env=env, stdout=log,
                            stderr=subprocess.STDOUT, start_new_session=True)
     try:
         for _ in range(90):

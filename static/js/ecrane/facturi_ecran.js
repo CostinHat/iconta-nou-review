@@ -4,12 +4,13 @@
 //   Detalii / Storno / Model se adauga in pasii urmatori.
 // Apelare: randeazaFacturi(corp, nav, tenantId, { inapoi, titluInapoi })
 import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748";   // [15.1, 725.1]
-import { inactiv, activ, noteGenerate, liniiNotaHtml, api, ultimaCerere, cate, cursValutar, dataRo, arataMesaj, confirmaCaseta, esc, bani, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, dataIso, cantitate, selectDaNu, daNu, cereAlegerile, focusFaraSalt, refuzPeRand, stareNota, numarCuSerie, arataRefuzul, cereCompletate, ALEGE, pastreazaCampulActiv, atributeInactiv, baniSemn, scadentaRelativa, minusReal } from "../api.js?v=7198fec7fe";  /* esc_nc27 */
+import { inactiv, activ, noteGenerate, liniiNotaHtml, api, ultimaCerere, cate, cursValutar, dataRo, arataMesaj, confirmaCaseta, esc, bani, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, dataIso, cantitate, selectDaNu, daNu, cereAlegerile, focusFaraSalt, refuzPeRand, stareNota, numarCuSerie, arataRefuzul, cereCompletate, ALEGE, pastreazaCampulActiv, atributeInactiv, baniSemn, scadentaRelativa, minusReal } from "../api.js?v=eba84d58c0";  /* esc_nc27 */
 import { centreActive, htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul de cost al liniei
-import { randeazaStareSpv } from "./spv_stare.js?v=d5bf61132b";  /* [lotul 6: 273, 275] */
+import { butonSpreEcran } from "./ecran_destinatie.js?v=a4d4a558c3";
+import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275] */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
-import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=db675ef9f5";
+import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=477ef8593e";
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444]
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 12, 459.1] datele aduse de la ANAF țin de CUI-ul lor
@@ -351,7 +352,7 @@ function primitaDetaliu(corp, nav, tenantId, p, opt, categorii331 = []) {
           const bn = document.createElement("button");
           bn.type = "button"; bn.className = "buton-secundar"; bn.id = "pr-vezi-nota"; bn.textContent = "Vezi nota în Registrul jurnal";
           bn.addEventListener("click", async () => {
-            const { ecranJurnal } = await import("./firme.js?v=19441e7bca");   // dinamic, ca „nota …” din detaliul facturii
+            const { ecranJurnal } = await import("./firme.js?v=a2532907dd");   // dinamic, ca „nota …” din detaliul facturii
             const [an, luna] = String(p.data || dataIso()).slice(0, 10).split("-").map(Number);
             nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: tenantId }, { an, luna, evidentiaza: ct.inregistrare_id }), { lat: "tabel" });
           });
@@ -1237,7 +1238,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
       : (stornata ? "Factura e stornată integral: nu mai e nimic de încasat." : "")))),
     saga: !emisa ? "Exportul SAGA din detaliu e pentru facturile emise." : (!eFactura ? "Exportul SAGA e pentru facturi, nu pentru " + felDoc + "." : ""),
     spv: !emisa ? "Factura primită vine din SPV: nu se trimite." : (!eFactura ? "În SPV se trimit facturile, nu " + felDoc + "-ul."
-      : (f.din_efactura || "")),
+      : (f.din_efactura || (f.stare_spv?.obligatorie === false ? "Pentru această factură transmiterea în SPV nu este obligatorie." : ""))),
   };
 
   // [17.5-Q8, DS.3 / F045, F126, F252] butoanele fără obiect în starea documentului nu se afișează (DS „Disponibilitatea acțiunilor”): factura nu se
@@ -1257,10 +1258,8 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         <h2 class="pf-titlu">Factur\u0103 ${f.numar ? esc(numarCuSerie(f.serie, f.numar)) : "\u2014"}</h2><span class="semne-ajutor">${semnAjutorGrup(["F045", "F046"], "Factură")}</span>
         ${statusTxt ? `<span class="fd-stare">${esc(statusTxt)}</span>` : ""}
         ${opt.client || (dinBon && !nc) ? "" : `<button class="btn-link" id="fd-vezi-nota" data-context-q7="tip-document"${nc ? "" : atributeInactiv("Factura n-are încă notă contabilă: nota se propune la contare.")}>${nc ? "nota " + esc(nc.eticheta || "") : "nota contabilă"}</button>`}
-        <button class="buton-secundar em-buton-sec fd-pdf-btn" id="fd-pdf">PDF factur\u0103</button>
-        <!-- [17.5-F8 pct. 11, AC222] „Trimite pe email” e acțiunea principală a fișei facturii emise, marcată: bara de jos o reface identic după
-             închiderea notei, la orice schimbare de rezoluție (nu o mai alege din catalog, unde „Emite chitanță” se potrivește la fel) -->
-        ${doarEmisa(`<button data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/email" data-actiune-principala class="buton-secundar em-buton-sec fd-email-btn" id="fd-email"${inactivDaca(motiv.trimiteEmail)}>Trimite pe email</button>`)}
+        <button class="buton-secundar em-buton-sec fd-pdf-btn" id="fd-pdf"${emisa ? "" : " data-actiune-principala"}>${emisa ? "PDF factură" : "Descarcă PDF factură"}</button>
+
         ${opt.client || emisa ? "" : `<button data-actiune="DELETE /tenants/{tenant_id}/facturi/{factura_id}" class="buton-secundar em-buton-sec" id="fd-sterge" data-context-q7="tip-document"${inactivDaca(motiv.sterge)}>Șterge factura</button>`}
         ${opt.client ? "" : doarEmisa(`<button data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/storno" class="buton-secundar em-buton-sec fd-storno-btn" id="fd-storno"${inactivDaca(motiv.storno)}>Storneaz\u0103</button>`)}
         ${opt.client || emisa ? "" : `<button data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/corectie-tva" class="buton-secundar em-buton-sec" id="fd-corectie-tva">Corecție TVA 50% – vehicul</button>`}
@@ -1280,6 +1279,9 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
              refuză și el, efactura_trimitere.refuz_din_efactura), cu motivul în locul butonului — textul vine de la server -->
         ${(f.directie === "emisa" && f.tip === "factura" && f.din_efactura) ? `<span class="fd-stare" id="fd-spv-motiv">${esc(f.din_efactura)}</span>` : ""}
         ${spvFaraObiect ? "" : doarEmisa(`<button class="buton-secundar em-buton-sec" id="fd-spv" data-context-q7="stare-document" data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/trimite-spv"${inactivDaca(motiv.spv)}>Trimite în SPV</button>`)}
+        <!-- [17.5-F8 pct. 11, AC222] „Trimite pe email” e acțiunea principală a fișei facturii emise, marcată: bara de jos o reface identic după
+             închiderea notei, la orice schimbare de rezoluție (nu o mai alege din catalog, unde „Emite chitanță” se potrivește la fel) -->
+        ${doarEmisa(`<button data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/email" data-actiune-principala class="buton-secundar em-buton-sec fd-email-btn" id="fd-email"${inactivDaca(motiv.trimiteEmail)}>Trimite pe email</button>`)}
         <!-- [lotul 13, 675] „transformată în …” e o STARE a documentului (ca „stornată”), cu legătura spre factura rezultată: apare numai când
              starea există; acțiunea e „Transformă în factură”, care stă mereu la locul ei -->
         ${f.transformat_in_id ? `<span class="fd-stare"><button class="btn-link" id="fd-vezi-transformata">transformat\u0103 \u00een ${esc(f.transformat_in_numar ? numarCuSerie(f.transformat_in_serie, f.transformat_in_numar) : "factur\u0103")}</button></span>` : ""}
@@ -1337,6 +1339,8 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
   const bSpv = corp.querySelector("#fd-spv");  // [efactura_send_v1] F160/F126 — trimitere e-Factura in SPV
   if (bSpv) {
     const zonaSpv = corp.querySelector("#fd-spv-zona");
+    const zonaStare = document.createElement("div");
+    zonaSpv.appendChild(zonaStare);
     // semafor: gri = netrimisa/pending drept; galben = in prelucrare; verde = ok (recipisa); rosu = nok/eroare
     // culori de TEXT (eticheta stării SPV), nu de semafor: --galben/--gri-semafor/--rosu-semafor n-au contrast pe alb (DS cap.8 v2.70)
     const CUL = { ok: "var(--verde)", in_prelucrare: "var(--galben-text)", incarcat: "var(--galben-text)",
@@ -1355,10 +1359,31 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
       else if (["in_prelucrare", "incarcat", "investigatie"].includes(st.stare)) {
         inactiv(bSpv, "Factura e deja trimisă în SPV: se retrimite numai după un răspuns de respingere.");
       }
-      zonaSpv.innerHTML = `<span class="fd-stare" style="color:${cul}">SPV: ${ET[st.stare] || st.stare}</span>`
+      zonaStare.innerHTML = `<span class="fd-stare" style="color:${cul}">SPV: ${ET[st.stare] || st.stare}</span>`
         + (st.error_message ? ` <button type="button" class="btn-link" data-context-q7="stare-document" id="fd-spv-det">vezi mesajul</button>` : "");
       corp.querySelector("#fd-spv-det")?.addEventListener("click", () =>
         arataMesaj(zonaSpv, st.error_message, st.stare === "nok" ? "avert" : "eroare"));
+    }
+    if (!motiv.spv) {
+      const inLucru = "Se verifică dreptul firmei în SPV.";
+      inactiv(bSpv, inLucru);
+      api.get(`/tenants/${tenantId}/spv/stare`).then((st) => {
+        if (!bSpv.isConnected || bSpv.dataset.motivInactiv !== inLucru) return;
+        if (!st.conectat) {
+          const motiv = "Cabinetul nu e conectat la SPV.";
+          inactiv(bSpv, motiv);
+          const ajutor = document.createElement("div");
+          zonaSpv.appendChild(ajutor);
+          arataMesaj(ajutor, motiv, "info");
+          if (!ajutor.querySelector('[data-ecran-destinatie="conectare_spv"]')) {
+            butonSpreEcran(ajutor, "conectare_spv", nav, tenantId, { clasa: "buton-secundar" });
+          }
+        }
+        else if (st.are_drept === false || st.acoperire === "neacoperit") inactiv(bSpv, "Firma nu are drept în SPV.");
+        else activ(bSpv);
+      }).catch(() => {
+        if (bSpv.dataset.motivInactiv === inLucru) inactiv(bSpv, "Starea SPV nu s-a putut citi. Redeschide factura pentru a reîncerca.");
+      });
     }
     pictaStareSpv();
     bSpv.addEventListener("click", () => {
@@ -1561,11 +1586,11 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
     const [nota] = await noteGenerate(tenantId, [nc.id], nc.data);
     nav.deschide("Nota " + (nc.eticheta || ""), (c2) => {
       c2.innerHTML = `<h2 class="pf-titlu">Nota ${esc(nc.eticheta || "")} ${semnAjutor("F288")}</h2>
-        <p class="ecran-nota" id="fd-nota-data">${esc(dataRo(nc.data))}${nota && nota.eticheta ? " · " + esc(nota.eticheta) : ""}</p>
+        <p class="ecran-nota" id="fd-nota-data">${esc(dataRo(nc.data))}${f.storno_din_id && f.mentiune_storno ? " · " + esc(f.mentiune_storno) : nota && nota.eticheta ? " · " + esc(nota.eticheta) : ""}</p>
         <div id="fd-nota-linii" class="fd-nota-linii">${nota && nota.linii.length ? liniiNotaHtml(nota.linii) : "Nota n-are rânduri de afișat."}</div>
         <p style="margin-top:12px"><button type="button" class="buton-secundar" id="fd-nota-jurnal" data-fara-actiune="navigare la Registrul jurnal; validarea de acolo poartă acțiunea">Deschide în Registrul jurnal</button></p>`;
       c2.querySelector("#fd-nota-jurnal").addEventListener("click", async () => {
-        const { ecranJurnal } = await import("./firme.js?v=19441e7bca");   // dinamic: firme.js importă deja ecranul facturilor
+        const { ecranJurnal } = await import("./firme.js?v=a2532907dd");   // dinamic: firme.js importă deja ecranul facturilor
         const [an, luna] = String(nc.data).split("-").map(Number);
         nav.deschide("Registru jurnal", (c3) => ecranJurnal(c3, nav, { id: tenantId }, { an, luna, evidentiaza: nc.id }), { lat: "tabel" });   // [394] [470] pe nota facturii
       });

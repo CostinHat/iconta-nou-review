@@ -67,7 +67,7 @@ NEPLATITOR = {"cod": "neplatitor", "ubl": "O", "vatex": "VATEX-EU-O",
 VALORI = tuple(CATEGORII) + (NEPLATITOR["cod"],)
 
 COD_LIPSA = "CATEGORIE_TVA_LIPSA"
-MESAJ_LIPSA = "Linia are cota 0%: alege categoria (taxare inversă, scutit cu sau fără drept de deducere, livrare intracomunitară, export " \
+MESAJ_LIPSA = "Ai ales «Fără TVA». Alege categoria (taxare inversă, scutit cu sau fără drept de deducere, livrare intracomunitară, export " \
               "sau în afara sferei TVA). Ea decide codul din e-Factura și rândul din D300."
 
 

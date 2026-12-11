@@ -13,7 +13,7 @@ care o deține apelantul — contractul P4, care nu se redeschide aici.*
 
 
 def nume_si_cabinet(cur, tenant_id):
-    cur.execute("SELECT nume, accounting_firm_id FROM public.tenants WHERE id=%s",
+    cur.execute("SELECT t.nume, t.accounting_firm_id, af.nume AS nume_cabinet FROM public.tenants t LEFT JOIN public.accounting_firms af ON af.id=t.accounting_firm_id WHERE t.id=%s",
                 (tenant_id,))
     return cur.fetchone()
 

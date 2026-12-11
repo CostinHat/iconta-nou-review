@@ -47,6 +47,8 @@ from dataclasses import dataclass, field
 from decimal import Decimal, ROUND_HALF_UP
 import re
 
+from core.identitate import valideaza_cui
+
 NS = "mfp:anaf:dgti:d214:declaratie:v1"
 _NEDIGIT = re.compile(r"\D")
 _CNP_W = [2, 7, 9, 1, 4, 6, 3, 5, 8, 2, 7, 9]
@@ -99,7 +101,7 @@ def calcul_d214(manual):
 
 
 def pull(conn, schema, perioada):
-    """D214 e MANUALA pe persoana fizica; aplicatia nu are registru de persoane. Contractul cere `pull`."""
+    """D214 primește datele contribuabilului PF sau PJ din ciorna cererii. Contractul cere `pull`."""
     return {}
 
 
@@ -134,7 +136,10 @@ def erori_generare(prof, manual):
     if not cif:
         er.append("Lipsă CIF/CNP contribuabil (cif_c).")
     elif not nif and not _cnp_valid(cif):
-        er.append("CNP contribuabil (cif_c) invalid (13 cifre + cifra de control); pentru NIF nerezident setează nif=1.")
+        identificator = str(manual["cif_c"]).strip().upper()
+        cui = identificator.removeprefix("RO").strip()
+        if not re.fullmatch(r"[1-9][0-9]{1,9}", cui) or not valideaza_cui(cui)[0]:
+            er.append("CNP contribuabil sau CUI invalid (cif_c). Verifică numărul și cifra de control. Pentru NIF nerezident setează nif=1.")
     if nif and not _cif(manual.get("taraRezidenta")):
         er.append("cif_c e NIF nerezident: setează taraRezidenta cu codul ISO numeric al tarii de rezidență (DUK regula R8).")
     if not _data_act(manual):

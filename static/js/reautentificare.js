@@ -1,4 +1,4 @@
-import { cereCod } from "./factor.js";
+import { cereCod } from "./factor.js?v=f4ab0ba3d2";
 // reautentificare.js — sesiunea a expirat ÎN TIMPUL lucrului: parola se cere PESTE ecran, nu pe o pagină nouă.
 //
 // [comanda Costin 05.10.2026 pct.1a] „un contabil nu pierde niciodată ce a completat — nici la expirarea sesiunii”. Măsurat:

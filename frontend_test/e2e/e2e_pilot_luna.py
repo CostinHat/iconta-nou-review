@@ -915,8 +915,12 @@ def test_pilot_10_factura_cu_descarcarea_stocului(patron, firma_pilot):
     assert "Seria E2EA nr. 1" in text and _bani(total) in text, text[:2000]       # CF art.319 alin.(20): seria, numărul, totalul
     st = pg.inner_text("#fd-stare-spv")
     assert st.startswith("netrimisă în SPV · termen "), st
-    pg.click("#fd-spv")
-    pg.click("#ca-ok")
+    # F046/F252: motivul și drumul la conectare sunt disponibile înaintea trimiterii.
+    pg.wait_for_function("""() => {
+        const b = document.querySelector('#fd-spv');
+        return b?.getAttribute('aria-disabled') === 'true' &&
+               b.dataset.motivInactiv === 'Cabinetul nu e conectat la SPV.';
+    }""", timeout=20000)
     pg.wait_for_function("() => (document.querySelector('#fd-spv-zona') || {innerText: ''}).innerText.includes('nu e conectat la SPV')",
                          timeout=20000)
     pg.wait_for_selector("#fd-spv-zona [data-ecran-destinatie='conectare_spv']", timeout=20000)

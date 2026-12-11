@@ -649,6 +649,14 @@ def calcul_d394(prof, perioada, date, manual=None):
     # [lotul 10, C69] judP al partenerului neînregistrat fără cuiP (structura D394 pct.222: „Obligatoriu pt tip_partener=2 și cuiP=null și
     # taraP=RO”): județul scris pe factură / pe operațiunea manuală, sau codul lui fiscal (pentru ANAF), pe cheia op1
     judete_p, cuiuri_p = {}, {}
+    # [17.5-K5, AC440] numai CUI-urile scrise cu mai multe denumiri pe documentele perioadei primesc denumirea fișei (cealaltă cale, o singură
+    # denumire, rămâne exact ca înainte)
+    _nume_pe_cui = {}
+    for _f in facturi:
+        _c = "".join(ch for ch in str(_f.get("cui") or "") if ch.isdigit())
+        if _c:
+            _nume_pe_cui.setdefault(_c, set()).add(str(_f.get("nume") or "").strip())
+    _canon_cui = {c: n for c, n in (date.get("denumiri_fise") or {}).items() if len(_nume_pe_cui.get(c, ())) > 1}
 
     def _adauga(tip, tp, cota, cuiP, denP, nrFact, baza, tva, cat=None, fid=None, judet=None, cui_brut=None):
         # [V_cota0 10.08.2026] R217.2 (validator, PROBAT pe date populate + DUK): tip in
@@ -658,6 +666,12 @@ def calcul_d394(prof, perioada, date, manual=None):
         # cota bunului (ex.21) e respinsa: R217.2 + R68.2/R69.2 (nrLivV/bazaLivV nu au voie la
         # cota<>0) + R35. LS/AS/N sunt deja emise cu cota 0; V era singurul care purta cota
         # bunului. Centralizat aici ca sa acopere ambele cai (facturi + manual).
+        # [17.5-K5, AC440] același CUI cu denumiri diferite pe documente: în declarație intră denumirea din fișa partenerului, când fișa e
+        # identificată univoc (o singură denumire pe acel CUI); facturile se cumulează în grupul legal (tip, tip_partener, cotă, CUI) cerut
+        # de R218.4; documentele-sursă își păstrează denumirea lor. Fișă lipsă sau ambiguă: denumirea documentului, cu avertismentul de mai jos.
+        _canon = _canon_cui.get("".join(ch for ch in str(cuiP or "") if ch.isdigit()))
+        if cuiP and _canon:
+            denP = _canon
         k = (tip, tp, (0 if tip == "V" else int(cota)), cuiP or "", (denP or "")[:200])
         if tp == P_NEINREG and not cuiP:
             if jud_siruta(judet):
@@ -835,8 +849,8 @@ def calcul_d394(prof, perioada, date, manual=None):
         avert.append(
             "Partenerul cu CUI \"%s\" apare în declarație cu %s (%s) pe aceeași "
             "operațiune (tip %s, cota %s) — regula DUK R218.4 cere ca perechea (tip_partener, cotă, "
-            "tip, CUI) să fie UNICĂ, deci respinge ÎNTREAGA declarație. Scrie același nume pe toate "
-            "facturile către partenerul ăsta și regenerează."
+            "tip, CUI) să fie UNICĂ, deci respinge ÎNTREAGA declarație. Fișa partenerului cu acest CUI nu e identificată "
+            "univoc (lipsește sau are mai multe denumiri): alege sau corectează fișa partenerului, apoi regenerează."
             % (cuiP, _cate(len(_nume), "denumire diferită", "denumiri diferite"), ", ".join('"%s"' % n for n in sorted(_nume)), tip, cota))
 
     # [T4/G-bc1 + G-bc2 10.08.2026] op1 care NECESITA op11 dar NU-l poate obtine -> EXCLUS aici, INAINTE de
@@ -877,7 +891,7 @@ def calcul_d394(prof, perioada, date, manual=None):
             # în fișa documentului (subcodul NC, județul: `facturi_api.corecteaza_operatiune_n`), apoi D394 se generează din nou
             "EXCLUSE din D394: %s, %s: %s. Ar intra fără codul produsului art.331, pe care DUK (regula %s) îl respinge. Deschide documentul și "
             "completează categoria art.331 / subcodul NC, apoi generează din nou. Restul declarației rămâne valid." % (
-                _cate(len(ops), "operațiune", "operațiuni"), motiv, "; ".join("%s către %s" % (t, i) for t, i, _f in ops), _regula))
+                _cate(len(ops), "operațiune", "operațiuni"), motiv, "; ".join("%s (%s) — %s" % (ETICHETE_TIP[t], t, i) for t, i, _f in ops), _regula))
         excluse_documente.append({"cauza": "Operațiuni în afara declarației: %s" % motiv,
                                   "facturi": [fid for _t, _i, fs in ops for fid in fs]})
 
@@ -1150,9 +1164,17 @@ def calcul_d394(prof, perioada, date, manual=None):
                            "la %s apare cu 0 facturi — OPANAF 2194/2025, instrucțiuni, secțiunea a 2-a pct.5."
                            % (f.get("document"), ", ".join("%d%%" % c for c in f["cote_factura"]), f["cota_numarata"],
                               ", ".join("%d%%" % c for c in alte)))
+    # [17.5-K5, AC441] declarantul trimestrial vede trimestrul („D394 T3/2026 (iulie–septembrie) cuprinde …”); luna 09 rămâne numai în XML (cerută
+    # tehnic de structură); declarantul lunar vede luna
+    try:
+        _tip_per = tip_d394(prof)
+    except Exception:   # noqa: BLE001 — perioada fiscală necitită: eticheta lunii, ca înainte
+        _tip_per = "L"
+    _LT = ("ianuarie–martie", "aprilie–iunie", "iulie–septembrie", "octombrie–decembrie")
+    _et_per = ("T%d/%d (%s)" % ((luna - 1) // 3 + 1, an, _LT[(luna - 1) // 3]) if _tip_per == "T" else "%02d/%d" % (luna, an))
     res.sinteza.append(   # [08.10, V5] sinteza cifrelor, nu avertisment
-        "D394 %02d/%d cuprinde: parteneri plătitori de TVA din România — %d; neînregistrați în scopuri de TVA — %d; din UE — %d; "
-        "din afara UE — %d; %s." % (luna, an, inf["nrCui1"], inf["nrCui2"], inf["nrCui3"], inf["nrCui4"],
+        "D394 %s cuprinde: parteneri plătitori de TVA din România — %d; neînregistrați în scopuri de TVA — %d; din UE — %d; "
+        "din afara UE — %d; %s." % (_et_per, inf["nrCui1"], inf["nrCui2"], inf["nrCui3"], inf["nrCui4"],
                                     _cate(len(op1), "operațiune", "operațiuni")))
     return res
 
@@ -1465,7 +1487,22 @@ def pull(conn, schema, perioada):
             facturi.append(dict(comun, cota=cota, baza=baza,
                                 tva=(baza * Decimal(cota) / Decimal(100)
                                      if bool(r["ti"]) and r["directie"] == "primita" else tva)))
-    return prof, {"facturi": facturi, "rapoarte_z": rapoarte_z, "facturi_din_bon": din_bon,
+    # [17.5-K5, AC440] denumirea din fișa partenerului pe fiecare CUI al perioadei, numai când e unică (clienți și furnizori la un loc)
+    _cuiuri = sorted({"".join(ch for ch in str(f.get("cui") or "") if ch.isdigit()) for f in facturi} - {""})
+    denumiri_fise = {}
+    if _cuiuri:
+        with conn.cursor() as cur:
+            cur.execute("SELECT regexp_replace(coalesce(cui, ''), '[^0-9]', '', 'g'), btrim(nume) FROM clienti "
+                        "WHERE regexp_replace(coalesce(cui, ''), '[^0-9]', '', 'g') = ANY(%s) AND coalesce(btrim(nume), '') <> '' "
+                        "UNION SELECT regexp_replace(coalesce(cui, ''), '[^0-9]', '', 'g'), btrim(nume) FROM furnizori "
+                        "WHERE regexp_replace(coalesce(cui, ''), '[^0-9]', '', 'g') = ANY(%s) AND coalesce(btrim(nume), '') <> ''",
+                        (_cuiuri, _cuiuri))
+            _toate = {}
+            for _r in cur.fetchall():
+                _c, _n = (list(_r.values()) if isinstance(_r, dict) else _r)[:2]
+                _toate.setdefault(_c, set()).add(_n)
+        denumiri_fise = {c: next(iter(n)) for c, n in _toate.items() if len(n) == 1}
+    return prof, {"facturi": facturi, "rapoarte_z": rapoarte_z, "facturi_din_bon": din_bon, "denumiri_fise": denumiri_fise,
                   "chitante_i2": chitante_i2, "casa_nelegate": casa_nelegate,
                   "serii": serii_emise(conn, schema, inceput, sfarsit),
                   "nr_facturi": nr_facturi_emise(conn, inceput, sfarsit),

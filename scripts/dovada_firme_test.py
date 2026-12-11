@@ -548,7 +548,7 @@ def capturi(argv):
         port = _port_liber()
         os.makedirs(STARE_DIR, mode=0o700, exist_ok=True)
         log = open(os.path.join(STARE_DIR, "uvicorn.log"), "w")   # lângă starea copiei, nu printre capturi (care pot intra în git)
-        app = subprocess.Popen([py, "-m", "uvicorn", "main:app", "--port", str(port)], cwd=arb, env=env, stdout=log,
+        app = subprocess.Popen([py, "-m", "uvicorn", "main:app", "--port", str(port), *e2e_poarta.antet_csp(arb)], cwd=arb, env=env, stdout=log,
                                stderr=subprocess.STDOUT, start_new_session=True)
         try:
             for _ in range(120):

@@ -1,7 +1,7 @@
 # plasa_16_2.manifest — plasa fixă a măsurătorii 16.0 (completarea 2, pct.H). Câmpuri separate prin TAB: cale, sha256, teste descoperite, comanda.
 frontend_test/e2e/e2e_lot12_verif.py	ea5dd13306e84f7a0065746a12387339deb9e6b85efcc8a773aa31f97050c353	4	python -m pytest -q frontend_test/e2e/e2e_lot12_verif.py
 frontend_test/e2e/e2e_lot72_facturi.py	fe08791a0beb8449b19cc2294af2e4c0e5381d4f95b563a7981210a0f1d48a0f	7	python -m pytest -q frontend_test/e2e/e2e_lot72_facturi.py
-frontend_test/e2e/e2e_pilot_luna.py	085ae245b994ae49442686f0cca76026cb9b553eb050593c456931b168db4ced	40	python -m pytest -q frontend_test/e2e/e2e_pilot_luna.py
+frontend_test/e2e/e2e_pilot_luna.py	92db36dd72fa4951e56dead118349be4aa3f789f8c5df207a695547feabf44f2	40	python -m pytest -q frontend_test/e2e/e2e_pilot_luna.py
 frontend_test/e2e/e2e_pozitii_validate.py	d8738ed98236a556e0373155318c1af0da8d7c8285428fa8dacc705531dc55b3	17	python -m pytest -q frontend_test/e2e/e2e_pozitii_validate.py
 frontend_test/e2e/e2e_pilot_x09.py	11bfa9c059b5362a82506dbe807a759ca6e4b8875be734df50cf7d376c491fc3	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x09.py
 frontend_test/e2e/e2e_pilot_f017.py	2c9b4fab2bfb3d9f833ea5afc6f5ed45b3e7a08b097a6c5dcd4a2fd061c4315e	1	python -m pytest -q frontend_test/e2e/e2e_pilot_f017.py
@@ -41,14 +41,14 @@ frontend_test/e2e/e2e_fundatie_17_5_F6.py	6afc6e69aafb8fca3fdb1873f55bf0c6442f85
 frontend_test/e2e/e2e_fundatie_17_5_F7.py	62cfecb82c9b022f54413a4c3a5d60ec914efdd7565b4b1189c327b8e35bd270	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F7.py
 frontend_test/e2e/e2e_fundatie_17_5_F8.py	c5bd1f6b15b268ede98af730da5cce42452c9d8fe1f561cf9dd7ed22f70ab5dd	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F8.py
 frontend_test/e2e/e2e_fundatie_17_5_F11.py	d2bf4c1803fedcaa5b57d0412c929cfec093bae8a8c541554b7d2ec62825db21	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F11.py
-frontend_test/e2e/e2e_fundatie_17_5_F12.py	dd936760aa0c61a0241b32d466c3fa7e8a00f2db7844acba39034696550f705b	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F12.py
+frontend_test/e2e/e2e_fundatie_17_5_F12.py	9dc2c146149296d25f3f9881a64281d65edec3f7df8864775dca4f6cb2e60fe3	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F12.py
 frontend_test/e2e/e2e_fundatie_17_5_F15.py	81615d87057ad10206b740ad30a3029f6af0f79b3d18b57ccfdf781f4cd322fb	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F15.py
 frontend_test/e2e/e2e_martor_pilot_17_5_F15.py	cdb19bc088aacd7473769e94b456020e838e976e36b0e8428d7a3cfe76d96a10	1	python -m pytest -q frontend_test/e2e/e2e_martor_pilot_17_5_F15.py
 frontend_test/e2e/e2e_pilot_17_5_F157.py	3dcb632aeb4012581a1a8bdc607aa35fbe1a3308cd8a6f39f6b644928ccf4071	38	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_F157.py
 frontend_test/e2e/e2e_pilot_17_5_V.py	3d7a9606d32e1e206a7c3ae09f8a06673ae2a583d72f77617bbbd5bef022285e	14	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_V.py
 frontend_test/e2e/e2e_pilot_17_5_V2.py	bdf37158d0be7df11ee2aafc5c79731c04ed0173914703f343c8569392ca53d0	6	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_V2.py
 frontend_test/e2e/e2e_pilot_17_5_Y.py	719c3ef33b6344b0eb82d15933d0f63a9d3868f6380f8c399298f751370b6b78	14	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_Y.py
-frontend_test/e2e/e2e_reorganizare_17_5_S1.py	975590b755c28754276c8c36e3e822dc33619e73ac2f2c5c1a4b44aba7616232	17	python -m pytest -q frontend_test/e2e/e2e_reorganizare_17_5_S1.py
+frontend_test/e2e/e2e_reorganizare_17_5_S1.py	04f9385fe19f061f0c952bcefdb01b01102f55913a1fd957a0883af985970e4b	17	python -m pytest -q frontend_test/e2e/e2e_reorganizare_17_5_S1.py
 frontend_test/e2e/e2e_catalog_17_5_CAT.py	ef09cb19cb7832cbc18eed6af72b98022396928083e15abc76bac920116ded52	12	python -m pytest -q frontend_test/e2e/e2e_catalog_17_5_CAT.py
 frontend_test/e2e/e2e_destinatii_17_5_CAT.py	d2bbf4f3a3153f14a949ad119f30bd21d38b8185fc4eb577d001a32d306194f6	29	python -m pytest -q frontend_test/e2e/e2e_destinatii_17_5_CAT.py
 frontend_test/e2e/e2e_meniuri_17_5_CAT.py	15f49f09d5522b69da73e0d63e3d9b19bef2932f10054b3e82bb3dfd2283060f	395	python -m pytest -q frontend_test/e2e/e2e_meniuri_17_5_CAT.py

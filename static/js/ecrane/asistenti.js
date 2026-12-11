@@ -1,7 +1,7 @@
 // asistenti.js — managementul actorilor de cabinet (cardul Asistenți).
 // Trei niveluri: listă actori -> editare actor (permisiuni + firme atribuite) -> Vizualizează.
 // Doar admin_firma. Stil aliniat la validat.js / control.js (api.js + nav.deschide).
-import { api, semnAjutor, ultimaCerere, pastreazaCampulActiv, arataMesaj, confirmaCaseta, esc, eroareCamp, curataEroriCamp, dataIso, cate, atributeInactiv } from "../api.js?v=7198fec7fe";  /* audit_cab_lot2_v1 */
+import { api, focusFaraSalt, semnAjutor, ultimaCerere, pastreazaCampulActiv, arataMesaj, confirmaCaseta, esc, eroareCamp, curataEroriCamp, dataIso, cate, atributeInactiv, activ, inactiv } from "../api.js?v=eba84d58c0";  /* audit_cab_lot2_v1 */
 /* [patch11_semafor_explicit] */
 function _semaforEticheta(culoare) {
   // [eticheta_din_fapt 20.08.2026] `gri` lipsea din harta -> M[culoare] || "" randa o bulina
@@ -22,6 +22,7 @@ const PERM = [
 ];
 
 // ── NIVEL 2: listă actori ──────────────────────────────────
+const confirmariInvitatie = new WeakMap();
 export async function randeazaAsistenti(corp, nav) {
   corp.innerHTML = `<p class="ecran-nota">Se încarcă asistenții…</p>`;
   let date;
@@ -43,73 +44,24 @@ export async function randeazaAsistenti(corp, nav) {
     <p class="mig-intro">Asistenții cabinetului: roluri, permisiuni și firmele pe care le lucrează.
       Tu decizi cine poate pregăti, valida și depune declarații.</p>
     <div class="asi-sumar">${textSumar}</div>
+    <div id="asi-confirmare" role="status"></div>
     <div id="asi-banner"></div>
     <button class="buton-primar" id="asi-adauga" data-actiune="POST /asistenti" style="margin:6px 0 14px">Adaug\u0103 asistent</button>
-    <div id="asi-adauga-form" hidden style="margin-bottom:14px">
-      <div class="camp" style="margin-bottom:10px"><label for="asi-email" class="camp-eticheta">Email asistent<span class="oblig">*</span></label>
-        <input class="camp-input" id="asi-email" type="email" placeholder="asistent@cabinet.ro" autocomplete="off" data-bwignore="true"></div>
-      <div class="camp" style="margin-bottom:10px"><label for="asi-nume" class="camp-eticheta">Nume (op\u021bional)</label>
-        <input class="camp-input" id="asi-nume" autocomplete="off"></div>
-      <label class="set-bifa" style="margin-bottom:6px"><input type="checkbox" id="asi-pregati" checked> <span>Poate pregăti (munca curentă pe firmele alocate)</span></label>
-      <label class="set-bifa" style="margin-bottom:6px"><input type="checkbox" id="asi-valida"> <span>Poate valida (Nivel 2)</span></label>
-      <label class="set-bifa" style="margin-bottom:10px"><input type="checkbox" id="asi-depune"> <span>Poate depune (trimite declarațiile la ANAF)</span></label>
-      <fieldset class="camp" id="asi-firme-noi" style="border:0;padding:0;margin:0 0 10px"><legend class="camp-eticheta">Firmele pe care le lucrează (colegul vede numai firmele bifate)</legend>
-        <div id="asi-firme-noi-lista"><span class="ecran-nota">Se încarcă firmele…</span></div></fieldset>
-      <button class="buton-primar" id="asi-trimite" data-actiune="POST /asistenti">Trimite invita\u021bia</button>
-      <p id="asi-adauga-msg" style="margin:8px 0 0"></p>
-    </div>
     <div id="asi-lista"></div>
     <div class="mig-eroare" id="asi-eroare"></div>
   `;
-  _asiBannerEchipa(corp, nav);
-  corp.querySelector("#asi-adauga").addEventListener("click", () => {  /* asistent_nou_fe_v1 + investigatie_identitate_toggle */
-    const f = corp.querySelector("#asi-adauga-form");
-    const b = corp.querySelector("#asi-adauga");
-    f.hidden = !f.hidden;
-    b.classList.toggle("buton-activ", !f.hidden);
-    if (!f.hidden) firmeNoi();
-  });
-  // [deficiența 319] firmele cabinetului, de bifat din invitație (aceeași listă ca la „Selectează firme” pe ecranul colegului)
-  async function firmeNoi() {
-    const z = corp.querySelector("#asi-firme-noi-lista");
-    if (z.dataset.incarcat) return;
-    try {
-      const t = ((await api.get("/tenants")).tenants || []);
-      z.innerHTML = t.length ? t.map((x) => `<label class="set-bifa" style="display:block"><input type="checkbox" class="asi-firma-noua" value="${x.id}"> <span>${esc(x.nume || "Firma " + x.id)}</span></label>`).join("")
-        : `<span class="ecran-nota">Cabinetul n-are încă firme: adaugă întâi firma (Firme → Adaugă firmă), apoi invită colegul și bifează-i firmele.</span>`;   // [487] fără firme nu se invită
-      z.dataset.incarcat = "1";
-    } catch (e) { z.innerHTML = `<span class="ecran-nota pe-randuri">${esc((e && e.mesaj) || "Firmele nu s-au putut încărca: le aloci după invitație, din ecranul colegului.")}</span>`; }
+  const confirmare = confirmariInvitatie.get(nav);
+  if (confirmare) {
+    arataMesaj(corp.querySelector("#asi-confirmare"), confirmare.text, confirmare.ton);
+    confirmariInvitatie.delete(nav);
   }
-  corp.querySelector("#asi-trimite").addEventListener("click", async () => {
-    const msg = corp.querySelector("#asi-adauga-msg");
-    const email = corp.querySelector("#asi-email").value.trim();
-    curataEroriCamp(corp);
-    if (!email.includes("@")) { eroareCamp(corp, "asi-email", "Completeaz\u0103 un email valid."); return; }
-    try {
-      // [drepturi_rol 04.10.2026] „Poate pregăti” e trimis explicit: până azi invitația nu-l dădea niciodată, iar
-      // asistentul nou ieșea fără niciun drept (ecranul îi spunea totuși „Nivel 1”)
-      const r = await api.post("/asistenti", { email, nume: corp.querySelector("#asi-nume").value.trim(),
-        poate_pregati: corp.querySelector("#asi-pregati").checked,
-        poate_valida: corp.querySelector("#asi-valida").checked,
-        poate_depune: corp.querySelector("#asi-depune").checked,
-        firme: [...corp.querySelectorAll(".asi-firma-noua:checked")].map((c) => Number(c.value)) });
-      // [418c / 410, DS cap.27] lista se reface ACUM, iar confirmarea stă deasupra ei (înainte se redesena după 0,9 s și o ștergea)
-      await randeazaAsistenti(corp, nav);
-      const conf = document.createElement("p");
-      conf.id = "asi-confirmare";
-      (corp.querySelector(".pf-titlu") || corp.firstElementChild || corp).insertAdjacentElement("afterend", conf);
-      // [598] emailul invitației n-a plecat: spus, cu ce face administratorul (nu „Invitație trimisă”)
-      if (r && r.email_trimis === false) arataMesaj(conf, r.mesaj, "avert");
-      else arataMesaj(conf, "Invita\u021bie trimis\u0103 pe " + email + ".", "ok");
-    } catch (e) {
-      // [comanda Costin 04.10.2026 pct.3] adresa cu alt rol: refuzul numit stă pe câmpul de email
-      let peCamp = false;
-      // [487] invitația fără firme: refuzul stă sub lista firmelor (`camp` = `firme`)
-      const CAMPURI = { email: "asi-email", firme: "asi-firme-noi" };
-      (e.erori_campuri || []).forEach((c) => { if (CAMPURI[c.camp] && eroareCamp(corp, CAMPURI[c.camp], c.mesaj)) peCamp = true; });
-      // motivul o singură dată: pe câmp; aici doar ce s-a întâmplat
-      arataMesaj(msg, peCamp ? "Invitația nu s-a trimis: " + ((e.erori_campuri || []).map((c) => c.mesaj).join(" ") || e.mesaj) : (e.mesaj || e.message), "eroare");
-    }
+  _asiBannerEchipa(corp, nav);
+  corp.querySelector("#asi-adauga").addEventListener("click", () => {
+    nav.deschide("Adaugă asistent", (zona) => formularInvitatie(zona, nav, async (rez, email) => {
+      const trimisa = rez.email_trimis !== false;
+      confirmariInvitatie.set(nav, { text: trimisa ? "Invitație trimisă pe " + email + "." : rez.mesaj, ton: trimisa ? "ok" : "avert" });
+      nav.inapoi();
+    }));
   });
   const lista = corp.querySelector("#asi-lista");
   /* [patch8_lista_dez] */
@@ -494,3 +446,66 @@ async function deschideEchipaErori(nav) {
 // audit_cab_lot1_v1
 
 // audit_cab_lot2_v1
+
+function formularInvitatie(corp, nav, confirma) {
+  corp.innerHTML = `<h2 class="pf-titlu">Adaugă asistent ${semnAjutor("F006")}</h2>
+    <div id="asi-adauga-form" style="margin-bottom:14px">
+      <div class="camp" style="margin-bottom:10px"><label for="asi-email" class="camp-eticheta">Email asistent<span class="oblig">*</span></label>
+        <input class="camp-input" id="asi-email" type="email" required placeholder="asistent@cabinet.ro" autocomplete="off" data-bwignore="true"></div>
+      <div class="camp" style="margin-bottom:10px"><label for="asi-nume" class="camp-eticheta">Nume (op\u021bional)</label>
+        <input class="camp-input" id="asi-nume" autocomplete="off"></div>
+      <label class="set-bifa" style="margin-bottom:6px"><input type="checkbox" id="asi-pregati" checked> <span>Poate pregăti (munca curentă pe firmele alocate)</span></label>
+      <label class="set-bifa" style="margin-bottom:6px"><input type="checkbox" id="asi-valida"> <span>Poate valida (Nivel 2)</span></label>
+      <label class="set-bifa" style="margin-bottom:10px"><input type="checkbox" id="asi-depune"> <span>Poate depune (trimite declarațiile la ANAF)</span></label>
+      <fieldset class="camp" id="asi-firme-noi" style="border:0;padding:0;margin:0 0 10px"><legend class="camp-eticheta">Firmele pe care le lucrează (colegul vede numai firmele bifate)</legend>
+        <div id="asi-firme-noi-lista"><span class="ecran-nota">Se încarcă firmele…</span></div></fieldset>
+      <button class="buton-primar" id="asi-trimite" data-actiune-principala data-actiune="POST /asistenti">Trimite invita\u021bia</button>
+      <p id="asi-adauga-msg" style="margin:8px 0 0"></p>
+    </div>
+`;
+  // [deficiența 319] firmele cabinetului, de bifat din invitație (aceeași listă ca la „Selectează firme” pe ecranul colegului)
+  async function firmeNoi() {
+    const z = corp.querySelector("#asi-firme-noi-lista");
+    if (z.dataset.incarcat) return;
+    try {
+      const t = ((await api.get("/tenants")).tenants || []);
+      z.innerHTML = t.length ? t.map((x) => `<label class="set-bifa" style="display:block"><input type="checkbox" class="asi-firma-noua" value="${x.id}"> <span>${esc(x.nume || "Firma " + x.id)}</span></label>`).join("")
+        : `<span class="ecran-nota">Cabinetul n-are încă firme: adaugă întâi firma (Firme → Adaugă firmă), apoi invită colegul și bifează-i firmele.</span>`;   // [487] fără firme nu se invită
+      z.dataset.incarcat = "1";
+    } catch (e) { z.innerHTML = `<span class="ecran-nota pe-randuri">${esc((e && e.mesaj) || "Firmele nu s-au putut încărca: le aloci după invitație, din ecranul colegului.")}</span>`; }
+  }
+  const campEmail = corp.querySelector("#asi-email");
+  const trimite = corp.querySelector("#asi-trimite");
+  const actualizeaza = () => {
+    if (campEmail.validity.valid) activ(trimite);
+    else inactiv(trimite, "Completează o adresă de email validă.");
+  };
+  campEmail.addEventListener("input", actualizeaza);
+  actualizeaza();
+  firmeNoi();
+  corp.querySelector("#asi-trimite").addEventListener("click", async () => {
+    const msg = corp.querySelector("#asi-adauga-msg");
+    const email = corp.querySelector("#asi-email").value.trim();
+    curataEroriCamp(corp);
+    if (!campEmail.validity.valid) { focusFaraSalt(campEmail); return; }
+    try {
+      // [drepturi_rol 04.10.2026] „Poate pregăti” e trimis explicit: până azi invitația nu-l dădea niciodată, iar
+      // asistentul nou ieșea fără niciun drept (ecranul îi spunea totuși „Nivel 1”)
+      const r = await api.post("/asistenti", { email, nume: corp.querySelector("#asi-nume").value.trim(),
+        poate_pregati: corp.querySelector("#asi-pregati").checked,
+        poate_valida: corp.querySelector("#asi-valida").checked,
+        poate_depune: corp.querySelector("#asi-depune").checked,
+        firme: [...corp.querySelectorAll(".asi-firma-noua:checked")].map((c) => Number(c.value)) });
+      // [418c / 410, DS cap.27] lista se reface ACUM, iar confirmarea stă deasupra ei (înainte se redesena după 0,9 s și o ștergea)
+      await confirma(r || {}, email);
+    } catch (e) {
+      // [comanda Costin 04.10.2026 pct.3] adresa cu alt rol: refuzul numit stă pe câmpul de email
+      let peCamp = false;
+      // [487] invitația fără firme: refuzul stă sub lista firmelor (`camp` = `firme`)
+      const CAMPURI = { email: "asi-email", firme: "asi-firme-noi" };
+      (e.erori_campuri || []).forEach((c) => { if (CAMPURI[c.camp] && eroareCamp(corp, CAMPURI[c.camp], c.mesaj)) peCamp = true; });
+      // motivul o singură dată: pe câmp; aici doar ce s-a întâmplat
+      if (!peCamp) arataMesaj(msg, e.mesaj || e.message, "eroare");
+    }
+  });
+}

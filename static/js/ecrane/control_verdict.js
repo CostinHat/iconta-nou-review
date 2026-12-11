@@ -6,13 +6,13 @@
 // Regula DS cap.20: sectiunile pot diferi intre ecrane, cheile dintr-o sectiune randata NU. Garda
 // VERDICT_PARITATE (verificator) impune paritatea prin inventarul declarat VC_RANDATE de mai jos.
 import { VERDICT_POZITIV } from "./verdict.js?v=fb322c8d48";  // [P13c] punctul unic de verdict
-import { api, semnAjutor, semnAjutorGrup, ultimaCerere, pastreazaCampulActiv, cate, esc, dataRo, confirmaCaseta, arataMesaj, bani, focusFaraSalt, refuzPeRand, atributeInactiv, minusReal, baniSemn } from "../api.js?v=7198fec7fe";
+import { api, semnAjutor, semnAjutorGrup, ultimaCerere, pastreazaCampulActiv, cate, esc, dataRo, confirmaCaseta, arataMesaj, bani, focusFaraSalt, refuzPeRand, atributeInactiv, minusReal, baniSemn } from "../api.js?v=eba84d58c0";
 import { semnalHtml, rezumatHtml, tabelDSHtml, legaSemnale } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1-E3] semnale pe rând, card-rezumat, tabel DS
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { ECRANE as ECRANE_DESTINATIE } from "./ecran_destinatie.js?v=a4d4a558c3";   // [D2, 14.3] butonul „de lămurit” spre Date firmă
 // [17.5-F8 pct. 12 a, AC221] textele gata formatate de server (constatări, cauze, remedii): suma negativă cu minusul tipografic, apoi scăpate pentru HTML
 const escm = (s) => esc(minusReal(s));
-import { randeazaStareSpv } from "./spv_stare.js?v=d5bf61132b";  /* [deficiența 463] starea SPV a firmei, aceeași ca în fereastra firmei */
+import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [deficiența 463] starea SPV a firmei, aceeași ca în fereastra firmei */
 
 // Paleta de semafor UNICA (inlocuieste control.js CULORI + firme.js _CF_CUL — erau doua copii divergente).
 export const CULORI = {
@@ -97,12 +97,13 @@ function semnalConstatare(c) {
   const st = stareAfisata(c.stare);
   const r = c.remediu;
   const cod = codActiune(r);
-  const deFacut = cod && ACTIUNI_REMEDIU[cod].deFacut ? ACTIUNI_REMEDIU[cod].deFacut : (r && r.actiune) || "";
+  const deFacut = c.ciorne?.length && !cod ? "Deschide notele pentru a vedea ce intră în decont și ce diferență rămâne." : cod && ACTIUNI_REMEDIU[cod].deFacut ? ACTIUNI_REMEDIU[cod].deFacut : (r && r.actiune) || "";
   const detalii = (c.temei ? `<p class="cf-incr-temei">${escm(c.temei)}</p>` : "")
     + (r ? `<p class="cf-incr-remediu"><b>${escm(r.cauza || "")}</b>${deFacut ? `<br>Ce e de făcut: ${escm(deFacut)}` : ""}</p>` : "");
   // [17.5-X7, a.10] fără note în ciornă pe cont (câmpul `diferenta_neexplicata` dat de server, nu textul afișat) diferența stă în ACELAȘI rând al constatării, în partea vizibilă
   // (textul scurt al semnalului = prima propoziție, deci punctul final al mesajului se mută după diferență); nu mai există un al doilea rând pentru aceeași diferență
-  const semnal = semnalHtml({ propozitieIntreaga: true, rezumat: c.rezumat || "", ton: TON_STARE[st] || "avertisment", text: c.diferenta_neexplicata ? `${String(c.mesaj || "").replace(/\.\s*$/, "")} · ${c.diferenta_neexplicata}.` : (c.mesaj || ""), detaliiHtml: detalii, actiuneHtml: cod ? butonActiune(cod, r) : butonDestinatieRefuz(r) });
+  const semnal = semnalHtml({ propozitieIntreaga: true, rezumat: c.rezumat || "", ton: TON_STARE[st] || "avertisment", text: c.diferenta_neexplicata ? `${String(c.mesaj || "").replace(/\.\s*$/, "")} · ${c.diferenta_neexplicata}.` : (c.mesaj || ""), detaliiHtml: detalii, actiuneHtml: cod ? butonActiune(cod, r) : c.ciorne?.length
+    ? `<button type="button" class="buton-secundar buton-s cf-vezi-note" data-fara-actiune="arată notele din comparație">Vezi notele (${c.ciorne.length})</button>` : butonDestinatieRefuz(r) });
   // [17.5-W, AC185] câte note în ciornă ating contul comparat (`explicatie_ciorne`, textul îl face serverul): rând informativ imediat sub constatare, ca să nu
   // schimbe numărul rândurilor non-info; prima propoziție (cifrele) se vede fără deschiderea detaliilor. Cu note în ciornă rândul rămâne separat, neschimbat.
   // [17.5-Q12, F169 / F031] cu notele în ciornă numite: fiecare notă (sensul, suma, documentul, locul față de decont) cu legătura ei spre Registrul jurnal,
@@ -258,6 +259,20 @@ const DEJA_IN_INCRUCISAT = ["TVA declarat diferă de contabilitate", "Salarii de
 // RENDERER UNIC al corpului. Primeste payload-ul d de la /control-fiscal/{id}. Sectiunile difera de la ecran
 // la ecran doar prin ce anteta/pastila pune APELANTUL deasupra; corpul (constatarile) e IDENTIC. opt.mod e
 // rezervat pentru diferente cosmetice viitoare, NU pentru a ascunde constatari.
+function corpAudit() {
+  const info = (text, detaliiHtml) => semnalHtml({ propozitieIntreaga: true, ton: "info", text, detaliiHtml });
+  return `<div class="cf-decl" id="cf-audit-zona">
+      ${info("Coerența internă a pachetului preluat de la contabilul anterior.", `<p class="cf-incr-temei">Balanță, solduri parteneri, mijloace fixe, istoric declarații, registru PFA. Raport datat, repetabil pe măsură ce apar documentele; primul audit rămâne păstrat.</p>`)}
+      <div id="cf-audit-istoric"></div>
+      <button class="buton-primar" id="cf-audit-run" data-actiune-principala data-actiune="POST /control-fiscal/{tenant_id}/audit-preluare">Rulează auditul de preluare</button>
+    </div>`;
+}
+
+export function ecranAuditPreluare(corp, nav, firma) {
+  corp.innerHTML = `<h2 class="pf-titlu">Audit de preluare ${semnAjutor("F183")}</h2>` + corpAudit();
+  legaVerdict(corp, nav, firma);
+}
+
 export function randeazaCorpVerdict(d, opt = {}) {
   const vc = d.verificari_contabile || {};
   // [C4, decizie 23.07] restantele: lista plata (fara grupare pe tip), sortata pe vechimea depasirii
@@ -421,11 +436,7 @@ export function randeazaCorpVerdict(d, opt = {}) {
     </div>` : "";
 
   // [15.1-E3, 732] „Rerulează auditul” e acțiunea principală a ferestrei: stă în bara de jos (`data-actiune-principala`), nu în mijlocul textului
-  const audit = grup("Audit de preluare", `<div class="cf-decl" id="cf-audit-zona">
-      ${info("Coerența internă a pachetului preluat de la contabilul anterior.", `<p class="cf-incr-temei">Balanță, solduri parteneri, mijloace fixe, istoric declarații, registru PFA. Raport datat, repetabil pe măsură ce apar documentele; primul audit rămâne păstrat.</p>`)}
-      <div id="cf-audit-istoric"></div>
-      <button class="buton-primar" id="cf-audit-run" data-actiune-principala data-actiune="POST /control-fiscal/{tenant_id}/audit-preluare">Rulează auditul de preluare</button>
-    </div>`, { ajutor: semnAjutor("F183") });
+  const audit = grup("Audit de preluare", corpAudit(), { ajutor: semnAjutor("F183") });
 
   // [P4, DS cap.25.4] „Ce nu poate spune verificarea asta" — despre CAPACITATE, nu despre date.
   // PERMANENTĂ: dacă ar apărea doar câteodată, prezența ei ar deveni semnal și absența ei ar minți.
@@ -522,7 +533,7 @@ export function legaVerdict(corp, nav, firma) {
   // [D2, 14.3] o necunoaștere cu `ecran` (D398 „de lămurit”) are buton direct spre ecranul unde se lămurește (aceeași tabelă ca refuzurile)
   // [694.1 b, 14.3] „Regularizează TVA-ul perioadei”: Închidere lună, pe luna de sfârșit a perioadei fiscale
   corp.querySelectorAll("button.cf-regulariza-tva").forEach((b) => b.addEventListener("click", async () => {
-    const { deschideInchidereLuna } = await import("./firme.js?v=19441e7bca");
+    const { deschideInchidereLuna } = await import("./firme.js?v=a2532907dd");
     deschideInchidereLuna(nav, firma.tenant_id, Number(b.dataset.an), Number(b.dataset.luna));
   }));
   // [17.5-Q12, F183] ascultarea e delegată pe corp: secțiunea „Audit de preluare” își desenează divergențele (cu butoanele lor spre import) DUPĂ
@@ -538,7 +549,7 @@ export function legaVerdict(corp, nav, firma) {
       // nu mai redeschide același pas — altfel contabilul nu se putea întoarce la auditul de preluare ca să-l ruleze din nou
       let pasCerut = b.dataset.pas || null;
       nav.deschide("Import date", async (c2) => {
-        const { meniuMigrarePerFirma } = await import("./migrare.js?v=d3f0cfc908");
+        const { meniuMigrarePerFirma } = await import("./migrare.js?v=67b33c5c3d");
         const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === firma.tenant_id);
         if (!t) { c2.innerHTML = `<p class="ecran-nota">Firma nu a fost găsită sau nu mai ai acces la ea.</p>`; return; }
         const pas = pasCerut;
@@ -555,8 +566,15 @@ export function legaVerdict(corp, nav, firma) {
   });
   corp.__destinatieLegata = true;
   // [17.5-Q12, F169] nota în ciornă numită sub constatare: Registrul jurnal al firmei, pe luna notei, cu nota evidențiată
+  corp.querySelectorAll(".cf-vezi-note").forEach((b) => b.addEventListener("click", () => {
+    const lista = b.closest(".cf-reconciliere").querySelector(".cf-ciorne-lista");
+    if (!lista) return;
+    const det = lista.closest(".ds-semnal-detalii");
+    if (det?.hidden) det.parentElement.querySelector("button[aria-expanded=false]")?.click();
+    focusFaraSalt(lista.querySelector("button"));
+  }));
   corp.querySelectorAll("button.cf-nota").forEach((b) => b.addEventListener("click", async () => {
-    const { ecranJurnal } = await import("./firme.js?v=19441e7bca");
+    const { ecranJurnal } = await import("./firme.js?v=a2532907dd");
     const an = Number(b.dataset.an) || undefined, luna = Number(b.dataset.luna) || undefined;
     nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: firma.tenant_id }, { an, luna, evidentiaza: Number(b.dataset.nota) }), { lat: "tabel" });
   }));

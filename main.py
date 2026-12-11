@@ -1663,6 +1663,7 @@ class CoadaIn(BaseModel):
     inceput_la: Optional[str] = None  # [p15] ISO, momentul deschiderii formularului
     motiv_trecere: Optional[str] = None  # trecerea EXPLICITA peste un verdict care nu e `valid`
     inlocuieste: Optional[int] = None  # [297 + 299, 17.10.2026] elementul activ pe care declarația generată acum îl înlocuiește
+    amprenta_validata: Optional[str] = None  # [17.5-K5, AC438] amprenta XML-ului validat la pasul 2; coada refuză un XML schimbat după validare
 
 class RespingeIn(BaseModel):
     motiv: str = ""   # [313, 17.10.2026] gol numai la renunțarea la propria declarație (fără validarea în doi); altfel obligatoriu

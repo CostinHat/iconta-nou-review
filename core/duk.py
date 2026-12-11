@@ -119,7 +119,9 @@ def severitate(rez):
     if not rez or not rez.strip():
         return None
     linii = [l.strip() for l in rez.splitlines() if l.strip()]
-    if any(l.startswith("E:") for l in linii):
+    # [17.5-K5, AC438] eroarea fatală (F:) e eroare, și lângă atenționări: „F: + A:” nu mai trece drept atenționare (confirmarea scrisă nu
+    # poate trece peste o eroare)
+    if any(l.startswith(("E:", "F:")) for l in linii):
         return "eroare"
     if any(l.startswith("A:") for l in linii):
         return "atentionare"

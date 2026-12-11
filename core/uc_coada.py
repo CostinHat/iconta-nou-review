@@ -38,6 +38,27 @@ _REFUZ_DUK = {
 }
 
 
+def poarta_amprenta(amprenta_validata, amprenta_curenta):
+    """[17.5-K5, AC438] „Refuz la XML schimbat după validare”: True când ecranul a trimis amprenta XML-ului validat și XML-ul generat acum e
+    altul. Fără amprentă trimisă (căile care nu trec prin pasul 2: reluarea automată, API): nimic de comparat — XML-ul din coadă e oricum cel
+    validat chiar acum, de `poarta_duk`. PURĂ."""
+    return bool(amprenta_validata) and amprenta_curenta != amprenta_validata
+
+
+def poarta_duk(rez, motiv):
+    """[17.5-K5, AC438] Regula comună a intrării în «De depus», aceeași pentru toate declarațiile: verdictul DUK al XML-ului generat acum.
+    -> None (intră; la atenționări, cu confirmarea scrisă `motiv`) sau codul refuzului: „ERORI_DUK” (E: sau F:, singure ori lângă A: —
+    confirmarea scrisă nu trece peste o eroare), „ATENTIONARI_NECONFIRMATE” (numai A:, fără confirmare), „FARA_VERDICT” (verdict lipsă,
+    validator indisponibil — fără portiță la intrare). PURĂ."""
+    stare = (rez or {}).get("stare")
+    sev = rez.get("severitate") if stare == "erori" else None
+    if stare == "erori" and sev != "atentionare":
+        return "ERORI_DUK"
+    if sev == "atentionare":
+        return None if str(motiv or "").strip() else "ATENTIONARI_NECONFIRMATE"
+    return None if stare == "valid" else "FARA_VERDICT"
+
+
 def _refuz_duk(cod, rez, sev):
     """Refuzul structurat (422) cu ce a spus validatorul — ecranul arată erorile/atenționările și, la atenționare, cere confirmarea."""
     mesaj, actiune, camp = _REFUZ_DUK[cod]
@@ -286,16 +307,27 @@ def coada_adauga(date, ctx):
     body = date.model_dump(exclude_none=True)
     for k in ("tenant_id", "tip", "inceput_la", "inlocuieste"):  # [p15] inceput_la nu merge la generator; [297] nici înlocuirea
         body.pop(k, None)
+    _amprenta_validata = body.pop("amprenta_validata", None)   # [17.5-K5, AC438] amprenta XML-ului validat la pasul 2 (nu merge la generator)
     # 1) generează declarația pe schema tenantului — [lotul 10, C69] localitatea partenerilor din ANAF, înaintea tranzacției
-    from core.uc_declaratii import aduce_localitati_parteneri, poarta_cererii
+    from core.uc_declaratii import aduce_localitati_parteneri, blocaj_depunere, poarta_cererii
     aduce_localitati_parteneri(schema, date.tip)
     try:
         with db.get_conn(schema) as conn:
             xml, res = declaratii_api.genereaza(conn, schema, date.tip, body)
             # [lotul 12, C19] porțile cererii, ca la pasul 2 al Declarațiilor: rectificativa D394 numai confirmată (și la reluarea automată)
             poarta_cererii(conn, schema, date.tip, body, xml, res)
+            if date.tip in ("d300", "d394", "d406"):
+                blocaj = blocaj_depunere(conn, schema, date.tip, body, res, cere_documente_incomplete=True)
+                if blocaj:
+                    raise _erori.DateInvalide(blocaj)
     except ValueError as e:   # [lotul 11, 445] refuzul cu trimitere (`RefuzGenerare`: ecranul / câmpul / notele de reparat) ajunge la ecran ca obiect, ca în uc_declaratii
         raise _erori.DateInvalide(e.detaliu() if isinstance(e, _erori.RefuzGenerare) else str(e))
+    # [17.5-K5, AC438] „refuz la XML schimbat după validare”: ecranul trimite amprenta XML-ului pe care l-a validat; XML-ul generat acum e altul
+    # (datele s-au schimbat între validare și „Pune în De depus”) -> refuz, fără poziție nouă, cu ce are de făcut contabilul
+    if poarta_amprenta(_amprenta_validata, coada_api.amprenta_xml(xml)):
+        raise _erori.DateInvalide({
+            "mesaj": "Declarația nu intră în «De depus»: XML-ul generat acum diferă de cel validat la pasul 2 (datele s-au schimbat după validare).",
+            "actiune": "După modificări, regenerează pentru a revalida.", "cod": "XML_SCHIMBAT"})
     # [F163v2] păstrăm și `res` întreg (serializat) în payload, nu doar avertismente: e singura
     # cale prin care rândurile depuse ajung persistate (marcheaza_depusa le scrie în
     # declaratii_depuse.randuri). d112 -> randuri None (randuri_din_res, temei acolo).
@@ -388,16 +420,18 @@ def coada_adauga(date, ctx):
     # ORICE, inclusiv peste erori. Acum: eroarea nu are portiță; atenționarea intră cu confirmarea scrisă, păstrată cu autorul și
     # cu amprenta XML-ului confirmat (aprobarea și depunerea o recunosc cât timp XML-ul e același).
     _sev = _rez.get("severitate") if _rez.get("stare") == "erori" else None
-    if _rez.get("stare") == "erori" and _sev != "atentionare":
-        raise _erori.DateInvalide(_refuz_duk("ERORI_DUK", _rez, _sev))
-    if _sev == "atentionare" and not _motiv:
-        raise _erori.DateInvalide(_refuz_duk("ATENTIONARI_NECONFIRMATE", _rez, _sev))
+    _cod_poarta = poarta_duk(_rez, _motiv)
+    if _cod_poarta in ("ERORI_DUK", "ATENTIONARI_NECONFIRMATE"):
+        raise _erori.DateInvalide(_refuz_duk(_cod_poarta, _rez, _sev))
     if _sev == "atentionare":
         import datetime as _dtc
         payload["confirmare_atentionari"] = {"text": _motiv[:500], "de_id": int(ctx["uid"]),   # act al omului, nu afirmație
                                              "la": _dtc.datetime.now().isoformat(timespec="seconds"),
                                              "amprenta": coada_api.amprenta_xml(xml)}
-    elif _rez.get("stare") != "valid" and not _motiv:
+    elif _cod_poarta == "FARA_VERDICT":
+        # [17.5-K5, AC438, contract_D1 pct. 2 pasul 3] „La eroare, verdict lipsă sau validator indisponibil, acțiunea este dezactivată și serverul
+        # refuză înscrierea în «De depus».” Verdictul lipsă nu mai are portiță la intrarea în coadă (motivul scris trecea peste el); portița de
+        # la aprobare și depunere (`coada_api.aproba` / `marcheaza_depusa`) rămâne neschimbată.
         # Refuzul poartă CE lipsește, nu doar că lipsește — altfel contabilul află ce are de
         # făcut abia deschizând altceva.
         raise _erori.DateInvalide({
@@ -408,9 +442,8 @@ def coada_adauga(date, ctx):
                 "limita": _rez.get("limita"),
                 # Mesajul NU numește câmpul intern al cererii (Regula 14 pct.4): contabilul vede
                 # ce are de făcut, nu numele coloanei. Câmpul rămâne în contractul API, la `detalii`.
-                "actiune": ("Corectează ce semnalează validatorul și generează din nou. Dacă treci "
-                            "peste deliberat, scrie motivul trecerii — se păstrează cu numele tău."),
-                "camp_trecere": "motiv_trecere"})
+                "actiune": ("Regenerează pentru a revalida: declarația intră în «De depus» numai cu verdictul validatorului "
+                            "oficial fără erori pentru exact XML-ul ei.")})
 
     # 3) pune în coadă (pe public), stare 'la_senior'
     _inlocuit = getattr(date, "inlocuieste", None)

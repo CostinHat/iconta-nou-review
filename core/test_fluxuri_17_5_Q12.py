@@ -258,8 +258,10 @@ def test_f070_temeiul_cu_diacritice_original_pastrat():
     vechi = ("Painea alba este aliment pentru consum uman, incadrandu-se la art. 291 (2) b) Cod fiscal, fara zahar adaugat >= 10g/100g, "
              "deci cota redusa de 11% se aplica.")
     d = pa._temei_afisat({"justificare": vechi, "cota_tva": 11.0})
-    assert d["justificare"] == ("Pâinea albă este aliment pentru consum uman, încadrându-se la art. 291 (2) b) Cod fiscal, fără zahăr adăugat "
-                                ">= 10g/100g, deci cota redusă de 11% se aplică.")
+    assert "Pentru pâine" in d["justificare"]
+    assert "există zahăr adăugat și conținutul total de zahăr" in d["justificare"]
+    assert "10 g/100 g, cota redusă nu se aplică" in d["justificare"]
+    assert pa.cu_diacritice(vechi.replace(">= ", "≥")) == d["justificare"]
     assert d["justificare_originala"] == vechi and d["cota_tva"] == 11.0
     assert pa._temei_afisat({"justificare": "Pâine albă feliată"}) == {"justificare": "Pâine albă feliată"}
 

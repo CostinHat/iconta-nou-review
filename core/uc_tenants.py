@@ -160,6 +160,7 @@ def acces_portal_preview(tenant_id, ctx):
     # user cu contextul de tenant: fara el, tab-ul de preview cade pe portalul gratuit (bug F197).
     return {"token": token, "user": {"rol": "client",
                                      "nume_tenant": tr["nume"] if tr else None,
+                                     "nume_firma": tr["nume_cabinet"] if tr else None,
                                      "tenant_are_cabinet": bool(tr and tr["accounting_firm_id"])}}
 
 
@@ -3432,6 +3433,15 @@ def casa_adauga(tenant_id, corp, ctx):
             with conn.cursor() as cur:
                 serie = chitanta_serie_sau_refuz(cur, schema, PREFIX_INCASARE_FARA_SERIE if (corp or {}).get("facturi")
                                                  else PREFIX_AVANS_FARA_SERIE)
+        if (corp or {}).get("categorie") in _c.CATEGORII_CU_FACTURI and corp.get("cui"):
+            from core import cui_forma
+            fel = "clienti" if corp["categorie"] == "incasare_client" else "furnizori"
+            with conn.cursor() as cur:
+                cur.execute(f"SELECT DISTINCT nume FROM {schema}.{fel} WHERE " + cui_forma.SQL.format(c="cui") + " = %s",
+                            (cui_forma.stocare(corp["cui"]),))
+                nume = [r[0] for r in cur.fetchall() if r[0]]
+            if len(nume) == 1:
+                corp = dict(corp, partener=nume[0])
         rez = _c.adauga(conn, schema, corp)
         if serie and not rez.get("eroare"):
             with conn.cursor() as cur:

@@ -177,6 +177,7 @@ class Rezultat:
     # [17.5-Q7, FISC.2 / F031] facturile cu partener străin și cotă internă pozitivă, scoase din rd.9: [{id, eticheta, tara, baza, tva}], în
     # ordinea facturilor; avertismentul le numește, iar refuzul depunerii (`coada_api.cu_facturi_excluse`) le cere corectate înaintea depunerii
     excluse_strain: list = field(default_factory=list)
+    motiv_cota_331_lipsa: str = ""
 
 
 # ══════════════════════════════════════════════════════════════════ NOTELE CU TVA CARE NU VIN DIN FACTURI [lotul 11, C76]
@@ -958,11 +959,11 @@ def calcul_d300(prof, perioada, facturi, manual=None, reclasificari=None):
             "reclasifică-le la taxare inversă (rd.5 și rd.20)."
             % (_cate(len(zero_achiz), "achiziție", "achiziții"), _f(sum(zero_achiz, Decimal(0)))))
     if achiz_331_0:
-        res.avertismente.append(
-            "%s cu categorie art.331 (taxare inversă) dar cotă 0%% (bază %s lei) — cota aplicabilă "
-            "nu e capturată, deci rd.12 și rd.26 (colectat și deductibil) nu se pot calcula. Declar-o manual la "
-            "rd.12 și rd.26 sau completează cota (altfel taxarea inversă nu apare în decont)."
+        res.motiv_cota_331_lipsa = (
+            "%s cu taxare inversă (art. 331), bază %s lei, nu au cota necesară pentru rândurile 12 și 26. "
+            "Completează cota aplicabilă în documentele de achiziție și generează din nou."
             % (_cate(len(achiz_331_0), "achiziție", "achiziții"), _f(sum(achiz_331_0, Decimal(0)))))
+        res.avertismente.append(res.motiv_cota_331_lipsa)
     if ti_ben_n:
         res.note_rezultat.append(
             "%s cu taxare inversă primită (bază %s lei, TVA %s lei) — derivate automat: rd.12 "

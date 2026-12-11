@@ -7,9 +7,11 @@
 // iar asistentul trimitea in coada un XML nevalidat. Trei stari: valid/erori/gri.
 
 import { listaCuCautare, cardRezumat, tabelDS, semnalHtml, legaSemnale } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1, 722] lista cu căutare
-import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul } from "../api.js?v=7198fec7fe";
+import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul } from "../api.js?v=eba84d58c0";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, deschideInCoada, legaturiNote } from "./coada_trimite.js?v=b26ef32cac";
 import { butonSpreEcran } from "./ecran_destinatie.js?v=a4d4a558c3";   // [lotul 10, 431] refuzul care trimite la ce lipsește
+import { ciornaPeServer } from "../ciorna_formular.js?v=22572f14c3";   // [17.5-K5, AC436] răspunsul «Da»/«Nu», perioada și formularul declarației speciale, pe ciornă
+import { sesiune } from "../sesiune.js?v=6c87afbac5";
 // [lotul 11, 440] numele câmpurilor din refuzul serverului -> id-ul de pe ecran (`pre` + nume), pentru `arataRefuzul` (toate erorile deodată)
 const _campuriCu = (e, pre) => Object.fromEntries(((e && e.erori_campuri) || []).map((c) => [c.camp, pre + c.camp]));
 // [ajutor_contextual] mapare tip declaratie -> ID functionalitate pentru semnul "?" dinamic
@@ -51,6 +53,7 @@ export async function randeazaDeclaratii(corp, nav, firmaFixa, preset = null) {
     luna: acum.getMonth() + 1,
     trim: Math.floor(acum.getMonth()/3) + 1,
     rezultat: null,                          // {xml, avertismente}
+    speciale: [], spec: {}, spRasp: {}, spMan: {},   // [17.5-K5, AC436] fișele declarațiilor speciale, răspunsurile și formularele lor (de pe ciornă)
     rectConfirmata: null,                    // [lotul 12, C19] {cheie: tip|an|perioadă, amprenta}: rectificativa D394 cerută după diferențe
     d710_obligatii: [],                      // [formular_manual_d710] obligatii corectate (in memorie, pt body)
     // [formular_manual_d311] situatiile fiscale dupa anularea codului de TVA (in memorie, pt body.manual).
@@ -147,10 +150,14 @@ async function incarcaTipuri(tenantId) {
     S.obligatiiD110 = d.obligatii_d110 || null;   // [17.5-Q, AC133] codurile D110 cu denumirea din documentul ANAF D110; lipsă = răspuns vechi: numai codul
     S.firmaDate = d.firma || {};                 // [lotul 13, 636 / 594] Date firmă pentru precompletarea formularelor manuale
     S.nomenclatoare = d.nomenclatoare || {};     // [lotul 13, 653 / 636] statele D207, monedele BNR
+    // [17.5-K5, AC436] declarațiile speciale: același ecran, același formular comun; periodicitatea lor alege unitatea perioadei
+    S.speciale = d.speciale || [];
+    S.spec = Object.fromEntries(S.speciale.map((f) => [f.cod, f]));
+    S.speciale.forEach((f) => { S.periodicitate[f.cod] = f.periodicitate; _FORMULARE[f.cod] = randeazaFormularSpecial; });
     S.tipuriEsuat = false;
   } catch {
     if (!actuala()) return false;
-    S.tipuri = []; S.periodicitate = {}; S.neaplicabile = {}; S.deLamurit = {}; S.datorate = []; S.firmaDate = {}; S.nomenclatoare = {}; S.tipuriEsuat = true;
+    S.tipuri = []; S.periodicitate = {}; S.neaplicabile = {}; S.deLamurit = {}; S.datorate = []; S.firmaDate = {}; S.nomenclatoare = {}; S.speciale = []; S.spec = {}; S.tipuriEsuat = true;
   }
   return true;
 }
@@ -187,11 +194,22 @@ function pas1(corp, nav) {
       const et = `${tp.toUpperCase()} · ${(S.periodicitateEticheta || {})[tp] || S.periodicitate[tp] || ""}${(S.deLamurit || {})[tp] ? " · " + S.deLamurit[tp] : ""}`;   // [8.1 pct.6] D710: la cerere; [D2, 14.3] „de lămurit”
       const neap = S.neaplicabile[tp];
       return neap
-        ? `<option value="${tp}" disabled data-nume="${esc(tp.toUpperCase())}" data-motiv="nu se poate genera" data-detalii="${esc(neap)}" title="${esc(neap)}">${esc(neap)}</option>`
+        ? `<option value="${tp}" disabled data-nume="${esc(tp.toUpperCase())}" data-motiv="${/nu se datorează/i.test(neap) ? "nu se datorează" : "nu se poate genera"}" data-detalii="${esc(neap)}" title="${esc(neap)}">${esc(neap)}</option>`
         : `<option value="${tp}" data-nume="${esc(tp.toUpperCase() + " · " + ((S.periodicitateEticheta || {})[tp] || S.periodicitate[tp] || ""))}"${(S.deLamurit || {})[tp] ? ` data-motiv="de lămurit" data-detalii="${esc(S.deLamurit[tp])}"` : ""} ${tp === S.tip && !S.lunaDatorata ? "selected" : ""}>${et}</option>`;
     }).join("");
     // [15.1-E3, 722] o singură listă cu căutare: datoratele sus (restanțele întâi), restul dedesubt; nimic pliat, nimic care apare după un clic pe „alte declarații”
-    return `<option value="">— alege tipul —</option>` + grupaDatorate + (alte ? `<optgroup label="Alte declarații">${alte}</optgroup>` : "");
+    // [17.5-K5, AC436] grupul separat «Declarații speciale», înaintea „Alte declarații”: fiecare fișă cu «Pentru cine este»; excluderea dovedită de
+    // profil e inactivă, cu motivul; răspunsul «Nu» de pe ciorna declarației se vede în listă ca «nu se datorează — …»
+    const speciale = (S.speciale || []).map((f) => {
+      const COD = f.cod.toUpperCase();
+      const pentru = f.pentru_cine.replace(/\.$/, "");
+      const nu = (S.spRasp[f.cod] || {}).raspuns === "nu";
+      return f.exclus
+        ? `<option value="${f.cod}" disabled data-nume="${esc(COD)}" data-motiv="nu se datorează" data-detalii="${esc(f.exclus)}" title="${esc(f.exclus)}">${esc(f.titlu)} · ${esc(f.exclus)}</option>`
+        : `<option value="${f.cod}" data-nume="${esc(COD + " · pentru " + pentru)}"${nu ? ` data-motiv="nu se datorează" data-detalii="${esc(f.motiv_nu)}"` : ""}${f.cod === S.tip ? " selected" : ""}>${esc(f.titlu)} · pentru ${esc(pentru)}${nu ? " · " + esc(f.motiv_nu) : ""}</option>`;
+    }).join("");
+    return `<option value="">— alege tipul —</option>` + grupaDatorate + (speciale ? `<optgroup label="Declarații speciale" data-titlu="Declarații speciale">${speciale}</optgroup>` : "")
+      + (alte ? `<optgroup label="Alte declarații">${alte}</optgroup>` : "");
   }
 
   corp.innerHTML = `
@@ -209,7 +227,8 @@ ${S.firmaFixa ? "" : `      <label class="camp">
         <span class="camp-eticheta">Tip declarație <span class="oblig">*</span> <span id="dec-ajutor"></span></span>
         <select id="dec-tip" class="camp-input">${optiuniTip()}</select>
       </label>
-      <div id="dec-de-lamurit" role="status"></div>   <!-- [17.5-J, AC137] motivul „de lămurit” al tipului ales, cu ieșirea spre Date firmă; [17.5-J2, J2-R3] zonă de mesaj (role status): _noteInZona din navigator.js nu o mută în lista Tip declarație, unde butonul rămânea sub derulare -->
+      <div id="dec-de-lamurit" role="status"></div>
+      <div id="dec-speciala"></div>   <!-- [17.5-K5, AC436] «Pentru cine este» și întrebarea «Firma este …?» a declarației speciale alese -->   <!-- [17.5-J, AC137] motivul „de lămurit” al tipului ales, cu ieșirea spre Date firmă; [17.5-J2, J2-R3] zonă de mesaj (role status): _noteInZona din navigator.js nu o mută în lista Tip declarație, unde butonul rămânea sub derulare -->
       <div id="dec-perioada">${randPerioada(per)}</div>
     </div>
     <div id="dec-existente"></div>
@@ -268,6 +287,7 @@ ${S.firmaFixa ? "" : `      <label class="camp">
         butonSpreEcran(_zl, "date_firma", nav, S.tenant_id, { clasa: "buton-secundar", inapoiLa: "Declarații" });
       }
     }
+    await intrebareSpeciala(corp, cont);   // [17.5-K5, AC436] declarația specială: «Continuă →» numai după «Da» pentru perioada aleasă
     const _za = corp.querySelector("#dec-ajutor");  // [ajutor] "?" urmareste tipul ales
     if (_za) _za.innerHTML = (S.tip && _DECL_AJUTOR[S.tip]) ? semnAjutorGrup(_DECL_AJUTOR[S.tip], S.tip.toUpperCase()) : "";   // [17.5-F5, AC202] o cheie cu mai multe ID-uri: un singur semn, o secțiune pe ID
   }
@@ -277,9 +297,15 @@ ${S.firmaFixa ? "" : `      <label class="camp">
   // [17.5-Q8, DS.7 / F026, F028] imediat după alegere, „Continuă →” se vede (lista lungă nu-l mai lasă sub vedere)
   selTip.addEventListener("change", () => requestAnimationFrame(() => { const c = corp.querySelector("#dec-continua"); if (c && c.isConnected) c.scrollIntoView({ block: "nearest" }); }));
   legPerioada(zonaP);
+  // [17.5-K5, AC436] perioada schimbată la o declarație specială cere din nou răspunsul aplicabil noii ciorne (perioada face parte din răspuns)
+  zonaP.addEventListener("change", () => { if (S.spec[S.tip]) setTimeout(() => intrebareSpeciala(corp, cont), 0); });
   // [deficiența 485] pasul 2 e un PAS al ferestrei (`nav.mergi`), nu o redesenare pe loc: săgeata înapoi a navigatorului scoate întâi pasul
   // de pe traseu și întoarce la alegerea declarației; până azi, cu fereastra deschisă din fereastra firmei, săgeata închidea Declarațiile
-  cont.addEventListener("click", () => nav.mergi("Declarații", (c) => pas2(c, nav)));
+  cont.addEventListener("click", () => {
+    // [17.5-K5, AC436] declarația specială trece la pasul 2 numai cu răspunsul la întrebare (fără răspuns pus din oficiu)
+    if (S.spec[S.tip] && corp.querySelector("#dec-sp-rasp") && cereAlegerile(corp, ["#dec-sp-rasp"])) return;
+    nav.mergi("Declarații", (c) => pas2(c, nav));
+  });
   refresh();
 }
 
@@ -342,6 +368,17 @@ function randPerioada(per) {
       <input id="dec-an" class="camp-input" type="number" min="2020" max="2030" value="${S.an}">
     </label>`;
   if (per === "anual") return `<div class="dec-perioada-rand">${an}</div>`;
+  if (per === "semestrial") {   // [17.5-K5, AC436 fișa 18] D407: semestrul I (luna 6) sau II (luna 12)
+    if (S.luna !== 6 && S.luna !== 12) S.luna = S.luna <= 6 ? 6 : 12;
+    return `<div class="dec-perioada-rand">${an}
+      <label class="camp camp camp-mic">
+        <span class="camp-eticheta">Semestru</span>
+        <select id="dec-luna" class="camp-input" data-butoane="">
+          <option value="6" ${S.luna === 6 ? "selected" : ""}>Semestrul I (ian–iun)</option>
+          <option value="12" ${S.luna === 12 ? "selected" : ""}>Semestrul II (iul–dec)</option>
+        </select>
+      </label></div>`;
+  }
   if (per === "trimestrial") {
     return `<div class="dec-perioada-rand">${an}
       <label class="camp camp camp-mic">
@@ -376,7 +413,7 @@ function legPerioada(zona) {
 function corpGenerare() {
   const per = S.periodicitate[S.tip];
   const body = { tenant_id: S.tenant_id, an: S.an };
-  if (per === "lunar") body.luna = S.luna;
+  if (per === "lunar" || per === "semestrial") body.luna = S.luna;
   if (per === "trimestrial") body.trim = S.trim;
   if (S.tip === "d710") body.obligatii = S.d710_obligatii || [];  // [formular_manual_d710] din memorie
   if (S.tip === "d311") body.manual = _d311Manual();              // [formular_manual_d311] situatiile din memorie
@@ -396,6 +433,7 @@ function corpGenerare() {
   if (S.tip === "d110") body.manual = _d110Manual();              // [formular_manual_d110] d_temei + IBAN/banca + obligatii
   if (S.tip === "d398") body.manual = _d398Manual();              // [formular_manual_d398] OSS: regim + linii pe stat de consum
   if (S.tip === "d318") body.manual = _d318Manual();              // [formular_manual_d318] rambursare TVA alt stat UE: perioada + solicitant + facturi
+  if (S.spec[S.tip]) body.manual = _spManual(S.tip);             // [17.5-K5, AC436] formularul comun al declarației speciale
   // [lotul 12, C19] rectificativa D394 cerută de contabil după ce a văzut diferențele: confirmarea poartă amprenta conținutului văzut, numai
   // pentru aceeași declarație și perioadă (altă perioadă / alt tip -> nicio confirmare; serverul o cere din nou dacă datele s-au schimbat)
   if (S.rectConfirmata && S.rectConfirmata.cheie === _cheieRect()) body.date_extra = { rectificativa_confirmata: S.rectConfirmata.amprenta };
@@ -512,8 +550,9 @@ function valabilitateRezultat(corp) {
   const modificat = JSON.stringify(corpGenerare()) !== S.corpValidat || !!S.panouModificat || _completateNeadaugate(corp).length > 0;
   rez.hidden = modificat;
   const inv = corp.querySelector("#dec-invalidat");
+  // [17.5-K5, AC445] propoziția completă, aceeași în toate formularele: „După modificări, regenerează pentru a revalida.”
   if (inv) inv.innerHTML = modificat ? `<div class="caseta-atentie" role="status"><div class="ca-mesaj">Ai modificat declarația după ce a fost `
-    + `generată și validată, deci rezultatul nu mai e valabil. Apasă „${esc(_etRegen())}” ca s-o generezi și s-o validezi din nou.</div></div>` : "";
+    + `generată și validată, deci rezultatul nu mai e valabil. Apasă „${esc(_etRegen())}” ca s-o generezi și s-o validezi din nou. După modificări, regenerează pentru a revalida.</div></div>` : "";
   corp.querySelectorAll("#dec-trimite, #dec-gol-da").forEach((b) => {
     if (b.dataset.activInainte === undefined) b.dataset.activInainte = b.disabled ? "0" : "1";
     b.disabled = modificat || b.dataset.activInainte === "0";
@@ -541,12 +580,19 @@ async function pas2(corp, nav) {
     _randeazaFormularul(corp, nav, true);
     return;
   }
-  corp.innerHTML = `<p class="ecran-nota">Se generează declarația…</p>`;
+  // [17.5-K5, AC448] indicatorul apare imediat și rămâne cât durează cererea (D394: zeci de secunde), cu cele două etape numite; o a doua apăsare
+  // (dublu clic pe „Continuă →” sau pe „Generează”) cât cererea e în zbor nu mai pleacă: o singură cerere
+  if (S.inGenerare) return;
+  S.inGenerare = true;
+  const _T0 = performance.now();
+  corp.innerHTML = `<p class="ecran-nota" id="dec-se-genereaza" role="status" aria-busy="true">Se generează ${esc(String(S.tip || "").toUpperCase())}… apoi se validează cu validatorul ANAF (DUK). Poate dura până la un minut.</p>`;
   const body = corpGenerare();
 
   try {
     S.rezultat = await api.post(`/declaratii/${S.tip}/valideaza`, body);
+    S.durataGenerare = Math.round(performance.now() - _T0);
   } catch (e) {
+    S.inGenerare = false;
     S.rezultat = null;
     // [G2] surfaceaza eroarea SPECIFICA (422 cu temei / gri cu limita), nu un mesaj generic - exact unde
     // contabilul are nevoie de ea. Aliniat cu pas3. api.js arunca {cod, mesaj}.
@@ -571,6 +617,7 @@ async function pas2(corp, nav) {
     return;
   }
 
+  S.inGenerare = false;
   const f = corp.closest(".fereastra"); if (f) f.classList.add("fer-larg");
   const avert = S.rezultat.avertismente || [];
   const avertHtml = avert.map((a) => _avertPliat(typeof a === "string" ? a : (a.mesaj || "avertisment fără detalii"))).join("");   // [17.5-Q8, DS.6] textul trece prin esc() în _avertPliat
@@ -601,6 +648,12 @@ async function pas2(corp, nav) {
                  <li>${esc(S.rezultat.limita || "")}</li></ul>
            </div>`);
 
+  // [17.5-K5, AC438] „Pune în De depus” numai după verdictul DUK fără erori pe exact XML-ul afișat: la eroare, la verdict lipsă sau la validatorul
+  // indisponibil acțiunea e inactivă, cu motivul lângă ea (serverul refuză oricum înscrierea); atenționarea (A:) urmează confirmarea scrisă existentă
+  const _dukOk = stare === "valid" || (stare === "erori" && sev === "atentionare");
+  const _dukMotiv = _dukOk ? "" : (stare === "erori"
+    ? "Declarația nu se pune în «De depus»: validatorul ANAF a găsit erori în XML-ul de mai sus. Corectează ce semnalează validatorul, apoi regenerează pentru a revalida."
+    : "Declarația nu se pune în «De depus»: validatorul ANAF nu a putut verifica XML-ul, deci nu există un verdict. Regenerează pentru a revalida.");
   corp.innerHTML = `
     <div class="rezumat-fix">${_titluPas2()}<p class="mig-intro">Pasul 2 din 3 — verifică <b>${S.tip.toUpperCase()}</b> · ${etPerioada()}</p></div>   <!-- [lotul 10, 421 / 424, DS cap.9 v2.97 pct.5] declarația și perioada rămân sus -->
     ${S.rezultat.rectificativa ? `<div class="caseta-info" id="dec-rectificativa" role="status"><div class="ci-mesaj">${esc(String(S.rezultat.rectificativa))}</div></div>` : ""}   <!-- [lotul 11, C77] declarația peste una deja depusă pe perioadă; DS cap.5 v2.12 .caseta-info -->
@@ -632,14 +685,14 @@ async function pas2(corp, nav) {
     </div>` : _esteGoala() ? `<div class="caseta-poarta">
         <div class="cp-mesaj">Declarația nu conține nicio operațiune. Dacă firma chiar n-a avut activitate în perioadă, se depune așa. Dacă a avut, întoarce-te și verifică dacă documentele perioadei sunt introduse și contabilizate.</div>
         <div class="cp-butoane">
-          <button class="buton-primar" id="dec-gol-da">Da, fără activitate — trimite</button>
+          <button class="buton-primar" id="dec-gol-da"${_dukOk ? "" : ' disabled aria-describedby="dec-duk-motiv"'}>Da, fără activitate — trimite</button>
           <button class="buton-secundar" id="dec-gol-nu">Nu, mă întorc să verific</button>
         </div>
       </div>` : `<div class="dec-bara">
-      <button class="buton-primar" id="dec-trimite" data-actiune="POST /coada">Trimite în coadă →</button>
+      <button class="buton-primar" id="dec-trimite" data-actiune="POST /coada"${_dukOk ? "" : ' disabled aria-describedby="dec-duk-motiv"'}>Trimite în coadă →</button>
     </div>`}
     <div id="dec-invalidat"></div>
-    <div id="dec-coada-mesaj">${_blocaj ? `<div class="caseta-atentie" id="dec-blocaj" role="status"><div class="ca-mesaj">${esc(_mesajLangaNote(_blocaj))}</div></div>` : ""}</div></div>
+    <div id="dec-coada-mesaj">${_blocaj ? `<div class="caseta-atentie" id="dec-blocaj" role="status"><div class="ca-mesaj">${esc(_mesajLangaNote(_blocaj))}</div></div>` : ""}${!_blocaj && !_dukOk ? `<div class="caseta-atentie" id="dec-duk-motiv" role="status"><div class="ca-mesaj">${esc(_dukMotiv)}</div></div>` : ""}</div></div>
     ${S.tip === "d300" ? _zonaFormular() : ""}
     <p class="ecran-nota">${esc(S.rezultat.limita || "")}</p>
   `;
@@ -730,7 +783,7 @@ function legaturiFacturi(zona, nav, tenantId, documente) {
   zona.appendChild(lista);
   lista.querySelectorAll("[data-factura]").forEach((b) => b.addEventListener("click", async () => {
     const d = documente[parseInt(b.dataset.factura, 10)];
-    const { deschideFactura } = await import("./facturi_ecran.js?v=2811faa475");
+    const { deschideFactura } = await import("./facturi_ecran.js?v=65aebbd2cc");
     deschideFactura(nav, tenantId, d.factura_id);
   }));
 }
@@ -1712,6 +1765,14 @@ function randeazaFormularD216(corp, nav) {
   const zona = corp.querySelector("#dec-d216-form");
   if (!zona) return;
   const d = S.d216;
+  // [17.5-K5, AC444] persoana juridică (fără clădiri, `d216_cladiri` false) declară autoturismele ei: identitatea, din Date firmă; la persoana
+  // fizică (PFA) titularul e omul, nu firma — nimic preluat (protecția împotriva datelor altei persoane)
+  if (S.firmaDate && S.firmaDate.d216_cladiri === false) {
+    const fd = S.firmaDate;
+    if (!d.nume && fd.nume) d.nume = fd.nume;
+    if (!d.cif && fd.cui) d.cif = String(fd.cui).replace(/\D/g, "");
+    if (!d.domiciliuFiscal) d.domiciliuFiscal = [fd.adresa, fd.oras, fd.judet].filter(Boolean).join(", ");
+  }
   const imob = d.imobile || [], mob = d.mobile || [];
   const grilaI = imob.length
     ? imob.map((b, i) => {
@@ -2007,12 +2068,15 @@ function _d603Manual() {
 }
 
 function randeazaFormularD603(corp, nav) {
+  const D603_CATEGORII = (S.nomenclatoare || {}).d603_categorii || {};   // [17.5-K5, AC451 b)] denumirile din `core/d603.py:CATEGORII`
   const zona = corp.querySelector("#dec-d603-form");
   if (!zona) return;
   const d = S.d603;
   const roTara = String(d.taraContrib || "").toUpperCase() === "RO";
   const optJud = _D603_JUDETE.map((p) => '<option value="' + p[0] + '"' + (String(d.judetContrib).toUpperCase() === p[0] ? " selected" : "") + ">" + esc(p[1]) + "</option>").join("");
-  const optExc = (v) => '<option value="' + v + '"' + (String(d.exceptare) === v ? " selected" : "") + ">" + v + "</option>";
+  // [17.5-K5, AC451 b)] categoria aleasă se vede cu denumirea ei (structura ANAF D603 din 28.04.2022, atributul «exceptare», pct. 31;
+  // anaf_surse/structura_d603_28042022.pdf); codul rămâne valoarea din XML. Codul 1 (cetățenii români) nu e în lista modulului (`d603.COD_EXCEPTARE`)
+  const optExc = (v) => `<option value="${v}"${String(d.exceptare) === v ? " selected" : ""} title="${esc(D603_CATEGORII[v] || "")}">${v}</option>`;
   zona.innerHTML = '<details class="dec-xml" open><summary>Exceptare de la plata CASS — declarație pe propria răspundere</summary>' +
     '<div class="camp-eticheta" style="margin:2px 0 4px">Persoana fizică</div>' +
     '<div class="dec-man-form" style="flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:8px">' +
@@ -2035,6 +2099,7 @@ function randeazaFormularD603(corp, nav) {
     '<div class="dec-man-form" style="flex-wrap:wrap;align-items:flex-end;gap:10px">' +
       '<label class="camp" style="flex:1 1 320px"><span class="camp-eticheta">Documente justificative <span class="oblig">*</span></span><input id="d603-doc" type="text" class="camp-input" value="' + esc(d.documente || "") + '"></label>' +
     "</div>" +
+    '<p class="camp-ajutor" id="d603-exc-den" role="status">' + (D603_CATEGORII[String(d.exceptare)] ? "Categoria " + esc(String(d.exceptare)) + ": " + esc(D603_CATEGORII[String(d.exceptare)]) + "." : "") + '</p>' +
     '<p class="camp-ajutor" style="margin:6px 0 0">Statul de asigurare trebuie să fie diferit de RO (ești asigurat în alt stat). D603 nu conține sume — doar perioada și categoria exceptării.</p>' +
     '<div id="d603-msg"></div>' +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d603-regen">' + _etRegen() + '</button>' +
@@ -2054,6 +2119,8 @@ function randeazaFormularD603(corp, nav) {
     S.d603.documente = gv("#d603-doc").value.trim();
   };
   ["#d603-nume", "#d603-cif", "#d603-exc", "#d603-stat", "#d603-di", "#d603-ds", "#d603-de", "#d603-doc"].forEach((id) => gv(id).addEventListener("change", salveaza));
+  // [17.5-K5, AC451 b)] denumirea categoriei alese, la alegere și la redeschidere
+  gv("#d603-exc").addEventListener("change", () => { const v = gv("#d603-exc").value; gv("#d603-exc-den").textContent = D603_CATEGORII[v] ? "Categoria " + v + ": " + D603_CATEGORII[v] + "." : ""; });
   gv("#d603-tara").addEventListener("change", () => { salveaza(); gv("#d603-jud-camp").hidden = S.d603.taraContrib !== "RO"; });
   const jud0 = gv("#d603-jud"); if (jud0) jud0.addEventListener("change", salveaza);
   gv("#d603-regen").addEventListener("click", () => {
@@ -2093,6 +2160,11 @@ function randeazaFormularD104(corp, nav) {
   const zona = corp.querySelector("#dec-d104-form");
   if (!zona) return;
   const d = S.d104;
+  // [17.5-K5, AC444] declarantul (persoana care semnează pentru asociatul desemnat) din Date firmă; asocierea e altă entitate: nu se preia nimic
+  { const fd = S.firmaDate || {};
+    if (!d.declarant_nume && fd.declarant_nume) d.declarant_nume = fd.declarant_nume;
+    if (!d.declarant_prenume && fd.declarant_prenume) d.declarant_prenume = fd.declarant_prenume;
+    if (!d.declarant_functie && fd.declarant_functie) d.declarant_functie = fd.declarant_functie; }
   const a = d.asociere || {};
   const aso = d.asociati || [];
   const defin = Number(S.trim) === 4;
@@ -3516,6 +3588,9 @@ async function pas3(corp, nav) {
   const btn = corp.querySelector("#dec-trimite");
   if (btn) { btn.disabled = true; btn.textContent = "Se trimite…"; }
   const body = Object.assign(corpGenerare(), { tip: S.tip, inceput_la: S.inceput_la });   // [C2] același corp ca la pasul 2
+  // [17.5-K5, AC438] declarația specială se generează numai din formular (fără date care se schimbă între pasul 2 și coadă): coada primește și
+  // amprenta XML-ului validat și refuză un XML schimbat după validare
+  if (S.spec[S.tip] && S.rezultat && S.rezultat.amprenta_xml) body.amprenta_validata = S.rezultat.amprenta_xml;
   // [C1/C3] drumul comun al cozii; succesul (și după o confirmare a atenționărilor) desenează ecranul „Trimisă”
   const r = await trimiteInCoada(corp.querySelector("#dec-coada-mesaj"), body, (r) => pas3Gata(corp, nav, r));
   if (!r && btn) { btn.disabled = false; btn.textContent = btn.dataset.eticheta || "Trimite în coadă →"; }
@@ -3564,6 +3639,7 @@ function _titluPas2() {
 function etPerioada() {
   const per = S.periodicitate[S.tip];
   if (per === "anual") return `anul ${S.an}`;
+  if (per === "semestrial") return `semestrul ${S.luna === 6 ? "I" : "II"} ${S.an}`;
   if (per === "trimestrial") return `T${S.trim}/${S.an} (${LUNI_TRIM[S.trim - 1]})`;   // [Retest 2 pct.14] DS cap.4 v2.85: „T3/2026”
   // [17.5-Q12, F028] luna are în titlul pasului 2 și forma listei pasului 1 și a rezumatului, „09/2026”; numele lunii rămâne înaintea ei, fiindcă
   // testul fix al plasei 727.2 (`e2e_pilot_17_5_X.py:139`) cere în titlu „D300 · septembrie 2026” (conflictul, arhivat în DECIZII «Lotul 17.5-Q12»)
@@ -3572,3 +3648,192 @@ function etPerioada() {
 }
 
 // audit_cab_lot1_v1
+
+// ---------- [17.5-K5, AC436] DECLARAȚIILE SPECIALE: întrebarea de la pasul 1 și formularul comun de la pasul 2 ----------
+// Decizia lui Costin din 09.12.2026, ora 09:29 (contract_D1): cele 18 declarații care aveau numai generator și rute primesc ecran în același
+// ecran Declarații. Fișa vine de la server (`core/declaratii_speciale.py`, prin `/declaratii/tipuri`): «Pentru cine este», întrebarea «Firma
+// este …?», motivul «nu se datorează», câmpurile (cu valoarea din Date firmă a firmei alese) și perioadele în care legea nu o cere. Răspunsul,
+// perioada lui și formularul stau pe ciorna declarației (`ciorne_formular`, `decl_<cod>`), a utilizatorului pe firma aleasă: la redeschidere
+// se păstrează; la altă firmă, alt formular sau altă perioadă se cere confirmarea aplicabilă noii ciorne. Fără câmp nou în Date firmă.
+function _spCheiePerioada() {
+  const per = S.periodicitate[S.tip];
+  return per === "anual" ? String(S.an) : per === "trimestrial" ? `${S.an}-T${S.trim}` : `${S.an}-${String(S.luna).padStart(2, "0")}`;
+}
+function _spEtPerioada() { return etPerioada(); }
+function _spTransport(cod) {
+  const u = sesiune.user();
+  return ciornaPeServer(`iconta_ciorna_decl_${cod}:${u && u.id != null ? u.id : "anonim"}:${S.tenant_id}`,
+    `/tenants/${S.tenant_id}/ciorne-formular/decl_${cod}`);
+}
+async function _spIncarca(cod) {
+  if (S.spRasp[cod] && S.spRasp[cod].tenant_id === S.tenant_id) return S.spRasp[cod];
+  let c = null;
+  try { c = await _spTransport(cod).incarca(); } catch { c = null; }
+  const campuri = (c && c.campuri) || {};
+  S.spRasp[cod] = { tenant_id: S.tenant_id, raspuns: campuri.raspuns || null, perioada: campuri.perioada || null };
+  if (campuri.manual && !S.spMan[cod]) S.spMan[cod] = campuri.manual;
+  return S.spRasp[cod];
+}
+function _spSalveaza(cod) {
+  const r = S.spRasp[cod] || {};
+  _spTransport(cod).scrie({ salvat_la: Date.now(), campuri: { raspuns: r.raspuns, perioada: r.perioada, manual: S.spMan[cod] || null } });
+}
+// perioada aleasă cade într-un interval în care legea nu cere formularul (fișele D130, D393, D399): motivul, aceeași listă ca la generare
+function _spInactiv(f) {
+  const per = S.periodicitate[f.cod];
+  const luna = per === "anual" ? 12 : per === "trimestrial" ? S.trim * 3 : S.luna;
+  const lp = `${S.an}-${String(luna).padStart(2, "0")}`;
+  const x = (f.inactiv || []).find((i) => i.de_la <= lp && lp <= i.pana_la);
+  return x ? x.motiv : "";
+}
+
+async function intrebareSpeciala(corp, cont) {
+  const zona = corp.querySelector("#dec-speciala");
+  if (!zona) return;
+  const f = S.spec[S.tip];
+  if (!f) { zona.innerHTML = ""; return; }
+  const cod = f.cod, tenant = S.tenant_id;
+  const r = await _spIncarca(cod);
+  if (S.tip !== cod || S.tenant_id !== tenant || !zona.isConnected) return;   // altă alegere între timp
+  const cheie = _spCheiePerioada();
+  const inactiv = f.exclus || _spInactiv(f);
+  const raspuns = r.perioada === cheie ? r.raspuns : null;   // răspunsul altei perioade nu se poartă: se confirmă din nou
+  zona.innerHTML = `<div class="caseta-info" id="dec-sp-pentru" role="note"><div class="ci-mesaj"><b>Pentru cine este:</b> ${esc(f.pentru_cine)}</div></div>
+    ${inactiv ? `<div class="caseta-atentie" id="dec-sp-motiv" role="status"><div class="ca-mesaj">${esc(inactiv)}</div></div>` : `
+    <label class="camp" id="dec-sp-intrebare">
+      <span class="camp-eticheta">${esc(f.intrebare)} <span class="oblig">*</span></span>
+      ${selectDaNu('id="dec-sp-rasp"', raspuns === "da" ? true : raspuns === "nu" ? false : null, f.intrebare)}
+    </label>
+    ${r.raspuns && r.perioada && r.perioada !== cheie ? `<p class="ecran-nota" id="dec-sp-alta-perioada">Ai răspuns «${r.raspuns === "da" ? "Da" : "Nu"}» pentru altă perioadă; confirmă răspunsul pentru ${esc(_spEtPerioada())}.</p>` : ""}
+    <div id="dec-sp-rezultat" role="status">${raspuns === "nu" ? `<div class="caseta-atentie"><div class="ca-mesaj">${esc(f.motiv_nu)}.</div></div>` : ""}</div>`}`;
+  const activ = !inactiv && raspuns === "da";
+  cont.disabled = !activ;
+  cont.title = activ ? "" : (inactiv ? inactiv : "Răspunde la întrebarea de mai sus");
+  if (inactiv) return;
+  const alege = (val) => {
+    S.spRasp[cod] = { tenant_id: S.tenant_id, raspuns: val, perioada: _spCheiePerioada() };
+    _spSalveaza(cod);
+    intrebareSpeciala(corp, cont);
+    // lista arată răspunsul «Nu» ca «nu se datorează — …»: opțiunea aleasă își schimbă textul pe loc
+    const o = corp.querySelector(`#dec-tip option[value="${cod}"]`);
+    if (o) {
+      const pentru = f.pentru_cine.replace(/\.$/, "");
+      o.textContent = `${f.titlu} · pentru ${pentru}${val === "nu" ? " · " + f.motiv_nu : ""}`;
+      if (val === "nu") { o.dataset.motiv = "nu se datorează"; o.dataset.detalii = f.motiv_nu; } else { delete o.dataset.motiv; delete o.dataset.detalii; }
+    }
+  };
+  const sel = zona.querySelector("#dec-sp-rasp");
+  sel.addEventListener("change", () => { const v = daNu(sel); if (v !== null) alege(v ? "da" : "nu"); });
+}
+
+// valoarea de pornire a unui câmp: ce a scris contabilul pe ciornă, altfel valoarea din Date firmă a firmei alese (marcată ca preluată)
+function _spValoriInitiale(f) {
+  if (S.spMan[f.cod]) return S.spMan[f.cod];
+  const m = {};
+  f.campuri.forEach((c) => { if (c.valoare_firma != null && c.valoare_firma !== "") m[c.cheie] = String(c.valoare_firma); });
+  f.liste.forEach((l) => { m[l.cheie] = []; });
+  S.spMan[f.cod] = m;
+  return m;
+}
+
+function _spCamp(c, val, id, f) {
+  const din = c.din && c.valoare_firma != null && c.valoare_firma !== "" && String(val || "") === String(c.valoare_firma);
+  const et = `<span class="camp-eticheta">${esc(c.eticheta)}${c.obligatoriu ? ' <span class="oblig">*</span>' : ""}${din ? ' <span class="dec-sp-sursa">din Date firmă</span>' : ""}</span>`;
+  const ajutor = c.ajutor ? `<span class="camp-ajutor">${esc(c.ajutor)}</span>` : "";
+  if (c.tip === "alegere") {
+    return `<label class="camp">${et}<select id="${id}" class="camp-input" data-sp="${esc(c.cheie)}">
+      <option value="">— alege —</option>${(c.optiuni || []).map((o) => `<option value="${esc(o.valoare)}" ${String(val || "") === String(o.valoare) ? "selected" : ""}>${esc(o.eticheta)}</option>`).join("")}
+    </select>${ajutor}</label>`;
+  }
+  const tip = c.tip === "numar" ? ' inputmode="decimal"' : c.tip === "data" ? ' placeholder="ZZ.LL.AAAA"' : "";
+  return `<label class="camp">${et}<input id="${id}" class="camp-input" type="text"${tip} data-sp="${esc(c.cheie)}" value="${esc(val == null ? "" : String(val))}">${ajutor}</label>`;
+}
+
+function _spLista(l, randuri, cale, f) {
+  const rows = (randuri || []).map((r, i) => {
+    const sub = (l.subliste || []).map((sl) => _spLista(sl, r[sl.cheie] || [], `${cale}.${i}.${sl.cheie}`, f)).join("");
+    return `<div class="dec-sp-rand" data-sp-rand="${esc(cale)}.${i}">
+      <div class="dec-sp-rand-cap"><b>${esc(l.singular[0].toUpperCase() + l.singular.slice(1))} ${i + 1}</b>
+        <button type="button" class="buton-secundar dec-sp-scoate" data-sp-scoate="${esc(cale)}.${i}" data-fara-actiune="scoate rândul din formularul ținut în ecran">Scoate</button></div>
+      <div class="dec-man-form">${l.campuri.map((c) => _spCamp(c, r[c.cheie], `dec-sp-${cale.replace(/\./g, "-")}-${i}-${c.cheie}`, f)).join("")}</div>
+      ${sub}
+    </div>`;
+  }).join("");
+  return `<div class="dec-sp-lista" data-sp-lista="${esc(cale)}">
+    <h3 class="dec-sp-lista-titlu">${esc(l.eticheta)}</h3>
+    ${rows || `<p class="ecran-nota">Niciun ${esc(l.singular)} adăugat.</p>`}
+    <button type="button" class="buton-secundar" data-sp-plus="${esc(cale)}" data-fara-actiune="adaugă un rând gol în formular, ținut în ecran">+ Adaugă ${esc(l.singular)}</button>
+  </div>`;
+}
+
+// citește / scrie o valoare la o cale „lista.0.sublista.1” în formularul ținut în ecran
+function _spLa(m, cale) {
+  return cale.split(".").reduce((o, k) => (o == null ? o : o[/^\d+$/.test(k) ? Number(k) : k]), m);
+}
+function _spListaDef(f, cale) {
+  const parti = cale.split(".").filter((k) => !/^\d+$/.test(k));
+  let l = f.liste.find((x) => x.cheie === parti[0]);
+  for (const p of parti.slice(1)) l = l && (l.subliste || []).find((x) => x.cheie === p);
+  return l;
+}
+
+function randeazaFormularSpecial(corp, nav) {
+  const f = S.spec[S.tip];
+  const zona = corp.querySelector(`#dec-${f.cod}-form`);
+  if (!zona) return;
+  const m = _spValoriInitiale(f);
+  const T = f.cod.toUpperCase();
+  zona.innerHTML = `<div class="caseta-info" id="dec-sp-cine" role="note"><div class="ci-mesaj"><b>Pentru cine este:</b> ${esc(f.pentru_cine)} Temei: ${esc(f.temei)}.</div></div>
+    <p class="ecran-nota">Câmpurile marcate „din Date firmă” sunt preluate din profilul firmei alese; verifică-le și completează ce lipsește din documentele firmei.</p>
+    <div class="dec-man-form" id="dec-sp-campuri">${f.campuri.map((c) => _spCamp(c, m[c.cheie], `dec-sp-${c.cheie}`, f)).join("")}</div>
+    ${f.liste.map((l) => _spLista(l, m[l.cheie], l.cheie, f)).join("")}
+    <div class="dec-bara"><button type="button" class="buton-primar" id="dec-${f.cod}-regen" data-actiune="POST /declaratii/${f.cod}/valideaza">${esc(_etRegen())}</button></div>`;
+  const scrie = (el) => {
+    const randEl = el.closest("[data-sp-rand]");
+    const tinta = randEl ? _spLa(m, randEl.dataset.spRand) : m;
+    if (tinta) tinta[el.dataset.sp] = el.value;
+    _spSalveaza(f.cod);
+  };
+  zona.querySelectorAll("[data-sp]").forEach((el) => {
+    el.addEventListener("input", () => scrie(el));
+    el.addEventListener("change", () => scrie(el));
+  });
+  zona.querySelectorAll("[data-sp-plus]").forEach((b) => b.addEventListener("click", () => {
+    const cale = b.dataset.spPlus;
+    let lista = _spLa(m, cale);
+    if (!Array.isArray(lista)) {   // sublistă încă neîncepută pe rândul ei
+      const parti = cale.split(".");
+      const parinte = _spLa(m, parti.slice(0, -1).join("."));
+      parinte[parti[parti.length - 1]] = lista = [];
+    }
+    const def = _spListaDef(f, cale);
+    const nou = {};
+    (def.subliste || []).forEach((sl) => { nou[sl.cheie] = []; });
+    lista.push(nou);
+    _spSalveaza(f.cod);
+    randeazaFormularSpecial(corp, nav);
+    const primul = corp.querySelector(`[data-sp-rand="${cale}.${lista.length - 1}"] [data-sp]`);
+    if (primul) focusFaraSalt(primul);   // DS: focus fără saltul paginii (`focusFaraSalt`)
+  }));
+  zona.querySelectorAll("[data-sp-scoate]").forEach((b) => b.addEventListener("click", () => {
+    const parti = b.dataset.spScoate.split(".");
+    const lista = _spLa(m, parti.slice(0, -1).join("."));
+    lista.splice(Number(parti[parti.length - 1]), 1);
+    _spSalveaza(f.cod);
+    randeazaFormularSpecial(corp, nav);
+  }));
+  zona.querySelector(`#dec-${f.cod}-regen`).addEventListener("click", () => regenereaza(corp, nav));
+}
+
+// corpul `manual` trimis generatorului: câmpurile completate (fără cele goale), listele cu rândurile lor
+function _spManual(cod) {
+  const f = S.spec[cod];
+  const m = S.spMan[cod] || _spValoriInitiale(f);
+  const curat = (o, campuri, subliste) => {
+    const out = {};
+    campuri.forEach((c) => { const v = o[c.cheie]; if (v != null && String(v).trim() !== "") out[c.cheie] = String(v).trim(); });
+    (subliste || []).forEach((l) => { out[l.cheie] = (o[l.cheie] || []).map((r) => curat(r, l.campuri, l.subliste)); });
+    return out;
+  };
+  return curat(m, f.campuri, f.liste);
+}

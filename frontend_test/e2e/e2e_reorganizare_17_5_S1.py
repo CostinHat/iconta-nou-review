@@ -627,7 +627,8 @@ def test_refuz_bon_din_emitere(pagina,lat,h,pas):
         traseu.intra(F1, baza=False)
         w = window(pagina)
         w.locator("#firma-emite-direct").press("Enter")
-        completeaza_factura(traseu, pret="1000", bon=("0002", "2026-10-22"))
+        # F254: 0002 are deja F1A13. Un alt bon al aceleiași zile izolează plafonul Z.
+        completeaza_factura(traseu, pret="1000", bon=("0997", "2026-10-22"))
         with pagina.expect_response(lambda r:r.url.endswith("/facturi/emite") and r.request.method=="POST") as raspuns:
             traseu.camp("#em-emite").press("Enter")
         assert raspuns.value.status in (400,422)

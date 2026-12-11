@@ -1,4 +1,4 @@
-import { cereCod } from "./factor.js";
+import { cereCod } from "./factor.js?v=f4ab0ba3d2";
 // app.js — punctul de pornire. Login -> navigator cu desktopul rolului.
 
 // [handler_global_erori_v1] Design System: nicio tacere la eroare, nici la nivel de aplicatie.
@@ -79,13 +79,13 @@ window.addEventListener("unhandledrejection", (e) => {
 });
 
 import { sesiune } from "./sesiune.js?v=6c87afbac5";
-import { api, arataMesaj, esc } from "./api.js?v=7198fec7fe";
-import { ecranLogin } from "./ecrane/login.js?v=3cf5392cac";
-import { creeazaNavigator, deschideDinAdresa, prezintaLaPrimaIntrare } from "./navigator.js?v=b830edc22d";
+import { api, arataMesaj, esc } from "./api.js?v=eba84d58c0";
+import { ecranLogin } from "./ecrane/login.js?v=9d68071655";
+import { creeazaNavigator, deschideDinAdresa, prezintaLaPrimaIntrare } from "./navigator.js?v=94a08b7607";
 import { desktopCabinet } from "./ecrane/cabinet.js?v=0fce6e8790";
 import { desktopAsistent } from "./ecrane/asistent.js?v=83e1f4c96f";
 import { desktopPortal } from "./ecrane/portal.js?v=1c434c0026";
-import { desktopAdmin } from "./ecrane/admin.js?v=4c26482e37"; // [p37_admin_desktop]
+import { desktopAdmin } from "./ecrane/admin.js?v=aa5c904269"; // [p37_admin_desktop]
 import { restaureazaFereastra } from "./restaurare.js?v=2e679a8748";   // [15.1, 725]
 import { incarcaDrepturi, pornestePoarta } from "./drepturi.js?v=34d0fb0afd";  // [drepturi_rol 04.10.2026] interfata urmeaza serverul
 
