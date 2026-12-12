@@ -705,9 +705,14 @@ def test_pozitie_f072_sesizarea_cu_captura_primeste_raspunsul_echipei(browser, r
         sp.click("button.cab-card:has([data-cheie='raportari'])")
         sp.wait_for_selector("#rap-lista", timeout=20000)
         sp.click(".rap-tab[data-tab='tine']")   # escaladate de triaj
-        sp.wait_for_function("(t) => [...document.querySelectorAll('#rap-lista .rap-rand')].some((r) => r.innerText.includes(t))",
-                             arg=text[:40], timeout=20000)
-        sp.locator("#rap-lista .rap-rand", has_text=text[:40]).first.click()
+        # [17.5-T] actualizat la AC437 (decizia Costin 09.12.2026 10:04; core/raportari_api.py:212 `subiect_lista`, static/js/ecrane/admin_raportari.js:152):
+        # rândul listei are coloanele cabinet, utilizator, subiect, dată, iar subiectul generat nu poartă numerele de forma unui cod fiscal, deci
+        # sesizarea se găsește după firul ei, iar subiectul se compară cu cel calculat de aplicație
+        from core.raportari_api import subiect_lista
+        rand = sp.locator("#rap-lista .rap-rand[data-fir='%d']" % rid)
+        rand.wait_for(timeout=20000)
+        assert subiect_lista(None, text) in rand.inner_text(), rand.inner_text()
+        rand.click()
         sp.wait_for_function("(t) => (document.querySelector('#rap-mesaje') || {innerText: ''}).innerText.includes(t)", arg=text[:40],
                              timeout=20000)
         sp.fill("#rap-fir #rap-text", raspuns)

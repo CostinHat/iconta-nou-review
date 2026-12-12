@@ -1886,6 +1886,14 @@ def test_fundatie_17_5_F12(browser, capsys, record_property):
         if e["optiuni_inainte"] and "acordare" in [x[0] for x in e["optiuni_inainte"]]:
             pg.locator(TOP + "#op-fel").select_option("acordare")
             pg.wait_for_timeout(600)
+            # [17.5-T] stabilizat: poarta 1 a lotului 17.5-L22 (plasa, 1366×768) a citit formularul înainte ca listele «Beneficiarul» și «Contul
+            # creanței» (cerere asincronă) să fie desenate; izolat, pe același produs, h.15 trece. Măsura așteaptă întâi cele două câmpuri (cel
+            # mult 15 s); dacă nu apar, verdictul le numește lipsă, ca înainte.
+            for _id in ("#op-asociat", "#op-cont_creanta"):
+                try:
+                    pg.locator(TOP + _id).wait_for(state="attached", timeout=15000)
+                except Exception:   # noqa: BLE001 — lipsa rămâne măsurată de JS_FORMULAR_H15
+                    pass
             stabil(pg)
             e.update(pg.evaluate(JS_FORMULAR_H15))
             e["conturi"] = pg.evaluate("() => {" + SUS + " const s = top.querySelector('#op-cont_creanta'); return s && s.options ? [...s.options].map(o => o.value) : null; }")
