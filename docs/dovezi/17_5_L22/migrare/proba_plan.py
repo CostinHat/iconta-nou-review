@@ -24,10 +24,22 @@ PG = ["psql", URL + "/postgres", "-XAtq", "-v", "ON_ERROR_STOP=1", "-c"]
 rez = {"C": C, "baza": BAZA}
 
 
+#: migrările anterioare lotului, înregistrate pe producție, dar absente din registrul copiei S8 (măsurat: `nerulate` pe copia S8 le numește);
+#: în copiile probei ele se MARCHEAZĂ numai în registru (fără DDL), ca punctul de plecare să fie al producției
+ANTERIOARE = ("core/migrare_bon_cui_cumparator.py", "core/migrare_securitate_s8.py", "core/migrare_sesiuni_revocate.py",
+              "core/migrare_tara_partener.py")
+
+
 def baza_noua(nume):
     subprocess.run(PG + ["DROP DATABASE IF EXISTS %s" % nume], check=True)
     subprocess.run(PG + ["CREATE DATABASE %s TEMPLATE l22_s8 OWNER iconta_test_user" % nume], check=True)
-    return URL.replace("postgres@", "iconta_test_user:x@") + "/" + nume
+    url = URL.replace("postgres@", "iconta_test_user:x@") + "/" + nume
+    with psycopg2.connect(url) as cx, cx.cursor() as cur:
+        for f in ANTERIOARE:
+            M.inregistreaza(cur, f, M.amprenta(subprocess.run(["git", "show", "%s:%s" % (C, f)], capture_output=True, text=True,
+                                                              check=True).stdout), "marcata", commit=BAZA,
+                            motiv="proba L22: registrul copiei S8 adus la starea producției")
+    return url
 
 
 def migreaza(url):
