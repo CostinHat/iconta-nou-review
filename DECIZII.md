@@ -25484,3 +25484,18 @@ Sursa: «auditul Pilot din 13.11.2026, 45 de poziții, pe versiunea 17.5-I»; de
 - Poarta 1 pe C52: ROȘU — 2.928 de teste, regresie 1 (`e2e_pilot_17_5_V.py::test_ac348_semnale[F162]`, C343, nedeterminist), noi_verzi 135; verificator 38 s, pytest 543 s (faza 617 s), proba de mediu 28 s, plasa 6.759 s (faza 6.841 s); total 7.505 s.
 - Varianta sigură: oprire nepublicată. Cauza e în testul fix, în afara perimetrului. A doua rulare pe același commit e refuzată («are deja verdict»), iar R3 cere oprirea la un REFUZ de lansare. Un commit fără corecție numai ca să schimb commitul ar ocoli regula «commit corectiv distinct».
 - Probele de după poartă, pe C52: AC712 (copia probei, numai așteptarea codului corectată) trece; `verifica_rezultate.py` trece integral; AC714 proba istorică 16 / 1, proba cu identități separate 5 / 5; AC715 6 / 6 (două rulări de la restaurare). Copia de test e readusă după REVENIRE.md.
+
+## Lotul 17.5-K53 (12.12.2026) — continuarea lui 17.5-K52 (C343), de la HEAD 445bde28 (C52 760e0518 + registre), pe S83 publicat
+- Pornirea e din coadă (00:21:53, cu marcaj; praguri 1866e028…, pasi 42781e99…). `LOT=17.5-K53` e exportat la fiecare pas, iar `lot_curent.txt` (comun, neversionat) e adus la 17.5-K53.
+- Singura modificare de test: `e2e_pilot_17_5_V.py::test_ac348_semnale` așteaptă câte un rând `.ds-semnal-text` pentru fiecare prefix din `filtre`, înaintea lui `all_text_contents()` și `count()`. Asta înseamnă «Cont de trezorerie 5121» și «Verificat (partidă dublă» la F162, respectiv «Verificat: bunurile declarate în D390» la F022. Testul are marker 17.5-T «stabilizat», 12 → 13 aserțiuni, iar parametrizarea și nodurile sunt neschimbate. În manifestul plasei se schimbă numai SHA-256 al modulului (3d7a9606… → 899c410f…). Produsul e identic cu C52: `core`, `static`, `ghid`, `anaf_surse`, `date_test`, `teste_pdf` și `main.py` au aceiași arbori git.
+- Proba izolată AC754 (`rulare_8019.sh --restaureaza --arbore`, mutațiile numai pe copia exportată):
+  - forma nouă: 2 / 2;
+  - istoricul întârziat 3 s, de două ori: 2 / 2;
+  - forma C52 cu istoricul întârziat: F162 pică «assert 0 > 0» (reproducerea C343);
+  - istoricul fără audit: F162 pică la așteptarea nouă (5.000 ms);
+  - F022 trece în toate cele cinci rulări.
+- Baza K52 (= K5, SHA-256 2006405275e2…) e preluată octet cu octet: E, manifestul e90e5d0b…, snapshotul dddb0f7e… și 2.793 / 0 corespund. «inainte» K52 pe E e preluat cu rândurile semnate intacte (a.1 trece, a.2 pică; capturile `docs/dovezi/17_5_K52/inainte/code/`). Proba de contract K53 e verde fără «inainte» propriu.
+- C53 = 1a1d0c810679409489807d9814f136eed9f2472c. Hook 51 s (prag 93), `oracol_stop` = [], `verifica_pasi_arhitect.py` VERDE.
+- Poarta 1 pe C53: VERDE — 2.928 de teste, 0 regresii, noi_verzi 135. Verificator 38 s; pytest 535 s (faza 601 s); proba de mediu 27 s; plasa 6.740 s (faza 6.812 s). `test_ac348_semnale[F022]` / `[F162]` trec.
+- «dupa» Code pe C53: a.1 / a.2 trec. haiku_1: a.1 / a.2 «corespunde».
+- R12 pe C53 (calibrare verde, apoi matrice pe 109 × 3): 0 tăieturi la 3 rezoluții. «Fereastră mică — confirmare storno F1» rămâne nedeschisă × 3 (C344, traseul uneltei pe datele copiei de dovadă din 11.12), deci matricea dă REFUZ. Varianta sigură: produsul e identic cu C_K5 (R12 K5 327 / 327), iar reparația uneltei după C53 ar cere o poartă nouă. Consemnat, nu reparat în K53.

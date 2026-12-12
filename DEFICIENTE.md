@@ -1694,3 +1694,14 @@ Frazele §4 pct.1: `docs/dovezi/17_5_Q9/fraze_4_1.md` (neschimbate în raport). 
 - P2 / AC714 — pe C52, proba istorică dă 16 / 1 (Conflict AC521 pe bonul de 60,50 lei refolosit). Proba cu identități separate (`test_P2_K52.py`, 5 / 5) arată: aserțiunile TVA / avertisment trec cu bonuri distincte, iar dublura autentică e refuzată fără notă nouă. Calificarea e a arhitectului.
 - AC715 (C322 / b.14) — proba de lot cu răspunsul `/migrare/status` reținut, nu dormit: 6 / 6 pe C52, în două rulări de la restaurare. Indicatorul se vede cât răspunsul e reținut (≥ 1,5 s), lista se stabilizează după eliberare, iar ordinea fazelor e verificată.
 - Rămân deschise: C322 (proba K1 b.14, istorică; AC715 are proba proprie), C333, AC540, P2 / AC714 (calificarea arhitectului), C334 / AC712 (vezi mai sus), C338 / C342 (AC713), C343 (testul nedeterminist al plasei), AC705. Următorul C liber: C344.
+
+## Constatările lotului 17.5-K53 (12.12.2026; continuarea lui 17.5-K52 de la 445bde28, pe E e982d364 = 17.5-S83 publicat)
+- C343 / AC754 — reparată în test. `test_ac348_semnale` așteaptă rândul fiecărui prefix cerut înainte să citească lista.
+  - Proba izolată pe C53: istoricul întârziat 3 s trece de două ori. Forma C52, cu aceeași întârziere, pică «assert 0 > 0». Semnalul lipsă pică în continuare.
+  - În poarta K53 pe C53, ambele noduri trec. Dovezile: `docs/dovezi/17_5_K53/proba_AC754.tsv`, `~/dovezi_17_5_K53/AC754/`.
+  - AC754 nu e pas al oracolului, deci nu are verdict Haiku.
+- Produsul lui C53 = produsul lui C52 = C_K5. Dovezile K5 (540 de fișiere) au fost reverificate și au SHA-256 identic. Probele K52 pe C52 (AC712, AC714, AC715, B) sunt preluate. Intrările lor nu conțin `e2e_pilot_17_5_V.py` și nici manifestul.
+- C344 (găsită de Code) — R12 pe C53: `matrice_text_taiat.py matrice --sincronizeaza-copia` dă 0 tăieturi la 603×590, 1366×768 și 2133×1111. Totuși, «Fereastră mică — confirmare storno F1» rămâne nedeschisă la toate trei (`Locator.wait_for: Timeout 15000ms`), deci rezultatul e REFUZ «ecran nedeschis».
+  - Cauza: copia de dovadă se reface din firmele cabinetului de test din producție (`dovada_firme_test.py`). Acolo, primul rând al lunii decembrie din istoricul facturilor F1 este o factură primită (borderoul BA-5, 11.12.2026), fără «Stornează». Traseul `factura_stornabila` din `scripts/verificator_design.py` (C314) sare numai peste rândurile «storno» / «stornat», nu și peste facturile primite, iar `#fd-storno` nu apare.
+  - Produsul lui C53 e identic cu C_K5, pe care R12 K5 (11.12, 14:40) a dat 327 / 327 ok. Reparația ține de unealtă (traseul să caute o factură emisă) și nu se poate face după C53 fără o poartă nouă. Dovezi: `~/dovezi_17_5_K53/R12/`.
+- Rămân deschise: C322, C333, C344, AC540, AC705, P2 / AC714 (calificarea), C334 / AC712 (calificarea), C338 / C342 (AC713). D1 rămas și probele individuale K4 trec la realocarea de după publicare. Următorul C liber: C345.

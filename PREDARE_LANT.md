@@ -1,6 +1,14 @@
 Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de lucru: §3 lotul, §4 deficiențele, §5 testarea, §6 publicarea, §7 datele cabinetului real, §8 raportul), apoi acest PREDARE_LANT.md, înainte de a începe.
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
+## LOTUL 17.5-K53 — continuarea lui 17.5-K52 (C343 / AC754), de la 445bde28, pe S83 publicat
+- STARE (12.12.2026, ~03:xx): poarta 1 VERDE pe C53 1a1d0c810679409489807d9814f136eed9f2472c (2.928 de teste, 0 regresii; 38 / 601 / 6.812 s). «dupa» 2 / 2, haiku_1 2 / 2 «corespunde». Publicarea prin `publica_lot.sh`, fără migrare.
+- E = e982d364 (17.5-S83 publicat). Ramura `lucru/lot17-5k5` (aceeași cu K5 / K52), worktree `~/iconta_lot17_5k5`. Serverul «dupa» e exportat din indexul C53 (`verificator_design.py porneste`), iar statica servită e egală cu C53 (R118).
+- C53 = C52 + reparația testului `test_ac348_semnale` (AC754) + amprenta manifestului + `scripts/praguri_17_5_K53.txt` + `docs/dovezi/17_5_K53/` (baza K52 preluată, oracolul, parcursul, «inainte» K52 preluat, proba AC754).
+- R12 pe C53: 0 tăieturi la 3 rezoluții; storno F1 nedeschis × 3 (C344, traseul uneltei pe copia de dovadă).
+- Deschise: C322, C333, C344, AC540, AC705, P2 / AC714, C334 / AC712, C338 / C342 (AC713). D1 rămas și probele individuale K4 trec la realocare. Următorul C liber: C345.
+- Raport `~/lot_17_5_K53_raport.md`, ZIP `~/lot_17_5_K53.zip`, dosar `~/dovezi_17_5_K53/`.
+
 ## LOTUL 17.5-K52 — continuarea lui 17.5-K5 (C341), de la C_K5 926efcbb, pe S83 publicat
 - STARE (11.12.2026, ~23:5x): OPRIT NEPUBLICAT după poarta 1 ROȘU pe C52 760e0518c267ae2fce26bf9286faf9529fe9338c: o singură regresie, `e2e_pilot_17_5_V.py::test_ac348_semnale[F162]`, nedeterministă (C343: testul numără rândul istoricului auditului înainte de răspunsul cererii asincrone; pe C52 izolat 1 pică / 1 trece, pe E 3 / 3 trec). Fișierul e în afara listei permise și a `plasa_modificabile`; poarta refuză a doua rulare pe același commit. Decid arhitectul și Costin: `plasa_modificabile` pentru `e2e_pilot_17_5_V.py` sau altă cale; o continuare pe același produs poate prelua baza (2.793 / 0), «inainte» și probele E / C ale K5 și K52.
 - E = e982d364 (17.5-S83 publicat). Ramura `lucru/lot17-5k5` (aceeași cu K5), worktree `~/iconta_lot17_5k5`; lanțul K52: `~/lant_K52/E` (E) și `~/lant_K52/C` (C52), în afara vecinătății `~/iconta_publicat`.
