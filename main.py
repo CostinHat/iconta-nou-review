@@ -7179,7 +7179,7 @@ def eu_cod_operator(ctx=Depends(cere_context)):
     """[17.5-L2, AC456] Codul permanent al contului (OP-000001…), afișat în Setări cont; nu se poate edita (nicio rută de scriere)."""
     from core import db as _db_cod
     with _db_cod.get_conn() as conn, conn.cursor() as cur:
-        cur.execute("SELECT cod FROM public.operatori WHERE user_id = %s", (ctx["uid"],))
+        cur.execute("SELECT cod FROM public.operatori WHERE cont_id = %s", (ctx["uid"],))
         r = cur.fetchone()
     return {"cod": _jurnal_actiuni.cod_afisat(r[0]) if r else None}
 

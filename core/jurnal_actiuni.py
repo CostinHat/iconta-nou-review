@@ -133,8 +133,8 @@ def inregistreaza(cur, *, felul, descriere, clasa="D", autor="om", uid=None, rol
         cabinet_id = r[0] if r else None
     cine = uid if autor == "om" else (mandant_uid if autor == "asistent_ai" else None)
     cur.execute(
-        "INSERT INTO public.jurnal_actiuni (autor, cod_operator, rol, cabinet_id, tenant_id, nivel, clasa, felul, document_tip, "
-        "document_ref, descriere) VALUES (%s, (SELECT cod FROM public.operatori WHERE user_id = %s), %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+        "INSERT INTO public.jurnal_actiuni (autor, cod_operator, rol, cabinet_id, firma_id, nivel, clasa, felul, document_tip, "
+        "document_ref, descriere) VALUES (%s, (SELECT cod FROM public.operatori WHERE cont_id = %s), %s, %s, %s, %s, %s, %s, %s, %s, %s) "
         "RETURNING id",
         (autor, cine, ROLURI.get(rol, rol), cabinet_id, tenant_id, _nivel(document_ref, tenant_id, cabinet_id), clasa, felul[:200],
          document_tip, None if document_ref is None else str(document_ref), descriere[:500]))
@@ -204,10 +204,10 @@ def dupa_raspuns(ctx, scope, status):
 # ============================================================
 PE_PAGINA = 50
 
-_SELECT = """SELECT j.id, j.moment, j.autor, j.cod_operator, j.rol, j.cabinet_id, j.tenant_id, t.nume AS firma, j.nivel, j.clasa, j.felul,
+_SELECT = """SELECT j.id, j.moment, j.autor, j.cod_operator, j.rol, j.cabinet_id, j.firma_id AS tenant_id, t.nume AS firma, j.nivel, j.clasa, j.felul,
        j.document_tip, j.document_ref, j.descriere, n.nume AS nume_operator
   FROM public.jurnal_actiuni j
-  LEFT JOIN public.tenants t ON t.id = j.tenant_id
+  LEFT JOIN public.tenants t ON t.id = j.firma_id
   LEFT JOIN public.operator_nume n ON n.cod = j.cod_operator AND j.moment >= n.valabil_de_la
                                   AND (n.valabil_pana_la IS NULL OR j.moment < n.valabil_pana_la)"""
 

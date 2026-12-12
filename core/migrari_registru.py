@@ -309,7 +309,7 @@ def _schema_l2(cur):
     upd, dele, trunc, ins = cur.fetchone()
     if upd or dele or trunc or not ins:
         erori.append("drepturile rolului aplicației pe public.jurnal_actiuni nu sunt numai de adăugare")
-    cur.execute("SELECT count(*) FROM public.users u WHERE NOT EXISTS (SELECT 1 FROM public.operatori o WHERE o.user_id = u.id)")
+    cur.execute("SELECT count(*) FROM public.users u WHERE NOT EXISTS (SELECT 1 FROM public.operatori o WHERE o.cont_id = u.id)")
     fara = cur.fetchone()[0]
     if fara:
         erori.append("%d conturi fără cod de operator" % fara)

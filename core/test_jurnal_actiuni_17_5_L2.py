@@ -115,7 +115,7 @@ def test_codul_nu_se_editeaza_redenumirea_pastreaza_numele_istoric_si_stergerea_
     import psycopg2
     with db.get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT o.cod, u.id FROM public.operatori o JOIN public.users u ON u.id = o.user_id "
+            cur.execute("SELECT o.cod, u.id FROM public.operatori o JOIN public.users u ON u.id = o.cont_id "
                         "WHERE u.rol = 'angajat' ORDER BY o.cod LIMIT 1")
             r = cur.fetchone()
             if r is None:
@@ -138,7 +138,7 @@ def test_codul_nu_se_editeaza_redenumirea_pastreaza_numele_istoric_si_stergerea_
             except psycopg2.Error:
                 cur.execute("ROLLBACK TO SAVEPOINT s2")   # un cont cu documente nu se șterge pe copie: proba ștergerii e în migrare
             else:
-                cur.execute("SELECT user_id FROM public.operatori WHERE cod = %s", (cod,))
+                cur.execute("SELECT cont_id FROM public.operatori WHERE cod = %s", (cod,))
                 assert cur.fetchone() == (None,)   # codul rămâne rezervat
                 cur.execute("SELECT count(*) FROM public.operator_nume WHERE cod = %s", (cod,))
                 assert cur.fetchone()[0] == 0   # nicio asociere cod → nume
@@ -151,7 +151,7 @@ def test_fiecare_cont_are_un_cod_unic_atribuit_in_ordinea_crearii():
     db = _baza()
     with db.get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT count(*) FROM public.users u WHERE NOT EXISTS (SELECT 1 FROM public.operatori o WHERE o.user_id = u.id)")
+            cur.execute("SELECT count(*) FROM public.users u WHERE NOT EXISTS (SELECT 1 FROM public.operatori o WHERE o.cont_id = u.id)")
             assert cur.fetchone()[0] == 0
             cur.execute("SELECT count(*), count(DISTINCT cod) FROM public.operatori")
             n, distincte = cur.fetchone()

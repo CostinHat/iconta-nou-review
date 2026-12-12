@@ -23,7 +23,7 @@ def _filtre(q):
 def _perimetru_firma(conn, ctx, tenant_id):
     if ctx.get("rol") == "superadmin" or not auth_api.schema_tenant_citire(conn, ctx["uid"], tenant_id):
         raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
-    return ["j.tenant_id = %s"], [int(tenant_id)]
+    return ["j.firma_id = %s"], [int(tenant_id)]
 
 
 def _perimetru_cabinet(conn, ctx, tenant_id=None):
@@ -34,11 +34,11 @@ def _perimetru_cabinet(conn, ctx, tenant_id=None):
         with conn.cursor() as cur:
             cur.execute("SELECT tenant_id FROM public.user_tenants WHERE user_id = %s", (ctx["uid"],))
             permise = [r[0] for r in cur.fetchall()]
-        cond, val = ["j.cabinet_id = %s", "j.tenant_id = ANY(%s)"], [ctx.get("firm"), permise]
+        cond, val = ["j.cabinet_id = %s", "j.firma_id = ANY(%s)"], [ctx.get("firm"), permise]
     else:
         raise _erori.FaraDrept(FARA_DREPT_CABINET)
     if tenant_id:
-        cond.append("j.tenant_id = %s")
+        cond.append("j.firma_id = %s")
         val.append(int(tenant_id))
     return cond, val
 
