@@ -28,6 +28,10 @@ function titluFir(r) {  // subiect sau inceputul primului mesaj; cererea de impo
   return r.tip === "cerere_import" ? `Cerere import din ${r.aplicatie || ""}`
     : ((r.subiect && r.subiect.trim()) || (r.text || "").trim() || "(sesizare)");
 }
+// [17.5-L2, AC437] în listă: subiectul scris de utilizator sau cel generat de server fără datele firmei-client; cererea de import: aplicația
+function titluLista(r) {
+  return r.tip === "cerere_import" ? `Cerere import din ${r.aplicatie || ""}` : (r.subiect_lista || titluFir(r));
+}
 // [17.5-K1, AC514 / AC529] filele: „De la utilizatori” = toate sesizările oamenilor (și cele escaladate rămân aici); „De la AI” = coada escaladărilor
 // (asistentul AI le-a trimis la echipă, sau mutate de tine); „Nerăspunse” = firele cu un mesaj al utilizatorului fără răspuns, nelegate de un răspuns
 // dat în alt fir. Un fir apare o singură dată în fiecare filă, cu același ID în toate.
@@ -141,20 +145,19 @@ function randeazaLista(corp, nav) {
     cont.innerHTML = `<div class="rap-gol stare-goala">${q ? "Nicio sesizare nu se potrivește căutării." : _tab === "tine" ? "Nicio sesizare de la AI." : _tab === "nerasp" ? "Nicio sesizare fără răspuns." : "Nicio sesizare de la utilizatori."}</div>`;
     return;
   }
-  cont.innerHTML = "";
+  cont.innerHTML = `<div class="rap-cap" aria-hidden="true"><span>Cabinet</span><span>Utilizator</span><span>Subiect</span><span>Dată</span></div>`;
   lista.forEach((r) => {
     const faraRaspuns = !!r.nerasp;
     const rand = document.createElement("button");
     rand.className = "rap-rand" + (r.id === _activ ? " rap-rand-activ" : "");
+    // [17.5-L2, AC437, decizia Costin 09.12.2026 10:04] un singur rând, în coloane: cabinet, utilizator, subiect, dată — fără rând al doilea;
+    // subiectul din listă e cel scris de utilizator sau cel generat fără denumirea și CUI-ul firmei-client (`raportari_api.subiect_lista`)
+    const semne = [r.triaj_decizie === "escaladare" ? "escaladată de asistentul AI" : "", r.acoperita_de ? `răspuns în firul #${r.acoperita_de}` : ""].filter(Boolean);
     rand.innerHTML = `
-      <span class="rap-bulina ${faraRaspuns ? "rap-bulina-on" : ""}"></span>
-      <span class="rap-rand-text">
-        <span class="rap-rand-sus">
-          <span class="rap-subiect">${esc(titluFir(r))}</span>
-          <span class="rap-cand">${dataScurta(r.ultim_mesaj_la || r.creat_la)}</span>
-        </span>
-        <span class="rap-rand-jos">${esc(r.cabinet || "")}${r.autor ? " · " + esc(r.autor) : ""}${r.triaj_decizie === "escaladare" ? " · escaladată de asistentul AI" : ""}${r.acoperita_de ? ` · răspuns în firul #${r.acoperita_de}` : ""}</span>
-      </span>
+      <span class="rap-c rap-c-cabinet"><span class="rap-bulina ${faraRaspuns ? "rap-bulina-on" : ""}" aria-label="${faraRaspuns ? "fără răspuns" : "cu răspuns"}"></span><span class="rap-cabinet">${esc(r.cabinet || "")}</span></span>
+      <span class="rap-c rap-autor">${esc(r.autor || "")}</span>
+      <span class="rap-c rap-subiect">${esc(titluLista(r))}${semne.length ? ` <span class="rap-semn">· ${esc(semne.join(" · "))}</span>` : ""}</span>
+      <span class="rap-c rap-cand">${dataScurta(r.ultim_mesaj_la || r.creat_la)}</span>
     `;
     rand.dataset.fir = String(r.id);
     rand.addEventListener("click", () => deschideSesizare(corp, nav, r.id));  // master-detail: firul in coloana dreapta, acelasi ecran

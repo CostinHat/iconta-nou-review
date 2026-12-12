@@ -80,12 +80,12 @@ def mesaj_divergenta(div, denumire, cont, la_data):
     (registrul si contabilitatea nu spun acelasi lucru), se dau AMANDOUA cifrele, si se spune CE SE
     FACE — se inregistreaza amortizarea lipsa, apoi reevaluarea trece.
     """
-    from core.pdf_util import bani as _b
+    from core.pdf_util import bani as _b, data_ro as _data_ro   # [17.5-L2, AC420] data se citește zz.ll.aaaa în explicația pentru contabil
     return ("Registrul mijloacelor fixe și contabilitatea nu spun același lucru despre amortizarea "
             "lui %s. Fișa activului arată %s lei amortizare strânsă până la %s, iar pe activ, în contul %s, sunt "
             "înregistrați %s lei — o diferență de %s lei. Reevaluarea pornește prin scoaterea din "
             "evidență a amortizării strânse, deci pe diferența asta ar scădea o amortizare care nu "
             "s-a înregistrat niciodată. Înregistrează întâi amortizarea lipsă (nota lunară, pe "
             "lunile care lipsesc), apoi reevaluarea trece."
-            % (denumire, _b(div["in_registru"]), la_data, cont, _b(div["in_cont"]),
+            % (denumire, _b(div["in_registru"]), _data_ro(la_data), cont, _b(div["in_cont"]),
                _b(div["diferenta"])))

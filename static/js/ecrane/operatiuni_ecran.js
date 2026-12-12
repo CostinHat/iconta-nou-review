@@ -7,7 +7,7 @@ import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";   // [15.1, 721] ciorna formularului, pe server
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 13, 506 / 633] datele aduse de la ANAF țin de CUI-ul lor
-import { butonSpreEcran } from "./ecran_destinatie.js?v=a4d4a558c3";   // [lotul 13, 551 / 548] refuzul care trimite în Date firmă are butonul lui
+import { butonSpreEcran } from "./ecran_destinatie.js?v=2a29c6dc9d";   // [lotul 13, 551 / 548] refuzul care trimite în Date firmă are butonul lui
 import { actiuniRefuz, scoateActiuniRefuz } from "./coada_trimite.js?v=b26ef32cac";   // rândul de butoane de lângă caseta „NU s-a salvat”
 // [ajutor_contextual] mapare cheie operatiune -> ID functionalitate (semnul "?" dinamic)
 const _OP_AJUTOR = { avans:"F009", bacsis:"F010", leasing:"F056", asociati:"F039",
@@ -322,7 +322,7 @@ const REGISTRU = [
     C("data", "Data facturii", "data"),
     C("moneda", "Moneda facturii", "moneda", { cuRon: true }),
     C("valoare", "Valoarea din factură (în moneda ei)", "numar", { ajutor: "Cursul BNR al zilei exigibilității îl ia aplicația (art. 290 alin. (2))." }),
-    C("cod_tva_furnizor", "Cod TVA furnizor UE (ex. DE123456789)", "text"),
+    C("cod_tva_furnizor", "Cod TVA furnizor UE (ex. DE123456788)", "text"),   // [17.5-L2, AC419] exemplul trece controlul formal DE
     C("numar", "Nr. factură furnizor", "text"),
     C("furnizor_nume", "Furnizor", "text", { optional: true }),
     C("cont_destinatie", "Cont destinație", "text", { sugestie: "371" }),
@@ -529,7 +529,7 @@ export function detaliiOperatie(r) {
   if (r.credit_fiscal && r.credit_fiscal.credit) d.push(r.credit_fiscal.credit);
   if (!faraNote(r) && (r.extrabilant || []).length) d.push(`În afara bilanțului: ${r.extrabilant.join("; ")}.`);
   if (r.numar_inventar) d.push(`Numărul de inventar: ${r.numar_inventar}; activul intră în registru la validarea notei.`);
-  if (r.curs && r.moneda && r.moneda !== "RON") d.push(`${bani(r.valoare_valuta)} ${r.moneda} × ${String(r.curs).replace(".", ",")} (cursul BNR valabil la exigibilitate, ${r.exigibilitate}) = ${bani(r.valoare)} lei.`);
+  if (r.curs && r.moneda && r.moneda !== "RON") d.push(`${bani(r.valoare_valuta)} ${r.moneda} × ${String(r.curs).replace(".", ",")} (cursul BNR valabil la exigibilitate, ${/^\d{4}-\d{2}-\d{2}/.test(String(r.exigibilitate || "")) ? dataRo(String(r.exigibilitate).slice(0, 10)) : r.exigibilitate}) = ${bani(r.valoare)} lei.`);
   if (r.factura_numar) d.push(`Factura emisă: ${r.factura_numar} (în Facturi emise).`);
   // [lotul 13, 510 / 548] ce a luat aplicația din stoc: costul bunului ieșit și coeficientul diferențelor de preț
   if (r.pret_cumparare != null) d.push(`Prețul de cumpărare = valoarea bunului ieșit din stoc (CMP): ${bani(r.pret_cumparare)} lei; marja ${bani(r.marja_bruta)} lei.`);
@@ -791,7 +791,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=a2532907dd");
+      const { ecranJurnal } = await import("./firme.js?v=cd811faf1f");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -852,7 +852,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     };
     const btnSpre = corp.querySelector("#op-spre-emitere-buton");
     if (btnSpre) btnSpre.addEventListener("click", async () => {   // [C84] peste formular: „←” readuce operațiunea
-      const { randeazaEmitere } = await import("./emitere_ecran.js?v=477ef8593e");
+      const { randeazaEmitere } = await import("./emitere_ecran.js?v=35320c0a08");
       nav.deschide("Emite factură", (c2) => randeazaEmitere(c2, nav, t.id, { inapoi: () => nav.inapoi() }));
     });
     opCurenta.campuri.filter((c) => c.tip === "select").forEach((c) =>
@@ -901,6 +901,23 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
       const fel = (corp.querySelector("#op-fel") || {}).value || "";
       const data = (corp.querySelector("#op-data") || {}).value || dataIso();   // [15.1] fără dată aleasă, regimul de azi
       const curat = () => { zonaRefuz.innerHTML = ""; activ(btn); if (motivEl) motivEl.textContent = ""; };
+      if (opCurenta.cheie === "ong" || opCurenta.cheie === "taxare_inversa") {
+        // [17.5-L2, AC455 / AC425] forma juridică (ONG, OMFP 3103/2017 art. 1) sau înregistrarea de TVA (art. 331 cere art. 316) a firmei exclude
+        // operațiunea: motivul se vede la deschidere, înaintea completării, iar nota nu se poate genera
+        const titluRefuz = opCurenta.cheie === "ong" ? "Forma juridică a firmei exclude operațiunile ONG."
+          : "Firma nu e înregistrată în scopuri de TVA conform art. 316: taxarea inversă internă nu i se aplică.";
+        try {
+          const r = await api.get(`/tenants/${t.id}/operatiuni-date?ce=aplicabilitate&op=${opCurenta.cheie}`);
+          if (!actuala()) return;
+          if (!r || !r.motiv) { curat(); return; }
+          zonaRefuz.innerHTML = "";
+          zonaRefuz.appendChild(cardRezumat({ text: titluRefuz, ton: "eroare", detalii: r.motiv }));
+          // [AC424] cauza se spune o singură dată (în cardul de sus); lângă buton numai trimiterea la ea
+          inactiv(btn, "Nota nu se poate genera: motivul e explicat în caseta de sus.");
+          if (motivEl) motivEl.textContent = "Nota nu se poate genera: motivul e explicat în caseta de sus.";
+        } catch { if (!actuala()) return; curat(); }
+        return;
+      }
       if (opCurenta.cheie !== "chirie" || !fel || !data) { curat(); return; }
       try {
         const r = await api.get(`/tenants/${t.id}/operatiuni-date?ce=refuz_fel&tip=${encodeURIComponent(fel)}&data=${encodeURIComponent(data)}`);
@@ -909,7 +926,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         zonaRefuz.innerHTML = "";
         zonaRefuz.appendChild(cardRezumat({ text: "Firma aplică TVA la încasare: factura furnizorului se înregistrează în Facturi primite.", ton: "eroare",
           detalii: r.refuz, actiune: { eticheta: "Deschide Facturi primite", laClic: async () => {
-            const { primiteSPV } = await import("./facturi_ecran.js?v=65aebbd2cc");
+            const { primiteSPV } = await import("./facturi_ecran.js?v=9454badee9");
             nav.deschide("Facturi primite", (c2) => primiteSPV(c2, nav, t.id, {}));
           } } }));
         inactiv(btn, "Nota nu se poate genera: factura se înregistrează în Facturi primite.");
@@ -920,6 +937,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     if (dataEl) dataEl.addEventListener("change", () => { incarcaCote(); verificaRefuz(); });
     const felEl = corp.querySelector("#op-fel");
     if (felEl && opCurenta.cheie === "chirie") felEl.addEventListener("change", verificaRefuz);
+    if (opCurenta.cheie === "ong" || opCurenta.cheie === "taxare_inversa") verificaRefuz();   // [17.5-L2, AC455 / AC425] la deschidere
     // [15.1, 721] ciorna pe server: formularul început se păstrează pe utilizator și firmă până la salvare sau „Renunță”; după refacere,
     // câmpurile condiționate, cota și refuzul se recalculează din valorile refăcute
     const dupaRefacere = async () => {

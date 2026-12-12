@@ -591,6 +591,8 @@ def creeaza_factura(conn, numar, data_emitere, directie, linii,
                  _curs_v, _tva_lei_v, _total_lei_v, _dcurs_v, _sursa_v, _bon_nr, _bon_data,
                  _bon_data if _bon_nr else None, bool(_afiliat_v), serie))
             factura_id = cur.fetchone()[0]
+            from core import jurnal_actiuni as _jurnal
+            _jurnal.document("facturi", factura_id)   # [17.5-L2, J1] referința documentului creat, pe evenimentul cererii
         for l in linii:
             cur.execute(
                 "INSERT INTO factura_linii (factura_id, descriere, um, cantitate, "
@@ -1691,6 +1693,13 @@ def emite_factura(conn, linii, client_id=None, intreaba_marfa=False, tert_nume=N
         cere_cod_partener(tert_cui, tert_pf, tert_nume)
     except ValueError as _e:   # aceeași regulă (PF declarată trece), ca refuz de câmp
         _antet.append({"camp": "em-cui", "eticheta": "CUI beneficiar", "cod": COD_PARTENER, "mesaj": str(_e)})
+    else:
+        # [17.5-L2, AC574] codul românesc declarat al beneficiarului (CUI / CNP) cu cifra de control greșită oprește emiterea înainte de orice
+        # număr rezervat sau notă: zero documente parțiale; codul străin și PF fără cod rămân neschimbate
+        from core import identitate as _ident
+        _m_cod = _ident.motiv_cod_romanesc(tert_cui, tert_tara)
+        if _m_cod:
+            _antet.append({"camp": "em-cui", "eticheta": "CUI beneficiar", "cod": "COD_FISCAL_INVALID", "mesaj": _m_cod})
     if cere_adresa and tip == "factura" and not str(tert_adresa or "").strip() and not str(tert_oras or "").strip():
         # [17.5-Q12, F045] factura obișnuită cuprinde denumirea ȘI adresa beneficiarului (Cod fiscal art.319 alin.(20) lit.f)
         _antet.append({"camp": "em-adresa", "eticheta": "Adresă beneficiar (art. 319)", "cod": COD_ADRESA_BENEFICIAR, "mesaj": MESAJ_ADRESA_BENEFICIAR})

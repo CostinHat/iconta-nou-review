@@ -1285,9 +1285,9 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
 }
 .fereastra.fer-larg .mig-intro { flex: 0 0 auto; }
 
-/* coloana stanga: lista sesizari, un singur scrollbar */
+/* coloana stanga: lista sesizari, un singur scrollbar; [17.5-L2, AC437] lata cat sa incapa cele patru coloane ale randului */
 .rap-col-lista {
-  flex: 0 0 320px;
+  flex: 0 0 clamp(320px, 52%, 720px);
   display: flex;
   flex-direction: column;
   border: 1px solid var(--linie);
@@ -1319,10 +1319,26 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
 }
 
 /* ----- rand sesizare (lista) ----- */
+/* [17.5-L2, AC437] un singur rând în coloane: cabinet, utilizator, subiect, dată (capul `.rap-cap` are aceleași coloane); textul se rupe în
+   coloana lui, întreg, fără tăiere și fără rând al doilea sub rând */
+.rap-cap, .rap-rand {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.6fr) max-content;
+  column-gap: 10px;
+}
+.rap-cap {
+  padding: 8px 14px;
+  font-size: var(--text-mic); font-weight: 600; color: var(--gri);
+  border-bottom: 1px solid var(--linie);
+  background: var(--fundal);
+  position: sticky; top: 0; z-index: 1;
+}
+.rap-c { min-width: 0; font-size: var(--text-mic); white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.rap-c-cabinet { display: flex; gap: 6px; align-items: flex-start; font-weight: 600; color: var(--ardezie); }
+.rap-autor { color: var(--ardezie); }
+.rap-semn { color: var(--gri); font-weight: 400; }
 .rap-rand {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: start;
   width: 100%;
   text-align: left;
   padding: 12px 14px;
@@ -4003,3 +4019,9 @@ table.ds-tabel-proba :is(th, td) { overflow-wrap: normal !important; word-break:
 /* [17.5-K1, AC511] perioadele vectorului fiscal: rânduri (istoricul și previzualizarea de corectat), nu tabel în fereastră */
 .vf-per-rand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--linie); }
 .vf-per-rand .camp-input { flex: 0 1 auto; width: auto; }
+/* [17.5-L2, AC572] butonul spre ecranul care repară refuzul, pe rândul lui sub textul refuzului (ecran_destinatie.js::butonSpreEcran) */
+.spre-ecran-rand { display: block; margin: 8px 0 0; }
+/* [17.5-L2, J1] jurnalul acțiunilor: filtrele pe un rând care se rupe, bara cu PDF-ul (jurnal_actiuni.js) */
+.ja-filtre { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; margin: 0 0 8px; }
+.ja-filtre .camp { margin: 0; min-width: 150px; }
+.ja-bara { margin-top: 10px; }

@@ -69,6 +69,7 @@ from core import uc_termene as _uc_termene
 from core import uc_tenants as _uc_tenants
 from core import uc_supervizor as _uc_supervizor
 from core import uc_raportari as _uc_raportari
+from core import uc_jurnal_actiuni as _uc_jurnal_actiuni   # [17.5-L2, J1]
 from core import uc_public as _uc_public
 from core import uc_portal as _uc_portal
 from core import uc_pachete as _uc_pachete
@@ -634,6 +635,26 @@ def _inregistreaza_activitate(method, path, status, auth_header):
         _obs.esec_secundar("audit_log activitate", _e)  # inghitit, dar nu tacut (27.07.2026)
 
 _METODE_MUTATIE = ("POST", "PUT", "DELETE", "PATCH")
+from core import jurnal_actiuni as _jurnal_actiuni   # [17.5-L2, J1]
+
+
+async def _jurnal_dupa_raspuns(request, status, ctx=None):
+    """[17.5-L2, J1 A(c) / A(d)] Exportul reușit sau refuzul (403) unui utilizator autentificat: un eveniment de acces, într-o tranzacție proprie.
+    O scriere eșuată nu strică răspunsul deja dat, dar nu e tăcută."""
+    if ctx is None:
+        auth = request.headers.get("authorization")
+        if not (auth and auth.startswith("Bearer ")):
+            return
+        try:
+            ctx = auth_api.context_din_token(auth[7:])
+        except Exception:
+            return
+    if not (ctx and ctx.get("ok") and ctx.get("uid")):
+        return
+    try:
+        await _run_in_threadpool_audit(_jurnal_actiuni.dupa_raspuns, ctx, request.scope, status)
+    except Exception as _e:
+        _obs.esec_secundar("jurnalul acțiunilor (acces)", _e)
 
 
 @app.middleware("http")
@@ -644,7 +665,12 @@ async def _autor_si_note_in_coada(request: Request, call_next):
     fără drept de validare. Un singur punct, pentru toate drumurile pe care se naște o notă. Eșecul intrării în coadă nu
     strică răspunsul cererii (nota există), dar nu e tăcut (`observare.esec_secundar`)."""
     if request.method not in _METODE_MUTATIE:
-        return await call_next(request)
+        response = await call_next(request)
+        # [17.5-L2, J1 A(c) / A(d)] citirile nu se jurnalizează; numai exportul reușit și refuzul unei acțiuni protejate, pentru un utilizator
+        # autentificat (tokenul se citește numai atunci)
+        if response.status_code == 403 or (response.status_code < 400 and _jurnal_actiuni.sablon(request.scope) in _jurnal_actiuni.EXPORTURI_A):
+            await _jurnal_dupa_raspuns(request, response.status_code)
+        return response
     auth = request.headers.get("authorization")
     ctx = None
     if auth and auth.startswith("Bearer "):
@@ -658,12 +684,16 @@ async def _autor_si_note_in_coada(request: Request, call_next):
     _de_la_cerere = _uc_coada.inceputul_scrierii()
     _tok = _autor_cerere.seteaza(ctx["uid"])
     _tok_ri = _autor_cerere.porneste_reincercarea()   # [368] notele vechi pe care cererea le-a deblocat
+    _tok_j = _jurnal_actiuni.porneste(request.scope, ctx)   # [17.5-L2, J1/AC457] evenimentul cererii, în tranzacția ei (`db.get_conn`)
     try:
         response = await call_next(request)
         _reincercate = _autor_cerere.de_reincercat()
     finally:
+        _jurnal_actiuni.opreste(_tok_j)
         _autor_cerere.opreste_reincercarea(_tok_ri)
         _autor_cerere.reseteaza(_tok)
+    if response.status_code == 403 or (response.status_code < 400 and _jurnal_actiuni.sablon(request.scope) in _jurnal_actiuni.EXPORTURI_A):
+        await _jurnal_dupa_raspuns(request, response.status_code, ctx)
     _m = _re_audit.match(r"^/tenants/(\d+)/", request.url.path)
     if _m and response.status_code < 400 and ctx.get("firm"):
         # [deficiența 368, decizia Costin 19.10.2026 „Se validează automat”] la o firmă în partidă simplă notele cererii se validează
@@ -2036,7 +2066,7 @@ def _termeni_public_md(txt):
 
 _TERMENI_PAGINA = """<!doctype html><html lang="ro" class="pagina-publica"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Termeni si conditii - iConta.eu</title>
+<title>Termeni și condiții - iConta.eu</title>
 <link rel="stylesheet" href="/static/stil.css">
 <style>
 body{background:#f4f6f9;margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1d3a5f;line-height:1.6}
@@ -2051,7 +2081,7 @@ body{background:#f4f6f9;margin:0;font-family:-apple-system,BlinkMacSystemFont,'S
 .tc-wrap hr{border:none;border-top:1px solid #dbe1ea;margin:1.6em 0}
 .tc-inapoi{margin-top:44px}
 </style></head><body class="pagina-publica">
-<div class="tc-bara"><a href="/">iConta.eu</a><span>&middot; Termeni si conditii</span></div>
+<div class="tc-bara"><a href="/">iConta.eu</a><span>&middot; Termeni și condiții</span></div>
 <main class="tc-wrap">%(corp)s<p class="tc-inapoi"><a href="/">&larr; Inapoi la iConta.eu</a></p></main>
 </body></html>"""
 
@@ -7120,6 +7150,64 @@ def factura_primita_manuala(tenant_id: int, corp: dict = Body(default={}), ctx=D
     (`uc_factura_primita.valideaza`)."""
     try:
         return _uc_factura_primita.factura_primita_manuala(tenant_id, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+# [17.5-L2, J1 pct.4] JURNALUL ACȚIUNILOR — vederile pe firmă (și pe document, cu `document_tip` + `document_ref`) și pe cabinet, cu PDF-ul
+# aceleiași selecții (`core/uc_jurnal_actiuni.py`; drepturile vin din cont, nu din cerere)
+@app.get("/tenants/{tenant_id}/jurnal-actiuni")
+def jurnal_actiuni_firma(tenant_id: int, request: Request, ctx=Depends(cere_cabinet)):
+    try:
+        return _uc_jurnal_actiuni.lista_firma(tenant_id, dict(request.query_params), ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/tenants/{tenant_id}/jurnal-actiuni/pdf")
+def jurnal_actiuni_firma_pdf(tenant_id: int, request: Request, ctx=Depends(cere_cabinet)):
+    try:
+        pdf = _uc_jurnal_actiuni.pdf_firma(tenant_id, dict(request.query_params), ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": 'attachment; filename="jurnal_actiuni_firma_%d.pdf"' % tenant_id})
+
+
+@app.get("/cod-operator")
+def eu_cod_operator(ctx=Depends(cere_context)):
+    """[17.5-L2, AC456] Codul permanent al contului (OP-000001…), afișat în Setări cont; nu se poate edita (nicio rută de scriere)."""
+    from core import db as _db_cod
+    with _db_cod.get_conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT cod FROM public.operatori WHERE user_id = %s", (ctx["uid"],))
+        r = cur.fetchone()
+    return {"cod": _jurnal_actiuni.cod_afisat(r[0]) if r else None}
+
+
+@app.get("/jurnal-actiuni")
+def jurnal_actiuni_cabinet(request: Request, ctx=Depends(cere_cabinet)):
+    try:
+        return _uc_jurnal_actiuni.lista_cabinet(dict(request.query_params), ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/jurnal-actiuni/pdf")
+def jurnal_actiuni_cabinet_pdf(request: Request, ctx=Depends(cere_cabinet)):
+    try:
+        pdf = _uc_jurnal_actiuni.pdf_cabinet(dict(request.query_params), ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": 'attachment; filename="jurnal_actiuni_cabinet.pdf"'})
+
+
+@app.get("/tenants/{tenant_id}/facturi-primite/cont-propus")
+def facturi_primite_cont_propus(tenant_id: int, descriere: str = "", cui: str = "", ctx=Depends(cere_cabinet)):
+    """[17.5-L2, AC503] Contul propus pentru linia facturii primite introduse de mână: contul învățat al furnizorului, altfel cel după denumirea
+    liniei (`contare_facturi.cont_dupa_linii`, aceeași regulă ca la factura electronică); fără potrivire și fără istoric: niciun cont."""
+    try:
+        return _uc_tenants.cont_propus_factura_primita(tenant_id, cui, descriere, ctx)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 

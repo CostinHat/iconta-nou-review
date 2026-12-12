@@ -242,6 +242,7 @@ export async function randeazaSetari(corp, nav) {
     corp.innerHTML = butonInapoi() + `
       <div class="panou">
         <h2 class="pf-titlu">Date profil</h2>
+        <p class="camp-ajutor" id="set-cod-operator" hidden></p>
         <label class="camp">
           <span class="camp-eticheta">Nume</span>
           <input id="set-nume" class="camp-input" type="text" value="${esc(u.nume)}">
@@ -254,6 +255,13 @@ export async function randeazaSetari(corp, nav) {
         <div class="" id="set-msg-profil"></div>
       </div>`;
     legaInapoi();
+    // [17.5-L2, AC456] codul permanent al operatorului: numai de citit (nu e parolă, nu dă acces; apare în jurnalul acțiunilor)
+    api.get("/cod-operator").then((r) => {
+      const z = corp.querySelector("#set-cod-operator");
+      if (!z || !r || !r.cod) return;
+      z.textContent = `Codul tău de operator: ${r.cod}. Apare în jurnalul acțiunilor în locul numelui; nu e parolă și nu dă acces.`;
+      z.hidden = false;
+    }).catch(() => {});
     corp.querySelector("#set-salveaza-profil").addEventListener("click", async () => {
       const msg = corp.querySelector("#set-msg-profil");
       const nume = corp.querySelector("#set-nume").value.trim();

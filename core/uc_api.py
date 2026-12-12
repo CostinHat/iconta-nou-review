@@ -157,12 +157,14 @@ def apiv1_factura_emite(tenant_id, corp, actx):
             r["descarcare"] = _cv_api.descarca_factura(
                 conn, schema, r["factura_id"],
                 corp.get("data_emitere") or _dt_api.today().isoformat())
+    # [17.5-L2, AC460] corpul structurat poartă codul stabil, pe lângă mesajul pentru om: moneda necunoscută și cursul BNR indisponibil
+    # pentru o monedă recunoscută sunt două diagnostice distincte (integratorul decide după `cod`, nu după text)
     if not r.get("ok", True) and r.get("cod") == "MONEDA_NECOTATA":
-        raise _erori.DateInvalide(r.get("mesaj"))      # [lot 2] aceeasi deosebire ca in ecran
+        raise _erori.DateInvalide({"cod": "MONEDA_NECOTATA", "mesaj": r.get("mesaj")})      # [lot 2] aceeasi deosebire ca in ecran
     if not r.get("ok", True) and r.get("cod") == "CURS_PREA_VECHI":
         raise _erori.Conflict(r)            # [R130] acelasi refuz cu iesire ca in ecran
     if not r.get("ok", True) and r.get("cod") == "CURS_INDISPONIBIL":
-        raise _erori.DateInvalide(r.get("mesaj"))
+        raise _erori.DateInvalide({"cod": "CURS_INDISPONIBIL", "mesaj": r.get("mesaj")})
     # [deficiența 368, decizia Costin 19.10.2026 „Se validează automat”] Cererea cu cheie API nu trece prin middleware-ul care validează
     # notele unei firme în partidă simplă (n-are `Bearer`), deci nota facturii se validează aici, ca notă internă, după commitul emiterii.
     # Notele cheii n-au autor (`creat_de_id` NULL). Un refuz nu strică emiterea: factura e emisă, iar refuzul îi spune integratorului de ce

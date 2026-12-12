@@ -28,7 +28,8 @@ def test_def_c128_achizitia_ic_refuza_furnizorul_din_romania():
         ic.valideaza_aic("RO14399840")   # DANTE INTERNATIONAL SA — CUI cu cifra de control verificată (CLAUDE.md „Date de test”)
     assert str(e.value) == ic.MESAJ_AIC_RO and ic.MESAJ_AIC_RO.split(": ", 1)[1].startswith(
         "cumpărarea de la el nu e achiziție intracomunitară "), e.value
-    assert ic.valideaza_aic("DE123456789") == ("DE", "123456789")
+    # [17.5-T] actualizat la AC419 (core/intracomunitar.py::valideaza_aic, regula formală DE): DE123456789 nu are cifra de control germană
+    assert ic.valideaza_aic("DE123456788") == ("DE", "123456788")
     assert ic.valideaza_aic("GR123456789") == ("EL", "123456789")   # Grecia pe VIES = EL (`desparte_cod_tva`)
 
 

@@ -1166,9 +1166,57 @@ def _refuz_fisa(e):
     return _erori.DateInvalide({"mesaj": str(e), "erori_campuri": [{"camp": camp, "mesaj": str(e)}]} if camp else str(e))
 
 
+def titular_diferit(cui, nume, tara=None):
+    """[17.5-L2, AC574] Un CUI cu cifra de control bună poate aparține altui titular. Pentru un CUI românesc valid, numele declarat se compară
+    cu referința disponibilă (ANAF; pe copia de test răspunsul simulat): la neconcordanță -> motivul (fișa nu se scrie până la clarificare),
+    altfel None. Variația tipografică („S.R.L.” = „SRL”) nu e neconcordanță (`clienti_api.nume_diferit`). Referința indisponibilă (ANAF nu
+    răspunde, CUI negăsit) nu confirmă nimic și nu oprește salvarea; CNP-ul și codul străin nu se compară aici."""
+    from core import anaf_api, identitate
+    c = "".join(str(cui or "").split()).upper()
+    if not c or not nume or (tara and str(tara).upper() != "RO") or identitate.motiv_cod_romanesc(c, tara):
+        return None
+    cifre = c[2:] if c.startswith("RO") else c
+    if not cifre.isdigit() or len(cifre) == 13:
+        return None
+    try:
+        rez = anaf_api.valideaza_cui([cifre])
+    except Exception:   # noqa: BLE001 — referința indisponibilă nu e o confirmare și nu oprește fișa
+        return None
+    r = rez[0] if rez else {}
+    den = " ".join(str(r.get("denumire") or "").split())
+    if not r.get("gasit") or not den or not clienti_api.nume_diferit(nume, den) or _acelasi_titular(nume, den):
+        return None
+    return ("CUI-ul %s aparține, după ANAF, firmei „%s”, iar numele scris e „%s”. Corectează numele sau CUI-ul înainte de a salva "
+            "partenerul." % (cifre, den, " ".join(str(nume).split())))
+
+
+_FORME_JURIDICE = {"SC", "SRL", "SA", "SNC", "SCS", "SCA", "PFA", "II", "IF", "SRLD", "SRL-D", "RA", "ONG"}
+
+
+def _acelasi_titular(nume, denumire):
+    """PURĂ. [AC574] Variația tipografică nu e neconcordanță: aceleași cuvinte, fără diacritice, punctuație, „SC” și forma juridică
+    („SC Alfa Comert S.R.L.” = „ALFA COMERT SRL” = „Alfa Comerț”)."""
+    import re as _re
+    import unicodedata as _ud
+
+    def _cuv(x):
+        x = _ud.normalize("NFKD", str(x or "")).encode("ascii", "ignore").decode().upper()
+        x = _re.sub(r"(?<=\b[A-Z])\.(?=[A-Z]\b)", "", x)   # S.R.L. -> SRL
+        return [w for w in _re.findall(r"[A-Z0-9]+(?:-[A-Z])?", x.replace(".", "")) if w not in _FORME_JURIDICE]
+    a, b = _cuv(nume), _cuv(denumire)
+    return bool(a) and a == b
+
+
+def _refuza_titular_diferit(date):
+    m = titular_diferit(getattr(date, "cui", None), getattr(date, "nume", None), getattr(date, "tara", None))
+    if m:
+        raise _erori.DateInvalide({"mesaj": m, "erori_campuri": [{"camp": "nume", "mesaj": m}]})
+
+
 def client_creeaza(tenant_id, date, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/clienti`; docstringul ei a ramas in stratul HTTP."""
     schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    _refuza_titular_diferit(date)   # [17.5-L2, AC574]
     try:
         with db.get_conn(schema) as conn:
             return clienti_api.creeaza_client(conn, **date.model_dump())
@@ -1211,6 +1259,7 @@ def furnizori_lista(tenant_id, status, ctx):
 def furnizor_creeaza(tenant_id, date, ctx):
     """[lotul 11, decizia 10.3] POST `/tenants/{tenant_id}/furnizori` — fișa nouă (CUI deja în fișe -> 409 cu furnizorul existent)."""
     schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    _refuza_titular_diferit(date)   # [17.5-L2, AC574]
     try:
         with db.get_conn(schema) as conn:
             return clienti_api.creeaza_furnizor(conn, **date.model_dump())
@@ -1223,6 +1272,7 @@ def furnizor_creeaza(tenant_id, date, ctx):
 def furnizor_actualizeaza(tenant_id, furnizor_id, date, ctx):
     """[lotul 11, decizia 10.3] PUT `/tenants/{tenant_id}/furnizori/{furnizor_id}` — numai câmpurile trimise; inexistent -> 404."""
     schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    _refuza_titular_diferit(date)   # [17.5-L2, AC574] numele și CUI-ul trimise împreună
     with db.get_conn(schema) as conn:
         if not clienti_api.detalii_furnizor(conn, furnizor_id):
             raise _erori.Inexistent("Furnizorul nu există (fișa a fost ștearsă?).")
@@ -1281,6 +1331,7 @@ def client_detalii(tenant_id, client_id, ctx):
 def client_actualizeaza(tenant_id, client_id, date, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/clienti/{client_id}`; docstringul ei a ramas in stratul HTTP."""
     schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    _refuza_titular_diferit(date)   # [17.5-L2, AC574] numele și CUI-ul trimise împreună
     with db.get_conn(schema) as conn:
         # [lotul 9] Un client INEXISTENT primea `200 {"ok": false}` — un refuz deghizat in raspuns,
         # fara motiv si fara cod. „N-am putut actualiza" si „clientul asta nu exista" nu sunt
@@ -4837,6 +4888,22 @@ def facturi_trimiteri_spv(tenant_id, ctx):
     return {str(r[0]): {"stare": r[1], "index_incarcare": r[2], "error_message": r[3]} for r in rows}
 
 
+def cont_propus_factura_primita(tenant_id, cui, descriere, ctx):
+    """[17.5-L2, AC503] GET `/tenants/{tenant_id}/facturi-primite/cont-propus`: {cont, motiv} pentru o linie a facturii primite de mână — contul
+    învățat al furnizorului (același CUI) are prioritate, apoi regula după denumirea liniei (6022 combustibil, 628 servicii executate de terți);
+    fără potrivire și fără istoric -> {cont: None} (contul rămâne la alegerea contabilului). Nu scrie nimic."""
+    from core import contare_facturi as _cf_sug
+    schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    cod = "".join(str(cui or "").split()).upper()
+    cod = cod[2:] if cod.startswith("RO") else cod
+    with db.get_conn(schema) as conn, conn.cursor() as cur:
+        pr = repo_efactura.contul_invatat_al_emitentului(cur, schema, cod) if cod else None
+    if pr and pr[0]:
+        return {"cont": pr[0], "motiv": "contul folosit ultima dată la acest furnizor"}
+    cs = _cf_sug.cont_dupa_linii([{"descriere": descriere}])
+    return {"cont": cs[0], "motiv": cs[1]} if cs else {"cont": None, "motiv": None}
+
+
 def facturi_primite_lista(tenant_id, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/facturi-primite`; docstringul ei a ramas in stratul HTTP."""
     from core import efactura_import as _ef
@@ -5127,6 +5194,8 @@ def achizitie_ic(tenant_id, corp, ctx):
             furnizor_nume = str(corp.get("furnizor_nume") or "").strip()
             data_fg = corp.get("data_faptului_generator") or None
         except (ValueError, KeyError) as e:
+            if getattr(e, "camp", None) == "cod_tva_furnizor":   # [17.5-L2, AC419] motivul la câmpul codului, nicio operațiune salvată
+                raise _erori.DateInvalide({"mesaj": str(e), "erori_campuri": [{"camp": "op-cod_tva_furnizor", "mesaj": str(e)}]})
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
         tip = "servicii intracomunitare primite (art. 278 alin. (2))" if corp.get("tip") == "servicii"               else "achiziție intracomunitară de bunuri (art. 268)"
         with conn.cursor() as _curp:
@@ -7254,6 +7323,12 @@ def _partener_din_corp(cui, nume, cheie, eticheta):
     er = _erori.ErorileFormularului("Nota nu s-a generat")
     if not cui:
         er.camp("op-%s_cui" % cheie, "Alege %s din Parteneri sau scrie CUI-ul și apasă „Verifică”." % eticheta)
+    else:
+        # [17.5-L2, AC574] CNP-ul / CUI-ul românesc greșit se refuză lângă câmp ÎNAINTEA scrierii notei (pe toate operațiunile cu partener)
+        from core import identitate as _ident
+        _m = _ident.motiv_cod_romanesc(cui)
+        if _m:
+            er.camp("op-%s_cui" % cheie, _m)
     if not nume:
         er.camp("op-%s_nume" % cheie, "Denumirea %s (o aduce „Verifică” de la ANAF)." % eticheta)
     er.refuza()
@@ -8030,6 +8105,41 @@ def nota_lichidare(tenant_id, corp, ctx):
             "linii": [[x[0], x[1], str(x[2])] for x in r["linii"]], **info})
 
 
+#: [17.5-L2, AC455] formele juridice ale societăților (Legea 31/1990): ele nu țin contabilitatea după OMFP 3103/2017
+_FORME_SOCIETATI = ("SRL", "SA", "SCA", "SNC", "SCS")
+
+
+def motiv_operatiune_exclusa(cur, schema, op):
+    """[17.5-L2, AC455] Motivul pentru care forma juridică a firmei exclude operațiunea, sau None. OMFP 3103/2017, art. 1: reglementările se
+    aplică persoanelor juridice fără scop patrimonial (asociații, fundații, federații); o societate (SRL, SA…) sau o persoană fizică
+    autorizată nu înregistrează operațiuni ONG. Forma «Altă entitate (ONG, cooperativă, regie etc.)» le permite."""
+    if op == "taxare_inversa":
+        # [17.5-L2, AC425] CF art.331 alin.(1): taxarea inversă internă se aplică numai când furnizorul ȘI beneficiarul sunt înregistrați în scopuri
+        # de TVA conform art.316; codul special de la art.317 nu îndeplinește condiția (anaf_surse/cod_fiscal_227_2015_consolidat.txt)
+        cur.execute("SELECT platitor_tva, COALESCE(inreg_art317, false) FROM %s.firma_profil WHERE id = 1" % schema)
+        r = cur.fetchone()
+        if r and not r[0]:
+            return ("Taxarea inversă internă (art. 331 din Codul fiscal) se aplică numai între persoane înregistrate în scopuri de TVA conform "
+                    "art. 316. Firma nu e înregistrată conform art. 316%s, deci nota cu taxare inversă nu se generează pentru ea: factura "
+                    "furnizorului se înregistrează cu TVA, ca achiziție obișnuită (Facturi primite)."
+                    % (" (are numai codul special de la art. 317, care nu îndeplinește condiția)" if r[1] else ""))
+        return None
+    if op != "ong":
+        return None
+    cur.execute("SELECT tip_firma, forma_juridica FROM %s.firma_profil WHERE id = 1" % schema)
+    r = cur.fetchone()
+    tip, forma = ((r[0] or "").lower(), (r[1] or "").upper()) if r else ("", "")
+    if forma == "ALTA":
+        return None
+    if forma in _FORME_SOCIETATI or tip in ("srl", "pfa"):
+        cine = ("o societate (%s)" % forma) if forma in _FORME_SOCIETATI else ("o persoană fizică autorizată (partidă simplă)" if tip == "pfa"
+                                                                             else "o societate (SRL / SA)")
+        return ("Operațiunile ONG se înregistrează numai la persoanele juridice fără scop patrimonial (asociații, fundații), după OMFP "
+                "3103/2017, art. 1. Firma e %s: forma ei juridică le exclude. Pentru o asociație, alege în Date firmă forma «Altă entitate»."
+                % cine)
+    return None
+
+
 def nota_ong(tenant_id, corp, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/nota-ong`; docstringul ei a ramas in stratul HTTP."""
     from core import ong as _on
@@ -8037,6 +8147,10 @@ def nota_ong(tenant_id, corp, ctx):
         schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+        with conn.cursor() as _cur_f:   # [17.5-L2, AC455] forma juridică care exclude operațiunea: refuz numit, fără notă
+            _m_ong = motiv_operatiune_exclusa(_cur_f, schema, "ong")
+        if _m_ong:
+            raise _erori.DateInvalide(_m_ong)
         _uc_comun._cere_luna_deschisa(conn, schema, corp.get("data"))
         op = corp.get("operatie", "venit")
         try:
@@ -9538,7 +9652,8 @@ def factura_primita_valideaza(tenant_id, primita_id, corp, ctx):
                 # (din SPV sau dintr-un import de dinainte de reparație): confruntarea cu CUI-ul din Date firmă, ca la import
                 _rand_cui = repo_firma_profil.cui_firma_3(cur, schema)
                 # [17.5-Q10, F043] TVA-ul din XML care nu se reconciliază cu defalcarea pe cote nu se contabilizează (nicio notă scrisă)
-                refuz = _ef.alta_firma(f, _rand_cui[0] if _rand_cui else None) or _ef.neconcordanta_tva(f)
+                refuz = (_ef.alta_firma(f, _rand_cui[0] if _rand_cui else None) or _ef.neconcordanta_tva(f)
+                         or _cod_furnizor_invalid(f))   # [17.5-L2, AC574]
             except Exception as e:
                 refuz = "XML-ul nu se poate citi: %s" % str(e)[:200]
             if refuz:   # un singur refuz: XML-ul necitibil nu mai are ce confrunta
@@ -9562,6 +9677,8 @@ def operatiuni_date(tenant_id, ce, parametri, ctx):
         raise _erori.DateInvalide("Data nu e o dată calendaristică (aaaa-ll-zz): %r." % parametri.get("data"))
     with db.get_conn(schema) as conn:
         with conn.cursor() as cur:
+            if ce == "aplicabilitate":   # [17.5-L2, AC455] motivul pentru care forma juridică a firmei exclude operațiunea, arătat la deschidere
+                return {"motiv": motiv_operatiune_exclusa(cur, schema, parametri.get("op"))}
             if ce == "facturi_valuta":
                 from core import ops_valuta as _ov
                 tip = parametri.get("tip")
@@ -10108,6 +10225,15 @@ def spv_verifica_acum(tenant_id, ctx):
     return dict(citire=rez, stare=spv_stare_firma(tenant_id, ctx))
 
 
+def _cod_furnizor_invalid(f):
+    """[17.5-L2, AC574] Factura din XML (primită sau importată în evidență) al cărei terț are un cod românesc (CUI / CNP) cu cifra de control
+    greșită nu se contabilizează: originalul rămâne primit, iar documentul nu intră în evidență până la clarificare. -> motivul sau None."""
+    from core import identitate as _ident
+    m = _ident.motiv_cod_romanesc(f.get("tert_cui"), f.get("cumparator_tara") if f.get("directie") == "emisa" else None)
+    return ("Factura nu se contabilizează până la clarificarea codului fiscal al partenerului: %s Cere emitentului factura corectată."
+            % m) if m else None
+
+
 def facturi_primite_import_xml(tenant_id, fisiere, ctx):
     """[lotul 6 pct.7b, 273] `spv_receive.importa_xml_manual` pentru fiecare fișier încărcat."""
     from core import spv_receive as _sr
@@ -10145,7 +10271,7 @@ def import_efactura(tenant_id, fisiere, ctx):
                     except ValueError as e:
                         rezultate["erori"].append(f"{nume}: {e}")
                         continue
-                    _alta = _ef.alta_firma(f, cui_firma)   # [clasa 599] factura între alte două firme nu intră
+                    _alta = _ef.alta_firma(f, cui_firma) or _cod_furnizor_invalid(f)   # [clasa 599] factura între alte două firme nu intră; [AC574]
                     if _alta:
                         rezultate["erori"].append(f"{nume}: {_alta}")
                         continue

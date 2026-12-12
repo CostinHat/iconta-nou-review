@@ -4,12 +4,12 @@
 
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { api, semnAjutor, ultimaCerere, arataMesaj, dataRo, ICOANE, CULORI_CARD, esc, focusFaraSalt, cate, refuzPeRand, confirmaCaseta } from "../api.js?v=eba84d58c0";
-import { randeazaAdminRaportari } from "./admin_raportari.js?v=ee73d9bd63";
+import { randeazaAdminRaportari } from "./admin_raportari.js?v=5fa34f71fe";
 import { randeazaAdminActivitate } from "./admin_activitate.js?v=4fa2160082";
 import { randeazaAdminSanatate } from "./admin_sanatate.js?v=5ca3b1cd8f";
 import { randeazaAdminAnalytics, marcheazaSesiuneInterna } from "./admin_analytics.js?v=225e8b7459";
 import { numeDeSalut } from "./salut.js?v=11b536ae17";
-import { panouNotificari, sectiuneFactor } from "./setari.js?v=9a1506776f";   // [17.10.2026, lotul 7] același panou ca în Setări cont   // [269] numele din salut, același loc ca pagina principală
+import { panouNotificari, sectiuneFactor } from "./setari.js?v=811736b17d";   // [17.10.2026, lotul 7] același panou ca în Setări cont   // [269] numele din salut, același loc ca pagina principală
 
 // iconite SVG inline (autonome)
 function svg(cheie, fg) {

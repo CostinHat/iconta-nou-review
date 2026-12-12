@@ -14,7 +14,7 @@ import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 import { textStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6, 275c] */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { optiuniTara as _optiuniTara, taraDinCui, nepotrivireTara } from "./tari_partener.js?v=47a26608a6";   // [lotul 12, C160] sursa unică
-import { butonSpreEcran } from "./ecran_destinatie.js?v=a4d4a558c3";  // [lotul 07.10 pct.2] refuzul care trimite în alt ecran are buton spre el
+import { butonSpreEcran } from "./ecran_destinatie.js?v=2a29c6dc9d";  // [lotul 07.10 pct.2] refuzul care trimite în alt ecran are buton spre el
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444] numele ANAF vs fișa clientului
 import { ciornaPeServer } from "../ciorna_formular.js?v=22572f14c3";   // [495] ciorna facturii pe server (transportul comun al ciornelor)
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 12, 459.1] datele aduse de la ANAF / VIES țin de CUI-ul lor
@@ -1148,7 +1148,9 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   corp.querySelector("#em-cui").addEventListener("change", (ev) => {
     viesValid = null;   // [326] alt cod: verificarea VIES de dinainte nu mai e a lui
     const t = taraDinCui(ev.target.value), sel = corp.querySelector("#em-tara");
-    if (t && sel && sel.value !== t) { sel.value = t; salveazaCiorna(); }
+    // [17.5-L2, AC422] lista cu căutare a țării (piesa DS) se redesenează din sursa ei numai la «change»: fără el, sursa spunea Germania, iar
+    // lista vizibilă rămânea «România»
+    if (t && sel && sel.value !== t) { sel.value = t; sel.dispatchEvent(new Event("change", { bubbles: true })); salveazaCiorna(); }
     curataRefuzulClientului();
     aratăStrain();
   });

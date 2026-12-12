@@ -44,9 +44,21 @@ def test_cnp_urile_de_test_trec_cifra_de_control():
 def test_randurile_ecranului_cota_goala_nu_devine_zero():
     r = A.randuri_din_corp([{"nume": " Ion ", "cnp": "ro 14399840", "cota": "33,5"}, {"nume": "Ana", "cnp": CNP_B, "cota": ""},
                             {"nume": "X", "cnp": CNP_C, "cota": "abc"}])
-    assert r[0] == {"nume": "Ion", "cnp": "14399840", "cota": 33.5, "rand_fisier": 1}
+    assert r[0] == {"nume": "Ion", "cnp": "14399840", "cota": 33.5, "rand_fisier": 1, "cota_beneficii": None}
     assert r[1]["cota"] is None and r[2]["cota"] == "abc"
     assert A.erori_cota_lipsa(r) == [{"camp": "as-2-cota", "mesaj": "Ana: scrie cota de participare (procent din capitalul social)."}]
+
+
+@pytest.mark.parametrize(("camp", "valoare"), [
+    ({}, None),
+    ({"cota_beneficii": ""}, None),
+    ({"cota_beneficii": "0"}, 0),
+    ({"cota_beneficii": "12,5"}, 12.5),
+])
+def test_randurile_ecranului_cota_beneficii_distincta_de_capital(camp, valoare):
+    [rand] = A.randuri_din_corp([{"nume": "Ion", "cnp": CNP_A, "cota": "33,5", **camp}])
+    assert rand["cota"] == 33.5
+    assert rand["cota_beneficii"] == valoare
 
 
 def test_suma_cotelor_100_refuz_numit_pe_campul_totalului():

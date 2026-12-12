@@ -276,6 +276,49 @@ def _schema_acces(cur):
     return erori
 
 
+def _plan_l2(plan):
+    """[17.5-L2, J1] Planul migrării jurnalului acțiunilor (tabele publice, fără coloane în schemele firmelor)."""
+    return (plan.fisier, plan.tabel, plan.coloana) == ("core/migrare_17_5_l2.py", "jurnal_actiuni", "id")
+
+
+#: [17.5-L2] obiectele publice ale migrării, în starea finală cerută
+_TABELE_L2 = ("operatori", "operator_nume", "jurnal_actiuni", "jurnal_activare")
+_DECLANSATORI_L2 = (("jurnal_actiuni", "jurnal_actiuni_numai_adaugare"), ("jurnal_actiuni", "jurnal_actiuni_fara_golire"),
+                    ("operatori", "operatori_cod_permanent"), ("users", "operatori_la_cont_nou"), ("users", "operatori_la_redenumire"),
+                    ("users", "operatori_la_stergere"))
+
+
+def _schema_l2(cur):
+    """[17.5-L2] [] dacă schema publică are starea finală a migrării: cele patru tabele, declanșatorii, jurnalul fără UPDATE / DELETE /
+    TRUNCATE pentru rolul aplicației, un cod pentru fiecare cont și momentul activării; altfel motivele."""
+    erori = []
+    for t in _TABELE_L2:
+        cur.execute("SELECT to_regclass(%s)", ("public." + t,))
+        if cur.fetchone()[0] is None:
+            erori.append("public.%s lipsește" % t)
+    if erori:
+        return erori
+    for tabel, nume in _DECLANSATORI_L2:
+        cur.execute("SELECT 1 FROM pg_trigger WHERE tgrelid = to_regclass(%s) AND tgname = %s AND NOT tgisinternal", ("public." + tabel, nume))
+        if cur.fetchone() is None:
+            erori.append("declanșatorul %s lipsește pe public.%s" % (nume, tabel))
+    cur.execute("SELECT has_table_privilege(current_user, 'public.jurnal_actiuni', 'UPDATE'), "
+                "has_table_privilege(current_user, 'public.jurnal_actiuni', 'DELETE'), "
+                "has_table_privilege(current_user, 'public.jurnal_actiuni', 'TRUNCATE'), "
+                "has_table_privilege(current_user, 'public.jurnal_actiuni', 'INSERT')")
+    upd, dele, trunc, ins = cur.fetchone()
+    if upd or dele or trunc or not ins:
+        erori.append("drepturile rolului aplicației pe public.jurnal_actiuni nu sunt numai de adăugare")
+    cur.execute("SELECT count(*) FROM public.users u WHERE NOT EXISTS (SELECT 1 FROM public.operatori o WHERE o.user_id = u.id)")
+    fara = cur.fetchone()[0]
+    if fara:
+        erori.append("%d conturi fără cod de operator" % fara)
+    cur.execute("SELECT count(*) FROM public.jurnal_activare WHERE id = 1")
+    if cur.fetchone()[0] != 1:
+        erori.append("momentul activării jurnalului lipsește")
+    return erori
+
+
 def _schema_revocari(cur):
     cur.execute("SELECT to_regclass('public.sesiuni_revocate')")
     if cur.fetchone()[0] is None:
@@ -450,6 +493,8 @@ def evalueaza(sha, conn=None, plan=None):
                     schema = public + _firme_k1(cur, scheme, rulat_la)
                 elif _plan_acces(plan):
                     schema = _schema_acces(cur)
+                elif _plan_l2(plan):
+                    schema = _schema_l2(cur)
                 else:
                     schema = criteriu_coloana(cur, au._schemele_tenant(cur), plan.tabel, plan.coloana)
         drift = drift_schema(conn, _git("show", "%s:tenant_template.sql" % sha))
@@ -514,6 +559,8 @@ def decizie_plan(ev, plan):
             return "refuz", "Schema publică nu este în starea inițială pentru S8."
         if _plan_revocari(plan) and (ev["drift"] or ev["schema"] != ["public.sesiuni_revocate lipsește"]):
             return "refuz", "Derivă independentă sau tabelă publică deja prezentă înainte de migrare."
+        if _plan_l2(plan) and (ev["drift"] or ev["schema"] != ["public.%s lipsește" % t for t in _TABELE_L2]):
+            return "refuz", "Schema publică nu este în starea inițială pentru 17.5-L2 (o parte a migrării există deja)."
         if k1 and ev["randuri"]:
             return "refuz", "registrul are deja un rând discordant pentru fișierul declarat: %s" % (ev["randuri"],)
         if [x for x in (ev["randuri"] or []) if x[1] == plan.digest]:

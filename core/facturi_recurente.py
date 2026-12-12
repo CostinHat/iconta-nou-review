@@ -527,6 +527,15 @@ def emite_scadente(schema, azi=None, doar=None):
                     from core import notificari_termene as _nt
                     _nt.notifica_pe_conexiune(conn, schema, TIP_AVERTISMENT,
                                               lambda nume, _s=s, _n=r.get("numar"), _a=_avert: text_avertisment(nume, _s, _n, _a, azi))
+                # [17.5-L2, J1/AC457] emiterea programată e o acțiune a sistemului: un eveniment, în ACEEAȘI tranzacție cu factura
+                from core import jurnal_actiuni as _jurnal
+                from core.pdf_util import data_ro as _data_ro_j
+                with conn.cursor() as cur:
+                    cur.execute("SELECT id FROM public.tenants WHERE schema_name = %s", (schema,))
+                    _tid = (cur.fetchone() or (None,))[0]
+                    _jurnal.inregistreaza(cur, felul="emitere programată (factură recurentă)", autor="sistem", tenant_id=_tid,
+                                          document_tip="facturi", document_ref=r.get("factura_id"),
+                                          descriere="a emis automat factura recurentă nr. %s din %s" % (r.get("numar"), _data_ro_j(azi)))
                 conn.commit()
                 emise.append({"sablon": s["id"], "factura": r.get("numar"), **({"avertismente": _avert} if _avert else {})})
                 if s.get("trimite_spv"):   # [lotul 13, 680] factura emisă automat pleacă singură în SPV (alegerea de pe șablon)

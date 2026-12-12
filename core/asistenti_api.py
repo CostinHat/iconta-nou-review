@@ -57,8 +57,10 @@ def lista_actori(conn, cabinet_id):
             f"""
             SELECT u.id, u.nume, u.prenume, u.email, u.rol, u.functie, u.activ,
                    u.poate_pregati, u.poate_valida, u.poate_depune,
-                   COALESCE(f.nr, 0) AS nr_firme
+                   COALESCE(f.nr, 0) AS nr_firme,
+                   'OP-' || lpad(o.cod::text, 6, '0') AS cod_operator   -- [17.5-L2, AC456] codul permanent al operatorului
               FROM public.users u
+              LEFT JOIN public.operatori o ON o.user_id = u.id
               LEFT JOIN (
                    SELECT {COL_USER} AS uid, COUNT(*) AS nr
                      FROM {TABEL_LEGATURA_FIRME}

@@ -105,6 +105,14 @@ def _fisa(campuri, permise, titlu, mesaj_nume, la_creare=True, existent=None):
         fin = {k: (c[k] if k in c else (existent or {}).get(k)) for k in ("cui", "tara", "judet")}
         for camp, motiv in nepotrivire_identitate(fin["cui"], fin["tara"], fin["judet"]):
             er.camp(camp, motiv)
+    # [17.5-L2, AC574] codul românesc declarat (CUI / CNP) cu cifra de control greșită nu devine identitatea partenerului: motivul stă la câmp,
+    # fișa nu se scrie (la editare cea veche rămâne neatinsă), iar contabilul îl corectează și salvează din nou
+    if c.get("cui") and not any(x["camp"] == "cui" for x in er.campuri):
+        from core import identitate as _ident
+        tara = c["tara"] if "tara" in c else (existent or {}).get("tara")
+        motiv = _ident.motiv_cod_romanesc(c["cui"], tara)
+        if motiv:
+            er.camp("cui", motiv)
     er.refuza()
     return c
 
@@ -248,6 +256,8 @@ def creeaza_client(conn, nume, cui=None, adresa=None, email=None, telefon=None,
                  c.get("cod_postal"), status, bool(afiliat), c.get("tara")))
             client_id = cur.fetchone()[0]
     _sincronizeaza_dupa(conn, "clienti", c)   # [lotul 13, 640]
+    from core import jurnal_actiuni as _jurnal
+    _jurnal.document("clienti", client_id)   # [17.5-L2, J1] referința fișei create, pe evenimentul cererii
     return {"ok": True, "client_id": client_id}
 
 
@@ -266,6 +276,8 @@ def creeaza_furnizor(conn, nume, cui=None, adresa=None, email=None, telefon=None
                  c.get("cod_postal"), status))
             furnizor_id = cur.fetchone()[0]
     _sincronizeaza_dupa(conn, "furnizori", c)   # [lotul 13, 640]
+    from core import jurnal_actiuni as _jurnal
+    _jurnal.document("furnizori", furnizor_id)   # [17.5-L2, J1]
     return {"ok": True, "furnizor_id": furnizor_id}
 
 

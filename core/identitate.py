@@ -103,3 +103,42 @@ def valideaza_cif(cif):
         return v, "cnp", m
     v, m = valideaza_cui(c)
     return v, "cui", m
+
+
+def motiv_cod_romanesc(cod, tara=None):
+    """[17.5-L2, AC574] Refuzul unui identificator ROMÂNESC declarat (CUI cu sau fără „RO”, CNP), sau None. Regula românească se aplică
+    numai codului românesc: țara declarată alta decât România, ori un cod cu prefixul altui stat („DE…”), nu se judecă aici. Golul nu e
+    treaba ei (persoana fizică fără cod, borderoul cu act de identitate). Sursa unică pentru fișa partenerului, factura emisă și primită,
+    achiziția de la agricultor și importurile (solduri, XML): motivul se pune la câmp ori la rând și codul nu devine identitate de partener."""
+    import re as _re
+    c = _re.sub(r"\s+", "", str(cod or "")).upper()
+    if not c:
+        return None
+    t = (tara or "").strip().upper()
+    if t and t != "RO":
+        return None
+    if c.startswith("RO"):
+        cifre = c[2:]
+        if not cifre.isdigit():
+            return "Codul fiscal %s nu e un CUI românesc: după „RO” urmează numai cifre." % c
+    elif c.isdigit():
+        cifre = c
+        if len(c) == 13 and c[0] in "123456789":
+            ok, motiv = valideaza_cnp(c)
+            if ok:
+                return None
+            if motiv == "cifra de control greșită":
+                return ("CNP-ul %s nu e valid: cifra de control (a 13-a) nu se potrivește cu celelalte cifre. Verifică CNP-ul în actul de "
+                        "identitate." % c)
+            return "CNP-ul %s nu e valid: %s." % (c, motiv)
+    else:
+        if t == "RO" and not _re.match(r"^[A-Z]{2}", c):
+            return "Codul fiscal %s nu e un CUI românesc: un CUI are numai cifre, eventual cu „RO” în față." % c
+        return None
+    ok, motiv = valideaza_cui(cifre)
+    if ok:
+        return None
+    if motiv == "cifra de control":
+        return ("CUI-ul %s nu e valid: cifra de control (ultima cifră) nu se potrivește cu celelalte cifre. Verifică CUI-ul în certificatul "
+                "de înregistrare al firmei." % c)
+    return "CUI-ul %s nu e valid: un CUI are 2–10 cifre (are %d)." % (c, len(cifre))

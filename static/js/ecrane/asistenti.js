@@ -112,7 +112,7 @@ function randActor(a, corp, nav) {
     <div class="asi-rand-sus">
       <div>
         <div class="asi-nume"><button type="button" class="btn-link" data-act="vezi" data-fara-actiune="deschide fișa asistentului">${esc(nume)}</button> ${inactivBadge}</div>
-        <div class="asi-rol">${rolText} · ${cate(a.nr_firme, "firmă", "firme")}</div>
+        <div class="asi-rol">${rolText} · ${cate(a.nr_firme, "firmă", "firme")}${a.cod_operator ? ` · <span class="asi-cod" title="Codul permanent al operatorului: apare în jurnalul acțiunilor; nu e parolă și nu dă acces">cod ${esc(a.cod_operator)}</span>` : ""}</div>
       </div>
       <div class="asi-actiuni-rand">
         <button class="buton-mic mig-buton-mic" data-act="edit">Editează</button>

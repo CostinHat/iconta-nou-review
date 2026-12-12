@@ -5,6 +5,7 @@ Strat 1: text + fir de mesaje + contor necitite (becul rosu). Imagini si AI: ult
 [15.10.2026, deficienta 270d] Doua feluri de fir (`raportari.tip`): `sesizare` si `cerere_import` (cererea de import din alta
 aplicatie, cu `aplicatie` = de unde migreaza cabinetul). Fisierele firului stau in depozitul privat (`core.fisiere_private`, C36).
 """
+import re
 import psycopg2.extras as _E
 
 from core import fisiere_private as _fp
@@ -201,6 +202,33 @@ def contor_necitite(conn, autor_id):
     return {"ok": True, "necitite": int(n)}
 
 
+# [17.5-L2, AC437, decizia Costin 09.12.2026 10:00 / 10:04] Lista din Panou Admin › Raportări are un rând pe sesizare, în coloane: cabinet,
+# utilizator, subiect, dată. Subiectul îl scrie utilizatorul; când lipsește, lista arată un subiect GENERAT din începutul primului mesaj, din
+# care denumirea și CUI-ul firmelor-client ale cabinetului (și orice cod fiscal) lipsesc: ele rămân numai în conținutul sesizării deschise.
+SUBIECT_FARA_TEXT = "Sesizare fără subiect"
+_RE_COD_FISCAL = re.compile(r"(?:\b(?:CUI|CIF|cod fiscal)\s*:?\s*)?(?<![\w])(?:RO\s?)?\d{2,13}(?![\w])", re.I)
+
+
+def subiect_lista(subiect, text, firme=()):
+    """PURĂ. Subiectul din listă: cel scris de utilizator, întreg; altfel unul generat din primul rând al primului mesaj, fără denumirile și
+    CUI-urile din `firme` (perechi (denumire, cui) ale firmelor-client ale cabinetului) și fără niciun număr care poate fi cod fiscal."""
+    scris = " ".join(str(subiect or "").split())
+    if scris:
+        return scris
+    t = " ".join(str(text or "").strip().split("\n", 1)[0].split()) if text else ""
+    t = _RE_COD_FISCAL.sub(" ", t)
+    for nume, cui in firme or ():
+        for v in (nume, cui):
+            v = " ".join(str(v or "").split())
+            if len(v) >= 2:
+                t = re.sub(re.escape(v), " ", t, flags=re.I)
+    t = re.sub(r"[(\[]\s*[)\]]", " ", t)
+    t = " ".join(t.split()).strip(" ,;:-–—·")
+    if len(t) > 80:
+        t = t[:80].rsplit(" ", 1)[0].rstrip(" ,;:-–—·") + "…"
+    return t or SUBIECT_FARA_TEXT
+
+
 # ---- ADMIN iConta (superadmin): vede toate raportarile ----
 def toate_raportarile(conn):
     """Pentru Admin iConta: toate firele, cu autor + cabinet + nr mesaje + necitite admin."""
@@ -219,10 +247,17 @@ def toate_raportarile(conn):
             "  LEFT JOIN public.users u ON u.id = r.autor_id "
             "  LEFT JOIN public.accounting_firms af ON af.id = r.cabinet_id "
             " ORDER BY r.ultim_mesaj_la DESC")
+        randuri = cur.fetchall()
+        cur.execute("SELECT accounting_firm_id, nume, cui FROM public.tenants WHERE accounting_firm_id = ANY(%s)",
+                    (sorted({r["cabinet_id"] for r in randuri if r["cabinet_id"] is not None}),))
+        firme = {}
+        for f in cur.fetchall():
+            firme.setdefault(f["accounting_firm_id"], []).append((f["nume"], f["cui"]))
         fire = []
-        for r in cur.fetchall():
+        for r in randuri:
             fire.append({
                 "id": r["id"], "subiect": r["subiect"], "stare": r["stare"],
+                "subiect_lista": subiect_lista(r["subiect"], r["text"], firme.get(r["cabinet_id"], ())),   # [17.5-L2, AC437]
                 "tip": r["tip"], "aplicatie": r["aplicatie"],
                 "creat_la": r["creat_la"].isoformat(),
                 "ultim_mesaj_la": r["ultim_mesaj_la"].isoformat(),

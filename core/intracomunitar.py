@@ -160,6 +160,32 @@ MESAJ_AIC_RO = ("Codul de TVA al furnizorului începe cu RO, deci furnizorul e �
                 "dintr-un alt stat membru, scrie codul lui de TVA de acolo (ex. DE123456789).")
 
 
+def _cifra_control_de(nr):
+    """PURĂ. Codul german de TVA (USt-IdNr.): 9 cifre, prima diferită de 0, ultima = cifra de control ISO 7064 MOD 11,10."""
+    if not re.fullmatch(r"[1-9]\d{8}", nr or ""):
+        return False
+    p = 10
+    for c in nr[:8]:
+        s = (int(c) + p) % 10 or 10
+        p = (2 * s) % 11
+    k = 11 - p
+    return (0 if k == 10 else k) == int(nr[8])
+
+
+#: [17.5-L2, AC419] regulile formale ale statelor pentru care forma codului se verifică la câmp, înaintea VIES
+_FORMAL = {"DE": (_cifra_control_de, "un cod german are 9 cifre, iar ultima e cifra de control a celorlalte")}
+
+
+def motiv_format_cod_tva(tara, nr):
+    """[17.5-L2, AC419] Motivul pentru care codul nu respectă regula formală a statului (cifra de control), sau None. Controlul formal
+    NU confirmă înregistrarea: aceea o spune numai VIES (un cod corect formal poate fi neînregistrat, iar VIES indisponibil are mesajul lui)."""
+    r = _FORMAL.get(tara)
+    if r and not r[0](nr):
+        return ("Codul de TVA %s%s nu e valid pentru %s: %s. Verifică-l pe factura furnizorului; operațiunea nu se înregistrează cu acest "
+                "cod. (Controlul formal nu confirmă înregistrarea în VIES.)" % (tara, nr, tara, r[1]))
+    return None
+
+
 def valideaza_aic(cod_tva_furnizor):
     """Achiziția intracomunitară (bunuri: CF art.273 alin.(1) — bunurile ajung „către un stat membru, altul decât cel de plecare”; servicii:
     CF art.307 alin.(2) — prestatorul „nu este stabilit[ă] pe teritoriul României”) cere un furnizor dintr-un ALT stat membru: codul lui
@@ -167,6 +193,11 @@ def valideaza_aic(cod_tva_furnizor):
     tara, nr = desparte_cod_tva(cod_tva_furnizor)
     if tara == "RO":
         raise ValueError(MESAJ_AIC_RO)
+    m = motiv_format_cod_tva(tara, nr)   # [17.5-L2, AC419] regula formală a statului, la câmp, înaintea confirmării
+    if m:
+        e = ValueError(m)
+        e.camp = "cod_tva_furnizor"
+        raise e
     return tara, nr
 
 

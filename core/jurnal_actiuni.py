@@ -1,0 +1,283 @@
+# -*- coding: utf-8 -*-
+"""core/jurnal_actiuni.py — jurnalul acțiunilor (17.5-L2, contractul J1: AC456 codul permanent al operatorului, AC457 ce se înregistrează).
+
+UN SINGUR MECANISM DE SCRIERE. Ca autorul notelor (`core/autor_cerere`), evenimentul se ia din CERERE: middleware-ul pune contextul
+(`porneste`), iar `db.get_conn` cheamă `la_commit(conn)` chiar înaintea COMMIT-ului. Dacă tranzacția cererii a scris ceva
+(`pg_current_xact_id_if_assigned()` nenul) și ruta nu e în clasa I (stare personală de interfață), se adaugă un singur rând în
+`public.jurnal_actiuni`, ÎN ACEEAȘI TRANZACȚIE cu modificarea: o anulare a tranzacției sau o scriere eșuată a jurnalului le pierde pe amândouă.
+Un refuz (4xx) sau o cerere care n-a scris nimic nu produce eveniment; o cerere repetată care nu mai schimbă nimic (idempotentă) nici ea.
+
+În afara HTTP: `inregistreaza(cur, …)` cu `autor="sistem"` (lucrările programate) sau `autor="asistent_ai"` cu mandantul (asistentul AI).
+Clasa A · acces: intrarea și ieșirea din cont (`uc_auth`), exporturile (`EXPORTURI_A`) și refuzul unei acțiuni protejate pentru un
+utilizator autentificat (`refuz`) — un rând fiecare. Intrările eșuate, linkurile invalide și cererile anonime nu produc rânduri (rămân în
+jurnalul tehnic `public.audit_log` și în protecția S8).
+
+Descrierea nu poartă nume de persoane, e-mailuri, CNP-uri, parole sau conținutul documentelor: tipul acțiunii și referința documentului.
+Numele operatorului NU stă în eveniment: vederile îl caută în `public.operator_nume` la momentul evenimentului; după ștergerea contului
+rămâne numai codul.
+"""
+import contextvars
+import re
+
+#: rolurile, cum le scrie evenimentul (rolul de atunci)
+ROLURI = {"admin_firma": "administrator cabinet", "angajat": "asistent", "client": "client portal", "superadmin": "administrator platformă"}
+
+#: [J1 pct.2, clasa I] gesturi de stare personală de interfață și salvare automată: zero evenimente (T/ = /tenants/{tenant_id}/)
+CLASA_I = frozenset({
+    ("POST", "/notificari/citit"), ("POST", "/notificari/{nid}/citit"), ("POST", "/raportari/{rid}/citit"),
+    ("POST", "/cont/bun-venit-vazut"), ("POST", "/eu/educatie/patru-ochi/vazut"), ("POST", "/eu/inceput/firme-vazute"),
+    ("POST", "/eu/inceput/lucrez-singur"), ("POST", "/eu/anunturi/{aid}/confirma"),
+    ("GET", "/tenants/{tenant_id}/ciorne-formular/{formular}"), ("PUT", "/tenants/{tenant_id}/ciorne-formular/{formular}"),
+    ("DELETE", "/tenants/{tenant_id}/ciorne-formular/{formular}"),
+    ("GET", "/tenants/{tenant_id}/rapoarte-salvate"), ("POST", "/tenants/{tenant_id}/rapoarte-salvate"),
+    ("DELETE", "/tenants/{tenant_id}/rapoarte-salvate/{vid}"),
+    # clasa C: reînnoirea sesiunii nu e o acțiune
+    ("POST", "/auth/reinnoieste"),
+})
+
+#: [J1 pct.2, A(c)] exporturile care se înregistrează la reușită, deși nu scriu date
+EXPORTURI_A = {
+    ("GET", "/gdpr/export-cabinet"): "a descărcat exportul cabinetului",
+    ("POST", "/tenants/{tenant_id}/plata-salarii-fisier"): "a descărcat fișierul de plată a salariilor",
+    ("POST", "/tenants/{tenant_id}/facturi/export-saga"): "a descărcat exportul în masă SAGA",
+    ("POST", "/tenants/{tenant_id}/facturi/export-winmentor"): "a descărcat exportul în masă WinMentor",
+    ("GET", "/tenants/{tenant_id}/jurnal-actiuni/pdf"): "a descărcat PDF-ul jurnalului acțiunilor",
+    ("GET", "/jurnal-actiuni/pdf"): "a descărcat PDF-ul jurnalului acțiunilor",
+}
+
+#: verbele acțiunii, după ultimul segment al rutei (`…/{id}/valideaza`) sau după metodă
+_VERBE = {
+    "valideaza": "a validat", "valideaza-tot": "a validat", "respinge": "a respins", "storneaza": "a stornat", "sterge": "a șters",
+    "aproba": "a aprobat", "trimite": "a trimis", "depune": "a depus", "anuleaza": "a anulat", "emite": "a emis",
+    "contabilizeaza": "a contabilizat", "importa": "a importat", "import": "a importat", "suspenda": "a suspendat",
+    "reactiveaza": "a reactivat", "revoca": "a revocat", "invita": "a invitat", "permisiuni": "a schimbat permisiunile",
+    "blocheaza": "a blocat", "deblocheaza": "a deblocat", "inchide": "a închis", "redeschide": "a redeschis", "genereaza": "a generat",
+    "transforma": "a transformat", "plateste": "a plătit", "incaseaza": "a încasat", "reconciliaza": "a reconciliat",
+    "tratat": "a tratat", "mesaj": "a scris un mesaj", "iesire": "a ieșit din cont",
+}
+_METODA = {"POST": "a înregistrat", "PUT": "a modificat", "PATCH": "a modificat", "DELETE": "a șters", "GET": "a cerut"}
+
+_cerere = contextvars.ContextVar("iconta_jurnal_actiuni", default=None)
+
+
+def porneste(scope, ctx):
+    """Contextul cererii (middleware-ul `_autor_si_note_in_coada`): -> tokenul pentru `opreste`. `ctx` = contextul autentificat."""
+    return _cerere.set({"scope": scope, "uid": ctx.get("uid"), "rol": ctx.get("rol"), "cabinet": ctx.get("firm"), "scris": False})
+
+
+def opreste(token):
+    _cerere.reset(token)
+
+
+def document(tip, ref):
+    """Documentul CREAT de cererea curentă (id-ul se află abia la INSERT): evenimentul cererii îl poartă ca referință. No-op în afara unei
+    cereri; primul document numit rămâne (o acțiune care creează mai multe documente le are pe toate în detaliul ei)."""
+    c = _cerere.get()
+    if c is not None and ref is not None and not c.get("doc"):
+        c["doc"] = (str(tip), str(ref))
+
+
+def sablon(scope):
+    """(metoda, șablonul rutei) din scope-ul cererii (FastAPI pune ruta potrivită în `scope["route"]`)."""
+    r = scope.get("route") if scope else None
+    return (scope or {}).get("method", ""), getattr(r, "path", None) or (scope or {}).get("path", "")
+
+
+def document_din_ruta(cale, params):
+    """PURĂ. (tip, referință) — ultimul parametru `{…_id}` / `{id}` al rutei, numit după segmentul dinaintea lui (`/facturi/{factura_id}`
+    -> ("facturi", "12")); fără parametru de document -> (None, None). `tenant_id` și parametrii de cabinet nu sunt documente."""
+    seg = [s for s in (cale or "").split("/") if s]
+    tip = ref = None
+    for i, s in enumerate(seg):
+        m = re.fullmatch(r"\{(\w+)\}", s)
+        if not m or m.group(1) in ("tenant_id", "firm_id", "cabinet_id"):
+            continue
+        val = (params or {}).get(m.group(1))
+        if val is None or i == 0:
+            continue
+        tip, ref = seg[i - 1], str(val)
+    return tip, ref
+
+
+#: descrierile rutelor pe care regula generală nu le spune bine
+DESCRIERI = {
+    ("POST", "/auth/iesire"): "a ieșit din cont",
+    ("POST", "/auth/login"): "a intrat în cont",
+    ("POST", "/securitate/factor"): "a schimbat factorul al doilea de autentificare",
+}
+
+
+def descriere_din_ruta(metoda, cale, params):
+    """PURĂ. Descrierea pentru contabil, din felul acțiunii și referința documentului (fără date personale): „a validat note nr. 12”."""
+    if (metoda, cale) in DESCRIERI:
+        return DESCRIERI[(metoda, cale)]
+    seg = [s for s in (cale or "").split("/") if s and not s.startswith("{")]
+    ultim = seg[-1] if seg else ""
+    verb = _VERBE.get(ultim) or _METODA.get(metoda, "a înregistrat")
+    tip, ref = document_din_ruta(cale, params)
+    obiect = tip or (seg[-2] if ultim in _VERBE and len(seg) > 1 else ultim) or "acțiunea"
+    return ("%s %s nr. %s" % (verb, obiect.replace("-", " "), ref)) if ref else ("%s %s" % (verb, obiect.replace("-", " ")))
+
+
+def _nivel(document_ref, tenant_id, cabinet_id):
+    return "document" if document_ref else ("firma" if tenant_id else ("cabinet" if cabinet_id else "platforma"))
+
+
+def inregistreaza(cur, *, felul, descriere, clasa="D", autor="om", uid=None, rol=None, cabinet_id=None, tenant_id=None,
+                  document_tip=None, document_ref=None, mandant_uid=None):
+    """Adaugă UN eveniment pe cursorul dat (tranzacția efectului). `autor`: „om” (`uid` = autorul), „sistem” (fără operator), „asistent_ai”
+    (`mandant_uid` = operatorul în numele căruia a lucrat). Cabinetul se deduce din firmă când lipsește. -> id-ul evenimentului."""
+    if tenant_id is not None and cabinet_id is None:
+        cur.execute("SELECT accounting_firm_id FROM public.tenants WHERE id = %s", (tenant_id,))
+        r = cur.fetchone()
+        cabinet_id = r[0] if r else None
+    cine = uid if autor == "om" else (mandant_uid if autor == "asistent_ai" else None)
+    cur.execute(
+        "INSERT INTO public.jurnal_actiuni (autor, cod_operator, rol, cabinet_id, tenant_id, nivel, clasa, felul, document_tip, "
+        "document_ref, descriere) VALUES (%s, (SELECT cod FROM public.operatori WHERE user_id = %s), %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+        "RETURNING id",
+        (autor, cine, ROLURI.get(rol, rol), cabinet_id, tenant_id, _nivel(document_ref, tenant_id, cabinet_id), clasa, felul[:200],
+         document_tip, None if document_ref is None else str(document_ref), descriere[:500]))
+    return cur.fetchone()[0]
+
+
+def _tenant_din(params):
+    try:
+        return int((params or {}).get("tenant_id")) if (params or {}).get("tenant_id") is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def la_commit(conn):
+    """Chemată de `db.get_conn` înaintea COMMIT-ului: un eveniment pentru tranzacția care a scris, o dată pe cerere."""
+    c = _cerere.get()
+    if c is None or c["scris"] or not c.get("uid"):
+        return
+    metoda, cale = sablon(c["scope"])
+    if metoda not in ("POST", "PUT", "PATCH", "DELETE") or (metoda, cale) in CLASA_I or (metoda, cale) in EXPORTURI_A:
+        return
+    with conn.cursor() as cur:
+        cur.execute("SELECT pg_current_xact_id_if_assigned() IS NOT NULL")
+        if not cur.fetchone()[0]:
+            return
+        params = c["scope"].get("path_params") or {}
+        tip, ref = document_din_ruta(cale, params)
+        descriere = descriere_din_ruta(metoda, cale, params)
+        if ref is None and c.get("doc"):   # documentul creat de cerere (POST pe colecție)
+            tip, ref = c["doc"]
+            descriere = "%s nr. %s" % (descriere, ref)
+        cabinet = c.get("cabinet")
+        if params.get("firm_id") is not None and c.get("rol") == "superadmin":   # acțiunea platformei asupra unui cabinet
+            try:
+                cabinet = int(params["firm_id"])
+            except (TypeError, ValueError):
+                pass
+        inregistreaza(cur, felul="%s %s" % (metoda, cale), descriere=descriere,
+                      clasa="A" if cale.startswith(("/auth/", "/asistenti", "/admin/cabinete", "/securitate/", "/anaf/oauth")) else "D",
+                      uid=c["uid"], rol=c.get("rol"), cabinet_id=cabinet, tenant_id=_tenant_din(params), document_tip=tip, document_ref=ref)
+    c["scris"] = True
+
+
+def eveniment_separat(ctx, scope, felul, descriere, clasa="A"):
+    """Un eveniment de acces (export reușit, refuz) într-o tranzacție proprie, după răspuns: nu are efect de date cu care să se lege."""
+    from core import db
+    params = (scope or {}).get("path_params") or {}
+    with db.get_conn() as conn, conn.cursor() as cur:
+        inregistreaza(cur, felul=felul, descriere=descriere, clasa=clasa, uid=ctx.get("uid"), rol=ctx.get("rol"),
+                      cabinet_id=ctx.get("firm"), tenant_id=_tenant_din(params))
+
+
+def dupa_raspuns(ctx, scope, status):
+    """Middleware, după răspuns: exportul reușit (A(c)) sau refuzul unei acțiuni protejate (403) pentru un utilizator autentificat (A(d))."""
+    metoda, cale = sablon(scope)
+    if not ctx or not ctx.get("uid"):
+        return
+    if status == 403:
+        eveniment_separat(ctx, scope, "REFUZ %s %s" % (metoda, cale),
+                          "acțiune refuzată (fără drept): %s" % descriere_din_ruta(metoda, cale, (scope or {}).get("path_params")))
+    elif status < 400 and (metoda, cale) in EXPORTURI_A:
+        eveniment_separat(ctx, scope, "%s %s" % (metoda, cale), EXPORTURI_A[(metoda, cale)])
+
+
+# ============================================================
+#  CONSULTAREA: document, firmă, cabinet (cu drepturile cititorului)
+# ============================================================
+PE_PAGINA = 50
+
+_SELECT = """SELECT j.id, j.moment, j.autor, j.cod_operator, j.rol, j.cabinet_id, j.tenant_id, t.nume AS firma, j.nivel, j.clasa, j.felul,
+       j.document_tip, j.document_ref, j.descriere, n.nume AS nume_operator
+  FROM public.jurnal_actiuni j
+  LEFT JOIN public.tenants t ON t.id = j.tenant_id
+  LEFT JOIN public.operator_nume n ON n.cod = j.cod_operator AND j.moment >= n.valabil_de_la
+                                  AND (n.valabil_pana_la IS NULL OR j.moment < n.valabil_pana_la)"""
+
+
+def cod_afisat(cod):
+    """PURĂ. OP-000001: seria numerică, cel puțin șase cifre (crește fără să schimbe codurile atribuite)."""
+    return None if cod is None else "OP-%06d" % int(cod)
+
+
+def filtre_sql(f):
+    """PURĂ. (condiții, valori) pentru filtrele unei vederi: perioada (de_la / pana_la, zile întregi), operatorul (cod), felul (text din
+    descriere / fel), documentul (tip + referință). Firma și cabinetul le pune apelantul, din drepturi — nu din cerere."""
+    cond, val = [], []
+    if f.get("de_la"):
+        cond.append("j.moment >= %s::date"); val.append(f["de_la"])
+    if f.get("pana_la"):
+        cond.append("j.moment < %s::date + 1"); val.append(f["pana_la"])
+    if f.get("operator"):
+        m = re.fullmatch(r"(?:OP-)?0*(\d{1,12})", str(f["operator"]).strip().upper())
+        cond.append("j.cod_operator = %s"); val.append(int(m.group(1)) if m else -1)
+    if f.get("fel"):
+        cond.append("(j.descriere ILIKE %s OR j.felul ILIKE %s)"); val += ["%%%s%%" % f["fel"]] * 2
+    if f.get("document_tip") and f.get("document_ref"):
+        cond.append("j.document_tip = %s AND j.document_ref = %s"); val += [f["document_tip"], str(f["document_ref"])]
+    return cond, val
+
+
+def lista(cur, perimetru, f, dupa=None, limita=PE_PAGINA):
+    """Evenimentele vederii, cele mai noi întâi, pe pagini (cursor = id-ul ultimului rând citit). `perimetru` = (condiții, valori) ale
+    drepturilor (firma, firmele permise, cabinetul). -> {randuri, total, urmatorul}."""
+    cond, val = filtre_sql(f)
+    pc, pv = perimetru
+    cond, val = pc + cond, pv + val
+    unde = (" WHERE " + " AND ".join(cond)) if cond else ""
+    cur.execute("SELECT count(*) FROM public.jurnal_actiuni j" + unde, val)
+    total = cur.fetchone()[0]
+    pag = list(val)
+    unde_p = unde
+    if dupa:
+        unde_p = (unde + " AND " if unde else " WHERE ") + "j.id < %s"
+        pag.append(int(dupa))
+    cur.execute(_SELECT + unde_p + " ORDER BY j.id DESC LIMIT %s", pag + [int(limita) + 1])
+    cols = [d[0] for d in cur.description]
+    randuri = [dict(zip(cols, r)) for r in cur.fetchall()]
+    urm = randuri[limita - 1]["id"] if len(randuri) > limita else None
+    out = []
+    for r in randuri[:limita]:
+        out.append({"id": r["id"], "moment": r["moment"].isoformat(), "autor": r["autor"], "operator": cod_afisat(r["cod_operator"]),
+                    "nume_operator": r["nume_operator"], "rol": r["rol"], "firma": r["firma"], "tenant_id": r["tenant_id"],
+                    "nivel": r["nivel"], "clasa": r["clasa"], "felul": r["felul"], "document_tip": r["document_tip"],
+                    "document_ref": r["document_ref"], "descriere": r["descriere"]})
+    return {"randuri": out, "total": total, "urmatorul": urm}
+
+
+def toate(cur, perimetru, f, plafon=5000):
+    """Selecția întreagă (PDF-ul): aceleași filtre și drepturi, fixate la începutul descărcării (o singură interogare)."""
+    out, dupa = [], None
+    while True:
+        p = lista(cur, perimetru, f, dupa=dupa, limita=500)
+        out += p["randuri"]
+        dupa = p["urmatorul"]
+        if not dupa or len(out) >= plafon:
+            return out[:plafon], p["total"]
+
+
+def autor_afisat(r):
+    """PURĂ. Cine apare în vedere: „sistem”, „asistent AI (în numele OP-…)”, altfel codul cu numele valabil atunci (fără nume, numai codul)."""
+    if r["autor"] == "sistem":
+        return "sistem"
+    cine = r["operator"] or "—"
+    if r.get("nume_operator"):
+        cine = "%s (%s)" % (cine, r["nume_operator"])
+    return ("asistent AI, în numele %s" % cine) if r["autor"] == "asistent_ai" else cine

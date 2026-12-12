@@ -6,21 +6,22 @@ import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=5f072d24c2";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme } from "./firme.js?v=a2532907dd";
+import { randeazaListaFirme } from "./firme.js?v=cd811faf1f";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=a448c1a106";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=923a551244";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
 import { tabelDS } from "../ds_piese.js?v=f5e2a31cdf";   // [17.5-F6] lista firmelor fiecărui card de consultanță
 import { randeazaMigrare } from "./migrare.js?v=67b33c5c3d";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
 import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=80b751d073"; // [p17_activitate]
-import { randeazaSetari } from "./setari.js?v=9a1506776f"; // [p28_setari]
+import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=751930ad7f";   // [17.5-L2, J1] jurnalul acțiunilor
+import { randeazaSetari } from "./setari.js?v=811736b17d"; // [p28_setari]
 import { randeazaRaporteaza } from "./raporteaza.js?v=d17e3dd06e"; // [p34_raporteaza] din Sinteza zilei („sesizări noi”)
 import { paginaPrincipala, legaBenzile } from "./salut.js?v=11b536ae17"; // [225 + 231] banda de sus, aceeași la ambele roluri
 import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
 import { randeazaTermene, etichetaZile } from "./termene.js?v=d486fea74d";
 import { randeazaValidat, titluCardCoada, noteDeValidatInCoada } from "./validat.js?v=92c0c8f47c";
 import { randeazaSupervizor } from "./supervizor.js?v=1e447c47be"; // [supervizor] rulare LA CERERE
-import { randeazaAsistenti } from "./asistenti.js?v=e49d9e892d";
+import { randeazaAsistenti } from "./asistenti.js?v=69951202e6";
 import { randeazaCapacitate } from "./capacitate.js?v=e1dc1a2e36"; // [p71_capacitate]
 import { randeazaTipare } from "./tipare.js?v=49402ff8b2"; // [p72_tipare]
 
@@ -459,8 +460,18 @@ function randeazaMeniuActivitate(corp, nav) {
         <div class="firme-optiune-titlu">Tipare de erori ${window._activAlerta ? '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--rosu-semafor);margin-left:6px"></span>' : ""}</div>
         <div class="firme-optiune-desc">Unde se greșește des și de ce — educație din respingerile reale</div>
       </button>
+      <button class="firme-optiune" id="opt-jurnal-actiuni" data-actiune="GET /jurnal-actiuni">
+        <div class="firme-optiune-icon accent-albastru">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h10v16H9z"/><path d="M5 8h4M5 12h4M5 16h4M12 8h4M12 12h4"/></svg>
+        </div>
+        <div class="firme-optiune-titlu">Jurnalul acțiunilor</div>
+        <div class="firme-optiune-desc">Cine ce a făcut, când, pe ce firmă și document — cu codul operatorului și PDF</div>
+      </button>
     </div>
   `;
+  // [17.5-L2, J1 pct.4] vederea cabinetului (filtrul «Firma» dă vederea firmei); drepturile le aplică serverul
+  corp.querySelector("#opt-jurnal-actiuni").addEventListener("click", () =>
+    nav.deschide("Jurnalul acțiunilor", (c) => randeazaJurnalActiuni(c, nav, { nivel: "cabinet" }), { nivel: "cabinet", lat: "tabel" }));
   corp.querySelector("#opt-jurnal").addEventListener("click", () =>
     nav.deschide("Activitatea echipei", (c) => randeazaActivitateCabinet(c, nav), { nivel: "cabinet" }));
   corp.querySelector("#opt-tipare").addEventListener("click", () =>

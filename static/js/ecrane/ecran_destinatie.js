@@ -10,7 +10,7 @@
 // Gard: `core/test_refuz_spre_ecran.py` (fiecare `ecran` emis de server are intrare aici, și fiecare ecran care afișează un
 // astfel de refuz trece prin `butonSpreEcran`).
 import { randeazaDateFirma } from "./date_firma.js?v=bbbbce52bf";
-import { panouConectareSPV } from "./setari.js?v=9a1506776f";
+import { panouConectareSPV } from "./setari.js?v=811736b17d";
 import { randeazaProduse } from "./produse_ecran.js?v=f08d8dedff";
 import { ecranClienti, ecranFurnizori } from "./clienti_ecran.js?v=4cd74c20a7";   // [lotul 11, decizia 10.3] fișa partenerului
 import { panouIntocmitor } from "./intocmitor_bilant.js?v=5d705395fe";            // [lotul 11, decizia 10.3] întocmitorul bilanțului
@@ -61,7 +61,7 @@ export const ECRANE = {
   salarii: {
     titlu: "Salariați",
     // [17.5-F8 pct. 4, AC232] `per` = luna constatării ({an, luna}): statul se deschide pe ea
-    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=a2532907dd"); await deschideSalariati(nav, tenantId, per); },
+    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=cd811faf1f"); await deschideSalariati(nav, tenantId, per); },
   },
   conectare_spv: {
     titlu: "Conectare SPV",
@@ -127,6 +127,11 @@ export function butonSpreEcran(zona, ecran, nav, tenantId, opt = {}) {
     if (typeof nav.dinRefuz === "function") nav.dinRefuz();
     e.deschide(nav, tenantId, inapoiLa, opt.camp || null, opt.marcheaza || null);   // [17.5-S, 11b] `marcheaza`: câmpurile necompletate de marcat la deschidere (numai Date firmă)
   });
-  zona.appendChild(b);
+  // [17.5-L2, AC572 — clasă] acțiunea stă pe rândul ei, sub textul refuzului: ultima propoziție a refuzului și „Deschide …” se disting la vedere
+  // și la citire (cititorul de ecran și textul ferestrei nu le lipesc într-un singur cuvânt)
+  const rand = document.createElement("p");
+  rand.className = "spre-ecran-rand";
+  rand.appendChild(b);
+  zona.appendChild(rand);
   return b;
 }

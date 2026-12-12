@@ -38,6 +38,12 @@ METODE = ("get", "post", "put", "delete", "patch", "head", "options", "api_route
 STARI_IN_APLICATIE = ("LIVE", "PARTIAL", "API", "INTERN")
 #: [11.2 pct.5] excepția: {"METODĂ /cale" sau "F<id>" sau "LIVE F<id>": "<nr deficiență>"} — reparația care cere ruta / funcționalitatea
 EXCEPTII = {
+    # [17.5-L2, AC456 / AC457 = 806] jurnalul acțiunilor cerut de Costin (decizia din 08.12.2026, contractul J1): vederile pe firmă / document
+    # și pe cabinet, PDF-ul selecției și codul permanent al operatorului din Setări cont (citiri; scrierea trece prin tranzacția fiecărei acțiuni)
+    "GET /tenants/{tenant_id}/jurnal-actiuni": "806", "GET /tenants/{tenant_id}/jurnal-actiuni/pdf": "806",
+    "GET /jurnal-actiuni": "806", "GET /jurnal-actiuni/pdf": "806", "GET /cod-operator": "806",
+    # [17.5-L2, AC503 = 807, sesizarea 3576] contul propus pe linia facturii primite de mână (citire; aceeași regulă ca la factura electronică)
+    "GET /tenants/{tenant_id}/facturi-primite/cont-propus": "807",
     # [656 / AC312] Sumele D216 arătate în formular vin din calculul fiscal al generatorului.
     "POST /declaratii/d216/previzualizare": "656",
     # [lotul 12] funcții CERUTE explicit de Costin (comanda 12.1 pct.8: „461 lista de parteneri și 477 introducerea manuală a facturilor

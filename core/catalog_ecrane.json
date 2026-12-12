@@ -2543,7 +2543,9 @@
     "id": "fluturas-de-salariu",
     "titlu": "Fluturaș de salariu",
     "cuvinte": [
-     "Fluturaș de salariu"
+     "Fluturaș de salariu",
+     "fluturași",
+     "fluturașul salariatului"
     ],
     "unde": "Salariați",
     "tinta": "card:salariati",
@@ -3596,7 +3598,9 @@
     "id": "importa-extrasul-de-banca",
     "titlu": "Importă extrasul de bancă",
     "cuvinte": [
-     "Importă extrasul de bancă"
+     "Importă extrasul de bancă",
+     "MT940",
+     "extras MT940"
     ],
     "unde": "Bancă",
     "tinta": "card:banca",
@@ -5083,7 +5087,8 @@
      "Preț de vânzare unitar (fără TVA)",
      "Produsul",
      "Suma PIC",
-     "Unitatea de măsură (numai produs nou)"
+     "Unitatea de măsură (numai produs nou)",
+     "producție în curs"
     ],
     "surse_ui": [
      "operatiuni_ecran.js/REGISTRU/productie"
@@ -5440,7 +5445,7 @@
     "titlu": "Achiziție intracomunitară",
     "ruta": "achizitie-ic",
     "campuri": [
-     "Cod TVA furnizor UE (ex. DE123456789)",
+     "Cod TVA furnizor UE (ex. DE123456788)",
      "Cont destinație",
      "Cota TVA %",
      "Data facturii",
@@ -5453,7 +5458,7 @@
      "Valoarea din factură (în moneda ei)"
     ],
     "cuvinte": [
-     "Cod TVA furnizor UE (ex. DE123456789)",
+     "Cod TVA furnizor UE (ex. DE123456788)",
      "Cont destinație",
      "Cota TVA %",
      "Data facturii",
@@ -8088,7 +8093,9 @@
     "id": "salveaza-reteta-articolului",
     "titlu": "Salvează rețeta articolului",
     "cuvinte": [
-     "Salvează rețeta articolului"
+     "Salvează rețeta articolului",
+     "rețetar",
+     "rețete"
     ],
     "unde": "Mișcări, fișe de magazie, coduri, nivel minim",
     "tinta": "ecran:Mișcări și fișe de magazie F1",
@@ -8133,7 +8140,9 @@
     "id": "atribuie-codul-articolului",
     "titlu": "Atribuie codul articolului",
     "cuvinte": [
-     "Atribuie codul articolului"
+     "Atribuie codul articolului",
+     "coduri de bare",
+     "cod de bare"
     ],
     "unde": "Mișcări, fișe de magazie, coduri, nivel minim",
     "tinta": "ecran:Mișcări și fișe de magazie F1",

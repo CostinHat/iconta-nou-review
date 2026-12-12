@@ -130,7 +130,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
   function leagaAlegerea(zona) {
     const buton = zona.querySelector("button[data-schimba-firma]");
     if (buton) buton.addEventListener("click", async () => {
-      const m = await import("./ecrane/firme.js?v=a2532907dd");
+      const m = await import("./ecrane/firme.js?v=cd811faf1f");
       m.alegeFirmaDinBara(nav);
     });
   }
@@ -606,7 +606,11 @@ export function creeazaNavigator(radacina, desktopRandator) {
           for (let j = i - 1; j >= 0; j--) vecini.push({ e: frati[j], dupa: false });
           for (let j = i + 1; j < frati.length; j++) vecini.push({ e: frati[j], dupa: true });
         }
-        const v = vecini.find((x) => !x.e.matches(SARIT) && vazut(x.e) && !x.e.closest("[data-fara-zona]") && !x.e.querySelector("input, select, textarea, form, [data-fara-zona]"));   // câmpurile de formular rămân în afara zonei
+        // [17.5-L2, AC755 — clasă] cardurile-opțiune ale unui meniu (`.firme-optiune`: «Destinatari», «Mesaj», «Anunțuri trimise») sunt acțiuni, nu note:
+        // grila lor rămâne deasupra și în afara listei, oricâte rânduri ar avea lista (DS cap.9)
+        const CARD_ACTIUNE = ".firme-meniu, .firme-optiune, .cab-card";
+        const v = vecini.find((x) => !x.e.matches(SARIT) && vazut(x.e) && !x.e.closest("[data-fara-zona]") && !x.e.querySelector("input, select, textarea, form, [data-fara-zona]")
+          && !x.e.matches(CARD_ACTIUNE) && !x.e.querySelector(CARD_ACTIUNE));   // câmpurile de formular și cardurile-acțiune rămân în afara zonei
         if (v) return v;
         const rez = _corp.querySelector(".rezumat-fix");
         const sus = rez ? [...rez.children].reverse().find((e) => vazut(e) && (e.matches(".sir-carduri, .cf-sumar") || (e.matches(".ds-rezumat") && !e.querySelector("input, select, button:not(.ds-rezumat-plie)")))) : null;
@@ -1098,7 +1102,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             if (!Number.isFinite(tid)) { console.warn("[clopot] link jurnal malformat:", n.link); return; }
             try {
               const { api } = await import("./api.js?v=eba84d58c0");
-              const { ecranJurnal } = await import("./ecrane/firme.js?v=a2532907dd");
+              const { ecranJurnal } = await import("./ecrane/firme.js?v=cd811faf1f");
               const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tid);
               if (!t) { console.warn("[clopot] firma notificării nu e în lista ta:", tid); return; }
               window._navGlobal.acasa();

@@ -307,6 +307,10 @@ def get_conn(schema=None):
             with conn.cursor() as cur:
                 cur.execute("SET iconta.utilizator TO %s", (str(_autor.uid()),))
         yield conn
+        # [17.5-L2, J1/AC457] evenimentul jurnalului acțiunilor intră în ACEEAȘI tranzacție cu modificarea cererii (sau niciunul): inert în afara
+        # unei cereri autentificate de modificare și pe o tranzacție care n-a scris nimic (`core/jurnal_actiuni.la_commit`)
+        from core import jurnal_actiuni as _jurnal
+        _jurnal.la_commit(conn)
         conn.commit()
     except Exception:
         # [C3] rollback-ul de aici nu are voie sa MASCHEZE eroarea originala: pe o conexiune moarta

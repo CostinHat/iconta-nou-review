@@ -66,7 +66,8 @@ function urmaresteCompletarea(corp, buton, lipsuri) {
   const actualizeaza = () => {
     if (!buton.isConnected) return;
     const l = lipsuri();
-    if (l.length) inactiv(buton, "Completează: " + l.join(", "));
+    if (l && l.motiv) inactiv(buton, l.motiv);   // [17.5-L2, AC571] o cale închisă (nu un câmp de completat): motivul ei, întreg
+    else if (l.length) inactiv(buton, "Completează: " + l.join(", "));
     else activ(buton);
   };
   ["input", "change"].forEach((ev) => corp.addEventListener(ev, actualizeaza));
@@ -89,17 +90,17 @@ import { fluxConcediu } from "./flux_concediu.js?v=e550c31fd7";  /* cm_flux_v1 *
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  /* [lotul 13, 655] suma scrisă de om, prin `numarRo` */
 import { MESAJ_NUMAR_RO } from "../api.js?v=eba84d58c0";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275, 289] */
-import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc } from "./facturi_ecran.js?v=65aebbd2cc";   // [lotul 13, 543] seria chitanțelor pe loc
-import { cautaInLista } from "./emitere_ecran.js?v=477ef8593e";   /* [lotul 12, 488] căutarea în listele lungi de articole */
+import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=9454badee9";   // [lotul 13, 543] seria chitanțelor pe loc
+import { cautaInLista } from "./emitere_ecran.js?v=35320c0a08";   /* [lotul 12, 488] căutarea în listele lungi de articole */
 import { ecranRip } from "./rip_ecran.js?v=bffa8562f1";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza } from "./coada_trimite.js?v=b26ef32cac";  /* [C11, 07.10.2026] bilanțul prin coadă */
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=a448c1a106";
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=923a551244";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F5, funcția 502]
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] șirul de carduri-rezumat de sub titlu
 import { ecranBorderou } from "./borderou_ecran.js?v=49b400e0ca";   /* [lotul 11, 450 / pct.23] borderoul de achiziție, lângă NIR */
 import { ecranEtransport } from "./etransport_ecran.js?v=20c93b6ac0";
 import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=67b33c5c3d";  // [p96_import_firma] + [Q4] import in masa
-import { butonSpreEcran } from "./ecran_destinatie.js?v=a4d4a558c3";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
+import { butonSpreEcran } from "./ecran_destinatie.js?v=2a29c6dc9d";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
 import { declaratiiPerFirma } from "./declaratii.js?v=94a148c892";  // [decl_firma_v1]
 import { CULORI as CULORI_VERDICT, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=c3f17eae78";  // renderer unic verdict control fiscal (DS cap.20)
 import { randeazaProduse } from "./produse_ecran.js?v=f08d8dedff";  // [produse_firma_v1]
@@ -544,7 +545,14 @@ export async function listaFirmelorMele(zona, nav, cautaMereu = false, laAlegere
 
 export function alegeFirmaDinBara(nav, laAlegere) {
   nav.deschide("Alege firma", (corp) => {
-    corp.innerHTML = `<h2 class="pf-titlu">Alege firma ${semnAjutor("F269")}</h2><div data-alege-firma></div>`;
+    // [17.5-L2, AC434] fereastra alegerii nu e un raport: bara de jos oferă acțiunea alegerii (rămâi pe firma în lucru = închide fără schimbare),
+    // nu «Descarcă PDF» (exportul de rezervă al cadrului se ia numai când fereastra n-are acțiunea ei)
+    corp.innerHTML = `<h2 class="pf-titlu">Alege firma ${semnAjutor("F269")}</h2><div data-alege-firma></div>
+      <div class="bara-fixa"><p class="ja-bara"><button type="button" class="buton-primar" id="af-ramai" data-fara-actiune="închide fereastra fără să schimbe firma în lucru">Rămâi pe firma în lucru</button></p></div>`;
+    corp.querySelector("#af-ramai").addEventListener("click", () => {
+      const x = (corp.closest(".fereastra") || document).querySelector(".nav-x");
+      if (x) x.click(); else nav.inapoi();
+    });
     listaFirmelorMele(corp.querySelector("[data-alege-firma]"), nav, true, laAlegere);
   }, { nivel: "cabinet" });
 }
@@ -4512,7 +4520,9 @@ function ecranNirNou(corp, nav, t, ctx) {
         </select></div>`}
         ${cuFactura ? "" : `<label class="camp" style="display:block;margin-bottom:8px;max-width:420px"><span class="camp-eticheta">Factura furnizorului a sosit?<span class="oblig">*</span></span>
           ${selectDaNu('id="sn-factura-sosita"', null, "Factura furnizorului a sosit")}
-          <span class="camp-ajutor">Nu = factură nesosită: datoria intră pe 408, iar TVA-ul stă neexigibil până la factură. ${laCost ? "Da = factura aduce ea marfa în stoc (Facturi primite), fără NIR." : "Da = alege factura, ca NIR-ul să se lege de ea."}</span></label>`}
+          <span class="camp-ajutor">Nu = factură nesosită: datoria intră pe 408, iar TVA-ul stă neexigibil până la factură. ${laCost ? "Da = factura aduce ea marfa în stoc (Facturi primite), fără NIR." : "Da = alege factura, ca NIR-ul să se lege de ea."}</span></label>
+        ${laCost ? `<div class="caseta-info" id="sn-spre-primite-loc" hidden><span class="ci-mesaj">Factura a sosit: la stocul la cost marfa intră în stoc din factura primită (Facturi primite → validare pe contul de stoc). Un NIR separat ar trece aceeași marfă a doua oară.</span>
+          <button type="button" class="buton-secundar" id="sn-spre-primite" data-fara-actiune="deschide Facturi primite; validarea facturii de acolo poartă acțiunea">Deschide Facturi primite</button></div>` : ""}`}
         <div class="camp-eticheta">${laCost ? "Articole: articolul (din listă sau nou) \u00b7 cantitate \u00b7 pre\u021b achizi\u021bie \u00b7 cot\u0103 TVA — marfa intră la cost (stoc cantitativ-valoric, CMP)" : "Articole: denumire \u00b7 cantitate \u00b7 pre\u021b achizi\u021bie \u00b7 pre\u021b raft (cu TVA) \u00b7 cot\u0103 TVA — marfa intră la preț de vânzare (global-valoric)"}</div>
         <div id="sn-linii">${liniiNir.map((_, i) => randLinieNir(i)).join("")}</div>
         <div class="camp-eticheta">Cost accesoriu — se repartizează proporțional în costul de achiziție. Contul de credit se confirmă de contabil. TVA transport 0%: fără TVA pe factura transportatorului.</div>
@@ -4561,6 +4571,8 @@ function ecranNirNou(corp, nav, t, ctx) {
     const v = (sel) => String((corp.querySelector(sel) || {}).value || "").trim();
     const poz = (sel) => (parseFloat(v(sel)) || 0) > 0;
     const l = [];
+    // [17.5-L2, AC571] la stocul la cost «Da» închide calea NIR-ului: aceeași marfă intră din factura primită, o singură dată
+    if (!cuFactura && laCost && v("#sn-factura-sosita") === "true") return { motiv: "Factura a sosit: marfa intră în stoc din Facturi primite, nu din NIR." };
     if (!v("#sn-numar")) l.push("numărul NIR");
     if (!v("#sn-data")) l.push("data");
     if (cuFactura ? !v("#sn-factura") : !v("#sn-factura-sosita")) l.push(cuFactura ? "factura primită" : "factura sosită (Da / Nu)");
@@ -4578,6 +4590,14 @@ function ecranNirNou(corp, nav, t, ctx) {
     if (poz("#sn-taxe") && !v("#sn-cont-taxe")) l.push("contul taxelor");
     return l;
   });
+  // [17.5-L2, AC571] «Da» la stocul la cost: drumul spre Facturi primite (peste NIR; „←” se întoarce aici), iar salvarea NIR-ului rămâne închisă
+  const sosita = corp.querySelector("#sn-factura-sosita"), sprePrimite = corp.querySelector("#sn-spre-primite-loc");
+  if (sosita && sprePrimite) {
+    const arata = () => { sprePrimite.hidden = sosita.value !== "true"; };
+    sosita.addEventListener("change", arata);
+    arata();
+    corp.querySelector("#sn-spre-primite").addEventListener("click", () => nav.deschide("Facturi primite", (c2) => primiteSPV(c2, nav, t.id, {})));
+  }
   corp.querySelector("#sn-plus").addEventListener("click", () => { liniiNir.push(linieNouaNir()); deseneazaLiniiNir(); });
   corp.querySelector("#sn-salveaza").addEventListener("click", async () => {
     curataEroriCamp(corp);
@@ -4770,6 +4790,13 @@ const CATEGORII_CASA = [
   ["depunere_banca", "Depunere la bancă (581=5311)"],
   ["avans_decontare", "Avans spre decontare (542=5311)"],
 ];
+// [17.5-L2, AC454] la partidă simplă (PFA, II, IF) nu există conturi: tipul spune operațiunea din registrul de încasări și plăți, fără formula
+// de contare (OMFP 170/2015, registrul de încasări și plăți)
+const CATEGORII_CASA_SIMPLA = {
+  incasare_client: "Încasare de la client", plata_furnizor: "Plată către furnizor", ridicare_banca: "Ridicare de numerar de la bancă",
+  depunere_banca: "Depunere de numerar la bancă", avans_decontare: "Avans de numerar pentru cheltuieli",
+};
+const categoriiCasa = (t) => CATEGORII_CASA.map(([v, l]) => [v, t && t.regim_contabil === "simpla" ? CATEGORII_CASA_SIMPLA[v] : l]);
 const EXPLICATII_CASA = {
   respinsa: { atentie: true, titlu: "Note respinse la validare",
     text: "corectezi operațiunea (o ștergi și o scrii din nou), iar nota nouă merge din nou la validare. Motivele:" },
@@ -5006,7 +5033,7 @@ function ecranDispozitieNoua(corp, nav, t, cheie) {
     <div class="grila-campuri" id="c-campuri" data-actiune="POST /tenants/{tenant_id}/casa/previzualizare">
       <label class="camp"><span class="camp-eticheta">Data</span><input type="date" id="c-data" class="camp-input" value="${dataIso()}"></label>
       <!-- [16.2-A, 753] „Tip” = un singur grup de 5 butoane pe tot rândul ferestrei (modelul M, ca „Tipul documentului” de la emitere): lista rămâne în pagină, nevăzută, ca sursă a valorii -->
-      <div class="camp em-tip-rand" id="c-l-cat" style="grid-column:1 / -1"><span class="camp-eticheta" id="c-cat-et">Tip<span class="oblig">*</span></span><select id="c-cat" class="camp-input" aria-labelledby="c-cat-et" data-butoane data-fara-piesa>${ALEGE}${CATEGORII_CASA.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></div>
+      <div class="camp em-tip-rand" id="c-l-cat" style="grid-column:1 / -1"><span class="camp-eticheta" id="c-cat-et">Tip<span class="oblig">*</span></span><select id="c-cat" class="camp-input" aria-labelledby="c-cat-et" data-butoane data-fara-piesa>${ALEGE}${categoriiCasa(t).map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></div>
       <label class="camp"><span class="camp-eticheta">Suma (lei)</span><input type="number" step="0.01" id="c-suma" class="camp-input"></label>
       <label class="camp" id="c-l-part"><span class="camp-eticheta">Partener</span><input type="text" id="c-part" class="camp-input" list="c-part-lista" autocomplete="off"><datalist id="c-part-lista"></datalist></label>
       <label class="camp" id="c-l-cui">

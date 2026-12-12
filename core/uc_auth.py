@@ -30,6 +30,12 @@ def login(date, ip=None):
             return {"necesita_cod": True}
         if r["ok"]:
             gard.sp.login_reset(conn,_email)
+            # [17.5-L2, J1 A(a)] intrarea reușită: un eveniment, în tranzacția intrării (intrarea eșuată nu produce niciunul)
+            from core import jurnal_actiuni as _jurnal
+            _u = r.get("user") or {}
+            with conn.cursor() as _cj:
+                _jurnal.inregistreaza(_cj, felul="POST /auth/login", descriere=_jurnal.DESCRIERI[("POST", "/auth/login")], clasa="A",
+                                      uid=_u.get("id"), rol=_u.get("rol"), cabinet_id=_u.get("firm"))   # cabinetul contului (fără cabinet: platforma)
         elif r.get("cod") != "CABINET_SUSPENDAT":
             alerta = gard.esec(conn,sursa,_email)
     gard.semnal(alerta)
