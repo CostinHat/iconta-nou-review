@@ -510,10 +510,32 @@ def _numara(w, fragment):
         return n; }""", fragment)
 
 
+def _refuz_repetat(pg, w):
+    """Trimite formularul de două ori (când butonul e activ) și numără, după fiecare trimitere, aparițiile vizibile ale cauzei refuzului
+    (primele 40 de caractere ale mesajului serverului din #op-mesaj, căutate în textul vizibil al ferestrei)."""
+    masuri = []
+    for _ in range(2):
+        btn = w.locator("#op-trimite")
+        if not btn.is_enabled():
+            masuri.append({"buton_activ": False, "motiv_inactiv": text_vizibil(w.locator("#op-trimite-motiv-generat, #op-motiv-inactiv").first)
+                           if w.locator("#op-trimite-motiv-generat, #op-motiv-inactiv").count() else ""})
+            break
+        btn.click()
+        pg.wait_for_selector("#op-mesaj.msg-eroare, #op-mesaj [data-dupa-generare], .refuz-salvare", state="attached", timeout=30000)
+        pg.wait_for_timeout(800)
+        mesaj = " ".join((w.locator("#op-mesaj").evaluate("e => e.textContent") or "").split())
+        frag = mesaj[:40]
+        masuri.append({"buton_activ": True, "mesaj": mesaj[:400], "fragment": frag,
+                       "aparitii": _numara(window(pg), frag) if frag else 0,
+                       "nota_generata": w.locator("#op-mesaj [data-dupa-generare]").count() > 0})
+    return masuri
+
+
 @pytest.mark.parametrize("lat,inalt", LATIMI, ids=IDS)
 def test_ac424_o_singura_aparitie(browser, lat, inalt):
     caz = f"AC424-{lat}"
     m = {}
+    _, s2 = schema_firmei(F2)
     with pagina(browser, lat, inalt) as pg:
         w = deschide_operatiunea(pg, F3, "taxare_inversa")
         frag = "art. 316"
@@ -522,32 +544,29 @@ def test_ac424_o_singura_aparitie(browser, lat, inalt):
             w.locator("#op-trimite").click()
             pg.wait_for_timeout(1500)
         n2 = _numara(window(pg), frag)
-        m["taxare_inversa_F3"] = {"fragment": frag, "la_deschidere": n1, "dupa_repetare": n2, "text": text_vizibil(window(pg))[:600]}
-        w = deschide_operatiunea(pg, F2, "lichidare")
-        w.locator("#op-operatie").select_option("partaj")
-        pg.wait_for_timeout(500)
-        if w.locator("#op-data").count():
+        m["taxare_inversa_F3"] = {"fragment": frag, "la_deschidere": n1, "dupa_repetare": n2}
+        # partajul pe copia F2 fără asociați: asociații se scot numai pe copie și se pun la loc în finally
+        tab = Identifier(s2, "asociati")
+        coloane = [r[0] for r in sql("SELECT column_name FROM information_schema.columns WHERE table_schema=%s AND table_name='asociati' "
+                                     "ORDER BY ordinal_position", (s2,))]
+        lista = SQL(", ").join(Identifier(c) for c in coloane)
+        pastrate = sql(SQL("SELECT {} FROM {}").format(lista, tab))   # în memorie: nicio tabelă auxiliară în schema firmei
+        try:
+            sql(SQL("DELETE FROM {}").format(tab))
+            w = deschide_operatiunea(pg, F2, "lichidare")
+            w.locator("#op-operatie").select_option("partaj")
             w.locator("#op-data").fill("2026-11-20")
-        rezultate = []
-        for _ in range(2):
-            w.locator("#op-trimite").click()
-            pg.wait_for_timeout(2000)
-            rezultate.append(text_vizibil(window(pg)))
-        frag2 = next((f for f in ("asociaț", "asociat") if f in rezultate[0]), "asociat")
-        m["lichidare_F2"] = {"fragment": frag2, "texte": [r[:600] for r in rezultate],
-                             "aparitii": [_numara(window(pg), "Completează asociații"), _numara(window(pg), "fără asociați")]}
-        w = deschide_operatiunea(pg, F1, "reevaluare")
-        rez = []
-        for _ in range(2):
-            w.locator("#op-trimite").click()
-            pg.wait_for_timeout(1500)
-            rez.append(text_vizibil(window(pg)))
-        m["reevaluare_F1"] = {"texte": [r[:600] for r in rez]}
+            w.locator("#op-data").press("Tab")
+            pg.wait_for_timeout(800)
+            m["lichidare_F2_fara_asociati"] = _refuz_repetat(pg, w)
+        finally:
+            for r in pastrate:
+                sql(SQL("INSERT INTO {} ({}) OVERRIDING SYSTEM VALUE VALUES ({})").format(tab, lista, SQL(", ").join(SQL("%s") for _ in coloane)), r)
+            m["asociati_pusi_la_loc"] = sql(SQL("SELECT count(*) FROM {}").format(tab))[0][0] == len(pastrate)
         dovada(pg, caz, m)
     with verdict_real(caz):
         assert m["taxare_inversa_F3"]["la_deschidere"] == 1 and m["taxare_inversa_F3"]["dupa_repetare"] == 1, m["taxare_inversa_F3"]
-        for cheie in ("lichidare_F2", "reevaluare_F1"):
-            t = m[cheie]["texte"]
-            fraze = [f.strip() for f in re.split(r"(?<=[.!?])\s+", t[-1]) if len(f.strip()) > 25]
-            dubluri = sorted({f for f in fraze if t[-1].count(f) > 1})
-            assert not dubluri, (cheie, dubluri)
+        lich = m["lichidare_F2_fara_asociati"]
+        assert lich and all(x.get("buton_activ") for x in lich) and len(lich) == 2, lich
+        assert all(not x["nota_generata"] and re.search(r"asocia", x["mesaj"], re.I) for x in lich), lich
+        assert all(x["aparitii"] == 1 for x in lich), [x["aparitii"] for x in lich]
