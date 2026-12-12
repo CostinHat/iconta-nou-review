@@ -1,0 +1,18 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "meniu",
+      "operator": "text_vizibil",
+      "valoare": "Destinatari",
+      "cheie": "dom:#an-op-cab .firme-optiune-titlu|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "propuneri",
+      "operator": "text_vizibil",
+      "valoare": "Mesaj",
+      "cheie": "dom:#an-op-msg:not(#an-propuneri *) .firme-optiune-titlu|text"
+    }
+  ]
+}

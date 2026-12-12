@@ -38,6 +38,29 @@ METODE = ("get", "post", "put", "delete", "patch", "head", "options", "api_route
 STARI_IN_APLICATIE = ("LIVE", "PARTIAL", "API", "INTERN")
 #: [11.2 pct.5] excepția: {"METODĂ /cale" sau "F<id>" sau "LIVE F<id>": "<nr deficiență>"} — reparația care cere ruta / funcționalitatea
 EXCEPTII = {
+    # [17.5-L22, AC757 = 808 (C351)] rutele intrate fără excepție înaintea lui E fb860fd4 (garda era roșie pe E): câte o cheie, cu lotul care a introdus-o;
+    # referința (scripts/rute_inainte_de_pilot.txt) și amprenta ei rămân neschimbate.
+    # 17.5-S3 (af12708b, AC370): ieșirea din cont care revocă sesiunea pe server
+    "POST /auth/iesire": "808",
+    # 17.5-K1 (8737c8a5, sesizările 3575–3578 / AC500–AC530): conturile bancare ale firmei, corecția TVA pe factură, validarea ciornelor din jurnal,
+    # paginile bonurilor, corecția liniei de extras, acoperirea sesizării și vectorul fiscal pe perioade
+    "GET /tenants/{tenant_id}/banca/conturi": "808", "POST /tenants/{tenant_id}/banca/conturi": "808",
+    "POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/corecteaza": "808",
+    "POST /tenants/{tenant_id}/bonuri/pagini": "808",
+    "POST /tenants/{tenant_id}/facturi/{factura_id}/corectie-tva": "808",
+    "POST /tenants/{tenant_id}/jurnal/valideaza-ciorne": "808",
+    "POST /raportari/{rid}/acopera": "808",
+    "GET /tenants/{tenant_id}/vector/perioade": "808", "POST /tenants/{tenant_id}/vector/perioade": "808",
+    "POST /tenants/{tenant_id}/vector/perioade/anaf": "808", "POST /tenants/{tenant_id}/vector/perioade/citeste": "808",
+    "DELETE /tenants/{tenant_id}/vector/perioade/{perioada_id}": "808",
+    # 17.5-S83 (1927ca08, AC411 / AC414): factorul al doilea al contului și starea alertei de e-mail din Panou Admin
+    "POST /securitate/factor": "808", "GET /admin/incident-email": "808",
+    # [17.5-L2 / 17.5-L22, AC456 / AC457 = 806] jurnalul acțiunilor cerut de Costin (decizia din 08.12.2026, contractul J1): vederile pe firmă /
+    # document și pe cabinet, PDF-ul selecției și codul permanent al operatorului din Setări cont (citiri; scrierea trece prin tranzacția acțiunii)
+    "GET /tenants/{tenant_id}/jurnal-actiuni": "806", "GET /tenants/{tenant_id}/jurnal-actiuni/pdf": "806",
+    "GET /jurnal-actiuni": "806", "GET /jurnal-actiuni/pdf": "806", "GET /cod-operator": "806",
+    # [17.5-L2 / 17.5-L22, AC503 = 807, sesizarea 3576] contul propus pe linia facturii primite de mână (citire; aceeași regulă ca la factura electronică)
+    "GET /tenants/{tenant_id}/facturi-primite/cont-propus": "807",
     # [656 / AC312] Sumele D216 arătate în formular vin din calculul fiscal al generatorului.
     "POST /declaratii/d216/previzualizare": "656",
     # [lotul 12] funcții CERUTE explicit de Costin (comanda 12.1 pct.8: „461 lista de parteneri și 477 introducerea manuală a facturilor

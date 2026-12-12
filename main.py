@@ -7644,11 +7644,13 @@ def cabinet_consultanta(ctx=Depends(cere_cabinet)):
 
 @app.get("/tenants/{tenant_id}/operatiuni-date")
 def operatiuni_date(tenant_id: int, ce: str = "", tip: str = "", data: str = "", relatie: str = "", dobanda: str = "", scadenta: str = "",
-                    ctx=Depends(cere_cabinet)):
+                    op: str = "", ctx=Depends(cere_cabinet)):
     """[lotul 13, 511 / 524] Listele din care formularele Operațiunilor aleg ce aplicația are deja (facturile în valută deschise, cu soldul
-    rămas și cursul de evidență). Nu scrie nimic. [17.5-F12, 501.4] `relatie`, `dobanda`, `scadenta`: conturile creanței la acordarea unui împrumut."""
+    rămas și cursul de evidență). Nu scrie nimic. [17.5-F12, 501.4] `relatie`, `dobanda`, `scadenta`: conturile creanței la acordarea unui împrumut.
+    [17.5-L22, C354] `op` (cu `ce=aplicabilitate`): operațiunea al cărei motiv de excludere se arată la deschidere (AC425 / AC455)."""
     try:
-        return _uc_tenants.operatiuni_date(tenant_id, ce, {"tip": tip, "data": data, "relatie": relatie, "dobanda": dobanda, "scadenta": scadenta}, ctx)
+        return _uc_tenants.operatiuni_date(tenant_id, ce, {"tip": tip, "data": data, "relatie": relatie, "dobanda": dobanda, "scadenta": scadenta,
+                                                           "op": op}, ctx)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 

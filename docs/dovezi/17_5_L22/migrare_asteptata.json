@@ -1,0 +1,7 @@
+{
+  "lot": "17.5-L22",
+  "fisier": "core/migrare_17_5_l2.py",
+  "digest": "a54ca99cbde7f5ced9fc2118f2557a1861ab515fe9bbdd288c722fc33cb945f4",
+  "tabel": "jurnal_actiuni",
+  "coloana": "id"
+}
