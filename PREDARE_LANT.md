@@ -1,6 +1,14 @@
 Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de lucru: §3 lotul, §4 deficiențele, §5 testarea, §6 publicarea, §7 datele cabinetului real, §8 raportul), apoi acest PREDARE_LANT.md, înainte de a începe.
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
+## LOTUL 17.5-L23 — lista unică și jurnalul după L22, pe K55 publicat (a53740e1)
+- STARE (14.12.2026, ~01:xx): poarta 2 VERDE pe C 8f638d15a5ce209d91ddaf1bb0fca5bb7b3c1d99 (2.851 de teste, 0 regresii; 45 / 535 / 7.153 s); poarta 1 pe C3 c1e15d50 ROȘU (e2e_pilot_x06 a.12 / e.7: scurtăturile AC433 numărate ca carduri, reparat în C4). «dupa» a.1 / a.2 trec; haiku_1 a.1 «corespunde», a.2 nejudecabil automat (interval_px). Publicarea prin `publica_lot.sh`, fără migrare.
+- E = a53740e1 (17.5-K55 publicat). Ramura `lucru/lot17-5l23`, worktree `~/iconta_lot17_5l23`; lanțul `~/lant_L23/{E,C}` (modulele externe numai în index).
+- Baza nativă pe E: `docs/dovezi/17_5_L23/baza.json` (2.841 / 1: `e2e_fundatie_17_5_F8` e.12, numerotat R038 / C361). «inainte» pe E: a.1 trece, a.2 pică (44 px).
+- C = c1e15d50 (C3; C1 003467d5, C2 c5df17ad). Copia de test: `~/.iconta/test.env` → `~/snapshot_17_5_L22` (b5e1def9…, neatins).
+- Rămân deschise: AC420, AC421, AC422, AC423, AC424 (decizie DS 440), AC425, AC426, AC429, AC430 (decizie), AC431, AC435, AC450, AC452, AC453 (destinațiile), AC770 (comunicarea perioadei), C353 (restul AC457); C348 pe 17.5-K56. Următorul C liber: C362.
+- Raport `~/lot_17_5_L23_raport.md`, ZIP `~/lot_17_5_L23.zip`, dosar `~/dovezi_17_5_L23/`.
+
 ## LOTUL 17.5-K55 — publicarea lucrării K54 (C54 d57a372b) după refacerea oracolului și a verificării independente, pe L22 publicat (39189ac9)
 - STARE (13.12.2026, ~15:xx): poarta 1 VERDE pe C55 1cef46f7d4f9ad42be37bb55ea31c121a6fa79cb (2.891 de teste, 0 regresii; 39 / 534 / 7.145 s). «dupa» a.1 / a.2 trec; haiku_1 a.1 / a.2 «corespunde». R12 pe C55: 0 tăieturi × 3, storno F1 deschis × 3; refuzul DS cap. 2 «Detaliu factură F1» preexistent. Publicarea prin `publica_lot.sh`, fără migrare.
 - E = 39189ac9 (17.5-L22 publicat). Ramura `lucru/lot17-5k54` (aceeași cu K54), worktree `~/iconta_lot17_5k54`; worktree-ul E pentru «inainte»: `~/lant_K55/E`.

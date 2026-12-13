@@ -25548,3 +25548,12 @@ Sursa: «auditul Pilot din 13.11.2026, 45 de poziții, pe versiunea 17.5-I»; de
 - «inainte» din worktree-ul E `~/lant_K55/E` (serverul pornit din E), apoi CSV-ul și capturile copiate în dosarul K55 al ramurii; «dupa» și haiku_1 din arborele C55, cu același server, pe aceeași copie restaurată.
 - Pre-poarta K55 (neoficială, numai a și b; c omisă prin comandă): a) `test_pilot_00_primii_pasi` rc 0, 1 caz, restaurarea finală reușită; b) nucleu + atinse E..C55, `-n 3 --dist loadfile`: 1.942 trecute, 3 sărite, rc 0.
 - R12 pe C55 cu profilul matricei aprobat separat de snapshotul porții, fără `--sincronizeaza-copia` (C358): 0 tăieturi × 3, storno deschis × 3; refuzul DS cap. 2 «Detaliu factură F1» (`fd-n-judet`) e preexistent, identic cu K54 și L22.
+
+## 13.12.2026 — Lotul 17.5-L23 (deciziile lui Code, pe varianta cea mai sigură; listate la E în raport)
+- AC766: explicațiile întregi (rupte pe rânduri) numai în formularul care le cere (`ajutorIntreg`: Achiziție intracomunitară). Regula generală DS (explicația pe un rând în formularele pe grupuri, fără derulare) rămâne: aplicată peste tot, a făcut formularul Decont să deruleze 22 px la 1366 × 768 (`e2e_lot15_1` 670). Extinderea la celelalte formulare cere decizia arhitectului (cele două reguli DS se contrazic).
+- AC769: semnalul bonului deja facturat folosește ruta existentă a listei facturilor, cu filtrul nou `bon_nr` + `bon_data` (aceeași condiție ca refuzul final), nu o rută nouă (garda „fără funcții noi”).
+- AC767: semnul «?» al celor patru ferestre deschide textele existente ale funcțiilor F018 / F008 / F103 / F008; textele registrului sunt înghețate de `e2e_ajutor_17_5_R2` (e.2), deci un text propriu ferestrei «Autentificare în doi pași» sau «Mesaj» nu s-a scris.
+- AC771: «Suspendă accesul» devine acțiunea principală a ferestrei (`data-actiune-principala`), iar alegerea obligatorie din butoane (`aria-pressed`) intră în regula comună a câmpurilor lipsă din `cadru.js`.
+- AC433: scurtăturile din «Zi de zi» folosesc clasa cardului (`firme-optiune`, cu id-urile `zilnic-*` neschimbate): o clasă nouă de buton era refuzată de verificatorul de design (fișier în afara listei permise).
+- AC424 / AC430: dublarea cauzei la clic pe formularul gol (la câmp și în caseta «NU s-a salvat») ține de mecanismul DS 440 (toate erorile deodată, în casetă); nemodificată fără decizie.
+- C361: roșul `e2e_fundatie_17_5_F8` de pe baza nativă se numerotează (R038, clasa a), nu se repară în lot (R2).
