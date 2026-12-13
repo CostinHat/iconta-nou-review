@@ -1278,7 +1278,7 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
 /* ----- Admin Raportari: split master-detail in fereastra fer-larg ----- */
 /* fereastra fer-larg: corpul devine flex column; split-ul ia spatiul ramas */
 /* [17.5-L23, AC763] lista și detaliul alăturate pe ambele file, de la prima desenare (nu numai după ce fereastra devine lată) */
-.rap-split {
+.rap-split, .fereastra.fer-larg .rap-split {
   display: flex;
   gap: 16px;
   flex: 1 1 auto;
@@ -1316,8 +1316,9 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
 
 /* [17.5-L23, AC763] pe ecranul îngust lista stă deasupra detaliului (după regulile de bază, ca să le înlocuiască) */
 @media (max-width: 900px) {
-  .rap-split { flex-direction: column; }
+  .rap-split, .fereastra.fer-larg .rap-split { flex-direction: column; }
   .rap-col-lista { flex: 0 0 auto; max-height: 45vh; }
+  .rap-col-fir { flex: 0 0 auto; }
   .rap-gol-lat { display: none; }
   .rap-gol-ingust { display: inline; }
 }
@@ -3655,6 +3656,13 @@ textarea.em-l-den { height: auto; field-sizing: content; min-height: 44px; max-h
 .fereastra-antet .cautare-in-fereastra .cautare-camp { height: 40px; }
 .fereastra-corp:has(> .fereastra-jos) { display: flex; flex-direction: column; }
 .fereastra-corp:has(> .fereastra-jos):not(.cu-zona) > * { flex: 0 0 auto; }
+/* [17.5-L23, AC763] Raportări își declară zonele (`.rap-split[data-fara-zona]`: lista și firul derulează fiecare în coloana lui): perechea ia restul ferestrei, ca
+   fereastra să nu deruleze, oricâte sesizări ar avea fila */
+.fereastra-corp:has(> .fereastra-jos):not(.cu-zona) > .rap-split { flex: 1 1 auto; min-height: 200px; }
+/* pe ecranul lat firul derulează în coloana lui, cu editorul și «Trimite» lipite jos în ea; pe cel îngust (coloanele una sub alta) fereastra derulează și editorul
+   rămâne lipit jos în fereastră (17.5-K1, AC517) */
+@media (min-width: 901px) { .fereastra .rap-col-fir { overflow-x: hidden; overflow-y: auto; } }
+@media (max-width: 900px) { .fereastra-corp:has(> .fereastra-jos):not(.cu-zona) > .rap-split { flex: 0 0 auto; } }
 .fereastra-corp > .fereastra-jos { position: sticky; bottom: -16px; z-index: 3; box-sizing: border-box; height: 72px; margin: auto -16px -16px; padding: 0 16px;
   display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #e9edf3; border-top: 1px solid var(--linie); flex: 0 0 auto; }
 /* [17.5, 789] bara fără nicio acțiune și fără motiv (ferestre de stare și meniuri) rămâne la locul ei, de 72 px, dar nu mai acoperă conținutul: fără fundal și fără linie, neclicabilă */

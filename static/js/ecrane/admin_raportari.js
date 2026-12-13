@@ -83,7 +83,7 @@ export async function randeazaAdminRaportari(corp, nav) {
     </div>
     <div class="rap-filtre"><input type="search" class="camp-input rap-cauta" id="rap-cauta" placeholder="Caută: subiect, cabinet, autor" aria-label="Caută în sesizări">
       <span class="tip-desc" id="rap-numar" role="status"></span> <span id="rap-inchise-loc"></span></div>
-    <div class="rap-split">
+    <div class="rap-split" data-fara-zona>   <!-- [17.5-L23, AC763] lista și firul își au zonele lor de derulare: zona navigatorului nu le amestecă (fila cu ≥ 8 sesizări muta firul în listă) -->
       <div class="rap-col-lista"><div id="rap-lista" class="rap-lista"><p class="ecran-nota">Se încarcă…</p></div></div>
       <div class="rap-col-fir" id="rap-fir">${GOL_FIR}</div>
     </div>
@@ -218,6 +218,8 @@ async function deschideSesizare(corp, nav, id) {
   `;
   randeazaMesaje(fir.querySelector("#rap-mesaje"), mesaje);
   randeazaLista(corp, nav); // reflecta becul/contoarele
+  // [17.5-L23, AC763] pe ecranul îngust firul stă sub listă: sesizarea aleasă se aduce în vedere, cu editorul și «Trimite» (AC517)
+  if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) fir.scrollIntoView({ block: "nearest" });
 
   const inputImg = fir.querySelector("#rap-img");
   const numeImg = fir.querySelector("#rap-img-nume");
