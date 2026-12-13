@@ -13,7 +13,7 @@ import { uitaFereastra, memoreazaFereastra, memoreazaCampul } from "./restaurare
 import { sesiune } from "./sesiune.js?v=6c87afbac5";
 import { api, esc, inchidereDialog, cate, ultimaCerere, dataRo, semnAjutor, semnAjutorGrup, confirmaCaseta } from "./api.js?v=eba84d58c0";  // esc canonic (cap.10): strip-html data-lossy inlocuit
 import { deschideAnsamblu } from "./ecrane/ansamblu.js?v=26b7462a53";  // [bun_venit_v1] "?" general (ansamblu)
-import { baraDeJos } from "./cadru.js?v=3e9b98b412";   // [15.1-E2, pct.3] bara de jos a ferestrei de lucru
+import { baraDeJos } from "./cadru.js?v=49e8da85e7";   // [15.1-E2, pct.3] bara de jos a ferestrei de lucru
 import { puneCautarea } from "./cautare.js?v=be81d27fff";   // [lotul 13, 681] căutarea globală din antet (versiunea o pune `versioneaza_assets.py --scrie`)
 import * as _coaja from "./coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
 import * as _versiune from "./versiune.js?v=9a0ee2174b";      // [R129] anunta o publicare noua, fara sa intrerupa
@@ -130,7 +130,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
   function leagaAlegerea(zona) {
     const buton = zona.querySelector("button[data-schimba-firma]");
     if (buton) buton.addEventListener("click", async () => {
-      const m = await import("./ecrane/firme.js?v=0eb6a9e6bc");
+      const m = await import("./ecrane/firme.js?v=cf3586faf3");
       m.alegeFirmaDinBara(nav);
     });
   }
@@ -1102,7 +1102,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             if (!Number.isFinite(tid)) { console.warn("[clopot] link jurnal malformat:", n.link); return; }
             try {
               const { api } = await import("./api.js?v=eba84d58c0");
-              const { ecranJurnal } = await import("./ecrane/firme.js?v=0eb6a9e6bc");
+              const { ecranJurnal } = await import("./ecrane/firme.js?v=cf3586faf3");
               const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tid);
               if (!t) { console.warn("[clopot] firma notificării nu e în lista ta:", tid); return; }
               window._navGlobal.acasa();

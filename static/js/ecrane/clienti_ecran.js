@@ -444,7 +444,7 @@ export async function ecranParteneriFirmei(corp, nav, t) {
   // [17.5-Q8, FINAL.4 / F018] adăugarea în registrul unic: alegerea rolului (client sau furnizor), apoi aceeași fișă nouă ca în Clienți / Furnizori
   // [17.5-Q12, F018] marcată `data-actiune-principala`: cadrul o mută în bara de jos ca acțiunea principală (harta barei de jos, rândul Parteneri, decizia r2)
   corp.querySelector("#pt-nou").addEventListener("click", () => nav.deschide("Fișă de partener", (c2) => {
-    c2.innerHTML = `<h2 class="pf-titlu">Fișă de partener</h2><p class="pf-intro">Ce fel de partener adaugi? Fișa se poate completa apoi și cu celălalt rol.</p>
+    c2.innerHTML = `<h2 class="pf-titlu">Fișă de partener ${semnAjutor("F018")}</h2><p class="pf-intro">Ce fel de partener adaugi? Fișa se poate completa apoi și cu celălalt rol.</p>
       <p><button type="button" class="buton-secundar" id="ptn-client" data-actiune="POST /tenants/{tenant_id}/clienti">Client</button>
         <button type="button" class="buton-secundar" id="ptn-furnizor" data-actiune="POST /tenants/{tenant_id}/furnizori">Furnizor</button></p>`;
     const alege = (fel) => async () => {

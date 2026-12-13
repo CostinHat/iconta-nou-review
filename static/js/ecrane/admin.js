@@ -3,13 +3,13 @@
 // Acum: cardul Raportari (raspuns la sesizari). Extensibil (adaugi un dict in DEF).
 
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
-import { api, semnAjutor, ultimaCerere, arataMesaj, dataRo, ICOANE, CULORI_CARD, esc, focusFaraSalt, cate, refuzPeRand, confirmaCaseta } from "../api.js?v=eba84d58c0";
-import { randeazaAdminRaportari } from "./admin_raportari.js?v=5fa34f71fe";
-import { randeazaAdminActivitate } from "./admin_activitate.js?v=4fa2160082";
+import { api, semnAjutor, ultimaCerere, arataMesaj, dataRo, ICOANE, CULORI_CARD, esc, focusFaraSalt, cate, refuzPeRand, confirmaCaseta, inactiv, activ } from "../api.js?v=eba84d58c0";
+import { randeazaAdminRaportari } from "./admin_raportari.js?v=9a0b06e9dc";
+import { randeazaAdminActivitate } from "./admin_activitate.js?v=5d1b748672";
 import { randeazaAdminSanatate } from "./admin_sanatate.js?v=5ca3b1cd8f";
 import { randeazaAdminAnalytics, marcheazaSesiuneInterna } from "./admin_analytics.js?v=225e8b7459";
 import { numeDeSalut } from "./salut.js?v=11b536ae17";
-import { panouNotificari, sectiuneFactor } from "./setari.js?v=811736b17d";   // [17.10.2026, lotul 7] același panou ca în Setări cont   // [269] numele din salut, același loc ca pagina principală
+import { panouNotificari, sectiuneFactor } from "./setari.js?v=376902b925";   // [17.10.2026, lotul 7] același panou ca în Setări cont   // [269] numele din salut, același loc ca pagina principală
 
 // iconite SVG inline (autonome)
 function svg(cheie, fg) {
@@ -23,7 +23,7 @@ const DEF = [
     actiune:(nav) => nav.deschide("Autentificare în doi pași", sectiuneFactor) },
   { cheie:"raportari", titlu:"Raportări", icon:"solicitari", ...CULORI_CARD.violet,   // [05.10.2026] „report” nu mai e în ICOANE — desena gol
     sinteza:"Răspunde la sesizările utilizatorilor",
-    actiune:(nav) => nav.deschide("Raportări", (corp) => randeazaAdminRaportari(corp, nav)) },
+    actiune:(nav) => nav.deschide("Raportări", (corp) => randeazaAdminRaportari(corp, nav), { lat: "larg" }) },   // [17.5-L23, AC763] lista și detaliul alăturate pe ambele file
   { cheie:"activitate", titlu:"Activitate cabinete", icon: "activitate", ...CULORI_CARD.verde,
     sinteza:"Cine e activ, cine nu",
     actiune:(nav) => nav.deschide("Activitate cabinete", (corp) => randeazaAdminActivitate(corp, nav)) },
@@ -234,7 +234,7 @@ async function randeazaAdminAnunturi(corp, nav) {
   }
   function pasMesaj(c, textPropunere) {
     c.innerHTML = `
-      <h2 class="pf-titlu">Mesaj</h2>
+      <h2 class="pf-titlu">Mesaj ${semnAjutor("F103")}</h2>
       <p class="mig-intro">C\u0103tre: <b id="an-catre">${esc(rezumat())}</b></p>
       <div class="camp" style="margin-bottom:10px"><label for="an-mesaj" class="camp-eticheta">Mesaj<span class="oblig">*</span></label>
         <textarea class="camp-input" id="an-mesaj" rows="4" style="resize:vertical;min-height:90px"></textarea></div>
@@ -248,6 +248,16 @@ async function randeazaAdminAnunturi(corp, nav) {
     ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; });
     if (textPropunere) { ta.value = textPropunere; ta.dispatchEvent(new Event("input")); }   // ales de om: „Preia în mesaj”
     const b = c.querySelector("#an-trimite");
+    // [17.5-L23, AC762] «Trimite» e activ numai cu destinatari aleși și text scris (un text numai din spații nu contează); altfel e inactiv, cu motivul în bară
+    const stareTrimite = () => {
+      const faraDest = !stare.segment || !cateCabinete(), faraText = !ta.value.trim();
+      if (faraDest && faraText) inactiv(b, "Alege destinatarii în «Destinatari» și scrie mesajul.");
+      else if (faraDest) inactiv(b, "Alege destinatarii în «Destinatari»: bifează «Toate cabinetele» sau cabinetele cărora le trimiți anunțul.");
+      else if (faraText) inactiv(b, "Completează: Mesaj");
+      else activ(b);
+    };
+    ta.addEventListener("input", stareTrimite);
+    stareTrimite();
     b.addEventListener("click", () => {
       const msg = c.querySelector("#an-msg");
       const mesaj = ta.value.trim();
@@ -260,6 +270,7 @@ async function randeazaAdminAnunturi(corp, nav) {
                                                        cabinet_id: null, data_afisare: c.querySelector("#an-data").value || null });
           arataMesaj(msg, `Trimis c\u0103tre ${cate(r.trimise, "cabinet", "cabinete")}. Îl găsești în «Anunțuri trimise».`, "ok");
           ta.value = "";
+          stareTrimite();
         } catch (e) { arataMesaj(msg, (e && e.mesaj) || "Anunțul nu s-a putut trimite.", "eroare"); }
       }, { textOk: "Trimite" });
     });

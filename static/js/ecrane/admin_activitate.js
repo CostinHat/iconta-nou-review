@@ -51,7 +51,7 @@ async function randeaza(corp, nav, mesajOk) {
   }
   if (!cabinete.length) {
     corp.innerHTML = `
-      <h2 class="pf-titlu">Cabinete</h2>
+      <h2 class="pf-titlu">Activitate cabinete ${semnAjutor("F109")}</h2>
       <div class="stare-goala">Niciun cabinet încă. Apar automat aici când se înregistrează primul (self-service).</div>`;
     return;
   }
@@ -77,8 +77,9 @@ async function randeaza(corp, nav, mesajOk) {
       </div>`;
   }).join("");
 
+  // [17.5-L23, AC771] lista poartă numele cardului și al traseului («Activitate cabinete»), cu semnul de ajutor al ferestrei
   corp.innerHTML = `
-    <h2 class="pf-titlu">Cabinete</h2>
+    <h2 class="pf-titlu">Activitate cabinete ${semnAjutor("F109")}</h2>
     <div class="rezumat-fix">
       <label class="camp" style="max-width:340px;margin-bottom:10px"><span class="camp-eticheta">Caută cabinet</span><input type="text" id="ac-cauta" class="camp-input" placeholder="nume cabinet"></label>
       <div id="ac-mesaj"></div>
@@ -144,7 +145,8 @@ async function randeaza(corp, nav, mesajOk) {
 // [645] fereastra suspendării: motivul (obligatoriu, butoane alăturate), nota internă (opțională), acțiunea jos
 function formularSuspendare(corp, c, dupa) {
   let motiv = null;
-  corp.innerHTML = `
+  // [17.5-L23, AC771] formularul (`data-formular`) e al butonului «Suspendă accesul»: fără motiv ales, bara îl arată inactiv, cu «Completează: Motivul suspendării»
+  corp.innerHTML = `<div data-formular>
     <h2 class="pf-titlu">Suspendă cabinetul ${semnAjutor("F109")}</h2>
     <p class="pf-intro"><b>${esc(c.nume || "")}</b> — cabinetul vede motivul la logare; administratorii lui primesc un email cu același motiv.</p>
     <fieldset class="camp" id="sus-motiv" style="border:0;padding:0;margin:0 0 12px">
@@ -158,7 +160,7 @@ function formularSuspendare(corp, c, dupa) {
     <div class="bara-fixa">
       <button class="buton-sters" id="sus-trimite" data-actiune="POST /admin/cabinete/{firm_id}/suspenda">Suspendă accesul</button>
       <div id="sus-msg"></div>
-    </div>`;
+    </div></div>`;
   corp.querySelectorAll("[data-motiv]").forEach((b) => b.addEventListener("click", () => {
     motiv = b.dataset.motiv;
     corp.querySelectorAll("[data-motiv]").forEach((x) => {

@@ -241,7 +241,7 @@ export async function randeazaSetari(corp, nav) {
   function randeazaProfil() {
     corp.innerHTML = butonInapoi() + `
       <div class="panou">
-        <h2 class="pf-titlu">Date profil</h2>
+        <h2 class="pf-titlu">Date profil ${semnAjutor("F008")}</h2>
         <p class="camp-ajutor" id="set-cod-operator" hidden></p>
         <label class="camp">
           <span class="camp-eticheta">Nume</span>
@@ -615,7 +615,8 @@ function asteaptaIntoarcerea(zona, inainte) {
 }
 
 export async function sectiuneFactor(corp) {
-  corp.innerHTML = '<div id="set-factor" class="panou" aria-live="polite">Se verifică setarea…</div>';
+  // [17.5-L23, AC767] titlul ferestrei «Autentificare în doi pași» (Setări cont și Panou Admin) are semnul de ajutor al autentificării
+  corp.innerHTML = `<h2 class="pf-titlu">Autentificare în doi pași ${semnAjutor("F008")}</h2><div id="set-factor" class="panou" aria-live="polite">Se verifică setarea…</div>`;
   const zona = corp.querySelector("#set-factor");
   let activ;
   try {

@@ -212,7 +212,8 @@ const REGISTRU = [
     C("cod_catalog", "Cod din catalog (HG 2139/2004)", "catalog", { cond: { camp: "operatie", val: "plus_mf" } }),
     C("dnf_luni", "Durată normală (luni, în plaja catalogului)", "numar", { cond: { camp: "operatie", val: "plus_mf" } }),
     C("data_pif", "Dată punere în funcțiune", "data", { cond: { camp: "operatie", val: "plus_mf" } }),
-    C("metoda", "Metodă amortizare", "select", { cond: { camp: "operatie", val: "plus_mf" }, optiuni: [["liniara","Liniară"],["degresiva","Degresivă"],["accelerata","Accelerată"],["superaccelerata","Superaccelerată"]] }),
+    // [17.5-L23, AC427 / C347] plusul de inventar nu dovedește un activ nou (CF art. 28 alin. (8¹)): «Superaccelerată» nu se oferă aici
+    C("metoda", "Metodă amortizare", "select", { cond: { camp: "operatie", val: "plus_mf" }, optiuni: [["liniara","Liniară"],["degresiva","Degresivă"],["accelerata","Accelerată"]] }),
     C("numar_inventar", "Număr de inventar", "text", { cond: { camp: "operatie", val: "plus_mf" }, optional: true, ajutor: "Gol: următorul din registru (MF-001, MF-002 …)." }),
     DN("destinatie_cd", "Destinat cercetării-dezvoltării", { cond: { camp: "operatie", val: "plus_mf" }, ajutor: "Da: amortizarea accelerată e permisă pe orice cont (CF art. 20 alin. (1) lit. b))." }),
     C("mijloc_fix_id", "Mijlocul fix", "mijloc_fix", { cond: { camp: "operatie", val: "casare" }, ajutor: "Valoarea și amortizarea vin din registru; luna casării se amortizează în nota ei." }),   // [C4, 07.10.2026] din registru
@@ -791,7 +792,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=0eb6a9e6bc");
+      const { ecranJurnal } = await import("./firme.js?v=cf3586faf3");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -852,7 +853,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     };
     const btnSpre = corp.querySelector("#op-spre-emitere-buton");
     if (btnSpre) btnSpre.addEventListener("click", async () => {   // [C84] peste formular: „←” readuce operațiunea
-      const { randeazaEmitere } = await import("./emitere_ecran.js?v=35320c0a08");
+      const { randeazaEmitere } = await import("./emitere_ecran.js?v=d22a8c616c");
       nav.deschide("Emite factură", (c2) => randeazaEmitere(c2, nav, t.id, { inapoi: () => nav.inapoi() }));
     });
     opCurenta.campuri.filter((c) => c.tip === "select").forEach((c) =>
@@ -926,7 +927,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         zonaRefuz.innerHTML = "";
         zonaRefuz.appendChild(cardRezumat({ text: "Firma aplică TVA la încasare: factura furnizorului se înregistrează în Facturi primite.", ton: "eroare",
           detalii: r.refuz, actiune: { eticheta: "Deschide Facturi primite", laClic: async () => {
-            const { primiteSPV } = await import("./facturi_ecran.js?v=47a7e556a0");
+            const { primiteSPV } = await import("./facturi_ecran.js?v=c6e21e8aec");
             nav.deschide("Facturi primite", (c2) => primiteSPV(c2, nav, t.id, {}));
           } } }));
         inactiv(btn, "Nota nu se poate genera: factura se înregistrează în Facturi primite.");

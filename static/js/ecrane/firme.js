@@ -90,11 +90,11 @@ import { fluxConcediu } from "./flux_concediu.js?v=e550c31fd7";  /* cm_flux_v1 *
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  /* [lotul 13, 655] suma scrisă de om, prin `numarRo` */
 import { MESAJ_NUMAR_RO } from "../api.js?v=eba84d58c0";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275, 289] */
-import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=47a7e556a0";   // [lotul 13, 543] seria chitanțelor pe loc
-import { cautaInLista } from "./emitere_ecran.js?v=35320c0a08";   /* [lotul 12, 488] căutarea în listele lungi de articole */
+import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=c6e21e8aec";   // [lotul 13, 543] seria chitanțelor pe loc
+import { cautaInLista } from "./emitere_ecran.js?v=d22a8c616c";   /* [lotul 12, 488] căutarea în listele lungi de articole */
 import { ecranRip } from "./rip_ecran.js?v=bffa8562f1";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza } from "./coada_trimite.js?v=b26ef32cac";  /* [C11, 07.10.2026] bilanțul prin coadă */
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=923a551244";
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=58d2513380";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F5, funcția 502]
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] șirul de carduri-rezumat de sub titlu
 import { ecranBorderou } from "./borderou_ecran.js?v=49b400e0ca";   /* [lotul 11, 450 / pct.23] borderoul de achiziție, lângă NIR */
@@ -109,7 +109,7 @@ import { randeazaDateFirma } from "./date_firma.js?v=bbbbce52bf";  // [date_firm
 import { ecranMijloace } from "./mijloace_ecran.js?v=24e05a2a4e";  // [ecran_mf_v1]
 import { ecranReevaluareValuta } from "./reevaluare_ecran.js?v=3bb61f289a";  // [lotul 10, 429]
 import { ecranCompensari } from "./compensari_ecran.js?v=ab15c465df";  // [lotul 10, 428 — decizia Costin „Construiesc acum”]
-import { ecranClienti, ecranFurnizori, ecranParteneriFirmei } from "./clienti_ecran.js?v=4cd74c20a7";  // [lotul 10, 428 — decizia Costin „Bifă pe client”]; [lotul 11] furnizorii
+import { ecranClienti, ecranFurnizori, ecranParteneriFirmei } from "./clienti_ecran.js?v=c3d5a5584b";  // [lotul 10, 428 — decizia Costin „Bifă pe client”]; [lotul 11] furnizorii
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";  // [lotul 12, 459.1] datele aduse de la ANAF țin de CUI-ul lor
 import { htmlTabelNote, legaTabelNote, htmlCautare, textNumar, rulajLinii, locInDetaliu } from "./tabel_note.js?v=db5873ec3a";  // [lotul 12, 617 / 622] tabelul comun de note  // [lotul 11, 444] numele de la ANAF față de fișa partenerului (NIR, casă)
@@ -764,7 +764,14 @@ function meniuFirma(corp, nav, t) {
       return `<section class="firme-grup" aria-labelledby="fg-${g}">
       <h3 class="pf-subtitlu ds-grup-titlu" id="fg-${g}"><button type="button" class="firme-grup-btn" aria-expanded="${deschis}" aria-controls="fgc-${g}"><svg class="firme-grup-sageata" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg><span>${titluGrup}</span></button></h3>
       <div class="firme-optiuni" id="fgc-${g}"${deschis ? "" : " hidden"}>
-      ${g === "zilnic" ? vizibile.filter(o => ["declaratii", "inchidere"].includes(o.cheie) && o.activ).map(o => `<button type="button" class="buton-secundar" id="zilnic-${o.cheie}">${esc(o.titlu)}</button>`).join("") : ""}
+      ${g === "zilnic" ? vizibile.filter(o => ["declaratii", "inchidere"].includes(o.cheie) && o.activ).map(o => `
+        <button type="button" class="firme-optiune" id="zilnic-${o.cheie}">
+          <div class="firme-optiune-icon" style="background:${o.bg}; color:${o.fg}">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${o.icon}</svg>
+          </div>
+          <div class="firme-optiune-titlu">${esc(o.titlu)}</div>
+          <div class="firme-optiune-desc">${esc((regimFirma === "simpla" && o.descSimpla) || o.desc)}</div>
+        </button>`).join("") : ""}   <!-- [17.5-L23, AC433] scurtăturile «Declarații» și «Închidere lună» din «Zi de zi» au pictograma și descrierea cardului lor (aceleași chei, aceleași destinații) -->
       ${carduri.map((o) => `
         <button class="firme-optiune" id="fa-${o.cheie}"${o.activ ? "" : ' disabled style="opacity:.55;cursor:default"'}>
           <div class="firme-optiune-icon" style="background:${o.bg}; color:${o.fg}">
@@ -8786,9 +8793,12 @@ async function ecranAccesClient(corp, nav, t) {
   }
   function randeazaFormular() {
     nav.setInapoi(randeazaPrincipal);
+    // [17.5-L23, AC772] fereastra «Acces client» își păstrează titlul cu ajutorul; «Trimite invitația» e inactiv cât emailul e gol sau invalid,
+    // cu motivul o singură dată (în bară), nu și la câmp
     corp.innerHTML = `
+      <h2 class="pf-titlu">Acces client ${semnAjutor("F285")}</h2>
       <div class="camp" style="margin-bottom:12px">
-        <label for="ac-email" class="camp-eticheta">Email client</label>
+        <label for="ac-email" class="camp-eticheta">Email client<span class="oblig">*</span></label>
         <input class="camp-input" id="ac-email" type="email" placeholder="client@firma.ro" autocomplete="off" data-bwignore="true" autofocus>
       </div>
       <div class="camp" style="margin-bottom:14px">
@@ -8800,12 +8810,21 @@ async function ecranAccesClient(corp, nav, t) {
       <button class="btn-link" id="ac-renunta" style="margin-left:10px">Renun\u021b\u0103</button>
     `;
     const msg = corp.querySelector("#ac-msg");
+    const campEmail = corp.querySelector("#ac-email"), trimite = corp.querySelector("#ac-btn");
+    const emailValid = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+    const stareTrimite = () => {
+      const v = campEmail.value.trim();
+      if (!v) inactiv(trimite, "Completează: Email client");
+      else if (!emailValid(v)) inactiv(trimite, "Email invalid: scrie adresa completă, de forma client@firma.ro.");
+      else activ(trimite);
+    };
+    campEmail.addEventListener("input", () => { curataEroriCamp(corp); stareTrimite(); });
+    stareTrimite();
     corp.querySelector("#ac-renunta").addEventListener("click", randeazaPrincipal);
-    corp.querySelector("#ac-btn").addEventListener("click", async () => {
-      const email = corp.querySelector("#ac-email").value.trim();
+    trimite.addEventListener("click", async () => {
+      const email = campEmail.value.trim();
       curataEroriCamp(corp);
-      // [lotul 11, 440] lângă câmp, prin helper (intră în caseta „NU s-a salvat.”), nu un `<span>` scris de mână
-      if (!email.includes("@")) { eroareCamp(corp, "ac-email", "Email invalid."); return; }
+      if (!emailValid(email)) { stareTrimite(); return; }   // [17.5-L23, AC772] motivul stă deja în bară: nu se dublează la câmp
       msg.textContent = "Se trimite...";
       try {
         await api.post(`/tenants/${t.id}/client-acces`, { email, nume: corp.querySelector("#ac-nume").value.trim() });

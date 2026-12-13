@@ -32,9 +32,13 @@ def test_plus_mf_cere_dnf_si_pif():
 
 
 def test_plus_mf_superaccelerata_doar_2026():
-    # 2131 (subgrupa 2.1) + superaccelerata, PIF 2026 -> permis (art.28 alin.8^1, OUG 8/2026)
+    # [17.5-T] actualizat la AC427 / C347 (comanda_17_5_L23.txt, pct.3 C347): un PLUS de inventar nu dovedește un activ nou — superaccelerata e
+    # refuzată pe această cale și în 2026; activul nou din subgrupa 2.1, PIF 2026, o primește numai pe calea achiziției (`mf_din_factura`)
+    with pytest.raises(ValueError, match="plus de inventar"):   # utilaj constatat în plus, fără dovada achiziției / producției ca activ nou
+        iv.pregateste_mf_plus({"valoare": 30000, "dnf_luni": 60, "data_pif": "2026-05-01",
+                               "cont_imobilizare": "2131", "metoda": "superaccelerata"}, plus_inventar=True)
     reg = iv.pregateste_mf_plus({"valoare": 30000, "dnf_luni": 60, "data_pif": "2026-05-01",
-                                 "cont_imobilizare": "2131", "metoda": "superaccelerata"})
+                                 "cont_imobilizare": "2131", "metoda": "superaccelerata"})   # calea achiziției: 2.1, PIF 2026
     assert reg["metoda"] == "superaccelerata"
     with pytest.raises(ValueError):   # aceeasi metoda, PIF 2025 -> in afara ferestrei 2026
         iv.pregateste_mf_plus({"valoare": 30000, "dnf_luni": 60, "data_pif": "2025-05-01",

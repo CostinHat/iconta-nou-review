@@ -1087,13 +1087,13 @@ def vector_salveaza(tenant_id, date, ctx):
     return rez
 
 
-def facturi_lista(tenant_id, an, luna, directie, limit, offset, ctx):
+def facturi_lista(tenant_id, an, luna, directie, limit, offset, ctx, bon_nr=None, bon_data=None):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/facturi`; docstringul ei a ramas in stratul HTTP."""
     schema = _uc_comun._schema_sau_404(ctx, tenant_id)
     try:
         with db.get_conn(schema) as conn:
             return {"facturi": facturi_api.lista_facturi(conn, an, luna, directie,
-                                                         limit=limit, offset=offset)}
+                                                         limit=limit, offset=offset, bon_nr=bon_nr, bon_data=bon_data)}
     except ValueError as e:   # [lot 2] filtru invalid: mesaj, nu 500 si nu lista goala tacuta
         raise _erori.DateInvalide(str(e))
 
@@ -7472,6 +7472,21 @@ def nota_chirie(tenant_id, corp, ctx):
         if info.get("extrabilant_comodat"):
             from core import extrabilant as _xb
             with conn.cursor() as cur:
+                # [17.5-L23, AC417] restituirea nu trece peste ce s-a primit pe aceeași referință (documentul comodatului): după restituirea
+                # integrală, aceeași referință e refuzată la câmp, fără nicio mișcare nouă — soldul 8038 al bunului rămâne zero
+                for cont, sens, suma in info["extrabilant_comodat"]:
+                    if sens != "C":
+                        continue
+                    ref = corp.get("descriere") or None
+                    cur.execute('SELECT COALESCE(SUM(CASE WHEN sens = \'D\' THEN suma ELSE -suma END), 0) FROM "%s".evidenta_extrabilant '
+                                "WHERE cont = %%s AND inregistrare_id IS NULL AND COALESCE(document, '') = COALESCE(%%s, '')" % schema, (cont, ref))
+                    ramas = cur.fetchone()[0] or 0
+                    if suma > ramas:
+                        from core.pdf_util import bani as _bani
+                        _erori.ErorileFormularului("Restituirea nu s-a înregistrat").camp(
+                            "op-valoare", ("Bunul cu referința „%s”" % ref if ref else "Bunul fără referință") +
+                            (" are în comodat %s (8038): restituirea de %s ar trece soldul sub zero." % (_bani(ramas, "lei"), _bani(suma, "lei"))
+                             if ramas > 0 else " nu mai are sold în comodat (8038): a fost restituit integral sau n-a fost primit.")).refuza()
                 for cont, sens, suma in info.pop("extrabilant_comodat"):
                     _xb.scrie(cur, schema, corp["data"], cont, sens, suma, (corp.get("descriere") or "Comodat (art. 2146 Cod civil)")[:200],
                               document=corp.get("descriere"))
@@ -7963,7 +7978,7 @@ def nota_inventariere(tenant_id, corp, ctx):
                 ci = _cv.cere_cont(conn, schema, corp.get("cont_imobilizare"), "cont_imobilizare")
                 _verifica_catalog(corp.get("cod_catalog"), corp.get("dnf_luni"))
                 mf_reg = _iv.pregateste_mf_plus(dict(corp, cont_imobilizare=ci, cont_amortizare=cont_amortizare_pentru(ci),
-                                                     destinatie_cd=_uc_comun.bifa(corp, "destinatie_cd", False)))
+                                                     destinatie_cd=_uc_comun.bifa(corp, "destinatie_cd", False)), plus_inventar=True)
                 r = _iv.nota_plus_mf(corp["valoare"], mf_reg["cont_imobilizare"])
                 d0 = "Plus la inventar mijloace fixe (21x=4754)"
             elif op == "minus":
@@ -9165,10 +9180,10 @@ def banca_rec_corecteaza(tenant_id, linie_id, corp, ctx):
 def contracte_genereaza(tenant_id, corp, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/contracte/genereaza`; docstringul ei a ramas in stratul HTTP."""
     from core import contracte_api as _ct
-    with db.get_conn() as conn:
-        schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
-        if not schema:
-            raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+    # [17.5-L23, AC461] conexiunea poartă schema firmei (ca la adeverință): controlul administratorului (`cere_administrator`) citește
+    # `firma_profil` din căutarea conexiunii; fără ea, «Generează PDF» se oprea cu 500 înainte de PDF
+    schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    with db.get_conn(schema) as conn:
         try:
             pdf = _ct.genereaza_pdf(conn, schema, corp.get("sablon_id"), corp)
         except ValueError as e:   # [R66 (c)]

@@ -131,7 +131,8 @@ def _logare_cu_parola(browser, request, email, parola):
 # ── 645 + 644 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 def test_def_645_suspendarea_cere_motivul_iar_logarea_il_arata_fara_contact(browser, request, superadmin, cabinet_645):
     """645. Pașii superadminului: Panou Admin -> Activitate cabinete -> rândul cabinetului -> „Suspendă” -> fereastra „Suspendă
-    cabinetul”: „Suspendă accesul” fără motiv -> „Alege motivul suspendării.” (nimic scris) -> „Neplată” + nota internă -> confirmarea
+    cabinetul”: fără motiv „Suspendă accesul” e inactiv (`data-cadru-inactiv="1"`), cu bara „Completează: Motivul suspendării” (nimic scris)
+    -> „Neplată” (butonul devine activ) + nota internă -> confirmarea
     -> lista spune că e suspendat, cu motivul, și că emailul a plecat la administrator. Emailul (cutia de test): motivul, fără nota
     internă. Logarea administratorului cabinetului cu parola: „Cabinetul este suspendat. Motivul: neplată.” — fără „contact”/„furnizor”,
     fără nota internă. Fișa cabinetului: jurnalul (motivul, nota internă, „încă suspendat”); „Reactivează” -> jurnalul are reactivarea.
@@ -144,11 +145,16 @@ def test_def_645_suspendarea_cere_motivul_iar_logarea_il_arata_fara_contact(brow
     rand.wait_for(timeout=60000)
     rand.locator("[data-toggle]").click()
     pg.wait_for_selector("#sus-trimite", timeout=20000)
-    pg.click("#sus-trimite")
-    pg.wait_for_function("() => (document.querySelector('#sus-msg') || {}).innerText.includes('Alege motivul suspendării.')", timeout=10000)
+    # [17.5-T] actualizat la AC771 (comanda_17_5_L23.txt, pct.3, AC771): fără motiv, „Suspendă accesul” e inactiv înainte de clic, cu bara vizibilă
+    # „Completează: motivul…”; apăsarea fără motiv și așteptarea mesajului vechi din #sus-msg nu mai sunt calea contabilului
+    pg.wait_for_selector("#sus-trimite[data-cadru-inactiv='1']", timeout=10000)
+    pg.wait_for_function("() => { const m = document.querySelector('.fereastra-overlay:not(.fundal) .fj-motiv') || document.querySelector('.fj-motiv');"
+                         " return !!m && m.getClientRects().length > 0 && /Completează:\\s*motivul\\b/i.test(m.innerText || ''); }", timeout=10000)
     assert sql("SELECT activ FROM public.accounting_firms WHERE id = %s", (cab["id"],)) == [(True,)]
     pg.click("#sus-motiv [data-motiv='neplata']")
     assert pg.get_attribute("#sus-motiv [data-motiv='neplata']", "aria-pressed") == "true"
+    pg.wait_for_selector("#sus-trimite:not([data-cadru-inactiv])", timeout=10000)
+    assert pg.get_attribute("#sus-trimite", "data-cadru-inactiv") is None
     pg.fill("#sus-nota", "Notă internă 645: restanță din septembrie")
     superadmin.captura("fereastra_suspendarii")
     inainte = _cutia()

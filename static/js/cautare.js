@@ -53,7 +53,7 @@ async function _firmaInLucru(nav) {
 async function _fereastraFirmei(nav, t) {
   const sus = _fereastraSus();
   if (sus && sus.querySelector('[id^="fa-"]') && String(sus.getAttribute("aria-label") || "").startsWith(String(t.nume || ""))) return;
-  const { deschideFirma } = await import("./ecrane/firme.js?v=0eb6a9e6bc");
+  const { deschideFirma } = await import("./ecrane/firme.js?v=cf3586faf3");
   deschideFirma(t, nav);
   await _asteapta('[id^="fa-"]');
 }
@@ -112,7 +112,7 @@ async function _pasiiEcranului(pasi) {
 export async function deschideRezultatul(x, nav) {
   if (x.fel === "functie" && !x.firma) return deschideRezultatul(x.deschidere, nav);
   if (x.destinatie === "alege_firma") {
-    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=0eb6a9e6bc");
+    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=cf3586faf3");
     alegeFirmaDinBara(nav);
     return;
   }
@@ -128,7 +128,7 @@ export async function deschideRezultatul(x, nav) {
   }
   const t = await _firmaInLucru(nav);
   if (!t) {
-    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=0eb6a9e6bc");
+    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=cf3586faf3");
     alegeFirmaDinBara(nav, async (firma) => {
       try {
         const raspuns = await api.get("/eu/cautare?q=" + encodeURIComponent(x.titlu) + "&tenant_id=" + encodeURIComponent(firma.id));
@@ -239,7 +239,7 @@ export function puneCautarea(bara, nav, opt = {}) {
     }
     if (!actuala()) return;   // a sosit răspunsul unei căutări mai vechi
     // acțiunea unei operațiuni se compune ca la butoanele ei (`actiuneOp`); cele refuzate rolului nu apar
-    const { actiuneOp } = await import("./ecrane/operatiuni_ecran.js?v=923a551244");
+    const { actiuneOp } = await import("./ecrane/operatiuni_ecran.js?v=58d2513380");
     if (!actuala()) return;
     const accesibil = x => x.ruta ? permis(actiuneOp(x)) : (!x.actiune || permis(x.actiune));
     rezultate = ((r && r.rezultate) || []).filter(x => accesibil(x) && (!x.deschidere || accesibil(x.deschidere)));

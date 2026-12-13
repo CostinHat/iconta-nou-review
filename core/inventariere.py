@@ -35,7 +35,14 @@ def nota_plus_mf(valoare, cont_imobilizare="2131"):
     return {"linii": [(str(cont_imobilizare), "4754", v)]}
 
 
-def pregateste_mf_plus(corp):
+#: [17.5-L23, AC427 / C347] refuzul metodei superaccelerate la plusul de inventar (CF art. 28 alin. (8¹), OUG 8/2026; CF art. 22 alin. (9))
+MESAJ_SUPERACCELERATA_PLUS = ("La un plus de inventar metoda superaccelerată nu se poate alege: plusul constatat nu dovedește că activul e nou, "
+                              "achiziționat sau produs și pus în funcțiune în 2026 (CF art. 28 alin. (8¹), OUG 8/2026), iar cu scutirea profitului "
+                              "reinvestit metoda nu se aplică (CF art. 22 alin. (9)). Alege liniară, degresivă sau accelerată; activul nou eligibil se "
+                              "înregistrează din factura de achiziție, cu documentele de proveniență.")
+
+
+def pregateste_mf_plus(corp, plus_inventar=False):
     """[ruptura mijloc-fix post-migrare 14.08.2026] Valideaza si normalizeaza un mijloc fix corporal
     adaugat prin 'Plus la inventar', ca sa fie inscris in registrul mijloace_fixe. Altfel nota 21x=4754
     nu ajunge la amortizare/D406 (activul e invizibil pentru tenant_amortizare si /d406-active). Refuza
@@ -60,6 +67,10 @@ def pregateste_mf_plus(corp):
     cont_imo = (str(corp.get("cont_imobilizare") or "").strip() or "2131")
     metoda = _d406a._norm_metoda(corp.get("metoda") or "liniara")
     dcd = bool(corp.get("destinatie_cd"))   # bifa citita de apelant prin _uc_comun.bifa (lot 19 d11)
+    # [17.5-L23, AC427 / C347] un plus de inventar nu dovedește prin el însuși achiziția / producția unui activ NOU: metoda superaccelerată nu se
+    # oferă și nu se acceptă pe această cale (calea activului eligibil e factura de achiziție, `mf_din_factura`)
+    if plus_inventar and metoda == "superaccelerata":
+        raise ValueError(MESAJ_SUPERACCELERATA_PLUS)
     _d406a._verifica_categorie({"cod": corp.get("cod"), "cont_imobilizare": cont_imo, "destinatie_cd": dcd}, metoda, pif)
     return {"cod": corp.get("cod") or "MF-PLUS",
             "denumire": (corp.get("denumire") or corp.get("descriere") or "Mijloc fix (plus inventar)")[:200],

@@ -10,7 +10,7 @@ import { butonSpreEcran } from "./ecran_destinatie.js?v=2a29c6dc9d";
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275] */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
-import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=35320c0a08";
+import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=d22a8c616c";
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444]
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 12, 459.1] datele aduse de la ANAF țin de CUI-ul lor
@@ -359,7 +359,7 @@ function primitaDetaliu(corp, nav, tenantId, p, opt, categorii331 = []) {
           const bn = document.createElement("button");
           bn.type = "button"; bn.className = "buton-secundar"; bn.id = "pr-vezi-nota"; bn.textContent = "Vezi nota în Registrul jurnal";
           bn.addEventListener("click", async () => {
-            const { ecranJurnal } = await import("./firme.js?v=0eb6a9e6bc");   // dinamic, ca „nota …” din detaliul facturii
+            const { ecranJurnal } = await import("./firme.js?v=cf3586faf3");   // dinamic, ca „nota …” din detaliul facturii
             const [an, luna] = String(p.data || dataIso()).slice(0, 10).split("-").map(Number);
             nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: tenantId }, { an, luna, evidentiaza: ct.inregistrare_id }), { lat: "tabel" });
           });
@@ -558,27 +558,37 @@ function primitaManuala(corp, nav, tenantId, opt) {
     z.querySelectorAll(".pm-camp").forEach((el) => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
       const l = linii[Number(el.closest("[data-k]").dataset.k)];
       l[el.dataset.c] = el.value;
-      if (el.dataset.c === "cont") l.contAles = true;   // [17.5-L2, AC503] contul scris de contabil nu mai e înlocuit de propunere
+      if (el.dataset.c === "cont") { l.contAles = true; l.contPropus = false; }   // [17.5-L2, AC503] contul scris de contabil nu mai e înlocuit de propunere
       totaluri();
     }));
     // [17.5-L2, AC503, sesizarea 3576] la ieșirea din denumire, contul liniei e propus (contul învățat al furnizorului, altfel după denumire:
     // motorină → 6022, medicina muncii / SSM / domeniu → 628), cât contabilul nu și-a ales contul; propunerea rămâne editabilă
     z.querySelectorAll('.pm-camp[data-c="descriere"]').forEach((el) => el.addEventListener("change", async () => {
       const k = Number(el.closest("[data-k]").dataset.k), l = linii[k];
-      if (!l || l.contAles || !el.value.trim()) return;
-      let r = null;
-      try {
-        r = await api.get(`/tenants/${tenantId}/facturi-primite/cont-propus?descriere=${encodeURIComponent(el.value.trim())}&cui=${encodeURIComponent(corp.querySelector("#pm-cui").value.trim())}`);
-      } catch { return; }
-      if (!r || linii[k] !== l) return;
+      if (!l || l.contAles) return;
+      // [17.5-L23, AC761] fiecare linie ține minte ultima denumire cerută: răspunsul sosit pentru o denumire veche nu mai rescrie linia
+      const descriere = el.value.trim();
+      l.cerere = (l.cerere || 0) + 1;
+      const cerere = l.cerere;
+      let r = { cont: "", motiv: "", carburant: false };
+      if (descriere) {
+        try {
+          r = await api.get(`/tenants/${tenantId}/facturi-primite/cont-propus?descriere=${encodeURIComponent(descriere)}&cui=${encodeURIComponent(corp.querySelector("#pm-cui").value.trim())}`);
+        } catch { return; }
+      }
+      if (!r || linii[k] !== l || l.cerere !== cerere || l.contAles) return;
       // [17.5-K54, AC531] ca la factura din XML: linia de carburant își spune avertizarea, iar contul propus își spune motivul la vedere
       l.carburant = !!r.carburant;
       l.avertizare = r.avertizare_carburant || null;
-      if (r.cont && !l.contAles) { l.cont = r.cont; l.motiv = r.motiv || ""; }
+      // [17.5-L23, AC761] contul propus automat urmează denumirea: o denumire fără regulă golește propunerea anterioară (contul și motivul ei);
+      // contul scris de contabil (contAles) nu se atinge
+      if (r.cont) { l.cont = r.cont; l.motiv = r.motiv || ""; l.contPropus = true; }
+      else if (l.contPropus) { l.cont = ""; l.motiv = ""; l.contPropus = false; }
       const contFactura = corp.querySelector("#pr-cont");
-      if (r.cont && !contFactura.value.trim() && !contFactura.dataset.ales) {   // contul facturii: prima propunere, ca la XML (`cont_sugerat`)
-        contFactura.value = r.cont;
-        contFactura.dataset.propus = "1";
+      if (!contFactura.dataset.ales && (contFactura.dataset.propus || !contFactura.value.trim())) {   // contul facturii: prima propunere în vigoare, ca la XML (`cont_sugerat`)
+        const propus = (linii.find((x) => x.contPropus && x.cont) || {}).cont || "";
+        contFactura.value = propus;
+        if (propus) contFactura.dataset.propus = "1"; else delete contFactura.dataset.propus;
       }
       const av = linii.map((x) => x.avertizare).find(Boolean);
       const cutie = corp.querySelector("#pm-avert-carburant");
@@ -1629,7 +1639,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         <div id="fd-nota-linii" class="fd-nota-linii">${nota && nota.linii.length ? liniiNotaHtml(nota.linii) : "Nota n-are rânduri de afișat."}</div>
         <p style="margin-top:12px"><button type="button" class="buton-secundar" id="fd-nota-jurnal" data-fara-actiune="navigare la Registrul jurnal; validarea de acolo poartă acțiunea">Deschide în Registrul jurnal</button></p>`;
       c2.querySelector("#fd-nota-jurnal").addEventListener("click", async () => {
-        const { ecranJurnal } = await import("./firme.js?v=0eb6a9e6bc");   // dinamic: firme.js importă deja ecranul facturilor
+        const { ecranJurnal } = await import("./firme.js?v=cf3586faf3");   // dinamic: firme.js importă deja ecranul facturilor
         const [an, luna] = String(nc.data).split("-").map(Number);
         nav.deschide("Registru jurnal", (c3) => ecranJurnal(c3, nav, { id: tenantId }, { an, luna, evidentiaza: nc.id }), { lat: "tabel" });   // [394] [470] pe nota facturii
       });

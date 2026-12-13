@@ -3529,9 +3529,11 @@ def ciorna_formular_del(tenant_id: int, formular: str, ctx=Depends(cere_drept(_d
 
 
 @app.get("/tenants/{tenant_id}/facturi")  # [p117_facturi_lista_acces] acces client+gratuit+cabinet
-def facturi_lista(tenant_id: int, an: Optional[int] = None,                   luna: Optional[int] = None, directie: Optional[str] = None,                   limit: Optional[int] = None, offset: int = 0,                   ctx=Depends(cere_context)):
+def facturi_lista(tenant_id: int, an: Optional[int] = None,                   luna: Optional[int] = None, directie: Optional[str] = None,                   limit: Optional[int] = None, offset: int = 0,
+                  bon_nr: Optional[str] = None, bon_data: Optional[str] = None,   # [17.5-L23, AC769] factura deja emisă pe bon
+                  ctx=Depends(cere_context)):
     try:
-        return _uc_tenants.facturi_lista(tenant_id, an, luna, directie, limit, offset, ctx)
+        return _uc_tenants.facturi_lista(tenant_id, an, luna, directie, limit, offset, ctx, bon_nr=bon_nr, bon_data=bon_data)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 

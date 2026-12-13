@@ -37,7 +37,14 @@ function _lipsuri(corp) {
   for (const et of corp.querySelectorAll("label, .camp-eticheta")) {
     if (!/\*/.test(et.textContent) || !_vizibil(et)) continue;
     const c = _controlEtichetei(et);
-    if (!c || numite.has(c) || c.disabled || c.readOnly || !_vizibil(c)) continue;
+    // [17.5-L23, AC771] o alegere obligatorie făcută din butoane apăsabile (`aria-pressed`, fără listă-sursă) lipsește cât niciun buton al grupului nu e apăsat
+    if (!c) {
+      const grup = et.closest("fieldset, [role=group], .camp");
+      const alegeri = grup ? [...grup.querySelectorAll("button[aria-pressed]")].filter((b) => _vizibil(b) && !b.disabled) : [];
+      if (alegeri.length && !numite.has(grup) && !alegeri.some((b) => b.getAttribute("aria-pressed") === "true")) { numite.add(grup); out.push(_normalizeaza(et.textContent) || "câmp obligatoriu"); }
+      continue;
+    }
+    if (numite.has(c) || c.disabled || c.readOnly || !_vizibil(c)) continue;
     if (c.type === "checkbox" || c.type === "radio") continue;
     if (String(c.value || "").trim() === "") { numite.add(c); const nume = (et.matches("label") && et.querySelector(".camp-eticheta")) || et;
       out.push(_normalizeaza(nume.textContent.replace(c.textContent || "", "")) || "câmp obligatoriu"); }
@@ -67,7 +74,9 @@ function _marcheazaObligatorii(corp) {
 function _listeDerulante(corp) {
   for (const sel of corp.querySelectorAll("select")) {
     const reale = [...sel.options].filter((o) => !esteAlege(o) && o.value !== "" && !o.hidden);
-    if (sel.dataset.gol && reale.length) { sel.classList.remove("alegere-sursa"); delete sel.dataset.gol; }   // opțiunile au venit între timp
+    // opțiunile au venit între timp; [17.5-L23, AC766] lista deja preluată de o piesă (butoane / lista cu căutare) rămâne ascunsă: piesa își ține singură
+    // sursa (`alegere-sursa`), altfel selectul «— alege —» apărea lângă butoanele cotei (două comenzi pentru aceeași alegere)
+    if (sel.dataset.gol && reale.length) { delete sel.dataset.gol; if (!sel.__butoane && !sel.__lista) sel.classList.remove("alegere-sursa"); }
     if (sel.__lista || sel.__butoane || sel.multiple || !_vizibil(sel) || sel.closest(".fereastra-antet, .cautare-globala, [data-fara-piesa], template")) continue;
     if (sel.classList.contains("ds-lista-sursa") || sel.classList.contains("alegere-sursa")) continue;
     // [15.1-E5] lista fără nicio variantă (încă neîncărcată / goală) nu se arată: nu e nimic de ales, iar o listă derulantă goală nu rămâne pe ecran

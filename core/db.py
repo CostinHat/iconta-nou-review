@@ -182,6 +182,24 @@ def optiuni_sesiune(env=None):
     return ("-c lock_timeout=%s -c idle_in_transaction_session_timeout=%s" % (lock, idle)) + ((" " + explicit) if explicit else "")
 
 
+def _fabrica_conexiune():
+    """[17.5-L23, AC760 / C356] Conexiunea pool-ului: orice `commit()` cât conexiunea e împrumutată unei cereri (`get_conn`) cheamă întâi
+    jurnalul acțiunilor (`_la_commit`), în ACEEAȘI tranzacție. Înainte, evenimentul se scria numai la ieșirea din `get_conn`: un use-case care
+    își confirma singur tranzacția în interiorul conexiunii (`conn.commit()`, ex. «Adaugă cont» în Plan de conturi) lăsa efectul fără eveniment.
+    O scriere eșuată a jurnalului ridică înaintea COMMIT-ului: efectul nu rămâne validat singur."""
+    from psycopg2.extensions import connection as _Conexiune
+
+    class ConexiuneCuJurnal(_Conexiune):
+        _la_commit = None
+
+        def commit(self):
+            if self._la_commit is not None:
+                self._la_commit(self)
+            super().commit()
+
+    return ConexiuneCuJurnal
+
+
 def init_pool(cfg=None):
     """Inițializează pool-ul global. psycopg2 importat lazy aici. Conexiunile poartă termenele din `optiuni_sesiune` (C201)."""
     global _pool
@@ -190,7 +208,7 @@ def init_pool(cfg=None):
     cfg = cfg if cfg is not None else config_din_env()
     _pool = _clasa_pool()(cfg["minconn"], cfg["maxconn"], dsn_din_config(cfg),
                           asteptare_sec=float(os.environ.get("ICONTA_POOL_ASTEPTARE_SEC", ASTEPTARE_SEC_IMPLICIT)),
-                          options=optiuni_sesiune())
+                          options=optiuni_sesiune(), connection_factory=_fabrica_conexiune())
     return _pool
 
 
@@ -306,12 +324,21 @@ def get_conn(schema=None):
         if _cu_autor:
             with conn.cursor() as cur:
                 cur.execute("SET iconta.utilizator TO %s", (str(_autor.uid()),))
-        yield conn
         # [17.5-L2, J1/AC457] evenimentul jurnalului acțiunilor intră în ACEEAȘI tranzacție cu modificarea cererii (sau niciunul): inert în afara
-        # unei cereri autentificate de modificare și pe o tranzacție care n-a scris nimic (`core/jurnal_actiuni.la_commit`)
+        # unei cereri autentificate de modificare și pe o tranzacție care n-a scris nimic (`core/jurnal_actiuni.la_commit`).
+        # [17.5-L23, AC760 / C356] și la commitul făcut de use-case în interiorul conexiunii: conexiunea pool-ului îl cheamă la orice `commit()`
         from core import jurnal_actiuni as _jurnal
-        _jurnal.la_commit(conn)
-        conn.commit()
+        _cu_carlig = hasattr(type(conn), "_la_commit")
+        if _cu_carlig:
+            conn._la_commit = _jurnal.la_commit
+        try:
+            yield conn
+            if not _cu_carlig:
+                _jurnal.la_commit(conn)
+            conn.commit()
+        finally:
+            if _cu_carlig:
+                conn._la_commit = None
     except Exception:
         # [C3] rollback-ul de aici nu are voie sa MASCHEZE eroarea originala: pe o conexiune moarta
         # ridica la randul lui, iar `raise` gol ar propaga eroarea de rollback in loc de cea reala.

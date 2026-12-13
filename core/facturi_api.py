@@ -732,9 +732,11 @@ def _conteaza_la_creare(conn, factura_id, directie, tip):
 # ============================================================
 #  LISTĂ — DB
 # ============================================================
-def lista_facturi(conn, an=None, luna=None, directie=None, limit=None, offset=0):
+def lista_facturi(conn, an=None, luna=None, directie=None, limit=None, offset=0, bon_nr=None, bon_data=None):
     """Lista facturilor (antet), filtrabilă pe an/lună/direcție. limit=None -> tot istoricul
-    (folosit intern de alte module: verificatoare, D390 etc.); UI foloseste limit pentru paginare."""
+    (folosit intern de alte module: verificatoare, D390 etc.); UI foloseste limit pentru paginare.
+    [17.5-L23, AC769] `bon_nr` + `bon_data`: numai facturile emise care poartă deja bonul (aceeași condiție ca refuzul final,
+    `_verifica_bon_unic`), oricare le-ar fi luna — formularul de emitere semnalează la câmp factura existentă."""
     import psycopg2.extras as _E
     # [probare invalid lot 2, 03.09.2026] Trei feluri de a nu răspunde, toate reparate aici:
     # `luna=13` construia intervalul „2026-13-01 … 2026-14-01" și pica în driver (`500`);
@@ -754,6 +756,16 @@ def lista_facturi(conn, an=None, luna=None, directie=None, limit=None, offset=0)
     if offset is not None and offset < 0:
         raise ValueError("offset invalid: %r (se așteaptă un număr pozitiv sau 0)" % (offset,))
     cond, val = [], []
+    if bool(str(bon_nr or "").strip()) != bool(bon_data):
+        raise ValueError("bonul fiscal se caută după număr și dată, împreună")
+    if bon_data:
+        import datetime as _dt
+        try:
+            _zi = _dt.date.fromisoformat(str(bon_data))
+        except ValueError:
+            raise ValueError("data bonului invalidă: %r (se așteaptă AAAA-LL-ZZ)" % (bon_data,))
+        cond.append("directie = 'emisa' AND bon_fiscal_data = %s AND btrim(bon_fiscal_nr) = %s AND storno_din_id IS NULL")
+        val += [_zi, str(bon_nr).strip()]
     if an is not None and luna is not None:
         inceput = "%04d-%02d-01" % (an, luna)
         sfarsit = ("%04d-01-01" % (an + 1,)) if luna == 12 else ("%04d-%02d-01" % (an, luna + 1))

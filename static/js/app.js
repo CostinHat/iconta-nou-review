@@ -85,7 +85,7 @@ import { creeazaNavigator, deschideDinAdresa, prezintaLaPrimaIntrare } from "./n
 import { desktopCabinet } from "./ecrane/cabinet.js?v=0752cb82f7";
 import { desktopAsistent } from "./ecrane/asistent.js?v=83e1f4c96f";
 import { desktopPortal } from "./ecrane/portal.js?v=1c434c0026";
-import { desktopAdmin } from "./ecrane/admin.js?v=aa5c904269"; // [p37_admin_desktop]
+import { desktopAdmin } from "./ecrane/admin.js?v=276fda4bd9"; // [p37_admin_desktop]
 import { restaureazaFereastra } from "./restaurare.js?v=2e679a8748";   // [15.1, 725]
 import { incarcaDrepturi, pornestePoarta } from "./drepturi.js?v=34d0fb0afd";  // [drepturi_rol 04.10.2026] interfata urmeaza serverul
 

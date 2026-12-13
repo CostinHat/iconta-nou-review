@@ -1124,6 +1124,28 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     const f = document.getElementById("refuz-nevazut");
     if (f && String(f.dataset.ruta || "").startsWith(`/tenants/${tenantId}/facturi`)) f.remove();
   };
+  // [17.5-L23, AC769] bonul fiscal deja facturat se semnalează la câmp imediat ce numărul și data lui sunt scrise (aceeași condiție ca refuzul
+  // final de la emitere, care rămâne): factura existentă, numită; un bon nefacturat nu primește nicio avertizare
+  const cerereBon = ultimaCerere();
+  const verificaBon = async () => {
+    const actuala = cerereBon();
+    const nr = corp.querySelector("#em-bon-nr"), zi = corp.querySelector("#em-bon-data");
+    const vechi = corp.querySelector('.msg-eroare[data-camp="em-bon-nr"][data-bon-dublura]');
+    if (vechi) { vechi.remove(); nr.classList.remove("camp-invalid"); nr.removeAttribute("aria-invalid");
+      const d = (nr.getAttribute("aria-describedby") || "").split(/\s+/).filter((x) => x && !x.startsWith("eroare-"));
+      if (d.length) nr.setAttribute("aria-describedby", d.join(" ")); else nr.removeAttribute("aria-describedby"); }
+    const numar = nr.value.trim(), data = zi.value;
+    if (!numar || !data) return;
+    let r;
+    try { r = await api.get(`/tenants/${tenantId}/facturi?bon_nr=${encodeURIComponent(numar)}&bon_data=${encodeURIComponent(data)}`); } catch { return; }
+    if (!actuala() || nr.value.trim() !== numar || zi.value !== data) return;
+    const f = ((r && r.facturi) || [])[0];
+    if (!f) return;
+    eroareCamp(corp, "em-bon-nr", `Bonul fiscal ${numar} din ${dataRo(data)} are deja factura ${f.numar}. Nu se poate emite o a doua factură pentru același bon.`);
+    const sp = corp.querySelector('.msg-eroare[data-camp="em-bon-nr"]');
+    if (sp) sp.dataset.bonDublura = "1";
+  };
+  ["#em-bon-nr", "#em-bon-data"].forEach((q) => corp.querySelector(q).addEventListener("change", verificaBon));
   corp.querySelector("#em-tara").addEventListener("change", () => {
     curataRefuzulClientului(); aratăStrain(); repropuneLiniile();
     // [712, 14.2] țara schimbată cu mâna față de codul fiscal al clientului: motivul apare chiar atunci, nu abia la „Emite”

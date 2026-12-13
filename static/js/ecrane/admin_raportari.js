@@ -58,6 +58,8 @@ let _tab = "useri";   // "useri" (pentru_admin=false) | "tine" (pentru_admin=tru
 let _activ = null;    // id sesizare deschisa
 let _cuInchise = false;  // [inchidere_v1] istoricul: arata si sesizarile inchise
 let _toate = [];      // cache lista (sursa unica, filtram local)
+// [17.5-L23, AC763] indicația selecției goale numește locul listei: «din stânga» lângă listă, «de mai sus» când lista stă deasupra (CSS, după lățime)
+const GOL_FIR = `<div class="rap-gol">Alege o sesizare <span class="rap-gol-lat">din stânga</span><span class="rap-gol-ingust">de mai sus</span>.</div>`;
 
 export async function randeazaAdminRaportari(corp, nav) {
   if (nav && nav.setInapoi) nav.setInapoi(undefined);
@@ -83,14 +85,14 @@ export async function randeazaAdminRaportari(corp, nav) {
       <span class="tip-desc" id="rap-numar" role="status"></span> <span id="rap-inchise-loc"></span></div>
     <div class="rap-split">
       <div class="rap-col-lista"><div id="rap-lista" class="rap-lista"><p class="ecran-nota">Se încarcă…</p></div></div>
-      <div class="rap-col-fir" id="rap-fir"><div class="rap-gol">Alege o sesizare din stânga.</div></div>
+      <div class="rap-col-fir" id="rap-fir">${GOL_FIR}</div>
     </div>
   `;
   corp.querySelectorAll(".rap-tab").forEach((b) =>
     b.addEventListener("click", () => {
       _tab = b.dataset.tab; _activ = null;
       corp.querySelectorAll(".rap-tab").forEach((x) => x.classList.toggle("rap-tab-activ", x === b));
-      corp.querySelector("#rap-fir").innerHTML = `<div class="rap-gol">Alege o sesizare din stânga.</div>`;
+      corp.querySelector("#rap-fir").innerHTML = `${GOL_FIR}`;
       randeazaLista(corp, nav);
     }));
 
