@@ -319,7 +319,7 @@ const REGISTRU = [
     // valută) și analiticele lor (un procesator de plăți ținut ca analitic), fără nimic ales
     C("cont_banca", "Contul de trezorerie (bancă sau casă)", "cont_trezorerie", { cond: { camp: "tip", val: ["creanta", "datorie"] } }),
     C("descriere", "Descriere", "text", { optional: true }) ] },
-{ cat: "Extern", cheie: "achizitie_ic", titlu: "Achiziție intracomunitară", ruta: "achizitie-ic", frecventa: "lunar", faraPropunere: "e documentul operațiunii (factura, borderoul, declarația vamală) — nu vine din alt ecran al aplicației, se introduce la fiecare operațiune", campuri: [
+{ cat: "Extern", cheie: "achizitie_ic", titlu: "Achiziție intracomunitară", ruta: "achizitie-ic", frecventa: "lunar", ajutorIntreg: true, faraPropunere: "e documentul operațiunii (factura, borderoul, declarația vamală) — nu vine din alt ecran al aplicației, se introduce la fiecare operațiune", campuri: [
     C("data", "Data facturii", "data"),
     C("moneda", "Moneda facturii", "moneda", { cuRon: true }),
     C("valoare", "Valoarea din factură (în moneda ei)", "numar", { ajutor: "Cursul BNR al zilei exigibilității îl ia aplicația (art. 290 alin. (2))." }),
@@ -599,6 +599,9 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     if (corpNou) corp = corpNou;
     for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#op-motiv-inactiv")) vechi.remove();
     memoreazaFereastra({ nume: t.nume || t.denumire || "", drum: ["#fa-operatiuni", `button[data-op="${String(opCurenta.cheie).replace(/[^\w-]/g, "")}"]`] });   // [15.1, 725] F5 readuce aceeași fereastră
+    // [17.5-L23, AC766] formularul care o cere (`ajutorIntreg`: Achiziție intracomunitară — exigibilitatea, cursul BNR, cotele) își arată explicațiile întregi,
+    // rupte pe rânduri; celelalte formulare păstrează explicația pe un rând (fără derulare, e2e_lot15_1 670 / 509)
+    corp.classList.toggle("op-ajutor-intreg", !!opCurenta.ajutorIntreg);
     const ziAzi = dataIso();
     const camp = (c, clasaLat = "") => {
       const cond = c.cond ? ` data-cond-camp="${c.cond.camp}" data-cond-val="${[].concat(c.cond.val).join("|")}"` : "";

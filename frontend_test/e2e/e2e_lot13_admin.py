@@ -224,7 +224,7 @@ MESAJ_646 = "Anunț de probă E2E 646 — mentenanță programată"
 
 
 def test_def_646_a_c_anuntul_cere_destinatari_confirma_numarul_si_se_retrage(superadmin, cabinet_645):
-    """646 a + c. Pașii: Anunțuri -> „Mesaj” fără destinatari -> „Alege destinatarii…” (nimic trimis) -> „Destinatari” -> „Toate
+    """646 a + c. Pașii: Anunțuri -> „Mesaj” fără destinatari -> „Trimite” inactiv cu „Alege destinatarii…” (nimic trimis) -> „Destinatari” -> „Toate
     cabinetele” -> „Mesaj” -> „Trimite” -> confirmarea spune la câte cabinete pleacă (= cabinetele active) -> „Renunță” (nimic trimis) ->
     „Destinatari”: numai cabinetul probei -> „Trimite” -> „Anunțuri trimise”: rândul, „0 din 1” citit -> „Retrage” -> „retras”; cabinetul
     nu-l mai primește. ROȘU înainte: „Nimic bifat = anunțul merge la toți”; fără listă și fără retragere."""
@@ -235,8 +235,11 @@ def test_def_646_a_c_anuntul_cere_destinatari_confirma_numarul_si_se_retrage(sup
     pg.wait_for_selector("#an-op-msg", timeout=20000)
     pg.click("#an-op-msg")
     pg.fill("#an-mesaj", MESAJ_646)
-    pg.click("#an-trimite")
-    pg.wait_for_function("() => (document.querySelector('#an-msg') || {}).innerText.includes('Alege destinatarii')", timeout=10000)
+    # [17.5-T] actualizat la AC762 (comanda_17_5_L23.txt, pct.3, AC762: «Trimite» devine disponibil când există destinatari și text): fără
+    # destinatari «Trimite» e inactiv, cu motivul «Alege destinatarii…» în bară; apăsarea lui nu mai e calea spre mesajul din #an-msg
+    pg.wait_for_selector("#an-trimite[aria-disabled='true']", timeout=10000)
+    assert "Alege destinatarii" in (pg.get_attribute("#an-trimite", "data-motiv-inactiv") or ""), pg.get_attribute("#an-trimite", "data-motiv-inactiv")
+    pg.wait_for_function("() => /Alege destinatarii/.test((document.querySelector('.fereastra-overlay:not(.fundal) .fj-motiv') || {}).innerText || '')", timeout=10000)
     assert sql("SELECT count(*) FROM public.anunturi_cabinet WHERE mesaj = %s", (MESAJ_646,)) == [(0,)]
     superadmin.captura("fara_destinatari")
     pg.click(".fereastra .nav-inapoi")

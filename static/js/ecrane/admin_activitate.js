@@ -158,7 +158,7 @@ function formularSuspendare(corp, c, dupa) {
     <div class="camp" style="margin-bottom:10px"><label for="sus-nota" class="camp-eticheta">Notă internă (opțional — n-o vede cabinetul)</label>
       <textarea class="camp-input" id="sus-nota" rows="3" maxlength="1000" style="resize:vertical;min-height:70px"></textarea></div>
     <div class="bara-fixa">
-      <button class="buton-sters" id="sus-trimite" data-actiune="POST /admin/cabinete/{firm_id}/suspenda">Suspendă accesul</button>
+      <button class="buton-sters" id="sus-trimite" data-actiune-principala data-actiune="POST /admin/cabinete/{firm_id}/suspenda">Suspendă accesul</button>
       <div id="sus-msg"></div>
     </div></div>`;
   corp.querySelectorAll("[data-motiv]").forEach((b) => b.addEventListener("click", () => {

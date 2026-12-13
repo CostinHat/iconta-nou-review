@@ -1277,7 +1277,8 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
 /* [p36_admin_raportari] */
 /* ----- Admin Raportari: split master-detail in fereastra fer-larg ----- */
 /* fereastra fer-larg: corpul devine flex column; split-ul ia spatiul ramas */
-.fereastra.fer-larg .rap-split {
+/* [17.5-L23, AC763] lista și detaliul alăturate pe ambele file, de la prima desenare (nu numai după ce fereastra devine lată) */
+.rap-split {
   display: flex;
   gap: 16px;
   flex: 1 1 auto;
@@ -1287,12 +1288,6 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
 /* [17.5-L23, AC763] aceeași așezare a listei și a detaliului pe ambele file («De la utilizatori», «De la AI»): alăturate pe ecranul lat, una sub alta
    pe cel îngust (panoul aplicației), unde indicația selecției goale spune «de mai sus» */
 .rap-gol-ingust { display: none; }
-@media (max-width: 900px) {
-  .fereastra.fer-larg .rap-split { flex-direction: column; }
-  .fereastra.fer-larg .rap-col-lista { flex: 0 0 auto; max-height: 45vh; }
-  .rap-gol-lat { display: none; }
-  .rap-gol-ingust { display: inline; }
-}
 
 /* coloana stanga: lista sesizari, un singur scrollbar; [17.5-L2, AC437] lata cat sa incapa cele patru coloane ale randului */
 .rap-col-lista {
@@ -1319,6 +1314,13 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
   min-width: 0;
 }
 
+/* [17.5-L23, AC763] pe ecranul îngust lista stă deasupra detaliului (după regulile de bază, ca să le înlocuiască) */
+@media (max-width: 900px) {
+  .rap-split { flex-direction: column; }
+  .rap-col-lista { flex: 0 0 auto; max-height: 45vh; }
+  .rap-gol-lat { display: none; }
+  .rap-gol-ingust { display: inline; }
+}
 .rap-gol {
   padding: 24px;
   color: var(--gri);
@@ -3794,9 +3796,11 @@ textarea.em-adresa { overflow: hidden; }
 
 /* [15.1-E3] explicația de sub câmp: un rând (textul întreg în title, pus de cadru.js); la focus pe câmp se arată întreagă */
 .fereastra-corp .camp-ajutor { display: block; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; max-width: 100%; }
-/* [15.1-E3] sub câmpurile formularelor pe grupuri (`.ds-grup`) explicația rămâne pe un rând (textul întreg în `title`, întreagă la focus): formularul încape în fereastră fără derulare (e2e_lot15_1, 670/509)
-   [17.5-L23, AC766] explicația se citește întreagă: se rupe pe rânduri în lățimea câmpului (DS cap. 2 d: „cu textul rupt, înălțimea crește”), nu se taie cu „…” */
-.fereastra-corp .ds-grup .camp-ajutor { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+/* [15.1-E3] sub câmpurile formularelor pe grupuri (`.ds-grup`) explicația rămâne pe un rând (textul întreg în `title`, întreagă la focus): formularul încape în fereastră fără derulare (e2e_lot15_1, 670/509) */
+.fereastra-corp .ds-grup .camp-ajutor { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* [17.5-L23, AC766] formularul care cere explicațiile întregi (`op-ajutor-intreg`, Achiziție intracomunitară): explicația se rupe pe rânduri în lățimea câmpului
+   (DS cap. 2 d: „cu textul rupt, înălțimea crește”), nu se taie cu „…” */
+.fereastra-corp.op-ajutor-intreg .ds-grup .camp-ajutor, .fereastra-corp .op-ajutor-intreg .ds-grup .camp-ajutor { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 /* [15.1-E5] explicația de sub câmp rămâne pe un rând (textul întreg în `title`): nu se desface la focus, fiindcă la apăsarea unui buton de sub câmp (care ia focusul) rândurile s-ar muta între apăsare și ridicare și clicul s-ar pierde */
 
 /* [15.1-E3, 12] Setări cont: butoanele de meniu pe grila ferestrei (două coloane de la 900 px), nu stivuite — fereastra încape la 1366 × 768 fără derulare */

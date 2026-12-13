@@ -5,7 +5,7 @@
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { api, semnAjutor, ultimaCerere, arataMesaj, dataRo, ICOANE, CULORI_CARD, esc, focusFaraSalt, cate, refuzPeRand, confirmaCaseta, inactiv, activ } from "../api.js?v=eba84d58c0";
 import { randeazaAdminRaportari } from "./admin_raportari.js?v=9a0b06e9dc";
-import { randeazaAdminActivitate } from "./admin_activitate.js?v=5d1b748672";
+import { randeazaAdminActivitate } from "./admin_activitate.js?v=d632a1b781";
 import { randeazaAdminSanatate } from "./admin_sanatate.js?v=5ca3b1cd8f";
 import { randeazaAdminAnalytics, marcheazaSesiuneInterna } from "./admin_analytics.js?v=225e8b7459";
 import { numeDeSalut } from "./salut.js?v=11b536ae17";
