@@ -119,13 +119,17 @@ def stoc_corect(m):
 
 
 def banca_corecta(m):
+    # [17.5-T] actualizat la AC537 (static/js/ecrane/firme.js:5546, `butoaneLinie`): linia contată nu mai oferă «Contează» / «Alege facturile»;
+    # fiecare linie necontată are exact un «Contează» pe rândul ei, iar liniile contate niciunul
     api = m["api_id"]
     if not api or len(api) != len(set(api)) or any(x in ("", "None") for x in api):
         raise ValueError("Bancă: lista independentă de ID-uri este goală sau ambiguă")
     butoane = m["butoane"]
     linii = [b for b in butoane if b["rand"] and b["text"].startswith("Contează")]
+    contate = {i for i in api if m["stare_api"].get(i) == "contat"}
     return (principal_unic(butoane, "Importă extras") and Counter(api) == Counter(m["randuri"])
-            and Counter(b["rand"] for b in linii) == Counter(api)
+            and Counter(b["rand"] for b in linii) == Counter(i for i in api if i not in contate)
+            and not any(b["rand"] in contate for b in linii)
             and all(b["linie"] == b["rand"] and not b["principal"] for b in linii))
 
 
