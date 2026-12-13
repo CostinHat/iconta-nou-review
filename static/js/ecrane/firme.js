@@ -765,13 +765,13 @@ function meniuFirma(corp, nav, t) {
       <h3 class="pf-subtitlu ds-grup-titlu" id="fg-${g}"><button type="button" class="firme-grup-btn" aria-expanded="${deschis}" aria-controls="fgc-${g}"><svg class="firme-grup-sageata" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg><span>${titluGrup}</span></button></h3>
       <div class="firme-optiuni" id="fgc-${g}"${deschis ? "" : " hidden"}>
       ${g === "zilnic" ? vizibile.filter(o => ["declaratii", "inchidere"].includes(o.cheie) && o.activ).map(o => `
-        <button type="button" class="firme-optiune" id="zilnic-${o.cheie}">
+        <button type="button" class="buton-secundar firme-scurtatura" id="zilnic-${o.cheie}">
           <div class="firme-optiune-icon" style="background:${o.bg}; color:${o.fg}">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${o.icon}</svg>
           </div>
-          <div class="firme-optiune-titlu">${esc(o.titlu)}</div>
-          <div class="firme-optiune-desc">${esc((regimFirma === "simpla" && o.descSimpla) || o.desc)}</div>
-        </button>`).join("") : ""}   <!-- [17.5-L23, AC433] scurtăturile «Declarații» și «Închidere lună» din «Zi de zi» au pictograma și descrierea cardului lor (aceleași chei, aceleași destinații) -->
+          <div class="firme-scurtatura-titlu">${esc(o.titlu)}</div>
+          <div class="firme-scurtatura-desc">${esc((regimFirma === "simpla" && o.descSimpla) || o.desc)}</div>
+        </button>`).join("") : ""}   <!-- [17.5-L23, AC433] scurtăturile «Declarații» și «Închidere lună» din «Zi de zi» au pictograma și descrierea cardului lor (aceleași chei, aceleași destinații); rămân butoane secundare — nu sunt carduri ale ferestrei și nu intră în numărătoarea lor (X06) -->
       ${carduri.map((o) => `
         <button class="firme-optiune" id="fa-${o.cheie}"${o.activ ? "" : ' disabled style="opacity:.55;cursor:default"'}>
           <div class="firme-optiune-icon" style="background:${o.bg}; color:${o.fg}">

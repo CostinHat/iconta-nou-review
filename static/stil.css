@@ -474,8 +474,13 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
   width: 44px; height: 44px; border-radius: 10px;
   display: flex; align-items: center; justify-content: center; margin-bottom: 12px;
 }
-.firme-optiune-titlu { font-size: var(--text); font-weight: 600; color: var(--ardezie); margin-bottom: 4px; }
-.firme-optiune-desc { font-size: var(--text-mic); color: var(--gri); line-height: 1.5; }
+.firme-optiune-titlu, .firme-scurtatura-titlu { font-size: var(--text); font-weight: 600; color: var(--ardezie); margin-bottom: 4px; }
+.firme-optiune-desc, .firme-scurtatura-desc { font-size: var(--text-mic); color: var(--gri); line-height: 1.5; }
+/* [17.5-L23, AC433] scurtătura din «Zi de zi» (Declarații, Închidere lună) are aspectul cardului — pictograma, titlul și descrierea —, dar rămâne buton secundar:
+   nu e un card al ferestrei și nu intră în numărătoarea cardurilor */
+.firme-optiuni > .buton-secundar.firme-scurtatura { text-align: left; border: 0.5px solid var(--linie); border-radius: 12px; padding: 12px 14px; color: inherit;
+  font-size: inherit; box-shadow: 0 3px 12px rgba(20,30,45,0.14); }
+.firme-optiuni > .buton-secundar.firme-scurtatura:hover:not(:disabled) { background: var(--alb); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(20,30,45,0.2); }
 
 /* lista de firme */
 .firme-cap { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
