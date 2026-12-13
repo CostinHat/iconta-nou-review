@@ -83,7 +83,7 @@ async function _existaPas(corp, firma, strat, nav = null) {
           an = z.getFullYear(); luna = z.getMonth() + 1;
         }
       } catch { /* fără dată citită: luna de lucru */ }
-      const { deschideBalanta } = await import("./firme.js?v=cd811faf1f");
+      const { deschideBalanta } = await import("./firme.js?v=0eb6a9e6bc");
       await deschideBalanta(nav, firma.tenant_id, an, luna);
     });
     el.append(" ", b);
@@ -102,6 +102,8 @@ function _cadruPrev(sus, tabel, jos) {
   return `<div class="rezumat-fix" data-prev-import>${sus}</div>${tabel}<div class="bara-fixa">${jos}</div>`;   // [17.5-K1, AC512] previzualizare nesalvată
 }
 // [17.5-K1, AC512] fiecare pas de import pe firmă: X și Esc închid fereastra activă; previzualizarea nesalvată cere întâi confirmarea (navigator.js)
+// [17.5-K54, AC534] din lista firmelor unui pas al Migrării cabinetului importul se deschide în fereastra lui (ca din «Import date» al firmei): X / Esc
+// închid importul și lasă lista firmelor aceluiași pas, redesenată, de unde se continuă cu altă firmă
 const _inchidereImport = (corp, nav) => { if (nav && nav.inchidereImport) nav.inchidereImport(() => !!corp.querySelector("[data-prev-import]")); };
 // [lotul 10, deficiența 426 — CLASA] ÎNLOCUIREA CONFIRMATĂ, comună importurilor care înlocuiesc ce exista (balanța, soldurile pe parteneri,
 // salariații, mijloacele fixe, istoricul declarațiilor). Comanda Costin 10.1: „Înainte de înlocuire: spune că există deja […], arată
@@ -1082,7 +1084,7 @@ async function wizardSolduri(corp, nav) {
       </div>
       <span class="mig-stare ${seStie(f) ? (f.are_solduri ? "mig-ok" : "mig-gri") : prosClasa(f)}">${seStie(f) ? (f.are_solduri ? "✓ gata" : "de încărcat") : prosScurt(f)}</span>
     `;
-    rand.addEventListener("click", (ev) => { if (activare(ev)) nav.mergi("Import \u00b7 " + (f.nume || ""), (c) => importSolduriFirma(c, nav, f, _aplicatie)); });  // faza_b3_migrare_v1
+    rand.addEventListener("click", (ev) => { if (activare(ev)) nav.deschide("Import \u00b7 " + (f.nume || ""), (c, n) => importSolduriFirma(c, n, f, _aplicatie)); });  // faza_b3_migrare_v1
     lista.appendChild(rand);
   });
 
@@ -1437,7 +1439,7 @@ async function wizardParteneri(corp, nav) {
       </div>
       <span class="mig-stare ${seStie(f) ? eticheta[0] : prosClasa(f)}">${seStie(f) ? eticheta[1] : prosScurt(f)}</span>
     `;
-    rand.addEventListener("click", () => nav.mergi("Import \u00b7 " + (f.nume || ""), (c) => importParteneriFirma(c, nav, f, _aplicatie)));  // faza_b3_migrare_v1
+    rand.addEventListener("click", () => nav.deschide("Import \u00b7 " + (f.nume || ""), (c, n) => importParteneriFirma(c, n, f, _aplicatie)));  // faza_b3_migrare_v1
     lista.appendChild(rand);
   });
 
@@ -1818,7 +1820,7 @@ async function wizardSalariati(corp, nav) {
       </div>
       <span class="mig-stare ${seStie(f) ? (f.are_salariati ? "mig-ok" : "mig-gri") : prosClasa(f)}">${seStie(f) ? (f.are_salariati ? "✓ gata" + (f.de_verificat ? ` · ${f.de_verificat} de verificat` : "") : "de încărcat") : prosScurt(f)}</span>
     `;
-    rand.addEventListener("click", () => nav.mergi("Import \u00b7 " + (f.nume || ""), (c) => importSalariatiFirma(c, nav, f, _aplicatie)));  // faza_b3_migrare_v1
+    rand.addEventListener("click", () => nav.deschide("Import \u00b7 " + (f.nume || ""), (c, n) => importSalariatiFirma(c, n, f, _aplicatie)));  // faza_b3_migrare_v1
     lista.appendChild(rand);
   });
 
@@ -2038,7 +2040,7 @@ async function wizardAsociati(corp, nav) {
       </div>
       <span class="mig-stare ${seStie(f) ? (f.are_asociati ? "mig-ok" : "mig-gri") : prosClasa(f)}">${seStie(f) ? (f.are_asociati ? "✓ gata" : "de încărcat") : prosScurt(f)}</span>
     `;
-    rand.addEventListener("click", () => nav.mergi("Import \u00b7 " + (f.nume || ""), (c) => importAsociatiFirma(c, nav, f)));  // faza_b3_migrare_v1
+    rand.addEventListener("click", () => nav.deschide("Import \u00b7 " + (f.nume || ""), (c, n) => importAsociatiFirma(c, n, f)));  // faza_b3_migrare_v1
     lista.appendChild(rand);
   });
 
@@ -2190,7 +2192,7 @@ async function wizardMijloace(corp, nav) {
       </div>
       <span class="mig-stare ${seStie(f) ? (f.are_mijloace ? "mig-ok" : "mig-gri") : prosClasa(f)}">${seStie(f) ? (f.are_mijloace ? "✓ gata" : "de încărcat") : prosScurt(f)}</span>
     `;
-    rand.addEventListener("click", () => nav.mergi("Import \u00b7 " + (f.nume || ""), (c) => importMijloaceFirma(c, nav, f, _aplicatie)));  // faza_b3_migrare_v1
+    rand.addEventListener("click", () => nav.deschide("Import \u00b7 " + (f.nume || ""), (c, n) => importMijloaceFirma(c, n, f, _aplicatie)));  // faza_b3_migrare_v1
     lista.appendChild(rand);
   });
 
@@ -2362,7 +2364,7 @@ async function wizardIstoric(corp, nav) {
       </div>
       <span class="mig-stare ${f.are_istoric ? "mig-ok" : "mig-gri"}">${f.are_istoric ? "✓ gata" : "de încărcat"}</span>
     `;
-    rand.addEventListener("click", () => nav.mergi("Import \u00b7 " + (f.nume || ""), (c) => importIstoricFirma(c, nav, f)));  // faza_b3_migrare_v1
+    rand.addEventListener("click", () => nav.deschide("Import \u00b7 " + (f.nume || ""), (c, n) => importIstoricFirma(c, n, f)));  // faza_b3_migrare_v1
     lista.appendChild(rand);
   });
 

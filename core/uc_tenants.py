@@ -1680,6 +1680,27 @@ def bonuri_de_verificat(tenant_id, ctx):
     return {"bonuri": bonuri}
 
 
+#: [17.5-K54, AC542] motivele pentru care un bon iese din lista de lucru fără contare
+MOTIVE_SCOATERE_BON = {"dublura": "dublură a unui document deja înregistrat", "decupaj": "decupaj greșit al pozei"}
+
+
+def bon_scoate(tenant_id, bon_id, motiv, ctx):
+    """[17.5-K54, AC542] Corpul rutei `POST /tenants/{tenant_id}/bonuri/{bon_id}/scoate`: bonul necontat iese din lista de lucru, fără notă."""
+    if motiv not in MOTIVE_SCOATERE_BON:
+        raise _erori.CerereGresita("Alege de ce scoți bonul din listă: dublură sau decupaj greșit.")
+    with db.get_conn() as conn:
+        schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
+        if not schema:
+            raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+        with conn.cursor() as cur:
+            if not repo_casa.tipul_bonului(cur, schema, bon_id):
+                raise _erori.Inexistent("bon inexistent")
+            if not repo_casa.scoate_bonul(cur, schema, bon_id):
+                raise _erori.Conflict("Bonul nu mai e în lista de verificat (e contat sau scos deja); nota și soldul rămân neschimbate.")
+        conn.commit()
+    return {"ok": True, "motiv": MOTIVE_SCOATERE_BON[motiv]}
+
+
 def bon_aproba(tenant_id, bon_id, b, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/bonuri/{bon_id}/aproba`; docstringul ei a ramas in stratul HTTP."""
     from core import bon_tva_deductibil as _btd
@@ -1714,7 +1735,10 @@ def bon_aproba(tenant_id, bon_id, b, ctx):
                                       _fpd.text_dublura_bon(d) for d in ambigue))
         suma_linii = sum(l.valoare for l in b.linii)
         if abs(suma_linii - b.total) > 0.05:
-            raise _erori.CerereGresita(f"suma articolelor ({suma_linii}) != total ({b.total})")
+            # [17.5-K54, AC543] aceeași explicație ca pe ecran, cu ambele sume și ce se corectează
+            from core.pdf_util import bani as _bani
+            raise _erori.CerereGresita("Suma articolelor citite (%s) nu se închide cu totalul (%s). Corectează valorile articolelor "
+                                       "sau totalul, după poză, apoi contează." % (_bani(suma_linii), _bani(b.total)))
         # [17.5-P, AC153; D2–D3] verdictul TVA din codul cumpărătorului STOCAT (nu din cerere), codul firmei și cursul EUR al zilei bonului:
         # «nu» = TVA nedeductibil (valoarea întreagă a liniilor pe cheltuială, fără 4426); «da» și «de_verificat» = ca până acum
         stare, avertisment = "da", None
@@ -4898,10 +4922,13 @@ def cont_propus_factura_primita(tenant_id, cui, descriere, ctx):
     cod = cod[2:] if cod.startswith("RO") else cod
     with db.get_conn(schema) as conn, conn.cursor() as cur:
         pr = repo_efactura.contul_invatat_al_emitentului(cur, schema, cod) if cod else None
+    # [17.5-K54, AC531] aceeași avertizare de carburant ca la factura din XML (`deducere_vehicul.avertizare`), pe linia scrisă de mână
+    from core import deducere_vehicul as _dv
+    carb = {"carburant": _dv.e_carburant(descriere), "avertizare_carburant": _dv.avertizare([{"descriere": descriere}])}
     if pr and pr[0]:
-        return {"cont": pr[0], "motiv": "contul folosit ultima dată la acest furnizor"}
+        return {"cont": pr[0], "motiv": "contul folosit ultima dată la acest furnizor", **carb}
     cs = _cf_sug.cont_dupa_linii([{"descriere": descriere}])
-    return {"cont": cs[0], "motiv": cs[1]} if cs else {"cont": None, "motiv": None}
+    return {"cont": cs[0], "motiv": cs[1], **carb} if cs else {"cont": None, "motiv": None, **carb}
 
 
 def facturi_primite_lista(tenant_id, ctx):
@@ -4938,7 +4965,9 @@ def facturi_primite_lista(tenant_id, ctx):
                                  "de_completat": de_completat,
                                  "linii": [{"descriere": l["descriere"], "cantitate": str(l["cantitate"]), "um": l.get("um") or "",
                                             "pret": str(l["pret_unitar"]), "cota": str(l["cota_tva"]),
-                                            "carburant": _dv.e_carburant(l["descriere"])}   # [17.5-K1, AC522]
+                                            "carburant": _dv.e_carburant(l["descriere"]),   # [17.5-K1, AC522]
+                                            # [17.5-K54, AC532] contul propriu al liniei, după denumirea ei (motorină → 6022, medicina muncii → 628)
+                                            **dict(zip(("cont_propus", "cont_motiv"), _cf_sug.cont_dupa_linii([l]) or (None, None)))}
                                            for l in (f.get("linii") or [])],
                                  # [17.5-K1, AC522] aceeași avertizare ca la bon, înainte de validare
                                  "avertizare_carburant": _dv.avertizare(f.get("linii") or [])})

@@ -79,6 +79,14 @@ def aproba_bonul(cur, schema, comerciant, data_, total, inregistrare_id, id_):
                 (comerciant, data_, total, inregistrare_id, id_))
 
 
+def scoate_bonul(cur, schema, id_):
+    """[17.5-K54, AC542] Scoate din lista de lucru un bon necontat (dublură refuzată, decupaj greșit): fără notă, fără atingerea altor
+    bonuri. Întoarce rândul scos sau None dacă bonul nu mai e de verificat (contat ori scos deja)."""
+    cur.execute(f"""UPDATE {schema}.bonuri SET status='scos'
+                    WHERE id=%s AND status='de_verificat' AND inregistrare_id IS NULL RETURNING id""", (id_,))
+    return cur.fetchone()
+
+
 def sterge_bonurile_extrase_vechi(cur, schema):
     cur.execute(f"""DELETE FROM {schema}.bonuri
                             WHERE status='extras' AND creat_la < now() - interval '24 hours'

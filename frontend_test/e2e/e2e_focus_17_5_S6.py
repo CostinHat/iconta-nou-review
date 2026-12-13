@@ -15,7 +15,7 @@ from e2e_meniuri_17_5_CAT import (
     alege_din_cautare, conturi, context_destinatie, ferestre, firma_de_proba,
     forme_cu_reper, functii_si_destinatii, operatiuni, sesiune_izolata,
 )
-from e2e_destinatii_17_5_CAT import declaratii_cu_ecran, firme_declaratii
+from e2e_destinatii_17_5_CAT import declaratii_cu_ecran, firme_declaratii, firme_declaratii_speciale
 
 SEF = "dovada.71507@sesiuneab.test"
 DIM = [(603, 590), (1366, 768)]
@@ -113,6 +113,8 @@ def test_fereastra_din_registru(f, pas, context_destinatie, request):
         nume = "F4 PFA Sistem Real" if f.get("regim") == "simpla" else F1
         if f["fel"] in ("declaratie", "bilant"):
             firme = request.getfixturevalue("firme_declaratii")
+            if f["fel"] == "declaratie" and f.get("acces") == "declarații speciale":   # [17.5-T] actualizat la AC436 (catalog_ecrane.json, grupul speciale)
+                firme = request.getfixturevalue("firme_declaratii_speciale")
             nume = next(t["nume"] for t in firme if (t["tip"] == "srl" if f["fel"]=="bilant" else f["tip"] in t["disponibile"]))
         if f.get("conditie_firma") == "activitate_exceptata_amef" or f.get("strat_import") == "retete":
             ctx,nume = request.getfixturevalue("firma_de_proba")

@@ -4237,6 +4237,15 @@ class BonAproba(BaseModel):
     tva: float = 0
     linii: list[BonLinie]
     verificat_dublura: bool = False   # [17.5-K1, AC521] contabilul a verificat coincidența ambiguă: bonul nu e o dublură
+class BonScoate(BaseModel):
+    motiv: str   # [17.5-K54, AC542] «dublura» sau «decupaj»
+@app.post("/tenants/{tenant_id}/bonuri/{bon_id}/scoate")
+def bon_scoate(tenant_id: int, bon_id: int, b: BonScoate, ctx=Depends(cere_drept(_drepturi.VALIDA))):
+    """[17.5-K54, AC542] Scoate din lista de lucru un bon necontat (dublură refuzată, decupaj greșit), fără notă contabilă."""
+    try:
+        return _uc_tenants.bon_scoate(tenant_id, bon_id, b.motiv, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
 @app.post("/tenants/{tenant_id}/bonuri/{bon_id}/aproba")
 # [R55, 26.08.2026] Rolul e aici fiindca ruta scrie nota `validata` DIRECT — deci produce
 # EVIDENTA, nu o propunere, si sare peste poarta de validare. Din cele 40 de rute care scriu

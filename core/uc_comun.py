@@ -317,7 +317,7 @@ def controale_inchidere(conn, schema, an, luna):
         blocaje.append(_ctl("AMORTIZARE_NEINREGISTRATA", ("amortizarea lunii e generată pe contul %s (%s lei), de validat în Registrul "
                             "jurnal" % (x["cont"], _bani(x["rata"]))) if generata
                             else ("amortizarea lunii nu e înregistrată pe contul %s (%s lei după calcul); generează-o cu „Generează "
-                            "amortizarea restantă”, mai jos, și valideaz-o" % (x["cont"], _bani(x["rata"])))
+                            "amortizarea restantă” din Închidere lună și valideaz-o" % (x["cont"], _bani(x["rata"])))
                             if x.get("rata") is not None else ("amortizarea lunii nu se poate calcula pe contul %s: %s — corectează "
                             "mijlocul fix în registru" % (x["cont"], x["eroare"])), cont=x["cont"], de_validat=generata))
     for x in anterioare:
@@ -337,8 +337,8 @@ def controale_inchidere(conn, schema, an, luna):
         # (D100/D101).”] Blocaj CONFIRMABIL: oprește închiderea, iar închiderea trece numai cu confirmarea explicită (`confirmabil`,
         # `perioada_blocheaza(confirma_amortizare=True)`), consemnată în urma închiderii.
         blocaje.append(_ctl("AMORTIZARE_ANTERIOARA_NEINREGISTRATA", "amortizarea lunilor anterioare nu e înregistrată pe contul %s: %s "
-                            "(%s), %s lei după calcul — generează-o cu „Generează amortizarea restantă” (o notă pe lună) și valideaz-o, "
-                            "sau închide luna confirmând explicit: amortizarea lipsă schimbă profitul (D100/D101)" % (
+                            "(%s), %s lei după calcul — generează-o cu „Generează amortizarea restantă” din Închidere lună (o notă pe lună) și valideaz-o, "
+                            "sau închide luna din Închidere lună, confirmând explicit: amortizarea lipsă schimbă profitul (D100/D101)" % (
                                 x["cont"], _cate(len(x["luni"]), "lună", "luni"), _mfr.luni_ca_interval(x["luni"]), _bani(x["total"])),
                             cont=x["cont"], confirmabil=True, luni=["%04d-%02d" % l for l in x["luni"]]))
     # [lotul 14, deficiența 688, comanda Costin 14.1] închiderea lunii care încheie perioada fiscală TVA a unei firme plătitoare de TVA

@@ -7,7 +7,9 @@ from pathlib import Path
 from core import cautare, declaratii_api
 
 RAD = Path(__file__).resolve().parents[1]
-FARA_ECRAN = {
+# [17.5-K54, AC436 / AC713] cele 18 declarații speciale (decizia lui Costin din 09.12.2026, 09:29) au fereastra comună din grupul
+# «Declarații speciale» și se găsesc în căutare; inventarul generatoarelor rămâne integral.
+SPECIALE = {
     "d101g", "d106", "d108", "d119", "d120", "d130", "d169", "d169n", "d213",
     "d214", "d393", "d395", "d397", "d399", "d401", "d402", "d403", "d407",
 }
@@ -28,7 +30,8 @@ def test_generatorii_inclusiv_cei_fara_ecran():
         if any(isinstance(n, ast.FunctionDef) and n.name == "genereaza" for n in tree.body):
             module.add(path.stem)
     assert module == set(declaratii_api.DECLARATII) == set(declaratii)
-    assert {k for k, f in declaratii.items() if f["acces"] == "fără ecran"} == FARA_ECRAN == declaratii_api._DOAR_API
+    assert {k for k, f in declaratii.items() if f["acces"] == "declarații speciale"} == SPECIALE == declaratii_api._DOAR_API
+    assert not {k for k, f in declaratii.items() if f["acces"] == "fără ecran"}
     for code, f in declaratii.items():
         assert f["modul"] == "core/" + code + ".py" and f["ruta_api"] == "POST /declaratii/" + code
         assert f["titlu"].startswith(code.upper() + " — ") and code.upper() in f["cuvinte"]
@@ -37,10 +40,15 @@ def test_generatorii_inclusiv_cei_fara_ecran():
     assert bilant == set(rute) and bilant
 
 
-def test_cautarea_ignora_explicit_generatorii_fara_ecran():
-    for code in FARA_ECRAN:
+def test_cautarea_gaseste_fiecare_declaratie_speciala_cu_intrarea_ei():
+    from core import declaratii_speciale
+    assert set(declaratii_speciale.SPECIALE) == SPECIALE
+    for code in SPECIALE:
         for firma in (None, {"tip_firma": "srl"}):
-            assert all(x.get("tip") != code for x in cautare.cauta(code, firma))
+            rezultate = cautare.cauta(code, firma)
+            assert rezultate and rezultate[0].get("tip") == code, (code, firma)
+            assert rezultate[0]["fel"] == "declaratie" and rezultate[0]["unde"] == "Declarații › Declarații speciale"
+            assert rezultate[0]["titlu"].startswith(code.upper() + " — ")
 
 
 def test_interogari_pentru_fiecare_intrare():
@@ -54,9 +62,8 @@ def test_interogari_pentru_fiecare_intrare():
     assert len({identitate(f) for f in intrari}) == len(intrari)
     transferate = {f["inlocuieste_card"]: f for f in intrari if f.get("inlocuieste_card")}
     for f in intrari:
-        if f.get("acces") == "fără ecran":
-            assert f.get("tip") in FARA_ECRAN
-            continue
+        if f.get("acces") == "declarații speciale":
+            assert f.get("tip") in SPECIALE
         dest = transferate.get(f.get("cheie"), f) if f["fel"] == "card" else f
         rol = (f.get("roluri") or ["admin_firma"])[0]
         def potrivire(q, firma):

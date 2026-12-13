@@ -71,6 +71,12 @@ RANDURI = {
 
 # DS cap. 2. Identități exacte din registru, inclusiv pașii în care scopul e completarea.
 FERESTRE_FORMULAR = [
+    # [17.5-K54, AC713] «Autentificare în doi pași» (Setări cont și Panou Admin), înregistrată acum în catalog: formularul codului de verificare
+    "ecran:setari.factor", "ecran:admin.factor",
+    # [17.5-K54, AC436] cele 18 declarații speciale se deschid din registru în același pas 1 al ecranului Declarații, ca celelalte declarații de mai jos
+    "declaratie:d101g", "declaratie:d106", "declaratie:d108", "declaratie:d119", "declaratie:d120", "declaratie:d130", "declaratie:d169",
+    "declaratie:d169n", "declaratie:d213", "declaratie:d214", "declaratie:d393", "declaratie:d395", "declaratie:d397", "declaratie:d399",
+    "declaratie:d401", "declaratie:d402", "declaratie:d403", "declaratie:d407",
     "Fereastră mică — confirmare storno F1", "Raport Z F1", "Bilanț anual F2", "Emite factură F1", "NIR nou F1", "Firmă nouă",
     "Date firmă F1", "Pachete lunare", "Panou Admin — Înregistrare", "Panou Admin — Notificări",
     "Declarații F1 pasul 1", "Borderou de achiziție F1", "Chirii / comodat / refacturări F2",
@@ -110,7 +116,8 @@ FERESTRE_FORMULAR = [
 # Bifa de selecție multiplă a listei validează selecția, fără să modifice rândul.
 FILTRE_DS = ["val-sel-toate", "cs-data", "doc-luna", "pc-cauta", "ac-cauta", "firme-q", "cl-cauta", "fz-cauta", "pt-cauta", "pr-cauta", "pcf-cauta",
              "bk-stare", "c-stare", "jn-stare", "cf-luna-comparata", "fc-an", "fc-luna", "fc-cont",
-             "jm-tip", "jm-luna", "rf-var", "rf-an", "ri-an", "ri-moment", "r3-fel"]
+             "jm-tip", "jm-luna", "rf-var", "rf-an", "ri-an", "ri-moment", "r3-fel",
+             "ja-de-la", "ja-pana-la", "ja-operator", "ja-firma"]   # [17.5-K54, AC713] filtrele Jurnalului acțiunilor (înregistrat acum în catalog)
 
 #: [17.5-S73, C312] Bifele de selecție a rândurilor din De validat (static/js/ecrane/validat.js:483, `<input type="checkbox" class="val-sel" data-nota=…>`): alegerea rândului pentru
 #: «Validează selectate», nu editorul lui; numai acest marcaj iese din numărătoare (orice alt câmp vizibil pe rând, inclusiv altă bifă, rămâne PICĂ)
@@ -842,35 +849,51 @@ def _pas(pg, pas):
             anterior.wait_for_element_state("hidden", timeout=15000)
             pg.locator("#fac-prev").wait_for(state="visible")
     elif "factura_stornabila" in pas:
-        # [17.5-S73, C314] Confirmarea storno cere o factură emisă care se poate storna: primul rând al lunii poate fi chiar o stornare («storno») sau o
-        # factură stornată integral, cu «Stornează» inactiv (aria-disabled, facturi_ecran.js:1228). Se caută înapoi, cel mult N luni, primul rând fără
-        # aceste semne, i se deschide detaliul și se cere «Stornează» vizibil și activ; altfel pasul cade cu luna, factura și motivul butonului.
-        vazute = []
+        # [17.5-S73, C314; 17.5-K54, C344] Confirmarea storno cere o factură EMISĂ care se poate storna. Se sare peste fiecare document neeligibil al listei:
+        # factura primită («primită» pe rând; nu are «Stornează»), stornarea («storno»), factura stornată integral și documentul cu «Stornează» absent sau
+        # inactiv (aria-disabled, cu motivul); la acesta din urmă se revine în listă («←») și se continuă căutarea, apoi luna precedentă, cel mult N luni.
+        # Fără niciun document eligibil pasul cade cu intervalul lunilor și motivul fiecărui document văzut (refuz explicit, nimic stornat).
+        vazute, luni = [], []
+        gasit = False
         for _ in range(int(pas["factura_stornabila"])):
             pg.locator("#fac-prev").wait_for(state="visible", timeout=15000)
             luna = (pg.locator(".fereastra-overlay:not(.fundal) .fereastra-corp").last.inner_text() or "").split("Luna ", 1)[-1][:7]
-            candidat = None
-            for r in pg.locator("button.fac-frand-btn").all():
+            luni.append(luna)
+            idx = 0
+            while not gasit:
+                randuri = pg.locator("button.fac-frand-btn")
+                if idx >= randuri.count():
+                    break
+                r = randuri.nth(idx)
+                idx += 1
                 text = " ".join((r.inner_text() or "").split())
-                if r.locator(".fac-storno-tag", has_text="storno").count() or "stornat" in text.lower():
-                    vazute.append("%s: %s (neeligibilă)" % (luna, text[:60]))
+                motiv = ("factură primită" if "primită" in text.lower() else
+                         "stornare" if r.locator(".fac-storno-tag", has_text="storno").count() else
+                         "stornată integral" if "stornat" in text.lower() else None)
+                if motiv:
+                    vazute.append("%s: %s (%s)" % (luna, text[:60], motiv))
                     continue
-                candidat = r
-                break
-            if candidat is not None:
-                doc = " ".join((candidat.inner_text() or "").split())[:60]
-                candidat.click(timeout=20000)
+                r.click(timeout=20000)
                 buton = pg.locator("#fd-storno")
-                buton.wait_for(state="visible", timeout=15000)
-                stare = buton.evaluate("b => ({inactiv: b.disabled || b.getAttribute('aria-disabled') === 'true', motiv: b.getAttribute('data-motiv-inactiv') || ''})")
-                if stare["inactiv"]:
-                    raise RuntimeError("factura_stornabila: %s, %s: «Stornează» inactiv (%s)" % (luna, doc, stare["motiv"]))
+                try:
+                    buton.wait_for(state="visible", timeout=8000)
+                    stare = buton.evaluate("b => ({inactiv: b.disabled || b.getAttribute('aria-disabled') === 'true', motiv: b.getAttribute('data-motiv-inactiv') || ''})")
+                except Exception:
+                    stare = {"inactiv": True, "motiv": "«Stornează» lipsește din document"}
+                if not stare["inactiv"]:
+                    gasit = True
+                    break
+                vazute.append("%s: %s (%s)" % (luna, text[:60], stare["motiv"] or "«Stornează» inactiv"))
+                pg.locator(".fereastra-overlay:not(.fundal) .nav-inapoi").last.click(timeout=15000)   # înapoi în listă, aceeași lună
+                pg.locator("button.fac-frand-btn").first.wait_for(state="visible", timeout=15000)
+            if gasit:
                 break
             anterior = pg.locator("#fac-prev").element_handle()
             anterior.click()
             anterior.wait_for_element_state("hidden", timeout=15000)
-        else:
-            raise RuntimeError("factura_stornabila: nicio factură eligibilă în %d luni (%s)" % (int(pas["factura_stornabila"]), "; ".join(vazute[-6:]) or "nicio factură"))
+        if not gasit:
+            raise RuntimeError("factura_stornabila: nicio factură emisă eligibilă în lunile %s – %s (%s)" % (
+                luni[-1] if luni else "?", luni[0] if luni else "?", "; ".join(vazute[-6:]) or "nicio factură în listă"))
     elif "scrie" in pas:
         pg.fill(pas["scrie"], pas["valoare"])
         if pas["scrie"] in ("#cautare-globala", "#cautare-fereastra"):

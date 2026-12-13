@@ -208,6 +208,8 @@ def functii_si_destinatii():
     return [(f, index[f["tinta"]]) for f in intrari if f["fel"] == "functie"]
 
 
+# [17.5-T] actualizat la AC713 / AC542 (core/catalog_ecrane.json): parametrizarea crește cu destinațiile noi ale registrului — «Autentificare
+# în doi pași» (Setări cont și Panou Admin), Jurnalul acțiunilor, acțiunile Băncii, Registrului jurnal, Facturilor primite și «Scoate bonul din listă»
 @pytest.mark.parametrize("f,tinta", [(f,f) for f in ferestre()] + functii_si_destinatii(),
                          ids=lambda f: f.get("id") or f.get("cheie") or f.get("tip"))
 def test_fereastra_si_contextul_de_la_destinatie(context_destinatie, f, tinta, request):

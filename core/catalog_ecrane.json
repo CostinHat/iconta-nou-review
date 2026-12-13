@@ -397,7 +397,8 @@
     ],
     "surse_actiuni": [
      "firme.js|meniuFirma.deschideInchidere|fereastra|deschide:Închidere lună",
-     "firme.js|deschideInchidereLuna|fereastra|deschide:Închidere lună"
+     "firme.js|deschideInchidereLuna|fereastra|deschide:Închidere lună",
+     "firme.js|legaBlocareLuna|fereastra|deschide:Închidere lună"
     ],
     "primire_ireversibila": "listă"
    },
@@ -1077,7 +1078,8 @@
     "actiune": "POST /asistenti",
     "surse_actiuni": [
      "asistenti.js|randeazaAsistenti|control|#asi-adauga",
-     "asistenti.js|randeazaAsistenti|control|#asi-trimite"
+     "asistenti.js|formularInvitatie|control|#asi-trimite",
+     "asistenti.js|randeazaAsistenti|fereastra|deschide:Adaugă asistent"
     ]
    },
    {
@@ -1306,6 +1308,38 @@
     ],
     "surse_ui": [
      "setari.js/sectiuni/parola"
+    ],
+    "surse_actiuni": [
+     "setari.js|randeazaSetari.randeazaMeniu|fereastra|mergi:it.titlu"
+    ]
+   },
+   {
+    "fel": "ecran",
+    "id": "setari.factor",
+    "titlu": "Autentificare în doi pași",
+    "cuvinte": [
+     "verificare în doi pași a contului"
+    ],
+    "firma": false,
+    "unde": "Cabinet › Setări cont",
+    "pasi": [
+     {
+      "click": "button.cab-card:has([data-cheie='setari'])"
+     },
+     {
+      "click": "button.meniu-card",
+      "text": "Autentificare în doi pași"
+     }
+    ],
+    "titlu_ecran": "Autentificare în doi pași",
+    "martor_destinatie": "#set-factor",
+    "roluri": [
+     "admin_firma",
+     "angajat",
+     "superadmin"
+    ],
+    "surse_ui": [
+     "setari.js/sectiuni/factor"
     ],
     "surse_actiuni": [
      "setari.js|randeazaSetari.randeazaMeniu|fereastra|mergi:it.titlu"
@@ -1766,7 +1800,54 @@
     "cabinet.js|deschideEcran|fereastra|deschide:Activitatea echipei",
     "cabinet.js|randeazaMeniuActivitate|fereastra|deschide:Activitatea echipei"
    ]
-  }
+  },
+  "functii": [
+   {
+    "fel": "ecran",
+    "id": "cabinet.jurnal_actiuni",
+    "titlu": "Jurnalul acțiunilor",
+    "cuvinte": [
+     "cine ce a făcut",
+     "jurnal operator"
+    ],
+    "firma": false,
+    "unde": "Cabinet › Activitate",
+    "pasi": [
+     {
+      "click": "button.cab-card:has([data-cheie='activitate'])"
+     },
+     {
+      "click": "#opt-jurnal-actiuni"
+     }
+    ],
+    "titlu_ecran": "Jurnalul acțiunilor",
+    "martor_destinatie": "#ja-pdf",
+    "roluri": [
+     "admin_firma"
+    ],
+    "surse_actiuni": [
+     "cabinet.js|randeazaMeniuActivitate|control|#opt-jurnal-actiuni",
+     "cabinet.js|randeazaMeniuActivitate|fereastra|deschide:Jurnalul acțiunilor"
+    ]
+   },
+   {
+    "fel": "functie",
+    "id": "descarca-pdf-ul-jurnalului-actiunilor",
+    "titlu": "Descarcă PDF-ul jurnalului acțiunilor",
+    "cuvinte": [
+     "Descarcă PDF-ul jurnalului acțiunilor"
+    ],
+    "unde": "Jurnalul acțiunilor",
+    "tinta": "ecran:cabinet.jurnal_actiuni",
+    "roluri": [
+     "admin_firma"
+    ],
+    "actiune": "GET /jurnal-actiuni/pdf",
+    "surse_actiuni": [
+     "jurnal_actiuni.js|randeazaJurnalActiuni|control|#ja-pdf"
+    ]
+   }
+  ]
  },
  {
   "nume": "Tipare de erori",
@@ -1872,9 +1953,39 @@
     "admin.js/DEF/raportari"
    ],
    "surse_actiuni": [
-    "admin.js||fereastra|deschide:Raportări"
+    "admin.js||fereastra|deschide:Raportări",
+    "admin_raportari.js|deschideSesizare|control|#rap-leaga"
    ]
-  }
+  },
+  "functii": [
+   {
+    "fel": "ecran",
+    "id": "admin.factor",
+    "titlu": "Autentificare în doi pași",
+    "cuvinte": [
+     "Autentificare în doi pași administrator"
+    ],
+    "firma": false,
+    "unde": "Panou Admin",
+    "pasi": [
+     {
+      "click": ".cab-card",
+      "text": "Autentificare în doi pași"
+     }
+    ],
+    "titlu_ecran": "Autentificare în doi pași",
+    "martor_destinatie": "#set-factor",
+    "roluri": [
+     "superadmin"
+    ],
+    "surse_ui": [
+     "admin.js/DEF/factor"
+    ],
+    "surse_actiuni": [
+     "admin.js||fereastra|deschide:Autentificare în doi pași"
+    ]
+   }
+  ]
  },
  {
   "nume": "Panou Admin — Activitate cabinete",
@@ -2921,6 +3032,23 @@
     "surse_actiuni": [
      "firme.js|ecranBonuri.randeazaDetaliu|control|#d-certifica"
     ]
+   },
+   {
+    "fel": "functie",
+    "id": "scoate-bonul-din-lista",
+    "titlu": "Scoate bonul din listă",
+    "cuvinte": [
+     "Scoate bonul din listă",
+     "dublură de bon",
+     "decupaj greșit"
+    ],
+    "unde": "Bonuri și chitanțe",
+    "tinta": "card:bonuri",
+    "regim": "ambele",
+    "actiune": "POST /tenants/{tenant_id}/bonuri/{bon_id}/scoate",
+    "surse_actiuni": [
+     "firme.js|ecranBonuri.randeazaDetaliu|control|#d-scoate"
+    ]
    }
   ]
  },
@@ -3606,7 +3734,8 @@
     "tinta": "card:banca",
     "regim": "ambele",
     "surse_actiuni": [
-     "firme.js|ecranBanca|control|#bk-alege"
+     "firme.js|ecranBanca|control|#bk-alege",
+     "firme.js|ecranBanca.arataPrevizualizare|control|#bk-import-confirma"
     ]
    },
    {
@@ -3625,7 +3754,8 @@
      "firme.js|ecranBanca.butoaneLinie|control|butonRand POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/conteaza Alege facturile",
      "firme.js|ecranBanca.randeaza|fereastra|deschideActiunea:Alege facturile",
      "firme.js|ecranAlegeFacturiBanca|control|#bk-pk-ok",
-     "firme.js|deschideActiunea|fereastra|deschide:titlu"
+     "firme.js|deschideActiunea|fereastra|deschide:titlu",
+     "firme.js|ecranBanca.editorCont|control|butonRand POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/conteaza Contează pe contul ales"
     ]
    },
    {
@@ -3656,6 +3786,36 @@
     "actiune": "POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/ignora",
     "surse_actiuni": [
      "firme.js|ecranBanca.butoaneLinie|control|butonRand POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/ignora Ignoră"
+    ]
+   },
+   {
+    "fel": "functie",
+    "id": "corecteaza-nota-liniei-de-banca",
+    "titlu": "Corectează nota liniei de bancă",
+    "cuvinte": [
+     "Corectează nota liniei de bancă"
+    ],
+    "unde": "Bancă",
+    "tinta": "card:banca",
+    "regim": "ambele",
+    "actiune": "POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/corecteaza",
+    "surse_actiuni": [
+     "firme.js|ecranBanca.editorCont|control|butonRand POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/corecteaza Corectează nota"
+    ]
+   },
+   {
+    "fel": "functie",
+    "id": "adauga-un-cont-bancar-al-firmei",
+    "titlu": "Adaugă un cont bancar al firmei",
+    "cuvinte": [
+     "Conturile bancare ale firmei"
+    ],
+    "unde": "Bancă",
+    "tinta": "card:banca",
+    "regim": "ambele",
+    "actiune": "POST /tenants/{tenant_id}/banca/conturi",
+    "surse_actiuni": [
+     "firme.js|ecranConturiBancare|control|#cb-salveaza"
     ]
    }
   ]
@@ -3875,6 +4035,21 @@
     "actiune": "POST /tenants/{tenant_id}/jurnal/{nota_id}/valideaza",
     "surse_actiuni": [
      "firme.js|ecranJurnal.deseneaza.randJn|control|butonRand POST /tenants/{tenant_id}/jurnal/{nota_id}/valideaza Validează"
+    ]
+   },
+   {
+    "fel": "functie",
+    "id": "valideaza-toate-ciornele-filtrate",
+    "titlu": "Validează toate ciornele filtrate",
+    "cuvinte": [
+     "Validează toate ciornele filtrate"
+    ],
+    "unde": "Registru jurnal",
+    "tinta": "card:jurnal",
+    "regim": "dubla",
+    "actiune": "POST /tenants/{tenant_id}/jurnal/valideaza-ciorne",
+    "surse_actiuni": [
+     "firme.js|ecranJurnal.deseneaza|control|#j-valideaza-ciorne"
     ]
    },
    {
@@ -6674,7 +6849,10 @@
      "migrare.js|meniuMigrare|fereastra|deschide:Vector fiscal",
      "migrare.js|wizardVector|control|#mig-finalizeaza",
      "migrare.js|wizardVector|fereastra|deschide:Vector firmă",
-     "migrare.js|formularVectorFirma|control|#vf-salveaza"
+     "migrare.js|formularVectorFirma|control|#vf-salveaza",
+     "migrare.js|legaPerioadeVector.arataPrev|control|#vf-per-confirma",
+     "migrare.js|formularVectorFirma|control|#vf-per-pdf",
+     "migrare.js|formularVectorFirma|control|#vf-per-anaf"
     ],
     "strat_import": "vector_fiscal",
     "regim": "ambele"
@@ -6700,7 +6878,7 @@
     "surse_actiuni": [
      "migrare.js|meniuMigrare|fereastra|deschide:Solduri parteneri",
      "migrare.js|wizardParteneri|control|#mig-finalizeaza",
-     "migrare.js|wizardParteneri|fereastra|mergi:\"Import \\u00b7 \" + (f.nume || \"\")",
+     "migrare.js|wizardParteneri|fereastra|deschide:\"Import \\u00b7 \" + (f.nume || \"\")",
      "migrare.js|importParteneriFirma|control|#mig-file",
      "migrare.js|previzualizeazaParteneri|control|#mig-salveaza-part"
     ],
@@ -6728,7 +6906,7 @@
     "surse_actiuni": [
      "migrare.js|meniuMigrare|fereastra|deschide:Salariați",
      "migrare.js|wizardSalariati|control|#mig-finalizeaza",
-     "migrare.js|wizardSalariati|fereastra|mergi:\"Import \\u00b7 \" + (f.nume || \"\")",
+     "migrare.js|wizardSalariati|fereastra|deschide:\"Import \\u00b7 \" + (f.nume || \"\")",
      "migrare.js|importSalariatiFirma|control|#mig-file",
      "migrare.js|previzualizeazaSalariati|control|#mig-salveaza-sal"
     ],
@@ -6757,7 +6935,7 @@
     "surse_actiuni": [
      "migrare.js|meniuMigrare|fereastra|deschide:Asociați",
      "migrare.js|wizardAsociati|control|#mig-finalizeaza",
-     "migrare.js|wizardAsociati|fereastra|mergi:\"Import \\u00b7 \" + (f.nume || \"\")",
+     "migrare.js|wizardAsociati|fereastra|deschide:\"Import \\u00b7 \" + (f.nume || \"\")",
      "migrare.js|importAsociatiFirma|control|#mig-file",
      "migrare.js|previzualizeazaAsociati|control|#mig-salveaza-asoc"
     ],
@@ -6785,7 +6963,7 @@
     "surse_actiuni": [
      "migrare.js|meniuMigrare|fereastra|deschide:Mijloace fixe",
      "migrare.js|wizardMijloace|control|#mig-finalizeaza",
-     "migrare.js|wizardMijloace|fereastra|mergi:\"Import \\u00b7 \" + (f.nume || \"\")",
+     "migrare.js|wizardMijloace|fereastra|deschide:\"Import \\u00b7 \" + (f.nume || \"\")",
      "migrare.js|importMijloaceFirma|control|#mig-file",
      "migrare.js|previzualizeazaMijloace|control|#mig-salveaza-mf"
     ],
@@ -6812,7 +6990,7 @@
     "surse_actiuni": [
      "migrare.js|meniuMigrare|fereastra|deschide:Istoric declarații",
      "migrare.js|wizardIstoric|control|#mig-finalizeaza",
-     "migrare.js|wizardIstoric|fereastra|mergi:\"Import \\u00b7 \" + (f.nume || \"\")",
+     "migrare.js|wizardIstoric|fereastra|deschide:\"Import \\u00b7 \" + (f.nume || \"\")",
      "migrare.js|importIstoricFirma|control|#mig-file",
      "migrare.js|previzualizeazaIstoric|control|#mig-salveaza-ist"
     ],
@@ -7294,7 +7472,9 @@
     "emitere_ecran.js|formularEmitere|control|#em-emite",
     "firme.js|meniuFirma|fereastra|deschide:Emite factură",
     "operatiuni_ecran.js|ecranOperatiuni.formular|control|#op-spre-emitere-buton",
-    "operatiuni_ecran.js|ecranOperatiuni.formular|fereastra|deschide:Emite factură"
+    "operatiuni_ecran.js|ecranOperatiuni.formular|fereastra|deschide:Emite factură",
+    "emitere_ecran.js|configureazaNumerotare|fereastra|mergi:Emite factură",
+    "emitere_ecran.js|schimbaNumerotarea|fereastra|mergi:Emite factură"
    ]
   },
   "functii": [
@@ -7320,7 +7500,8 @@
      "emitere_ecran.js|configureazaNumerotare|control|#em-salveaza-config2",
      "emitere_ecran.js|schimbaNumerotarea|control|#em-salveaza-numerotare",
      "emitere_ecran.js|formularEmitere|control|#em-schimba-serie",
-     "emitere_ecran.js|formularEmitere|fereastra|deschide:Numerotare facturi"
+     "emitere_ecran.js|formularEmitere|fereastra|deschide:Numerotare facturi",
+     "emitere_ecran.js|randeazaEmitere|fereastra|mergi:Configurare emitere"
     ]
    },
    {
@@ -7708,7 +7889,8 @@
    "firma": true,
    "surse_actiuni": [
     "facturi_ecran.js|meniuFacturi|fereastra|mergi:Facturi primite",
-    "operatiuni_ecran.js|ecranOperatiuni.formular.verificaRefuz|fereastra|deschide:Facturi primite"
+    "operatiuni_ecran.js|ecranOperatiuni.formular.verificaRefuz|fereastra|deschide:Facturi primite",
+    "firme.js|ecranNirNou|fereastra|deschide:Facturi primite"
    ],
    "primire_ireversibila": "listă"
   },
@@ -7846,6 +8028,21 @@
     "surse_actiuni": [
      "nir_legare.js|alegeLegareaNir|control|#nir-leaga",
      "nir_legare.js|alegeLegareaNir|control|#nir-alta"
+    ]
+   },
+   {
+    "fel": "functie",
+    "id": "corectie-tva-50-vehicul",
+    "titlu": "Corecție TVA 50% – vehicul",
+    "cuvinte": [
+     "Corecție TVA 50% – vehicul"
+    ],
+    "unde": "Facturi primite",
+    "tinta": "ecran:Facturi primite F1",
+    "regim": "ambele",
+    "actiune": "POST /tenants/{tenant_id}/facturi/{factura_id}/corectie-tva",
+    "surse_actiuni": [
+     "facturi_ecran.js|detaliiFactura|control|#fd-corectie-tva"
     ]
    }
   ]
@@ -8579,7 +8776,7 @@
    "surse_actiuni": [
     "migrare.js|meniuMigrare|fereastra|deschide:Solduri inițiale",
     "migrare.js|wizardSolduri|control|#mig-finalizeaza",
-    "migrare.js|wizardSolduri|fereastra|mergi:\"Import \\u00b7 \" + (f.nume || \"\")",
+    "migrare.js|wizardSolduri|fereastra|deschide:\"Import \\u00b7 \" + (f.nume || \"\")",
     "migrare.js|importSolduriFirma|control|#mig-file",
     "migrare.js|previzualizeazaSolduri|control|#mig-salveaza-sold"
    ]
@@ -8626,7 +8823,7 @@
     "regim": "ambele",
     "actiune": "POST /control-fiscal/{tenant_id}/audit-preluare",
     "surse_actiuni": [
-     "control_verdict.js|randeazaCorpVerdict|control|#cf-audit-run"
+     "control_verdict.js|corpAudit|control|#cf-audit-run"
     ]
    }
   ]
@@ -8696,13 +8893,16 @@
     "fel": "declaratie",
     "tip": "d101g",
     "titlu": "D101G — Declarație CONSOLIDATĂ privind impozitul pe profit determinat de GRUPUL FISCAL",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d101g.py",
     "ruta_api": "POST /declaratii/d101g",
     "cuvinte": [
      "D101G",
      "Declarație CONSOLIDATĂ privind impozitul pe profit determinat de GRUPUL FISCAL"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
@@ -8722,13 +8922,16 @@
     "fel": "declaratie",
     "tip": "d106",
     "titlu": "D106 — Declarație informativă privind dividendele cuvenite acționarilor",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d106.py",
     "ruta_api": "POST /declaratii/d106",
     "cuvinte": [
      "D106",
      "Declarație informativă privind dividendele cuvenite acționarilor"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
@@ -8748,13 +8951,16 @@
     "fel": "declaratie",
     "tip": "d108",
     "titlu": "D108 — Declarație privind impozitul pe reprezentanță",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d108.py",
     "ruta_api": "POST /declaratii/d108",
     "cuvinte": [
      "D108",
      "Declarație privind impozitul pe reprezentanță"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
@@ -8800,65 +9006,80 @@
     "fel": "declaratie",
     "tip": "d119",
     "titlu": "D119 — Declarație specială privind obligațiile de plată la bugetul de stat",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d119.py",
     "ruta_api": "POST /declaratii/d119",
     "cuvinte": [
      "D119",
      "Declarație specială privind obligațiile de plată la bugetul de stat"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
     "fel": "declaratie",
     "tip": "d120",
     "titlu": "D120 — Decont privind accizele",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d120.py",
     "ruta_api": "POST /declaratii/d120",
     "cuvinte": [
      "D120",
      "Decont privind accizele"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
     "fel": "declaratie",
     "tip": "d130",
     "titlu": "D130 — Decont privind impozitul la țițeiul din producția internă",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d130.py",
     "ruta_api": "POST /declaratii/d130",
     "cuvinte": [
      "D130",
      "Decont privind impozitul la țițeiul din producția internă"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
     "fel": "declaratie",
     "tip": "d169",
     "titlu": "D169 — Declarație de înregistrare a contractelor de fiducie sau a construcțiilor juridice similare fiduciei",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d169.py",
     "ruta_api": "POST /declaratii/d169",
     "cuvinte": [
      "D169",
      "Declarație de înregistrare a contractelor de fiducie sau a construcțiilor juridice similare fiduciei"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
     "fel": "declaratie",
     "tip": "d169n",
     "titlu": "D169N — Declarație privind neconcordanțele dintre informațiile privind beneficiarii reali",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d169n.py",
     "ruta_api": "POST /declaratii/d169n",
     "cuvinte": [
      "D169N",
      "Declarație privind neconcordanțele dintre informațiile privind beneficiarii reali"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
@@ -8943,26 +9164,32 @@
     "fel": "declaratie",
     "tip": "d213",
     "titlu": "D213 — Declarație privind veniturile realizate de persoana fizică și/sau asocierea fără personalitate juridică",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d213.py",
     "ruta_api": "POST /declaratii/d213",
     "cuvinte": [
      "D213",
      "Declarație privind veniturile realizate de persoana fizică și/sau asocierea fără personalitate juridică"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
     "fel": "declaratie",
     "tip": "d214",
     "titlu": "D214 — Cerere pentru stabilirea impozitului pe venitul din înstrăinarea de terenuri agricole",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d214.py",
     "ruta_api": "POST /declaratii/d214",
     "cuvinte": [
      "D214",
      "Cerere pentru stabilirea impozitului pe venitul din înstrăinarea de terenuri agricole"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
@@ -9076,13 +9303,16 @@
     "fel": "declaratie",
     "tip": "d393",
     "titlu": "D393 — Declarație informativă privind biletele de călătorie pentru transportul rutier de persoane",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d393.py",
     "ruta_api": "POST /declaratii/d393",
     "cuvinte": [
      "D393",
      "Declarație informativă privind biletele de călătorie pentru transportul rutier de persoane"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
@@ -9104,26 +9334,32 @@
     "fel": "declaratie",
     "tip": "d395",
     "titlu": "D395 — Declarație informativă privind trimiterile poștale contra ramburs",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d395.py",
     "ruta_api": "POST /declaratii/d395",
     "cuvinte": [
      "D395",
      "Declarație informativă privind trimiterile poștale contra ramburs"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
     "fel": "declaratie",
     "tip": "d397",
     "titlu": "D397 — Declarație informativă privind activitățile de transport alternativ cu autoturism și conducător auto",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d397.py",
     "ruta_api": "POST /declaratii/d397",
     "cuvinte": [
      "D397",
      "Declarație informativă privind activitățile de transport alternativ cu autoturism și conducător auto"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
@@ -9143,52 +9379,64 @@
     "fel": "declaratie",
     "tip": "d399",
     "titlu": "D399 — Declarație specială de TVA pentru regimul special de import (IOSS)",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d399.py",
     "ruta_api": "POST /declaratii/d399",
     "cuvinte": [
      "D399",
      "Declarație specială de TVA pentru regimul special de import (IOSS)"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
     "fel": "declaratie",
     "tip": "d401",
     "titlu": "D401 — Declarație informativă privind proprietățile imobiliare deținute de rezidenți ai altor state membre UE",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d401.py",
     "ruta_api": "POST /declaratii/d401",
     "cuvinte": [
      "D401",
      "Declarație informativă privind proprietățile imobiliare deținute de rezidenți ai altor state membre UE"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
     "fel": "declaratie",
     "tip": "d402",
     "titlu": "D402 — Declarație informativă privind veniturile de natură salarială plătite de intermediari",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d402.py",
     "ruta_api": "POST /declaratii/d402",
     "cuvinte": [
      "D402",
      "Declarație informativă privind veniturile de natură salarială plătite de intermediari"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
     "fel": "declaratie",
     "tip": "d403",
     "titlu": "D403 — Declarație informativă privind produsele de asigurare de viață contractate de rezidenți ai altor state membre UE",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d403.py",
     "ruta_api": "POST /declaratii/d403",
     "cuvinte": [
      "D403",
      "Declarație informativă privind produsele de asigurare de viață contractate de rezidenți ai altor state membre UE"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {
@@ -9211,13 +9459,16 @@
     "fel": "declaratie",
     "tip": "d407",
     "titlu": "D407 — Declarație informativă privind persoanele și sumele/produsele declarate de intermediari",
-    "unde": "Declarații",
-    "acces": "fără ecran",
+    "unde": "Declarații › Declarații speciale",
+    "acces": "declarații speciale",
     "modul": "core/d407.py",
     "ruta_api": "POST /declaratii/d407",
     "cuvinte": [
      "D407",
      "Declarație informativă privind persoanele și sumele/produsele declarate de intermediari"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularSpecial|control|#dec-${f.cod}-regen"
     ]
    },
    {

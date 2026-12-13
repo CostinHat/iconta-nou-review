@@ -90,7 +90,7 @@ import { fluxConcediu } from "./flux_concediu.js?v=e550c31fd7";  /* cm_flux_v1 *
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  /* [lotul 13, 655] suma scrisă de om, prin `numarRo` */
 import { MESAJ_NUMAR_RO } from "../api.js?v=eba84d58c0";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275, 289] */
-import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=9454badee9";   // [lotul 13, 543] seria chitanțelor pe loc
+import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=47a7e556a0";   // [lotul 13, 543] seria chitanțelor pe loc
 import { cautaInLista } from "./emitere_ecran.js?v=35320c0a08";   /* [lotul 12, 488] căutarea în listele lungi de articole */
 import { ecranRip } from "./rip_ecran.js?v=bffa8562f1";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza } from "./coada_trimite.js?v=b26ef32cac";  /* [C11, 07.10.2026] bilanțul prin coadă */
@@ -99,7 +99,7 @@ import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] șirul de carduri-rezumat de sub titlu
 import { ecranBorderou } from "./borderou_ecran.js?v=49b400e0ca";   /* [lotul 11, 450 / pct.23] borderoul de achiziție, lângă NIR */
 import { ecranEtransport } from "./etransport_ecran.js?v=20c93b6ac0";
-import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=67b33c5c3d";  // [p96_import_firma] + [Q4] import in masa
+import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=f16bb2200a";  // [p96_import_firma] + [Q4] import in masa
 import { butonSpreEcran } from "./ecran_destinatie.js?v=2a29c6dc9d";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
 import { declaratiiPerFirma } from "./declaratii.js?v=94a148c892";  // [decl_firma_v1]
 import { CULORI as CULORI_VERDICT, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=c3f17eae78";  // renderer unic verdict control fiscal (DS cap.20)
@@ -5418,8 +5418,9 @@ function ecranLeagaDeFactura(corp, nav, t, cheie, op, fs) {
 }
 
 // [16.10.2026, lotul 6 pct.2b, 276] Soldurile extrasului (MT940 `:60F:` / `:62F:`) față de contul băncii din contabilitate, la aceeași zi.
-function randuriSolduri(sd) {
-  if (!sd) return ["Soldurile: extrasul în tabel (.xls, .xlsx, .csv) nu are sold inițial și final, deci nu s-au comparat cu 5121."];
+function randuriSolduri(sd, cont) {
+  // [17.5-K54, AC538] mesajul numește analiticul pe care a intrat extrasul (5121.02), nu sinteticul
+  if (!sd) return [`Soldurile: extrasul în tabel (.xls, .xlsx, .csv) nu are sold inițial și final, deci nu s-au comparat cu ${cont || "contul băncii"}.`];
   // [17.5-K1, AC507] soldurile citite din coloana „sold intermediar”; liniile la care soldul nu se leagă se numesc, fără reconciliere falsă
   const ab = sd.abateri || [];
   const r = [["initial", "Sold inițial"], ["final", "Sold final"]].filter(([k]) => sd[k]).map(([k, et]) => {
@@ -5541,6 +5542,8 @@ async function ecranBanca(corp, nav, t) {
         l.status === "contat" ? "Linia e contată: nu se mai pune deoparte." : null);
     // [17.5-S, 607.1] motivul fiecărui buton inactiv de pe rând se scrie și pe ecran, în celula lui (o dată pe celulă când cele două butoane au același motiv); title-ul rămâne
     const motive = [...new Set([motivCont, motivAlege].filter(Boolean))].map((m) => `<div class="tip-desc">${esc(m)}</div>`).join("");
+    // [17.5-K54, AC537] pe linia contată nu se mai oferă acțiunile liniei libere («Contează», «Alege facturile»): rămâne numai ce s-a contat
+    if (l.status === "contat") return { peRand: `<div class="tip-desc">${esc(motivAlege)}</div>`, inDetaliu: bIgn };
     return { peRand: `${bCont} ${bAlege}${motive}`, inDetaliu: bIgn };
   }
   // [17.5-K1, AC525 / AC526 / AC509] contul corespondent ales de contabil, cu sugestii editabile, și partenerul; pe o linie contată, corectarea
@@ -5582,7 +5585,10 @@ async function ecranBanca(corp, nav, t) {
       `Descrierea din extras: ${esc(l.descriere || "fără descriere")}`,
       (l.alocari || {}).motiv ? `Potrivirea: ${esc((l.alocari || {}).motiv)}` : "",
       ...al.map((a) => { const f = a.factura || {}; return `Stinge ${esc(f.numar ? numarCuSerie(f.serie, f.numar) : "factură fără număr")} · ${esc(f.tert || "")} · ${bani(a.suma)} lei`; }),
-      np && np.debit && np.credit ? `Nota propusă: ${esc(np.debit)} = ${esc(np.credit)}` : "",
+      // [17.5-K54, AC537] linia contată arată nota salvată (inclusiv după «Corectează nota»), nu propunerea de la import
+      l.status === "contat" && (l.alocari || {}).nota_contata && l.alocari.nota_contata.debit
+        ? `Nota contată: ${esc(l.alocari.nota_contata.debit)} = ${esc(l.alocari.nota_contata.credit)}`
+        : np && np.debit && np.credit && l.status !== "contat" ? `Nota propusă: ${esc(np.debit)} = ${esc(np.credit)}` : "",
       (l.alocari || {}).incredere ? `Încrederea potrivirii: ${esc({ sigur: "sigur", de_verificat: "de verificat" }[(l.alocari || {}).incredere] || "probabil")}` : "",
       l.cont_bancar ? `Contul bancar: ${esc(l.cont_bancar)}${l.cont_bancar_iban ? ` (${esc(l.cont_bancar_iban)})` : ""}` : "",
       np && np.titular ? `Titularul cardului: ${esc(np.titular)} — justificativul plății sunt bonurile din «Bonuri și chitanțe», decontate pe 542` : "",
@@ -5764,14 +5770,18 @@ async function ecranBanca(corp, nav, t) {
       const randuri = [];
       if (r.cont_bancar) randuri.push(`Extrasul a intrat pe ${r.cont_bancar.cont}${r.cont_bancar.iban_mascat ? ` (${r.cont_bancar.iban_mascat}${r.cont_bancar.banca ? ", " + r.cont_bancar.banca : ""})` : ""}.`);
       // [17.5-Q8, FINAL.1 / F011] mesajul numără ca rândurile și cipul: operațiunile băncii (nota propusă, fără factură) separat de liniile fără potrivire
-      if (z.noi) randuri.push(`${cate(z.noi, "linie importată", "linii importate")}: ${cate(z.potrivite - (z.partiale || 0), "potrivire exactă", "potriviri exacte")}, ${cate(z.partiale || 0, "potrivire parțială", "potriviri parțiale")}, ${z.fara_potrivire} fără potrivire${
-        z.operatiuni_banca ? ` pe o factură, din care ${z.operatiuni_banca === z.fara_potrivire ? (z.operatiuni_banca === 1 ? "este o operațiune a băncii" : z.operatiuni_banca === 2 ? "amândouă sunt operațiuni ale băncii" : `toate cele ${z.operatiuni_banca} sunt operațiuni ale băncii`) : cate(z.operatiuni_banca, "operațiune a băncii", "operațiuni ale băncii")} (se contează pe nota propusă)${z.operatiuni_banca < z.fara_potrivire ? "; la celelalte alege factura sau contează pe nota propusă" : ""}`
-        : " (alege factura sau contează pe nota propusă)"}.`);
+      // [17.5-K54, AC538] operațiunile băncii (comision, dobândă: nota propusă, fără factură) nu se numără printre încasările / plățile fără factură
+      if (z.noi) {
+        const ops = z.operatiuni_banca || 0, faraFactura = z.fara_potrivire - ops;
+        randuri.push(`${cate(z.noi, "linie importată", "linii importate")}: ${cate(z.potrivite - (z.partiale || 0), "potrivire exactă", "potriviri exacte")}, ${cate(z.partiale || 0, "potrivire parțială", "potriviri parțiale")}, ${
+          faraFactura} fără potrivire${faraFactura ? " (încasări sau plăți fără factură potrivită: alege factura sau contează pe nota propusă)" : ""}${
+          ops ? `, ${cate(ops, "operațiune a băncii", "operațiuni ale băncii")} (comision, dobândă: se contează pe nota propusă, fără factură)` : ""}.`);
+      }
       else randuri.push("Nicio linie nouă: nu s-a adăugat nimic.");
       if (z.deja) randuri.push(`${cate(z.deja, "linie găsită deja", "linii găsite deja")} (aceeași mișcare există, nu s-a adăugat din nou):`, ...(r.deja || []).map(linieExtras));
       // [lotul 12, 479] aceeași mișcare venită din alt format (tabel <-> MT940): adăugată, dar pusă deoparte („Ignorată”, cu «readu»)
       if (z.probabil_deja) randuri.push(`${cate(z.probabil_deja, "linie pare deja importată", "linii par deja importate")} din alt extras (aceeași dată, sumă și sens; un extras are contul băncii, celălalt nu): ${z.probabil_deja === 1 ? "pusă" : "puse"} deoparte, ca «Ignorată», ca să nu se conteze de două ori. Dacă e altă mișcare, apasă «Readu» în detaliul liniei, la „Linii puse deoparte”:`, ...(r.probabil_deja || []).map(linieExtras));
-      randuri.push(...randuriSolduri(r.solduri));
+      randuri.push(...randuriSolduri(r.solduri, r.cont_bancar ? r.cont_bancar.cont : null));
       const dif = r.solduri && ["initial", "final"].some((k) => r.solduri[k] && Number(r.solduri[k].diferenta || 0) !== 0);
       arataMesaj(zonaMesaj, randuri.join("\n"), z.noi && !dif && !z.probabil_deja ? "ok" : "avert");
       incarca();
@@ -6538,6 +6548,15 @@ async function legaBlocareLuna(bLock, zonaMesaj, t, an, luna, dupa, nav) {
         : "Controalele lunii nu au putut fi citite.";
       inactiv(bLock, motiv);
       motivBlocareVizibil(bLock, motiv);
+      // [17.5-K54, AC541] în antetul Registrului jurnal, amortizarea restantă se rezolvă din Închidere lună (generarea restanței sau confirmarea
+      // explicită): mesajul are lângă el acțiunea care duce acolo, pe aceeași lună
+      const amort = ctl && ctl.blocaje.some((x) => /^AMORTIZARE_/.test(x.cod || "") && !x.de_validat);
+      const m = document.getElementById(bLock.id + "-motiv");
+      if (amort && nav && m && !document.getElementById(bLock.id + "-la-inchidere")) {
+        m.insertAdjacentHTML("beforeend", ` <button type="button" class="buton-secundar" id="${bLock.id}-la-inchidere" data-fara-actiune="deschide fereastra Închidere lună pe aceeași lună">Deschide Închidere lună</button>`);
+        document.getElementById(bLock.id + "-la-inchidere").addEventListener("click", () =>
+          nav.deschide("Închidere lună", (c2) => ecranInchidereLuna(c2, nav, t, { an, luna })));
+      }
     }).catch((e) => {
       inactiv(bLock, "Controalele lunii nu au putut fi citite.");
       motivBlocareVizibil(bLock, "Controalele lunii nu au putut fi citite.");
@@ -7951,6 +7970,11 @@ async function ecranBonuri(corp, nav, t) {
       }));
   }
 
+  // [17.5-K54, AC543] explicația unică: ambele sume și ce poate corecta contabilul (aceeași frază ca refuzul serverului)
+  function textNuInchide(suma, total) {
+    return `Suma articolelor citite (${bani(suma)}) nu se închide cu totalul (${bani(total)}). Corectează valorile articolelor sau totalul, după poză, apoi contează.`;
+  }
+
   async function randeazaDetaliu(i) {
     curata();  // faza_b_traseu_v1
     const b = docs[i];
@@ -7976,7 +8000,7 @@ async function ecranBonuri(corp, nav, t) {
       <h2 class="pf-titlu">${eChitanta ? "Chitanță" : "Bon fiscal"}${b.numar_document ? " · nr. " + b.numar_document : ""}</h2>
       ${blocFiscal}
       ${b.mentiuni ? `<p class="pf-intro">reprezentând: ${b.mentiuni}</p>` : ""}
-      ${!eChitanta && dif > 0.05 ? `<div class="caseta-atentie" style="margin:0 0 12px"><div class="ca-mesaj">Suma articolelor citite (${bani(sumaArt)}) nu se închide cu totalul (${bani(b.total)}) — verifică cu poza.</div></div>` : ""}
+      <div class="caseta-atentie" id="d-nu-inchide" style="margin:0 0 12px"${!eChitanta && dif > 0.05 ? "" : " hidden"}><div class="ca-mesaj">${!eChitanta && dif > 0.05 ? textNuInchide(sumaArt, b.total) : ""}</div></div>
       <div class="doc-split">
       <div class="doc-poza" id="d-poze"><p class="ecran-nota">Se încarcă poza...</p></div>
       <div class="doc-campuri">
@@ -8000,6 +8024,9 @@ async function ecranBonuri(corp, nav, t) {
       <div style="margin-top:14px">
         <button class="buton-verde" id="d-certifica" data-actiune="${eChitanta ? "POST /tenants/{tenant_id}/bonuri/{bon_id}/stinge" : "POST /tenants/{tenant_id}/bonuri/{bon_id}/aproba"}">${eChitanta ? "Certifică plata (401 = 5311)" : "Certifică și contează"}</button>
         <span class="msg-eroare" id="d-msg" style="margin-left:10px"></span>
+        ${eChitanta ? "" : meniuActiuni([`<label class="camp"><span class="camp-eticheta">De ce scoți bonul din listă</span>
+          <select class="camp-input" id="d-scoate-motiv" aria-label="De ce scoți bonul din listă" data-butoane="">${ALEGE}<option value="dublura">Dublură a unui document deja înregistrat</option><option value="decupaj">Decupaj greșit al pozei</option></select></label>`,
+          `<button type="button" class="buton-secundar" id="d-scoate" data-actiune="POST /tenants/{tenant_id}/bonuri/{bon_id}/scoate">Scoate din listă</button>`], { id: "d-actiuni" })}
       </div>
       </div>
       </div>`;
@@ -8076,6 +8103,24 @@ async function ecranBonuri(corp, nav, t) {
     })();
 
     // certificare
+    // [17.5-K54, AC542] bonul care nu trebuie contat iese din lista de lucru, fără notă (bonul original și nota lui rămân)
+    const scoate = corp.querySelector("#d-scoate");
+    if (scoate) scoate.addEventListener("click", async () => {
+      const msg = corp.querySelector("#d-msg");
+      msg.textContent = "";
+      curataEroriCamp(corp);
+      const motiv = corp.querySelector("#d-scoate-motiv").value;
+      if (!motiv) { eroareCamp(corp, "d-scoate-motiv", "Alege de ce scoți bonul din listă."); return; }
+      scoate.disabled = true;
+      try {
+        const r = await api.post(`/tenants/${t.id}/bonuri/${b.id}/scoate`, { motiv });
+        _bonuriMesaj = `Bonul a fost scos din listă (${esc(r.motiv)}). Nu s-a făcut nicio notă contabilă.`;
+        nav.inapoiPas();
+      } catch (e) {
+        scoate.disabled = false;
+        arataRefuzul(corp, e && e.mesaj ? e : { ...(e || {}), mesaj: "Bonul nu a fost scos din listă." }, msg, { campuri: { motiv: "d-scoate-motiv" } });
+      }
+    });
     corp.querySelector("#d-certifica").addEventListener("click", async (ev) => {
       const btn = ev.currentTarget;
       const v = (id) => corp.querySelector(id).value;
@@ -8118,6 +8163,16 @@ async function ecranBonuri(corp, nav, t) {
           grupe[cont] = (grupe[cont] || 0) + val;
         });
         if (!ok) return;
+        // [17.5-K54, AC543] suma articolelor care nu se închide cu totalul: o singură explicație (caseta de deasupra), contarea nu pornește
+        const sumaAcum = Object.values(grupe).reduce((s, x) => s + x, 0), totAcum = parseFloat(v("#d-tot")) || 0;
+        const casetaSuma = corp.querySelector("#d-nu-inchide");
+        if (Math.abs(Math.round((sumaAcum - totAcum) * 100) / 100) > 0.05) {
+          casetaSuma.querySelector(".ca-mesaj").textContent = textNuInchide(sumaAcum, totAcum);
+          casetaSuma.hidden = false;
+          casetaSuma.scrollIntoView({ block: "nearest" });
+          return;
+        }
+        casetaSuma.hidden = true;
         if (corp.querySelector("#d-verificat-dublura") && cereAlegerile(corp, ["#d-verificat-dublura"])) return;   // [AC521] coincidența ambiguă: verificată, spusă
         const linii = Object.entries(grupe).map(([cont, valoare]) => ({ cont, valoare: Math.round(valoare * 100) / 100 }));
         btn.disabled = true; btn.textContent = "Se contează...";

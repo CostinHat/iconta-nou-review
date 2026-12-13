@@ -154,7 +154,11 @@ def cauta_pentru(q, tenant_id, ctx):
     def declaratii_admise():
         from core.uc_declaratii import declaratii_tipuri
         date = declaratii_tipuri(tenant_id, ctx, doar_disponibilitate=True)
-        return set(date["tipuri"]) - set(date["neaplicabile"])
+        # [17.5-K54, AC436] + declarațiile speciale pe care grupul «Declarații speciale» al selectorului le oferă firmei: aceeași regulă ca
+        # `declaratii_speciale.pentru_ecran` (excluse numai cele pe care forma firmei le face incompatibile)
+        from core import declaratii_speciale as _sp
+        speciale = {c for c in _sp.SPECIALE if not _sp.eligibilitate(c, None, None, firma["tip_firma"])}
+        return (set(date["tipuri"]) | speciale) - set(date["neaplicabile"])
 
     @lru_cache(maxsize=1)
     def straturi_admise():

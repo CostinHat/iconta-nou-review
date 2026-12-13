@@ -30,7 +30,9 @@ def declaratii_cu_ecran():
 def test_declaratiile_cu_ecran_sunt_in_registru():
     with verdict_real("b.14"):
         oferite = {f["tip"] for f in declaratii_cu_ecran()}
-        asteptate = set(declaratii_api.DECLARATII) - set(declaratii_api._DOAR_API)
+        # [17.5-T] actualizat la AC436 (core/catalog_ecrane.json, acces «declarații speciale»: cele 18 au fereastra comună și se caută ca celelalte)
+        assert set(declaratii_api._DOAR_API) <= oferite
+        asteptate = set(declaratii_api.DECLARATII)
         assert asteptate == {tip for tip in oferite if tip.startswith("d")}, sorted(asteptate - oferite)
 
 
@@ -61,6 +63,33 @@ def firme_declaratii(browser):
         return firme
 
 
+@pytest.fixture(scope="module")
+def firme_declaratii_speciale(browser):
+    """[17.5-T] adăugat la AC436 (core/catalog_ecrane.json: cele 18 declarații speciale au fereastra din grupul «Declarații speciale», decizia lui
+    Costin din 09.12.2026): codurile speciale pe care selectorul firmei le oferă (`speciale`, fără `exclus`), pe fiecare firmă a snapshotului."""
+    with browser.new_context(service_workers="block") as ctx:
+        ctx.clock.set_fixed_time(MOMENT_REF)
+        ctx.add_init_script(sesiune(SEF))
+        pg = ctx.new_page()
+        home(pg)
+        firme = pg.evaluate("""async () => {
+          const citeste = async ruta => {
+            const r = await fetch(ruta, {headers: {Authorization: 'Bearer '+sessionStorage.getItem('iconta_token')}});
+            if (!r.ok) throw new Error(ruta + ' ' + r.status);
+            return r.json();
+          };
+          const {tenants} = await citeste('/tenants');
+          const firme = [];
+          for (const t of tenants) {
+            const d = await citeste('/declaratii/tipuri?tenant_id='+t.id);
+            firme.push({nume:t.nume, tip:t.tip_firma, disponibile:(d.speciale || []).filter(f => !f.exclus).map(f => f.cod)});
+          }
+          return firme;
+        }""")
+        pg.close()
+        return firme
+
+
 @pytest.fixture
 def mediu_declaratii(browser, firme_declaratii):
     with browser.new_context(service_workers="block") as ctx:
@@ -70,10 +99,12 @@ def mediu_declaratii(browser, firme_declaratii):
 
 
 @pytest.mark.parametrize("intrare", declaratii_cu_ecran(), ids=lambda f: f["tip"].upper())
-def test_denumirea_si_fiecare_alias_deschid_declaratia(mediu_declaratii, intrare):
+def test_denumirea_si_fiecare_alias_deschid_declaratia(mediu_declaratii, intrare, request):
     ctx, firme = mediu_declaratii
     cod = intrare["tip"]
     bilant = intrare["fel"] == "bilant"
+    if cod in declaratii_api._DOAR_API:   # [17.5-T] actualizat la AC436 (catalog_ecrane.json): firma care primește declarația în grupul «Declarații speciale»
+        firme = request.getfixturevalue("firme_declaratii_speciale")
     eligibile = [f["nume"] for f in firme
                  if (f["tip"] == "srl" if bilant else cod in f["disponibile"])]
     assert eligibile, "Snapshotul trebuie să exercite cel puțin o firmă pentru " + cod

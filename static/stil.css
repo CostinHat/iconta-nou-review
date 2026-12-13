@@ -2632,9 +2632,12 @@ select.camp-invalid, textarea.camp-invalid { border-color: #a3231c !important; }
 .lupa-mare:active { cursor: grabbing; }
 
 /* [bon_flux_e8_v1] detaliu document pozat: poza sticky langa date */
-.doc-split { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.doc-split { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; container-type: inline-size; }
 .doc-poza { flex: 0 1 340px; min-width: 260px; position: sticky; top: 0;
   display: flex; flex-direction: column; gap: 8px; }
+/* [17.5-K54, AC521] poza stă lipită sus numai lângă câmpuri; sub 736 px (340 + 16 + 380) câmpurile trec sub ea, iar o poză lipită ar acoperi,
+   la derulare, acțiunile de dedesubt («Certifică și contează» sub «▾ detalii» la 603×590) */
+@container (max-width: 735px) { .doc-poza { position: static; } }
 .doc-poza-cadru { overflow: hidden; border: 1px solid var(--linie); border-radius: var(--raza);
   background: #fff; cursor: zoom-in; max-height: 70vh; }
 .doc-poza-cadru img { width: 100%; display: block; transition: transform 0.05s; user-select: none; }

@@ -746,7 +746,11 @@ def salveaza_date(conn, date, tenant_id=None, user_id=None):
             er.camp("activitate_exceptata_amef", str(e))
         else:
             lit = str(date.get("activitate_amef") or "").strip().lower() or None
-            if exc and lit not in _activitati_amef():
+            # [17.5-K54, AC541] perechea AMEF neschimbată față de cea salvată nu refuză salvarea altui câmp (ex. închiderea lunară pe 121):
+            # se refuză numai o alegere nouă fără activitate; starea veche, nemodificată, rămâne cum era
+            neschimbata = ((str(exc).lower() if exc is not None else None), lit) == (
+                inainte.get("activitate_exceptata_amef"), inainte.get("activitate_amef"))
+            if exc and lit not in _activitati_amef() and not neschimbata:
                 er.camp("activitate_amef", "Alege activitatea exceptată de la casa de marcat (OUG 28/1999 art.2) — fără ea, "
                                            "încasările fără bon nu au temei.")
             _val["activitate_exceptata_amef"] = exc

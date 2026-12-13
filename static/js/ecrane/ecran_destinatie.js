@@ -14,7 +14,7 @@ import { panouConectareSPV } from "./setari.js?v=811736b17d";
 import { randeazaProduse } from "./produse_ecran.js?v=f08d8dedff";
 import { ecranClienti, ecranFurnizori } from "./clienti_ecran.js?v=4cd74c20a7";   // [lotul 11, decizia 10.3] fișa partenerului
 import { panouIntocmitor } from "./intocmitor_bilant.js?v=5d705395fe";            // [lotul 11, decizia 10.3] întocmitorul bilanțului
-import { meniuMigrarePerFirma } from "./migrare.js?v=67b33c5c3d";   // [lotul 14, 683 / 695] importul balanței cu rulajele anului
+import { meniuMigrarePerFirma } from "./migrare.js?v=f16bb2200a";   // [lotul 14, 683 / 695] importul balanței cu rulajele anului
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { listaCuCautare } from "../ds_piese.js?v=f5e2a31cdf";
 import { api } from "../api.js?v=eba84d58c0";
@@ -61,7 +61,7 @@ export const ECRANE = {
   salarii: {
     titlu: "Salariați",
     // [17.5-F8 pct. 4, AC232] `per` = luna constatării ({an, luna}): statul se deschide pe ea
-    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=cd811faf1f"); await deschideSalariati(nav, tenantId, per); },
+    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=0eb6a9e6bc"); await deschideSalariati(nav, tenantId, per); },
   },
   conectare_spv: {
     titlu: "Conectare SPV",

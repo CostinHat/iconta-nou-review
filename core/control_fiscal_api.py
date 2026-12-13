@@ -249,6 +249,10 @@ _NEAP_FORMA_SIMPLA = {
             "juridice; PFA (partidă simplă) depune Declarația unică (D212).",
     "d101": "D101 nu se datorează — impozitul pe profit e al persoanelor juridice; PFA (partidă "
             "simplă) depune Declarația unică (D212).",
+    # [17.5-K54, AC451 d)] OPANAF 3562/2024, Procedura, pct. 1: „Plătitorii de impozit pe profit pot dispune redirecţionarea unor sume din
+    # impozitul datorat” (anaf_surse/OPANAF_3562_2024_D177.txt) — PFA (partidă simplă) nu e plătitor de impozit pe profit
+    "d177": "D177 nu se datorează — redirecționarea o dispun plătitorii de impozit pe profit (OPANAF 3562/2024, Procedura, pct. 1); "
+            "PFA (partidă simplă) nu datorează impozit pe profit.",
     "d406": "D406 (SAF-T) nu se datorează — OPANAF 407/2025, Anexa 5 pct.4 lit.a)–d) exclude "
             "persoanele fizice (PFA, II, IF, PFL) de la obligația SAF-T (enumerare necondiționată).",
     # [lotul 10, C71] Legea 82/1991 art.28 alin.(1): „Persoanele prevăzute la art. 1 alin. (1)-(4) au obligația să întocmească situații

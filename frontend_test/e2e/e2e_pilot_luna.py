@@ -1102,7 +1102,7 @@ def test_pilot_17_factura_de_servicii_neincasata(patron, firma_pilot):
 # ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 @pozitii("F012", "F011", "F073")
 def test_pilot_18_extrasul_de_banca_si_potrivirea(patron, firma_pilot):
-    """F012, F011, F073. Pașii: Bancă -> extrasul septembrie (CSV, 6 linii) -> „6 linii importate: 4 potriviri exacte, 0 potriviri parțiale, 2 fără potrivire”;
+    """F012, F011, F073. Pașii: Bancă -> extrasul septembrie (CSV, 6 linii) -> „6 linii importate: 4 potriviri exacte, 0 potriviri parțiale, 0 fără potrivire, 2 operațiuni ale băncii”;
     încasarea Beta 1.815,00 -> „Potrivire exactă” pe E2EA3; plata Mobila 3.872,00 și chiria 1.210,00 -> potrivire exactă pe facturile
     primite; plata Consultanță 1.000,00 -> potrivire exactă pe factura deschisă preluată (252, pasul 04); depunerea numerarului -> 5121 =
     581; comisionul -> 627 = 5121 -> „Contează” pe
@@ -1122,7 +1122,9 @@ def test_pilot_18_extrasul_de_banca_si_potrivirea(patron, firma_pilot):
     pg.wait_for_function("() => document.querySelector('#bk-mesaj').innerText.includes('importate')", timeout=30000)
     msg = " ".join(pg.inner_text("#bk-mesaj").split())
     patron.captura("import")
-    assert "6 linii importate: 4 potriviri exacte, 0 potriviri parțiale, 2 fără potrivire" in msg, msg
+    # [17.5-T] actualizat la AC538 (static/js/ecrane/firme.js, mesajul importului: operațiunile băncii — depunerea și comisionul — se numără
+    # separat de încasările / plățile fără factură potrivită)
+    assert "6 linii importate: 4 potriviri exacte, 0 potriviri parțiale, 0 fără potrivire, 2 operațiuni ale băncii" in msg, msg
 
     def _rand(text):
         r = pg.locator("#bk-lista tbody.tn-nota", has_text=text).first

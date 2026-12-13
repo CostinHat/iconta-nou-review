@@ -18,10 +18,24 @@ function proprietate(obiect, nume) {
   return obiect.properties.find(p => p.type === "Property" && (p.key.name || p.key.value) === nume)?.value;
 }
 
+// AC713 (C342): o opțiune condiționată de rol stă în listă ca
+// `...(conditie ? [opțiuni] : [])`. Ambele ramuri sunt opțiuni reale ale meniului.
+function elementeLista(fisier, nume, lista) {
+  return lista.elements.flatMap(o => {
+    if (o?.type !== "SpreadElement") return [o];
+    const arg = o.argument;
+    const ramuri = arg.type === "ConditionalExpression" ? [arg.consequent, arg.alternate] : [arg];
+    return ramuri.flatMap(r => {
+      if (r.type !== "ArrayExpression") throw new Error(fisier + " " + nume + " linia " + o.loc.start.line + ": opțiune condiționată neinventariată");
+      return elementeLista(fisier, nume, r);
+    });
+  });
+}
+
 function citeste(fisier, nume, definitie) {
   const intrari = definitie.type === "ObjectExpression"
     ? definitie.properties.map(p => [p.key.name ?? p.key.value, p.value])
-    : definitie.elements.map(o => [proprietate(o, "cheie")?.value, o]);
+    : elementeLista(fisier, nume, definitie).map(o => [proprietate(o, "cheie")?.value, o]);
   return intrari.flatMap(([cheie, obj]) => {
     if (proprietate(obj, "activ")?.value === false) return [];
     const titlu = proprietate(obj, "titlu")?.value;

@@ -311,8 +311,10 @@ def test_semafor_d390_neplatitor_flag_false_nu_consulta_faptul():
 def test_neaplicabile_forma_pfa_vs_juridic():
     # [lotul 10, C71] + bilanțul: Legea 82/1991 art.28 alin.(1) „Persoanele prevăzute la art. 1 alin. (1)-(4) au obligația să întocmească
     # situații financiare anuale.” — PFA (partidă simplă) e la art.1 alin.(5), deci nu le întocmește
-    assert set(cf.neaplicabile_forma("pfa")) == {"d100", "d101", "d406", "bilant"}
+    # [17.5-K54, AC451 d)] + D177: redirecționarea o dispun numai plătitorii de impozit pe profit (OPANAF 3562/2024, Procedura, pct. 1)
+    assert set(cf.neaplicabile_forma("pfa")) == {"d100", "d101", "d177", "d406", "bilant"}
     assert "D212" in cf.neaplicabile_forma("pfa")["d101"]
+    assert "OPANAF 3562/2024" in cf.neaplicabile_forma("pfa")["d177"]
     # [301, 17.10.2026] persoana juridică: declarațiile persoanelor fizice (D212, D204, …) nu se datorează
     assert set(cf.neaplicabile_forma("srl")) == set(cf._NEAP_PERSOANA_JURIDICA)
     # regim_contabil trateaza ca 'simpla' DOAR 'pfa' — CORECT prin CONSTRANGERE DB (verificat la sursa 23.07):

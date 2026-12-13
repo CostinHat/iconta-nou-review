@@ -660,6 +660,8 @@ def corecteaza(conn, schema, tenant_id, linie_id, user_id, cont=None, partener=N
         al = dict(l.get("alocari") or {})
         al["inregistrari_ids"] = [create[-1]] if n["status"] == "validata" else ids
         al.setdefault("corecturi", []).append({"de_la": vechi, "la": nou, "note": create})
+        # [17.5-K54, AC537] linia redeschisă arată nota salvată după corectare (contul și partenerul noi), nu pe cea de la contare
+        al["nota_contata"] = {"debit": cd, "credit": cc, "partener_cui": np_.get("partener_cui"), "partener_nume": np_.get("partener_nume")}
         cur.execute(f"UPDATE {schema}.extras_linii SET alocari = %s WHERE id = %s", (json.dumps(al, default=str), linie_id))
     return {"inregistrari": create, "nota": "%s=%s" % (cd, cc),
             "mesaj": ("Nota a fost corectată pe %s = %s." % (cd, cc)) if fel == "nota_ciorna_modificata" else
