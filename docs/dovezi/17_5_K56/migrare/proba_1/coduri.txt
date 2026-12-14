@@ -1,0 +1,30 @@
+port8019_ascultatori=0
+sursa_snapshot=/home/costin/ghid_incoming/snapshot_17_5_L22/iconta_test.dump (citire) copie=/home/costin/snapshot_17_5_L22/iconta_test.dump sha256=b5e1def9876c2cfe32e27163166418a95f821e84a6f50ff5e0f78fa1c41b270e inode_aprobat=658664 inode_copie=690990
+modul=dbc169a2fda58b5d5eec0dae2c3026ad93c67e9cdb2c11dddba2bbd81ff63bb1 sablon=80f425e683b823fae0a91d0dd3702d388c86af5c122d15a7234ccb5d3705181b head=29cf5e7a8eb363ab6c1e5b79c37dcec4f19e6525
+restaurare_E rc=0
+martori_extra_inainte rc=0
+martori_inainte rc=0
+pg_dump rc=0
+dump_inainte=80600335 octeți sha256=f6c42d00a3a8d5d12b482f9bb7e1bc7c752677cf940c5c4d4899bfb0b20657f7
+receptie_sql_rollback rc=0
+aplica_1 rc=0
+martori_prima rc=0
+aplica_2 rc=0
+martori_a_doua rc=0
+cmp_prima_a_doua rc=0
+compara_prima rc=0
+martori_extra_migrat rc=0
+probe_schema rc=0
+revenire_sql rc=0
+restaurare_revenire rc=0
+martori_dupa_revenire rc=0
+cmp_inainte_dupa_revenire rc=0
+martori_extra_dupa_revenire rc=0
+diff_extra_inainte_revenire rc=0
+b5e1def9876c2cfe32e27163166418a95f821e84a6f50ff5e0f78fa1c41b270e  /home/costin/snapshot_17_5_L22/iconta_test.dump
+f6c42d00a3a8d5d12b482f9bb7e1bc7c752677cf940c5c4d4899bfb0b20657f7  /home/costin/dovezi_17_5_K56/migrare/E/proba_1/dump/iconta_test.dump
+81185adc32ba7aede89be9332808067042095f798b28d0153b0e9d50a5d1fd71  /home/costin/dovezi_17_5_K56/migrare/E/proba_1/a_doua.json
+a12db9ec3c7480624aa403bcc768c876b450a0f3342d56bbcd96be6590d50d3f  /home/costin/dovezi_17_5_K56/migrare/E/proba_1/dupa_revenire.json
+a12db9ec3c7480624aa403bcc768c876b450a0f3342d56bbcd96be6590d50d3f  /home/costin/dovezi_17_5_K56/migrare/E/proba_1/inainte.json
+81185adc32ba7aede89be9332808067042095f798b28d0153b0e9d50a5d1fd71  /home/costin/dovezi_17_5_K56/migrare/E/proba_1/prima.json
+gata 2026-12-14T02:07:36+02:00

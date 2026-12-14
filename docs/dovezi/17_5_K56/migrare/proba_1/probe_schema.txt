@@ -1,0 +1,3 @@
+['23514', 'commit']
+['23514', 'commit']
+Copia: istoric cert/ambiguu, a doua aplicare, rollback și ambele curse verificate.

@@ -4048,3 +4048,142 @@ ALTER TABLE TENANT_PLACEHOLDER.perioade_inchideri ADD COLUMN IF NOT EXISTS nota_
 ALTER TABLE TENANT_PLACEHOLDER.perioade_inchideri ADD COLUMN IF NOT EXISTS nota_storno_id integer
     CONSTRAINT perioade_inchideri_nota_storno_fk REFERENCES TENANT_PLACEHOLDER.inregistrari(id) ON DELETE SET NULL;
 -- [17.5-K1] sfârșit
+
+-- [17.5-K56] AC793 / AC794 / AC796: avansul încasat prin bancă și consumul lui, stornarea pe linie și returul de stoc (blocul livrat, neschimbat)
+-- Append this exact block AFTER the existing PKs in tenant_template.sql.
+-- Existing firms: execute the identical block replacing TENANT_PLACEHOLDER with a validated schema identifier.
+CREATE TABLE IF NOT EXISTS TENANT_PLACEHOLDER.avansuri_bancare_incasate (
+    extras_id integer PRIMARY KEY REFERENCES TENANT_PLACEHOLDER.extras_linii(id),
+    factura_avans integer NOT NULL UNIQUE REFERENCES TENANT_PLACEHOLDER.facturi(id),
+    nota_incasare integer NOT NULL REFERENCES TENANT_PLACEHOLDER.inregistrari(id),
+    baza numeric(12,2) NOT NULL CHECK (baza > 0),
+    tva numeric(12,2) NOT NULL CHECK (tva >= 0),
+    baza_folosita numeric(12,2) NOT NULL DEFAULT 0 CHECK (baza_folosita BETWEEN 0 AND baza),
+    tva_folosita numeric(12,2) NOT NULL DEFAULT 0 CHECK (tva_folosita BETWEEN 0 AND tva)
+);
+CREATE TABLE IF NOT EXISTS TENANT_PLACEHOLDER.regularizari_avans_bancar (
+    extras_id integer NOT NULL REFERENCES TENANT_PLACEHOLDER.avansuri_bancare_incasate(extras_id),
+    factura_finala integer NOT NULL REFERENCES TENANT_PLACEHOLDER.facturi(id),
+    nota_id integer NOT NULL REFERENCES TENANT_PLACEHOLDER.inregistrari(id),
+    baza numeric(12,2) NOT NULL CHECK (baza > 0),
+    tva numeric(12,2) NOT NULL CHECK (tva >= 0),
+    PRIMARY KEY (extras_id, factura_finala)
+);
+CREATE TABLE IF NOT EXISTS TENANT_PLACEHOLDER.stornari_facturi (
+    factura_storno integer PRIMARY KEY REFERENCES TENANT_PLACEHOLDER.facturi(id),
+    factura_sursa integer NOT NULL REFERENCES TENANT_PLACEHOLDER.facturi(id),
+    stare text NOT NULL CHECK (stare IN ('nou','integral_istoric','de_verificat')),
+    cerere uuid UNIQUE,
+    CHECK (factura_storno <> factura_sursa),
+    CHECK ((stare = 'nou') = (cerere IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS stornari_facturi_sursa_idx ON TENANT_PLACEHOLDER.stornari_facturi(factura_sursa);
+CREATE TABLE IF NOT EXISTS TENANT_PLACEHOLDER.cantitati_stornate_linii (
+    linie_sursa integer PRIMARY KEY REFERENCES TENANT_PLACEHOLDER.factura_linii(id),
+    vanduta numeric(12,3) NOT NULL CHECK (vanduta > 0),
+    stornata numeric(12,3) NOT NULL CHECK (stornata BETWEEN 0 AND vanduta)
+);
+CREATE TABLE IF NOT EXISTS TENANT_PLACEHOLDER.stornari_facturi_linii (
+    linie_storno integer PRIMARY KEY REFERENCES TENANT_PLACEHOLDER.factura_linii(id),
+    factura_storno integer NOT NULL REFERENCES TENANT_PLACEHOLDER.stornari_facturi(factura_storno),
+    linie_sursa integer NOT NULL REFERENCES TENANT_PLACEHOLDER.factura_linii(id),
+    cantitate numeric(12,3) NOT NULL CHECK (cantitate > 0),
+    UNIQUE (factura_storno, linie_sursa),
+    CHECK (linie_sursa <> linie_storno)
+);
+CREATE TABLE IF NOT EXISTS TENANT_PLACEHOLDER.retururi_stoc (
+    miscare_retur integer PRIMARY KEY REFERENCES TENANT_PLACEHOLDER.miscari_stoc(id),
+    miscare_iesire integer NOT NULL REFERENCES TENANT_PLACEHOLDER.miscari_stoc(id),
+    linie_storno integer NOT NULL REFERENCES TENANT_PLACEHOLDER.stornari_facturi_linii(linie_storno),
+    UNIQUE (linie_storno, miscare_iesire),
+    CHECK (miscare_retur <> miscare_iesire)
+);
+CREATE OR REPLACE FUNCTION TENANT_PLACEHOLDER.consuma_avans_bancar() RETURNS trigger
+LANGUAGE plpgsql AS $fn$
+BEGIN
+    UPDATE TENANT_PLACEHOLDER.avansuri_bancare_incasate a SET
+        baza_folosita=a.baza_folosita+NEW.baza, tva_folosita=a.tva_folosita+NEW.tva
+    FROM TENANT_PLACEHOLDER.facturi av, TENANT_PLACEHOLDER.facturi f
+    WHERE a.extras_id=NEW.extras_id AND av.id=a.factura_avans AND f.id=NEW.factura_finala
+      AND av.id<>f.id AND av.directie='emisa' AND f.directie='emisa'
+      AND nullif(regexp_replace(upper(trim(av.tert_cui)), '^RO', ''),'') =
+          nullif(regexp_replace(upper(trim(f.tert_cui)), '^RO', ''),'')
+      AND a.baza_folosita+NEW.baza<=a.baza AND a.tva_folosita+NEW.tva<=a.tva
+      AND av.moneda=f.moneda AND f.data_emitere>=av.data_emitere
+      AND NEW.tva=round(a.tva*(a.baza_folosita+NEW.baza)/a.baza,2)-a.tva_folosita;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Avans incompatibil sau disponibil depasit' USING ERRCODE='23514'; END IF;
+    RETURN NULL;
+END $fn$;
+CREATE OR REPLACE TRIGGER consuma_avans_bancar AFTER INSERT ON TENANT_PLACEHOLDER.regularizari_avans_bancar
+FOR EACH ROW EXECUTE FUNCTION TENANT_PLACEHOLDER.consuma_avans_bancar();
+
+CREATE OR REPLACE FUNCTION TENANT_PLACEHOLDER.consuma_cantitate_stornata() RETURNS trigger
+LANGUAGE plpgsql AS $fn$
+DECLARE vandut numeric(12,3);
+BEGIN
+    SELECT o.cantitate INTO STRICT vandut FROM TENANT_PLACEHOLDER.factura_linii o
+    JOIN TENANT_PLACEHOLDER.stornari_facturi s ON s.factura_sursa=o.factura_id
+    JOIN TENANT_PLACEHOLDER.factura_linii r ON r.factura_id=s.factura_storno
+    JOIN TENANT_PLACEHOLDER.facturi f ON f.id=s.factura_storno AND f.storno_din_id=s.factura_sursa
+    WHERE s.factura_storno=NEW.factura_storno AND o.id=NEW.linie_sursa AND r.id=NEW.linie_storno
+      AND r.cantitate=-NEW.cantitate AND r.cota_tva=o.cota_tva AND r.pret_unitar=o.pret_unitar
+      AND NOT EXISTS (SELECT 1 FROM TENANT_PLACEHOLDER.stornari_facturi x
+                      WHERE x.factura_sursa=s.factura_sursa AND x.stare='de_verificat');
+    INSERT INTO TENANT_PLACEHOLDER.cantitati_stornate_linii AS d(linie_sursa,vanduta,stornata)
+      VALUES (NEW.linie_sursa,vandut,NEW.cantitate)
+      ON CONFLICT(linie_sursa) DO UPDATE SET stornata=d.stornata+EXCLUDED.stornata;
+    RETURN NULL;
+END $fn$;
+CREATE OR REPLACE TRIGGER consuma_cantitate_stornata AFTER INSERT ON TENANT_PLACEHOLDER.stornari_facturi_linii
+FOR EACH ROW EXECUTE FUNCTION TENANT_PLACEHOLDER.consuma_cantitate_stornata();
+CREATE OR REPLACE FUNCTION TENANT_PLACEHOLDER.pastreaza_legatura_contabila() RETURNS trigger
+LANGUAGE plpgsql AS $fn$
+BEGIN
+    RAISE EXCEPTION 'Relatie contabila documentata; corectarea cere un document' USING ERRCODE='23514';
+END $fn$;
+CREATE OR REPLACE TRIGGER pastreaza_regularizarea_avansului BEFORE UPDATE OR DELETE ON TENANT_PLACEHOLDER.regularizari_avans_bancar
+FOR EACH ROW EXECUTE FUNCTION TENANT_PLACEHOLDER.pastreaza_legatura_contabila();
+CREATE OR REPLACE TRIGGER pastreaza_linia_stornata BEFORE UPDATE OR DELETE ON TENANT_PLACEHOLDER.stornari_facturi_linii
+FOR EACH ROW EXECUTE FUNCTION TENANT_PLACEHOLDER.pastreaza_legatura_contabila();
+
+CREATE OR REPLACE FUNCTION TENANT_PLACEHOLDER.valideaza_sursa_stornarii() RETURNS trigger
+LANGUAGE plpgsql AS $fn$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM TENANT_PLACEHOLDER.facturi r
+                   WHERE r.id=NEW.factura_storno AND r.storno_din_id=NEW.factura_sursa) THEN
+        RAISE EXCEPTION 'Stornarea nu apartine facturii indicate' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+END $fn$;
+CREATE OR REPLACE TRIGGER verifica_antet_stornare BEFORE INSERT OR UPDATE ON TENANT_PLACEHOLDER.stornari_facturi
+FOR EACH ROW EXECUTE FUNCTION TENANT_PLACEHOLDER.valideaza_sursa_stornarii();
+
+CREATE OR REPLACE FUNCTION TENANT_PLACEHOLDER.valideaza_returul_de_stoc() RETURNS trigger
+LANGUAGE plpgsql AS $fn$
+DECLARE cat numeric; alocat numeric; asteptat numeric; valoare_anterioara numeric; valoare_noua numeric; valoare_sursa numeric;
+BEGIN
+    SELECT o.cantitate,o.valoare,r.valoare INTO STRICT cat,valoare_sursa,valoare_noua
+    FROM TENANT_PLACEHOLDER.miscari_stoc o JOIN TENANT_PLACEHOLDER.miscari_stoc r ON r.articol_id=o.articol_id
+    JOIN TENANT_PLACEHOLDER.stornari_facturi_linii sl ON sl.linie_storno=NEW.linie_storno
+    JOIN TENANT_PLACEHOLDER.factura_linii l ON l.id=sl.linie_sursa
+    WHERE o.id=NEW.miscare_iesire AND r.id=NEW.miscare_retur AND o.tip='iesire' AND r.tip='intrare'
+      AND o.factura_id=l.factura_id AND o.articol_id=l.articol_id AND r.factura_id=sl.factura_storno
+      AND r.cantitate>0 AND o.cantitate>0 FOR UPDATE OF o,sl;
+    SELECT coalesce(sum(m.cantitate),0),coalesce(sum(m.valoare),0) INTO alocat,valoare_anterioara
+    FROM TENANT_PLACEHOLDER.retururi_stoc k JOIN TENANT_PLACEHOLDER.miscari_stoc m ON m.id=k.miscare_retur
+    WHERE k.miscare_iesire=NEW.miscare_iesire;
+    SELECT cantitate INTO STRICT asteptat FROM TENANT_PLACEHOLDER.miscari_stoc WHERE id=NEW.miscare_retur;
+    IF asteptat + (SELECT coalesce(sum(m.cantitate),0) FROM TENANT_PLACEHOLDER.retururi_stoc k
+                   JOIN TENANT_PLACEHOLDER.miscari_stoc m ON m.id=k.miscare_retur
+                   WHERE k.linie_storno=NEW.linie_storno) >
+                 (SELECT cantitate FROM TENANT_PLACEHOLDER.stornari_facturi_linii WHERE linie_storno=NEW.linie_storno)
+       OR alocat+asteptat>cat OR valoare_noua<>round(valoare_sursa*(alocat+asteptat)/cat,2)-valoare_anterioara THEN
+        RAISE EXCEPTION 'Retur peste iesire sau valoare diferita de costul istoric' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+END $fn$;
+CREATE OR REPLACE TRIGGER verifica_miscarea_de_retur BEFORE INSERT ON TENANT_PLACEHOLDER.retururi_stoc
+FOR EACH ROW EXECUTE FUNCTION TENANT_PLACEHOLDER.valideaza_returul_de_stoc();
+CREATE OR REPLACE TRIGGER pastreaza_miscarea_de_retur BEFORE UPDATE OR DELETE ON TENANT_PLACEHOLDER.retururi_stoc
+FOR EACH ROW EXECUTE FUNCTION TENANT_PLACEHOLDER.pastreaza_legatura_contabila();
+-- [17.5-K56] sfârșit

@@ -1,0 +1,2 @@
+Clasificări istorice pe copie: [('integral_istoric', 2)]
+Două aplicări identice; tranzacție anulată; zero tabele noi rămase.

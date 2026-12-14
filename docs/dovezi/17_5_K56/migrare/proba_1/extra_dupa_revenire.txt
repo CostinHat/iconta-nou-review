@@ -1,0 +1,46 @@
+identitate|iconta_test|iconta_test_user|::1|16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+scheme_firme|28
+tenants|28|28
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_001 facturi=1 linii=1 note=1 linii_note=2 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=1
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_002 facturi=1 linii=1 note=1 linii_note=1 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=1
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_003 facturi=6 linii=6 note=26 linii_note=35 miscari=8 extras=12 storno_din=0 anuleaza=0 note_cu_factura=5
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_004 facturi=12 linii=9 note=12 linii_note=18 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=10
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_005 facturi=5 linii=3 note=10 linii_note=12 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=3
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_006 facturi=0 linii=0 note=0 linii_note=0 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=0
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_007 facturi=1 linii=1 note=1 linii_note=2 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=1
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_008 facturi=0 linii=0 note=0 linii_note=0 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=0
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_009 facturi=1 linii=1 note=1 linii_note=1 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=1
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_010 facturi=1 linii=1 note=1 linii_note=2 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=1
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_011 facturi=0 linii=0 note=0 linii_note=0 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=0
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_012 facturi=0 linii=0 note=0 linii_note=0 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=0
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_013 facturi=7 linii=6 note=32 linii_note=42 miscari=5 extras=2 storno_din=0 anuleaza=0 note_cu_factura=10
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_014 facturi=4 linii=2 note=15 linii_note=19 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=2
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_015 facturi=2 linii=0 note=0 linii_note=0 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=0
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_016 facturi=4 linii=3 note=5 linii_note=7 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=3
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_017 facturi=10 linii=11 note=11 linii_note=15 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=11
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_018 facturi=0 linii=0 note=0 linii_note=0 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=0
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_045 facturi=0 linii=0 note=0 linii_note=0 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=0
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_048 facturi=0 linii=0 note=0 linii_note=0 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=0
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_9049 facturi=28 linii=30 note=97 linii_note=139 miscari=34 extras=11 storno_din=2 anuleaza=2 note_cu_factura=33
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_9050 facturi=6 linii=6 note=22 linii_note=29 miscari=0 extras=5 storno_din=0 anuleaza=0 note_cu_factura=8
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_9051 facturi=3 linii=3 note=4 linii_note=7 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=3
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_9052 facturi=0 linii=0 note=0 linii_note=0 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=0
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_9053 facturi=0 linii=0 note=4 linii_note=15 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=0
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_9054 facturi=0 linii=0 note=0 linii_note=0 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=0
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_9055 facturi=7 linii=3 note=4 linii_note=9 miscari=0 extras=0 storno_din=0 anuleaza=0 note_cu_factura=2
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:15: NOTICE:  numaratori tenant_9057 facturi=2 linii=0 note=1 linii_note=1 miscari=3 extras=0 storno_din=0 anuleaza=0 note_cu_factura=0
+DO
+balanta_F1_2026_11|371|600.00|0
+balanta_F1_2026_11|401|0|121.00
+balanta_F1_2026_11|408|0|605.00
+balanta_F1_2026_11|4426|21.00|0
+balanta_F1_2026_11|4428.01|105.00|0
+balanta_F1_2026_11|5311|10.00|0
+balanta_F1_2026_11|7588|0|10.00
+document_F1A18|74|F1A18|2026-10-31|410001005|1210.00|210.00|emisa
+stornari_F1|56|F1A9|55|F1A8|-121.00|121.00|-21.00|21.00|1|1
+stornari_F1|60|F1A11|59|F1A10|-121.00|121.00|-21.00|21.00|1|1
+firma_fara_activitate_F4|0|0|0
+psql:/home/costin/iconta_lot17_5k56/docs/dovezi/17_5_K56/migrare/martori_extra.sql:27: ERROR:  relation "tenant_9049.stornari_facturi" does not exist
+LINE 1: ...asificari', 'tenant_9049', s.stare, count(*) FROM tenant_904...
+                                                             ^

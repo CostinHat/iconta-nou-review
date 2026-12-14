@@ -1,0 +1,1 @@
+{"asertiuni":[{"id":"a.1","pas":"cabinet","operator":"text_vizibil","valoare":"Suport","cheie":"dom:.cab-salut [data-banda=\"raport\"] .cab-card-titlu|text"},{"id":"a.2","pas":"factura_ue","operator":"text_contine","valoare":"Achiziție intracomunitară?","cheie":"dom:[data-k56=\"intrebare-ic\"] legend|text"}]}

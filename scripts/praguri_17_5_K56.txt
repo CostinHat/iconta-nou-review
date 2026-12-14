@@ -1,0 +1,81 @@
+produs
+lot: 17.5-K56
+max hook 66
+max poarta_verificator 54
+max poarta_pytest 729
+max poarta_plasa 12178
+ajustare poarta_plasa +3504 s: pragul automat 8674 s; teste noi masurate 0 s (niciun test nou; main 29cf5e7a8eb3); estimare teste istorice modificate 2920 s; total 2920 s peste jumatatea marjei de 1446 s; 8674 + ceil(1,2 x 2920) = 12178 (regula: ajustare_plasa.py)
+runde_verificator_max: 2
+sursa pragurilor 17.5-K56: generate de scripts/praguri_automate.py la 2026-12-14T01:43:24+02:00 din .lot_jurnal.log; loturi folosite: 17.5-L22, 17.5-K55, 17.5-L23 (3)
+  hook: maxim 55 s (lotul 17.5-L22, rularea 3787774-1797079155914) din 14 rulari complete, 0 rulari «intrerupt» ignorate, prag 66 s
+  poarta_verificator: maxim 45 s (lotul 17.5-L23, rularea 917536-1797193193678) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 54 s
+  poarta_pytest: maxim 607 s (lotul 17.5-L23, rularea 917536-1797193238683) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 729 s
+  poarta_plasa: maxim 7228 s (lotul 17.5-L23, rularea 480464-1797184979488) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 8674 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_destinatii_17_5_CAT.py frontend_test/e2e/e2e_ferestre_17_5_Q5.py frontend_test/e2e/e2e_focus_17_5_S6.py frontend_test/e2e/e2e_meniuri_17_5_CAT.py frontend_test/e2e/e2e_pilot_luna.py
+durata_istoric frontend_test/e2e/e2e_destinatii_17_5_CAT.py 786 docs/dovezi/17_5_L23/baza.json
+durata_istoric frontend_test/e2e/e2e_ferestre_17_5_Q5.py 19 docs/dovezi/17_5_L23/baza.json
+durata_istoric frontend_test/e2e/e2e_focus_17_5_S6.py 718 docs/dovezi/17_5_L23/baza.json
+durata_istoric frontend_test/e2e/e2e_meniuri_17_5_CAT.py 1104 docs/dovezi/17_5_L23/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_luna.py 293 docs/dovezi/17_5_L23/baza.json
+fisiere_permise:
+  CLAUDE.md
+  DECIZII.md
+  DEFICIENTE.md
+  DESIGN_SYSTEM.md
+  FUNCTIONALITATI.csv
+  PREDARE_LANT.md
+  core/
+  core/catalog_ecrane.json
+  core/migrare_17_5_k56.py (nou)
+  core/migrari_registru.py
+  core/test_dosar_17_5_K56.py (nou)
+  core/test_fluxuri_17_5_K56.py (nou)
+  docs/dovezi/17_5_K56/ (nou)
+  frontend_test/e2e/e2e_banca_17_5_K1.py
+  frontend_test/e2e/e2e_bloc_a.py
+  frontend_test/e2e/e2e_bloc_c.py (test istoric din afara plasei fixe: calificarea ceruta de AC773, nodurile din verificari/AC773_noduri.tsv; rulare separata E/C)
+  frontend_test/e2e/e2e_bloc_d.py (test istoric din afara plasei fixe: calificarea ceruta de AC773, nodurile din verificari/AC773_noduri.tsv; rulare separata E/C)
+  frontend_test/e2e/e2e_bloc_e.py (test istoric din afara plasei fixe: calificarea ceruta de AC773, nodurile din verificari/AC773_noduri.tsv; rulare separata E/C)
+  frontend_test/e2e/e2e_comanda_1310.py (test istoric din afara plasei fixe: calificarea ceruta de AC773, nodurile din verificari/AC773_noduri.tsv; rulare separata E/C)
+  frontend_test/e2e/e2e_destinatii_17_5_CAT.py
+  frontend_test/e2e/e2e_facturi_17_5_K1.py
+  frontend_test/e2e/e2e_ferestre_17_5_Q5.py
+  frontend_test/e2e/e2e_focus_17_5_S6.py
+  frontend_test/e2e/e2e_lot10b_stoc.py (test istoric din afara plasei fixe: calificarea ceruta de AC773, nodurile din verificari/AC773_noduri.tsv; rulare separata E/C)
+  frontend_test/e2e/e2e_lot11_b.py (test istoric din afara plasei fixe: calificarea ceruta de AC773, nodurile din verificari/AC773_noduri.tsv; rulare separata E/C)
+  frontend_test/e2e/e2e_lot92.py (test istoric din afara plasei fixe: calificarea ceruta de AC773, nodurile din verificari/AC773_noduri.tsv; rulare separata E/C)
+  frontend_test/e2e/e2e_meniuri_17_5_CAT.py
+  frontend_test/e2e/e2e_pilot_luna.py
+  frontend_test/e2e/e2e_receptie_17_5_K5.py
+  frontend_test/e2e/e2e_receptie_17_5_K56.py (nou; exclus din plasa: rulare separata E/C)
+  ghid/
+  main.py
+  scripts/plasa_16_2.manifest (numai SHA-256 ale modulelor istorice; fara teste noi in plasa)
+  scripts/poarta_harta.txt
+  scripts/praguri_17_5_K56.txt (nou)
+  static/js/cadru.js
+  static/js/cautare.js
+  static/js/ds_piese.js
+  static/js/ecrane/admin.js
+  static/js/ecrane/cabinet.js
+  static/js/ecrane/clienti_ecran.js
+  static/js/ecrane/coada_trimite.js
+  static/js/ecrane/control.js
+  static/js/ecrane/date_firma.js
+  static/js/ecrane/declaratii.js
+  static/js/ecrane/emitere_ecran.js
+  static/js/ecrane/facturi_ecran.js
+  static/js/ecrane/firme.js
+  static/js/ecrane/flux_concediu.js
+  static/js/ecrane/mf_din_factura.js
+  static/js/ecrane/migrare.js
+  static/js/ecrane/mijloace_ecran.js
+  static/js/ecrane/operatiuni_ecran.js
+  static/js/ecrane/portal.js
+  static/js/ecrane/produse_ecran.js
+  static/js/ecrane/reevaluare_ecran.js
+  static/js/ecrane/tabel_note.js
+  static/js/navigator.js
+  static/stil.css
+  tenant_template.sql

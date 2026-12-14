@@ -276,6 +276,90 @@ def _schema_acces(cur):
     return erori
 
 
+# [17.5-K56] Deriva admisă la pauza 75 pentru migrarea avansurilor și a retururilor.
+_K56_TABELE = ('avansuri_bancare_incasate', 'cantitati_stornate_linii', 'regularizari_avans_bancar', 'retururi_stoc', 'stornari_facturi', 'stornari_facturi_linii')
+_K56_TRIGGERE = ('regularizari_avans_bancar.consuma_avans_bancar', 'regularizari_avans_bancar.pastreaza_regularizarea_avansului', 'retururi_stoc.pastreaza_miscarea_de_retur', 'retururi_stoc.verifica_miscarea_de_retur', 'stornari_facturi.verifica_antet_stornare', 'stornari_facturi_linii.consuma_cantitate_stornata', 'stornari_facturi_linii.pastreaza_linia_stornata')
+_K56_FUNCTII = ('consuma_avans_bancar', 'consuma_cantitate_stornata', 'pastreaza_legatura_contabila', 'valideaza_returul_de_stoc', 'valideaza_sursa_stornarii')
+_K56_INDEXURI = ('avansuri_bancare_incasate_factura_avans_key', 'avansuri_bancare_incasate_pkey', 'cantitati_stornate_linii_pkey', 'regularizari_avans_bancar_pkey', 'retururi_stoc_linie_storno_miscare_iesire_key', 'retururi_stoc_pkey', 'stornari_facturi_cerere_key', 'stornari_facturi_linii_factura_storno_linie_sursa_key', 'stornari_facturi_linii_pkey', 'stornari_facturi_pkey', 'stornari_facturi_sursa_idx')
+
+
+def _plan_k56(plan):
+    return plan is not None and (plan.fisier, plan.tabel, plan.coloana) == (
+        "core/migrare_17_5_k56.py", "avansuri_bancare_incasate", "extras_id") and plan.lot == "17.5-K56"
+
+
+def _structura_k56(q, schema):
+    q.execute("""SELECT c.relname,a.attname,format_type(a.atttypid,a.atttypmod),a.attnotnull,
+                       pg_get_expr(d.adbin,d.adrelid)
+                 FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid
+                 LEFT JOIN pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum
+                 WHERE c.relnamespace=%s::regnamespace AND c.relname=ANY(%s) AND a.attnum>0 AND NOT a.attisdropped
+                 ORDER BY 1,a.attnum""",(schema,list(_K56_TABELE)))
+    result={"coloane":q.fetchall()}
+    for key,query in (
+        ("constrangeri","SELECT c.relname,k.conname,k.convalidated,pg_get_constraintdef(k.oid) FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid"),
+        ("triggere","SELECT c.relname,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid AND NOT t.tgisinternal"),
+        ("indexuri","SELECT c.relname,i.indexrelid::regclass::text,i.indisvalid,i.indisready,pg_get_indexdef(i.indexrelid) FROM pg_index i JOIN pg_class c ON c.oid=i.indrelid")):
+        q.execute(query+" WHERE c.relnamespace=%s::regnamespace AND c.relname=ANY(%s) ORDER BY 1,2",(schema,list(_K56_TABELE)))
+        result[key]=q.fetchall()
+    q.execute("""SELECT proname,pg_get_functiondef(oid) FROM pg_proc WHERE pronamespace=%s::regnamespace
+                 AND proname=ANY(%s) ORDER BY proname""",(schema,list(_K56_FUNCTII)))
+    result["functii"]=q.fetchall()
+    def normalizat(val):
+        if isinstance(val, str):
+            return val.replace('"' + schema + '".', '<firma>.').replace(schema + '.', '<firma>.')
+        if isinstance(val, (list, tuple)):
+            return [normalizat(v) for v in val]
+        return val
+    return {k: normalizat(v) for k, v in result.items()}
+
+
+def _schema_k56(cur, scheme, template, instalata):
+    from uuid import uuid4
+    from core.tenant_provisioning import parametrizeaza_template
+    if not scheme:
+        return ["Nicio firmă în inventar"]
+    if not instalata:
+        for s in scheme:
+            cur.execute("SELECT EXISTS (SELECT 1 FROM pg_class WHERE relnamespace=%s::regnamespace "
+                        "AND relname=ANY(%s)) OR EXISTS (SELECT 1 FROM pg_proc WHERE pronamespace=%s::regnamespace "
+                        "AND proname=ANY(%s))", (s, list(_K56_TABELE + _K56_INDEXURI), s, list(_K56_FUNCTII)))
+            if cur.fetchone()[0]:
+                return ["Obiect K56 prezent înainte de migrare în " + s]
+        return []
+    ref = "zk56_" + uuid4().hex
+    cur.execute("SAVEPOINT etalon_structura_k56")
+    try:
+        cur.execute("SET LOCAL search_path TO pg_catalog, public")
+        cur.execute(parametrizeaza_template(template, ref))
+        etalon = _structura_k56(cur, ref)
+        if {c[0] for c in etalon["coloane"]} != set(_K56_TABELE):
+            return ["Șablon K56 incomplet"]
+        return ["Structură K56 diferită în " + s for s in scheme if _structura_k56(cur, s) != etalon]
+    finally:
+        cur.execute("ROLLBACK TO SAVEPOINT etalon_structura_k56")
+        cur.execute("RELEASE SAVEPOINT etalon_structura_k56")
+
+
+def _decizie_k56(ev, plan):
+    scheme, drift, randuri = ev.get("scheme"), ev["drift"], ev.get("randuri")
+    if not scheme or randuri is None or ev.get("schema") is None:
+        return "necunoscut", "Inventarul firmelor sau registrul migrărilor lipsește"
+    if ev["schema"]:
+        return "refuz", "; ".join(ev["schema"])
+    if not ev["lipsa"]:
+        if drift or randuri != [(plan.fisier, plan.digest, "rulata", plan.e)]:
+            return "refuz", "Schema sau confirmarea migrării K56 diferă"
+        return "pregatit", ""
+    if randuri or ev["lipsa"] != [(plan.fisier, plan.digest)] or set(drift) != set(scheme):
+        return "refuz", "Migrare parțială, registru discordant sau altă migrare restantă"
+    for s, d in drift.items():
+        if (d.get("tabele_lipsa") != list(_K56_TABELE) or d.get("triggere_lipsa") != list(_K56_TRIGGERE)
+                or d.get("coloane_lipsa") != {} or d.get("tip_dif") != [] or d.get("nullable_dif") != []):
+            return "refuz", "Derivă diferită de planul K56 în " + s
+    return "asteapta_migrare", ""
+
+
 def _plan_l2(plan):
     """[17.5-L2, J1] Planul migrării jurnalului acțiunilor (tabele publice, fără coloane în schemele firmelor)."""
     return (plan.fisier, plan.tabel, plan.coloana) == ("core/migrare_17_5_l2.py", "jurnal_actiuni", "id")
@@ -487,6 +571,10 @@ def evalueaza(sha, conn=None, plan=None):
                 from core import audit_schema as au
                 if _plan_revocari(plan):
                     schema = _schema_revocari(cur)
+                elif _plan_k56(plan):
+                    scheme = au._schemele_tenant(cur)
+                    template = _git("show", "%s:tenant_template.sql" % sha)
+                    schema = _schema_k56(cur, scheme, template, not lipsa)
                 elif _plan_k1(plan):   # [17.5-K1] lista explicită: public înainte (`public`), toate obiectele și datele după (`schema`)
                     scheme = au._schemele_tenant(cur)
                     public = _public_k1(cur)
@@ -541,6 +629,8 @@ def decizie_plan(ev, plan):
     r = _reguli()
     if ev["lipsa"] is None or ev["drift"] is None:
         return "necunoscut", ev.get("motiv") or "stare necunoscută"
+    if _plan_k56(plan):
+        return _decizie_k56(ev, plan)
     if not ev["lipsa"] and ev["drift"]:
         # după rulare, schema tot nu e la șablon (tip, nulabilitate, alte lipsuri): refuz, cu deriva numită pe chei
         return "refuz", "deriva schemei după migrare: %s" % "; ".join(
