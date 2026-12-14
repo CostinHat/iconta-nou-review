@@ -287,7 +287,7 @@ _K56_INDEXURI = ('avansuri_bancare_incasate_factura_avans_key', 'avansuri_bancar
 
 def _plan_k56(plan):
     return plan is not None and (plan.fisier, plan.tabel, plan.coloana) == (
-        "core/migrare_17_5_k56.py", "avansuri_bancare_incasate", "extras_id") and plan.lot in ("17.5-K56", "17.5-K57")
+        "core/migrare_17_5_k56.py", "avansuri_bancare_incasate", "extras_id") and plan.lot in ("17.5-K56", "17.5-K57", "17.5-K58")
 
 
 def _structura_k56(q, schema):

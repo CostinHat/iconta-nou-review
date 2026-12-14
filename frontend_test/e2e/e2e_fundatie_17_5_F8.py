@@ -663,7 +663,10 @@ def test_fundatie_17_5_F8(browser, capsys):
         for q in ("Conectare SPV", "SPV"):
             pg.keyboard.press("Control+k")
             pg.locator("#cautare-globala").fill(q)
-            pg.wait_for_timeout(800)
+            # C361 / R038: fiecare căutare desenează lista după răspuns și importul operațiunilor.
+            pg.locator("#cautare-rez:visible").locator(".cautare-item, .cautare-mesaj").first.wait_for(
+                state="visible", timeout=15000
+            )
             caut[q] = pg.evaluate("() => [...document.querySelectorAll('#cautare-rez .cautare-item')].map(e => e.textContent.replace(/\\s+/g, ' ').trim()).slice(0, 10)")
             pg.locator("#cautare-globala").fill("")
             pg.keyboard.press("Escape")

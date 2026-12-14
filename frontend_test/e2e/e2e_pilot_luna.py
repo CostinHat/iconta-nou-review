@@ -1826,6 +1826,10 @@ def test_pilot_39_deblocarea_lunii_cu_motiv(patron, firma_pilot):
     assert sql('SELECT count(*) FROM "%s".perioade_blocate WHERE an = %%s AND luna = %%s' % f["schema"], (AN, LUNA)) == [(0,)]
     pg.wait_for_function("() => { const b = document.querySelector('.fereastra:last-of-type #il-lock'); return b && !b.disabled; }", timeout=30000)
     pg.click(_F + "#il-lock")
+    # AC804: reblocarea lunii cere aceeași confirmare explicită ca prima blocare.
+    caseta = pg.locator("#caseta-atentie-activa")
+    assert "Blochezi luna 09/2026?" in caseta.inner_text(timeout=10000)
+    caseta.locator("#ca-ok").click()
     pg.wait_for_function(stare + ".startsWith('Luna e blocată')", timeout=30000)
     patron.captura("blocata_din_nou")
     assert sql('SELECT count(*) FROM "%s".perioade_blocate WHERE an = %%s AND luna = %%s' % f["schema"], (AN, LUNA)) == [(1,)]

@@ -1,0 +1,83 @@
+produs
+lot: 17.5-K58
+max hook 66
+max poarta_verificator 54
+max poarta_pytest 729
+max poarta_plasa 13026
+ajustare poarta_plasa +4352 s: pragul automat 8674 s; teste noi masurate 0 s (niciun test nou; main 29cf5e7a8eb3); estimare teste istorice modificate 3626 s; total 3626 s peste jumatatea marjei de 1446 s; 8674 + ceil(1,2 x 3626) = 13026 (regula: ajustare_plasa.py)
+runde_verificator_max: 2
+sursa pragurilor 17.5-K58: generate de scripts/praguri_automate.py la 2026-12-14T16:12:49+02:00 din .lot_jurnal.log; loturi folosite: 17.5-L22, 17.5-K55, 17.5-L23 (3)
+  hook: maxim 55 s (lotul 17.5-L22, rularea 3787774-1797079155914) din 14 rulari complete, 0 rulari «intrerupt» ignorate, prag 66 s
+  poarta_verificator: maxim 45 s (lotul 17.5-L23, rularea 917536-1797193193678) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 54 s
+  poarta_pytest: maxim 607 s (lotul 17.5-L23, rularea 917536-1797193238683) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 729 s
+  poarta_plasa: maxim 7228 s (lotul 17.5-L23, rularea 480464-1797184979488) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 8674 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_declaratii_17_5_J.py frontend_test/e2e/e2e_destinatii_17_5_CAT.py frontend_test/e2e/e2e_ferestre_17_5_Q2.py frontend_test/e2e/e2e_ferestre_17_5_Q5.py frontend_test/e2e/e2e_focus_17_5_S6.py frontend_test/e2e/e2e_meniuri_17_5_CAT.py frontend_test/e2e/e2e_piese_17_5_H2.py frontend_test/e2e/e2e_pilot_luna.py frontend_test/e2e/e2e_pilot_x05.py frontend_test/e2e/e2e_pozitii_validate.py frontend_test/e2e/e2e_fundatie_17_5_F8.py
+durata_istoric frontend_test/e2e/e2e_declaratii_17_5_J.py 137 docs/dovezi/17_5_L23/baza.json
+durata_istoric frontend_test/e2e/e2e_destinatii_17_5_CAT.py 786 docs/dovezi/17_5_L23/baza.json
+durata_istoric frontend_test/e2e/e2e_ferestre_17_5_Q2.py 48 docs/dovezi/17_5_L23/baza.json
+durata_istoric frontend_test/e2e/e2e_ferestre_17_5_Q5.py 19 docs/dovezi/17_5_L23/baza.json
+durata_istoric frontend_test/e2e/e2e_focus_17_5_S6.py 718 docs/dovezi/17_5_L23/baza.json
+durata_istoric frontend_test/e2e/e2e_meniuri_17_5_CAT.py 1104 docs/dovezi/17_5_L23/baza.json
+durata_istoric frontend_test/e2e/e2e_piese_17_5_H2.py 101 docs/dovezi/17_5_L23/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_luna.py 293 docs/dovezi/17_5_L23/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_x05.py 174 docs/dovezi/17_5_L23/baza.json
+durata_istoric frontend_test/e2e/e2e_pozitii_validate.py 116 docs/dovezi/17_5_L23/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F8.py 130 docs/dovezi/17_5_L23/baza.json
+fisiere_permise:
+  CLAUDE.md
+  DECIZII.md
+  DEFICIENTE.md
+  DESIGN_SYSTEM.md
+  FUNCTIONALITATI.csv
+  PREDARE_LANT.md
+  anaf_surse/
+  core/
+  core/avans_bancar.py (nou)
+  core/catalog_ecrane.json
+  core/migrare_17_5_k56.py (nou)
+  core/migrari_registru.py
+  core/test_dosar_17_5_K56.py (nou)
+  core/test_fluxuri_17_5_K56.py (nou)
+  date_test/
+  docs/dovezi/17_5_K56/ (nou)
+  docs/dovezi/17_5_K57/ (nou)
+  docs/dovezi/17_5_K58/ (nou)
+  frontend_test/e2e/conftest.py
+  frontend_test/e2e/e2e_banca_17_5_K1.py
+  frontend_test/e2e/e2e_bloc_a.py
+  frontend_test/e2e/e2e_bloc_c.py
+  frontend_test/e2e/e2e_bloc_d.py
+  frontend_test/e2e/e2e_bloc_e.py
+  frontend_test/e2e/e2e_comanda_1310.py
+  frontend_test/e2e/e2e_declaratii_17_5_J.py
+  frontend_test/e2e/e2e_destinatii_17_5_CAT.py
+  frontend_test/e2e/e2e_facturi_17_5_K1.py
+  frontend_test/e2e/e2e_ferestre_17_5_Q2.py
+  frontend_test/e2e/e2e_ferestre_17_5_Q5.py
+  frontend_test/e2e/e2e_focus_17_5_S6.py
+  frontend_test/e2e/e2e_fundatie_17_5_F8.py
+  frontend_test/e2e/e2e_lot10b_stoc.py
+  frontend_test/e2e/e2e_lot11_b.py
+  frontend_test/e2e/e2e_lot92.py
+  frontend_test/e2e/e2e_meniuri_17_5_CAT.py
+  frontend_test/e2e/e2e_piese_17_5_H2.py
+  frontend_test/e2e/e2e_pilot_luna.py
+  frontend_test/e2e/e2e_pilot_x05.py
+  frontend_test/e2e/e2e_pozitii_validate.py
+  frontend_test/e2e/e2e_receptie_17_5_K5.py
+  frontend_test/e2e/e2e_receptie_17_5_K54.py (istoric din afara plasei fixe; adaptare AC787 si AC778, rulare separata)
+  frontend_test/e2e/e2e_receptie_17_5_K56.py (nou; exclus din plasa: rulare separata E/C)
+  ghid/
+  main.py
+  scripts/plasa_16_2.manifest (numai SHA-256 ale modulelor istorice; fara teste noi in plasa)
+  scripts/poarta_e2e_restante.txt
+  scripts/poarta_harta.txt
+  scripts/praguri_17_5_K56.txt (nou)
+  scripts/praguri_17_5_K57.txt (nou)
+  scripts/praguri_17_5_K58.txt (nou)
+  scripts/verificator_design.py
+  static/
+  tenant_template.sql
+  teste_pdf/
+  verificator_conformitate.py

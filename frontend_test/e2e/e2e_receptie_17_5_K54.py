@@ -68,7 +68,7 @@ def test_ac531_ac533_factura_de_mana_carburant_ca_la_xml(browser):
         expect(w.locator("#pm-l1-motiv")).to_contain_text("combustibil")                         # motivul propunerii, la vedere
         expect(w.locator("#pm-avert-carburant")).to_be_visible()                                 # aceeași avertizare ca la XML
         expect(w.locator("#pm-avert-carburant")).to_contain_text("Deducere 50%")
-        expect(w.locator("#pr-cont")).to_have_value("6022")                                      # contul facturii, ca `cont_sugerat`
+        expect(w.locator("#pr-cont")).to_have_value("")                                          # AC787: propunerea de pe linie nu completează antetul
         w.locator("#pm-add-linie").click()
         d2 = w.locator("#pm-l2-descriere")
         d2.fill("Servicii contabilitate noiembrie")
@@ -148,8 +148,10 @@ def test_ac543_suma_articolelor_o_singura_explicatie_si_fara_contare(browser):
         w = _deschide_bon(pg, com)
         cereri = []
         pg.on("request", lambda r: cereri.append(r.url) if "/aproba" in r.url else None)
-        w.locator("#d-certifica").click()
-        pg.wait_for_timeout(800)
+        # AC778: totalul neînchis oprește certificarea înaintea apăsării.
+        certifica = w.locator("#d-certifica")
+        expect(certifica).to_have_attribute("aria-disabled", "true")
+        expect(certifica).to_have_attribute("title", re.compile("nu se închide cu totalul"))
         expl = w.locator(".caseta-atentie:visible", has_text="nu se închide cu totalul")
         expect(expl).to_have_count(1)                                                            # o singură explicație
         expect(expl).to_contain_text("100,00")
@@ -159,8 +161,9 @@ def test_ac543_suma_articolelor_o_singura_explicatie_si_fara_contare(browser):
         assert not cereri, cereri                                                                # contarea rămâne blocată
         assert _note_totale(s) == inainte
         w.locator("#d-val-0").fill("121.00")                                                     # martorul: totalul care se închide pleacă
+        expect(certifica).to_be_enabled()
         with pg.expect_response(lambda r: "/aproba" in r.url, timeout=30000) as rr:
-            w.locator("#d-certifica").click()
+            certifica.click()
         assert rr.value.status == 200, rr.value.text()                                           # contarea pleacă și se încheie aici
         assert _note_totale(s) == inainte + 1
 

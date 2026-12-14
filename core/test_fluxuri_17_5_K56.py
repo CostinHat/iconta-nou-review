@@ -293,7 +293,7 @@ def test_ac790_certificat_cod01_stagiu_si_baza(caz):
     assert cod=="01" and suma==275  # 30.000 / 120 × 55% × două zile plătite
 
 
-def test_ac804_tva_bruta_si_419_opresc_blocarea(caz):
+def test_ac804_tva_bruta_si_419_opresc_blocarea(caz, monkeypatch):
     aic(caz,"dedicat")
     params=dict(an=2026,luna=11)
     rows(caz,"SAVEPOINT stare_corecta")
@@ -328,6 +328,23 @@ def test_ac804_tva_bruta_si_419_opresc_blocarea(caz):
     if any(b["cod"]=="TVA_NEREGULARIZAT" for b in ctl):
         ok(req(caz,"POST","inchidere/regularizare-tva",params=params))
         valideaza(caz)
+    # C365: cotația operațiunii este provizorie pentru închiderea din noiembrie.
+    def blocaje():
+        return ok(req(caz, "GET", "perioade-blocate", params=params))["controale"]["blocaje"]
+
+    assert any(b["cod"] == "REEVALUARE_VALUTA" for b in blocaje())
+
+    curs_operatiune = curs_bnr.curs_pentru
+
+    def curs_simulat(conn, moneda, data_factura, prag_zile=curs_bnr.PRAG_VECHIME_ZILE,
+                     regula=curs_bnr.REGULA_OPERATIUNE):
+        if regula == curs_bnr.REGULA_SFARSIT_LUNA:
+            assert (moneda, data_factura) == ("EUR", date(2026, 11, 30))
+            return D("5.3485"), date(2026, 11, 27), "BNR"
+        return curs_operatiune(conn, moneda, data_factura, prag_zile=prag_zile, regula=regula)
+
+    monkeypatch.setattr(curs_bnr, "curs_pentru", curs_simulat)
+    assert not any(b["cod"] == "REEVALUARE_VALUTA" for b in blocaje())
     refuz(req(caz,"POST","perioade-blocate",params=params),"confirm")
     ok(req(caz,"POST","perioade-blocate",params=dict(params,confirmare=True)))
     assert rows(caz,"SELECT count(*) FROM perioade_blocate WHERE an=2026 AND luna=11")==[(1,)]

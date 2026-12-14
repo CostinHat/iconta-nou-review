@@ -20,6 +20,7 @@ generez declarația), iar un savepoint per cerere ar șterge chiar efectul măsu
 from __future__ import annotations
 
 import contextlib
+import json
 
 import pytest
 from decimal import Decimal
@@ -398,6 +399,18 @@ def _parteneri_d394(res):
     return {str(k[3]).replace("RO", "").strip() for k in (getattr(res, "op1", None) or {})}
 
 
+@pytest.fixture
+def titulari_anaf_d394(tmp_path, monkeypatch):
+    from core import anaf_api
+
+    raspunsuri = {
+        "40372003": {"denumire": "CLIENT ZT SRL", "platitor_tva": True},
+        "14399840": {"denumire": "CLIENT ZT SRL", "platitor_tva": True},
+    }
+    (tmp_path / "anaf.json").write_text(json.dumps(raspunsuri), encoding="utf-8")
+    monkeypatch.setenv(anaf_api.CHEIE_SIMULAT, str(tmp_path))
+
+
 def _client_nou(cl, env, nume="CLIENT ZT SRL", cui="RO40372003"):
     r = cl.post(_U(env, "/tenants/{tenant_id}/clienti"), headers=_H(env), json={"nume": nume, "cui": cui})
     assert r.status_code == 200, r.text[:300]
@@ -407,7 +420,7 @@ def _client_nou(cl, env, nume="CLIENT ZT SRL", cui="RO40372003"):
 
 
 @pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
-def test_CLIENTUL_creat_da_identitatea_partenerului_in_D394(firma):
+def test_CLIENTUL_creat_da_identitatea_partenerului_in_D394(firma, titulari_anaf_d394):
     """Cele trei rute de client nu schimbă o cifră — schimbă PE CINE declari. Proba merge până
     acolo: factura emisă duce CUI-ul partenerului în D394.
 
@@ -415,6 +428,11 @@ def test_CLIENTUL_creat_da_identitatea_partenerului_in_D394(firma):
     refuză explicit, numind consecința („nu intră în D394"). *Un refuz care spune ce se strică e
     mai bun decât o factură salvată cu partener pe jumătate.*"""
     cl = _client()
+    refuz = cl.post(_U(firma, "/tenants/{tenant_id}/clienti"), headers=_H(firma),
+                    json={"nume": "ALT TITULAR SRL", "cui": "RO40372003"})
+    assert refuz.status_code == 422, refuz.text
+    assert any(e["camp"] == "nume" for e in refuz.json()["detail"]["erori_campuri"])
+    assert _numar(firma, "SELECT count(*) FROM clienti WHERE cui = '40372003'") == 0
     cid = _client_nou(cl, firma)
 
     doar_id = cl.post(_U(firma, "/tenants/{tenant_id}/facturi"), headers=_H(firma), json={
@@ -437,7 +455,7 @@ def test_CLIENTUL_creat_da_identitatea_partenerului_in_D394(firma):
 
 
 @pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
-def test_CORECTURA_din_fisa_clientului_NU_rescrie_D394_pe_luni_trecute(firma):
+def test_CORECTURA_din_fisa_clientului_NU_rescrie_D394_pe_luni_trecute(firma, titulari_anaf_d394):
     """[DECIZIA lui Costin, 15.09.2026 — DECIZII 47] Partenerul din D394 se citește de pe FACTURĂ,
     identificare înghețată la emitere. O corectură de CUI în fișa clientului **nu** schimbă un D394
     regenerat pentru o lună trecută: *factura e autoritatea; istoria se corectează prin storno și
