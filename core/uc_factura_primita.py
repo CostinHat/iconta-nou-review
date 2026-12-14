@@ -280,6 +280,20 @@ def valideaza(conn, schema, f, corp, statut, primita_id=None):
                            unde="factura #%s" % fid_final,
                            regula="nota automată se scrie doar când toate intrările ei sunt "
                                   "cunoscute")}
+    # [17.5-K56, AC795] «Achiziție intracomunitară?» la factura de mână: Da = regimul AIC pe nota facturii; Nu = motivul pe notă
+    aic = None
+    _dec_ic = cere_decizia_ic(f, corp) if f.get("manuala") else None
+    if _dec_ic is not None and fid_final:
+        if not contare.get("inregistrare_id"):
+            conn.rollback()
+            raise _erori.DateInvalide("Nota facturii nu s-a scris (%s): achiziția intracomunitară nu se înregistrează fără ea."
+                                      % ((contare.get("afirmatie") or {}).get("motiv") or "contarea a fost refuzată"))
+        if _dec_ic:
+            aic = _aic_pe_nota(conn, schema, fid_final, f, corp, contare["inregistrare_id"])
+        else:
+            with conn.cursor() as cur:
+                cur.execute(f"UPDATE {schema}.inregistrari SET descriere = left(coalesce(descriere, '') || %s, 500) WHERE id = %s",
+                            (" (nu e achiziție intracomunitară: %s)" % str(corp.get("motiv_non_ic")).strip(), contare["inregistrare_id"]))
     # [lotul 13, 601, decizia Costin (a)] mijlocul fix de pe linia de imobilizare intră în registru din nota facturii, la validarea ei
     mijloace = []
     if mf_cereri:
@@ -298,7 +312,7 @@ def valideaza(conn, schema, f, corp, statut, primita_id=None):
     curs_lipsa = _anunt_curs(conn, schema, fid_final)
     conn.commit()
     return {"stare": "validata", "factura_id": fid_final, "contare": contare, "stoc": stoc, "curs_zilei_lipsa": curs_lipsa,
-            "mijloace_fixe": mijloace}
+            "mijloace_fixe": mijloace, "achizitie_ic": aic}
 
 
 def _anunt_curs(conn, schema, fid):
@@ -314,11 +328,74 @@ def _anunt_curs(conn, schema, fid):
     return _cb.cursul_zilei_lipsa(r["data_emitere"], r["data_curs"], act="validare")
 
 
+#: [17.5-K56, AC795] întrebarea pusă la factura de mână a unui furnizor din alt stat UE, cu cod de TVA
+INTREBARE_IC = "Achiziție intracomunitară?"
+REFUZ_FARA_DECIZIE_IC = ("Răspunde la întrebarea «Achiziție intracomunitară?»: Da = bunuri sau servicii cumpărate de la un furnizor din alt "
+                         "stat membru, cu cod de TVA (taxare inversă la tine, CF art. 307 alin. (2)); Nu = alt caz, cu motivul scris.")
+REFUZ_NU_FARA_MOTIV = "Ai răspuns Nu la «Achiziție intracomunitară?»: scrie motivul (de exemplu: operațiune locală a sediului din România)."
+
+
+def cere_decizia_ic(f, corp):
+    """PURĂ. [17.5-K56, AC795] Furnizorul din alt stat UE, cu cod de TVA: decizia «Achiziție intracomunitară?» (Da / Nu, nepreselectată)
+    se cere înaintea oricărei scrieri; Nu cere motivul. -> True (Da), False (Nu motivat), None (întrebarea nu se pune)."""
+    from core.d390 import TARI_UE
+    tara = (f.get("tert_tara") or "").upper()
+    if tara == "RO" or tara not in TARI_UE or not (f.get("tert_cui") or "").strip():
+        return None
+    dec = (corp or {}).get("achizitie_ic")
+    er = _erori.ErorileFormularului("Factura primită nu s-a salvat")
+    if dec not in (True, False):
+        er.camp("pm-ic", REFUZ_FARA_DECIZIE_IC)
+        er.refuza()
+    if dec is False and not str((corp or {}).get("motiv_non_ic") or "").strip():
+        er.camp("pm-ic-motiv", REFUZ_NU_FARA_MOTIV)
+        er.refuza()
+    return dec
+
+
+def _aic_pe_nota(conn, schema, fid, f, corp, nota_id):
+    """[17.5-K56, AC795] «Da» pe factura de mână: regula intrării unice de AIC (aceeași cu `uc_tenants.achizitie_ic`) — taxa la cota în
+    vigoare la data exigibilității (CF art. 284 alin. (2), art. 291 alin. (8)), pe baza în lei a facturii, 4426 = 4427 pe nota facturii
+    (neplătitor art. 317: în cost și 446), axa pe document (bunuri / servicii, după conturile liniilor) și operațiunea D301 legată."""
+    from decimal import Decimal
+    from core import common as _common, intracomunitar as _ic, repo_contabilitate, repo_d301_operatiuni_api as _repo_d301
+    from core import repo_firma_profil
+    if any(Decimal(str(l.get("cota_tva") or 0)) != 0 for l in f["linii"]):
+        raise _erori.DateInvalide({"mesaj": "La achiziția intracomunitară factura furnizorului nu are TVA românească: cota liniilor e 0%. "
+                                            "Taxa o calculează aplicația (taxare inversă).",
+                                   "erori_campuri": [{"camp": "pm-ic", "mesaj": "Cota liniilor trebuie să fie 0% la Da."}]})
+    conturi = [(str(c or "").strip() or str(corp.get("cont") or "").strip()) for c in (corp.get("conturi") or [])] or [str(corp.get("cont") or "")]
+    bunuri = [c[:1] in ("2", "3") for c in conturi]
+    if any(bunuri) and not all(bunuri):
+        raise _erori.DateInvalide({"mesaj": "Factura amestecă bunuri (conturi 2xx / 3xx) și servicii: înregistrează achiziția intracomunitară "
+                                            "din «Achiziție intracomunitară» (Operațiuni), câte una pe fel.",
+                                   "erori_campuri": [{"camp": "pm-ic", "mesaj": "Bunuri și servicii pe aceeași factură."}]})
+    axa = "bunuri" if all(bunuri) else "servicii"
+    exig = _common.exigibilitate_aic(f["data_emitere"], None)
+    permise, _t = _common.cote_tva_in_vigoare(exig)
+    with conn.cursor() as cur:
+        cur.execute(f"SELECT COALESCE(total_lei, total) - COALESCE(tva_lei, tva, 0), curs_bnr, moneda, total FROM {schema}.facturi WHERE id = %s",
+                    (fid,))
+        val, curs, moneda, total = cur.fetchone()
+        tva = _ic.tva_taxare_inversa(val, max(permise))
+        platitor = bool((repo_firma_profil.platitor_tva(cur, schema) or [True])[0])
+        linii, _ment = _ic.note_taxare_inversa(conturi[0], val, tva, platitor)
+        for d, c, suma in linii[1:]:   # baza e deja pe nota facturii (contul liniei = 401)
+            repo_contabilitate.adauga_linie(cur, schema, nota_id, d, c, suma)
+        cur.execute(f"UPDATE {schema}.facturi SET axa_ic = %s WHERE id = %s", (axa, fid))
+        tara, nr = _ic.valideaza_aic(str(f["tert_cui"]).strip().upper().replace(" ", ""))
+        a, l, z = str(f["data_emitere"]).split("-")
+        _repo_d301.insert_d301_operatiuni(cur, schema, int(a), int(l), 1 if axa == "bunuri" else 5, f["numar"], "%s.%s.%s" % (z, l, a),
+                                          total, moneda or "RON", curs or 1, tva, tara, nr, f.get("tert_nume") or "", None, factura_id=fid)
+    return {"axa": axa, "tva": str(tva), "exigibilitate": str(exig)}
+
+
 def factura_primita_manuala(tenant_id, corp, ctx):
     """[lotul 12, deficiența 477] Corpul rutei `POST /tenants/{tenant_id}/facturi-primite/manual`: factura primită de pe hârtie / PDF,
     introdusă de contabil, validată pe ACELAȘI drum ca factura din XML (`valideaza`). Citirile lungi (cursul BNR, ANAF) se fac înaintea
     tranzacției, cu pool-ul liber; luna facturii trebuie să fie deschisă."""
     f = factura_din_formular(corp)
+    cere_decizia_ic(f, corp)   # [17.5-K56, AC795] înaintea oricărei citiri lungi și a oricărei scrieri
     _uc_comun._schema_sau_404(ctx, tenant_id)
     _uc_comun._preincalzeste_cursul(f["moneda"], f["data_emitere"])   # [P5 val 3] descărcarea BNR, înainte de tranzacție
     statut = statut_furnizor(f)

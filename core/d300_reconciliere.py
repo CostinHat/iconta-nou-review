@@ -207,6 +207,19 @@ def _agrega_independent(conn, inceput, sfarsit):
             ci = int(Decimal(str(r["cota"])))   # cota chitanței e procent întreg (cote_permise)
             if ci in zb:
                 zb[ci] += Decimal(str(r["baza"])); zt[ci] += Decimal(str(r["tva"]))
+    # [17.5-K56, AC793] avansul încasat prin bancă și regularizat la factura finală se scade pe cota avansului, în perioada finalei — SQL
+    # PROPRIU (nu `d300._pull_regularizari_avans`); fără tabelă (schema de dinainte de K56), nimic
+    with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
+        cur.execute("SELECT to_regclass('regularizari_avans_bancar') AS t")
+        if cur.fetchone()["t"] is not None:
+            qr = ("SELECT (SELECT max(l.cota_tva) FROM factura_linii l WHERE l.factura_id = a.factura_avans) AS cota, SUM(r.baza) AS baza "
+                  "FROM regularizari_avans_bancar r JOIN avansuri_bancare_incasate a ON a.extras_id = r.extras_id "
+                  "JOIN facturi f ON f.id = r.factura_finala WHERE f.data_emitere >= %s AND f.data_emitere < %s AND "
+                  + _nsf.clauza_sql("f") + " GROUP BY 1")
+            for r in _repo.sql(cur, qr, inceput, sfarsit):
+                ci = int(Decimal(str(r["cota"])))
+                if ci in colb:
+                    colb[ci] -= Decimal(str(r["baza"]))
     col = {c: (_q(colb[c] + zb[c]), _q(colb[c] * Decimal(c) / Decimal(100) + zt[c])) for c in colb}
     ded = {c: (_q(dedb[c]), _q(dedt[c])) for c in dedb}
     return col, ded

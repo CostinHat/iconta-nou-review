@@ -783,7 +783,7 @@ function legaturiFacturi(zona, nav, tenantId, documente) {
   zona.appendChild(lista);
   lista.querySelectorAll("[data-factura]").forEach((b) => b.addEventListener("click", async () => {
     const d = documente[parseInt(b.dataset.factura, 10)];
-    const { deschideFactura } = await import("./facturi_ecran.js?v=c6e21e8aec");
+    const { deschideFactura } = await import("./facturi_ecran.js?v=2e560b74ff");
     deschideFactura(nav, tenantId, d.factura_id);
   }));
 }

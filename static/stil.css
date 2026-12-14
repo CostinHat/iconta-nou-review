@@ -3916,6 +3916,10 @@ textarea.em-adresa { overflow: hidden; }
 
 /* [17.3] fieldset-ul nu se lărgește peste fereastră cât conținutul lui (min-width implicit = min-content): câmpurile se așază în lățimea ferestrei */
 fieldset { min-width: 0; }
+/* [17.5-K56, AC795] grupul de alegere Da / Nu cu legendă (radio, niciunul ales din oficiu): fără chenarul implicit al fieldset-ului, pe un rând */
+.grup-da-nu { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.grup-da-nu > legend { padding: 0; margin-bottom: 4px; width: 100%; }
+.grup-da-nu > .camp, .grup-da-nu > .camp-ajutor { flex: 1 1 100%; }
 /* [17.3] Model factură: formularul și previzualizarea stau pe rând (lanțul zonei de derulare le făcea coloane: previzualizarea ieșea din fereastră); sub 700 px coboară una sub alta */
 .mf-preview-wrap { max-width: calc(100% - 344px); }   /* a doua coloană (previzualizarea) nu iese din fereastră: lanțul zonei de derulare face din `.mf-layout` o coloană cu wrap */
 @media (max-width: 700px) {

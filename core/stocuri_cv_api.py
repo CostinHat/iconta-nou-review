@@ -335,6 +335,8 @@ def intrare_din_factura(conn, schema, factura_id, cont_stoc, data, cont_cheltuia
         _nir = cur.fetchone()
         if _nir:
             return {"stare": "intrat_prin_nir", "factura_id": factura_id, "nir_id": _nir["id"], "linii": 0}
+        from core import repo_facturi, sume_lei
+        curs = sume_lei.curs_factura(repo_facturi.cursul_fixat(cur, schema, factura_id) or {})
         # [lotul 12, C104] și unitatea de măsură a liniei: articolul nou intră în unitatea facturii (m, kg), nu în „buc”
         cur.execute(f"""SELECT descriere, cantitate, pret_unitar, cont_cheltuiala, cota_tva, valoare_neta, nivel_document, um
                         FROM {schema}.factura_linii WHERE factura_id=%s ORDER BY id""", (factura_id,))
@@ -386,8 +388,17 @@ def intrare_din_factura(conn, schema, factura_id, cont_stoc, data, cont_cheltuia
             b[3] += parte
             b[7] = b[7] or bool(parte)
             ramas -= parte
+    cumulat_valuta = {}
     n = 0
     for aid, den, cant, val, cont_l, cota, pret, din_valoare, um in brute:
+        if curs != 1:
+            # Suma fișelor pe cont și cotă trebuie să închidă baza în lei a notei, inclusiv ultimul ban.
+            grup = (cont_l, cota)
+            anterior = cumulat_valuta.get(grup, Decimal(0))
+            cumulat_valuta[grup] = anterior + val
+            anterior_lei = (anterior * curs).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            val = (cumulat_valuta[grup] * curs).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) - anterior_lei
+            din_valoare = True
         if din_valoare:   # valoarea liniei (BT-131 / ajustată cu reducerile de document) / cantitate: `intrare` reface valoarea la ban
             pret = val / cant
         # [lotul 10, 435] cota 0 de pe factura PRIMITĂ nu spune cota vânzării (furnizor neplătitor, taxare inversă, scutire): articolul

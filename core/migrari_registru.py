@@ -101,6 +101,8 @@ def inregistreaza(cur, fisier, amp, fel, commit=None, motiv=None):
 #: `core/test_migrari_registru.py::test_ordinea_numeste_tot_ce_creeaza_alta_migrare`; `nerulate` le pune în ordine, iar
 #: `ruleaza` refuză o migrare cât timp una din cele de dinaintea ei e nerulată pe aceeași bază.
 DUPA = {
+    # [17.5-K56] istoricul stornărilor citește `factura_linii.categorie_tva` și returul de stoc `miscari_stoc.factura_id`, create acolo
+    "core/migrare_17_5_k56.py": ("core/migrare_categorie_tva_linie.py", "core/migrare_punte_stoc.py"),
     # [17.5-K1] migrarea lotului adaugă coloane pe tabelele create de acestea (asociati_istoric, perioade_inchideri) și citește
     # coloanele lor (extras_linii.cont_extras, inregistrari pentru legăturile notelor)
     "core/migrare_17_5_k1.py": ("core/migrare_asociati_istoric.py", "core/migrare_extras_miscare.py", "core/migrare_inchideri.py",

@@ -981,6 +981,36 @@ def _cu_stare_contare(cur, facturi):
 # ============================================================
 #  DETALII — DB
 # ============================================================
+def _motiv_legatura_la_stergere(cur, factura_id):
+    """AC783. Servește același motiv fișei facturii și ștergerii în tranzacție."""
+    cur.execute("""
+        SELECT rol, document FROM (
+            SELECT 1 AS ordine, 'avans' AS rol, factura_avans AS document
+              FROM avansuri_bancare_incasate WHERE factura_avans = %(fid)s
+            UNION ALL
+            SELECT 2, 'regularizare', a.factura_avans
+              FROM regularizari_avans_bancar r
+              JOIN avansuri_bancare_incasate a USING (extras_id)
+             WHERE r.factura_finala = %(fid)s
+            UNION ALL
+            SELECT 3, 'origine', factura_storno FROM stornari_facturi WHERE factura_sursa = %(fid)s
+            UNION ALL
+            SELECT 4, 'storno', factura_sursa FROM stornari_facturi WHERE factura_storno = %(fid)s
+        ) AS legaturi ORDER BY ordine, document LIMIT 1
+        """, {"fid": factura_id})
+    legatura = cur.fetchone()
+    if not legatura:
+        return None
+    document = _et.factura(cur, "", legatura["document"])
+    mesaje = {
+        "avans": "Încasarea bancară este legată de %s. Verifică factura de avans și încasarea în Bancă.",
+        "regularizare": "Factura regularizează avansul din %s. Verifică documentele avansului.",
+        "origine": "Factura are o stornare înregistrată prin %s. Verifică documentele de stornare.",
+        "storno": "Această stornare corectează %s. Verifică factura de origine.",
+    }
+    return mesaje[legatura["rol"]] % document
+
+
 def detalii_factura(conn, factura_id):
     """O factură cu liniile ei, sau None."""
     import psycopg2.extras as _E
@@ -1010,6 +1040,7 @@ def detalii_factura(conn, factura_id):
             "centru_cost_id "   # [lotul 13, 536] centrul liniei: stornarea și transformarea îl duc mai departe
             "FROM factura_linii WHERE factura_id = %s ORDER BY id", (factura_id,))
         f["linii"] = [dict(r) for r in cur.fetchall()]
+        f["motiv_legatura_stergere"] = _motiv_legatura_la_stergere(cur, factura_id)
         _cu_total_de_plata([f])   # [lotul 13, 546]
         # [deficiența 306] detaliul arată categoria de TVA a liniei cu 0% (eticheta ei), nu numai „0%”; codul și adresa clientului ca pe PDF
         from core import categorii_tva as _ct, factura_pdf as _fp
@@ -1117,10 +1148,14 @@ def sterge_factura(conn, factura_id):
     from core import contare_facturi as _cf, nomenclator_status_factura as _nsf_sp
     with _cf.cursor_dict(conn) as cur:
         # [lotul 12, 252] factura deschisă preluată se schimbă numai prin reimportul soldurilor pe parteneri (totalul ei e al partenerului)
-        cur.execute("SELECT tip FROM facturi WHERE id = %s", (factura_id,))
+        cur.execute("SELECT tip FROM facturi WHERE id = %s FOR UPDATE", (factura_id,))
         _t = cur.fetchone()
         if _t and _nsf_sp.e_sold_preluat(_t["tip"]):
             raise _cf.RefuzContare("SOLD_PRELUAT", _nsf_sp.MESAJ_SOLD_PRELUAT)
+        if _t:
+            motiv = _motiv_legatura_la_stergere(cur, factura_id)
+            if motiv:
+                raise _cf.RefuzContare("FACTURA_LEGATA", motiv)
         # [05.10.2026] Aceeași clasă ca nota legată: `efactura_trimiteri` / `efactura_primite` țin factura printr-o cheie
         # fără `ON DELETE`, deci ștergerea cădea cu o eroare brută de bază. Factura legată de SPV tot nu se șterge — istoricul
         # cu ANAF rămâne —, dar refuzul e numit și spune ieșirea.

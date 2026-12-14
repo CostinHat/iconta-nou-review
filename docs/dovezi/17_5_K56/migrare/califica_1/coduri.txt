@@ -1,0 +1,17 @@
+C=9d10bbddab0b55fb9c1bb145440f847ac6c3daea E=29cf5e7a8eb363ab6c1e5b79c37dcec4f19e6525 modul=dbc169a2fda58b5d5eec0dae2c3026ad93c67e9cdb2c11dddba2bbd81ff63bb1
+restaurare rc=0
+stare_inainte rc=0
+martori_inainte rc=0
+canal_ruleaza rc=0
+stare_dupa rc=0
+martori_dupa rc=0
+compara_prima rc=0
+martori_extra rc=0
+pg_dump_C rc=0
+copia_C=/home/costin/snapshot_17_5_K56_C/iconta_test.dump 81352821 octeți sha256=f16f7faf38c4cefbc049a7d54deba1ce953676843aaf3911cf1b779be6be8ffc
+revenire_sql rc=0
+restaurare_E rc=0
+martori_revenire rc=0
+cmp_inainte_revenire rc=0
+stare_dupa_revenire rc=0
+gata 2026-12-14T02:20:05+02:00

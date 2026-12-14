@@ -1,6 +1,13 @@
 Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de lucru: §3 lotul, §4 deficiențele, §5 testarea, §6 publicarea, §7 datele cabinetului real, §8 raportul), apoi acest PREDARE_LANT.md, înainte de a începe.
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
+## LOTUL 17.5-K56 — dosarul firmei la închiderea lunii, pe L23 publicat (29cf5e7a): OPRIT NEPUBLICAT (C362, perimetrul ecranelor)
+- STARE (14.12.2026): oprit nepublicat după pct. 2. Migrarea (AC793 / AC794 / AC796) gata și probată pe copie (aplicare, reaplicare, concurență, revenire: VERZI; calificarea pauzei 75: «asteapta_migrare» înainte, structura la șablon după). Motivul opririi: C362 — 18 din cele 26 de fișiere statice din `fisiere_permise` au importatori (jetonul `?v=`, IMPORT_VERSIUNE) în afara listei; lista: `docs/dovezi/17_5_K56/importatori_lipsa.txt`.
+- E = 29cf5e7a. Ramura `lucru/lot17-5k56`, worktree `~/iconta_lot17_5k56`; P1 9d10bbdd (migrarea, probele, oracolul, «inainte» pe E: a.1 trece, a.2 pică), P2 = lucrul de produs de până la oprire (AC793, AC794, AC788, AC795, patch-urile AC805 / AC806 / AC807 / AC783 / AC794 numerar). Lanțul `~/lant_K56/E`.
+- Copia C migrată: `~/snapshot_17_5_K56_C/iconta_test.dump` (f16f7faf…; registrul fără cele 4 migrări vechi, C364). Snapshotul aprobat neschimbat (b5e1def9). Postgres privat de lucru: scratchpad, port 55432 (oprit la sfârșit).
+- Baza nativă pe E pornită 02:23 (`docs/dovezi/17_5_K56/baza.json` la final) — refolosibilă de lotul care reia K56 cu același E.
+- Următorul C liber: C365. Raport `~/lot_17_5_K56_raport.md`, dosar `~/dovezi_17_5_K56/`.
+
 ## LOTUL 17.5-L23 — lista unică și jurnalul după L22, pe K55 publicat (a53740e1)
 - STARE (14.12.2026, ~01:xx): poarta 2 VERDE pe C 8f638d15a5ce209d91ddaf1bb0fca5bb7b3c1d99 (2.851 de teste, 0 regresii; 45 / 535 / 7.153 s); poarta 1 pe C3 c1e15d50 ROȘU (e2e_pilot_x06 a.12 / e.7: scurtăturile AC433 numărate ca carduri, reparat în C4). «dupa» a.1 / a.2 trec; haiku_1 a.1 «corespunde», a.2 nejudecabil automat (interval_px). Publicarea prin `publica_lot.sh`, fără migrare.
 - E = a53740e1 (17.5-K55 publicat). Ramura `lucru/lot17-5l23`, worktree `~/iconta_lot17_5l23`; lanțul `~/lant_L23/{E,C}` (modulele externe numai în index).

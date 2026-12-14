@@ -1561,6 +1561,10 @@ class EmitereIn(BaseModel):
     # [17.5-F7, AC204] bifa „Partener persoană fizică fără cod fiscal” din Emite factură: excepția explicită a lui
     # `facturi_api.cere_cod_partener` (fără ea, factura fără codul fiscal al partenerului se refuză, ca înainte)
     tert_pf: bool = False
+    # [17.5-K56, AC793] «Regularizare avans»: avansul încasat prin bancă (linia de extras) și partea lui consumată de această factură
+    avans_extras_id: Optional[int] = None
+    avans_baza: Optional[float] = None
+    avans_tva: Optional[float] = None
 
 class NumerotareIn(BaseModel):
     serie: Optional[str] = None

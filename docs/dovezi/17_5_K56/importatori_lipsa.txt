@@ -1,0 +1,24 @@
+static/js/cadru.js: 1 importatori, în afara listei: niciunul
+static/js/cautare.js: 1 importatori, în afara listei: niciunul
+static/js/ds_piese.js: 23 importatori, în afara listei: static/js/ecrane/capacitate.js, static/js/ecrane/compensari_ecran.js, static/js/ecrane/control_verdict.js, static/js/ecrane/ecran_destinatie.js, static/js/ecrane/jurnal_actiuni.js, static/js/ecrane/raporteaza.js, static/js/ecrane/setari.js, static/js/ecrane/spv_stare.js, static/js/ecrane/supervizor.js, static/js/ecrane/termene.js, static/js/ecrane/validat.js
+static/js/ecrane/admin.js: 1 importatori, în afara listei: static/js/app.js
+static/js/ecrane/cabinet.js: 2 importatori, în afara listei: static/js/app.js, static/js/ecrane/asistent.js
+static/js/ecrane/clienti_ecran.js: 2 importatori, în afara listei: static/js/ecrane/ecran_destinatie.js
+static/js/ecrane/coada_trimite.js: 4 importatori, în afara listei: static/js/ecrane/validat.js
+static/js/ecrane/control.js: 3 importatori, în afara listei: static/js/ecrane/asistent.js
+static/js/ecrane/date_firma.js: 2 importatori, în afara listei: static/js/ecrane/ecran_destinatie.js
+static/js/ecrane/declaratii.js: 5 importatori, în afara listei: static/js/ecrane/asistent.js, static/js/ecrane/termene.js, static/js/ecrane/validat.js
+static/js/ecrane/emitere_ecran.js: 4 importatori, în afara listei: static/js/ecrane/borderou_ecran.js
+static/js/ecrane/facturi_ecran.js: 4 importatori, în afara listei: niciunul
+static/js/ecrane/firme.js: 15 importatori, în afara listei: static/js/ecrane/asistent.js, static/js/ecrane/borderou_ecran.js, static/js/ecrane/control_verdict.js, static/js/ecrane/ecran_destinatie.js, static/js/ecrane/inceput.js, static/js/ecrane/salut.js, static/js/ecrane/termene.js, static/js/ecrane/validat.js
+static/js/ecrane/flux_concediu.js: 1 importatori, în afara listei: niciunul
+static/js/ecrane/mf_din_factura.js: 1 importatori, în afara listei: niciunul
+static/js/ecrane/migrare.js: 6 importatori, în afara listei: static/js/ecrane/ansamblu.js, static/js/ecrane/control_verdict.js, static/js/ecrane/ecran_destinatie.js, static/js/ecrane/inceput.js
+static/js/ecrane/mijloace_ecran.js: 1 importatori, în afara listei: niciunul
+static/js/ecrane/operatiuni_ecran.js: 4 importatori, în afara listei: niciunul
+static/js/ecrane/portal.js: 1 importatori, în afara listei: static/js/app.js
+static/js/ecrane/produse_ecran.js: 2 importatori, în afara listei: static/js/ecrane/ecran_destinatie.js
+static/js/ecrane/reevaluare_ecran.js: 1 importatori, în afara listei: niciunul
+static/js/ecrane/tabel_note.js: 2 importatori, în afara listei: static/js/ecrane/validat.js
+static/js/navigator.js: 1 importatori, în afara listei: static/js/app.js
+static/stil.css: 2 importatori, în afara listei: static/index.html, static/spv_callback.html

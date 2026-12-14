@@ -1709,7 +1709,7 @@ def pull(conn, schema, an, luna):
                     if not _um_stiut and lr.get("um"):
                         um_necunoscute.append((r["numar"] or str(r["id"]), str(lr["um"]).strip()))
                     linii.append(LinieFactura(nr=idx, cont=(sintetic_saft(_cont_venit_linie(lr["cont_venit"], _cvi, r["tip_operatiune"]))
-                                                            if este_v else cont_l),
+                                                            if este_v else sintetic_saft(lr.get("cont_cheltuiala") or cont_l)),
                                               descriere=lr["descriere"] or "Produs/serviciu",
                                               cantitate=cant, um=um_cod, pret_unitar=pret,
                                               valoare=val, sens=sens, tva_cod=tcod_l,

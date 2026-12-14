@@ -499,12 +499,16 @@ def _linie_cu_cont(cur, schema, linie_id, blocheaza=False):
     return cur.fetchone()
 
 
-def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None):
+def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None, tratament_rest=None, cota_avans=None):
     """Contează o linie: câte o înregistrare per factură alocată.
     incasare: 5121/5124 = 4111; plata: 401 = 5121/5124.
     alocari=None → folosește alocările din matching.
     [17.5-K1] contul băncii e analiticul contului bancar al extrasului (AC527, 5121.02); la facturi, partenerul notei e al facturii (AC526);
-    fără facturi, `cont` = contul corespondent ales (AC525) și `partener` = {cui, nume} (AC526 / AC509), prin `nota_aleasa`."""
+    fără facturi, `cont` = contul corespondent ales (AC525) și `partener` = {cui, nume} (AC526 / AC509), prin `nota_aleasa`.
+    [17.5-K56, AC788 / AC794] O încasare nu se contează cu o parte nealocată: restul (toată suma, fără facturi) se tratează explicit —
+    `tratament_rest="avans"` + `cota_avans` + `partener` = avans de la client (factura de avans, nota încasării, legătura: `avans_bancar`);
+    fără alegere, refuz înaintea oricărei scrieri, iar linia rămâne necontată."""
+    from core import avans_bancar as _ab
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         l = _linie_cu_cont(cur, schema, linie_id, blocheaza=True)
         if not l:
@@ -512,10 +516,29 @@ def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None):
         if l["status"] == "contat":
             return {"eroare": "linia e deja contată"}
         aloc = alocari or (l.get("alocari") or {}).get("alocari", [])
+        if tratament_rest not in (None, "") and tratament_rest not in _ab.TRATAMENTE_REST:
+            return {"eroare": "Tratamentul restului „%s” nu e cunoscut: alege «Avans de la client»." % tratament_rest}
+        rest = None
+        if l["tip"] == "incasare" and (aloc or tratament_rest):
+            rest = Decimal(str(l["suma"])) - sum((Decimal(str(a["suma"])) for a in aloc), Decimal(0))
+            if tratament_rest == "avans":
+                motiv = _ab.motiv_avans(conn, l, rest, cota_avans, partener, schema)
+                if motiv:
+                    return {"eroare": motiv}
+            elif rest > 0:
+                from core import pdf_util as _pu0
+                return {"eroare": "Rămân %s lei din încasare nealocați facturilor (restul liniei): alege ce faci cu restul — de exemplu "
+                                  "«Avans de la client» — înainte de contare. Linia rămâne necontată." % _pu0.bani(rest)}
         # [05.10.2026, comanda Costin pct.6] fiecare notă din extras poartă extrasul ca document justificativ
         from core import pdf_util as _pu
         doc = ("Extras bancar %s din %s" % (l["fisier_sursa"], _pu.data_ro(l["data"])) if l.get("fisier_sursa")
                else "Extras bancar din %s" % _pu.data_ro(l["data"]))
+        if not aloc and tratament_rest == "avans":   # [AC794] toată încasarea e avans: factura de avans, nota încasării, legătura
+            fid, nid = _ab.incaseaza_avans(conn, schema, l, rest, cota_avans, partener, doc, l.get("cont_bancar") or _cont_banca(l["valuta"]))
+            cur.execute(f"UPDATE {schema}.extras_linii SET status='contat', alocari=%s WHERE id=%s",
+                        (json.dumps({**(l.get("alocari") or {}), "alocari": [], "inregistrari_ids": [nid],
+                                     "avans": {"factura_id": fid, "suma": str(rest)}}), linie_id))
+            return {"inregistrari": [nid], "nota": "%s=4111" % (l.get("cont_bancar") or _cont_banca(l["valuta"])), "factura_avans": fid}
         if not aloc:
             np, motiv = nota_aleasa(conn, schema, l, cont, partener)
             if motiv:
@@ -564,12 +587,17 @@ def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None):
                                 (inregistrare_id, cont_debit, cont_credit, suma)
                                 VALUES (%s,%s,%s,%s)""", (iid, _deb, _cred, _tva))
             create.append(iid)
+        avans = None
+        if tratament_rest == "avans":   # [AC788] restul încasării, peste facturile alocate, devine avans de la client
+            fid, nid = _ab.incaseaza_avans(conn, schema, l, rest, cota_avans, partener, doc, banca)
+            create.append(nid)
+            avans = {"factura_id": fid, "suma": str(rest)}
         cur.execute(f"UPDATE {schema}.extras_linii SET status='contat', alocari=%s WHERE id=%s",
                     (json.dumps({**(l.get("alocari") or {}),
                                  "alocari": [{"factura_id": a["factura_id"], "suma": str(a["suma"])}
                                              for a in aloc],
-                                 "inregistrari_ids": create}), linie_id))
-    return {"inregistrari": create, "nota": f"{debit}={credit}"}
+                                 "inregistrari_ids": create, **({"avans": avans} if avans else {})}), linie_id))
+    return {"inregistrari": create, "nota": f"{debit}={credit}", **({"factura_avans": avans["factura_id"]} if avans else {})}
 
 
 def _reclasificare_manuala(cur, schema, data, vechi, nou, suma):

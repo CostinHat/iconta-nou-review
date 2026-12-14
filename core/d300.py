@@ -299,7 +299,7 @@ def calcul_d300(prof, perioada, facturi, manual=None, reclasificari=None):
             rd.7 colectat (R7_1/R7_2 + R7_1_1/R7_1_2) + oglindă rd.20 deductibil
             (R20_1/R20_2 + R20_1_1/R20_1_2), net zero, în loc de rd.5+rd.18. Vezi DECIZII 21.07 F125.
     """
-    _f = lambda x: format(int(x), ",").replace(",", ".")   # suma în lei întregi, cu punct la mii (mesajele și notele decontului)
+    _f = lambda x: format(_int(x), ",").replace(",", ".")   # suma în lei întregi, cu punct la mii (mesajele și notele decontului)
     manual = manual or {}
     _bad = [k for k in manual if not str(k).startswith("R")]
     # FORMĂ — coloana inexistenta in structura ANAF (v. RANDURI_FARA_COL1/2): refuz vizibil, nu XML invalid
@@ -1329,6 +1329,32 @@ def _pull_note_tva(cur, inceput, sfarsit):
     return out
 
 
+def _pull_regularizari_avans(cur, inceput, sfarsit):
+    """[17.5-K56, AC793] Avansul încasat prin bancă și regularizat la factura finală (`regularizari_avans_bancar`): finala intră în decont cu
+    baza și TVA-ul ei întregi (factura), iar avansul deja declarat la încasare (CF art. 282 alin. (2) lit. b) se scade în aceeași perioadă,
+    pe cota avansului, cu semn minus — ca o regularizare de avans pe factură (CF art. 287 lit. d nu se aplică: nu e o reducere de preț).
+    Fără tabelă (schema de dinainte de K56): nimic."""
+    cur.execute("SELECT to_regclass('regularizari_avans_bancar') AS t")
+    if cur.fetchone()["t"] is None:
+        return []
+    cur.execute("""SELECT r.factura_finala, r.baza, r.tva, f.data_emitere, f.tert_cui, f.tert_tara, f.serie, f.numar,
+                          (SELECT max(l.cota_tva) FROM factura_linii l WHERE l.factura_id = a.factura_avans) AS cota
+                     FROM regularizari_avans_bancar r JOIN avansuri_bancare_incasate a USING (extras_id)
+                     JOIN facturi f ON f.id = r.factura_finala
+                    WHERE f.data_emitere >= %s AND f.data_emitere < %s AND """ + _STATUS_FINAL + " ORDER BY r.factura_finala",
+                (inceput, sfarsit))
+    out = []
+    for r in cur.fetchall():
+        b, t = Decimal(str(r["baza"])), Decimal(str(r["tva"]))
+        out.append({"directie": "emisa", "taxare_inversa": False, "categorie_331": None, "tert_tara": r["tert_tara"] or "RO",
+                    "cui": (r["tert_cui"] or "").strip(), "an_exig": r["data_emitere"].year, "luna_exig": r["data_emitere"].month,
+                    "axa_ic": None, "id": r["factura_finala"],
+                    "eticheta": "Regularizarea avansului pe factura %s%s" % (r["serie"] or "", r["numar"] or ""),
+                    "moneda": "RON", "curs_bnr": None, "total_lei": -(b + t), "tva_lei": -t, "total": -(b + t), "tva": -t,
+                    "linii": [(Decimal(1), -b, r["cota"], "taxabil", None, -b)], "tva_factura": None})
+    return out
+
+
 def _tva_pe_cote(randuri):
     """{cotă: TVA} din rândurile `repo_efactura.tva_cote` ale unei facturi (cota, tva, sursa, categorie, baza), sau None."""
     if not randuri:
@@ -1364,6 +1390,7 @@ def pull(conn, schema, perioada):
         la_incasare = _pull_la_incasare(cur, inceput, sfarsit)
         rapoarte_z = _pull_rapoarte_z(cur, inceput, sfarsit) + _pull_chitante_i2(cur, inceput, sfarsit)
         note_tva = _pull_note_tva(cur, inceput, sfarsit)   # [lotul 11, C76] ajustările de taxă (rd.34) și notele cu TVA nedeclarate
+        note_tva += _pull_regularizari_avans(cur, inceput, sfarsit)   # [17.5-K56, AC793] avansul bancar regularizat la finală
         regimuri = {fid: _tvi.regim(cur, None, fid) for fid in {r["id"] for r in rows}}
         fractii = {}
         for fid, rg in regimuri.items():

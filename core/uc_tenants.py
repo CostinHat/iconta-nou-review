@@ -3070,7 +3070,8 @@ def banca_rec_conteaza(tenant_id, linie_id, corp, ctx):
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
         p = corp.get("partener") or {}   # [17.5-K1, AC525 / AC526] contul corespondent ales și partenerul
         rez = _rec.conteaza(conn, schema, linie_id, corp.get("alocari"), cont=corp.get("cont"),
-                            partener={"cui": p.get("cui"), "nume": p.get("nume")} if p else None)
+                            partener={"cui": p.get("cui"), "nume": p.get("nume")} if p else None,
+                            tratament_rest=corp.get("tratament_rest"), cota_avans=corp.get("cota_avans"))   # [17.5-K56, AC788 / AC794]
         if rez and not rez.get("eroare"):
             from core import eticheta_nota as _et   # [258] notele create, numite ca în Registrul jurnal (nu prin id)
             with conn.cursor() as _c:
@@ -5265,6 +5266,10 @@ def achizitie_ic(tenant_id, corp, ctx):
                 numar, "%s.%s.%s" % (_z, _l, _a), val_valuta, _moneda, curs, tva,
                 # [lotul 13, 539 / 537] codul fără prefixul țării (țara stă în coloana ei): D301 afișa „IEIE6388047V”
                 tara_furnizor, _nr_tva, furnizor_nume or "", None, factura_id=fid)
+        # [17.5-K56, AC795] pe un cont de stoc, recepția în fișa de magazie din linia facturii (aceeași cu factura de mână), la data facturii
+        from core import contare_facturi as _cfr, stocuri_cv_api as _scv
+        if any(cont.startswith(p) for p in _cfr.CONTURI_FOND_EXACT):
+            _scv.intrare_din_factura(conn, schema, fid, cont, corp["data"])
         conn.commit()
     return _uc_comun.cu_eticheta(schema, {"inregistrare_id": iid, "factura_id": fid, "valoare": str(val), "tva": str(tva),
                                           "moneda": _moneda, "valoare_valuta": str(val_valuta), "curs": str(curs),
@@ -8509,13 +8514,30 @@ def facturi_emite(tenant_id, date, ctx):
                 er.camp(camp, mesaj)
             er.refuza()
         platitor = _uc_comun._platitor_tva_firma(conn)
+        # [17.5-K56, AC793] «Regularizare avans» cu avansul încasat prin bancă: factura rămâne a serviciului / bunului (venit + TVA brută),
+        # iar compensarea avansului e documentul ei, în aceeași tranzacție. Refuzurile (alt client, peste disponibil, a doua consumare) vin
+        # înaintea oricărei scrieri; rândul avansului e blocat până la sfârșitul tranzacției.
+        _av = getattr(date, "avans_extras_id", None)
+        _tip_op = date.tip_operatiune
+        if _av is not None:
+            from core import avans_bancar as _ab
+            import psycopg2.extras as _E_av
+            if (date.tip_operatiune or "") != "regularizare_avans":
+                raise _erori.DateInvalide("Avansul încasat se alege numai cu tipul operațiunii «Regularizare avans».")
+            with conn.cursor(cursor_factory=_E_av.RealDictCursor) as _cav:
+                _m_av = _ab.motiv_regularizare(_cav, schema, _av, date.avans_baza or 0, date.avans_tva or 0, date.tert_cui,
+                                               date.moneda, date.data_emitere)
+            if _m_av:
+                raise _erori.DateInvalide({"cod": "AVANS_REGULARIZARE", "mesaj": _m_av,
+                                           "erori_campuri": [{"camp": "em-avans", "mesaj": _m_av}]})
+            _tip_op = "normal"
         try:
             r = facturi_api.emite_factura(
                 conn, linii, client_id=date.client_id, tert_nume=date.tert_nume,
                 tert_cui=date.tert_cui, tert_adresa=date.tert_adresa, data_emitere=date.data_emitere,
                 data_scadenta=date.data_scadenta, moneda=date.moneda,
                 platitor_tva=platitor, curs_manual=date.curs_manual, tip=date.tip,
-                tert_tara=date.tert_tara, tip_operatiune=date.tip_operatiune,
+                tert_tara=date.tert_tara, tip_operatiune=_tip_op,
                 data_curs_manual=date.data_curs_manual,
                 bon_fiscal_nr=date.bon_fiscal_nr, bon_fiscal_data=date.bon_fiscal_data,
                 tert_platitor_tva=_tert_pl, pleaca_marfa=date.pleaca_marfa,   # [06.10.2026 §6.3]
@@ -8567,6 +8589,16 @@ def facturi_emite(tenant_id, date, ctx):
         if isinstance(r, dict) and r.get("factura_id"):
             with conn.cursor() as cur:
                 repo_facturi.jurnalizeaza_cota_aleasa(cur, r["factura_id"], linii, ctx["uid"])
+        if _av is not None and isinstance(r, dict) and r.get("factura_id"):
+            import psycopg2 as _pg_av
+            import psycopg2.extras as _E_av
+            try:
+                with conn.cursor(cursor_factory=_E_av.RealDictCursor) as _cav:
+                    r["nota_regularizare_avans"] = _ab.regularizeaza(_cav, schema, r["factura_id"], _av, date.avans_baza, date.avans_tva,
+                                                                    date.data_emitere, date.tert_cui, date.tert_nume)
+            except _pg_av.errors.CheckViolation:
+                raise _erori.DateInvalide("Avansul ales nu mai are disponibil pentru această regularizare (consumat între timp de altă "
+                                          "factură). Nimic nu s-a emis; reîncarcă avansurile clientului.")
         # descarcare gestiune DOAR la poarta = DA, in ACEEASI tranzactie (atomic: emit + descarcare)
         if poarta_ceruta and date.pleaca_marfa is True and isinstance(r, dict) and r.get("factura_id"):
             from core import stocuri_cv_api as _cv

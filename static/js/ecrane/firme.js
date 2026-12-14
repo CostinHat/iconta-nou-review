@@ -90,7 +90,7 @@ import { fluxConcediu } from "./flux_concediu.js?v=e550c31fd7";  /* cm_flux_v1 *
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  /* [lotul 13, 655] suma scrisă de om, prin `numarRo` */
 import { MESAJ_NUMAR_RO } from "../api.js?v=eba84d58c0";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275, 289] */
-import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=c6e21e8aec";   // [lotul 13, 543] seria chitanțelor pe loc
+import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=2e560b74ff";   // [lotul 13, 543] seria chitanțelor pe loc
 import { cautaInLista } from "./emitere_ecran.js?v=d22a8c616c";   /* [lotul 12, 488] căutarea în listele lungi de articole */
 import { ecranRip } from "./rip_ecran.js?v=bffa8562f1";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza } from "./coada_trimite.js?v=b26ef32cac";  /* [C11, 07.10.2026] bilanțul prin coadă */
@@ -5234,6 +5234,7 @@ function ecranDispozitieNoua(corp, nav, t, cheie) {
         ${esc(n.eticheta)} · ${esc(n.furnizor || "")} · rămas ${bani(n.rest)} lei</label>`).join("") : "") +
       `<label class="set-bifa" style="display:block;margin-top:4px"><input type="checkbox" id="c-avans"${avansFaraFactura ? " checked" : ""}${alese.size || aleseNir.size ? " disabled" : ""}>
         Avans, fără factură (${inc ? "factura de avans se emite după" : "factura de avans vine de la furnizor"})</label>` +
+      (inc ? `<p id="c-ajutor-avans-numerar" class="ecran-nota"${avansFaraFactura ? "" : " hidden"}>Pentru un avans în numerar, înregistrează încasarea aici și emite factura de avans. În Casă, alege „Leagă de factură” pe încasare cât nota este în ciornă. Regularizarea automată la factura finală este disponibilă pentru avansurile încasate prin bancă. Pentru numerar, verifică soldul în Fișa partenerului înainte de validarea facturii finale.</p>` : "") +
       // [407] la plată, avansul acordat furnizorului merge pe 409x: destinația se alege (bunuri / servicii / imobilizări)
       (!inc && (avansInPlata || avansFaraFactura) ? `<label class="camp" style="display:block;margin-top:6px;max-width:360px"><span class="camp-eticheta">Avansul e pentru<span class="oblig">*</span></span>
         <select id="c-avans-dest" class="camp-input" data-butoane aria-label="Destinația avansului">${avansDest ? "" : ALEGE}${DEST_AVANS.map(([v, l]) => `<option value="${v}"${v === avansDest ? " selected" : ""}>${l}</option>`).join("")}</select></label>` : "");
@@ -5263,7 +5264,13 @@ function ecranDispozitieNoua(corp, nav, t, cheie) {
       programeazaPreviz();
     }));
     const ca = zFact.querySelector("#c-avans");
-    ca.addEventListener("change", () => { avansFaraFactura = ca.checked; actualizeazaAdauga(); programeazaPreviz(); });
+    ca.addEventListener("change", () => {
+      avansFaraFactura = ca.checked;
+      const ajutor = zFact.querySelector("#c-ajutor-avans-numerar");
+      if (ajutor) ajutor.hidden = !ca.checked;
+      actualizeazaAdauga();
+      programeazaPreviz();
+    });
     const cd = zFact.querySelector("#c-avans-dest");
     // [440] alegerea destinației schimbă operațiunea propusă: previzualizarea se reface (alegerea golește, ca orice corectare — 290 —,
     // refuzul de formular al zonei, deci și „nu încape în casă” de sub formular, care altfel nu mai revenea)

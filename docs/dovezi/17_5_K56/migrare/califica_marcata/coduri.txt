@@ -1,0 +1,12 @@
+C=9d10bbddab0b55fb9c1bb145440f847ac6c3daea E=29cf5e7a8eb363ab6c1e5b79c37dcec4f19e6525
+restaurare rc=0
+marcheaza core/migrare_bon_cui_cumparator.py rc=0
+marcheaza core/migrare_securitate_s8.py rc=0
+marcheaza core/migrare_sesiuni_revocate.py rc=0
+marcheaza core/migrare_tara_partener.py rc=0
+stare_inainte rc=0
+canal_ruleaza rc=0
+stare_dupa rc=0
+revenire_sql rc=0
+restaurare_E rc=0
+gata 2026-12-14T02:23:07+02:00
