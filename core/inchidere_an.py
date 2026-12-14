@@ -303,3 +303,83 @@ def refuz_validare_tva_luna(cur, schema, nota_id):
                 "validat operațiuni ale lunii sau nota a fost modificată. Propune din nou regularizarea din Închidere lună — o recalculează "
                 "din soldurile de acum." % (_et.nota(cur, schema, nota_id), _data_ro(zi)))
     return None
+
+
+# ---------- [17.5-K57, AC804] Închidere lună: TVA din carte față de decont și 419 față de avansurile documentate ----------
+_SURSE_REGULARIZARE = (SURSA, SURSA_TVA)
+
+
+def diferenta_tva_decont(conn, schema, an, luna):
+    """None când nu se aplică (firma nu plătește TVA, luna nu încheie perioada fiscală, D300 nu se poate genera); altfel {colectata_carte,
+    colectata_decont, deductibila_carte, deductibila_decont, diferente: [(cont, carte, decont)]}. Mișcările fiscale din carte (notele
+    VALIDATE din fereastra perioadei, fără regularizarea 4427 / 4426) se rotunjesc la leu, ca decontul (ROUND_HALF_UP), și se compară cu
+    rd. 17 (TVA colectată) și rd. 27 (TVA dedusă) ale aceluiași D300 pe care îl generează declarația. Sumele brute: o notă de taxare
+    inversă lipsă dă diferența pe ambele conturi, chiar dacă efectul net e zero."""
+    import psycopg2.extras as _E
+    from decimal import ROUND_HALF_UP
+    from core import d300 as _d300
+    from core.common import Perioada, fereastra_tva, perioada_tva_tip
+    with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
+        if not sfarsit_de_perioada_tva(cur, schema, an, luna):
+            return None
+        prof = _profil_tva(cur, schema)
+    try:
+        tip = perioada_tva_tip(prof)
+    except ValueError:
+        tip = "L"
+    inc, sf = fereastra_tva(Perioada(an, luna=luna), tip)
+    with conn.cursor() as cur:
+        cur.execute("SAVEPOINT k57_tva_decont")   # generarea e o citire: un refuz al ei nu strică tranzacția închiderii
+    try:
+        _xml, res = _d300.genereaza(conn, schema, Perioada(an, luna=luna))
+    except Exception:   # decontul nu se poate genera (profil incomplet, perioadă refuzată): comparația nu are termen, nu e diferență
+        with conn.cursor() as cur:
+            cur.execute("ROLLBACK TO SAVEPOINT k57_tva_decont")
+        return None
+    with conn.cursor() as cur:
+        cur.execute("RELEASE SAVEPOINT k57_tva_decont")
+    with conn.cursor() as cur:
+        cur.execute(f"""SELECT COALESCE(SUM(CASE WHEN l.cont_credit LIKE '4427%%' THEN l.suma ELSE 0 END)
+                                      - SUM(CASE WHEN l.cont_debit LIKE '4427%%' THEN l.suma ELSE 0 END), 0),
+                               COALESCE(SUM(CASE WHEN l.cont_debit LIKE '4426%%' THEN l.suma ELSE 0 END)
+                                      - SUM(CASE WHEN l.cont_credit LIKE '4426%%' THEN l.suma ELSE 0 END), 0)
+                          FROM {schema}.inregistrari i JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
+                         WHERE i.status = 'validata' AND i.data >= %s AND i.data < %s
+                           AND COALESCE(i.sursa, '') NOT IN %s""", (inc, sf, _SURSE_REGULARIZARE))
+        col, ded = cur.fetchone()
+    leu = lambda x: Decimal(str(x or 0)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)   # noqa: E731
+    R = getattr(res, "R", None) or {}
+    out = {"colectata_carte": leu(col), "colectata_decont": leu(R.get("R17_2", 0)),
+           "deductibila_carte": leu(ded), "deductibila_decont": leu(R.get("R27_2", 0))}
+    out["diferente"] = [(c, out[k + "_carte"], out[k + "_decont"]) for c, k in (("4427", "colectata"), ("4426", "deductibila"))
+                        if out[k + "_carte"] != out[k + "_decont"]]
+    return out
+
+
+def avansuri_nereconciliate(cur, schema, an, luna):
+    """[17.5-K57, AC804] Soldul lui 419 pe client (notele VALIDATE până la sfârșitul lunii) care nu e acoperit de un document de avans:
+    mișcările 419 ale notelor legate de o factură de avans / de regularizare a avansului, ale compensării avansului bancar
+    (`regularizari_avans_bancar`) și ale chitanței de avans din Casă sunt documentate; restul e diferența. -> [{cui, sold_419, documentat,
+    diferenta, documente}] numai pentru clienții cu diferență (un 419 justificat prin document nu e diferență). `cur` = cursor simplu."""
+    import calendar
+    zi = datetime.date(an, luna, calendar.monthrange(an, luna)[1])
+    cur.execute(f"""SELECT COALESCE(l.partener_cui, ''),
+                           SUM(CASE WHEN l.cont_credit LIKE '419%%' THEN l.suma ELSE 0 END)
+                         - SUM(CASE WHEN l.cont_debit LIKE '419%%' THEN l.suma ELSE 0 END),
+                           SUM(CASE WHEN doc THEN 0 WHEN l.cont_credit LIKE '419%%' THEN l.suma ELSE 0 END)
+                         - SUM(CASE WHEN doc THEN 0 WHEN l.cont_debit LIKE '419%%' THEN l.suma ELSE 0 END),
+                           string_agg(DISTINCT CASE WHEN NOT doc THEN COALESCE(NULLIF(i.document_ref, ''), 'nota ' || i.id) END, ', ')
+                      FROM (SELECT i.*, (COALESCE(i.sursa, '') IN ('casa', 'regularizare_avans')
+                                         OR EXISTS (SELECT 1 FROM {schema}.facturi f WHERE f.id = i.factura_id
+                                                     AND f.tip_operatiune IN ('avans', 'regularizare_avans'))
+                                         OR EXISTS (SELECT 1 FROM {schema}.regularizari_avans_bancar r WHERE r.nota_id = i.id)) AS doc
+                              FROM {schema}.inregistrari i WHERE i.status = 'validata' AND i.data <= %s) i
+                      JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
+                     WHERE l.cont_credit LIKE '419%%' OR l.cont_debit LIKE '419%%'
+                     GROUP BY 1""", (zi,))
+    out = []
+    for cui, sold, nedoc, docs in cur.fetchall():
+        sold, nedoc = Decimal(str(sold)), Decimal(str(nedoc))
+        if abs(nedoc) >= Decimal("0.01"):
+            out.append({"cui": cui, "sold_419": sold, "documentat": sold - nedoc, "diferenta": nedoc, "documente": docs or ""})
+    return out

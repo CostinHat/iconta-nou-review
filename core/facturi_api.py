@@ -1037,7 +1037,9 @@ def detalii_factura(conn, factura_id):
             "SELECT id, descriere, um, cantitate, pret_unitar, cota_tva, cont_venit, categorie_tva, "
             "articol_id, "   # [C63] articolul de stoc al liniei: proforma / avizul îl trec pe factură, cu „Pleacă marfa acum?”
             "valoare_neta, "   # [lotul 11, C82] BT-131 de pe factura importată: valoarea liniei pe ecran și pe PDF (NULL = cantitate × preț)
-            "centru_cost_id "   # [lotul 13, 536] centrul liniei: stornarea și transformarea îl duc mai departe
+            "centru_cost_id, "   # [lotul 13, 536] centrul liniei: stornarea și transformarea îl duc mai departe
+            # [17.5-K57, AC796] cât s-a stornat deja din linie (stornările pe linie): fereastra stornării arată ce a rămas
+            "COALESCE((SELECT c.stornata FROM cantitati_stornate_linii c WHERE c.linie_sursa = factura_linii.id), 0) AS cantitate_stornata "
             "FROM factura_linii WHERE factura_id = %s ORDER BY id", (factura_id,))
         f["linii"] = [dict(r) for r in cur.fetchall()]
         f["motiv_legatura_stergere"] = _motiv_legatura_la_stergere(cur, factura_id)
@@ -1981,7 +1983,7 @@ def verifica_vies_emitere(cod, tara=None):
 COD_CERE_RETUR = "CERE_RETUR"
 
 
-def storneaza(conn, factura_id, retur=None):
+def storneaza(conn, factura_id, retur=None, data=None, linii=None, cerere=None):
     """
     Creeaza o factura de stornare: copie a originalului cu cantitati NEGATIVE,
     numar nou din aceeasi serie, referinta la original (storno_din_id).
@@ -1991,10 +1993,33 @@ def storneaza(conn, factura_id, retur=None):
     întoarce fizic, ieșirile ei se stornează în roșu (`stocuri_cv_api.retur_la_stornare`); `retur=False` — marfa rămâne la client
     (numai corecția valorii), stocul nu se atinge. Fără răspuns: ValueError cu `cod = CERE_RETUR`, nimic scris.
     """
+    import datetime
+    import uuid as _uuid
+    # [17.5-K57, AC796] cererea are o cheie (`cerere`, uuid): a doua trimitere a aceleiași cereri întoarce stornarea făcută, fără scrieri
+    if cerere is not None:
+        try:
+            cerere = str(_uuid.UUID(str(cerere)))
+        except ValueError:
+            raise ValueError("Cererea de stornare nu are o cheie validă: reîncarcă factura și stornează din nou.")
+        with conn.cursor() as cur:
+            cur.execute("SELECT factura_storno FROM stornari_facturi WHERE cerere = %s", (cerere,))
+            _deja = cur.fetchone()
+        if _deja:
+            _sid = _deja["factura_storno"] if isinstance(_deja, dict) else _deja[0]
+            return {"ok": True, "factura_id": _sid, "storno_din_id": factura_id, "retur": [], "aceeasi_cerere": True}
     orig = detalii_factura(conn, factura_id)
     if not orig:
         raise ValueError("factura de stornat nu există")
     refuza_sold_preluat(orig.get("tip"))   # [lotul 12, 252] factura deschisă preluată nu se stornează
+    # [17.5-K57, AC796] data stornării (aleasă de contabil; implicit azi), nu înaintea facturii stornate
+    try:
+        zi_storno = datetime.date.fromisoformat(str(data)[:10]) if data else datetime.date.today()
+    except ValueError:
+        raise ValueError("Data stornării nu e o dată din calendar.")
+    _zi_orig = orig.get("data_emitere")
+    if data and _zi_orig and zi_storno < (_zi_orig if isinstance(_zi_orig, datetime.date) else datetime.date.fromisoformat(str(_zi_orig)[:10])):
+        from core.pdf_util import data_ro as _dro_st
+        raise ValueError("Data stornării (%s) e înaintea facturii stornate." % _dro_st(zi_storno))
     if orig.get("directie") != "emisa":
         raise ValueError("se storneaza doar facturi emise")
     # [lotul 10, 10.2 pct.7f (419): după stornare detaliul se redesenează, deci „Stornează” ar fi oferit din nou pe factura stornată] O
@@ -2018,13 +2043,20 @@ def storneaza(conn, factura_id, retur=None):
                             "%s × %s" % (x["articol"], x["cantitate_text"]) for x in orig["iesiri_stoc"])))
         _e.cod = COD_CERE_RETUR
         raise _e
+    # [17.5-K57, AC796] stornarea pe linie și cantitate: fiecare linie aleasă, cel mult cât a rămas nestornat din ea; rândul cantităților
+    # stornate se blochează (FOR UPDATE), deci două cereri simultane nu depășesc împreună cantitatea vândută. Fără `linii` = stornarea
+    # integrală; după o stornare parțială, integrala ia numai ce a rămas.
+    _alese = _linii_de_stornat(conn, orig, linii)
+    if _alese is not None and cerere is None:
+        cerere = str(_uuid.uuid4())
     # linii negate
     linii_neg = []
-    for l in orig.get("linii", []):
+    for l in (orig.get("linii", []) if _alese is None else [x["linie"] for x in _alese]):
+        _q = next((x["cantitate"] for x in (_alese or []) if x["linie"] is l), None)
         linii_neg.append({
             "descriere": "STORNO: " + (l.get("descriere") or ""),
             "um": l.get("um", "buc"),
-            "cantitate": -abs(float(l.get("cantitate", 0))),
+            "cantitate": -abs(float(_q if _q is not None else l.get("cantitate", 0))),
             "pret_unitar": float(l.get("pret_unitar", 0)),
             "cota_tva": float(l["cota_tva"]),
             # [274b] corecția aterizează în aceeași categorie (același rând D300, același cod în e-Factura) ca linia stornată; o
@@ -2034,13 +2066,13 @@ def storneaza(conn, factura_id, retur=None):
             # [lotul 11, C86] linia venită din XML-ul e-Factura poartă BT-131 exact (`valoare_neta`): stornarea o ia negată, nu cantitate × preț
             # (3,333 × 30,15 = 100,49, pe factură 100,50). CF art.330 alin.(1) lit.b): factura de stornare cuprinde „informațiile din factura
             # inițială [...] valorile cu semnul minus” — valorile ei, deci nota, D300, D394, D406 și XML-ul stornării iau exact −100,50
-            "valoare_neta": (-Decimal(str(l["valoare_neta"])) if l.get("valoare_neta") not in (None, "") else None),
+            "valoare_neta": (None if l.get("valoare_neta") in (None, "") else (-Decimal(str(l["valoare_neta"])) if _q is None else
+                             -(Decimal(str(l["valoare_neta"])) * Decimal(str(_q)) / Decimal(str(l["cantitate"]))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))),
             "centru_cost_id": l.get("centru_cost_id"),   # [lotul 13, 536] corecția scade venitul din același centru
         })
     cere_serie(conn)   # [06.10.2026 §6.1] storno-ul e tot o factură (CF art.319 alin.(20) lit.a)
     serie, numar_int = _rezerva_numar(conn, "factura")   # [C1] rezervare atomica si la storno
     numar = f"{serie}{numar_int}" if serie else str(numar_int)
-    import datetime
     # [A1] Storno-ul unei facturi în valută păstrează CURSUL ORIGINALULUI: corecția e la rata la care
     # s-a înregistrat operațiunea, nu la cursul zilei de stornare. Fără el, `creeaza` ar lua cursul
     # de azi și storno-ul n-ar anula exact suma în lei a facturii inițiale.
@@ -2052,7 +2084,7 @@ def storneaza(conn, factura_id, retur=None):
     # bazele negate (linii_neg) și aceeași clasificare, storno-ul aterizează pe ACELAȘI rând ca
     # originalul și îl reduce. `data_faptului_generator` se copiază: exigibilitatea corecției urmează
     # faptul original (art. 284).
-    r = creeaza_factura(conn, numar, datetime.date.today().isoformat(), "emisa",
+    r = creeaza_factura(conn, numar, zi_storno.isoformat(), "emisa",
                         linii_neg, client_id=orig.get("client_id"),
                         tert_nume=orig.get("tert_nume"), tert_cui=orig.get("tert_cui"), tert_adresa=orig.get("tert_adresa"),
                         # [417, prins pe validatorul FACT1] orașul și județul clientului: fără ele stornarea ieșea cu BR-RO-110 (BT-54)
@@ -2086,9 +2118,68 @@ def storneaza(conn, factura_id, retur=None):
     r["serie"] = serie   # [lotul 12, 443.1] ecranul spune „Storno creat: F1A nr. 16”, nu „F1A16” (`numarCuSerie`)
     r["storno_din_id"] = factura_id
     r["retur"] = []
+    if _alese is not None:
+        # [17.5-K57, AC796] trasabilitatea: stornarea, liniile ei și linia sursă a fiecăreia, cu cantitatea
+        with conn.cursor() as cur:
+            cur.execute("INSERT INTO stornari_facturi (factura_storno, factura_sursa, stare, cerere) VALUES (%s, %s, 'nou', %s)",
+                        (r["factura_id"], factura_id, cerere))
+            cur.execute("SELECT id FROM factura_linii WHERE factura_id = %s ORDER BY id", (r["factura_id"],))
+            _ids = [x["id"] if isinstance(x, dict) else x[0] for x in cur.fetchall()]
+            for x, lid in zip(_alese, _ids):
+                x["linie_storno"] = lid
+                cur.execute("INSERT INTO stornari_facturi_linii (linie_storno, factura_storno, linie_sursa, cantitate) VALUES (%s, %s, %s, %s)",
+                            (lid, r["factura_id"], x["linie"]["id"], x["cantitate"]))
     if retur and orig.get("iesiri_stoc"):
         from core import stocuri_cv_api as _cv
         # [lotul 11, 451] documentul returului din regula unică `stocuri_cv_api.document_retur` (citit din factura de stornare de
         # mai sus), aceeași cu regenerarea pe uscat a ciornei returului la validare (`ciorne_depasite`)
-        r["retur"] = _cv.retur_la_stornare(conn, None, factura_id, r["factura_id"], datetime.date.today(), None)
+        if _alese is None:
+            r["retur"] = _cv.retur_la_stornare(conn, None, factura_id, r["factura_id"], zi_storno, None)
+        else:   # [17.5-K57, AC796] returul fizic pe linie: cantitatea întoarsă, la costul ieșirii ei
+            r["retur"] = _cv.retur_partial_la_stornare(conn, None, factura_id, r["factura_id"], zi_storno, _alese)
     return r
+
+
+def _linii_de_stornat(conn, orig, linii):
+    """[17.5-K57, AC796] None = stornarea integrală a unei facturi fără stornări pe linie; altfel [{linie, cantitate}] cu rândurile
+    `cantitati_stornate_linii` blocate și actualizate (tranzacția apelantului). Refuz (ValueError) pentru o linie a altei facturi, o
+    cantitate nepozitivă sau peste ce a rămas nestornat — nimic scris."""
+    toate = {int(l["id"]): l for l in orig.get("linii", [])}
+    with conn.cursor() as cur:
+        for lid, l in toate.items():
+            cur.execute("INSERT INTO cantitati_stornate_linii (linie_sursa, vanduta, stornata) VALUES (%s, %s, 0) ON CONFLICT DO NOTHING",
+                        (lid, abs(Decimal(str(l["cantitate"])))))
+        cur.execute("SELECT linie_sursa, vanduta, stornata FROM cantitati_stornate_linii WHERE linie_sursa = ANY(%s) ORDER BY linie_sursa "
+                    "FOR UPDATE", (list(toate),))
+        st = {(x["linie_sursa"] if isinstance(x, dict) else x[0]): (Decimal(str(x["vanduta"] if isinstance(x, dict) else x[1])),
+                                                                     Decimal(str(x["stornata"] if isinstance(x, dict) else x[2])))
+              for x in cur.fetchall()}
+        if linii is None:
+            if not any(v[1] for v in st.values()):
+                return None
+            linii = [{"linie_id": lid, "cantitate": st[lid][0] - st[lid][1]} for lid in toate if st[lid][0] > st[lid][1]]
+        if not linii:
+            raise ValueError("Alege cel puțin o linie și cantitatea de stornat.")
+        alese, vazute = [], set()
+        for x in linii:
+            try:
+                lid, q = int(x.get("linie_id")), Decimal(str(x.get("cantitate")))
+            except (TypeError, ValueError, ArithmeticError):
+                raise ValueError("Fiecare linie aleasă are linia și cantitatea de stornat (un număr).")
+            if lid not in toate or lid in vazute:
+                raise ValueError("Linia aleasă nu e a acestei facturi (sau e aleasă de două ori): reîncarcă factura și alege din nou.")
+            vazute.add(lid)
+            vand, storn = st[lid]
+            if q <= 0:
+                raise ValueError("Linia «%s»: cantitatea de stornat e mai mare decât 0." % toate[lid].get("descriere"))
+            if q > vand - storn:
+                raise ValueError("Linia «%s»: cantitatea de stornat (%s) depășește cantitatea disponibilă (%s: vândută %s, stornată deja %s)."
+                                 % (toate[lid].get("descriere"), _fmt_q(q), _fmt_q(vand - storn), _fmt_q(vand), _fmt_q(storn)))
+            cur.execute("UPDATE cantitati_stornate_linii SET stornata = stornata + %s WHERE linie_sursa = %s", (q, lid))
+            alese.append({"linie": toate[lid], "cantitate": q})
+    return alese
+
+
+def _fmt_q(q):
+    from core import pdf_util as _pu
+    return _pu.cantitate(q, "")

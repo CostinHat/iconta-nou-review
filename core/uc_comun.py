@@ -346,6 +346,26 @@ def controale_inchidere(conn, schema, an, luna):
     if not in_curs:
         import psycopg2.extras as _E
         from core import inchidere_an as _ia
+        # [17.5-K57, AC804] înaintea regularizării: mișcările fiscale 4426 / 4427 din carte față de decont (la leu, sumele brute), apoi
+        # soldul 419 față de avansurile neconsumate documentate, pe client — diferența, documentele și ce e de făcut
+        _dt = _ia.diferenta_tva_decont(conn, schema, an, luna)
+        if _dt and _dt["diferente"]:
+            blocaje.append(_ctl("TVA_DECONT_DIFERIT", "TVA-ul din carte nu se potrivește cu decontul (D300) perioadei: %s. Verifică notele "
+                                "TVA ale perioadei (de exemplu nota de taxare inversă 4426 = 4427 a unei achiziții intracomunitare) în "
+                                "Registrul jurnal, apoi reverifică închiderea." % "; ".join(
+                                    "contul %s are %s lei în carte, decontul %s lei (diferența %s lei)" % (
+                                        c, _bani(cr), _bani(dc), _bani(cr - dc)) for c, cr, dc in _dt["diferente"]),
+                                diferente=[{"cont": c, "carte": str(cr), "decont": str(dc)} for c, cr, dc in _dt["diferente"]]))
+        with conn.cursor() as cur:
+            repo_contabilitate.search_path_firma(cur, schema)
+            _av = _ia.avansuri_nereconciliate(cur, schema, an, luna)
+        if _av:
+            blocaje.append(_ctl("AVANS_NERECONCILIAT", "soldul contului 419 (clienți – creditori) nu e acoperit de avansurile documentate: %s. "
+                                "Leagă încasarea de factura ei de avans (Bancă › încasare) sau corectează nota din Registrul jurnal." % "; ".join(
+                                    "clientul %s: 419 %s lei, din care acoperit de documente de avans %s lei, fără document %s lei (%s)" % (
+                                        x["cui"] or "fără cod fiscal", _bani(x["sold_419"]), _bani(x["documentat"]),
+                                        _bani(x["diferenta"]), x["documente"]) for x in _av),
+                                cont="419", clienti=[{k: str(v) for k, v in x.items()} for x in _av]))
         with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
             _tva = _ia.tva_de_regularizat(cur, schema, an, luna)
         if _tva:

@@ -4011,7 +4011,7 @@
      "coada_trimite.js|legaturiNote|fereastra|deschide:`Registru jurnal · ${t.nume}`",
      "compensari_ecran.js|ecranCompensari.deseneaza|control|#cz-jurnal",
      "control_verdict.js|legaVerdict|fereastra|deschide:Registru jurnal",
-     "facturi_ecran.js|primitaDetaliu|fereastra|deschide:Registru jurnal",
+     "facturi_ecran.js|butonNota|fereastra|deschide:Registru jurnal",
      "facturi_ecran.js|detaliiFactura|fereastra|deschide:Registru jurnal",
      "firme.js|ecranBilant.incarcaPrecedent|fereastra|deschide:Registru jurnal",
      "firme.js|ecranInchidereLuna.deseneaza|fereastra|deschide:Registru jurnal",

@@ -1451,6 +1451,8 @@ def test_pilot_28_inchiderea_lunii(patron, firma_pilot):
     assert "Nimic nu oprește închiderea lunii." in ctl, ctl
     pg.wait_for_function("() => { const b = document.querySelector('.fereastra:last-of-type #il-lock'); return b && !b.disabled; }", timeout=30000)
     pg.click(_F + "#il-lock")
+    # [17.5-T] actualizat la AC804 (confirmarea explicită precedă blocarea: static/js/ecrane/firme.js, legaBlocareLuna): caseta se confirmă
+    pg.click("#caseta-atentie-activa #ca-ok")
     pg.wait_for_function("() => ([...document.querySelectorAll('.fereastra')].pop().querySelector('#il-stare-perioada') || {}).textContent"
                          ".startsWith('Luna e blocată')", timeout=30000)
     patron.captura("blocata")

@@ -4409,9 +4409,9 @@ def _ciorne_in_perioada(cur, schema, an, luna):
 # Ce NU s-a adăugat, cu motivul lui: echilibrul și orfanii — cer o măsurătoare pe ce s-ar bloca
 # azi pe firme reale, iar aia se discută separat.
 def perioada_blocheaza(tenant_id: int, an: int, luna: int, ctx=Depends(cere_drept(_drepturi.VALIDA)),
-                       confirma_amortizare: bool = False):
+                       confirma_amortizare: bool = False, confirmare: bool = False):
     try:
-        return _uc_tenants.perioada_blocheaza(tenant_id, an, luna, ctx, confirma_amortizare=confirma_amortizare)
+        return _uc_tenants.perioada_blocheaza(tenant_id, an, luna, ctx, confirma_amortizare=confirma_amortizare, confirmare=confirmare)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 

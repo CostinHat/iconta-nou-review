@@ -955,7 +955,11 @@ def facturi_storno(tenant_id, factura_id, ctx, corp=None):
     if not refuz:
         with db.get_conn(schema) as conn:
             try:
-                return facturi_api.storneaza(conn, factura_id, retur=retur)
+                c = corp or {}
+                if c.get("data"):   # [17.5-K57, AC796] stornarea datată cere luna ei deschisă (o lună blocată nu primește documente)
+                    _uc_comun._cere_luna_deschisa(conn, schema, str(c["data"])[:10])
+                return facturi_api.storneaza(conn, factura_id, retur=retur, data=c.get("data"), linii=c.get("linii"),
+                                             cerere=c.get("cerere"))
             except ValueError as e:
                 if getattr(e, "cod", None) != facturi_api.COD_CERE_RETUR:
                     raise _erori.DateInvalide(str(e))
@@ -1891,7 +1895,7 @@ def perioade_blocate_lista(tenant_id, ctx, an=None, luna=None):
         return out
 
 
-def perioada_blocheaza(tenant_id, an, luna, ctx, confirma_amortizare=False):
+def perioada_blocheaza(tenant_id, an, luna, ctx, confirma_amortizare=False, confirmare=False):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/perioade-blocate`; docstringul ei a ramas in stratul HTTP.
     [deficiența 281] `confirma_amortizare`: confirmarea explicită care trece peste blocajele CONFIRMABILE (amortizarea lunilor anterioare
     neînregistrată); ea se consemnează în urma închiderii (`perioade_inchideri.motiv`), cu mesajele trecute."""
@@ -1923,6 +1927,15 @@ def perioada_blocheaza(tenant_id, an, luna, ctx, confirma_amortizare=False):
                     cod="PERIOADA_NU_SE_POATE_INCHIDE",
                     motive=motive, ciorne=ciorne, facturi=facturi_desch, blocaj=bl, blocaje=ctl["blocaje"],
                     semnale=ctl["semnale"]))
+        # [17.5-K57, AC804] pe luna reconciliată, confirmarea explicită a contabilului precedă blocarea (confirmarea amortizării lipsă e și
+        # ea una explicită); un blocaj obligatoriu nu se ocolește cu ea (refuzul de mai sus vine întâi)
+        if not (confirmare or confirma_amortizare):
+            raise _erori.DateInvalide(dict(_af.afirmatie(
+                "neconformitate", "inchidere_perioada",
+                "Confirmă închiderea lunii %02d/%04d: după blocare notele ei nu se mai modifică, nu se mai adaugă și nu se mai șterg."
+                % (luna, an), unde="perioada %02d/%04d" % (luna, an),
+                regula="blocarea lunii se face numai cu confirmarea explicită a contabilului"),
+                cod="CONFIRMARE_INCHIDERE", semnale=ctl["semnale"]))
         # [17.5-K1, AC530] cu «Închidere lunară 6xx/7xx pe 121» activă: nota de închidere a lunii, validată, ÎNAINTE de blocare (aceeași
         # tranzacție: ori nota și blocarea, ori niciuna); opțiunea oprită = blocarea de până acum
         from core import inchidere_lunara as _il121

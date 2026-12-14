@@ -651,7 +651,10 @@ def test_CONCEDIUL_salvat_si_STERS_urmeaza_in_tabelul_citit_de_D112(firma):
         "data_inceput": "2026-06-01", "data_sfarsit": "2026-06-05", "zile_cm": 4,   # [lotul 12, C102.1] 1 iunie e sărbătoare legală:
         # 4 zile lucrătoare în interval (`scadente.zile_lucratoare_interval`); cu 5, salvarea cere întâi confirmarea
         "venituri_6_luni": 30000, "zile_6_luni": 120, "an": AN, "luna": LUNA,
-        "loc_prescriere": 1, "diagnostic": "proba"})
+        "loc_prescriere": 1, "diagnostic": "proba",
+        # [17.5-T] actualizat la AC790 (core/salariati_api.py, salveaza_concediu: stagiul de 6 luni, OUG 158/2005 art.7): angajat din
+        # 05.01.2026, concediul din iunie are stagiul dovedit cu o adeverință externă
+        "drept_cm_dovedit": True, "referinta_stagiu": "Adeverință de stagiu sintetică, angajatorul anterior"})
     assert r.status_code == 200, r.text[:400]
     assert _numar(firma, "SELECT count(*) FROM concedii_medicale") == 1, "concediul nu s-a scris"
 

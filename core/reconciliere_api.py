@@ -85,24 +85,29 @@ def facturi_deschise(conn, schema, cu_asteptare=False):
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(f"""
             SELECT f.id, f.tert_cui, f.directie, f.data_emitere, f.serie, f.numar, f.moneda,
+                   -- [17.5-K57, AC799] contul datoriei / creanței documentului: 404 la factura de imobilizări (nota ei), altfel 401 / 4111
+                   CASE WHEN f.directie = 'emisa' THEN '4111'
+                        WHEN EXISTS (SELECT 1 FROM {schema}.inregistrari i4 JOIN {schema}.inregistrari_linii l4 ON l4.inregistrare_id = i4.id
+                                      WHERE i4.factura_id = f.id AND i4.sursa = 'facturi' AND l4.cont_credit = '404') THEN '404'
+                        ELSE '401' END AS cont_tert,
                    {_fc_tp.SQL_TOTAL_DE_PLATA_LEI.format(a='f')} AS total,
                    COALESCE((SELECT SUM(l.suma)
                              FROM {schema}.inregistrari i
                              JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
                              WHERE {stinge}
                                AND ((f.directie='emisa'   AND l.cont_credit=%s)
-                                 OR (f.directie='primita' AND l.cont_debit=%s))), 0) AS decontat,
+                                 OR (f.directie='primita' AND l.cont_debit IN (%s, '404')))), 0) AS decontat,
                    (SELECT array_agg(DISTINCT i.id ORDER BY i.id)
                       FROM {schema}.inregistrari i
                       JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
                      WHERE {stinge} AND i.status <> 'validata'
-                       AND ((f.directie='emisa' AND l.cont_credit=%s) OR (f.directie='primita' AND l.cont_debit=%s))) AS note_nevalidate,
+                       AND ((f.directie='emisa' AND l.cont_credit=%s) OR (f.directie='primita' AND l.cont_debit IN (%s, '404')))) AS note_nevalidate,
                    COALESCE((SELECT SUM(l.suma)
                              FROM {schema}.inregistrari i
                              JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
                              WHERE {stinge} AND i.status <> 'validata'
                                AND ((f.directie='emisa'   AND l.cont_credit=%s)
-                                 OR (f.directie='primita' AND l.cont_debit=%s))), 0) AS decontat_nevalidat,
+                                 OR (f.directie='primita' AND l.cont_debit IN (%s, '404')))), 0) AS decontat_nevalidat,
                    COALESCE((SELECT SUM(COALESCE(st.total_lei, st.total))
                              FROM {schema}.facturi st
                              WHERE st.storno_din_id = f.id), 0) AS storno
@@ -120,7 +125,7 @@ def facturi_deschise(conn, schema, cu_asteptare=False):
                 rez.append({"id": r["id"], "tert_cui": r["tert_cui"],
                             "directie": r["directie"],
                             "data_emitere": r["data_emitere"], "sold": sold, "serie": r["serie"], "numar": r["numar"],
-                            "moneda": r["moneda"]})
+                            "moneda": r["moneda"], "cont": r["cont_tert"]})
             elif cu_asteptare and sold + Decimal(r["decontat_nevalidat"] or 0) > Decimal("0.01"):
                 # [deficiența 310] stinsă numai de o încasare / plată a cărei notă e încă la validare: nu e deschisă, dar se spune de ce
                 rez.append({"id": r["id"], "tert_cui": r["tert_cui"], "directie": r["directie"], "data_emitere": r["data_emitere"],
@@ -566,7 +571,11 @@ def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None, tra
         banca = l.get("cont_bancar") or _cont_banca(l["valuta"])
         debit, credit = (banca, CONT_CLIENTI) if l["tip"] == "incasare" else (CONT_FURNIZORI, banca)
         create = []
+        conturi_plata = set()
         for a in aloc:
+            if l["tip"] != "incasare":   # [17.5-K57, AC799] plata stinge datoria pe contul documentului: 404 la imobilizări, altfel 401
+                debit = cont_furnizor_factura(cur, schema, a["factura_id"])
+                conturi_plata.add(debit)
             cur.execute(f"""
                 INSERT INTO {schema}.inregistrari (data, factura_id, descriere, sursa, status, document_ref)
                 VALUES (%s,%s,%s,'banca','ciorna',%s) RETURNING id
@@ -597,7 +606,15 @@ def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None, tra
                                  "alocari": [{"factura_id": a["factura_id"], "suma": str(a["suma"])}
                                              for a in aloc],
                                  "inregistrari_ids": create, **({"avans": avans} if avans else {})}), linie_id))
-    return {"inregistrari": create, "nota": f"{debit}={credit}", **({"factura_avans": avans["factura_id"]} if avans else {})}
+    nota = "; ".join("%s=%s" % (d, credit) for d in sorted(conturi_plata)) if len(conturi_plata) > 1 else f"{debit}={credit}"
+    return {"inregistrari": create, "nota": nota, **({"factura_avans": avans["factura_id"]} if avans else {})}
+
+
+def cont_furnizor_factura(cur, schema, factura_id):
+    """[17.5-K57, AC799] Contul datoriei facturii primite: 404 când nota facturii o pune la „Furnizori de imobilizări”, altfel 401."""
+    cur.execute(f"""SELECT 1 FROM {schema}.inregistrari i JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
+                     WHERE i.factura_id = %s AND i.sursa = 'facturi' AND l.cont_credit = '404' LIMIT 1""", (factura_id,))
+    return "404" if cur.fetchone() else CONT_FURNIZORI
 
 
 def _reclasificare_manuala(cur, schema, data, vechi, nou, suma):

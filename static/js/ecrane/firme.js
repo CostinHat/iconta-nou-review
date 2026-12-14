@@ -90,8 +90,8 @@ import { fluxConcediu } from "./flux_concediu.js?v=e550c31fd7";  /* cm_flux_v1 *
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  /* [lotul 13, 655] suma scrisă de om, prin `numarRo` */
 import { MESAJ_NUMAR_RO } from "../api.js?v=eba84d58c0";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275, 289] */
-import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=2e560b74ff";   // [lotul 13, 543] seria chitanțelor pe loc
-import { cautaInLista } from "./emitere_ecran.js?v=d22a8c616c";   /* [lotul 12, 488] căutarea în listele lungi de articole */
+import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=0da63a254d";   // [lotul 13, 543] seria chitanțelor pe loc
+import { cautaInLista } from "./emitere_ecran.js?v=80645f7438";   /* [lotul 12, 488] căutarea în listele lungi de articole */
 import { ecranRip } from "./rip_ecran.js?v=bffa8562f1";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza } from "./coada_trimite.js?v=b26ef32cac";  /* [C11, 07.10.2026] bilanțul prin coadă */
 import { ecranOperatiuni } from "./operatiuni_ecran.js?v=607663ada2";
@@ -6536,14 +6536,18 @@ async function legaBlocareLuna(bLock, zonaMesaj, t, an, luna, dupa, nav) {
   if (!permis(lunaBlocata ? "DELETE /tenants/{tenant_id}/perioade-blocate" : "POST /tenants/{tenant_id}/perioade-blocate")) { bLock.remove(); return lunaBlocata; }
   bLock.addEventListener("click", async () => {
     if (lunaBlocata) { cereMotivDeblocare(bLock, zonaMesaj, t, an, luna, dupa, nav); return; }
-    try {
-      await api.post(`/tenants/${t.id}/perioade-blocate?an=${an}&luna=${luna}`, {});
-      uitaLunaDeLucru(t.id);   // [817] lunile blocate s-au schimbat: următorul ecran lunar recitește luna de lucru
-      await dupa();
-      // [688.1, comanda 14.3] blocarea se confirmă, ca deblocarea
-      const z = zonaMesaj && zonaMesaj.id ? document.getElementById(zonaMesaj.id) : null;
-      if (z) arataMesaj(z, `Luna ${dataRo(`${an}-${String(luna).padStart(2, "0")}-01`, "luna_an_numeric")} e blocată: notele ei nu se mai modifică, nu se mai adaugă și nu se mai șterg.`, "ok");
-    } catch (e) { arataMesaj(zonaMesaj, (e && e.mesaj) || "eroare", "eroare"); }
+    // [17.5-K57, AC804] pe luna reconciliată, confirmarea explicită precedă blocarea; «Renunță» lasă luna deschisă
+    const lunaRo = dataRo(`${an}-${String(luna).padStart(2, "0")}-01`, "luna_an_numeric");
+    confirmaCaseta(bLock, `Blochezi luna ${lunaRo}? După blocare notele ei nu se mai modifică, nu se mai adaugă și nu se mai șterg.`, async () => {
+      try {
+        await api.post(`/tenants/${t.id}/perioade-blocate?an=${an}&luna=${luna}&confirmare=true`, {});
+        uitaLunaDeLucru(t.id);   // [817] lunile blocate s-au schimbat: următorul ecran lunar recitește luna de lucru
+        await dupa();
+        // [688.1, comanda 14.3] blocarea se confirmă, ca deblocarea
+        const z = zonaMesaj && zonaMesaj.id ? document.getElementById(zonaMesaj.id) : null;
+        if (z) arataMesaj(z, `Luna ${lunaRo} e blocată: notele ei nu se mai modifică, nu se mai adaugă și nu se mai șterg.`, "ok");
+      } catch (e) { arataMesaj(zonaMesaj, (e && e.mesaj) || "eroare", "eroare"); }
+    }, { textOk: "Blochează luna" });
   });
   // [08.10.2026, retest pct.11 + deficiența 197, proba blocului F: „«Blochează luna» e activ deși «Ce oprește închiderea» are un blocaj
   // (22 de ciorne pe Comert Micro TVA)”] cât timp ceva oprește închiderea (sau controalele n-au putut fi citite), butonul de blocare e

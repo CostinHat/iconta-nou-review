@@ -1,0 +1,21 @@
+C_TEST=0db3b43c593046bf4326ba325e68f0ee675594fa E=29cf5e7a8eb363ab6c1e5b79c37dcec4f19e6525 profil=/home/costin/.iconta/test_K57_califica.env dir=/home/costin/snapshot_17_5_L22
+sha_sursa rc=0
+identitate_psql=t
+identitate_aplicatie rc=1
+restaurare rc=0
+martori_inainte rc=0
+stare_bruta (asteptat refuz, 5 lipsuri) rc=1
+marcheaza core/migrare_bon_cui_cumparator.py rc=0
+marcheaza core/migrare_securitate_s8.py rc=0
+marcheaza core/migrare_sesiuni_revocate.py rc=0
+marcheaza core/migrare_tara_partener.py rc=0
+inainte rc=0
+canal_ruleaza rc=0
+dupa rc=0
+martori_migrat rc=0
+revenire_sql rc=0
+sha_revenire rc=0
+restaurare_revenire rc=0
+martori_revenire rc=0
+cmp_martori rc=0
+gata 2026-12-14T05:40:10+02:00

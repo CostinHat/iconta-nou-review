@@ -674,11 +674,42 @@ def genereaza_note(cur, schema, f, pe_4428, cont_venit_implicit, cont_cheltuiala
         # deductibilă trece pe 4426 abia la plată, din TVA-ul întreg al facturii
         raise RefuzContare("VEHICUL_LA_INCASARE", "Factura e cu TVA la încasare (deducerea amânată la plată): limitarea la 50% (art. 298) nu se "
                                                   "contează automat. Scrie nota de limitare în Registru jurnal, după plată.")
-    return _note_pe_cote([dict(l, cont=(l["cont_cheltuiala"] or "").strip() or cont_cheltuiala or _fc.ACHIZITIE["marfa"]) for l in linii],
-                         _curs, lambda c, s: (c, "401", s), nota_tva, tva_factura=tva_factura,
-                         # [lotul 11, C81] factura în valută: TVA-ul ei în lei de pe factură (BT-111), împărțit pe cote
-                         tva_lei_document=tva_lei_furnizor(f) if tva_factura is not None else None,
-                         limitare_298=not f.get("taxare_inversa"))
+    return furnizor_imobilizari(_note_pe_cote(
+        [dict(l, cont=(l["cont_cheltuiala"] or "").strip() or cont_cheltuiala or _fc.ACHIZITIE["marfa"]) for l in linii],
+        _curs, lambda c, s: (c, "401", s), nota_tva, tva_factura=tva_factura,
+        # [lotul 11, C81] factura în valută: TVA-ul ei în lei de pe factură (BT-111), împărțit pe cote
+        tva_lei_document=tva_lei_furnizor(f) if tva_factura is not None else None,
+        limitare_298=not f.get("taxare_inversa")))
+
+
+#: [17.5-K57, AC799] conturile de imobilizări (clasa 2): datoria pentru ele e la „Furnizori de imobilizări” (404), nu la 401 (OMFP 1802/2014,
+#: funcțiunea contului 404)
+CONT_FURNIZORI_IMOBILIZARI = "404"
+
+
+def furnizor_imobilizari(note):
+    """[17.5-K57, AC799] Notele facturii primite cu datoria pe 404 pentru partea de imobilizări: rândurile „2xx = 401” devin „2xx = 404”,
+    iar TVA-ul (4426 / 4428 = 401) se împarte pe cele două datorii după bazele lor (la ban, restul pe 401). O factură fără linii pe clasa 2
+    rămâne neschimbată."""
+    baza_imob = sum((n["suma"] for n in note if n["credit"] == "401" and str(n["debit"]).startswith("2")), Decimal(0))
+    if not baza_imob:
+        return note
+    baza_tot = sum((n["suma"] for n in note if n["credit"] == "401" and not str(n["debit"]).startswith(("4426", "4428"))), Decimal(0))
+    out = []
+    for n in note:
+        if n["credit"] != "401":
+            out.append(n)
+        elif str(n["debit"]).startswith("2"):
+            out.append(dict(n, credit=CONT_FURNIZORI_IMOBILIZARI))
+        elif str(n["debit"]).startswith(("4426", "4428")) and baza_tot:
+            parte = (n["suma"] * baza_imob / baza_tot).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            if parte:
+                out.append(dict(n, credit=CONT_FURNIZORI_IMOBILIZARI, suma=parte))
+            if n["suma"] - parte:
+                out.append(dict(n, suma=n["suma"] - parte))
+        else:
+            out.append(n)
+    return out
 
 
 def note_propuse(cur, schema, f, cont_cheltuiala=None):

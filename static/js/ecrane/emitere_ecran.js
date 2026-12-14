@@ -525,6 +525,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       <textarea class="camp-input em-adresa" id="em-adresa" rows="1" autocomplete="off" required></textarea></div>
       </div>
       <div class="em-cui-stare" id="em-cui-stare"></div>
+      <div class="camp-ajutor" id="em-cui-sursa"></div>
     </div>
 
     </div>
@@ -1175,7 +1176,28 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     if (t && sel && sel.value !== t) { sel.value = t; sel.dispatchEvent(new Event("change", { bubbles: true })); salveazaCiorna(); }
     curataRefuzulClientului();
     aratăStrain();
+    din_fisa(ev.target.value);
   });
+  // [17.5-K57, AC798] la ieșirea din CUI: denumirea, adresa, localitatea și județul din fișa clientului aceleiași firme, cu proveniența
+  // spusă; ce a scris contabilul rămâne, iar o valoare diferită din fișă se spune. «Verifică» (ANAF) rămâne acțiune separată.
+  const cheieCui = (x) => String(x || "").trim().toUpperCase().replace(/^RO/, "");
+  async function din_fisa(scris) {
+    const cui = cheieCui(scris), sursa = corp.querySelector("#em-cui-sursa");
+    if (sursa) sursa.textContent = "";
+    if (!cui) return;
+    let fisa = null;
+    try { fisa = ((await api.get(`/tenants/${tenantId}/clienti`)).clienti || []).find((x) => cheieCui(x.cui) === cui); } catch { return; }
+    if (!fisa || cheieCui(corp.querySelector("#em-cui").value) !== cui || !sursa) return;
+    const conflicte = [];
+    for (const [id, val, eticheta] of [["em-nume", fisa.nume, "denumirea"], ["em-adresa", fisa.adresa, "adresa"], ["em-oras", fisa.oras, "localitatea"], ["em-judet", fisa.judet, "județul"]]) {
+      const el = corp.querySelector("#" + id);
+      if (!el || !val) continue;
+      if (!String(el.value || "").trim()) { el.value = val; el.dispatchEvent(new Event("change", { bubbles: true })); }
+      else if (String(el.value).trim() !== String(val).trim()) conflicte.push(`${eticheta} din fișă e «${val}»`);
+    }
+    sursa.textContent = `Preluate din fișa clientului ${fisa.nume || cui}.` + (conflicte.length ? ` Diferă de ce ai scris (păstrat): ${conflicte.join("; ")}.` : "");
+    salveazaCiorna();
+  }
 
   // verificare CUI
   // [deficiența 303, comanda Costin 17.10.2026 7.2] „«Verifică» CUI nu arată nimic cât așteaptă ANAF; pare stricat”: butonul spune

@@ -91,7 +91,9 @@ def _factura(conn, status, data="2026-06-10"):
 
 
 def _inchide():
-    return main.perioada_blocheaza(1, 2026, 6, _CTX)
+    # [17.5-T] actualizat la AC804 (core/uc_tenants.py, perioada_blocheaza: confirmarea explicită precedă blocarea): închiderea se cere
+    # confirmat, ca din ecran; blocajele obligatorii refuză tot înaintea confirmării
+    return main.perioada_blocheaza(1, 2026, 6, _CTX, confirmare=True)
 
 
 def _blocata(conn):

@@ -714,6 +714,45 @@ def retur_la_stornare(conn, schema, factura_id, storno_id, data, document):
     return out
 
 
+def retur_partial_la_stornare(conn, schema, factura_id, storno_id, data, alese):
+    """[17.5-K57, AC796] Returul fizic al unei stornări pe linie: pentru fiecare linie aleasă cu articol, cantitatea întoarsă intră în stoc
+    la costul unitar al ieșirii ei (nu la CMP-ul de acum), cu nota de corecție în ciornă „cont cheltuială = cont stoc” cu minus (aceeași
+    regulă ca `retur_la_stornare`) și legătura `retururi_stoc` (mișcarea returului, ieșirea, linia stornării). Ieșirea rămâne neatinsă:
+    o linie se poate storna în mai mulți pași. Întoarce [{articol, cantitate, valoare, inregistrare_id}]."""
+    out = []
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        if schema is None:
+            cur.execute("SELECT current_schema() AS s")
+            schema = cur.fetchone()["s"]
+        document = document_retur(cur, schema, storno_id) or "Retur la stornare"
+        iesiri = iesiri_facturii(cur, schema, factura_id)
+        for x in alese:
+            art = x["linie"].get("articol_id")
+            m = next((e for e in iesiri if art and e["articol_id"] == art), None)
+            if m is None:
+                continue   # linie fără ieșire de stoc (serviciu): numai corecția valorii
+            cant = Decimal(str(x["cantitate"]))
+            unit = Decimal(str(m["valoare"])) / Decimal(str(m["cantitate"]))
+            val = (cant * unit).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            cur.execute(f"""INSERT INTO {schema}.inregistrari (data, descriere, sursa, status, document_ref)
+                            VALUES (%s,%s,'stocuri','ciorna',%s) RETURNING id""",
+                        (data, _descriere_retur(m["denumire"], cant, m["um"]), document))
+            iid = cur.fetchone()["id"]
+            scrie_rand_stoc(cur, schema, iid, m["cont_cheltuiala"], m["cont_stoc"], -val, m["articol_id"])
+            cur.execute(f"""INSERT INTO {schema}.miscari_stoc (articol_id, data, tip, cantitate, pret_unitar, valoare, document,
+                                inregistrare_id, locatie, factura_id)
+                            VALUES (%s,%s,'intrare',%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
+                        (m["articol_id"], data, cant, unit.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP), val, document[:100], iid,
+                         m.get("locatie"), storno_id))
+            mid = cur.fetchone()["id"]
+            cur.execute(f"INSERT INTO {schema}.retururi_stoc (miscare_retur, miscare_iesire, linie_storno) VALUES (%s, %s, %s)",
+                        (mid, m["id"], x["linie_storno"]))
+            from core import stocuri_lant as _sl
+            _sl.dupa_scriere(cur, schema, [m["articol_id"]], data, "retur la stornare")
+            out.append({"articol": m["denumire"], "cantitate": str(cant), "um": m["um"], "valoare": str(val), "inregistrare_id": iid})
+    return out
+
+
 def inventar(conn, schema, corp):
     """corp: {data, linii: [{articol_id, faptic}]}. Diferente la CMP:
     plus -> intrare + nota 371=607 (ciorna); minus -> iesire + nota 607=371 (ciorna).

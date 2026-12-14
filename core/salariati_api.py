@@ -734,6 +734,31 @@ _ETICHETA_DATA_CM = {"data_inceput": "Data început", "data_sfarsit": "Data sfâ
 LIMITE_D12_COD_BOALA = {"pana_la": "2020-05-29", "de_la": "2023-10-24", "maxim": 36}
 
 
+#: [17.5-K57, AC790] certificatele fără condiția de stagiu: OUG 158/2005 art.9 alin.(1)–(2) (05 boli infectocontagioase grupa A, 06 urgențe
+#: medico-chirurgicale, 07 carantină, 12 tuberculoză, 14 neoplazii / SIDA, 51 izolare) și accidentele de muncă / bolile profesionale
+#: (02, 03, 04: Legea 346/2002, în afara art.7 din OUG 158/2005)
+CODURI_FARA_STAGIU = frozenset({"02", "03", "04", "05", "06", "07", "12", "14", "51"})
+
+
+def luni_asigurate_la_firma(conn, salariat_id, data_inceput):
+    """[17.5-K57, AC790] Lunile întregi, din cele 12 anterioare lunii concediului, în care salariatul e asigurat la firmă (de la data
+    asigurării, altfel de la angajare). None = salariatul nu are nicio dată (nu se poate spune)."""
+    import datetime as _dt
+    with conn.cursor() as cur:
+        cur.execute("SELECT COALESCE(data_asigurat, data_angajare) FROM salariati WHERE id = %s", (salariat_id,))
+        r = cur.fetchone()
+    de_la = (r[0] if not isinstance(r, dict) else list(r.values())[0]) if r else None
+    if de_la is None:
+        return None
+    luna0 = _dt.date(data_inceput.year, data_inceput.month, 1)
+    luni = 0
+    for k in range(1, 13):
+        y, m = divmod(luna0.year * 12 + luna0.month - 1 - k, 12)
+        if de_la <= _dt.date(y, m + 1, 1):
+            luni += 1
+    return luni
+
+
 def salveaza_concediu(conn, salariat_id, date):
     """Calculeaza indemnizatia CM (calcul_cm + taxe_cm) si o salveaza in concedii_medicale.
     date: serie, numar, cod, data_acordare, data_inceput, data_sfarsit, loc_prescriere,
@@ -866,6 +891,19 @@ def salveaza_concediu(conn, salariat_id, date):
         if not numar_ini:
             _er.camp("cm-numar-ini", "Certificat de continuare: introdu numărul certificatului inițial al episodului (e tipărit pe "
                                      "certificatul de continuare) - fără el episodul nu se leagă.")
+    # [17.5-K57, AC790] stagiul minim de asigurare al certificatului inițial (OUG 158/2005 art.7: 6 luni realizate în ultimele 12 luni
+    # anterioare lunii concediului), înainte de orice calcul: evidența firmei îl arată când salariatul e asigurat aici de la începutul
+    # celor 6 luni dinaintea lunii concediului; altfel stagiul se dovedește cu o dovadă externă (adeverința angajatorului anterior,
+    # CNAS), numită pe certificat. Sumele scrise în baza de calcul nu dovedesc stagiul. Art.9 (urgențe, boli infectocontagioase grupa A,
+    # TBC, neoplazii / SIDA, izolare, carantină) și accidentele de muncă / bolile profesionale (Legea 346/2002) nu cer stagiul.
+    if conn is not None and not este_continuare and cod not in CODURI_FARA_STAGIU and "data_inceput" in _dati:
+        _luni = luni_asigurate_la_firma(conn, salariat_id, _dati["data_inceput"])
+        _dovada = str(date.get("referinta_stagiu") or "").strip()
+        if _luni is not None and _luni < 6 and not (date.get("drept_cm_dovedit") is True and _dovada):
+            _er.camp("cm-stagiu", "Stagiul de asigurare nu e dovedit: în evidența firmei salariatul e asigurat de %s în ultimele 12 luni "
+                                  "anterioare lunii concediului, iar codul %s cere 6 luni (OUG 158/2005 art.7). Bifează că stagiul e dovedit "
+                                  "și scrie dovada (adeverința de stagiu de la angajatorul anterior sau de la casa de sănătate)."
+                                  % (_cate(_luni, "lună", "luni") if _luni else "mai puțin de o lună", cod))
     # [lotul 11, deficiența 440] toate refuzurile de formă ale certificatului, deodată, fiecare lângă câmpul ei din Concediu medical
     _er.refuza()
     # [lotul 12, C102.1] Zilele lucrătoare CM peste zilele lucrătoare ale intervalului certificatului (L–V, fără sărbătorile legale:

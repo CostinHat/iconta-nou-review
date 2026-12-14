@@ -35,7 +35,8 @@ from core.pdf_util import data_ro as _data_ro   # data pentru om, sursa unică (
 
 #: id-urile câmpurilor formularului „Introdu factura primită” (refuzurile lângă câmp, DS cap.6, `erori.ErorileFormularului`)
 CAMP = {"tert_nume": "pm-furnizor", "tert_cui": "pm-cui", "tert_tara": "pm-tara", "serie": "pm-serie", "numar": "pm-numar",
-        "data_emitere": "pm-data", "data_scadenta": "pm-scadenta", "moneda": "pm-moneda", "cont": "pr-cont"}
+        "data_emitere": "pm-data", "data_scadenta": "pm-scadenta", "moneda": "pm-moneda", "cont": "pr-cont",
+        "tert_oras": "pm-oras", "tert_adresa": "pm-adresa"}
 #: câmpul unei linii: `pm-l<i>-<cheie>` (i de la 1, ca pe ecran)
 CAMP_LINIE = {"descriere": "descriere", "cantitate": "cantitate", "um": "um", "pret_unitar": "pret", "cota_tva": "cota"}
 
@@ -89,6 +90,15 @@ def factura_din_formular(corp):
         ok, motiv = _id.valideaza_cui(cui)
         if not ok:
             er.camp(CAMP["tert_cui"], "CUI-ul %s nu e valid (%s) — verifică-l pe factură." % (cui, motiv))
+    # [17.5-K57, AC803] adresa și localitatea furnizorului (de pe factură sau din fișa lui): D406 le cere; la furnizorul din altă țară
+    # nu există altă sursă (ANAF nu-l are), deci lipsa se spune lângă câmp — nimic inventat
+    oras, adresa = txt("tert_oras"), txt("tert_adresa")
+    if tara and tara != "RO":
+        if not oras:
+            er.camp(CAMP["tert_oras"], "Scrie localitatea (orașul) furnizorului, cum e pe factură: D406 o cere, iar pentru un furnizor din "
+                                       "altă țară nu se poate prelua de la ANAF.")
+        if not adresa:
+            er.camp(CAMP["tert_adresa"], "Scrie adresa furnizorului (strada și numărul), cum e pe factură: D406 o cere.")
     numar, serie = txt("numar"), txt("serie")
     if not numar:
         er.camp(CAMP["numar"], "Scrie numărul facturii.")
@@ -106,7 +116,16 @@ def factura_din_formular(corp):
     if not (len(moneda) == 3 and moneda.isalpha()):
         er.camp(CAMP["moneda"], "Alege moneda facturii.")
     if not txt("cont"):
-        er.camp(CAMP["cont"], "Scrie contul facturii: cheltuiala (ex. 628), sau 371 / 301–303 la marfă și materiale.")
+        # [17.5-K57, AC787] contul facturii (antetul) e opțional când fiecare linie are contul ei: o propunere pe o linie nu devine contul
+        # facturii și nici contul altei linii; lipsa se arată lângă linia fără cont, nimic scris
+        _ct_l = [str(c or "").strip() for c in (corp.get("conturi") or [])]
+        _fara = [i for i in range(1, len(corp.get("linii") or []) + 1) if i > len(_ct_l) or not _ct_l[i - 1]]
+        if not (corp.get("linii") or []) or not any(_ct_l):   # nicio linie cu cont: contul facturii lipsește, ca până acum
+            er.camp(CAMP["cont"], "Scrie contul facturii: cheltuiala (ex. 628), sau 371 / 301–303 la marfă și materiale.")
+            _fara = []
+        for i in _fara:
+            er.camp("pm-l%d-cont" % i, "Linia %d: scrie contul liniei (cheltuiala, ex. 628, sau 371 / 301–303 la marfă și materiale) "
+                                       "sau contul facturii, care se aplică liniilor fără cont." % i)
     permise = None
     if zi is not None:
         permise, _t = cote_tva_in_vigoare(zi)
@@ -140,6 +159,7 @@ def factura_din_formular(corp):
     t = _tc.totaluri(linii)
     return {"numar": numar, "serie": serie or None, "data_emitere": zi.isoformat(), "data_scadenta": scad.isoformat() if scad else None,
             "furnizor_cod_tva": None, "directie": "primita", "tert_nume": nume, "tert_cui": cui, "tert_tara": tara,
+            "tert_oras": oras or None, "tert_adresa": adresa or None,
             "total": t["total"], "tva": t["tva"], "moneda": moneda,
             "tva_cote": [], "tva_lei_xml": None, "taxare_inversa": False, "linii": linii, "xml": None, "manuala": True}
 
@@ -244,6 +264,9 @@ def valideaza(conn, schema, f, corp, statut, primita_id=None):
                 _sets.append("furnizor_tva_incasare=%s"); _vals.append(bool(_ftva))
             if _ttara:
                 _sets.append("tert_tara=%s"); _vals.append(_ttara)
+            for _k in ("tert_oras", "tert_adresa"):   # [17.5-K57, AC803] factura de mână: adresa furnizorului rămâne pe document
+                if f.get("manuala") and f.get(_k):
+                    _sets.append(_k + "=%s"); _vals.append(f[_k])
             _vals.append(fid_final)
             repo_facturi.actualizeaza_clasificarea(cur, schema, _sets, _vals)
         # [A12b] destinatia TVA per LINIE (taxabil / scutit / mixt); doar liniile MIXTE intra in pro-rata (art.300 alin.5)
@@ -390,11 +413,36 @@ def _aic_pe_nota(conn, schema, fid, f, corp, nota_id):
     return {"axa": axa, "tva": str(tva), "exigibilitate": str(exig)}
 
 
+def din_fisa_furnizorului(tenant_id, corp, ctx):
+    """[17.5-K57, AC803] Adresa și localitatea furnizorului necompletate pe formular se preiau din fișa lui (același cod fiscal), dacă
+    fișa le are; ce e scris pe formular rămâne. Citire scurtă, înaintea validării."""
+    cui = str(corp.get("tert_cui") or "").strip()
+    if not cui or (str(corp.get("tert_oras") or "").strip() and str(corp.get("tert_adresa") or "").strip()):
+        return corp
+    with db.get_conn() as conn:
+        schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
+        if not schema:
+            return corp
+        with conn.cursor() as cur:
+            cur.execute(f"SELECT oras, adresa FROM {schema}.furnizori WHERE cui = %s ORDER BY id LIMIT 1", (cui,))
+            r = cur.fetchone()
+        conn.rollback()
+    if not r:
+        return corp
+    oras, adresa = (r["oras"], r["adresa"]) if isinstance(r, dict) else r
+    return dict(corp, tert_oras=str(corp.get("tert_oras") or "").strip() or (oras or ""),
+                tert_adresa=str(corp.get("tert_adresa") or "").strip() or (adresa or ""))
+
+
 def factura_primita_manuala(tenant_id, corp, ctx):
     """[lotul 12, deficiența 477] Corpul rutei `POST /tenants/{tenant_id}/facturi-primite/manual`: factura primită de pe hârtie / PDF,
     introdusă de contabil, validată pe ACELAȘI drum ca factura din XML (`valideaza`). Citirile lungi (cursul BNR, ANAF) se fac înaintea
     tranzacției, cu pool-ul liber; luna facturii trebuie să fie deschisă."""
+    corp = din_fisa_furnizorului(tenant_id, corp or {}, ctx)
     f = factura_din_formular(corp)
+    if not str((corp or {}).get("cont") or "").strip():
+        # [17.5-K57, AC787] antetul gol, toate liniile cu cont (verificat de `factura_din_formular`): documentul ia contul primei linii
+        corp = dict(corp, cont=str(corp["conturi"][0]).strip())
     cere_decizia_ic(f, corp)   # [17.5-K56, AC795] înaintea oricărei citiri lungi și a oricărei scrieri
     _uc_comun._schema_sau_404(ctx, tenant_id)
     _uc_comun._preincalzeste_cursul(f["moneda"], f["data_emitere"])   # [P5 val 3] descărcarea BNR, înainte de tranzacție

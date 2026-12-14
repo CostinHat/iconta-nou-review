@@ -62,7 +62,8 @@ def test_factura_de_mana_cu_linia_de_imobilizare_aduce_activul_la_validarea_note
         assert [(m["cod"], m["denumire"], m["valoare"]) for m in r["mijloace_fixe"]] == [("MF-001", "Laptop Dell", "6000.00")]
         cur.execute("SELECT cont_debit, cont_credit, suma::text FROM inregistrari_linii WHERE inregistrare_id = %s ORDER BY cont_debit", (nid,))
         linii = cur.fetchall()
-        assert ("2131", "401", "6000.00") in linii and ("604", "401", "100.00") in linii, linii
+        # [17.5-T] actualizat la AC799 (core/contare_facturi.py, furnizor_imobilizari: datoria pentru imobilizare e pe 404, OMFP 1802/2014)
+        assert ("2131", "404", "6000.00") in linii and ("604", "401", "100.00") in linii, linii
         mid = r["mijloace_fixe"][0]["id"]
         cur.execute("SELECT cont_imobilizare, cont_amortizare, valoare::text, dnf_luni, data_pif::text, metoda, cod_catalog, activ "
                     "FROM mijloace_fixe WHERE id = %s", (mid,))
