@@ -32,7 +32,8 @@ fi
 # 16.1 pct.1: poarta de publicare = scripts/poarta_rulare.py — rularea completă (fără argumente) și reluarea după roșu (--reia), pe ramura lotului, cu
 # POARTA_PLASA_FIX=scripts/plasa_16_2.manifest. Selecția veche (mai jos) rămâne numai diagnostic (POARTA_DIAGNOSTIC=1) și pe `main`, niciodată pentru publicare:
 # nu scrie VERDE, ci DIAGNOSTIC_VERDE / DIAGNOSTIC_ROSU, pe care garda de pe `main` nu le primește.
-if [ "$1" = "--reia" ] || { [ -z "$1" ] && [ "${POARTA_DIAGNOSTIC:-}" != "1" ] && [ "$(git symbolic-ref --short HEAD 2>/dev/null)" != "main" ]; }; then
+# [17.5-U756, AC753] `--reluare-punctuala`: rezerva punctuală pe același SHA (scripts/poarta_rulare.py::reluare_punctuala); activă în lanțul oficial după publicarea U756.
+if [ "$1" = "--reia" ] || [ "$1" = "--reluare-punctuala" ] || { [ -z "$1" ] && [ "${POARTA_DIAGNOSTIC:-}" != "1" ] && [ "$(git symbolic-ref --short HEAD 2>/dev/null)" != "main" ]; }; then
     PYR=./venv/bin/python; [ -x "$PYR" ] || PYR=python3
     exec "$PYR" scripts/poarta_rulare.py "$@"
 fi

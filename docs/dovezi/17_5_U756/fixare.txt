@@ -1,0 +1,20 @@
+17.5-U756 — fixarea de la pct. 1 (Code, 14.12.2026 20:39–20:42)
+Rândul unic de publicare al predecesorului (awk pe .lot_jurnal.log, L=17.5-K58, publicare sfarsit publicat): n=1, sha jurnal cfb0f6f928c8
+  rezolvat ca obiect Git: cfb0f6f928c8cf6da9468c64e707125621370885 = main = origin/main
+  începutul aceleiași operații (lot cu migrare, tokenul operatie= din coloana 9): operatie=116986-1797272641733
+    inceput 2026-12-14T20:24:01+02:00 id 116986-1797272641733 -> sfarsit asteapta_migrare 20:24:27 (e=cfb0f6f9… operatie=116986-1797272641733)
+    confirmare inceput 2026-12-14T20:35:09+02:00 id 137216-1797273309952 (operatie=116986-1797272641733) -> sfarsit publicat 20:35:35 (aceeași operație)
+E = cfb0f6f928c8cf6da9468c64e707125621370885
+Raport K58 ~/lot_17_5_K58_raport.md sha256 8cf95e2f0ea3c105e5f3568ed666449fa704208540d0a03bc9f20f55c3f471c7 (= verificarea arhitectului)
+ZIP K58 ~/lot_17_5_K58.zip sha256 bc17bdd20f28a6baf13b7af627223fa85e8045f86e717b9cdedff7c60cc32fcb (= verificarea arhitectului)
+Migrarea K58: core/migrare_17_5_k56.py pe producție, operația 116986-1797272641733, stadiul publicat (jurnalul de mai sus; detaliile de producție în verificare_arhitect_17_5_U756.txt)
+Snapshotul autorizat: ~/snapshot_17_5_K56_C/iconta_test.dump sha256 f16f7faf38c4cefbc049a7d54deba1ce953676843aaf3911cf1b779be6be8ffc (~/.iconta/test.env BAZA_TEST_DIR = el)
+Copia R12: ~/snapshot_17_5_K58_R12/iconta_test.dump sha256 3ae4911801dd13a4daf40a46ca6830e1ae6c36e805ae8b26751a4f0218613df3
+Intrări înghețate: pozitii_17_5_U756.tsv 4837689c216c660b7eedcb129292b227b6fed9f5ad887899a12b88a594c59571, sterge_orfane_test.sh a5ddd5eb20026733c924ee1fedb095cc0814afbfaa78d873ab8473e75ac124f8
+Comanda e7165d367a5e8e058516e7527bff7a1e52b81c5b4f7e640f6f15db7d65b71c5a; pragurile f79d89417c551705221e3276afb644b566fcc6cafe024d784140fa0df5599ba3 (= scripts/praguri_17_5_U756.txt)
+Lanțul de încredere de pe E (primele 16 hex sha256, la main, identice cu verificarea arhitectului): publica_lot.sh 30103b8eefa294da, publica_lot.py 3bc1273ab3a22bb7,
+  publica_prod.sh b190c3d0de1cae93, reguli_publicare_migrare.py 860ea634ff5e456e, poarta_lot.sh 3f589d8ee562ac5f, poarta_rulare.py c1eb5019e93e3c5d,
+  poarta_clasifica.py e03f28f50eb19d42, incheie_lot.sh a7e0ca7f12fe10eb, baza_test.sh dbb174600682aa70; coada ~/coada_code.sh = copia din ghid_incoming dc3a410afc3db368…
+Schimbările uneltelor între pregătire (29cf5e7a) și E: core/migrari_registru.py (+98, planul K56), core/uc_comun.py (+20), scripts/plasa_16_2.manifest, scripts/poarta_e2e_restante.txt,
+  praguri K56/K57/K58; inventarul refăcut pe E (inventariaza_perimetrul.py cu E=cfb0f6f9): un importator direct nou, core/migrare_17_5_k56.py -> core.migrari_registru (în afara
+  fisiere_permise): interfața lui migrari_registru nu se schimbă în lot (numai SHA-ul complet în rândurile noi).

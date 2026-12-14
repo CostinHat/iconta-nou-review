@@ -573,6 +573,77 @@ def semnal(lot):
     return (lot, next(iter(gasite))[1])
 
 
+#: [17.5-U756, AC759] rezultatele de jurnal ale unei încercări de publicare încheiate fără publicare, după care incheie_lot.sh scrie «nepublicat»
+TERMINALE_INCERCARE = ("stop", "esec_publicare", "esec_restart")
+#: fereastra (secunde) dintre sfârșitul încercării în jurnal și ora din semnalul pe care l-a scris incheie_lot.sh
+FEREASTRA_SEMNAL_S = 300
+
+
+def _iso(t):
+    try:
+        return _dt.datetime.fromisoformat(t)
+    except (TypeError, ValueError):
+        return None
+
+
+def provenienta_semnal(repo, lot, e, operatie, text):
+    """[17.5-U756, AC759] PURĂ față de jurnal. Rândul de jurnal care dovedește că semnalul `text` («OPRIT — gata: <lot> nepublicat - <ora>»)
+    a fost scris de o încercare ANTERIOARĂ a aceluiași lot, pe același SHA, încheiată fără publicare, înaintea începutului operației `operatie`
+    (aflată la 75); None = proveniență nedovedită (semnalul rămâne opozabil). Un semnal «publicat», al altui lot, cu ora după începutul
+    operației sau fără încercarea anterioară în jurnal nu are proveniență."""
+    parti = text.split()
+    if len(parti) < 7 or parti[3] != lot or parti[4] != "nepublicat" or parti[5] != "-":
+        return None
+    t_sem = _iso(parti[6])
+    try:
+        rows = [ln.rstrip("\n").split("\t") for ln in _jurnal(repo).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    except OSError:
+        return None
+    start = [r for r in rows if len(r) > 6 and r[0] == lot and r[1] == "publicare" and r[2] == "inceput" and r[6] == operatie]
+    if t_sem is None or len(start) != 1 or start[0][4] != e[:12]:
+        return None
+    t_op = _iso(start[0][3])
+    for r in rows:
+        if (len(r) > 6 and r[0] == lot and r[1] == "publicare" and r[2] == "sfarsit" and r[5] in TERMINALE_INCERCARE
+                and r[6] != operatie and r[4] == e[:12]):
+            t_stop = _iso(r[3])
+            if t_stop and t_op and t_stop <= t_sem <= t_op and (t_sem - t_stop).total_seconds() <= FEREASTRA_SEMNAL_S:
+                return r
+    return None
+
+
+def arhiveaza_semnal_anterior(repo, lot, e, operatie, d):
+    """[17.5-U756, AC759] Sub lacătul publicării, pentru operația `operatie` aflată la 75 (stadiul asteapta_migrare): mută în
+    <d>/semnale_anterioare/ semnalul «nepublicat» al unei încercări anterioare cu proveniență dovedită (provenienta_semnal), cu octeții,
+    digestul sha256, rândul de jurnal care îl explică (motivul) și calea inițială; orice alt semnal rămâne pe loc și opozabil (semnal() îl
+    refuză). -> lista semnalelor arhivate (dicționare)."""
+    if not are_stadiu(d, INTERMEDIAR):
+        return []
+    arh = []
+    for f in (_dir_oprit() / ("OPRIT_%s.txt" % lot), _dir_oprit() / "oprite" / ("OPRIT_%s.txt" % lot)):
+        try:
+            raw = f.read_bytes()
+        except OSError:
+            continue
+        rand = provenienta_semnal(repo, lot, e, operatie, raw.decode("utf-8", errors="replace"))
+        if rand is None:
+            print("[operatie] semnal %s păstrat: proveniență nedovedită față de operația %s" % (f, operatie), file=_sys.stderr, flush=True)
+            continue
+        digest = sha256(raw).hexdigest()
+        tinta = Path(d) / "semnale_anterioare" / ("%s.%s" % (f.name, digest[:16]))
+        scrie_exclusiv(tinta, raw)
+        if tinta.read_bytes() != raw:
+            raise Refuz("Arhiva semnalului anterior difera de semnal")
+        date = dict(cale=str(f), sha256=digest, continut=raw.decode("utf-8", errors="replace"), arhiva=str(tinta),
+                    motiv="incercarea anterioara %s s-a incheiat %s la %s" % (rand[6], rand[5], rand[3]), rand_jurnal=rand)
+        scrie_exclusiv(Path(str(tinta) + ".json"), canon(date))
+        _os.unlink(str(f))
+        _fsync_dir(f.parent)
+        adauga_stadiu(d, "semnal_anterior_arhivat", sha256=digest, cale=str(f), operatie_anterioara=rand[6])
+        arh.append(date)
+    return arh
+
+
 def _py(repo):
     p = Path(repo) / "venv/bin/python"
     return str(p) if p.exists() else _sys.executable
@@ -663,7 +734,13 @@ def confirma_operatie(repo, argv, lot, e):
             punct_proba("dupa_oprit")
 
         identitate = (lot, e, op)
+        # [17.5-U756, AC759] semnalul citit înaintea oricărei operații: cel al unei încercări anterioare, cu proveniența dovedită, se arhivează;
+        # orice alt semnal (STOP autentic, alt lot, origine incertă) rămâne și refuză mai jos
+        arhiveaza_semnal_anterior(repo, lot, e, op, d)
         publicare, terminal = ultima_publicare(repo, lot, e), semnal(lot)
+        if terminal not in (None, (lot, e)):
+            # [17.5-U756, AC759] un semnal «publicat» al altui E e contradictoriu: refuz ÎNAINTEA oricărui restart (înainte: abia la încheiere)
+            raise Refuz("Semnal OPRIT al altei publicari: %s pe %s" % terminal)
         if publicare == identitate and terminal == (lot, e):
             print("[confirmare] rezultat existent: publicat %s pe %s (operatia %s); nimic de refacut" % (lot, e, op), flush=True)
             return 0
@@ -756,6 +833,8 @@ def _main_adaptor(args):
         if _o["operatie"] != args[2]:
             raise Refuz("Alta operatie")
         adauga_stadiu(d, INTERMEDIAR)
+        # [17.5-U756, AC759] la 75: semnalul «nepublicat» al primei încercări (proveniență dovedită) nu mai rămâne terminal activ
+        arhiveaza_semnal_anterior(comun(".").parent, _o["lot"], args[1], args[2], d)
         return 0
     if args[:1] == ["incheie"] and len(args) == 4:
         _plan, _o, d = operatie_curenta(comun(".").parent, args[1])

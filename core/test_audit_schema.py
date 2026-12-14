@@ -130,3 +130,60 @@ def test_mutatie_negativa_poarta_prinde_coloana_lipsa():
     d = a.compara(ref, ten_stricat)
     assert a.are_drift_hard(d)
     assert col in d["coloane_lipsa"].get(tabela, [])
+
+
+# ============================================================
+#  [17.5-U756, AC707] controlul cod–schemă pe trasee (scripts/audit_cod_schema.py): interogările din cod, pregătite (EXPLAIN, rollback) pe
+#  schema efectivă a copiei de test; SELECT * refuzat pe traseele cu proiecție explicită obligatorie; refuzurile cu traseu, fișier și linie.
+# ============================================================
+import sys as _sys
+
+_sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
+import audit_cod_schema as acs  # noqa: E402
+
+PROBA_TRASEU = '''def firma(cur, schema):
+    cur.execute(f"SELECT id, serie_chitanta FROM {schema}.firma_profil WHERE id = %s", (1,))
+    return cur.fetchone()
+
+
+def tenanti(cur):
+    cur.execute("SELECT id, schema_name FROM public.tenants WHERE id = %s", (1,))
+'''
+
+
+def _audit_proba(tmp_path, text, interzis=True):
+    f = tmp_path / "traseu_proba.py"
+    f.write_text(text, encoding="utf-8")
+    db.init_pool()
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            schema = a._schemele_tenant(cur)[0]
+        rez = acs.audit(conn, {"proba": (str(f), interzis)}, schema)
+    return rez, str(f)
+
+
+def test_ac707_sch1_traseu_explicit_coloane_existente_verde(tmp_path):
+    rez, _ = _audit_proba(tmp_path, PROBA_TRASEU)
+    assert rez["refuzuri"] == []
+    assert rez["trasee"] == [dict(nume="proba", fisier=rez["trasee"][0]["fisier"], interzis_stea=True, verificate=2, dinamice=0, refuzuri=0)]
+    v = rez["versiune"]
+    assert v["schema"].startswith("tenant_") and v["amprenta_coloane"] and v["server"]
+
+
+def test_ac707_sch2_coloana_absenta_si_select_stea_refuzuri_distincte(tmp_path):
+    rez_col, f = _audit_proba(tmp_path, PROBA_TRASEU.replace("serie_chitanta", "coloana_inexistenta_ac707"))
+    assert [(r["traseu"], r["fisier"], r["linie"]) for r in rez_col["refuzuri"]] == [("proba", f, 2)]
+    assert "coloana_inexistenta_ac707" in rez_col["refuzuri"][0]["motiv"]
+    rez_stea, f = _audit_proba(tmp_path, PROBA_TRASEU.replace("SELECT id, serie_chitanta FROM", "SELECT * FROM"))
+    assert [(r["traseu"], r["fisier"], r["linie"]) for r in rez_stea["refuzuri"]] == [("proba", f, 2)]
+    assert "SELECT *" in rez_stea["refuzuri"][0]["motiv"] and rez_stea["refuzuri"][0]["motiv"] != rez_col["refuzuri"][0]["motiv"]
+    rez_ok, _ = _audit_proba(tmp_path, PROBA_TRASEU)
+    assert rez_ok["refuzuri"] == [], "originalul restaurat redevine verde"
+    rez_permis, _ = _audit_proba(tmp_path, PROBA_TRASEU.replace("SELECT id, serie_chitanta FROM", "SELECT * FROM"), interzis=False)
+    assert rez_permis["refuzuri"] == [], "SELECT * e refuzat numai pe traseul cu proiecție explicită obligatorie"
+
+
+def test_ac707_interogare_dinamica_inventariata_nu_verde_fals(tmp_path):
+    rez, f = _audit_proba(tmp_path, 'def g(cur, tabel):\n    cur.execute("SELECT * FROM " + tabel)\n    cur.execute(f"SELECT a FROM {tabel}")\n')
+    assert rez["trasee"][0]["dinamice"] == 2 and rez["trasee"][0]["verificate"] == 0
+    assert [(r["linie"], "dinamică" in r["motiv"]) for r in rez["refuzuri"]] == [(2, True)]

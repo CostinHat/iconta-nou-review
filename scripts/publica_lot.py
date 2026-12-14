@@ -78,6 +78,15 @@ def _fisier_la(commit, cale):
     return r.stdout.splitlines() if r.returncode == 0 else None
 
 
+def rulare_completa_curata(stare):
+    """[17.5-U756, AC753] Ultima rulare completă e curată, sau e roșie pe un singur nod istoric și consolidată de rezerva punctuală pe același SHA
+    (stare[consolidari][<sha>][curat] = True; ROSU-ul inițial rămâne în poarta_verdicte.log și în lot_picate_<lot>.rosu_<sha>.json)."""
+    if not stare or not stare.get("complete"):
+        return False
+    ult = stare["complete"][-1]
+    return bool(ult["curat"] or (stare.get("consolidari") or {}).get(ult["sha"], {}).get("curat") is True)
+
+
 def ancestor_refuzuri(c, head, lotf):
     """Regula strămoșului: -> (refuzuri, fișierele din diff); refuzuri goale = verdictul și rândurile produse pe C sunt valabile pentru HEAD."""
     if _git_brut("cat-file", "-e", c + "^{commit}").returncode or _git_brut("cat-file", "-e", head + "^{commit}").returncode:
@@ -186,7 +195,7 @@ def proba_refuzuri(rad, lot, main="main"):
     if not baza:
         return ["nu există merge-base cu %s" % main]
     try:
-        pasi = [ln.strip() for ln in open(os.path.join(d, "pasi.txt"), encoding="utf-8") if ln.strip()]
+        pasi = OP.citeste_pasi_documentar(open(os.path.join(d, "pasi.txt"), encoding="utf-8").read())   # [17.5-U756, AC705] cititorul formei documentare
         rr = list(csv.DictReader(open(os.path.join(d, "jurnal_verificare.csv"), encoding="utf-8")))
     except OSError as e:
         return ["lipsește %s" % os.path.relpath(e.filename, rad)]
@@ -594,7 +603,7 @@ def verifica(lot, sha, comun, sirul_zip, exceptie=None):
     # poarta: VERDE pe HEAD, rulare completă finală, zero regresii, lot neoprit
     f_stare = os.path.join(comun, "lot_stare_%s.json" % lotf)
     stare = json.load(open(f_stare)) if os.path.exists(f_stare) else {}
-    if not stare or stare.get("oprit") or not stare["complete"] or not stare["complete"][-1]["curat"]:
+    if not stare or stare.get("oprit") or not stare["complete"] or not rulare_completa_curata(stare):
         stop.append("starea lotului nu arată o rulare completă curată (oprit=%s)" % stare.get("oprit"))
     c = stare["complete"][-1]["sha"] if stare and stare["complete"] else sha
     refuzuri, fisiere_c = ancestor_refuzuri(c, sha, lotf)

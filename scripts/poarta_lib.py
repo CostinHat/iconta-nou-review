@@ -22,6 +22,13 @@ def lot_fisier(lot):
     return re.sub(r"[.\-]", "_", lot)
 
 
+def adauga_verdict_consolidat(jv, sha, ram, data_v, manifest_hash, lot, nod):
+    """[17.5-U756, AC753] Singurul scriitor al rândului consolidat (rezerva punctuală, scripts/poarta_rulare.py::reluare_punctuala): VERDE pe același SHA,
+    cu «completa» (rularea completă roșie rămâne rândul ei ROSU, mai sus în jurnal), «consolidat:reluare_punctuala» și nodul reluat."""
+    with open(jv, "a", encoding="utf-8") as f:
+        f.write("VERDE %s %s %s manifest=%s completa lot=%s consolidat:reluare_punctuala nod=%s\n" % (sha, ram, data_v, manifest_hash, lot, nod.replace(" ", "_")))
+
+
 def lot_baza(lot):
     """Lotul a cărui bază (docs/dovezi/<lot>/baza.json) o folosește: lotul însuși când își are baza (16.1-C3), altfel un lot de corecție (`16.1-C2`) moștenește baza lotului de bază (`16.1`)."""
     if os.path.exists(os.path.join(RAD, "docs", "dovezi", lot_fisier(lot), "baza.json")):

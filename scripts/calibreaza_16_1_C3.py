@@ -235,9 +235,15 @@ def clase(tmp):
 # ---------------------------------------------------------------------------------------------------------------------------------------------
 # pct.2 — lacătul
 # ---------------------------------------------------------------------------------------------------------------------------------------------
+_GENERATII = []
+
+
 def _salveaza(env, tmp):
-    e = dict(env, BAZA_TEST_DIR=os.path.join(tmp, "dump_proba"), PYTHON=PY)
-    return sh(["sh", os.path.join(AICI, "baza_test.sh"), "salveaza"], RAD, e)
+    # [17.5-U756, AC756] salvarea cere destinația explicit și numai o generație nouă: fiecare apel primește directorul lui (dump_proba_<n>)
+    _GENERATII.append(os.path.join(tmp, "dump_proba_%d" % len(_GENERATII)))
+    e = {k: v for k, v in env.items() if k != "BAZA_TEST_DIR"}
+    e["PYTHON"] = PY
+    return sh(["sh", os.path.join(AICI, "baza_test.sh"), "salveaza", "--destinatie", _GENERATII[-1]], RAD, e)
 
 
 def lacat(tmp):
@@ -245,8 +251,8 @@ def lacat(tmp):
     F = LT.FISIER
     veche = open(F).read() if os.path.exists(F) else None
     holder = os.path.join(tmp, "tine_lacatul.sh")
-    open(holder, "w").write('#!/bin/sh\n. "%s/lacat_test.sh"\nlacat_test_ia "%s"\necho "tinut de $$" > "$1"\nif [ -n "$2" ]; then sh "%s/baza_test.sh" salveaza > "$3" 2>&1; echo "rc=$?" >> "$3"; else sleep 12; fi\n' % (AICI, AICI, AICI))
-    env = dict(os.environ, BAZA_TEST_DIR=os.path.join(tmp, "dump_proba"), PYTHON=PY)
+    open(holder, "w").write('#!/bin/sh\n. "%s/lacat_test.sh"\nlacat_test_ia "%s"\necho "tinut de $$" > "$1"\nif [ -n "$2" ]; then sh "%s/baza_test.sh" salveaza --destinatie "$3.generatie" > "$3" 2>&1; echo "rc=$?" >> "$3"; else sleep 12; fi\n' % (AICI, AICI, AICI))
+    env = dict({k: v for k, v in os.environ.items() if k != "BAZA_TEST_DIR"}, PYTHON=PY)
     try:
         if os.path.exists(F):
             os.remove(F)
@@ -259,7 +265,7 @@ def lacat(tmp):
             time.sleep(0.1)
         r = _salveaza(env, tmp)
         caz("2 două porniri simultane: a doua (baza_test.sh salveaza) refuzată cu pid-ul primei", r.returncode == 1 and ("pid %d" % p1.pid) in r.stdout and "REFUZ" in r.stdout, r.stdout.strip())
-        caz("2 a doua refuzată nu a scris niciun snapshot de probă", not os.path.exists(os.path.join(tmp, "dump_proba", "iconta_test.dump")), "")
+        caz("2 a doua refuzată nu a scris niciun snapshot de probă", not os.path.exists(os.path.join(_GENERATII[-1], "iconta_test.dump")), "")
         p1.wait()
         # 2. apel imbricat: scriptul pornit de procesul care ține lacătul (LACAT_TEST_PID) trece
         sem2, log2 = os.path.join(tmp, "sem2"), os.path.join(tmp, "log2")

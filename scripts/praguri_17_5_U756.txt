@@ -1,0 +1,94 @@
+unelte
+lot: 17.5-U756
+fara praguri numerice pe durate in aceasta schema (lot de unelte; niciun rand `max <faza> <secunde>`: scripts/publica_lot.py compara numai randurile `max`); referintele de mai jos sunt cerinte de raport, cu cifra si cu sursa ei
+  hook ≤ 65 s (= 54 × 1,2; sursa: lotul 17.5-K58, rularea 115636-1797272445867, 11 rulari complete)
+  poarta_verificator ≤ 54 s (= 45 × 1,2; sursa: lotul 17.5-L23, rularea 917536-1797193193678, 4 rulari complete)
+  poarta_pytest ≤ 788 s (= 656 × 1,2; sursa: lotul 17.5-K58, rularea 3747340-1797261419279, 4 rulari complete)
+  poarta_plasa ≤ 8709 s (= 7257 × 1,2; sursa: lotul 17.5-K58, rularea 3747340-1797262075522, 4 rulari complete)
+runde_verificator_max: 0
+sursa pragurilor 17.5-U756: generate de scripts/praguri_automate.py la 2026-12-14T20:37:27+02:00 din .lot_jurnal.log; loturi folosite: 17.5-K55, 17.5-L23, 17.5-K58 (3)
+  hook: maxim 54 s (lotul 17.5-K58, rularea 115636-1797272445867) din 11 rulari complete, 0 rulari «intrerupt» ignorate, prag 65 s
+  poarta_verificator: maxim 45 s (lotul 17.5-L23, rularea 917536-1797193193678) din 4 rulari complete, 0 rulari «intrerupt» ignorate, prag 54 s
+  poarta_pytest: maxim 656 s (lotul 17.5-K58, rularea 3747340-1797261419279) din 4 rulari complete, 0 rulari «intrerupt» ignorate, prag 788 s
+  poarta_plasa: maxim 7257 s (lotul 17.5-K58, rularea 3747340-1797262075522) din 4 rulari complete, 0 rulari «intrerupt» ignorate, prag 8709 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+fisiere_permise:
+  CLAUDE.md
+  DECIZII.md
+  DEFICIENTE.md
+  PREDARE_LANT.md
+  config/iconta-audit-nocturn.service (nou)
+  config/iconta-audit-nocturn.timer (nou)
+  core/audit_schema.py
+  core/echilibru_perioada.py
+  core/migrare_notificari_solicitare_client.py
+  core/migrari_registru.py
+  core/test_audit_schema.py
+  core/test_bon_cui_cumparator_17_5_P2.py
+  core/test_deficiente.py
+  core/test_dovada_firme_test.py
+  core/test_echilibru_legat.py
+  core/test_echilibru_perioada.py
+  core/test_exceptie_hook_17_5_U2.py
+  core/test_faze_verificator_16_4.py
+  core/test_garzi_17_5_S1.py
+  core/test_inchidere_publicare_migrare.py
+  core/test_izolare_structurala.py
+  core/test_jurnal_actiuni_17_5_L2.py
+  core/test_lot11_migrare_o_data.py
+  core/test_lot13_firme2_raport_z.py
+  core/test_lot13_migr_tva_preluat.py
+  core/test_lot13_portal_p2_notificari.py
+  core/test_migrare_17_5_k1.py
+  core/test_migrari_registru.py
+  core/test_mutant_zero.py
+  core/test_oracol_pasi_U756.py (nou)
+  core/test_plasa_modificabile_17_5_C0.py
+  core/test_poarta_baza_snapshot.py
+  core/test_poarta_lot.py
+  core/test_poarta_ordine.py
+  core/test_poarta_scurta.py
+  core/test_proba_fara_trimitere.py
+  core/test_reguli_publicare_migrare.py
+  core/test_securitate_17_5_S8.py
+  core/test_unelte_17_5_T.py
+  core/test_unelte_17_5_U.py
+  core/test_verificator_design_16_7.py
+  core/uc_comun.py
+  docs/dovezi/17_5_U756/ (nou)
+  scripts/asteapta_poarta.py
+  scripts/audit_cod_schema.py (nou)
+  scripts/audit_nocturn_contabil.py (nou)
+  scripts/baza_test.sh
+  scripts/calibreaza_16_1.py
+  scripts/calibreaza_16_1_C2.py
+  scripts/calibreaza_16_1_C3.py
+  scripts/calibreaza_16_3.py
+  scripts/calibreaza_16_3_a.py
+  scripts/calibreaza_16_4.py
+  scripts/calibreaza_17_5_T.py
+  scripts/calibreaza_17_5_U.py
+  scripts/califica_snapshot_test.py (nou)
+  scripts/cifre_referinta.py
+  scripts/dovada_firme_test.py
+  scripts/e2e_poarta.py
+  scripts/incheie_lot.sh
+  scripts/jurnal_lot.py
+  scripts/lanseaza_verificator.py
+  scripts/lot14_3_reclaseaza_117.py
+  scripts/oracol_pasi.py
+  scripts/poarta_baza.py
+  scripts/poarta_clasifica.py
+  scripts/poarta_lib.py
+  scripts/poarta_lot.sh
+  scripts/poarta_rulare.py
+  scripts/praguri_17_5_U756.txt (nou)
+  scripts/praguri_automate.py
+  scripts/productie_pass.py
+  scripts/protectie_snapshot_test.py (nou)
+  scripts/publica_lot.py
+  scripts/publica_lot.sh
+  scripts/raport_timp_lot.py
+  scripts/reguli_publicare_migrare.py
+  scripts/verifica_lista_17_5_T.py
+  scripts/verificator_design.py

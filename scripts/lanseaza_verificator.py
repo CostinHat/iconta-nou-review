@@ -296,6 +296,11 @@ def _lanseaza(a, sha, VP):
     if ref:
         print("[lanseaza_verificator] REFUZ: " + "; ".join(ref))
         return 1, False, (0, 0, 0, 0)
+    import oracol_pasi as OP
+    _asertiuni, erori_pasi = OP.parseaza(open(a.pasi_txt, encoding="utf-8").read())
+    if erori_pasi:   # [17.5-U756, AC705] fișierul arhitectului se citește cu același parser ÎNAINTEA parcurgerii: o eroare nu se pierde în tăcere
+        print("[lanseaza_verificator] REFUZ: %s: %s" % (a.pasi_txt, "; ".join(erori_pasi)))
+        return 1, False, (0, 0, 0, 0)
     _, motiv = text_scenariu(a.scenariu, a.sectiune)
     if motiv:
         print("[lanseaza_verificator] REFUZ: " + motiv)

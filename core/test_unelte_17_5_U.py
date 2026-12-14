@@ -894,3 +894,114 @@ def test_u2_main_tipareste_REIA_si_nu_scrie_in_poarta_verdicte_pe_reluare():
     assert d["verdict"] == "REIA_CURAT" and d["linie"] is None and d["ultima"] is None and len(d["stare"]["reluari"]) == 1
     d = R.decide(_stare_proaspata(), _rez(regresie=["frontend_test/e2e/e2e_y.py::test_y"]), True, [], "s1", "t1", "", "r" * 40)
     assert d["verdict"] == "REIA_ROSU" and d["linie"] is None and d["ultima"] == "scrie"
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+# [17.5-U756, AC753] rezerva punctuală (scripts/poarta_rulare.py::reluare_punctuala): o singură reluare, pe același SHA, a unicului nod istoric
+# picat din afara deltei; «trece» = verdictul consolidat VERDE, cu ROSU-ul inițial în istoric; orice alt caz = zero promovări.
+# Depozit de calificare: un director Git comun temporar (alt jurnal, altă stare), un `ruleaza` de probă care consemnează ce i se cere.
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+import threading
+import time
+
+sys.path.insert(0, os.path.join(RAD, "scripts"))
+import poarta_rulare as PR  # noqa: E402
+import publica_lot as PLB  # noqa: E402
+
+SHA_P = "a" * 40
+NOD = "frontend_test/e2e/e2e_semnale_istoric.py::test_ac348_semnale[F162]"
+MAN = "m" * 64
+
+
+def _punctual(tmp, **schimb):
+    comun = tmp / "comun"
+    comun.mkdir(parents=True, exist_ok=True)
+    clase = {k: [] for k in ("regresie", "restanta", "baza_mutata", "nou_regresie", "invalid", "infra", "asertiuni_scazute", "reparat", "noi_verzi")}
+    clase["regresie"] = list(schimb.get("regresii", [NOD]))
+    clase.update(schimb.get("clase", {}))
+    stare = {"complete": [{"sha": schimb.get("sha_ultima", SHA_P), "data": "x", "curat": False}], "reluari": [], "regresii": clase["regresie"],
+             "oprit": schimb.get("oprit")}
+    stare.update(schimb.get("stare", {}))
+    (comun / "lot_stare_17_5_P.json").write_text(json.dumps(stare))
+    (comun / "lot_picate_17_5_P.json").write_text(json.dumps({"sha": SHA_P, "picate": schimb.get("picate", [NOD]), "clase": clase}))
+    (comun / "poarta_verdicte.log").write_text("ROSU %s lucru/lot17-5p 2026-12-14T10:00:00+02:00 manifest=%s completa lot=17.5-P\n" % (SHA_P, MAN))
+    return comun
+
+
+def _apel(comun, rezultat="trece", fisiere_lot=(), bt=None, manifest=MAN, snapshot_ok=True, alte=(), cereri=None, intarziere=0):
+    cereri = [] if cereri is None else cereri
+
+    def ruleaza(ids, e2e):
+        cereri.append((list(ids), list(e2e)))
+        time.sleep(intarziere)
+        teste = [] if rezultat == "necolectat" else [{"nume": NOD, "rezultat": "trece" if rezultat == "trece" else "pica", "infra": rezultat == "infra"}]
+        return {"plasa_e2e": 1.0}, teste + [dict(t) for t in alte]
+    bt = [{"nume": NOD, "rezultat": "trece"}] if bt is None else bt
+    return PR.reluare_punctuala(str(comun), "17_5_P", "17.5-P", SHA_P, "lucru/lot17-5p", bt, set(fisiere_lot), manifest, snapshot_ok, ruleaza,
+                                "2026-12-14T11:00:00", "2026-12-14T11:00:00+02:00"), cereri
+
+
+def _verdicte_p(comun):
+    return (comun / "poarta_verdicte.log").read_text().splitlines()
+
+
+def test_ac753_p1_un_nod_istoric_reluat_o_data_si_consolidat(tmp_path):
+    comun = _punctual(tmp_path)
+    (cod, mesaj), cereri = _apel(comun)
+    assert cod == 0, mesaj
+    assert cereri == [([], ["e2e_semnale_istoric.py::test_ac348_semnale[F162]"])], "se execută exclusiv nodul picat"
+    v = _verdicte_p(comun)
+    assert v[0].startswith("ROSU %s " % SHA_P), "roșul inițial rămâne în istoric"
+    assert v[1].startswith("VERDE %s " % SHA_P) and " completa " in v[1] and "consolidat:reluare_punctuala" in v[1] and ("manifest=" + MAN) in v[1]
+    stare = json.loads((comun / "lot_stare_17_5_P.json").read_text())
+    assert stare["complete"][-1]["curat"] is False and stare["consolidari"][SHA_P]["nod"] == NOD
+    assert stare["reluari_punctuale"][SHA_P]["rezultat"] == "trece" and stare["reluari"] == []
+    assert PLB.rulare_completa_curata(stare) is True
+    picate = json.loads((comun / "lot_picate_17_5_P.json").read_text())
+    assert picate["picate"] == [] and not any(picate["clase"][k] for k in PR.C.CURAT)
+    rosu = json.loads((comun / ("lot_picate_17_5_P.rosu_%s.json" % SHA_P)).read_text())
+    assert rosu["clase"]["regresie"] == [NOD]
+
+
+@pytest.mark.parametrize("caz,schimb,apel,motiv", [
+    ("eșec repetat", {}, dict(rezultat="pica"), "pica"),
+    ("modul din delta lotului", {}, dict(fisiere_lot={"frontend_test/e2e/e2e_semnale_istoric.py"}), "delta lotului"),
+    ("roșu neeligibil amestecat", dict(clase={"nou_regresie": ["core/test_nou.py::test_x"]}), {}, "neeligibil"),
+    ("două noduri picate", dict(regresii=[NOD, "core/test_a.py::test_b"], picate=[NOD, "core/test_a.py::test_b"]), {}, "un singur nod"),
+    ("nod lipsă din rulare", dict(regresii=[NOD + " (a dispărut din rulare)"], picate=[NOD + " (a dispărut din rulare)"]), {}, "colectat"),
+    ("nod necolectat la reluare", {}, dict(rezultat="necolectat"), "necolectat"),
+    ("nu e istoric verde pe bază", {}, dict(bt=[]), "istoric"),
+    ("depășire AC197", dict(stare={"candidati_opriti": {SHA_P: "poarta_plasa 9000 > 8709"}}), {}, "AC197"),
+    ("lot oprit", dict(oprit="a doua regresie de lot nouă"), {}, "OPRIT"),
+    ("eroare de mediu la reluare", {}, dict(rezultat="infra"), "infra"),
+    ("identitate schimbată: manifest", {}, dict(manifest="n" * 64), "identitate"),
+    ("identitate schimbată: snapshot", {}, dict(snapshot_ok=False), "identitate"),
+    ("identitate schimbată: alt SHA", dict(sha_ultima="b" * 40), {}, "nu e o rulare roșie"),
+    ("succes parțial nu acoperă alt nod", {}, dict(alte=[{"nume": "core/test_a.py::test_b", "rezultat": "pica"}]), "pica"),
+])
+def test_ac753_p2_zero_promovari(tmp_path, caz, schimb, apel, motiv):
+    comun = _punctual(tmp_path, **schimb)
+    inainte = _verdicte_p(comun)
+    (cod, mesaj), cereri = _apel(comun, **apel)
+    assert cod == 1 and motiv in mesaj, (caz, mesaj)
+    assert _verdicte_p(comun) == inainte, "nicio linie VERDE"
+    stare = json.loads((comun / "lot_stare_17_5_P.json").read_text())
+    assert not stare.get("consolidari") and PLB.rulare_completa_curata(stare) is False
+    assert len(cereri) <= 1 and all(c == ([], ["e2e_semnale_istoric.py::test_ac348_semnale[F162]"]) for c in cereri), "numai nodul picat"
+
+
+def test_ac753_p2_a_doua_cerere_si_cererile_simultane(tmp_path):
+    comun = _punctual(tmp_path)
+    (cod, _), _c = _apel(comun, rezultat="pica")
+    assert cod == 1
+    (cod2, mesaj2), cereri2 = _apel(comun)
+    assert cod2 == 1 and "deja consumată" in mesaj2 and cereri2 == []
+    comun2 = _punctual(tmp_path / "simultan")
+    rez, cereri = [], []
+    fire = [threading.Thread(target=lambda: rez.append(_apel(comun2, cereri=cereri, intarziere=0.5)[0])) for _ in range(2)]
+    for f in fire:
+        f.start()
+    for f in fire:
+        f.join()
+    assert sorted(c for c, _ in rez) == [0, 1] and len(cereri) == 1, rez
+    assert sum(1 for ln in _verdicte_p(comun2) if ln.startswith("VERDE ")) == 1

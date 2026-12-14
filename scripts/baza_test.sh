@@ -1,6 +1,9 @@
 #!/bin/sh
 # baza_test.sh — snapshot și restaurare ale bazei de TEST (comanda 16.0, pct.2b + completarea 2, pct.G).
-#   baza_test.sh salveaza     pg_dump -Fc al bazei iconta_test în ~/backups_test/iconta_test.dump
+#   baza_test.sh salveaza --destinatie <director>   pg_dump -Fc al bazei iconta_test într-o generație NOUĂ <director>/iconta_test.dump
+#     [17.5-U756, AC756] destinația se dă explicit; sub lacăt și înainte de orice deschidere pentru scriere se confruntă (scripts/protectie_snapshot_test.py)
+#     cu ținta efectivă a profilului, cu snapshoturile aprobate (fișele de pornire, profilurile ~/.iconta/test*.env, ~/.iconta/snapshoturi_aprobate.txt)
+#     și cu o generație existentă; dumpul se scrie într-un fișier parțial, se verifică (pg_restore -l) și se publică atomic (ln, fără suprascriere).
 #   baza_test.sh restaureaza  pg_restore --clean --if-exists în iconta_test
 # REFUZ MECANIC (pct.G): numele bazei se citește din conexiunea efectivă (SELECT current_database()); orice nume diferit de iconta_test = refuz,
 # înainte de orice scriere. Conexiunea vine numai din ~/.iconta/test.env (rolul de test nu are CONNECT pe producție).
@@ -10,7 +13,13 @@
 set -u
 . "$(dirname "$0")/lacat_test.sh"
 ACTIUNE="${1:-}"
-case "$ACTIUNE" in salveaza|restaureaza|stare|verifica|identitate) ;; *) echo "[baza_test] folosire: baza_test.sh salveaza|restaureaza [--fara-lucrator]|stare|verifica|identitate"; exit 2 ;; esac
+case "$ACTIUNE" in salveaza|restaureaza|stare|verifica|identitate) ;; *) echo "[baza_test] folosire: baza_test.sh salveaza --destinatie <director>|restaureaza [--fara-lucrator]|stare|verifica|identitate"; exit 2 ;; esac
+DESTINATIE=""; DEST_DAT=0
+if [ "$ACTIUNE" = salveaza ]; then
+    [ "${2:-}" = "--destinatie" ] && [ $# -ge 3 ] && { DESTINATIE="$3"; DEST_DAT=1; }
+    [ "$DEST_DAT" = 1 ] || { echo "[baza_test] REFUZ: salveaza cere destinația explicit: baza_test.sh salveaza --destinatie <director nou> (AC756); nimic nu s-a deschis pentru scriere"; exit 2; }
+fi
+DIR_MEDIU="${BAZA_TEST_DIR:-}"   # [AC756] ținta din mediu, citită ÎNAINTE de profil (profilul o suprascrie)
 # 16.1-C3 pct.2: salveaza / restaureaza (și verifica, care citește baza) intră numai cu lacătul pe iconta_test și 8019 (reentrant sub poarta_lot.sh)
 case "$ACTIUNE" in salveaza|restaureaza) lacat_test_ia ;; esac
 ENV_FILE="${BAZA_TEST_ENV:-$HOME/.iconta/test.env}"
@@ -22,7 +31,7 @@ if [ "$BAZA" != "iconta_test" ]; then
     exit 1
 fi
 DIR="${BAZA_TEST_DIR:-$HOME/backups_test}"
-mkdir -p "$DIR"
+[ "$ACTIUNE" = salveaza ] || mkdir -p "$DIR"   # [AC756] salvarea nu creează nimic înaintea confruntării
 T0=$(date +%s)
 TEMP="${E2E_TEMP:-/tmp/e2e_poarta}"
 Q() { psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d iconta_test -Atq -c "$1"; }
@@ -87,8 +96,18 @@ SQL
     exit 0
 fi
 if [ "$ACTIUNE" = salveaza ]; then
-    pg_dump -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d iconta_test -Fc -f "$DIR/iconta_test.dump" || exit 1
-    echo "[baza_test] salvat $DIR/iconta_test.dump sha256=$(sha256sum "$DIR/iconta_test.dump" | cut -d' ' -f1) in $(( $(date +%s) - T0 ))s"
+    # [AC756] confruntarea, sub lacăt, înainte de orice scriere; apoi generația nouă: fișier parțial, verificare, publicare atomică fără suprascriere
+    FINAL=$(python3 "$(dirname "$0")/protectie_snapshot_test.py" verifica "$DESTINATIE" "$DIR" "$DIR_MEDIU") || { echo "$FINAL"; exit 1; }
+    GEN=$(dirname "$FINAL"); mkdir -p "$GEN" || exit 1
+    PARTIAL="$GEN/.iconta_test.dump.partial.$$"
+    trap 'rm -f "$PARTIAL"' EXIT; trap 'rm -f "$PARTIAL"; exit 1' INT TERM HUP
+    pg_dump -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d iconta_test -Fc -f "$PARTIAL" || { echo "[baza_test] EROARE: pg_dump a eșuat; nicio generație publicată în $GEN"; exit 1; }
+    pg_restore -l "$PARTIAL" > /dev/null 2>&1 || { echo "[baza_test] EROARE: dumpul parțial nu se citește (pg_restore -l); nicio generație publicată în $GEN"; exit 1; }
+    ln "$PARTIAL" "$FINAL" 2>/dev/null || { echo "[baza_test] REFUZ: $FINAL a apărut între timp (salvare concurentă); generația existentă rămâne neatinsă"; exit 1; }
+    rm -f "$PARTIAL"
+    SHA=$(sha256sum "$FINAL" | cut -d' ' -f1)
+    printf "%s  %s\nsursa: iconta_test@%s:%s\ndata: %s\n" "$SHA" "iconta_test.dump" "$DB_HOST" "$DB_PORT" "$(date -Iseconds)" > "$GEN/iconta_test.dump.recipisa"
+    echo "[baza_test] salvat $FINAL sha256=$SHA in $(( $(date +%s) - T0 ))s (generație nouă; recipisa $GEN/iconta_test.dump.recipisa)"
 else
     [ -f "$DIR/iconta_test.dump" ] || { echo "[baza_test] REFUZ: lipsește snapshotul $DIR/iconta_test.dump"; exit 1; }
     # conexiunile deschise la iconta_test (serverul de lucru 8019, lucrători) se termină întâi; serverul 8019 își reface pool-ul singur la prima cerere (README)

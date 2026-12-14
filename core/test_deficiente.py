@@ -491,3 +491,62 @@ def test_manifestul_capturilor_descrie_discul():
             assert json.load(io.open(m, encoding="utf-8")) == pe_disc, (
                 "%s nu mai descrie capturile de pe disc — regenerează: python scripts/dovada_firme_test.py --amprente=%s > %s"
                 % (os.path.relpath(m, _RAD), director, os.path.relpath(m, _RAD)))
+
+
+def test_ac758_codurile_permanente_raman_rezervate_iar_jurnalul_neatins():
+    """[17.5-U756, AC758 / C358] (aici, lângă registrul deficiențelor: scenariul C358 rămâne test permanent) Sincronizarea copiei pe o bază migrată (operatori cu cod permanent, jurnal numai-adăugare): scoaterea conturilor copiei
+    (`_sterge_referintele` pe `users`, apoi ștergerea conturilor; de două ori, ca la o resincronizare; scoaterea completă cu schemele e în proba lotului) trece; codurile operatorilor celor doi utilizatori sintetici rămân rezervate, cu `cont_id` nul
+    (ON DELETE SET NULL, citit din catalog); jurnalul acțiunilor e identic; ștergerea unui cod rămâne refuzată; utilizatorii copiei au dispărut;
+    cabinetul celălalt rămâne intact. MUTAȚIE: filtrul `confdeltype IN ('a', 'r')` scos din `_sterge_referintele` -> declanșatorul codului
+    permanent refuză ștergerea -> pică. Pe baza de TEST, în ROLLBACK."""
+    import pytest
+    from core import db, mediu_test
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+    import dovada_firme_test as d
+    if mediu_test.motive(os.environ):
+        pytest.skip("numai pe baza de test")
+    db.init_pool()
+    with db.get_conn() as c:
+        with c.cursor() as cur:
+            cur.execute("SELECT to_regclass('public.operatori') IS NOT NULL AND to_regclass('public.jurnal_actiuni') IS NOT NULL")
+            if not cur.fetchone()[0]:
+                pytest.skip("baza de test nu e migrată (operatori / jurnal_actiuni)")
+            cur.execute("SELECT c.confdeltype FROM pg_constraint c WHERE c.conrelid = 'public.operatori'::regclass AND c.contype = 'f' "
+                        "AND c.confrelid = 'public.users'::regclass")
+            assert cur.fetchone()[0] == "n", "operatori.cont_id -> users: ON DELETE SET NULL (catalog)"
+            cur.execute("INSERT INTO public.accounting_firms (nume) VALUES (%s) RETURNING id", ("Probă AC758" + d.MARCAJ_CABINET,))
+            cab = cur.fetchone()[0]
+            cur.execute("INSERT INTO public.accounting_firms (nume) VALUES ('Cabinet străin AC758') RETURNING id")
+            strain = cur.fetchone()[0]
+            uids = []
+            for i, cabinet in ((1, cab), (2, cab), (3, strain)):
+                cur.execute("INSERT INTO public.users (email, password_hash, accounting_firm_id) VALUES (%s, 'x', %s) RETURNING id",
+                            ("ac758.%d@sesiuneab.test" % i, cabinet))
+                uids.append(cur.fetchone()[0])
+            coduri = []
+            for uid in uids:   # codul permanent se atribuie la crearea contului (declanșatorul bazei); se citește, nu se scrie
+                cur.execute("SELECT cod FROM public.operatori WHERE cont_id = %s", (uid,))
+                r = cur.fetchone()
+                if r is None:
+                    cur.execute("INSERT INTO public.operatori (cont_id) VALUES (%s) RETURNING cod", (uid,))
+                    r = cur.fetchone()
+                coduri.append(r[0])
+            cur.execute("SELECT count(*), coalesce(max(id), 0), md5(coalesce(string_agg(id::text || descriere, '|' ORDER BY id), '')) FROM public.jurnal_actiuni")
+            jurnal = cur.fetchone()
+            for _rulare in (1, 2):   # sincronizarea, apoi repetarea ei: referințele, apoi conturile copiei (pașii lui _sterge_copia pentru utilizatori)
+                d._sterge_referintele(cur, "users", uids[:2])
+                cur.execute("DELETE FROM public.users WHERE id = ANY(%s)", (uids[:2],))
+            cur.execute("SELECT cod, cont_id FROM public.operatori WHERE cod = ANY(%s)", (coduri,))
+            dupa = dict(cur.fetchall())
+            assert dupa == {coduri[0]: None, coduri[1]: None, coduri[2]: uids[2]}, "codurile rămân rezervate, cu contul nul"
+            cur.execute("SELECT count(*), coalesce(max(id), 0), md5(coalesce(string_agg(id::text || descriere, '|' ORDER BY id), '')) FROM public.jurnal_actiuni")
+            assert cur.fetchone() == jurnal, "jurnalul numai-adăugare rămâne identic"
+            cur.execute("SELECT count(*) FROM public.users WHERE id = ANY(%s)", (uids[:2],))
+            assert cur.fetchone()[0] == 0, "utilizatorii copiei au dispărut"
+            cur.execute("SELECT count(*) FROM public.accounting_firms WHERE id = %s", (strain,))
+            assert cur.fetchone()[0] == 1, "cabinetul celălalt rămâne intact"
+            cur.execute("SAVEPOINT ac758")
+            with pytest.raises(Exception, match="(?i)permanent|operator|cod"):
+                cur.execute("DELETE FROM public.operatori WHERE cod = %s", (coduri[0],))
+            cur.execute("ROLLBACK TO SAVEPOINT ac758")
+        c.rollback()

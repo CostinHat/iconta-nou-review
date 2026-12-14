@@ -1,0 +1,15 @@
+[Unit]
+Description=iConta — control nocturn: debit = credit și orfani pe fiecare firmă și perioadă (AC708, 17.5-U756), numai citire
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=costin
+WorkingDirectory=/home/costin/iconta_nou
+ExecStart=/home/costin/iconta_nou/venv/bin/python /home/costin/iconta_nou/scripts/audit_nocturn_contabil.py --profil /home/costin/.iconta/db.env --iesire /home/costin/audit_nocturn
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/home/costin/audit_nocturn
+# 0 = toate «ok», 1 = abateri, 2 = eroare de citire: amândouă rămân vizibile ca eșec al serviciului (journalctl -u iconta-audit-nocturn.service)
+SuccessExitStatus=0

@@ -192,14 +192,18 @@ def _ceas(etape, nume, t0):
 def _sterge_referintele(cur, tinta, ids):
     """Rândurile din `public` care trimit, prin cheie străină, la `public.<tinta>` cu unul din `ids` (copia): o dovadă care scrie pe copie
     poate lăsa rânduri în orice tabel legat de cabinet / utilizatori / firme (de ex. `migrare_status` după un import), iar scoaterea
-    cabinetului s-ar opri pe cheia lor. Cheile se citesc din catalog, nu dintr-o listă scrisă de mână."""
+    cabinetului s-ar opri pe cheia lor. Cheile se citesc din catalog, nu dintr-o listă scrisă de mână.
+    [17.5-U756, AC758 / C358] Se șterg explicit NUMAI rândurile legate prin chei NO ACTION / RESTRICT (cele care ar opri scoaterea); cheile
+    ON DELETE SET NULL (ex. `operatori.cont_id`: codul permanent rămâne rezervat, cu contul nul) și ON DELETE CASCADE le aplică baza la
+    ștergerea rândului-țintă. Înainte, ștergerea explicită lovea codurile permanente (declanșatorul `operatori_cod_permanent`) și sincronizarea
+    cădea pe copia migrată."""
     if not ids:
         return
     cur.execute("""SELECT cl.relname, a.attname FROM pg_constraint c JOIN pg_class cl ON cl.oid = c.conrelid
                    JOIN pg_namespace n ON n.oid = cl.relnamespace JOIN pg_class tg ON tg.oid = c.confrelid
                    JOIN pg_namespace tn ON tn.oid = tg.relnamespace JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
                    WHERE c.contype = 'f' AND n.nspname = 'public' AND tn.nspname = 'public' AND tg.relname = %s
-                     AND array_length(c.conkey, 1) = 1 AND cl.relname NOT IN ('tenants', 'users')""", (tinta,))
+                     AND array_length(c.conkey, 1) = 1 AND cl.relname NOT IN ('tenants', 'users') AND c.confdeltype IN ('a', 'r')""", (tinta,))
     for tabel, col in cur.fetchall():
         cur.execute('DELETE FROM public."%s" WHERE "%s" = ANY(%%s)' % (tabel, col), (list(ids),))
 

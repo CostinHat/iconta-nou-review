@@ -4,6 +4,8 @@
                    toate treptele rulează, fără oprire la prima roșie; clasificarea față de docs/dovezi/<lot>/baza.json (scripts/poarta_clasifica.py). Cel mult două pe lot.
                    Numai ea scrie VERDE în <git-common-dir>/poarta_verdicte.log.
   --reia           reluarea după roșu: numai numele picate + testele fișierelor schimbate de la commitul roșu; cel mult două pe lot; nu e rulare completă și nu scrie VERDE.
+  --reluare-punctuala  [17.5-U756, AC753] pe același SHA, după o rulare completă roșie cu un singur nod istoric picat din afara deltei: numai acel nod, o singură dată
+                   pe SHA; «trece» = verdictul consolidat VERDE (ROSU-ul inițial rămâne în istoric); orice alt caz = refuz, fără promovare (`reluare_punctuala`).
 Refuzuri (ieșire 1, cu numele): fără POARTA_PLASA_FIX=scripts/plasa_16_2.manifest, manifest nepotrivit, lipsa baza.json, baza care nu e merge-base cu main sau cu alt hash de
 manifest, arbore murdar, SHA deja judecat, lot oprit, a treia rulare completă / a treia reluare, la reluare un fișier în afara celor permise (git diff --name-only <roșu>..HEAD).
 Ieșire: 0 = curat, 1 = refuz sau roșu, 3 = oprire (baza s-a mișcat / a doua regresie nouă / infrastructură / a treia încercare infra consecutivă), 4 = încercare infra [17.5-U].
@@ -200,6 +202,98 @@ def decide(stare, rez, reia, noi, sha, acum, motiv_infra="", rosu=None, tip_infr
             "cod": 3 if oprire else (0 if curat else 1)}
 
 
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+# [17.5-U756, AC753] REZERVA PUNCTUALĂ: o singură reluare, pe același SHA, a unicului nod istoric picat din afara deltei (modelul F162 / C343).
+# Activarea în lanțul oficial e ulterioară publicării U756 (poarta U756 judecă după regulile de pe E). `poarta_lot.sh --reluare-punctuala`.
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+def eligibil_punctual(stare, picate_doc, sha, fisiere_lot, bt, verdicte, manifest_hash, snapshot_ok):
+    """PURĂ. (nod, None) dacă reluarea punctuală e permisă pentru `sha`, altfel (None, motivul refuzului). Condiții: lot neoprit, candidat neoprit (AC197),
+    ultima rulare completă e chiar `sha` și e roșie (rândul ROSU … completa, fără VERDE), nicio reluare punctuală anterioară pe `sha`, aceeași identitate
+    (manifestul din rândul ROSU, snapshotul bazei), clasificarea are UN SINGUR nod picat, în clasa «regresie», colectat, nu de sesiune, din afara deltei
+    lotului și verde pe bază (istoric); orice altă clasă din `poarta_clasifica.CURAT` nevidă = roșu neeligibil."""
+    if stare.get("oprit"):
+        return None, "lotul e OPRIT: %s" % stare["oprit"]
+    if sha in stare.get("candidati_opriti", {}):
+        return None, "candidatul e oprit după roșu (AC197): %s" % stare["candidati_opriti"][sha]
+    if sha in stare.get("reluari_punctuale", {}):
+        return None, "reluarea punctuală a lui %s a fost deja consumată (%s)" % (sha[:12], stare["reluari_punctuale"][sha].get("rezultat"))
+    if not stare.get("complete") or stare["complete"][-1]["sha"] != sha or stare["complete"][-1]["curat"]:
+        return None, "ultima rulare completă nu e o rulare roșie pe %s" % sha[:12]
+    rosii = [v for v in verdicte if v[:2] == ["ROSU", sha] and "completa" in v]
+    if not rosii or any(v[:2] == ["VERDE", sha] for v in verdicte):
+        return None, "fără rândul ROSU al rulării complete pe %s (sau există deja VERDE)" % sha[:12]
+    if "manifest=%s" % manifest_hash not in rosii[-1]:
+        return None, "identitate schimbată: manifestul diferă de cel al rulării roșii"
+    if not snapshot_ok:
+        return None, "identitate schimbată: snapshotul bazei de test diferă de cel al bazei"
+    if not picate_doc or picate_doc.get("sha") != sha:
+        return None, "clasificarea rulării roșii nu e a lui %s" % sha[:12]
+    clase = picate_doc.get("clase") or {}
+    if any(clase.get(k) for k in C.CURAT if k != "regresie"):
+        return None, "roșu neeligibil: " + "; ".join("%s %s" % (k, ", ".join(clase[k][:3])) for k in C.CURAT if k != "regresie" and clase.get(k))
+    picate = picate_doc.get("picate") or []
+    reg = clase.get("regresie") or []
+    if len(picate) != 1 or reg != picate:
+        return None, "nu e un singur nod picat (%d picate, %d regresii)" % (len(picate), len(reg))
+    nod = picate[0]
+    if nod.endswith("(a dispărut din rulare)") or nod.endswith("::sesiune") or "::" not in nod:
+        return None, "nodul %s nu e un test colectat" % nod
+    if L.cheie_asertiuni(nod)[0] in fisiere_lot or any(nod.startswith(f + "::") for f in fisiere_lot):
+        return None, "nodul %s e în delta lotului" % nod
+    if not any(t["nume"] == nod and t.get("rezultat") == "trece" for t in bt):
+        return None, "nodul %s nu e un test istoric verde pe bază" % nod
+    return nod, None
+
+
+def reluare_punctuala(comun, lotf, lot, sha, ram, bt, fisiere_lot, manifest_hash, snapshot_ok, ruleaza, acum, data_v):
+    """Execută rezerva punctuală: rezervarea exclusivă pe SHA (a doua cerere, și simultană, e refuzată), rularea EXCLUSIV a nodului picat (`ruleaza(pytest_ids,
+    e2e_doar)` -> (trepte, teste)), apoi consolidarea: numai «trece» pe exact acel nod, fără nicio altă picătură sau infrastructură, promovează la VERDE (rândul
+    «VERDE … completa … consolidat:reluare_punctuala», cu rândul ROSU inițial păstrat în istoric). -> (cod, mesaj): 0 = consolidat VERDE, 1 = refuz / rămâne roșu."""
+    f_stare, f_picate = os.path.join(comun, "lot_stare_%s.json" % lotf), os.path.join(comun, "lot_picate_%s.json" % lotf)
+    jv = os.path.join(comun, "poarta_verdicte.log")
+    stare = json.load(open(f_stare)) if os.path.exists(f_stare) else {"complete": [], "reluari": [], "regresii": [], "oprit": None}
+    picate_doc = json.load(open(f_picate)) if os.path.exists(f_picate) else None
+    verdicte = [ln.split() for ln in open(jv, encoding="utf-8")] if os.path.exists(jv) else []
+    nod, motiv = eligibil_punctual(stare, picate_doc, sha, fisiere_lot, bt, verdicte, manifest_hash, snapshot_ok)
+    if motiv:
+        return 1, "reluare punctuală refuzată: " + motiv
+    rez_cale = os.path.join(comun, "reluare_punctuala_%s_%s.json" % (lotf, sha))
+    try:
+        fd = os.open(rez_cale, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        return 1, "reluare punctuală refuzată: rezervarea pe %s există deja (o singură reluare pe SHA)" % sha[:12]
+    os.write(fd, json.dumps(dict(lot=lot, sha=sha, nod=nod, pid=os.getpid(), la=acum)).encode())
+    os.close(fd)
+    cale, test = nod.split("::", 1)
+    e2e = "e2e_" in os.path.basename(cale)
+    trepte, cand = ruleaza([] if e2e else [nod], ["%s::%s" % (os.path.basename(cale), test)] if e2e else [])
+    alt = [t for t in cand if t["nume"] != nod and (t.get("rezultat") != "trece" or t.get("infra"))]
+    al_nodului = [t for t in cand if t["nume"] == nod]
+    if not al_nodului:
+        rezultat = "necolectat"
+    elif any(t.get("infra") for t in cand):
+        rezultat = "infra"
+    elif al_nodului[0].get("rezultat") == "trece" and not alt:
+        rezultat = "trece"
+    else:
+        rezultat = "pica"
+    stare.setdefault("reluari_punctuale", {})[sha] = dict(nod=nod, rezultat=rezultat, data=acum, rosu=picate_doc.get("sha"),
+                                                         alte=[t["nume"] for t in alt][:10], durata=trepte)
+    istoric = os.path.join(comun, "lot_picate_%s.rosu_%s.json" % (lotf, sha))
+    if not os.path.exists(istoric):
+        json.dump(picate_doc, open(istoric, "w"), indent=1, ensure_ascii=False)
+    if rezultat != "trece":
+        json.dump(stare, open(f_stare, "w"), indent=1)
+        return 1, "reluare punctuală: nodul %s %s; verdictul rămâne ROSU" % (nod, rezultat)
+    stare.setdefault("consolidari", {})[sha] = dict(curat=True, nod=nod, rosu=istoric, reluare=rez_cale, data=acum)
+    json.dump(stare, open(f_stare, "w"), indent=1)
+    clase = {k: [n for n in v if n != nod] for k, v in picate_doc["clase"].items()}
+    json.dump({"sha": sha, "picate": [], "clase": clase, "consolidat_din": dict(rosu=istoric, reluare_punctuala=nod)},
+              open(f_picate, "w"), indent=1, ensure_ascii=False)
+    L.adauga_verdict_consolidat(jv, sha, ram, data_v, manifest_hash, lot, nod)
+    return 0, "reluare punctuală: nodul %s trece; verdict consolidat VERDE pe %s (ROSU inițial păstrat: %s)" % (nod, sha[:12], istoric)
+
+
 def scrie_stare(d, f_stare, f_picate, sha, picate_acum, rez):
     """Scrie fișierele de stare cerute de `decide`: lot_stare_<lot>.json întotdeauna, lot_picate_<lot>.json numai când `scrie_picate` (o încercare infra nu îl scrie)."""
     json.dump(d["stare"], open(f_stare, "w"), indent=1)
@@ -270,6 +364,20 @@ def _main(argv):
     if sha in stare.get("candidati_opriti", {}):   # [17.5-Q12, AC197] candidatul oprit după roșu nu mai primește nicio rulare
         return refuz("candidatul %s e oprit după poarta roșie (AC197): %s. Un commit corectiv distinct poate folosi poarta completă rămasă." % (sha[:12], stare["candidati_opriti"][sha]))
     jv = os.path.join(comun, "poarta_verdicte.log")
+    if "--reluare-punctuala" in argv:
+        # [17.5-U756, AC753] singura intrare pe un SHA deja judecat: rezerva punctuală, cu eligibilitatea și limitele din `reluare_punctuala`
+        import poarta_baza as PB
+        try:
+            snapshot_ok = PB._amprenta_dump(RAD) == an.get("snapshot_arhiva_sha256")
+        except OSError:
+            snapshot_ok = False
+        fl = set(lista("diff", "--name-only", an["commit_baza"], "HEAD"))
+        acum = datetime.datetime.now().isoformat(timespec="seconds")
+        cod, mesaj = reluare_punctuala(comun, lotf, lot, sha, ram, baza["teste"], fl, L.hash_fisier(os.path.join(RAD, L.MANIFEST)), snapshot_ok,
+                                       lambda ids, e2e: L.ruleaza_trepte(RAD, J, lot, ids, e2e, detalii="reluare_punctuala " + JL.hash_scripturi(RAD), verificator=False),
+                                       acum, datetime.datetime.now().astimezone().isoformat(timespec="seconds"))
+        print("[poarta] " + mesaj)
+        return cod
     if os.path.exists(jv) and any(ln.split()[1:2] == [sha] and ln.split()[0] in ("VERDE", "ROSU") for ln in open(jv, encoding="utf-8")):
         return refuz("%s are deja verdict." % sha[:8])
     fisiere_lot = set(lista("diff", "--name-only", an["commit_baza"], "HEAD"))

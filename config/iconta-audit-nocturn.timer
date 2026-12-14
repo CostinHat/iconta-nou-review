@@ -1,0 +1,10 @@
+[Unit]
+Description=iConta — programarea controlului nocturn debit = credit și orfani (AC708, 17.5-U756)
+
+[Timer]
+OnCalendar=*-*-* 03:40:00 Europe/Bucharest
+Persistent=true
+Unit=iconta-audit-nocturn.service
+
+[Install]
+WantedBy=timers.target

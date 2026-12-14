@@ -80,10 +80,15 @@ def echilibru_perioada_db(conn, schema, an, luna, doar_validate=True):
             "WHERE i.data >= %%s AND i.data < %%s %s" % (schema, schema, filtru),
             (inceput, sfarsit))
         linii = [{"inregistrare_id": r[0], "cont_debit": r[1], "cont_credit": r[2], "suma": r[3]} for r in cur.fetchall()]
+        # [17.5-U756, AC708] orfanii se citesc FĂRĂ join: o linie a cărei înregistrare lipsește n-are dată, iar join-ul de mai sus o excludea
+        # (numărul ieșea mereu 0). Orfanul n-are perioadă: numărul e al firmei (aceleași linii la orice perioadă a ei).
+        cur.execute("SELECT l.inregistrare_id, l.cont_debit, l.cont_credit, l.suma FROM %s.inregistrari_linii l "
+                    "WHERE NOT EXISTS (SELECT 1 FROM %s.inregistrari i WHERE i.id = l.inregistrare_id)" % (schema, schema))
+        fara_antet = [{"inregistrare_id": r[0], "cont_debit": r[1], "cont_credit": r[2], "suma": r[3]} for r in cur.fetchall()]
         cur.execute("SELECT id FROM %s.inregistrari" % schema)
         id_uri = {r[0] for r in cur.fetchall()}
     sd, sc, echilibrat = echilibru_perioada(linii)
-    orf = orfani(linii, id_uri)
+    orf = orfani(linii + fara_antet, id_uri)
     return {"an": an, "luna": luna, "sigma_debit": sd, "sigma_credit": sc,
             "echilibrat": echilibrat, "diferenta": sd - sc, "orfani": len(orf)}
 

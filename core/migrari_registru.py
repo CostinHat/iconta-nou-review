@@ -1111,11 +1111,9 @@ def main(argv):
     elif cmd == "backup-inainte":
         print("backup-inainte se folosește numai cu --productie")
         return 2
-    # Pentru repetiția pe copia de test, aceeași identitate ca în confirmarea planului.
-    if not productie and cmd == "ruleaza" and rest == ["core/migrare_17_5_k56.py"]:
-        commit = _git("rev-parse", "--verify", "HEAD^{commit}").strip()
-    else:
-        commit = _git("rev-parse", "--short", "HEAD").strip()
+    # [17.5-U756, AC810] SHA-ul COMPLET al commitului în orice rând nou (rulata, marcata), pe orice bază: confirmarea compară cu SHA-ul complet
+    # (scripts/reguli_publicare_migrare.py), iar prefixul scurt nu leagă rândul de operație (înainte: complet numai pentru repetiția K56 pe copie).
+    commit = _git("rev-parse", "--verify", "HEAD^{commit}").strip()
     if cmd == "baza":
         migrari = migrari_la_commit(rest[0])
         _cu_registrul(lambda cur: [inregistreaza(cur, f, a, "baza", rest[0][:8], "baza registrului 09.10.2026: rulată înainte "

@@ -14,11 +14,26 @@ import verifica_pas as VP  # noqa: E402
 CAMPURI = ("id", "pas", "ecran", "operator", "valoare", "descriere", "sursa")
 
 
+#: [17.5-U756, AC705] identificatorul unei aserțiuni (a.1, b.12, …): primul câmp al unui rând de pas
+_ID_PAS = re.compile(r"^[a-z]{1,3}\.[0-9]+[a-z]?$")
+
+
+def e_rand_pas(ln):
+    """Rândul `ln` e un pas al oracolului (7 câmpuri separate prin « | », primul un identificator de aserțiune)?"""
+    p = [x.strip() for x in ln.split(" | ")]
+    return len(p) == len(CAMPURI) and bool(_ID_PAS.match(p[0]))
+
+
 def parseaza(text):
-    """-> ([rânduri {id, pas, ecran, operator, valoare, descriere, sursa}], [erori]). Antetul (primul rând și „Format:”) se sare; un rând cu alt număr de câmpuri sau cu operator
-    necunoscut e eroare, nu e ghicit."""
+    """-> ([rânduri {id, pas, ecran, operator, valoare, descriere, sursa}], [erori]). Antetul (primul rând, titlul lotului, și „Format:”) se sare; un rând cu alt număr de câmpuri
+    sau cu operator necunoscut e eroare, nu e ghicit. [17.5-U756, AC705] Un prim rând care e el însuși un pas NU se sare tăcut: e eroare (refuz explicit, cu rândul și remediul),
+    fiindcă fișierul arhitectului începe cu titlul; forma documentară (docs/dovezi/<lot>/pasi.txt, un ID pe rând) are alt cititor: `citeste_pasi_documentar`."""
     rez, erori = [], []
     for n, ln in enumerate(text.splitlines(), 1):
+        if n == 1 and e_rand_pas(ln):
+            erori.append("rândul 1 este pasul %s, nu titlul: fișierul arhitectului începe cu titlul lotului pe primul rând (ex. «17.5-K58 — oracol …»); "
+                         "adaugă titlul deasupra, altfel pasul %s s-ar pierde" % ((ln.split(" | ")[0].strip(),) * 2))
+            continue
         if n == 1 or not ln.strip() or ln.startswith("Format:") or " | " not in ln:
             continue
         p = [x.strip() for x in ln.split(" | ")]
@@ -29,6 +44,11 @@ def parseaza(text):
         else:
             rez.append(dict(zip(CAMPURI, p)))
     return rez, erori
+
+
+def citeste_pasi_documentar(text):
+    """[17.5-U756, AC705] Forma documentară din depozit (docs/dovezi/<lot>/pasi.txt): un ID de pas pe rând, primul rând = pasul a) (proba contractului). -> [ID-uri]."""
+    return [ln.strip() for ln in text.splitlines() if ln.strip()]
 
 
 def refuzuri(text_arhitect, pasi_json):
