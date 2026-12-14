@@ -25574,3 +25574,8 @@ Sursa: «auditul Pilot din 13.11.2026, 45 de poziții, pe versiunea 17.5-I»; de
 - AC799: liniile pe clasa 2 au datoria pe 404 (TVA-ul împărțit după baze); plata stinge fiecare factură pe contul ei (404 / 401); scadențarul are partea de plăți (`de_plata`), din aceeași sursă cu „Alege facturile”.
 - AC803: la furnizorul din altă țară, adresa și localitatea sunt obligatorii pe factura de mână (din fișă, altfel scrise); la cel din România lipsa lor nu refuză.
 - AC800: un răspuns ANAF lipsă nu mai devine „Nu” la «Plătitoare de TVA?».
+
+## Lotul 17.5-K58 (produs, 14.12.2026) — deciziile luate de Code pe varianta cea mai sigură
+- Copia matricei R12: codul C cere tabelele K56, iar copia aprobată `snapshot_17_5_L22_R12b` (7a1c2cbb…) nu le are; R12 a rulat pe o copie nouă, `snapshot_17_5_K58_R12` (3ae49118…), făcută din R12b prin canalul nativ (cele 4 rânduri istorice marcate numai pe copie, apoi `ruleaza core/migrare_17_5_k56.py`, «dupa» pregatit), fără `--sincronizeaza-copia`; sursa R12b a rămas neatinsă.
+- REAL b.101–b.106 pe E: modulul `e2e_receptie_17_5_K56.py` (absent de pe E) a fost pus numai în indexul lanțului `~/lant_K58/E` și rulat pe snapshotul aprobat L22; pe C a rulat pe copia migrată f16f7faf.
+- Revenirea copiei de test de pe copia migrată pe E s-a făcut de fiecare dată prin `revenire_K56.sql`, apoi prin restaurarea nativă a L22 (b5e1def9…), cu martorii comparați.
