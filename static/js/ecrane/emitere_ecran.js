@@ -1470,8 +1470,11 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       if (opt.dupaEmitere) {
         const b = document.createElement("button");
         b.type = "button"; b.className = "buton-secundar"; b.id = "em-spre-istoric"; b.style.marginTop = "8px";
-        b.textContent = "Vezi factura în Istoric facturi \u2192";
-        b.addEventListener("click", () => opt.dupaEmitere());
+        // [17.5-K57, AC801] istoricul se deschide pe luna facturii emise, cu rândul ei focalizat; butonul spune documentul și firma
+        const ziEm = String(r.data_emitere || (corp.querySelector("#em-data") || {}).value || "").slice(0, 10);
+        const firmaEm = (() => { try { return (JSON.parse(sessionStorage.getItem("iconta_firma_in_lucru") || "null") || {}).nume || ""; } catch { return ""; } })();
+        b.textContent = `Vezi factura ${numarCuSerie(r.serie, r.numar)}${firmaEm ? " (" + firmaEm + ")" : ""} în Istoric facturi, ${dataRo(ziEm.slice(0, 7) + "-01", "luna_an")} \u2192`;
+        b.addEventListener("click", () => opt.dupaEmitere({ factura_id: r.factura_id, data: ziEm }));
         rez2.appendChild(b);
       }
     } catch (e) {

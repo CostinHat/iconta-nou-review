@@ -90,8 +90,8 @@ import { fluxConcediu } from "./flux_concediu.js?v=e550c31fd7";  /* cm_flux_v1 *
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  /* [lotul 13, 655] suma scrisă de om, prin `numarRo` */
 import { MESAJ_NUMAR_RO } from "../api.js?v=eba84d58c0";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275, 289] */
-import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=0da63a254d";   // [lotul 13, 543] seria chitanțelor pe loc
-import { cautaInLista } from "./emitere_ecran.js?v=80645f7438";   /* [lotul 12, 488] căutarea în listele lungi de articole */
+import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=8ac9ce021a";   // [lotul 13, 543] seria chitanțelor pe loc
+import { cautaInLista } from "./emitere_ecran.js?v=890c4b7eec";   /* [lotul 12, 488] căutarea în listele lungi de articole */
 import { ecranRip } from "./rip_ecran.js?v=bffa8562f1";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza } from "./coada_trimite.js?v=b26ef32cac";  /* [C11, 07.10.2026] bilanțul prin coadă */
 import { ecranOperatiuni } from "./operatiuni_ecran.js?v=607663ada2";
@@ -99,7 +99,7 @@ import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] șirul de carduri-rezumat de sub titlu
 import { ecranBorderou } from "./borderou_ecran.js?v=49b400e0ca";   /* [lotul 11, 450 / pct.23] borderoul de achiziție, lângă NIR */
 import { ecranEtransport } from "./etransport_ecran.js?v=20c93b6ac0";
-import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=f16bb2200a";  // [p96_import_firma] + [Q4] import in masa
+import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=655238ede1";  // [p96_import_firma] + [Q4] import in masa
 import { butonSpreEcran } from "./ecran_destinatie.js?v=2a29c6dc9d";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
 import { declaratiiPerFirma } from "./declaratii.js?v=94a148c892";  // [decl_firma_v1]
 import { CULORI as CULORI_VERDICT, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=c3f17eae78";  // renderer unic verdict control fiscal (DS cap.20)
@@ -8138,6 +8138,23 @@ async function ecranBonuri(corp, nav, t) {
         scoate.disabled = false;
         arataRefuzul(corp, e && e.mesaj ? e : { ...(e || {}), mesaj: "Bonul nu a fost scos din listă." }, msg, { campuri: { motiv: "d-scoate-motiv" } });
       }
+    });
+    // [17.5-K57, AC778] «Certifică …» e inactiv, cu motivul în bara acțiunii, cât bonul nu e complet sau suma articolelor nu se închide cu
+    // totalul (100 față de 121): clicul nu contează și nu confirmă nimic; după corectarea sumei și a identificării devine activ
+    urmaresteCompletarea(corp, corp.querySelector("#d-certifica"), () => {
+      const v = (id) => ((corp.querySelector(id) || {}).value || "").trim();
+      const l = [];
+      if (eChitanta) {
+        if (!((parseFloat(v("#d-tot")) || 0) > 0)) l.push("suma plătită");
+        if (!v("#d-data")) l.push("data plății");
+        return l;
+      }
+      if (!v("#d-com")) l.push("comerciantul");
+      if (!v("#d-data")) l.push("data bonului");
+      (b.articole || []).forEach((_a, j) => { if (!v(`#d-cont-${j}`)) l.push(`contul articolului ${j + 1}`); });
+      if (l.length) return l;
+      const suma = (b.articole || []).reduce((s, _a, j) => s + (parseFloat(v(`#d-val-${j}`)) || 0), 0), tot = parseFloat(v("#d-tot")) || 0;
+      return Math.abs(Math.round((suma - tot) * 100) / 100) > 0.05 ? { motiv: textNuInchide(suma, tot) } : [];
     });
     corp.querySelector("#d-certifica").addEventListener("click", async (ev) => {
       const btn = ev.currentTarget;

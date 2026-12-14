@@ -10,7 +10,7 @@ import { butonSpreEcran } from "./ecran_destinatie.js?v=2a29c6dc9d";
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275] */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
-import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=80645f7438";
+import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=890c4b7eec";
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444]
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 12, 459.1] datele aduse de la ANAF țin de CUI-ul lor
@@ -606,7 +606,26 @@ function primitaManuala(corp, nav, tenantId, opt) {
     }
     totaluri();
     mfPm.reimprospateaza();
+    stareValideaza();
   };
+  // [17.5-K57, b.104 / AC787] «Validează» e inactiv cât lipsește ceva obligatoriu, cu motivul în bară („Completează: …”): formularul gol nu
+  // cere confirmarea validării; contul lipsește numai când nici contul facturii, nici contul fiecărei linii nu e scris
+  function stareValideaza() {
+    const b = corp.querySelector("#pm-valideaza");
+    if (!b || b.disabled) return;
+    const val = (id) => ((corp.querySelector("#" + id) || {}).value || "").trim();
+    const lipsa = [["pm-tara", "țara furnizorului"], ["pm-cui", "codul fiscal"], ["pm-furnizor", "furnizorul"], ["pm-numar", "numărul"], ["pm-data", "data facturii"]]
+      .filter(([id]) => !val(id)).map(([, e]) => e);
+    linii.forEach((l, k) => {
+      const ce = [[l.descriere, "denumirea"], [l.cantitate, "cantitatea"], [l.um, "UM"], [l.pret_unitar, "prețul"], [cuCota(l) ? "x" : "", "cota"]]
+        .filter(([v]) => !String(v == null ? "" : v).trim()).map(([, e]) => e);
+      if (ce.length) lipsa.push(`linia ${k + 1} (${ce.join(", ")})`);
+    });
+    if (!val("pr-cont") && linii.some((l) => !(l.cont || "").trim())) lipsa.push("contul facturii sau contul fiecărei linii");
+    if (lipsa.length) inactiv(b, "Completează: " + lipsa.join(", ")); else activ(b);
+  }
+  corp.addEventListener("input", () => stareValideaza());
+  corp.addEventListener("change", () => stareValideaza());
   const cerereCote = ultimaCerere();
   const incarcaCotele = async () => {
     const actuala = cerereCote();
@@ -695,6 +714,7 @@ function primitaManuala(corp, nav, tenantId, opt) {
     };
   };
   corp.querySelector("#pm-valideaza").addEventListener("click", () => {
+    if (corp.querySelector("#pm-valideaza").getAttribute("aria-disabled") === "true") return;   // [b.104] motivul e în bară
     curataEroriCamp(corp);
     // [17.5-K57, AC787] cu contul facturii gol, fiecare linie își cere contul: lipsa se arată lângă linie, înainte de confirmare
     if (!corp.querySelector("#pr-cont").value.trim()) {
@@ -733,7 +753,7 @@ function butonNota(zona, nav, tenantId, ct, data, id) {
   const bn = document.createElement("button");
   bn.type = "button"; bn.className = "buton-secundar"; bn.id = id; bn.textContent = "Vezi nota în Registrul jurnal";
   bn.addEventListener("click", async () => {
-    const { ecranJurnal } = await import("./firme.js?v=fc0d5dcbf7");   // dinamic, ca „nota …” din detaliul facturii
+    const { ecranJurnal } = await import("./firme.js?v=cbdc39bf32");   // dinamic, ca „nota …” din detaliul facturii
     const [an, luna] = String(data || dataIso()).slice(0, 10).split("-").map(Number);
     nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: tenantId }, { an, luna, evidentiaza: ct.inregistrare_id }), { lat: "tabel" });
   });
@@ -1089,7 +1109,12 @@ export async function scadentarEcran(corp, nav, tenantId, opt) {
 // ---------- EMITE ----------
 export function emiteFactura(corp, nav, tenantId, opt = {}) {
   randeazaEmitere(corp, nav, tenantId, {
-    dupaEmitere: () => { nav.inapoiPas(); nav.mergi("Istoric facturi", (c) => istoricFacturi(c, nav, tenantId, opt)); },  // faza_b_traseu_v1
+    dupaEmitere: (emisa) => {
+      // [17.5-K57, AC801] istoricul pe luna facturii emise, cu rândul ei focalizat (nu luna memorată)
+      const [a, l] = String((emisa && emisa.data) || "").slice(0, 7).split("-").map(Number);
+      if (a && l) _luniIstoric.set(_cheieIstoric(tenantId, opt), { an: a, luna: l, explicatie: false, afisate: 10, factura: emisa.factura_id });
+      nav.inapoiPas(); nav.mergi("Istoric facturi", (c) => istoricFacturi(c, nav, tenantId, opt));
+    },  // faza_b_traseu_v1
   });
 }
 
@@ -1691,7 +1716,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         <div id="fd-nota-linii" class="fd-nota-linii">${nota && nota.linii.length ? liniiNotaHtml(nota.linii) : "Nota n-are rânduri de afișat."}</div>
         <p style="margin-top:12px"><button type="button" class="buton-secundar" id="fd-nota-jurnal" data-fara-actiune="navigare la Registrul jurnal; validarea de acolo poartă acțiunea">Deschide în Registrul jurnal</button></p>`;
       c2.querySelector("#fd-nota-jurnal").addEventListener("click", async () => {
-        const { ecranJurnal } = await import("./firme.js?v=fc0d5dcbf7");   // dinamic: firme.js importă deja ecranul facturilor
+        const { ecranJurnal } = await import("./firme.js?v=cbdc39bf32");   // dinamic: firme.js importă deja ecranul facturilor
         const [an, luna] = String(nc.data).split("-").map(Number);
         nav.deschide("Registru jurnal", (c3) => ecranJurnal(c3, nav, { id: tenantId }, { an, luna, evidentiaza: nc.id }), { lat: "tabel" });   // [394] [470] pe nota facturii
       });

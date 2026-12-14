@@ -1155,6 +1155,8 @@ def sterge_factura(conn, factura_id):
         if _t and _nsf_sp.e_sold_preluat(_t["tip"]):
             raise _cf.RefuzContare("SOLD_PRELUAT", _nsf_sp.MESAJ_SOLD_PRELUAT)
         if _t:
+            # [17.5-K57, AC783] legăturile fără ON DELETE (avansuri_bancare_incasate, regularizari_avans_bancar, stornari_facturi) se citesc
+            # aici, înaintea ștergerii: refuzul numit, nu eroarea bazei
             motiv = _motiv_legatura_la_stergere(cur, factura_id)
             if motiv:
                 raise _cf.RefuzContare("FACTURA_LEGATA", motiv)

@@ -83,7 +83,7 @@ async function _existaPas(corp, firma, strat, nav = null) {
           an = z.getFullYear(); luna = z.getMonth() + 1;
         }
       } catch { /* fără dată citită: luna de lucru */ }
-      const { deschideBalanta } = await import("./firme.js?v=fc0d5dcbf7");
+      const { deschideBalanta } = await import("./firme.js?v=cbdc39bf32");
       await deschideBalanta(nav, firma.tenant_id, an, luna);
     });
     el.append(" ", b);
@@ -926,14 +926,15 @@ async function formularVectorFirma(corp, nav, f) {
     try {
       const r = await api.post("/migrare/valideaza", { cui_uri: [f.cui] });  // [p85_fix]
       const z = (r && r.rezultate && r.rezultate[0]) || null;
-      if (z) tvaInit = !!z.platitor_tva;
+      if (z && typeof z.platitor_tva === "boolean") tvaInit = z.platitor_tva;   // [17.5-K57, AC800] un răspuns lipsă nu devine „Nu”
     } catch {}
   }
   const regim = f.regim_fiscal;   // fara fallback tacit; null la vector necompletat
   const partidaSimpla = f.regim_contabil === "simpla";   // PFA/profesie liberala: n-are regim CIT (micro/profit)
   const decont = f.tip_decont;   // fara preselectie tacita; obligatoriu la plator TVA (ANAF v9 nu aduce periodicitatea)
   const ic = f.operatiuni_ic;    // raw true/false/null: fara preselectie tacita, obligatoriu (decide obligatia D390)
-  const tva = !!tvaInit;
+  // [17.5-K57, AC800] fără decizie (nici vector, nici ANAF) nicio opțiune nu e aleasă: contabilul spune Da sau Nu (obligatoriu)
+  const tva = tvaInit === true, tvaAles = tvaInit === true || tvaInit === false;
   corp.innerHTML = `
     <h2 class="mig-form-titlu">Verificare fiscal\u0103</h2>
     <p class="mig-form-cui">${esc(f.nume)} \u00b7 CUI ${esc(f.cui)}</p>
@@ -946,10 +947,10 @@ async function formularVectorFirma(corp, nav, f) {
         </div>
       </div>`}
       <div class="vf-grup">
-        <div class="vf-eticheta">Pl\u0103titoare de TVA?</div>
+        <div class="vf-eticheta">Pl\u0103titoare de TVA? <span class="oblig">*</span></div>
         <div class="vf-optiuni" id="vf-tva">
           <button class="vf-opt ${tva?"vf-on":""}" data-v="da">Da</button>
-          <button class="vf-opt ${!tva?"vf-on":""}" data-v="nu">Nu</button>
+          <button class="vf-opt ${tvaAles && !tva?"vf-on":""}" data-v="nu">Nu</button>
         </div>
       </div>
       <div class="vf-grup" id="vf-decont-grup" style="${tva?"":"display:none"}">
