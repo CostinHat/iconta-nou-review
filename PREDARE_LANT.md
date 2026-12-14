@@ -5,7 +5,7 @@ Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de l
 - STARE (14.12.2026): oprit nepublicat după pct. 2. Migrarea (AC793 / AC794 / AC796) gata și probată pe copie (aplicare, reaplicare, concurență, revenire: VERZI; calificarea pauzei 75: «asteapta_migrare» înainte, structura la șablon după). Motivul opririi: C362 — 18 din cele 26 de fișiere statice din `fisiere_permise` au importatori (jetonul `?v=`, IMPORT_VERSIUNE) în afara listei; lista: `docs/dovezi/17_5_K56/importatori_lipsa.txt`.
 - E = 29cf5e7a. Ramura `lucru/lot17-5k56`, worktree `~/iconta_lot17_5k56`; P1 9d10bbdd (migrarea, probele, oracolul, «inainte» pe E: a.1 trece, a.2 pică), P2 = lucrul de produs de până la oprire (AC793, AC794, AC788, AC795, patch-urile AC805 / AC806 / AC807 / AC783 / AC794 numerar). Lanțul `~/lant_K56/E`.
 - Copia C migrată: `~/snapshot_17_5_K56_C/iconta_test.dump` (f16f7faf…; registrul fără cele 4 migrări vechi, C364). Snapshotul aprobat neschimbat (b5e1def9). Postgres privat de lucru: scratchpad, port 55432 (oprit la sfârșit).
-- Baza nativă pe E pornită 02:23 (`docs/dovezi/17_5_K56/baza.json` la final) — refolosibilă de lotul care reia K56 cu același E.
+- Baza nativă pe E: `docs/dovezi/17_5_K56/baza.json` (2.841 teste, 0 picate; 63 / 570 / 7.232 s, 02:23–04:38) — refolosibilă de lotul care reia K56 cu același E. La oprire iconta_test e readusă la snapshotul aprobat (martorii identici cu cei de dinaintea migrării, `~/dovezi_17_5_K56/restaurare_finala/`).
 - Următorul C liber: C365. Raport `~/lot_17_5_K56_raport.md`, dosar `~/dovezi_17_5_K56/`.
 
 ## LOTUL 17.5-L23 — lista unică și jurnalul după L22, pe K55 publicat (a53740e1)
