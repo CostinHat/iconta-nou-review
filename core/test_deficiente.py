@@ -550,3 +550,37 @@ def test_ac758_codurile_permanente_raman_rezervate_iar_jurnalul_neatins():
                 cur.execute("DELETE FROM public.operatori WHERE cod = %s", (coduri[0],))
             cur.execute("ROLLBACK TO SAVEPOINT ac758")
         c.rollback()
+
+
+def test_ac758_scoaterea_copiei_reale_comite_fiecare_schema_separat():
+    """[17.5-U756, AC758] Pe căile reale (--sterge, --cloneaza) rândurile publice se comit întâi, apoi fiecare schemă a copiei se scoate în tranzacția
+    ei: într-o singură tranzacție, cele opt scheme migrate depășeau tabela de lacăte a clusterului («out of shared memory», R12 cu sincronizarea).
+    Fără bază: un cursor de probă consemnează ordinea DROP / COMMIT. MUTAȚIE: commitul din buclă scos -> o singură tranzacție -> pică."""
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+    import dovada_firme_test as d
+    ev = []
+
+    class _Conn:
+        def commit(self):
+            ev.append("COMMIT")
+
+    class _Cur:
+        connection = _Conn()
+
+        def execute(self, sql, *a):
+            if sql.startswith("DROP SCHEMA"):
+                ev.append(sql.split('"')[1])
+
+        def fetchall(self):
+            return []
+
+        def fetchone(self):
+            return None
+
+    d._sterge_copia(_Cur(), schema_pe_tranzactie=True)
+    tinte = [d.schema_copie(s) for s in d.SURSE]
+    assert ev == ["COMMIT"] + [x for t in tinte for x in (t, "COMMIT")], ev
+    ev.clear()
+    d._sterge_copia(_Cur())
+    assert ev == tinte, "implicit (testele în ROLLBACK): nicio confirmare în interiorul scoaterii"

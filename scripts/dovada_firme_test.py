@@ -209,9 +209,14 @@ def _sterge_referintele(cur, tinta, ids):
 
 
 # ── --sterge ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-def _sterge_copia(cur, cabinet_id=None, utilizatori=(), firme=()):
+def _sterge_copia(cur, cabinet_id=None, utilizatori=(), firme=(), schema_pe_tranzactie=False):
     """Schemele copiei și rândurile ei din `public` (numai cele marcate ale copiei: cabinetul cu `MARCAJ_CABINET`). Cu `cabinet_id` /
-    `utilizatori` / `firme` (id-urile pe care copia le va lua), refuză dacă vreunul e al altcuiva în baza de test."""
+    `utilizatori` / `firme` (id-urile pe care copia le va lua), refuză dacă vreunul e al altcuiva în baza de test.
+    [17.5-U756, AC758] `schema_pe_tranzactie=True` (căile reale, --sterge și --cloneaza): rândurile din `public` se comit întâi, apoi fiecare
+    schemă se scoate în tranzacția ei. Pe copia migrată cele opt scheme au mii de obiecte, iar scoaterea lor într-o singură tranzacție
+    depășea tabela de lacăte a clusterului (comună cu producția; «out of shared memory», R12 cu sincronizarea). Scoaterea e idempotentă
+    (rândurile după marcaj, DROP SCHEMA IF EXISTS): o întrerupere între scheme se reia la rularea următoare. Implicit (testele, în ROLLBACK):
+    o singură tranzacție, a apelantului."""
     cur.execute("SELECT id FROM public.accounting_firms WHERE nume LIKE %s", ("%" + MARCAJ_CABINET,))
     cabinete = [r[0] for r in cur.fetchall()]
     for tabel, ids, col in (("users", list(utilizatori), "accounting_firm_id"), ("tenants", list(firme), "accounting_firm_id")):
@@ -259,8 +264,12 @@ def _sterge_copia(cur, cabinet_id=None, utilizatori=(), firme=()):
         _sterge_jurnalele_utilizatorilor(cur, sa)
         _sterge_referintele(cur, "users", sa)
         cur.execute("DELETE FROM public.users WHERE id = ANY(%s)", (sa,))
+    if schema_pe_tranzactie:
+        cur.connection.commit()
     for s in tinte:
         cur.execute('DROP SCHEMA IF EXISTS "%s" CASCADE' % s)
+        if schema_pe_tranzactie:
+            cur.connection.commit()
     return cabinete
 
 
@@ -280,7 +289,7 @@ def sterge(_argv):
     dsn = tinta_de_test(env)
     with _lacat():
         with psycopg2.connect(dsn) as c, c.cursor() as cur:
-            cab = _sterge_copia(cur)
+            cab = _sterge_copia(cur, schema_pe_tranzactie=True)
         for f in ("stare.json", "parola"):
             if os.path.exists(os.path.join(STARE_DIR, f)):
                 os.remove(os.path.join(STARE_DIR, f))
@@ -403,7 +412,7 @@ def cloneaza(_argv):
         # 2. pg_dump -> baza de test, sub numele copiei
         ct_conn = psycopg2.connect(dsn_test)
         ct = ct_conn.cursor()
-        _sterge_copia(ct, cabinet_id, utilizatori, tids)
+        _sterge_copia(ct, cabinet_id, utilizatori, tids, schema_pe_tranzactie=True)
         ct_conn.commit()
         t0 = _ceas(etape, "2a. copia veche scoasă", t0)
         env_dump = dict(os.environ, PGOPTIONS="-c default_transaction_read_only=on")
