@@ -184,13 +184,23 @@ def aic(f,cale):
         return ok(req(f,"POST","facturi-primite/manual",dict(data,achizitie_ic=True)))
     return ok(req(f,"POST","achizitie-ic",dict(data="2026-11-18",numar="Y-18",tip="bunuri",
             moneda="EUR",valoare=1000,cota=21,cont_destinatie="371",cod_tva_furnizor=UE,
-            furnizor_nume="Handel Test",descriere="Marfa Y",articol_receptionat="Marfa Y",
-            cantitate_receptionata=1,um_receptie="buc")))
+            furnizor_nume="Handel Test",descriere="Marfa Y",data_faptului_generator="2026-11-18")))
 
 
 @pytest.mark.parametrize("cale",["manual","dedicat"])
 def test_ac795_taxare_inversa_in_jurnal_stoc_si_declaratii(caz,cale):
     aic(caz,cale)
+    # Aceeași factură, aceeași linie și același articol în fișa de magazie.
+    miscare = rows(caz, """SELECT m.cantitate,l.cantitate,m.valoare,a.denumire,l.descriere,a.um,l.um
+                            FROM miscari_stoc m JOIN articole a ON a.id=m.articol_id
+                            JOIN facturi f ON f.id=m.factura_id
+                            JOIN factura_linii l ON l.factura_id=f.id
+                            WHERE f.numar=%s AND f.directie='primita' AND m.tip='intrare'""", ("Y-18",))
+    assert len(miscare) == 1, miscare
+    cant, cant_linie, valoare, articol, descriere, um_stoc, um_linie = miscare[0]
+    assert (cant, cant_linie, valoare) == (1, 1, D("5348.50"))
+    assert articol == descriere.strip() and "Marfa Y" in articol
+    assert um_stoc == ((um_linie or "").strip() or "buc")
     assert jurnal(caz,"2026-11-18")=={("371","401"):D("5348.50"),("4426","4427"):D("1123.19")}
     assert rows(caz,"SELECT sum(valoare) FROM miscari_stoc WHERE data='2026-11-18' AND tip='intrare'")==[(D("5348.50"),)]
     valideaza(caz)
@@ -237,7 +247,13 @@ def test_ac796_retur_identificat_pe_linie_si_cantitate(caz):
     art=rows(caz,"INSERT INTO articole(denumire,um) VALUES ('Marfa X','buc') RETURNING id")[0][0]
     rows(caz,"""INSERT INTO miscari_stoc(articol_id,data,tip,cantitate,pret_unitar,valoare,document)
                 VALUES (%s,'2026-10-31','intrare',100,50,5000,'Preluare X')""",(art,))
-    fid=ok(emisa(caz,[linie("Marfa X",80,20,articol_id=art,cont_venit="707")],zi="2026-11-05"))["factura_id"]
+    linii = [linie("Marfa X",80,20,articol_id=art,cont_venit="707")]
+    inainte = numere(caz)
+    intrebare = emisa(caz,linii,zi="2026-11-05")
+    assert intrebare.status_code == 422, intrebare.text
+    assert intrebare.json()["detail"]["cod"] == "INTREABA_PLEACA_MARFA", intrebare.text
+    assert numere(caz) == inainte
+    fid = ok(emisa(caz,linii,zi="2026-11-05",pleaca_marfa=True))["factura_id"]
     lid=rows(caz,"SELECT id FROM factura_linii WHERE factura_id=%s",(fid,))[0][0]
     ok(banca(caz,extras(caz,1370,"2026-11-10"),alocari=[aloc(fid,1370)]))
     assert deschise(caz)[fid]==566

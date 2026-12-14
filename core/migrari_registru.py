@@ -287,7 +287,7 @@ _K56_INDEXURI = ('avansuri_bancare_incasate_factura_avans_key', 'avansuri_bancar
 
 def _plan_k56(plan):
     return plan is not None and (plan.fisier, plan.tabel, plan.coloana) == (
-        "core/migrare_17_5_k56.py", "avansuri_bancare_incasate", "extras_id") and plan.lot == "17.5-K56"
+        "core/migrare_17_5_k56.py", "avansuri_bancare_incasate", "extras_id") and plan.lot in ("17.5-K56", "17.5-K57")
 
 
 def _structura_k56(q, schema):
@@ -1111,7 +1111,11 @@ def main(argv):
     elif cmd == "backup-inainte":
         print("backup-inainte se folosește numai cu --productie")
         return 2
-    commit = _git("rev-parse", "--short", "HEAD").strip()
+    # Pentru repetiția pe copia de test, aceeași identitate ca în confirmarea planului.
+    if not productie and cmd == "ruleaza" and rest == ["core/migrare_17_5_k56.py"]:
+        commit = _git("rev-parse", "--verify", "HEAD^{commit}").strip()
+    else:
+        commit = _git("rev-parse", "--short", "HEAD").strip()
     if cmd == "baza":
         migrari = migrari_la_commit(rest[0])
         _cu_registrul(lambda cur: [inregistreaza(cur, f, a, "baza", rest[0][:8], "baza registrului 09.10.2026: rulată înainte "

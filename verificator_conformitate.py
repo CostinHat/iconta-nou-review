@@ -3095,6 +3095,64 @@ def regula_fara_renunta_in_bara(fisiere):
 rap["lot13"] = analiza_lot13(fisiere, open(os.path.join(BAZA_PY, "static", "stil.css"), encoding="utf-8").read(),
                              open(os.path.join(BAZA_PY, "core", "numere.py"), encoding="utf-8").read())
 
+def verifica_grup_da_nu(fisiere, css, documentatie):
+    """AC795. Întrebare fiscală cu două opțiuni explicite și etichetă vizibilă."""
+    from html.parser import HTMLParser
+
+    class Grup(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.legenda = []
+            self.in_legenda = False
+            self.optiuni = []
+
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            if tag == "legend":
+                self.in_legenda = "camp-eticheta" in a.get("class", "").split()
+            if tag == "input" and a.get("type") == "radio":
+                self.optiuni.append(a)
+
+        def handle_data(self, text):
+            if self.in_legenda:
+                self.legenda.append(text.strip())
+
+        def handle_endtag(self, tag):
+            if tag == "legend":
+                self.in_legenda = False
+
+    erori = []
+    if not re.search(r"\.grup-da-nu\s*\{", css):
+        erori.append(("stil.css", 0, "GRUP_DA_NU", "lipsește stilul comun .grup-da-nu"))
+    if "grup-da-nu" not in documentatie:
+        erori.append(("DESIGN_SYSTEM.md", 0, "GRUP_DA_NU", "lipsește descrierea piesei grup-da-nu"))
+    gasit_ic = False
+    for nume, text in fisiere.items():
+        for bloc in re.finditer(r"<fieldset\b[^>]*>.*?</fieldset>", text, re.S | re.I):
+            antet = bloc[0].split(">", 1)[0]
+            clase = re.search(r"""\bclass=["']([^"']*)["']""", antet)
+            if not clase or "grup-da-nu" not in clase[1].split():
+                continue
+            grup = Grup()
+            grup.feed(bloc[0])
+            optiuni = grup.optiuni
+            if 'data-k56="intrebare-ic"' in antet:
+                gasit_ic = True
+            if not (any(grup.legenda) and len(optiuni) == 2
+                    and {o.get("value") for o in optiuni} == {"da", "nu"}
+                    and optiuni[0].get("name") and optiuni[0]["name"] == optiuni[1].get("name")
+                    and all("checked" not in o for o in optiuni)):
+                erori.append((nume, text.count("\n", 0, bloc.start()) + 1, "GRUP_DA_NU",
+                              "grupul cere legendă și două opțiuni Da / Nu cu același nume, fără alegere implicită"))
+    if not gasit_ic:
+        erori.append(("facturi_ecran.js", 0, "GRUP_DA_NU", "lipsește grupul pentru achiziția intracomunitară"))
+    return erori
+
+
+with open(os.path.join(BAZA_PY, "static", "stil.css"), encoding="utf-8") as _stil_grup:
+    with open(os.path.join(BAZA_PY, "DESIGN_SYSTEM.md"), encoding="utf-8") as _doc_grup:
+        rap["lot13"].extend(verifica_grup_da_nu(fisiere, _stil_grup.read(), _doc_grup.read()))
+
 rap["lot14_2"] = analiza_lot14_2(fisiere)
 
 rap["lot17_3"] = regula_fara_renunta_in_bara(fisiere)
