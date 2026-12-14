@@ -117,6 +117,8 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
         </div>
         <!-- [17.5-J2, J2-R4] propunerea bazei stă imediat sub Venituri / Zile, înainte de Diagnostic, Spitalizare și Pacient: sub ele cădea sub bara fixă -->
         <p class="camp-ajutor" id="cm-baza-propusa" role="status"></p>   <!-- [17.5-J, AC109] propunerea bazei din statele de plată -->
+        <!-- [17.5-K57, AC790] stagiul de asigurare dovedit extern: se cere numai când evidența firmei nu arată 6 luni (salariat angajat de curând) -->
+        <label class="camp"><span class="camp-eticheta">Dovada stagiului de asigurare (dacă salariatul e angajat de mai puțin de 6 luni)</span><input type="text" id="cm-stagiu" class="camp-input" placeholder="ex. adeverința de stagiu nr. … din …"><span class="camp-ajutor">OUG 158/2005 art. 7: concediul cere 6 luni de asigurare în ultimele 12. Când evidența firmei nu le arată, scrie documentul care le dovedește (adeverința angajatorului anterior sau a casei de sănătate). Sumele din baza de calcul nu dovedesc stagiul.</span></label>
         <div class="grila-campuri" style="max-width:none">
           <label class="camp"><span class="camp-eticheta">Diagnostic (op\u021bional)</span><input type="text" id="cm-diag" class="camp-input"></label>
           <!-- [lotul 07.10 B, DS cap.17] DA/NU situaționale: alese de om, nu căsuțe nebifate („Nu” ales de ecran) -->
@@ -165,7 +167,7 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
     // ciorna se șterge la salvare și la „Renunță”. [495, clasa] ciorna stă pe server (utilizator + firmă): se regăsește și pe alt calculator
     const ciorna = ciornaFormular(zona, "iconta_ciorna_cm:" + t.id + ":" + sal.id,
       ["cm-serie", "cm-numar", "cm-cod", "cm-venit", "cm-urgenta", "cm-cnp-ingrijit", "cm-acord", "cm-inceput", "cm-sfarsit", "cm-zile",
-       "cm-continuare", "cm-serie-ini", "cm-numar-ini", "cm-ven6", "cm-zile6", "cm-diag", "cm-spital", "cm-program-national"],
+       "cm-continuare", "cm-serie-ini", "cm-numar-ini", "cm-ven6", "cm-zile6", "cm-stagiu", "cm-diag", "cm-spital", "cm-program-national"],
       { tenantId: t.id, formular: "concediu_medical:" + sal.id });
     const refacute = () => { selCod.dispatchEvent(new Event("change")); chkCont.dispatchEvent(new Event("change")); };
     if (ciorna.refacuta) refacute();
@@ -306,6 +308,9 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
         zile_6_luni: zile6,
         este_continuare: daNu(zona.querySelector("#cm-continuare")),
         serie_initiala: (zona.querySelector("#cm-serie-ini").value || "").trim() || null,
+        // [17.5-K57, AC790] dovada externă a stagiului (documentul numit); fără ea, serverul cere stagiul din evidența firmei
+        drept_cm_dovedit: !!(zona.querySelector("#cm-stagiu").value || "").trim(),
+        referinta_stagiu: (zona.querySelector("#cm-stagiu").value || "").trim() || null,
         numar_initial: (zona.querySelector("#cm-numar-ini").value || "").trim() || null,
         an: inc.getFullYear(),
         luna: inc.getMonth() + 1,

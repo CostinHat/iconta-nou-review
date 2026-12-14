@@ -339,13 +339,16 @@ def diferenta_tva_decont(conn, schema, an, luna):
     with conn.cursor() as cur:
         cur.execute("RELEASE SAVEPOINT k57_tva_decont")
     with conn.cursor() as cur:
+        # regularizarea (4427 = 4426, 4427 = 4423, 4424 = 4426), scrisă de aplicație sau de mână, nu e mișcare fiscală a operațiunilor
         cur.execute(f"""SELECT COALESCE(SUM(CASE WHEN l.cont_credit LIKE '4427%%' THEN l.suma ELSE 0 END)
                                       - SUM(CASE WHEN l.cont_debit LIKE '4427%%' THEN l.suma ELSE 0 END), 0),
                                COALESCE(SUM(CASE WHEN l.cont_debit LIKE '4426%%' THEN l.suma ELSE 0 END)
                                       - SUM(CASE WHEN l.cont_credit LIKE '4426%%' THEN l.suma ELSE 0 END), 0)
                           FROM {schema}.inregistrari i JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
                          WHERE i.status = 'validata' AND i.data >= %s AND i.data < %s
-                           AND COALESCE(i.sursa, '') NOT IN %s""", (inc, sf, _SURSE_REGULARIZARE))
+                           AND COALESCE(i.sursa, '') NOT IN %s
+                           AND NOT (l.cont_debit LIKE '4427%%' AND (l.cont_credit LIKE '4426%%' OR l.cont_credit LIKE '4423%%'))
+                           AND NOT (l.cont_debit LIKE '4424%%' AND l.cont_credit LIKE '4426%%')""", (inc, sf, _SURSE_REGULARIZARE))
         col, ded = cur.fetchone()
     leu = lambda x: Decimal(str(x or 0)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)   # noqa: E731
     R = getattr(res, "R", None) or {}

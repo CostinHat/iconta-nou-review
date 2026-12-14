@@ -1223,6 +1223,9 @@ def test_pilot_20_statul_de_plata_cu_concediul_medical(patron, firma_pilot):
         pg.click(_F + ".alegere-butoane:has(+ " + sel + ") button[data-valoare='false']")                  # [lotul 13, 676] Da / Nu = butoane
     pg.fill(_F + "#cm-ven6", str(CM_VEN6))
     pg.fill(_F + "#cm-zile6", str(CM_ZILE6))
+    # [17.5-T] actualizat la AC790 (core/salariati_api.py, salveaza_concediu: stagiul de 6 luni, OUG 158/2005 art.7): angajată la 01.09.2026,
+    # stagiul se dovedește cu adeverința angajatorului anterior, numită pe certificat (static/js/ecrane/flux_concediu.js, #cm-stagiu)
+    pg.fill(_F + "#cm-stagiu", "Adeverința de stagiu a angajatorului anterior")
     pg.click(_F + "#cm-calc")
     pg.wait_for_selector(_F + "#cm-rezultat .panou", timeout=30000)
     rez = " ".join(pg.inner_text(_F + "#cm-rezultat").split())
@@ -1738,6 +1741,9 @@ def test_pilot_37_concediul_cod_10_pe_luna_urmatoare(patron, firma_pilot):
     pg.fill(_F + "#cm-ven6", str(CM_VEN6))
     pg.fill(_F + "#cm-zile6", str(CM_ZILE6))
     pg.fill(_F + "#cm-urgenta", "4321")
+    # [17.5-T] actualizat la AC790 (core/salariati_api.py, salveaza_concediu: stagiul de 6 luni, OUG 158/2005 art.7): angajat la 01.09.2026,
+    # baza vine din adeverința angajatorului anterior, care dovedește și stagiul (static/js/ecrane/flux_concediu.js, #cm-stagiu)
+    pg.fill(_F + "#cm-stagiu", "Adeverința de stagiu a angajatorului anterior")
     pg.click(_F + "#cm-calc")
     pg.wait_for_selector(_F + "#cm-rezultat .panou", timeout=30000)
     lista = " ".join(pg.inner_text(_F + ".pf-lista").split())
