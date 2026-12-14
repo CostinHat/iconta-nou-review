@@ -1,0 +1,814 @@
+{
+  "tenant_001": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        1,
+        "05f543bf8d2e025b8ce4f1ab8fe18702e9130de83cfeba84edbb37119c2e1981"
+      ],
+      "facturi": [
+        1,
+        "8849f132992c53dcf43133cb5b3c525fc8b3816ee027f9884769ef89851bc4f3"
+      ],
+      "inregistrari": [
+        1,
+        "86778a26b6f4bd1eb08bc3c984ddad653a7c3adf026e63dd571f9e5cbd305b54"
+      ],
+      "inregistrari_linii": [
+        2,
+        "e917131ecbdc766ca41a2673d4d80279352b939361f2f5675b3fe77c41e48558"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_002": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        1,
+        "a5a9ac3e6f629494612749cc30477b7576e6fa15f06dbbccbe34352755a9b9b7"
+      ],
+      "facturi": [
+        1,
+        "3de68ec5a196fbeeb8d04d00dd90a062aa679c5799962718b58102e551aceca7"
+      ],
+      "inregistrari": [
+        1,
+        "8da6dcbdc75226468dd99a42142acefb3a6067458c142c0444dc15536ef6c542"
+      ],
+      "inregistrari_linii": [
+        1,
+        "6d6a1a3b2a6f38db92760246c312f1d6e370a5edbf6b1b7f97c3a29380666e97"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_003": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        12,
+        "4cd949a10df05b597ad835f98906dd9629cf929c7ddf6612a04557afff1c8db5"
+      ],
+      "factura_linii": [
+        6,
+        "4b6a2098ddba99f0b1e9fc1929dc4596b202c8a8fd52f6f66db311f9d54e7598"
+      ],
+      "facturi": [
+        6,
+        "537f1091d6735b15b731ed496816aa8de2d12754d5d586cbb546d09cd1516501"
+      ],
+      "inregistrari": [
+        26,
+        "d0951cd6599c1ca5b93244fe1ac1f15e41f3d9f83af6cbc617e9a0a59fae9695"
+      ],
+      "inregistrari_linii": [
+        35,
+        "7332b7774854baf95255780d5d72b8bf51a099755bf7877bfa81958bd91b4874"
+      ],
+      "miscari_stoc": [
+        8,
+        "82a89dc520aa67113b7a7841ca02f196a20e19891d7fa89c50771c23fb6a7917"
+      ]
+    }
+  },
+  "tenant_004": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        9,
+        "6d797d39b108e5beb033ba95eed81c2ffa66e3e798f993fd034d7e574b7ae982"
+      ],
+      "facturi": [
+        12,
+        "df400be44765288a448decba78144eba472117ccd5612b1548f8a58ef55153bb"
+      ],
+      "inregistrari": [
+        12,
+        "c0d6b8d82f657a771f9185eff849f273357282a7d1a7b1a615664022c6b0ce43"
+      ],
+      "inregistrari_linii": [
+        18,
+        "337deea7d55d9e7c990cb9114873cc17e21bc95a91facccf88fc7803a3b84fa7"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_005": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        3,
+        "eec9bca7f37946a2879f050d6e30ad5665b4ba655306fc7fc556912c294646c8"
+      ],
+      "facturi": [
+        5,
+        "6e5f6ef1be7395a60a43605470511c79a005e06562bf11b4bf8948f0840979c8"
+      ],
+      "inregistrari": [
+        10,
+        "5a377f9cb9c5ee0dd503c9b4bc1adf86caf4f0b84a88ea7027658357ab260e79"
+      ],
+      "inregistrari_linii": [
+        12,
+        "dbb3a184da93e73295313cfc126d0b31ab66b8dc8d2c32fcc9845e004168eb36"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_006": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "facturi": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_007": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        1,
+        "8ab408b56d8dfadb2e26a27a80895da7cabe6d94bda4c11e534f24f05fa1966c"
+      ],
+      "facturi": [
+        1,
+        "dcb2dc9db3e9f5eb432e1743be3d809ab00e3f4f007d9ee1d0dfb80f9f990cce"
+      ],
+      "inregistrari": [
+        1,
+        "5c7a8978a1b40554e414ec61605891fe9e6858c34b0d95eb02ea1d40940a236e"
+      ],
+      "inregistrari_linii": [
+        2,
+        "691fb4928ecefab58d212f7c6f617193602a4efca63c08eb117f4d3da6af092d"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_008": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "facturi": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_009": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        1,
+        "23e8ae2f348882e7994717115d57bc8ff9dcaa096b511f7fb9fb9e190a8a200e"
+      ],
+      "facturi": [
+        1,
+        "e95f5280811fd10af027b75abc1ae953440d77c2ba2dbcd415eb64d806402292"
+      ],
+      "inregistrari": [
+        1,
+        "b973bdd6dee3d4a83d9293635ab6be4634c5b9c87cffedffcf70a7fbf277a139"
+      ],
+      "inregistrari_linii": [
+        1,
+        "bb4020c4623130c92efeecc29d7319975920f578b5e1a476d47e32d8482949e7"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_010": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        1,
+        "7049e07e7aa9efd0b8bee98dd5519e209def77eacd375992a3cc76c708d1f6c8"
+      ],
+      "facturi": [
+        1,
+        "ad69a7bfeafe12f3691320bf14ec2b6ab0ff1737fbba7bae7c9586edd1d86027"
+      ],
+      "inregistrari": [
+        1,
+        "93e1c598280589c43b2067e3c38c09f5d5649821c4aec9705171810b3299fe2b"
+      ],
+      "inregistrari_linii": [
+        2,
+        "3706131754556f81e81ab4dcc1efa2e3327db089b7ac41c70842a4853c842c84"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_011": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "facturi": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_012": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "facturi": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_013": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        2,
+        "f50c398fccb42ade34a0e45eb213b0636233eea829954efec92d0b2efb32e482"
+      ],
+      "factura_linii": [
+        6,
+        "c20973efd768fbbb10ccf8096eeba7e916e69a8cb607158f6aada1c7272d18e5"
+      ],
+      "facturi": [
+        7,
+        "b2784b4a41ed9ab83a59f57c17b78fe6bf039f25c38cc3761b7747d006044926"
+      ],
+      "inregistrari": [
+        32,
+        "ab1f2eb4ee542ee27ca15e7f4753829404287d79e1ec743f89ec04b3e994ee0a"
+      ],
+      "inregistrari_linii": [
+        42,
+        "25e0041ec04a7344fbbc4d5aced460a1a54606bb29d8ffed10b40421cda9a78c"
+      ],
+      "miscari_stoc": [
+        5,
+        "7919a362451b03357a8f55c141aa72d7933ee77526e82096fbab92179820301b"
+      ]
+    }
+  },
+  "tenant_014": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        2,
+        "3211c6ac25e5da19188bbe1b83c444ee1de8944a211098cf2e24ef0c8fb766e9"
+      ],
+      "facturi": [
+        4,
+        "023126403a06e6b1e5bd9417b6c82dc3e28a3ae41ce7b0724a8e7b7d974c1b5a"
+      ],
+      "inregistrari": [
+        15,
+        "7ae86eda4ae47548f43dd49f359ce5ac549651d6e017a254a320601884e5cf40"
+      ],
+      "inregistrari_linii": [
+        19,
+        "43ff5ffffd00e83e3fd3d38263434f9e56879c4e5a59943784073ede856c4214"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_015": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "facturi": [
+        2,
+        "55b28d6e0869477878a59d92b5536fa98860bb4174dba582b3cffe57bff9e383"
+      ],
+      "inregistrari": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_016": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        3,
+        "0939237e8b905a1571039e252851f7ce8fd650b8344b0f879d0f6bdf516b1f64"
+      ],
+      "facturi": [
+        4,
+        "70b05655019f71b2d1a2d58cfba96457051048fc0ac1ad3e9e304c0e087b5e1f"
+      ],
+      "inregistrari": [
+        5,
+        "f6082daff7fd47303e49b3d647efde1ec6e21a9e1904c38ee6907a6c97994bb8"
+      ],
+      "inregistrari_linii": [
+        7,
+        "610cd377a3217d9d1b7f428286f8e6d95843a40af3a73dcb4d5f60ffb5d753b9"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_017": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        11,
+        "75056ccdb3b4cf893f67310fac1a062a4a9e58b606cc95a2991162b81d7e34be"
+      ],
+      "facturi": [
+        10,
+        "03b93170ec29dfcb0de04592ea59f93abde40ca4f2f856a634ff7e4c19891286"
+      ],
+      "inregistrari": [
+        11,
+        "2fe649daf203294b593dd7fdaeab69850a4d9828518d575eb7c7228ec062f3a9"
+      ],
+      "inregistrari_linii": [
+        15,
+        "b94c9c6cb42037daf63b22ccf714924865f82ec261f020af665461f4a099fca4"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_018": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "facturi": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_045": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "facturi": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_048": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "facturi": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_9049": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        11,
+        "f41bb037fa62589cc6ea0b99b9fee43b189dbb06117e5b7379ed9125192a6ae8"
+      ],
+      "factura_linii": [
+        30,
+        "4de327c36764a6a583f3f1aa1418f4548e36fcff84875695d3d14531409c9843"
+      ],
+      "facturi": [
+        28,
+        "0b3f5ffcfa2c380b1951ff2219229b74fb1c46392bcb344dede6b38e0c477f16"
+      ],
+      "inregistrari": [
+        97,
+        "692c1797314e5c57454767c101d9a32e83298f4c7849e3622a3ed37dc08a21aa"
+      ],
+      "inregistrari_linii": [
+        139,
+        "f9db59912c94d3549d017f519830bbd500825dd3649ec3fffa9e6e486efb3a83"
+      ],
+      "miscari_stoc": [
+        34,
+        "f2a089aabd199808db025156963da7e10e3d22d626718a47b9b1dd1465b86de1"
+      ]
+    }
+  },
+  "tenant_9050": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        5,
+        "e05f92492024cea5f666906d45794287404a7c6b2ee07aa29c2499f6cc2b69d5"
+      ],
+      "factura_linii": [
+        6,
+        "39120024612a0709a80ffaeade60f8d0ecb46d6e98dbeea058dd9f582fb236d7"
+      ],
+      "facturi": [
+        6,
+        "bc18ec7bcfb172ce93584efe02777d82f74b655c149558d392a1862c36eda299"
+      ],
+      "inregistrari": [
+        22,
+        "d0c0e7d49380db244eb81ca376a26f67c96fa432bcea3de14e6c164dbcea7d69"
+      ],
+      "inregistrari_linii": [
+        29,
+        "64b22ff567b168b4736427b15a5860827d894c56b2d3d0532d0c555397600727"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_9051": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        3,
+        "276bfb35c84cc60b311c6ebbd56bf725b0231edd3ad5063ba733a5ba96473008"
+      ],
+      "facturi": [
+        3,
+        "b83478eba9395ad9530d8b2b19344ab838e6e4912d175db3c7a0a60fa7bc6c00"
+      ],
+      "inregistrari": [
+        4,
+        "fa7e22c6c56ea17a306279c38daf81207fd5ccfe484940d80a74d89dee809d81"
+      ],
+      "inregistrari_linii": [
+        7,
+        "094909fe5135868b9258c40302d6838691d8ef55eb8aba9cadd8c7e79f30888a"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_9052": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "facturi": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_9053": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "facturi": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari": [
+        4,
+        "32457bd9f0d638e51fbcc135038e1b4584762ebba5e8106426065219ace800ee"
+      ],
+      "inregistrari_linii": [
+        15,
+        "d165c09a280113f08d6fd7d6bbcc648f794341e955e3786ed2ae6d878e0cc3d2"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_9054": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "facturi": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "inregistrari_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_9055": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        3,
+        "d43a866ea447e5ec3e9a7810312bc281c651d558aafb7f19d2148b5069bbad37"
+      ],
+      "facturi": [
+        7,
+        "618bdea74b225c39c7c3b4a5024c60d1804c018852d46e8db02ee65ce650242f"
+      ],
+      "inregistrari": [
+        4,
+        "1cf56c3650109b132ce88fb6cf3fee314201a7e162d39490ba6cb839cece31bc"
+      ],
+      "inregistrari_linii": [
+        9,
+        "45321d7ad70010778a1d54c497c9983b93dccfddac686ae5d84b8216b6a21799"
+      ],
+      "miscari_stoc": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    }
+  },
+  "tenant_9057": {
+    "schema": "{\"coloane\": [], \"constrangeri\": [], \"functii\": [], \"indexuri\": [], \"triggere\": []}",
+    "tabele": {
+      "extras_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "factura_linii": [
+        0,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "facturi": [
+        2,
+        "07e2d3e894fd6af20daa3cf2b39414f9ad40fae9974893142f11c5932d3852d9"
+      ],
+      "inregistrari": [
+        1,
+        "5f08f8c8f7dc096a97e9adbb3ef838bce778fe9ea2995eabac0dde0badc0adab"
+      ],
+      "inregistrari_linii": [
+        1,
+        "ef729cb627403d8e61823063a3753e908fc603ba2d975a74832a1d5e7968233f"
+      ],
+      "miscari_stoc": [
+        3,
+        "62acd7d32aa236091b59c4dc544afaf4d2f43df566012ff232223d64d07406e5"
+      ]
+    }
+  }
+}

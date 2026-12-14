@@ -1,0 +1,529 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="6" time="46.926" timestamp="2026-12-14T17:06:36.151296+02:00" hostname="iconta-prod"><testcase classname="e2e_receptie_17_5_K56" name="test_decizia_ic_nu_e_implicita[b.101]" time="9.697"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: None&#10;Error: element(s) not found &#10;Call log:&#10;  - Expect &quot;to_be_visible&quot; with timeout 5000ms&#10;  - waiting for locator(&quot;.fereastra-overlay:not(.fundal)&quot;).get_by_role(&quot;group&quot;, name=&quot;Achiziție intracomunitară?&quot;, exact=True)&#10;&#10;Aria snapshot:&#10;- banner:&#10;  - text: iConta.eu Cabinet Test Sesiunea B SRL — copie de dovadă · Contabil Sesiunea B&#10;  - combobox &quot;Caută o funcție a aplicației (Ctrl+K)&quot;&#10;  - button &quot;Prezentarea aplicației (ansamblu)&quot;: &quot;?&quot;&#10;  - button &quot;Notificări&quot;&#10;  - button &quot;Ieși din cont&quot;&#10;  - text: &quot;În lucru: F1 Comert Stoc SRL&quot;&#10;- main:&#10;  - heading &quot;Salut, Contabil Sesiunea B&quot; [level=1]&#10;  - text: Spațiul tău de lucru — 3 noiembrie 2026&#10;  - button &quot;Recomandă&quot;&#10;  - button &quot;Suport 1&quot;&#10;  - heading &quot;Primii pași&quot; [level=2]&#10;  - button &quot;Ajutor&quot;: &quot;?&quot;&#10;  - paragraph: Fiecare card te duce în ecranul lui și se bifează singur când ai făcut pasul acolo. Când sunt toate făcute, cardurile dispar; le regăsești oricând la „?”, sus.&#10;  - article &quot;Pasul 1 · Adu firmele din aplicația veche&quot;:&#10;    - heading &quot;făcut Pasul 1 · Adu firmele din aplicația veche&quot; [level=3]: ✓ Pasul 1 · Adu firmele din aplicația veche&#10;    - paragraph: &quot;Ce faci aici: muți în iConta firmele pe care le ții acum în altă aplicație de contabilitate, ca să nu le introduci de mână.&quot;&#10;    - group: Cum se face&#10;    - paragraph: Cardul devine verde când cel puțin o firmă are balanța importată și auditul de preluare făcut.&#10;    - button &quot;Deschide Migrare cabinet&quot;&#10;    - button &quot;Deschide Suport&quot;&#10;  - article &quot;Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile&quot;:&#10;    - heading &quot;Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile&quot; [level=3]&#10;    - paragraph: &quot;Ce faci aici: pui iConta în legătură cu Spațiul Privat Virtual (SPV), ca facturile firmelor tale să plece și să vină singure, și alegi pe unde te anunțăm când ai ceva de făcut.&quot;&#10;    - group: Cum se face&#10;    - paragraph: Cardul devine verde când certificatul e conectat și notificările sunt salvate.&#10;    - button &quot;Deschide Setări cont · Conectare SPV&quot;&#10;    - button &quot;Deschide Notificări&quot;&#10;  - article &quot;Pasul 3 · Adaugă echipa&quot;:&#10;    - heading &quot;făcut Pasul 3 · Adaugă echipa&quot; [level=3]: ✓ Pasul 3 · Adaugă echipa&#10;    - paragraph: &quot;Ce faci aici: dai acces colegilor care lucrează cu tine și hotărăști ce are voie să facă fiecare. Dacă lucrezi singur, sari peste acest pas cu butonul Lucrez singur.&quot;&#10;    - group: Cum se face&#10;    - paragraph: Cardul devine verde când ai adăugat un asistent sau ai ales Lucrez singur.&#10;    - button &quot;Deschide Asistenți&quot;&#10;  - button &quot;De depus Nimic de validat&quot;&#10;  - button &quot;Control fiscal 0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica&quot;:&#10;    - text: Control fiscal&#10;    - img &quot;0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica&quot;: 0 0 0 8&#10;  - button &quot;Termene 8 firme neevaluate&quot;&#10;  - button &quot;Firme 8 firme active&quot;&#10;  - button &quot;Sinteza zilei Vezi prioritățile zilei&quot;&#10;  - button &quot;Setări cont Parolă și date de profil&quot;&#10;  - region &quot;Pentru șeful de cabinet&quot;:&#10;    - heading &quot;Pentru șeful de cabinet&quot; [level=3]:&#10;      - button &quot;Pentru șeful de cabinet&quot;&#10;  - region &quot;Consultanță&quot;:&#10;    - heading &quot;Consultanță&quot; [level=3]:&#10;      - button &quot;Consultanță&quot;&#10;- dialog &quot;Factură primită de mână&quot;:&#10;  - button &quot;Înapoi&quot;&#10;  - button &quot;F1 Comert Stoc SRL · CUI 401002001&quot;&#10;  - text: Factură primită de mână&#10;  - combobox &quot;Caută o funcție a aplicației (Ctrl+K)&quot;&#10;  - button &quot;Închide&quot;&#10;  - heading &quot;Factură primită · introdusă de mână Ajutor&quot; [level=2]:&#10;    - text: Factură primită · introdusă de mână&#10;    - button &quot;Ajutor&quot;: &quot;?&quot;&#10;  - paragraph:&#10;    - text: &quot;De pe factura furnizorului (hârtie sau PDF). Se validează la fel ca o factură venită din SPV: nota pe contul ales și, la un cont de stoc, intrarea în gestiune.&quot;&#10;    - button &quot;detalii&quot;: ▾ detalii&#10;  - text: Țara furnizorului (ISO)*&#10;  - textbox &quot;Țara furnizorului&quot;:&#10;    - /placeholder: ex. RO&#10;    - text: DE&#10;  - text: Codul fiscal al furnizorului*&#10;  - textbox &quot;Codul fiscal al furnizorului&quot;:&#10;    - /placeholder: ex. 14399840&#10;    - text: DE136695976&#10;  - text: Furnizor*&#10;  - textbox &quot;Furnizor&quot;&#10;  - text: Seria&#10;  - textbox &quot;Seria facturii&quot;&#10;  - text: Numărul*&#10;  - textbox &quot;Numărul facturii&quot;&#10;  - text: Data facturii*&#10;  - textbox &quot;Data facturii&quot;: 2026-11-18&#10;  - text: Scadența&#10;  - textbox &quot;Scadența&quot;&#10;  - text: Moneda*&#10;  - button &quot;RON (lei)&quot;&#10;  - text: &quot;Liniile facturii Unitatea de măsură, prețul unitar fără TVA și cota de pe factură (cotele în vigoare la data facturii). Contul liniei: gol = contul facturii de mai jos; numai liniile pe un cont de stoc (371 / 301–303) intră în stoc. Destinația TVA: taxabilă (deducere integrală), scutită (fără deducere), mixtă (intră în pro-rata, art. 300 alin. (5)). Destinația TVA a fiecărei linii: taxabilă (deducere integrală, implicit), scutită (fără deducere), mixtă (intră în pro-rata, art. 300 alin. (5)), deducere 50% – vehicul (art. 298 alin. (1): vehicul sau combustibil folosit și în alt scop decât activitatea economică).&quot;&#10;  - textbox &quot;Denumirea liniei 1&quot;:&#10;    - /placeholder: denumirea de pe factură&#10;  - textbox &quot;Cantitatea liniei 1&quot;:&#10;    - /placeholder: cantitate&#10;  - textbox &quot;Unitatea de măsură a liniei 1&quot;:&#10;    - /placeholder: UM&#10;  - textbox &quot;Prețul unitar fără TVA al liniei 1&quot;:&#10;    - /placeholder: preț fără TVA&#10;  - radiogroup &quot;Cota de TVA a liniei 1&quot;:&#10;    - radio &quot;21%&quot;&#10;    - radio &quot;11%&quot;&#10;    - radio &quot;0%&quot;&#10;  - radiogroup &quot;Destinație TVA linie 1&quot;:&#10;    - radio &quot;Taxabilă&quot; [checked]&#10;    - radio &quot;Scutită&quot;&#10;    - radio &quot;Mixtă&quot;&#10;    - radio &quot;Deducere 50% – vehicul&quot;&#10;  - textbox &quot;Contul liniei 1&quot;:&#10;    - /placeholder: contul facturii&#10;  - button &quot;Șterge linia 1&quot; [disabled]: Șterge&#10;  - button &quot;+ linie&quot;&#10;  - text: &quot;Contul facturii: cheltuială, sau 371 / 301–303 la marfă și materiale*&quot;&#10;  - textbox &quot;Contul facturii&quot;:&#10;    - /placeholder: ex. 628 sau 371&#10;  - text: Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)*&#10;  - radiogroup &quot;Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)&quot;:&#10;    - radio &quot;Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)* Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)&quot;: Da&#10;    - radio &quot;Nu&quot;&#10;  - button &quot;Validează (scrie nota pe contul ales)&quot;&#10;  - button &quot;Verifică la ANAF&quot;">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/home/costin/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome&gt; version=151.0.7922.34&gt;
+pas = 'b.101', lat = 603, inalt = 590
+
+    @pytest.mark.parametrize("pas,lat,inalt",[("b.101",603,590),("b.102",1366,768)],ids=["b.101","b.102"])
+    def test_decizia_ic_nu_e_implicita(browser,pas,lat,inalt):
+        with manual(browser,lat,inalt) as (pg,w):
+            w.locator("#pm-data").fill("2026-11-18")
+            w.locator("#pm-tara").fill("DE")
+            w.locator("#pm-cui").fill("DE136695976")
+            w.locator("#pm-cui").press("Tab")
+            grup = w.get_by_role("group",name="Achiziție intracomunitară?",exact=True)
+            with verdict_real(pas):
+&gt;               expect(grup).to_be_visible()
+E               AssertionError: Locator expected to be visible
+E               Actual value: None
+E               Error: element(s) not found 
+E               Call log:
+E                 - Expect "to_be_visible" with timeout 5000ms
+E                 - waiting for locator(".fereastra-overlay:not(.fundal)").get_by_role("group", name="Achiziție intracomunitară?", exact=True)
+E               
+E               Aria snapshot:
+E               - banner:
+E                 - text: iConta.eu Cabinet Test Sesiunea B SRL — copie de dovadă · Contabil Sesiunea B
+E                 - combobox "Caută o funcție a aplicației (Ctrl+K)"
+E                 - button "Prezentarea aplicației (ansamblu)": "?"
+E                 - button "Notificări"
+E                 - button "Ieși din cont"
+E                 - text: "În lucru: F1 Comert Stoc SRL"
+E               - main:
+E                 - heading "Salut, Contabil Sesiunea B" [level=1]
+E                 - text: Spațiul tău de lucru — 3 noiembrie 2026
+E                 - button "Recomandă"
+E                 - button "Suport 1"
+E                 - heading "Primii pași" [level=2]
+E                 - button "Ajutor": "?"
+E                 - paragraph: Fiecare card te duce în ecranul lui și se bifează singur când ai făcut pasul acolo. Când sunt toate făcute, cardurile dispar; le regăsești oricând la „?”, sus.
+E                 - article "Pasul 1 · Adu firmele din aplicația veche":
+E                   - heading "făcut Pasul 1 · Adu firmele din aplicația veche" [level=3]: ✓ Pasul 1 · Adu firmele din aplicația veche
+E                   - paragraph: "Ce faci aici: muți în iConta firmele pe care le ții acum în altă aplicație de contabilitate, ca să nu le introduci de mână."
+E                   - group: Cum se face
+E                   - paragraph: Cardul devine verde când cel puțin o firmă are balanța importată și auditul de preluare făcut.
+E                   - button "Deschide Migrare cabinet"
+E                   - button "Deschide Suport"
+E                 - article "Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile":
+E                   - heading "Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile" [level=3]
+E                   - paragraph: "Ce faci aici: pui iConta în legătură cu Spațiul Privat Virtual (SPV), ca facturile firmelor tale să plece și să vină singure, și alegi pe unde te anunțăm când ai ceva de făcut."
+E                   - group: Cum se face
+E                   - paragraph: Cardul devine verde când certificatul e conectat și notificările sunt salvate.
+E                   - button "Deschide Setări cont · Conectare SPV"
+E                   - button "Deschide Notificări"
+E                 - article "Pasul 3 · Adaugă echipa":
+E                   - heading "făcut Pasul 3 · Adaugă echipa" [level=3]: ✓ Pasul 3 · Adaugă echipa
+E                   - paragraph: "Ce faci aici: dai acces colegilor care lucrează cu tine și hotărăști ce are voie să facă fiecare. Dacă lucrezi singur, sari peste acest pas cu butonul Lucrez singur."
+E                   - group: Cum se face
+E                   - paragraph: Cardul devine verde când ai adăugat un asistent sau ai ales Lucrez singur.
+E                   - button "Deschide Asistenți"
+E                 - button "De depus Nimic de validat"
+E                 - button "Control fiscal 0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica":
+E                   - text: Control fiscal
+E                   - img "0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica": 0 0 0 8
+E                 - button "Termene 8 firme neevaluate"
+E                 - button "Firme 8 firme active"
+E                 - button "Sinteza zilei Vezi prioritățile zilei"
+E                 - button "Setări cont Parolă și date de profil"
+E                 - region "Pentru șeful de cabinet":
+E                   - heading "Pentru șeful de cabinet" [level=3]:
+E                     - button "Pentru șeful de cabinet"
+E                 - region "Consultanță":
+E                   - heading "Consultanță" [level=3]:
+E                     - button "Consultanță"
+E               - dialog "Factură primită de mână":
+E                 - button "Înapoi"
+E                 - button "F1 Comert Stoc SRL · CUI 401002001"
+E                 - text: Factură primită de mână
+E                 - combobox "Caută o funcție a aplicației (Ctrl+K)"
+E                 - button "Închide"
+E                 - heading "Factură primită · introdusă de mână Ajutor" [level=2]:
+E                   - text: Factură primită · introdusă de mână
+E                   - button "Ajutor": "?"
+E                 - paragraph:
+E                   - text: "De pe factura furnizorului (hârtie sau PDF). Se validează la fel ca o factură venită din SPV: nota pe contul ales și, la un cont de stoc, intrarea în gestiune."
+E                   - button "detalii": ▾ detalii
+E                 - text: Țara furnizorului (ISO)*
+E                 - textbox "Țara furnizorului":
+E                   - /placeholder: ex. RO
+E                   - text: DE
+E                 - text: Codul fiscal al furnizorului*
+E                 - textbox "Codul fiscal al furnizorului":
+E                   - /placeholder: ex. 14399840
+E                   - text: DE136695976
+E                 - text: Furnizor*
+E                 - textbox "Furnizor"
+E                 - text: Seria
+E                 - textbox "Seria facturii"
+E                 - text: Numărul*
+E                 - textbox "Numărul facturii"
+E                 - text: Data facturii*
+E                 - textbox "Data facturii": 2026-11-18
+E                 - text: Scadența
+E                 - textbox "Scadența"
+E                 - text: Moneda*
+E                 - button "RON (lei)"
+E                 - text: "Liniile facturii Unitatea de măsură, prețul unitar fără TVA și cota de pe factură (cotele în vigoare la data facturii). Contul liniei: gol = contul facturii de mai jos; numai liniile pe un cont de stoc (371 / 301–303) intră în stoc. Destinația TVA: taxabilă (deducere integrală), scutită (fără deducere), mixtă (intră în pro-rata, art. 300 alin. (5)). Destinația TVA a fiecărei linii: taxabilă (deducere integrală, implicit), scutită (fără deducere), mixtă (intră în pro-rata, art. 300 alin. (5)), deducere 50% – vehicul (art. 298 alin. (1): vehicul sau combustibil folosit și în alt scop decât activitatea economică)."
+E                 - textbox "Denumirea liniei 1":
+E                   - /placeholder: denumirea de pe factură
+E                 - textbox "Cantitatea liniei 1":
+E                   - /placeholder: cantitate
+E                 - textbox "Unitatea de măsură a liniei 1":
+E                   - /placeholder: UM
+E                 - textbox "Prețul unitar fără TVA al liniei 1":
+E                   - /placeholder: preț fără TVA
+E                 - radiogroup "Cota de TVA a liniei 1":
+E                   - radio "21%"
+E                   - radio "11%"
+E                   - radio "0%"
+E                 - radiogroup "Destinație TVA linie 1":
+E                   - radio "Taxabilă" [checked]
+E                   - radio "Scutită"
+E                   - radio "Mixtă"
+E                   - radio "Deducere 50% – vehicul"
+E                 - textbox "Contul liniei 1":
+E                   - /placeholder: contul facturii
+E                 - button "Șterge linia 1" [disabled]: Șterge
+E                 - button "+ linie"
+E                 - text: "Contul facturii: cheltuială, sau 371 / 301–303 la marfă și materiale*"
+E                 - textbox "Contul facturii":
+E                   - /placeholder: ex. 628 sau 371
+E                 - text: Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)*
+E                 - radiogroup "Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)":
+E                   - radio "Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)* Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)": Da
+E                   - radio "Nu"
+E                 - button "Validează (scrie nota pe contul ales)"
+E                 - button "Verifică la ANAF"
+
+frontend_test/e2e/e2e_receptie_17_5_K56.py:39: AssertionError</failure></testcase><testcase classname="e2e_receptie_17_5_K56" name="test_decizia_ic_nu_e_implicita[b.102]" time="7.685"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: None&#10;Error: element(s) not found &#10;Call log:&#10;  - Expect &quot;to_be_visible&quot; with timeout 5000ms&#10;  - waiting for locator(&quot;.fereastra-overlay:not(.fundal)&quot;).get_by_role(&quot;group&quot;, name=&quot;Achiziție intracomunitară?&quot;, exact=True)&#10;&#10;Aria snapshot:&#10;- banner:&#10;  - text: iConta.eu Cabinet Test Sesiunea B SRL — copie de dovadă · Contabil Sesiunea B&#10;  - combobox &quot;Caută o funcție a aplicației (Ctrl+K)&quot;&#10;  - button &quot;Prezentarea aplicației (ansamblu)&quot;: &quot;?&quot;&#10;  - button &quot;Notificări&quot;&#10;  - button &quot;Ieși din cont&quot;&#10;  - text: &quot;În lucru: F1 Comert Stoc SRL&quot;&#10;- main:&#10;  - heading &quot;Salut, Contabil Sesiunea B&quot; [level=1]&#10;  - text: Spațiul tău de lucru — 3 noiembrie 2026&#10;  - button &quot;Recomandă&quot;&#10;  - button &quot;Suport 1&quot;&#10;  - heading &quot;Primii pași&quot; [level=2]&#10;  - button &quot;Ajutor&quot;: &quot;?&quot;&#10;  - paragraph: Fiecare card te duce în ecranul lui și se bifează singur când ai făcut pasul acolo. Când sunt toate făcute, cardurile dispar; le regăsești oricând la „?”, sus.&#10;  - article &quot;Pasul 1 · Adu firmele din aplicația veche&quot;:&#10;    - heading &quot;făcut Pasul 1 · Adu firmele din aplicația veche&quot; [level=3]: ✓ Pasul 1 · Adu firmele din aplicația veche&#10;    - paragraph: &quot;Ce faci aici: muți în iConta firmele pe care le ții acum în altă aplicație de contabilitate, ca să nu le introduci de mână.&quot;&#10;    - group: Cum se face&#10;    - paragraph: Cardul devine verde când cel puțin o firmă are balanța importată și auditul de preluare făcut.&#10;    - button &quot;Deschide Migrare cabinet&quot;&#10;    - button &quot;Deschide Suport&quot;&#10;  - article &quot;Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile&quot;:&#10;    - heading &quot;Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile&quot; [level=3]&#10;    - paragraph: &quot;Ce faci aici: pui iConta în legătură cu Spațiul Privat Virtual (SPV), ca facturile firmelor tale să plece și să vină singure, și alegi pe unde te anunțăm când ai ceva de făcut.&quot;&#10;    - group: Cum se face&#10;    - paragraph: Cardul devine verde când certificatul e conectat și notificările sunt salvate.&#10;    - button &quot;Deschide Setări cont · Conectare SPV&quot;&#10;    - button &quot;Deschide Notificări&quot;&#10;  - article &quot;Pasul 3 · Adaugă echipa&quot;:&#10;    - heading &quot;făcut Pasul 3 · Adaugă echipa&quot; [level=3]: ✓ Pasul 3 · Adaugă echipa&#10;    - paragraph: &quot;Ce faci aici: dai acces colegilor care lucrează cu tine și hotărăști ce are voie să facă fiecare. Dacă lucrezi singur, sari peste acest pas cu butonul Lucrez singur.&quot;&#10;    - group: Cum se face&#10;    - paragraph: Cardul devine verde când ai adăugat un asistent sau ai ales Lucrez singur.&#10;    - button &quot;Deschide Asistenți&quot;&#10;  - button &quot;De depus Nimic de validat&quot;&#10;  - button &quot;Control fiscal 0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica&quot;:&#10;    - text: Control fiscal&#10;    - img &quot;0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica&quot;: 0 0 0 8&#10;  - button &quot;Termene 8 firme neevaluate&quot;&#10;  - button &quot;Firme 8 firme active&quot;&#10;  - button &quot;Sinteza zilei Vezi prioritățile zilei&quot;&#10;  - button &quot;Setări cont Parolă și date de profil&quot;&#10;  - region &quot;Pentru șeful de cabinet&quot;:&#10;    - heading &quot;Pentru șeful de cabinet&quot; [level=3]:&#10;      - button &quot;Pentru șeful de cabinet&quot;&#10;  - region &quot;Consultanță&quot;:&#10;    - heading &quot;Consultanță&quot; [level=3]:&#10;      - button &quot;Consultanță&quot;&#10;- dialog &quot;Factură primită de mână&quot;:&#10;  - button &quot;Înapoi&quot;&#10;  - button &quot;F1 Comert Stoc SRL · CUI 401002001&quot;&#10;  - text: Factură primită de mână&#10;  - combobox &quot;Caută o funcție a aplicației (Ctrl+K)&quot;&#10;  - button &quot;Închide&quot;&#10;  - heading &quot;Factură primită · introdusă de mână Ajutor&quot; [level=2]:&#10;    - text: Factură primită · introdusă de mână&#10;    - button &quot;Ajutor&quot;: &quot;?&quot;&#10;  - paragraph: &quot;De pe factura furnizorului (hârtie sau PDF). Se validează la fel ca o factură venită din SPV: nota pe contul ales și, la un cont de stoc, intrarea în gestiune.&quot;&#10;  - text: Țara furnizorului (ISO)*&#10;  - textbox &quot;Țara furnizorului&quot;:&#10;    - /placeholder: ex. RO&#10;    - text: DE&#10;  - text: Codul fiscal al furnizorului*&#10;  - textbox &quot;Codul fiscal al furnizorului&quot;:&#10;    - /placeholder: ex. 14399840&#10;    - text: DE136695976&#10;  - text: Furnizor*&#10;  - textbox &quot;Furnizor&quot;&#10;  - text: Seria&#10;  - textbox &quot;Seria facturii&quot;&#10;  - text: Numărul*&#10;  - textbox &quot;Numărul facturii&quot;&#10;  - text: Data facturii*&#10;  - textbox &quot;Data facturii&quot;: 2026-11-18&#10;  - text: Scadența&#10;  - textbox &quot;Scadența&quot;&#10;  - text: Moneda*&#10;  - button &quot;RON (lei)&quot;&#10;  - text: &quot;Liniile facturii Unitatea de măsură, prețul unitar fără TVA și cota de pe factură (cotele în vigoare la data facturii). Contul liniei: gol = contul facturii de mai jos; numai liniile pe un cont de stoc (371 / 301–303) intră în stoc. Destinația TVA: taxabilă (deducere integrală), scutită (fără deducere), mixtă (intră în pro-rata, art. 300 alin. (5)). Destinația TVA a fiecărei linii: taxabilă (deducere integrală, implicit), scutită (fără deducere), mixtă (intră în pro-rata, art. 300 alin. (5)), deducere 50% – vehicul (art. 298 alin. (1): vehicul sau combustibil folosit și în alt scop decât activitatea economică).&quot;&#10;  - textbox &quot;Denumirea liniei 1&quot;:&#10;    - /placeholder: denumirea de pe factură&#10;  - textbox &quot;Cantitatea liniei 1&quot;:&#10;    - /placeholder: cantitate&#10;  - textbox &quot;Unitatea de măsură a liniei 1&quot;:&#10;    - /placeholder: UM&#10;  - textbox &quot;Prețul unitar fără TVA al liniei 1&quot;:&#10;    - /placeholder: preț fără TVA&#10;  - radiogroup &quot;Cota de TVA a liniei 1&quot;:&#10;    - radio &quot;21%&quot;&#10;    - radio &quot;11%&quot;&#10;    - radio &quot;0%&quot;&#10;  - radiogroup &quot;Destinație TVA linie 1&quot;:&#10;    - radio &quot;Taxabilă&quot; [checked]&#10;    - radio &quot;Scutită&quot;&#10;    - radio &quot;Mixtă&quot;&#10;    - radio &quot;Deducere 50% – vehicul&quot;&#10;  - textbox &quot;Contul liniei 1&quot;:&#10;    - /placeholder: contul facturii&#10;  - button &quot;Șterge linia 1&quot; [disabled]: Șterge&#10;  - button &quot;+ linie&quot;&#10;  - text: &quot;Contul facturii: cheltuială, sau 371 / 301–303 la marfă și materiale*&quot;&#10;  - textbox &quot;Contul facturii&quot;:&#10;    - /placeholder: ex. 628 sau 371&#10;  - text: Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)*&#10;  - radiogroup &quot;Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)&quot;:&#10;    - radio &quot;Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)* Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)&quot;: Da&#10;    - radio &quot;Nu&quot;&#10;  - button &quot;Validează (scrie nota pe contul ales)&quot;&#10;  - button &quot;Verifică la ANAF&quot;">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/home/costin/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome&gt; version=151.0.7922.34&gt;
+pas = 'b.102', lat = 1366, inalt = 768
+
+    @pytest.mark.parametrize("pas,lat,inalt",[("b.101",603,590),("b.102",1366,768)],ids=["b.101","b.102"])
+    def test_decizia_ic_nu_e_implicita(browser,pas,lat,inalt):
+        with manual(browser,lat,inalt) as (pg,w):
+            w.locator("#pm-data").fill("2026-11-18")
+            w.locator("#pm-tara").fill("DE")
+            w.locator("#pm-cui").fill("DE136695976")
+            w.locator("#pm-cui").press("Tab")
+            grup = w.get_by_role("group",name="Achiziție intracomunitară?",exact=True)
+            with verdict_real(pas):
+&gt;               expect(grup).to_be_visible()
+E               AssertionError: Locator expected to be visible
+E               Actual value: None
+E               Error: element(s) not found 
+E               Call log:
+E                 - Expect "to_be_visible" with timeout 5000ms
+E                 - waiting for locator(".fereastra-overlay:not(.fundal)").get_by_role("group", name="Achiziție intracomunitară?", exact=True)
+E               
+E               Aria snapshot:
+E               - banner:
+E                 - text: iConta.eu Cabinet Test Sesiunea B SRL — copie de dovadă · Contabil Sesiunea B
+E                 - combobox "Caută o funcție a aplicației (Ctrl+K)"
+E                 - button "Prezentarea aplicației (ansamblu)": "?"
+E                 - button "Notificări"
+E                 - button "Ieși din cont"
+E                 - text: "În lucru: F1 Comert Stoc SRL"
+E               - main:
+E                 - heading "Salut, Contabil Sesiunea B" [level=1]
+E                 - text: Spațiul tău de lucru — 3 noiembrie 2026
+E                 - button "Recomandă"
+E                 - button "Suport 1"
+E                 - heading "Primii pași" [level=2]
+E                 - button "Ajutor": "?"
+E                 - paragraph: Fiecare card te duce în ecranul lui și se bifează singur când ai făcut pasul acolo. Când sunt toate făcute, cardurile dispar; le regăsești oricând la „?”, sus.
+E                 - article "Pasul 1 · Adu firmele din aplicația veche":
+E                   - heading "făcut Pasul 1 · Adu firmele din aplicația veche" [level=3]: ✓ Pasul 1 · Adu firmele din aplicația veche
+E                   - paragraph: "Ce faci aici: muți în iConta firmele pe care le ții acum în altă aplicație de contabilitate, ca să nu le introduci de mână."
+E                   - group: Cum se face
+E                   - paragraph: Cardul devine verde când cel puțin o firmă are balanța importată și auditul de preluare făcut.
+E                   - button "Deschide Migrare cabinet"
+E                   - button "Deschide Suport"
+E                 - article "Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile":
+E                   - heading "Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile" [level=3]
+E                   - paragraph: "Ce faci aici: pui iConta în legătură cu Spațiul Privat Virtual (SPV), ca facturile firmelor tale să plece și să vină singure, și alegi pe unde te anunțăm când ai ceva de făcut."
+E                   - group: Cum se face
+E                   - paragraph: Cardul devine verde când certificatul e conectat și notificările sunt salvate.
+E                   - button "Deschide Setări cont · Conectare SPV"
+E                   - button "Deschide Notificări"
+E                 - article "Pasul 3 · Adaugă echipa":
+E                   - heading "făcut Pasul 3 · Adaugă echipa" [level=3]: ✓ Pasul 3 · Adaugă echipa
+E                   - paragraph: "Ce faci aici: dai acces colegilor care lucrează cu tine și hotărăști ce are voie să facă fiecare. Dacă lucrezi singur, sari peste acest pas cu butonul Lucrez singur."
+E                   - group: Cum se face
+E                   - paragraph: Cardul devine verde când ai adăugat un asistent sau ai ales Lucrez singur.
+E                   - button "Deschide Asistenți"
+E                 - button "De depus Nimic de validat"
+E                 - button "Control fiscal 0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica":
+E                   - text: Control fiscal
+E                   - img "0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica": 0 0 0 8
+E                 - button "Termene 8 firme neevaluate"
+E                 - button "Firme 8 firme active"
+E                 - button "Sinteza zilei Vezi prioritățile zilei"
+E                 - button "Setări cont Parolă și date de profil"
+E                 - region "Pentru șeful de cabinet":
+E                   - heading "Pentru șeful de cabinet" [level=3]:
+E                     - button "Pentru șeful de cabinet"
+E                 - region "Consultanță":
+E                   - heading "Consultanță" [level=3]:
+E                     - button "Consultanță"
+E               - dialog "Factură primită de mână":
+E                 - button "Înapoi"
+E                 - button "F1 Comert Stoc SRL · CUI 401002001"
+E                 - text: Factură primită de mână
+E                 - combobox "Caută o funcție a aplicației (Ctrl+K)"
+E                 - button "Închide"
+E                 - heading "Factură primită · introdusă de mână Ajutor" [level=2]:
+E                   - text: Factură primită · introdusă de mână
+E                   - button "Ajutor": "?"
+E                 - paragraph: "De pe factura furnizorului (hârtie sau PDF). Se validează la fel ca o factură venită din SPV: nota pe contul ales și, la un cont de stoc, intrarea în gestiune."
+E                 - text: Țara furnizorului (ISO)*
+E                 - textbox "Țara furnizorului":
+E                   - /placeholder: ex. RO
+E                   - text: DE
+E                 - text: Codul fiscal al furnizorului*
+E                 - textbox "Codul fiscal al furnizorului":
+E                   - /placeholder: ex. 14399840
+E                   - text: DE136695976
+E                 - text: Furnizor*
+E                 - textbox "Furnizor"
+E                 - text: Seria
+E                 - textbox "Seria facturii"
+E                 - text: Numărul*
+E                 - textbox "Numărul facturii"
+E                 - text: Data facturii*
+E                 - textbox "Data facturii": 2026-11-18
+E                 - text: Scadența
+E                 - textbox "Scadența"
+E                 - text: Moneda*
+E                 - button "RON (lei)"
+E                 - text: "Liniile facturii Unitatea de măsură, prețul unitar fără TVA și cota de pe factură (cotele în vigoare la data facturii). Contul liniei: gol = contul facturii de mai jos; numai liniile pe un cont de stoc (371 / 301–303) intră în stoc. Destinația TVA: taxabilă (deducere integrală), scutită (fără deducere), mixtă (intră în pro-rata, art. 300 alin. (5)). Destinația TVA a fiecărei linii: taxabilă (deducere integrală, implicit), scutită (fără deducere), mixtă (intră în pro-rata, art. 300 alin. (5)), deducere 50% – vehicul (art. 298 alin. (1): vehicul sau combustibil folosit și în alt scop decât activitatea economică)."
+E                 - textbox "Denumirea liniei 1":
+E                   - /placeholder: denumirea de pe factură
+E                 - textbox "Cantitatea liniei 1":
+E                   - /placeholder: cantitate
+E                 - textbox "Unitatea de măsură a liniei 1":
+E                   - /placeholder: UM
+E                 - textbox "Prețul unitar fără TVA al liniei 1":
+E                   - /placeholder: preț fără TVA
+E                 - radiogroup "Cota de TVA a liniei 1":
+E                   - radio "21%"
+E                   - radio "11%"
+E                   - radio "0%"
+E                 - radiogroup "Destinație TVA linie 1":
+E                   - radio "Taxabilă" [checked]
+E                   - radio "Scutită"
+E                   - radio "Mixtă"
+E                   - radio "Deducere 50% – vehicul"
+E                 - textbox "Contul liniei 1":
+E                   - /placeholder: contul facturii
+E                 - button "Șterge linia 1" [disabled]: Șterge
+E                 - button "+ linie"
+E                 - text: "Contul facturii: cheltuială, sau 371 / 301–303 la marfă și materiale*"
+E                 - textbox "Contul facturii":
+E                   - /placeholder: ex. 628 sau 371
+E                 - text: Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)*
+E                 - radiogroup "Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)":
+E                   - radio "Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)* Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)": Da
+E                   - radio "Nu"
+E                 - button "Validează (scrie nota pe contul ales)"
+E                 - button "Verifică la ANAF"
+
+frontend_test/e2e/e2e_receptie_17_5_K56.py:39: AssertionError</failure></testcase><testcase classname="e2e_receptie_17_5_K56" name="test_propunere_linie_nu_devine_contul_facturii[b.103]" time="7.822"><failure message="AssertionError: Locator expected to have Value ''&#10;Actual value: 6022 &#10;Call log:&#10;  - Expect &quot;to_have_value&quot; with timeout 5000ms&#10;  - waiting for locator(&quot;.fereastra-overlay:not(.fundal)&quot;).locator(&quot;#pr-cont&quot;)&#10;    14 × locator resolved to &lt;input id=&quot;pr-cont&quot; data-propus=&quot;1&quot; class=&quot;camp-input&quot; aria-label=&quot;Contul facturii&quot; placeholder=&quot;ex. 628 sau 371&quot;/&gt;&#10;       - unexpected value &quot;6022&quot;&#10;&#10;Aria snapshot:&#10;- textbox &quot;Contul facturii&quot;:&#10;  - /placeholder: ex. 628 sau 371&#10;  - text: &quot;6022&quot;">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/home/costin/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome&gt; version=151.0.7922.34&gt;
+pas = 'b.103'
+
+    @pytest.mark.parametrize("pas",["b.103"],ids=["b.103"])
+    def test_propunere_linie_nu_devine_contul_facturii(browser,pas):
+        with manual(browser,1366,768) as (pg,w):
+            w.locator("#pm-data").fill("2026-11-03")
+            w.locator("#pm-tara").fill("RO")
+            w.locator("#pm-l1-descriere").fill("Motorina")
+            with pg.expect_response(lambda r:"/facturi-primite/cont-propus?" in r.url) as reply:
+                w.locator("#pm-l1-descriere").press("Tab")
+            assert reply.value.ok, reply.value.status
+            expect(w.locator("#pm-l1-cont")).to_have_value("6022")
+            with verdict_real(pas):
+&gt;               expect(w.locator("#pr-cont")).to_have_value("")
+E               AssertionError: Locator expected to have Value ''
+E               Actual value: 6022 
+E               Call log:
+E                 - Expect "to_have_value" with timeout 5000ms
+E                 - waiting for locator(".fereastra-overlay:not(.fundal)").locator("#pr-cont")
+E                   14 × locator resolved to &lt;input id="pr-cont" data-propus="1" class="camp-input" aria-label="Contul facturii" placeholder="ex. 628 sau 371"/&gt;
+E                      - unexpected value "6022"
+E               
+E               Aria snapshot:
+E               - textbox "Contul facturii":
+E                 - /placeholder: ex. 628 sau 371
+E                 - text: "6022"
+
+frontend_test/e2e/e2e_receptie_17_5_K56.py:64: AssertionError</failure></testcase><testcase classname="e2e_receptie_17_5_K56" name="test_formular_gol_nu_cere_confirmarea_validarii[b.104]" time="3.049"><failure message="AssertionError: formular gol: validare activă&#10;assert False&#10; +  where False = evaluate(&quot;e =&gt; e.disabled || e.getAttribute('aria-disabled') === 'true'\n                                      || e.dataset.cadruInactiv === '1'&quot;)&#10; +    where evaluate = &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:8019/'&gt; selector='.fereastra-overlay:not(.fundal) &gt;&gt; #pm-valideaza'&gt;.evaluate">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/home/costin/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome&gt; version=151.0.7922.34&gt;
+pas = 'b.104'
+
+    @pytest.mark.parametrize("pas",["b.104"],ids=["b.104"])
+    def test_formular_gol_nu_cere_confirmarea_validarii(browser,pas):
+        with manual(browser,603,590) as (pg,w):
+            act = w.locator("#pm-valideaza")
+            expect(act).to_be_attached()
+            with verdict_real(pas):
+&gt;               assert act.evaluate("""e =&gt; e.disabled || e.getAttribute('aria-disabled') === 'true'
+                                          || e.dataset.cadruInactiv === '1'"""), "formular gol: validare activă"
+E               AssertionError: formular gol: validare activă
+E               assert False
+E                +  where False = evaluate("e =&gt; e.disabled || e.getAttribute('aria-disabled') === 'true'\n                                      || e.dataset.cadruInactiv === '1'")
+E                +    where evaluate = &lt;Locator frame=&lt;Frame name= url='http://127.0.0.1:8019/'&gt; selector='.fereastra-overlay:not(.fundal) &gt;&gt; #pm-valideaza'&gt;.evaluate
+
+frontend_test/e2e/e2e_receptie_17_5_K56.py:73: AssertionError</failure></testcase><testcase classname="e2e_receptie_17_5_K56" name="test_ac794_casa_explica_unde_se_leaga_avansul[b.105]" time="8.313"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: None&#10;Error: element(s) not found &#10;Call log:&#10;  - Expect &quot;to_be_visible&quot; with timeout 5000ms&#10;  - waiting for locator(&quot;.fereastra-overlay:not(.fundal)&quot;).locator(&quot;#c-ajutor-avans-numerar&quot;)&#10;&#10;Aria snapshot:&#10;- banner:&#10;  - text: iConta.eu Cabinet Test Sesiunea B SRL — copie de dovadă · Contabil Sesiunea B&#10;  - combobox &quot;Caută o funcție a aplicației (Ctrl+K)&quot;&#10;  - button &quot;Prezentarea aplicației (ansamblu)&quot;: &quot;?&quot;&#10;  - button &quot;Notificări&quot;&#10;  - button &quot;Ieși din cont&quot;&#10;  - text: &quot;În lucru: F1 Comert Stoc SRL&quot;&#10;- main:&#10;  - heading &quot;Salut, Contabil Sesiunea B&quot; [level=1]&#10;  - text: Spațiul tău de lucru — 3 noiembrie 2026&#10;  - button &quot;Recomandă&quot;&#10;  - button &quot;Suport 1&quot;&#10;  - heading &quot;Primii pași&quot; [level=2]&#10;  - button &quot;Ajutor&quot;: &quot;?&quot;&#10;  - paragraph: Fiecare card te duce în ecranul lui și se bifează singur când ai făcut pasul acolo. Când sunt toate făcute, cardurile dispar; le regăsești oricând la „?”, sus.&#10;  - article &quot;Pasul 1 · Adu firmele din aplicația veche&quot;:&#10;    - heading &quot;făcut Pasul 1 · Adu firmele din aplicația veche&quot; [level=3]: ✓ Pasul 1 · Adu firmele din aplicația veche&#10;    - paragraph: &quot;Ce faci aici: muți în iConta firmele pe care le ții acum în altă aplicație de contabilitate, ca să nu le introduci de mână.&quot;&#10;    - group: Cum se face&#10;    - paragraph: Cardul devine verde când cel puțin o firmă are balanța importată și auditul de preluare făcut.&#10;    - button &quot;Deschide Migrare cabinet&quot;&#10;    - button &quot;Deschide Suport&quot;&#10;  - article &quot;Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile&quot;:&#10;    - heading &quot;Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile&quot; [level=3]&#10;    - paragraph: &quot;Ce faci aici: pui iConta în legătură cu Spațiul Privat Virtual (SPV), ca facturile firmelor tale să plece și să vină singure, și alegi pe unde te anunțăm când ai ceva de făcut.&quot;&#10;    - group: Cum se face&#10;    - paragraph: Cardul devine verde când certificatul e conectat și notificările sunt salvate.&#10;    - button &quot;Deschide Setări cont · Conectare SPV&quot;&#10;    - button &quot;Deschide Notificări&quot;&#10;  - article &quot;Pasul 3 · Adaugă echipa&quot;:&#10;    - heading &quot;făcut Pasul 3 · Adaugă echipa&quot; [level=3]: ✓ Pasul 3 · Adaugă echipa&#10;    - paragraph: &quot;Ce faci aici: dai acces colegilor care lucrează cu tine și hotărăști ce are voie să facă fiecare. Dacă lucrezi singur, sari peste acest pas cu butonul Lucrez singur.&quot;&#10;    - group: Cum se face&#10;    - paragraph: Cardul devine verde când ai adăugat un asistent sau ai ales Lucrez singur.&#10;    - button &quot;Deschide Asistenți&quot;&#10;  - button &quot;De depus Nimic de validat&quot;&#10;  - button &quot;Control fiscal 0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica&quot;:&#10;    - text: Control fiscal&#10;    - img &quot;0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica&quot;: 0 0 0 8&#10;  - button &quot;Termene 8 firme neevaluate&quot;&#10;  - button &quot;Firme 8 firme active&quot;&#10;  - button &quot;Sinteza zilei Vezi prioritățile zilei&quot;&#10;  - button &quot;Setări cont Parolă și date de profil&quot;&#10;  - region &quot;Pentru șeful de cabinet&quot;:&#10;    - heading &quot;Pentru șeful de cabinet&quot; [level=3]:&#10;      - button &quot;Pentru șeful de cabinet&quot;&#10;  - region &quot;Consultanță&quot;:&#10;    - heading &quot;Consultanță&quot; [level=3]:&#10;      - button &quot;Consultanță&quot;&#10;- dialog &quot;Dispoziție nouă&quot;:&#10;  - button &quot;Înapoi&quot;&#10;  - button &quot;F1 Comert Stoc SRL · CUI 401002001&quot;&#10;  - text: Dispoziție nouă&#10;  - combobox &quot;Caută o funcție a aplicației (Ctrl+K)&quot;&#10;  - button &quot;Închide&quot;&#10;  - heading &quot;Dispoziție nouă Ajutor&quot; [level=2]:&#10;    - text: Dispoziție nouă&#10;    - button &quot;Ajutor&quot;: &quot;?&quot;&#10;  - text: Data&#10;  - textbox &quot;Data Golește data&quot;: 2026-11-03&#10;  - button &quot;Golește data&quot;&#10;  - text: Tip*&#10;  - radiogroup &quot;Alegere&quot;:&#10;    - radio &quot;Încasare client (5311=4111)&quot; [checked]&#10;    - radio &quot;Plată furnizor (401=5311)&quot;&#10;    - radio &quot;Ridicare de la bancă (5311=581)&quot;&#10;    - radio &quot;Depunere la bancă (581=5311)&quot;&#10;    - radio &quot;Avans spre decontare (542=5311)&quot;&#10;  - text: Suma (lei)&#10;  - textbox &quot;Suma (lei)&quot;&#10;  - text: Partener&#10;  - combobox &quot;Partener&quot;&#10;  - text: CUI&#10;  - button &quot;CUI&quot;: Verifică la ANAF&#10;  - textbox&#10;  - text: Document&#10;  - textbox &quot;Document&quot;&#10;  - text: Factura încasată (sau soldul preluat al clientului)&#10;  - paragraph: Alege partenerul sau completează codul fiscal pentru a vedea pozițiile deschise.&#10;  - checkbox &quot;Avans, fără factură (factura de avans se emite după)&quot; [checked]&#10;  - text: &quot;Avans, fără factură (factura de avans se emite după) Completează: partenerul, suma&quot;&#10;  - button &quot;Adaugă&quot; [disabled]">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/home/costin/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome&gt; version=151.0.7922.34&gt;
+pas = 'b.105', lat = 603, inalt = 590
+
+    @pytest.mark.parametrize("pas,lat,inalt",[("b.105",603,590),("b.106",1366,768)],ids=["b.105","b.106"])
+    def test_ac794_casa_explica_unde_se_leaga_avansul(browser,pas,lat,inalt):
+        mediu_test.verifica()
+        assert urlsplit(BAZA).hostname in ("localhost","127.0.0.1","::1")
+        with sesiune_izolata(browser, SEF, lat, inalt) as context, context.new_page() as pg:
+            firm(pg, F1, "casa")
+            window(pg).locator("#c-toggle").click()
+            w = window(pg)
+            w.locator("#c-cat").select_option("incasare_client")
+            avans = w.locator("#c-avans")
+            expect(avans).to_be_visible()
+            avans.check()
+            with verdict_real(pas):
+                ajutor = w.locator("#c-ajutor-avans-numerar")
+&gt;               expect(ajutor).to_be_visible()
+E               AssertionError: Locator expected to be visible
+E               Actual value: None
+E               Error: element(s) not found 
+E               Call log:
+E                 - Expect "to_be_visible" with timeout 5000ms
+E                 - waiting for locator(".fereastra-overlay:not(.fundal)").locator("#c-ajutor-avans-numerar")
+E               
+E               Aria snapshot:
+E               - banner:
+E                 - text: iConta.eu Cabinet Test Sesiunea B SRL — copie de dovadă · Contabil Sesiunea B
+E                 - combobox "Caută o funcție a aplicației (Ctrl+K)"
+E                 - button "Prezentarea aplicației (ansamblu)": "?"
+E                 - button "Notificări"
+E                 - button "Ieși din cont"
+E                 - text: "În lucru: F1 Comert Stoc SRL"
+E               - main:
+E                 - heading "Salut, Contabil Sesiunea B" [level=1]
+E                 - text: Spațiul tău de lucru — 3 noiembrie 2026
+E                 - button "Recomandă"
+E                 - button "Suport 1"
+E                 - heading "Primii pași" [level=2]
+E                 - button "Ajutor": "?"
+E                 - paragraph: Fiecare card te duce în ecranul lui și se bifează singur când ai făcut pasul acolo. Când sunt toate făcute, cardurile dispar; le regăsești oricând la „?”, sus.
+E                 - article "Pasul 1 · Adu firmele din aplicația veche":
+E                   - heading "făcut Pasul 1 · Adu firmele din aplicația veche" [level=3]: ✓ Pasul 1 · Adu firmele din aplicația veche
+E                   - paragraph: "Ce faci aici: muți în iConta firmele pe care le ții acum în altă aplicație de contabilitate, ca să nu le introduci de mână."
+E                   - group: Cum se face
+E                   - paragraph: Cardul devine verde când cel puțin o firmă are balanța importată și auditul de preluare făcut.
+E                   - button "Deschide Migrare cabinet"
+E                   - button "Deschide Suport"
+E                 - article "Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile":
+E                   - heading "Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile" [level=3]
+E                   - paragraph: "Ce faci aici: pui iConta în legătură cu Spațiul Privat Virtual (SPV), ca facturile firmelor tale să plece și să vină singure, și alegi pe unde te anunțăm când ai ceva de făcut."
+E                   - group: Cum se face
+E                   - paragraph: Cardul devine verde când certificatul e conectat și notificările sunt salvate.
+E                   - button "Deschide Setări cont · Conectare SPV"
+E                   - button "Deschide Notificări"
+E                 - article "Pasul 3 · Adaugă echipa":
+E                   - heading "făcut Pasul 3 · Adaugă echipa" [level=3]: ✓ Pasul 3 · Adaugă echipa
+E                   - paragraph: "Ce faci aici: dai acces colegilor care lucrează cu tine și hotărăști ce are voie să facă fiecare. Dacă lucrezi singur, sari peste acest pas cu butonul Lucrez singur."
+E                   - group: Cum se face
+E                   - paragraph: Cardul devine verde când ai adăugat un asistent sau ai ales Lucrez singur.
+E                   - button "Deschide Asistenți"
+E                 - button "De depus Nimic de validat"
+E                 - button "Control fiscal 0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica":
+E                   - text: Control fiscal
+E                   - img "0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica": 0 0 0 8
+E                 - button "Termene 8 firme neevaluate"
+E                 - button "Firme 8 firme active"
+E                 - button "Sinteza zilei Vezi prioritățile zilei"
+E                 - button "Setări cont Parolă și date de profil"
+E                 - region "Pentru șeful de cabinet":
+E                   - heading "Pentru șeful de cabinet" [level=3]:
+E                     - button "Pentru șeful de cabinet"
+E                 - region "Consultanță":
+E                   - heading "Consultanță" [level=3]:
+E                     - button "Consultanță"
+E               - dialog "Dispoziție nouă":
+E                 - button "Înapoi"
+E                 - button "F1 Comert Stoc SRL · CUI 401002001"
+E                 - text: Dispoziție nouă
+E                 - combobox "Caută o funcție a aplicației (Ctrl+K)"
+E                 - button "Închide"
+E                 - heading "Dispoziție nouă Ajutor" [level=2]:
+E                   - text: Dispoziție nouă
+E                   - button "Ajutor": "?"
+E                 - text: Data
+E                 - textbox "Data Golește data": 2026-11-03
+E                 - button "Golește data"
+E                 - text: Tip*
+E                 - radiogroup "Alegere":
+E                   - radio "Încasare client (5311=4111)" [checked]
+E                   - radio "Plată furnizor (401=5311)"
+E                   - radio "Ridicare de la bancă (5311=581)"
+E                   - radio "Depunere la bancă (581=5311)"
+E                   - radio "Avans spre decontare (542=5311)"
+E                 - text: Suma (lei)
+E                 - textbox "Suma (lei)"
+E                 - text: Partener
+E                 - combobox "Partener"
+E                 - text: CUI
+E                 - button "CUI": Verifică la ANAF
+E                 - textbox
+E                 - text: Document
+E                 - textbox "Document"
+E                 - text: Factura încasată (sau soldul preluat al clientului)
+E                 - paragraph: Alege partenerul sau completează codul fiscal pentru a vedea pozițiile deschise.
+E                 - checkbox "Avans, fără factură (factura de avans se emite după)" [checked]
+E                 - text: "Avans, fără factură (factura de avans se emite după) Completează: partenerul, suma"
+E                 - button "Adaugă" [disabled]
+
+frontend_test/e2e/e2e_receptie_17_5_K56.py:94: AssertionError</failure></testcase><testcase classname="e2e_receptie_17_5_K56" name="test_ac794_casa_explica_unde_se_leaga_avansul[b.106]" time="8.496"><failure message="AssertionError: Locator expected to be visible&#10;Actual value: None&#10;Error: element(s) not found &#10;Call log:&#10;  - Expect &quot;to_be_visible&quot; with timeout 5000ms&#10;  - waiting for locator(&quot;.fereastra-overlay:not(.fundal)&quot;).locator(&quot;#c-ajutor-avans-numerar&quot;)&#10;&#10;Aria snapshot:&#10;- banner:&#10;  - text: iConta.eu Cabinet Test Sesiunea B SRL — copie de dovadă · Contabil Sesiunea B&#10;  - combobox &quot;Caută o funcție a aplicației (Ctrl+K)&quot;&#10;  - button &quot;Prezentarea aplicației (ansamblu)&quot;: &quot;?&quot;&#10;  - button &quot;Notificări&quot;&#10;  - button &quot;Ieși din cont&quot;&#10;  - text: &quot;În lucru: F1 Comert Stoc SRL&quot;&#10;- main:&#10;  - heading &quot;Salut, Contabil Sesiunea B&quot; [level=1]&#10;  - text: Spațiul tău de lucru — 3 noiembrie 2026&#10;  - button &quot;Recomandă&quot;&#10;  - button &quot;Suport 1&quot;&#10;  - heading &quot;Primii pași&quot; [level=2]&#10;  - button &quot;Ajutor&quot;: &quot;?&quot;&#10;  - paragraph: Fiecare card te duce în ecranul lui și se bifează singur când ai făcut pasul acolo. Când sunt toate făcute, cardurile dispar; le regăsești oricând la „?”, sus.&#10;  - article &quot;Pasul 1 · Adu firmele din aplicația veche&quot;:&#10;    - heading &quot;făcut Pasul 1 · Adu firmele din aplicația veche&quot; [level=3]: ✓ Pasul 1 · Adu firmele din aplicația veche&#10;    - paragraph: &quot;Ce faci aici: muți în iConta firmele pe care le ții acum în altă aplicație de contabilitate, ca să nu le introduci de mână.&quot;&#10;    - group: Cum se face&#10;    - paragraph: Cardul devine verde când cel puțin o firmă are balanța importată și auditul de preluare făcut.&#10;    - button &quot;Deschide Migrare cabinet&quot;&#10;    - button &quot;Deschide Suport&quot;&#10;  - article &quot;Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile&quot;:&#10;    - heading &quot;Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile&quot; [level=3]&#10;    - paragraph: &quot;Ce faci aici: pui iConta în legătură cu Spațiul Privat Virtual (SPV), ca facturile firmelor tale să plece și să vină singure, și alegi pe unde te anunțăm când ai ceva de făcut.&quot;&#10;    - group: Cum se face&#10;    - paragraph: Cardul devine verde când certificatul e conectat și notificările sunt salvate.&#10;    - button &quot;Deschide Setări cont · Conectare SPV&quot;&#10;    - button &quot;Deschide Notificări&quot;&#10;  - article &quot;Pasul 3 · Adaugă echipa&quot;:&#10;    - heading &quot;făcut Pasul 3 · Adaugă echipa&quot; [level=3]: ✓ Pasul 3 · Adaugă echipa&#10;    - paragraph: &quot;Ce faci aici: dai acces colegilor care lucrează cu tine și hotărăști ce are voie să facă fiecare. Dacă lucrezi singur, sari peste acest pas cu butonul Lucrez singur.&quot;&#10;    - group: Cum se face&#10;    - paragraph: Cardul devine verde când ai adăugat un asistent sau ai ales Lucrez singur.&#10;    - button &quot;Deschide Asistenți&quot;&#10;  - button &quot;De depus Nimic de validat&quot;&#10;  - button &quot;Control fiscal 0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica&quot;:&#10;    - text: Control fiscal&#10;    - img &quot;0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica&quot;: 0 0 0 8&#10;  - button &quot;Termene 8 firme neevaluate&quot;&#10;  - button &quot;Firme 8 firme active&quot;&#10;  - button &quot;Sinteza zilei Vezi prioritățile zilei&quot;&#10;  - button &quot;Setări cont Parolă și date de profil&quot;&#10;  - region &quot;Pentru șeful de cabinet&quot;:&#10;    - heading &quot;Pentru șeful de cabinet&quot; [level=3]:&#10;      - button &quot;Pentru șeful de cabinet&quot;&#10;  - region &quot;Consultanță&quot;:&#10;    - heading &quot;Consultanță&quot; [level=3]:&#10;      - button &quot;Consultanță&quot;&#10;- dialog &quot;Dispoziție nouă&quot;:&#10;  - button &quot;Înapoi&quot;&#10;  - button &quot;F1 Comert Stoc SRL · CUI 401002001&quot;&#10;  - text: Dispoziție nouă&#10;  - combobox &quot;Caută o funcție a aplicației (Ctrl+K)&quot;&#10;  - button &quot;Închide&quot;&#10;  - heading &quot;Dispoziție nouă Ajutor&quot; [level=2]:&#10;    - text: Dispoziție nouă&#10;    - button &quot;Ajutor&quot;: &quot;?&quot;&#10;  - text: Data&#10;  - textbox &quot;Data Golește data&quot;: 2026-11-03&#10;  - button &quot;Golește data&quot;&#10;  - text: Tip*&#10;  - radiogroup &quot;Alegere&quot;:&#10;    - radio &quot;Încasare client (5311=4111)&quot; [checked]&#10;    - radio &quot;Plată furnizor (401=5311)&quot;&#10;    - radio &quot;Ridicare de la bancă (5311=581)&quot;&#10;    - radio &quot;Depunere la bancă (581=5311)&quot;&#10;    - radio &quot;Avans spre decontare (542=5311)&quot;&#10;  - text: Suma (lei)&#10;  - textbox &quot;Suma (lei)&quot;&#10;  - text: Partener&#10;  - combobox &quot;Partener&quot;&#10;  - text: CUI&#10;  - button &quot;CUI&quot;: Verifică la ANAF&#10;  - textbox&#10;  - text: Document&#10;  - textbox &quot;Document&quot;&#10;  - text: Factura încasată (sau soldul preluat al clientului)&#10;  - paragraph: Alege partenerul sau completează codul fiscal pentru a vedea pozițiile deschise.&#10;  - checkbox &quot;Avans, fără factură (factura de avans se emite după)&quot; [checked]&#10;  - text: &quot;Avans, fără factură (factura de avans se emite după) Completează: partenerul, suma&quot;&#10;  - button &quot;Adaugă&quot; [disabled]">browser = &lt;Browser type=&lt;BrowserType name=chromium executable_path=/home/costin/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome&gt; version=151.0.7922.34&gt;
+pas = 'b.106', lat = 1366, inalt = 768
+
+    @pytest.mark.parametrize("pas,lat,inalt",[("b.105",603,590),("b.106",1366,768)],ids=["b.105","b.106"])
+    def test_ac794_casa_explica_unde_se_leaga_avansul(browser,pas,lat,inalt):
+        mediu_test.verifica()
+        assert urlsplit(BAZA).hostname in ("localhost","127.0.0.1","::1")
+        with sesiune_izolata(browser, SEF, lat, inalt) as context, context.new_page() as pg:
+            firm(pg, F1, "casa")
+            window(pg).locator("#c-toggle").click()
+            w = window(pg)
+            w.locator("#c-cat").select_option("incasare_client")
+            avans = w.locator("#c-avans")
+            expect(avans).to_be_visible()
+            avans.check()
+            with verdict_real(pas):
+                ajutor = w.locator("#c-ajutor-avans-numerar")
+&gt;               expect(ajutor).to_be_visible()
+E               AssertionError: Locator expected to be visible
+E               Actual value: None
+E               Error: element(s) not found 
+E               Call log:
+E                 - Expect "to_be_visible" with timeout 5000ms
+E                 - waiting for locator(".fereastra-overlay:not(.fundal)").locator("#c-ajutor-avans-numerar")
+E               
+E               Aria snapshot:
+E               - banner:
+E                 - text: iConta.eu Cabinet Test Sesiunea B SRL — copie de dovadă · Contabil Sesiunea B
+E                 - combobox "Caută o funcție a aplicației (Ctrl+K)"
+E                 - button "Prezentarea aplicației (ansamblu)": "?"
+E                 - button "Notificări"
+E                 - button "Ieși din cont"
+E                 - text: "În lucru: F1 Comert Stoc SRL"
+E               - main:
+E                 - heading "Salut, Contabil Sesiunea B" [level=1]
+E                 - text: Spațiul tău de lucru — 3 noiembrie 2026
+E                 - button "Recomandă"
+E                 - button "Suport 1"
+E                 - heading "Primii pași" [level=2]
+E                 - button "Ajutor": "?"
+E                 - paragraph: Fiecare card te duce în ecranul lui și se bifează singur când ai făcut pasul acolo. Când sunt toate făcute, cardurile dispar; le regăsești oricând la „?”, sus.
+E                 - article "Pasul 1 · Adu firmele din aplicația veche":
+E                   - heading "făcut Pasul 1 · Adu firmele din aplicația veche" [level=3]: ✓ Pasul 1 · Adu firmele din aplicația veche
+E                   - paragraph: "Ce faci aici: muți în iConta firmele pe care le ții acum în altă aplicație de contabilitate, ca să nu le introduci de mână."
+E                   - group: Cum se face
+E                   - paragraph: Cardul devine verde când cel puțin o firmă are balanța importată și auditul de preluare făcut.
+E                   - button "Deschide Migrare cabinet"
+E                   - button "Deschide Suport"
+E                 - article "Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile":
+E                   - heading "Pasul 2 · Leagă contul de ANAF și alege cum afli noutățile" [level=3]
+E                   - paragraph: "Ce faci aici: pui iConta în legătură cu Spațiul Privat Virtual (SPV), ca facturile firmelor tale să plece și să vină singure, și alegi pe unde te anunțăm când ai ceva de făcut."
+E                   - group: Cum se face
+E                   - paragraph: Cardul devine verde când certificatul e conectat și notificările sunt salvate.
+E                   - button "Deschide Setări cont · Conectare SPV"
+E                   - button "Deschide Notificări"
+E                 - article "Pasul 3 · Adaugă echipa":
+E                   - heading "făcut Pasul 3 · Adaugă echipa" [level=3]: ✓ Pasul 3 · Adaugă echipa
+E                   - paragraph: "Ce faci aici: dai acces colegilor care lucrează cu tine și hotărăști ce are voie să facă fiecare. Dacă lucrezi singur, sari peste acest pas cu butonul Lucrez singur."
+E                   - group: Cum se face
+E                   - paragraph: Cardul devine verde când ai adăugat un asistent sau ai ales Lucrez singur.
+E                   - button "Deschide Asistenți"
+E                 - button "De depus Nimic de validat"
+E                 - button "Control fiscal 0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica":
+E                   - text: Control fiscal
+E                   - img "0 cu restanțe, 0 de urmărit, 0 la zi, 8 nu se pot verifica": 0 0 0 8
+E                 - button "Termene 8 firme neevaluate"
+E                 - button "Firme 8 firme active"
+E                 - button "Sinteza zilei Vezi prioritățile zilei"
+E                 - button "Setări cont Parolă și date de profil"
+E                 - region "Pentru șeful de cabinet":
+E                   - heading "Pentru șeful de cabinet" [level=3]:
+E                     - button "Pentru șeful de cabinet"
+E                 - region "Consultanță":
+E                   - heading "Consultanță" [level=3]:
+E                     - button "Consultanță"
+E               - dialog "Dispoziție nouă":
+E                 - button "Înapoi"
+E                 - button "F1 Comert Stoc SRL · CUI 401002001"
+E                 - text: Dispoziție nouă
+E                 - combobox "Caută o funcție a aplicației (Ctrl+K)"
+E                 - button "Închide"
+E                 - heading "Dispoziție nouă Ajutor" [level=2]:
+E                   - text: Dispoziție nouă
+E                   - button "Ajutor": "?"
+E                 - text: Data
+E                 - textbox "Data Golește data": 2026-11-03
+E                 - button "Golește data"
+E                 - text: Tip*
+E                 - radiogroup "Alegere":
+E                   - radio "Încasare client (5311=4111)" [checked]
+E                   - radio "Plată furnizor (401=5311)"
+E                   - radio "Ridicare de la bancă (5311=581)"
+E                   - radio "Depunere la bancă (581=5311)"
+E                   - radio "Avans spre decontare (542=5311)"
+E                 - text: Suma (lei)
+E                 - textbox "Suma (lei)"
+E                 - text: Partener
+E                 - combobox "Partener"
+E                 - text: CUI
+E                 - button "CUI": Verifică la ANAF
+E                 - textbox
+E                 - text: Document
+E                 - textbox "Document"
+E                 - text: Factura încasată (sau soldul preluat al clientului)
+E                 - paragraph: Alege partenerul sau completează codul fiscal pentru a vedea pozițiile deschise.
+E                 - checkbox "Avans, fără factură (factura de avans se emite după)" [checked]
+E                 - text: "Avans, fără factură (factura de avans se emite după) Completează: partenerul, suma"
+E                 - button "Adaugă" [disabled]
+
+frontend_test/e2e/e2e_receptie_17_5_K56.py:94: AssertionError</failure></testcase></testsuite></testsuites>

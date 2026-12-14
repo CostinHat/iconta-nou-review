@@ -1,0 +1,6 @@
+chei exemplu: ['nume', 'treapta', 'rezultat', 'infra', 'durata', 'mesaj', 'asertiuni']
+core/test_dosar_17_5_K56.py | absent pe E | 6
+core/test_fluxuri_17_5_K56.py | absent pe E | 18
+core/test_lot13_ops_mf_factura.py | absent pe E | 4
+core/test_poarta_inchidere.py | trece | 10
+core/test_scrieri_pana_in_declaratie.py | absent pe E | 39

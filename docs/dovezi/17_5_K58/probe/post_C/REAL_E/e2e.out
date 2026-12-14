@@ -1,0 +1,8 @@
+[e2e] aplicația din arbore pornită pe 8019 în 33s
+FAILED frontend_test/e2e/e2e_receptie_17_5_K56.py::test_decizia_ic_nu_e_implicita[b.101]
+FAILED frontend_test/e2e/e2e_receptie_17_5_K56.py::test_decizia_ic_nu_e_implicita[b.102]
+FAILED frontend_test/e2e/e2e_receptie_17_5_K56.py::test_propunere_linie_nu_devine_contul_facturii[b.103]
+FAILED frontend_test/e2e/e2e_receptie_17_5_K56.py::test_formular_gol_nu_cere_confirmarea_validarii[b.104]
+FAILED frontend_test/e2e/e2e_receptie_17_5_K56.py::test_ac794_casa_explica_unde_se_leaga_avansul[b.105]
+FAILED frontend_test/e2e/e2e_receptie_17_5_K56.py::test_ac794_casa_explica_unde_se_leaga_avansul[b.106]
+[e2e] 6 failed in 46.89s (81s; capturi în /home/costin/dovezi_17_5_K58/post_C/REAL_E/capturi)
