@@ -18,7 +18,7 @@ from starlette.concurrency import run_in_threadpool as _run_in_threadpool_audit
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, model_validator
 
 #: [P6 val 1, 12.09.2026] Casa comuna a starii business care nu mai are voie sa traiasca
 #: in memoria unui proces. V. docstringul modulului pentru masuratorile de dinainte.
@@ -426,6 +426,8 @@ def _motiv_omenesc(e):
         return "forma trimisă nu e cea așteptată (s-a primit %r)" % (intrare,)
     if t == "string_type":
         return "se așteaptă text, s-a primit %r" % (intrare,)
+    if t == "extra_forbidden":   # [17.5-A4, AC611] cheia necunoscută a unui rând de import: numită, rândul nu se salvează
+        return "coloană necunoscută a importului; nimic nu s-a salvat (s-a primit %r)" % (intrare,)
     return "%s (s-a primit %r)" % (e.get("msg", "valoare invalidă"), intrare)
 
 
@@ -1578,7 +1580,24 @@ class NumerotareIn(BaseModel):
 #   citește din cerere — serverul îl RECALCULEAZĂ la scriere (câmpurile în plus se ignoră);
 # - `rand_fisier` = rândul din fișier, ca refuzul de la salvare să numească același rând ca previzualizarea.
 # Gard: `core/test_import_modele_salvare.py` — ieșirea fiecărui `extrage` trece prin modelul rutei ei, fără pierderi.
-class SoldRand(BaseModel):
+CHEI_PREVIZUALIZARE_IMPORT = frozenset({"stare", "motive", "semnale"})   # [17.5-A4, AC611] puse de ecranul previzualizării, nu date
+
+
+class RandImport(BaseModel):
+    """[17.5-A4, AC611] Rândul unui import: o cheie necunoscută se refuză numită (422 cu rândul și cheia), înaintea oricărei scrieri,
+    fiindcă validarea întregului corp precede salvarea. Cheile de prezentare pe care ecranul de previzualizare le pune pe rând
+    (starea, motivele, semnalele) nu sunt date și se lasă deoparte."""
+    model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _fara_chei_de_previzualizare(cls, date):
+        if isinstance(date, dict):
+            return {k: v for k, v in date.items() if k not in CHEI_PREVIZUALIZARE_IMPORT}
+        return date
+
+
+class SoldRand(RandImport):
     cont: str
     denumire: str = ""
     debit: float = 0
@@ -1596,7 +1615,7 @@ class SolduriIn(BaseModel):
     inlocuieste: bool = False                # [426] confirmarea înlocuirii balanței existente; fără ea -> 409 cu totalurile
     metoda_stoc: Optional[str] = None        # [425] cerută când balanța are sold pe 371 și firma n-are metoda declarată
     analitic_117: Optional[str] = None       # [527.1] cerut când balanța are sold pe sinteticul 117, fără analitic: 1171 / 1172 / 1174
-class DocumentPreluatRand(BaseModel):          # [lotul 12, 252] factura deschisă a partenerului, din forma pe facturi
+class DocumentPreluatRand(RandImport):          # [lotul 12, 252] factura deschisă a partenerului, din forma pe facturi
     numar: str
     data: str
     scadenta: Optional[str] = None
@@ -1604,7 +1623,7 @@ class DocumentPreluatRand(BaseModel):          # [lotul 12, 252] factura deschis
     rand_fisier: Optional[int] = None
     tva_la_incasare: Optional[bool] = None   # [252, 12.3 pct.5] coloana „TVA la încasare”; None = nespus -> regimul firmei la data facturii
     tva_fisier: Optional[float] = None       # [lotul 13, 252, decizia Costin 13.1] suma TVA din fișier; None = se calculează, „de verificat”
-class PartenerRand(BaseModel):
+class PartenerRand(RandImport):
     cont: str
     cui: str = ""
     denumire: str = ""
@@ -1618,7 +1637,7 @@ class ParteneriIn(BaseModel):
     randuri: list[PartenerRand]
     data_referinta: Optional[str] = None
     inlocuieste: bool = False                # [426, clasa] confirmarea înlocuirii soldurilor existente; fără ea -> 409 cu totalurile
-class SalariatRand(BaseModel):
+class SalariatRand(RandImport):
     nume: str = ""
     prenume: str = ""
     cnp: str = ""
@@ -1638,7 +1657,7 @@ class SalariatRand(BaseModel):
 class SalariatiImportIn(BaseModel):
     randuri: list[SalariatRand]
     inlocuieste: bool = False                # [426, clasa] confirmarea actualizării fișelor existente (același CNP); fără ea -> 409
-class AsociatRand(BaseModel):
+class AsociatRand(RandImport):
     nume: str = ""
     cnp: str = ""
     cota: float = 0
@@ -1651,7 +1670,7 @@ class AsociatiImportIn(BaseModel):
     # (Legea 31/1990 art.67 alin.(6)). Absenta = corectura a structurii curente.
     data_cesiune: Optional[str] = None
     inlocuieste: bool = False                # [426, clasa] confirmarea corecturii peste asociații existenți; fără ea -> 409
-class MijlocFixRand(BaseModel):
+class MijlocFixRand(RandImport):
     cod: str = ""
     denumire: str = ""
     valoare: float = 0
@@ -1670,7 +1689,7 @@ class MijlocFixRand(BaseModel):
 class MijloaceFixeImportIn(BaseModel):
     randuri: list[MijlocFixRand]
     inlocuieste: bool = False                # [426, clasa] confirmarea înlocuirii registrului existent; fără ea -> 409 cu valorile
-class IstoricDeclRand(BaseModel):
+class IstoricDeclRand(RandImport):
     tip: str = ""
     an: int = 0
     luna: Optional[int] = None   # [C25] anuala fara luna -> 12 la scriere; lunara fara luna -> refuz numit
@@ -2098,6 +2117,21 @@ def public_termeni():
         raise HTTPException(404, "Termenii nu sunt disponibili momentan.")
     corp = _md.markdown(_termeni_public_md(txt), extensions=["extra", "sane_lists"])
     return Response(content=_TERMENI_PAGINA % {"corp": corp}, media_type="text/html; charset=utf-8")
+
+#: [17.5-A4, AC656] politica de confidențialitate publică: același randament ca termenii (Markdown din fișier, înlocuibil fără cod)
+_CONFIDENTIALITATE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "lansare", "CONFIDENTIALITATE.md")
+_CONFIDENTIALITATE_PAGINA = _TERMENI_PAGINA.replace("Termeni și condiții", "Politica de confidențialitate")
+
+
+@app.get("/public/confidentialitate")  # [17.5-A4, AC656] GDPR art. 12–14: informarea, publică, legată din înregistrare lângă termeni
+def public_confidentialitate():
+    import markdown as _md
+    try:
+        txt = open(_CONFIDENTIALITATE_PATH, encoding="utf-8").read()
+    except Exception:
+        raise HTTPException(404, "Politica de confidențialitate nu e disponibilă momentan.")
+    corp = _md.markdown(txt, extensions=["extra", "sane_lists"])
+    return Response(content=_CONFIDENTIALITATE_PAGINA % {"corp": corp}, media_type="text/html; charset=utf-8")
 
 # [268, Lotul 5] linkul „Dezabonează-te” din subsolul fiecărui email: GET arată confirmarea, POST dezabonează (și ținta antetului
 # List-Unsubscribe-Post). Semnătura din link (`s`) e autentificarea: dezabonează numai adresa pentru care a fost făcută.

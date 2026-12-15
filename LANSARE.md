@@ -7,9 +7,9 @@
 | De rezolvat | Statut | Notă |
 |---|---|---|
 | Termeni și condiții publici | DESCHIS | Nu există pagină/rută T&C în cod sau `static/` (grep gol; login.js n-are link). |
-| Politică de confidențialitate (GDPR) | DESCHIS | Nu există document public. |
+| Politică de confidențialitate (GDPR) | ÎN LUCRU | [17.5-A4, AC656] `docs/lansare/CONFIDENTIALITATE.md` v1.0 (15.12.2026), publică la `/public/confidentialitate`, legată din formularul de înregistrare lângă termeni. Rămâne: revizuirea juridică de lansare (nume, dată). |
 | Consimțământ la înregistrare | DESCHIS | `RegisterIn`/`RegisterGratuitIn` (main.py:733,1012) nu cer accept T&C/GDPR. |
-| Contract de împuternicire / DPA cabinet↔iConta | DESCHIS | iConta = procesator pt datele clienților cabinetului (DECIZII:46). Contract lipsă. |
+| Contract de împuternicire / DPA cabinet↔iConta | ÎN LUCRU | [17.5-A4, AC657] model `docs/lansare/DPA_CABINET.md` v1.0 (art. 28 alin. (3), subîmputerniciții reali), pus la dispoziție la cerere (T&C pct. 8). Rămân: revizuirea juridică și exemplarele semnate. |
 | Disclaimer „instrument, nu prestare" (zid CECCAR) | DESCHIS | Poziționare în MARKETING, nereflectată juridic (de pus în T&C). |
 | **Export date cabinet (art. 20)** | REZOLVAT | **F199** (commit `821184d`): `GET /gdpr/export-cabinet` (admin_firma/superadmin) → ZIP cu public + toate schemele tenant + fișiere disc + MANIFEST. |
 | **Ștergere completă cabinet (art. 17)** | REZOLVAT | **F200** (commit `e3d5892`): 2 pași + confirmare typed-back + jurnal `gdpr_stergeri` fără date personale. Backup Storage Box NU se șterge (dump integral, expiră 30z). |
@@ -17,8 +17,8 @@
 | **Alertă acces anormal (art. 33 pregătire)** | REZOLVAT | **F202** (commit `b819f75`): cron 15 min pe audit_log, dedup persistent, alertă Brevo. |
 | Retenție cont inactiv (1 an) | DECIS, NEIMPLEMENTAT | Decis 18.07 (DECIZII:447), NECONSTRUIT (fără cron; ALTA decât retenția audit_log F201). **De IMPLEMENTAT sau de SCOS din DECIZII înainte ca avocatul să scrie T&C — nu poate rămâne promisiune nerespectată.** |
 | Drepturi GDPR — UI/procedură pentru export & ștergere | DESCHIS | F199/F200 există DOAR ca API superadmin, fără UI. Dacă T&C promite drepturile → trebuie buton SAU procedură declarată (cerere pe email + termen de răspuns). |
-| Praguri alertă acces anormal — calibrare | DESCHIS | F202 cu valori GHICITE (8 tenanți / 300 acțiuni / 10 min). De calibrat pe trafic real în pilot. |
-| Plan notificare breach (GDPR 72h) | DESCHIS | Detectare = F202 (art.33 pregătire, REZOLVAT); procedura completă de notificare 72h (ANSPDCP + persoane vizate) rămâne DESCHIS. |
+| Praguri alertă acces anormal — calibrare | ÎN LUCRU | F202 cu valori GHICITE (8 tenanți / 300 acțiuni / 10 min). [17.5-A4, AC661] metoda și regula de decizie: `docs/lansare/CALIBRARE_F202.md`; rămâne măsurarea operatorului pe producție. |
+| Plan notificare breach (GDPR 72h) | ÎN LUCRU | Detectare = F202 (art.33 pregătire, REZOLVAT). [17.5-A4, AC659] procedura: `docs/lansare/INCIDENTE_DATE.md` (art. 33–34, exercițiu de masă pe date simulate); rămâne exercițiul cu responsabilul numit. |
 
 ## 2. Comercial
 
@@ -47,6 +47,7 @@
 |---|---|---|
 | HTTPS/certificate | REZOLVAT | Let's Encrypt pe iconta.eu + www. Reînnoire automată (certbot.timer). Certificatul `nou.iconta.eu` șters 27.07 — subdomeniul nu mai e folosit. |
 | Rate-limiting brute-force | REZOLVAT | nginx `limit_req` pe /auth/login (ambele domenii) + fail2ban. |
+| Limita generală, HSTS, versiunea în antet | ÎN LUCRU | [17.5-A4, AC738] zona `iconta_gen` (20r/s) definită dar neaplicată, HSTS `max-age=300`, `server_tokens` comentat (citit 15.12.2026). Modificarea, validarea și revenirea: `docs/lansare/CONFIGURATIE_NGINX.md`; aplicarea e a operatorului. |
 | Un singur deployment activ | REZOLVAT | iconta.eu comutat pe 8010 (25.07); vechiul (8000) oprit+dezactivat. |
 | Izolare multi-tenant | REZOLVAT | schema-per-tenant + gardă acces (fixuri securitate C-2/H-1). |
 | Validare declarații (DUK) | REZOLVAT | jar-uri oficiale ANAF (core/duk.py). |
@@ -62,7 +63,7 @@
 | Backup off-site | REZOLVAT | Hetzner Storage Box, rsync, 30z, fail-safe, alertă email la 2 eșecuri (DECIZII:711). |
 | Test restaurare off-site cap-coadă | REZOLVAT | Restaurare DIN off-site testată cap-coadă 18.07 (DECIZII:738; ISTORIC:1372). |
 | Istoric cod off-site | REZOLVAT | GitHub privat CostinHat/iconta-v2, push 25.07 (SPOF rezolvat). |
-| Runbook recuperare (server pierdut) | DESCHIS | Piesele există; pașii end-to-end de reprovizionare+restore neconsemnați ca procedură. |
+| Runbook recuperare (server pierdut) | ÎN LUCRU | [17.5-A4, AC660] procedura: `docs/lansare/RECUPERARE_SERVER.md`; rămâne exercițiul pe gazdă înlocuitoare (jurnalul cu timpi, RPO/RTO). |
 | Cron-uri critice | REZOLVAT | systemd timers active (spv-refresh 03:30, backup 03:00, spv-poll/receive). |
 
 ## 6. Reputațional

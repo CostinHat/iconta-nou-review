@@ -1559,6 +1559,27 @@ def seteaza_numerotare(conn, serie=None, numar_start=None):
     return {"ok": True}
 
 
+#: [17.5-A4, AC608] felul venitului din natura articolului de stoc al liniei (OMFP 1802/2014: 707 „Venituri din vânzarea mărfurilor”
+#: pentru 371, 701 pentru produsele finite 345, 703 pentru produsele reziduale 346); un articol lipsă din firmă nu decide nimic
+FEL_DIN_CONT_STOC = (("371", "marfa"), ("345", "produse"), ("346", "reziduale"))
+
+
+def fel_din_articol(conn, articol_id):
+    """[17.5-A4, AC608] Cheia din `facturi.VENIT` pentru articolul liniei, din contul lui de stoc; None = fără articol, articol inexistent
+    în firma curentă (lipsă sau al altei firme) ori cont de stoc fără fel de venit cunoscut."""
+    try:
+        aid = int(articol_id)
+    except (TypeError, ValueError):
+        return None
+    with conn.cursor() as cur:
+        cur.execute("SELECT cont_stoc FROM articole WHERE id = %s", (aid,))
+        r = cur.fetchone()
+    if not r:
+        return None
+    cont = str((r["cont_stoc"] if isinstance(r, dict) else r[0]) or "")
+    return next((fel for pref, fel in FEL_DIN_CONT_STOC if cont.startswith(pref)), None)
+
+
 def intrebari_model(conn, linii, platitor_tva=True):
     """[R193, comanda Costin 10.10.2026 pct.2] Faza de CITIRE a emiterii: denumirile pentru care `_potriveste_linii` va avea nevoie
     de răspunsul modelului — linia fără cotă al cărei produs nu e în nomenclator (`produse_api.de_intrebat`), și linia fără cont de
@@ -1576,7 +1597,7 @@ def intrebari_model(conn, linii, platitor_tva=True):
         d = str(l.get("descriere") or "").strip()
         if l.get("cota_tva") is None and platitor_tva:
             out += produse_api.de_intrebat(conn, d)
-        if d and not str(l.get("cont_venit") or "").strip() and not _fc.tip_din_denumire(d):
+        if d and not str(l.get("cont_venit") or "").strip() and not fel_din_articol(conn, l.get("articol_id")) and not _fc.tip_din_denumire(d):
             out.append((d, True))
     return list(dict.fromkeys(out))
 
@@ -1616,9 +1637,11 @@ def _potriveste_linii(conn, linii, platitor_tva=True, raspunsuri_ai=None):
             linie["cota_tva"] = r["cota_tva"]
         # cont de venit pe linie: pastreaza ce a pus contabilul (escape explicit); altfel:
         if not str(linie.get("cont_venit") or "").strip():
+            # [17.5-A4, AC608] nivel 0: natura articolului de stoc al liniei (371 -> 707), înaintea denumirii: o linie cu denumire neutră
+            # („Articol Q6”) a unui articol de marfă e vânzare de marfă; alegerea explicită a contabilului (mai sus) rămâne prioritară
             # nivel 1: regula DETERMINISTA pe cuvinte-cheie (marfa->707/produse->701/servicii->704,
             # OMFP 1802/2014). Nu depinde de AI, deci o factura de servicii NU mai primeste tacit 707.
-            tip = _fc.tip_din_denumire(linie.get("descriere", ""))
+            tip = fel_din_articol(conn, linie.get("articol_id")) or _fc.tip_din_denumire(linie.get("descriere", ""))
             cont = _fc.VENIT.get(tip) if tip else None
             # nivel 2: AI, cand e disponibil, pentru denumiri fara cuvant-cheie clar
             if cont is None:

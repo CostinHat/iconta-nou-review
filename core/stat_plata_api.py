@@ -281,6 +281,15 @@ def semnele_lunii(r):
     if pj.get("cfp") or pj.get("suspendare"):
         out.append({"cod": "suspendare", "text": "suspendare",
                     "titlu": _common.cate(pj.get("cfp", 0) + pj.get("suspendare", 0), "zi", "zile") + " fără plată (Suspendare / CFP)"})
+    # [17.5-A4, AC735] normă întreagă cu salariul de bază sub salariul minim: contribuțiile se datorează la baza minimă (CF art.146 alin.(5^6),
+    # art.168 alin.(6^1); OUG 89/2025 art.III alin.(5) lit.b)), diferența o plătește angajatorul. Semn propriu, distinct de „de verificat”.
+    _sub_minim = float(r.get("cas_suprataxa") or 0) + float(r.get("cass_suprataxa") or 0)
+    if r.get("tip_norma") == "intreaga" and _sub_minim > 0:
+        from core.pdf_util import bani as _bani
+        out.append({"cod": "sub_minim", "text": "sub minim",
+                    "titlu": "Normă întreagă cu salariul de bază %s sub salariul minim: CAS și CASS se datorează la baza minimă, diferența de "
+                             "%s o plătește angajatorul. Verifică salariul din contract." % (_bani(r.get("salariu_baza") or r.get("brut") or 0, "lei"),
+                                                                                           _bani(_sub_minim, "lei"))})
     motive = []
     if r.get("baza_lipsa"):
         motive.append("salariul de bază lipsește")
@@ -658,7 +667,7 @@ def compozitie_fluturas(r):
                   _n("cam"), FEL_NOTA))
     _supra = _n("cas_suprataxa") + _n("cass_suprataxa")
     if _supra > 0:
-        linii.append(("Suprataxă part-time (CAS + CASS pe podeaua salariului minim), plătită de angajator",
+        linii.append(("Contribuții până la baza minimă (CAS + CASS pe diferența față de salariul minim), plătite de angajator",
                       _supra, FEL_NOTA))
     if _n("cm_brut"):
         linii.append(("Indemnizație de concediu medical, brută (suportată de angajator și de FNUASS)",
@@ -756,7 +765,7 @@ def compozitie_coloane(r):
     rezultat.append(rand("CAM — contribuția asiguratorie pentru muncă (2,25%), plătită de angajator", _n("cam"), "info"))
     _supra = _n("cas_suprataxa") + _n("cass_suprataxa")
     if _supra > 0:
-        rezultat.append(rand("Suprataxă part-time (CAS + CASS pe podeaua salariului minim), plătită de angajator", _supra, "info"))
+        rezultat.append(rand("Contribuții până la baza minimă (CAS + CASS pe diferența față de salariul minim), plătite de angajator", _supra, "info"))
     return {"venituri": venituri, "retineri": retineri, "rezultat": rezultat}
 
 

@@ -65,9 +65,87 @@ def pagini_pdf(continut):
         return [open(os.path.join(d, f), "rb").read() for f in fisiere]
 
 
+#: [17.5-A4, AC520] latura pe care se caută contururile (ramele desenate și foile de hârtie ale bonurilor); cerneala se subțiază întâi pe
+#: pagina întreagă (scrisul de un pixel dispare, ramele și foile rămân), ca un gol de câțiva pixeli între două rame să nu se închidă
+LATIME_CONTUR = 640
+#: [17.5-A4, AC520] fără contururi, blocurile de text din aceeași coloană despărțite de cel mult atât din lățimea paginii sunt același bon
+#: (un bon tipărit în blocuri: antet, articole, total); coloanele alăturate rămân bonuri distincte
+GOL_BLOC = 0.06
+SUPRAPUNERE_COLOANA = 0.6
+
+
+def _componente(binar, arie_minima):
+    """Componentele conexe (4-vecini) ale pixelilor nenuli ai unei imagini «1»/«L» binare: [(x0, y0, x1, y1)] cu caseta cel puțin
+    `arie_minima` (fracțiune din pagină)."""
+    w, h = binar.size
+    pline = [i for i, v in enumerate(binar.convert("L").tobytes()) if v]
+    plin = set(pline)
+    vazut = set()
+    casete = []
+    for start in pline:
+        if start in vazut:
+            continue
+        vazut.add(start)
+        stiva = [start]
+        bx0, by0, bx1, by1 = w, h, -1, -1
+        while stiva:
+            i = stiva.pop()
+            y, x = divmod(i, w)
+            bx0, by0, bx1, by1 = min(bx0, x), min(by0, y), max(bx1, x), max(by1, y)
+            for j in ((i + 1) if x + 1 < w else -1, (i - 1) if x > 0 else -1, i + w if y + 1 < h else -1, i - w if y > 0 else -1):
+                if j >= 0 and j in plin and j not in vazut:
+                    vazut.add(j)
+                    stiva.append(j)
+        if (bx1 - bx0 + 1) * (by1 - by0 + 1) >= arie_minima * w * h:
+            casete.append((bx0, by0, bx1, by1))
+    return casete
+
+
+def _contururi(im, fond):
+    """Contururile bonurilor de pe pagină, în pixelii paginii: rame desenate sau foi de hârtie distincte de fond. Conținutul unui contur
+    (scrisul, codul de bare din interiorul lui) nu e alt contur."""
+    from PIL import Image, ImageFilter
+    W, H = im.size
+    continut = im.point(lambda v: 255 if abs(v - fond) > PRAG_FOND else 0)
+    subtire = continut.filter(ImageFilter.MinFilter(3))          # scrisul de un pixel dispare; ramele și foile rămân
+    f = min(1.0, LATIME_CONTUR / float(W))
+    mic = subtire.resize((max(1, int(W * f)), max(1, int(H * f))), Image.BOX).point(lambda v: 255 if v >= 128 else 0) if f < 1 else subtire
+    casete = [(int(x0 / f), int(y0 / f), min(W, int((x1 + 1) / f)), min(H, int((y1 + 1) / f))) for x0, y0, x1, y1 in _componente(mic, ARIE_MINIMA)]
+    return [c for c in casete if not any(d != c and d[0] <= c[0] and d[1] <= c[1] and d[2] >= c[2] and d[3] >= c[3] for d in casete)]
+
+
+def _intersecteaza(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def _uneste_blocuri(casete, W):
+    """Fără contururi: blocurile din aceeași coloană (se suprapun pe orizontală cel puțin SUPRAPUNERE_COLOANA din cel mai îngust), despărțite
+    pe verticală de cel mult GOL_BLOC din lățimea paginii, sunt același bon."""
+    casete = list(casete)
+    schimbat = True
+    while schimbat:
+        schimbat = False
+        for i in range(len(casete)):
+            for j in range(i + 1, len(casete)):
+                a, b = casete[i], casete[j]
+                comun = min(a[2], b[2]) - max(a[0], b[0])
+                ingust = min(a[2] - a[0], b[2] - b[0]) or 1
+                gol = max(a[1], b[1]) - min(a[3], b[3])
+                if comun >= SUPRAPUNERE_COLOANA * ingust and gol <= GOL_BLOC * W:
+                    casete[i] = (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
+                    del casete[j]
+                    schimbat = True
+                    break
+            if schimbat:
+                break
+    return casete
+
+
 def separa(imagine_png):
     """Casetele bonurilor de pe o pagină: [(x0, y0, x1, y1)] în pixelii paginii, de sus în jos și de la stânga la dreapta. Un singur grup ->
-    o casetă (pagina întreagă, bonul e unic)."""
+    o casetă (pagina întreagă, bonul e unic).
+    [17.5-A4, AC520] Întâi contururile (ramele desenate și foile de hârtie): două sau mai multe = câte un bon fiecare, cu tot conținutul lor,
+    oricât de mic e golul dintre ele. Fără contururi, blocurile de text ale aceleiași coloane rămân un singur bon."""
     from PIL import Image
     im = Image.open(io.BytesIO(imagine_png)).convert("L")
     W, H = im.size
@@ -89,36 +167,32 @@ def separa(imagine_png):
             s += rc[x]
             rI[x + 1] = rS[x + 1] + s
     k = INGROSARE
-    plin = [[False] * w for _ in range(h)]
+    plin = Image.new("L", (w, h), 0)
+    pp = plin.load()
     for y in range(h):
         y0, y1 = max(0, y - k), min(h, y + k + 1)
         for x in range(w):
             x0, x1 = max(0, x - k), min(w, x + k + 1)
-            plin[y][x] = (I[y1][x1] - I[y0][x1] - I[y1][x0] + I[y0][x0]) > 0
-    vazut = [[False] * w for _ in range(h)]
-    casete = []
-    for y in range(h):
-        for x in range(w):
-            if not plin[y][x] or vazut[y][x]:
-                continue
-            stiva, bx0, by0, bx1, by1, n = [(x, y)], x, y, x, y, 0
-            vazut[y][x] = True
-            while stiva:
-                cx, cy = stiva.pop()
-                n += 1
-                bx0, by0, bx1, by1 = min(bx0, cx), min(by0, cy), max(bx1, cx), max(by1, cy)
-                for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
-                    if 0 <= nx < w and 0 <= ny < h and plin[ny][nx] and not vazut[ny][nx]:
-                        vazut[ny][nx] = True
-                        stiva.append((nx, ny))
-            if (bx1 - bx0 + 1) * (by1 - by0 + 1) >= ARIE_MINIMA * w * h:
-                casete.append((bx0, by0, bx1, by1))
+            if (I[y1][x1] - I[y0][x1] - I[y1][x0] + I[y0][x0]) > 0:
+                pp[x, y] = 255
+    grupuri = [(int(x0 / f), int(y0 / f), min(W, int((x1 + 1) / f)), min(H, int((y1 + 1) / f))) for x0, y0, x1, y1 in _componente(plin, ARIE_MINIMA)]
+    contururi = _contururi(im, fond)
+    if len(contururi) >= 2:
+        # fiecare contur e un bon; un grup de scris care atinge un singur contur îi aparține (îl lărgește), unul care atinge mai multe e
+        # golul închis de îngroșare între rame alăturate (conținutul e deja în rame), unul care nu atinge niciunul e un bon fără contur
+        casete = list(contururi)
+        for g in grupuri:
+            atinse = [i for i, c in enumerate(contururi) if _intersecteaza(g, c)]
+            if len(atinse) == 1:
+                c = casete[atinse[0]]
+                casete[atinse[0]] = (min(c[0], g[0]), min(c[1], g[1]), max(c[2], g[2]), max(c[3], g[3]))
+            elif not atinse:
+                casete.append(g)
+    else:
+        casete = _uneste_blocuri(grupuri, W)
     if len(casete) <= 1:
         return [(0, 0, W, H)]
-    out = []
-    for bx0, by0, bx1, by1 in casete:
-        out.append((max(0, int(bx0 / f) - MARGINE), max(0, int(by0 / f) - MARGINE), min(W, int((bx1 + 1) / f) + MARGINE),
-                    min(H, int((by1 + 1) / f) + MARGINE)))
+    out = [(max(0, x0 - MARGINE), max(0, y0 - MARGINE), min(W, x1 + MARGINE), min(H, y1 + MARGINE)) for x0, y0, x1, y1 in casete]
     out.sort(key=lambda c: (round(c[1] / (H / 6.0)), c[0]))   # pe rânduri (o șesime de pagină), apoi de la stânga
     return out
 

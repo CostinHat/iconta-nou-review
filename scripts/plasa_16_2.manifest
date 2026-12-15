@@ -7,7 +7,7 @@ frontend_test/e2e/e2e_pilot_x09.py	11bfa9c059b5362a82506dbe807a759ca6e4b8875be73
 frontend_test/e2e/e2e_pilot_f017.py	2c9b4fab2bfb3d9f833ea5afc6f5ed45b3e7a08b097a6c5dcd4a2fd061c4315e	1	python -m pytest -q frontend_test/e2e/e2e_pilot_f017.py
 frontend_test/e2e/e2e_pilot_f054.py	f1212415d8dbf319e328cd2a62a5bf7b4d54aa899a394c5e85ccb3c88506ff1f	1	python -m pytest -q frontend_test/e2e/e2e_pilot_f054.py
 frontend_test/e2e/e2e_pilot_x05.py	7ee8c8b0489fef7e28be170b54c131f0b33ff1a600bc74d1b942836185e7750e	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x05.py
-frontend_test/e2e/e2e_pilot_x06.py	a693222cf69da5f46368bedd494c93c287a278757c429bbc60d542604ce81a68	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x06.py
+frontend_test/e2e/e2e_pilot_x06.py	3a62db042c390aa2f7a2cf77eea0dc3370e7b79347ed0de2e8605fbd26d61ed3	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x06.py
 frontend_test/e2e/e2e_pilot_x07.py	648e9c6f510430918ef871584e2b5f261072a2eae4b15f4727d8f139fde44047	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x07.py
 frontend_test/e2e/e2e_luna_lucru_17_5_C.py	6554d43464e57050568e4c8c00b3c5edca0730a2f1eada4a78f2a634eca5e7ae	1	python -m pytest -q frontend_test/e2e/e2e_luna_lucru_17_5_C.py
 frontend_test/e2e/e2e_actiune_principala_17_5_D.py	03db8525f57af06c1e98f7345ad88d7f67595036d4236ed0c6f232c977f74cf6	1	python -m pytest -q frontend_test/e2e/e2e_actiune_principala_17_5_D.py
@@ -48,7 +48,7 @@ frontend_test/e2e/e2e_pilot_17_5_F157.py	3dcb632aeb4012581a1a8bdc607aa35fbe1a330
 frontend_test/e2e/e2e_pilot_17_5_V.py	899c410fde5c4c1908e275087061d8de7b4fc5617ec2b87532bf27e5d4c51ebb	14	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_V.py
 frontend_test/e2e/e2e_pilot_17_5_V2.py	bdf37158d0be7df11ee2aafc5c79731c04ed0173914703f343c8569392ca53d0	6	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_V2.py
 frontend_test/e2e/e2e_pilot_17_5_Y.py	719c3ef33b6344b0eb82d15933d0f63a9d3868f6380f8c399298f751370b6b78	14	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_Y.py
-frontend_test/e2e/e2e_reorganizare_17_5_S1.py	04f9385fe19f061f0c952bcefdb01b01102f55913a1fd957a0883af985970e4b	17	python -m pytest -q frontend_test/e2e/e2e_reorganizare_17_5_S1.py
+frontend_test/e2e/e2e_reorganizare_17_5_S1.py	93f340bb2014d71e4440cead30f2422165e2e03025bd9f4635b703b9a655cbdc	17	python -m pytest -q frontend_test/e2e/e2e_reorganizare_17_5_S1.py
 frontend_test/e2e/e2e_catalog_17_5_CAT.py	ef09cb19cb7832cbc18eed6af72b98022396928083e15abc76bac920116ded52	12	python -m pytest -q frontend_test/e2e/e2e_catalog_17_5_CAT.py
 frontend_test/e2e/e2e_destinatii_17_5_CAT.py	b58deb26ea9f9c80fbdce503b68b77eb2e79f9de2e91322bbbaacbf25c7936fa	47	python -m pytest -q frontend_test/e2e/e2e_destinatii_17_5_CAT.py
 frontend_test/e2e/e2e_meniuri_17_5_CAT.py	d5334eecb7208774016398b2544d7ad018d88731d59fa4dc3d6c977d4fe2f6ad	404	python -m pytest -q frontend_test/e2e/e2e_meniuri_17_5_CAT.py

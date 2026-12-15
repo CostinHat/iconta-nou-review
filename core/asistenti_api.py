@@ -217,6 +217,17 @@ def jurnal(conn, cabinet_id, de=None, pana=None, limit=200):
             ev.append({**baza, "actiune": "depus", "culoare": "verde",
                        "cine": _nume(r.get("dep_pre"), r.get("dep_num"), r.get("depus_de")),
                        "cand": r["depus_la"].isoformat(), "motiv": None})
+    # [17.5-A4, AC729] emiterea facturilor și notele create de echipă (jurnalul acțiunilor, scris la commit): actor, firmă, moment, document
+    from core import jurnal_actiuni as _ja
+    with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
+        actiuni = _ja.actiuni_echipa(cur, cabinet_id, de, pana)
+    for a in actiuni:
+        factura = a["felul"] == _ja.FELUL_FACTURA_EMISA
+        eticheta = ("Factura %s" % a["document"]) if factura and a["document"] else (a["descriere"] or "").replace("a înregistrat ", "", 1)
+        ev.append({"jurnal_id": a["id"], "tip": "factura" if factura else "nota", "fel": "factura" if factura else "nota", "perioada": None,
+                   "firma": a.get("firma") or "o firmă care nu mai există", "eticheta": eticheta, "document": a["document"],
+                   "actiune": "emis" if factura else "pregatit", "culoare": "verde",
+                   "cine": _nume(a.get("pre"), a.get("num"), None), "cand": a["moment"].isoformat(), "motiv": None})
     ev.sort(key=lambda x: x["cand"], reverse=True)
     return {"ok": True, "interval": {"de": de, "pana": pana},
             "evenimente": ev[:int(limit)], "total": len(ev)}

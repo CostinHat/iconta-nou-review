@@ -130,7 +130,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
   function leagaAlegerea(zona) {
     const buton = zona.querySelector("button[data-schimba-firma]");
     if (buton) buton.addEventListener("click", async () => {
-      const m = await import("./ecrane/firme.js?v=15d6f334bb");
+      const m = await import("./ecrane/firme.js?v=e192dbbee4");
       m.alegeFirmaDinBara(nav);
     });
   }
@@ -1102,7 +1102,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             if (!Number.isFinite(tid)) { console.warn("[clopot] link jurnal malformat:", n.link); return; }
             try {
               const { api } = await import("./api.js?v=eba84d58c0");
-              const { ecranJurnal } = await import("./ecrane/firme.js?v=15d6f334bb");
+              const { ecranJurnal } = await import("./ecrane/firme.js?v=e192dbbee4");
               const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tid);
               if (!t) { console.warn("[clopot] firma notificării nu e în lista ta:", tid); return; }
               window._navGlobal.acasa();
@@ -1185,7 +1185,8 @@ function _clopotData(iso) {
   const azi = new Date();
   const ora = `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
   if (d.toDateString() === azi.toDateString()) return `azi ${ora}`;
-  return `${d.getDate()}.${d.getMonth()+1} ${ora}`;
+  // [17.5-A4, AC731] zilele anterioare în formatul unic zz.ll.aaaa hh:mm (`dataRo`, „cu_ora”): 09.12.2025 se deosebește de 09.12.2026
+  return dataRo(d, "cu_ora");
 }
 
 

@@ -6,13 +6,13 @@ import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=5f072d24c2";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme } from "./firme.js?v=15d6f334bb";
+import { randeazaListaFirme } from "./firme.js?v=e192dbbee4";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=607663ada2";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=4845f01d84";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
 import { tabelDS } from "../ds_piese.js?v=f5e2a31cdf";   // [17.5-F6] lista firmelor fiecărui card de consultanță
 import { randeazaMigrare } from "./migrare.js?v=dfee1349e2";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
-import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=80b751d073"; // [p17_activitate]
+import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=37a22d523b"; // [p17_activitate]
 import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=751930ad7f";   // [17.5-L2, J1] jurnalul acțiunilor
 import { randeazaSetari } from "./setari.js?v=376902b925"; // [p28_setari]
 import { randeazaRaporteaza } from "./raporteaza.js?v=d17e3dd06e"; // [p34_raporteaza] din Sinteza zilei („sesizări noi”)
@@ -22,8 +22,8 @@ import { randeazaTermene, etichetaZile } from "./termene.js?v=d486fea74d";
 import { randeazaValidat, titluCardCoada, noteDeValidatInCoada } from "./validat.js?v=92c0c8f47c";
 import { randeazaSupervizor } from "./supervizor.js?v=1e447c47be"; // [supervizor] rulare LA CERERE
 import { randeazaAsistenti } from "./asistenti.js?v=69951202e6";
-import { randeazaCapacitate } from "./capacitate.js?v=e1dc1a2e36"; // [p71_capacitate]
-import { randeazaTipare } from "./tipare.js?v=49402ff8b2"; // [p72_tipare]
+import { randeazaCapacitate } from "./capacitate.js?v=990f20dc1d"; // [p71_capacitate]
+import { randeazaTipare } from "./tipare.js?v=0dd57698dd"; // [p72_tipare]
 
 // iconițe SVG inline (autonome, fără dependență externă de rețea)
 function svg(nume, culoare) {
@@ -164,7 +164,7 @@ async function randeazaSintezaAzi(corp, nav) {  // [p74_brief_modal] Sinteza ca 
     asist = `<p class="stare-goala--inline">Niciun asistent n-a produs încă azi.</p>`;
   }
 
-  const ACT = { pregatit:"a pregătit", aprobat:"a aprobat", respins:"a respins", depus:"a depus" };
+  const ACT = { pregatit:"a pregătit", aprobat:"a aprobat", respins:"a respins", depus:"a depus", emis:"a emis" };   // [17.5-A4, AC729] factura emisă
   let jurnal = "";
   const ev = (jur.evenimente || []).slice(0, 5);
   if (ev.length) {
@@ -751,8 +751,15 @@ async function randeazaConsolidare(corp, nav) {
       <span style="flex:1;text-align:right">${k ? lei(k.venituri) : "\u2014"}</span>
       <span style="flex:1;text-align:right">${k ? lei(k.cheltuieli) : "\u2014"}</span>
       <span style="flex:1;text-align:right;${k && k.profit < 0 ? "color:var(--rosu)" : ""}">${k ? lei(k.profit) : "\u2014"}</span>
-      <span style="flex:1;text-align:right">${k ? lei(k.cash) : "\u2014"}</span>
+      <span style="flex:1;text-align:right">${k ? cash(k, bold) : "\u2014"}</span>
     </div>`;
+  // [17.5-A4, AC435] cash-ul negativ al unei firme (casa și banca cu sold creditor) e marcat pe rândul ei, cu explicația în text accesibil
+  // (titlul și eticheta citită de cititorul de ecran) și trimiterea la Control fiscal, unde se vede contul creditor
+  function cash(k, total) {
+    if (total || !(Number(k.cash) < 0)) return lei(k.cash);
+    const motiv = `Cash negativ: casa și banca au sold creditor de ${bani(Math.abs(Number(k.cash)))} lei — imposibil în realitate; verifică în Control fiscal contul creditor (5121 / 5311).`;
+    return `<span class="msg-eroare" title="${esc(motiv)}" aria-label="${esc(motiv)}">${lei(k.cash)} · negativ</span>`;
+  }
   corp.innerHTML = `
     <h2 class="pf-titlu">Consolidare portofoliu ${semnAjutor("F274")}</h2>
     <p class="pf-intro">Cumulat de la \u00eenceputul anului p\u00e2n\u0103 la ${dataRo(`${d.an}-${String(d.luna).padStart(2, "0")}`, "luna_an")} inclusiv (luna \u00een curs cuprinde \u00eenregistr\u0103rile de p\u00e2n\u0103 azi). Valori \u00een lei.</p>

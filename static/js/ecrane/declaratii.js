@@ -138,8 +138,11 @@ const cerereTipuri = ultimaCerere();
 async function incarcaTipuri(tenantId) {
   const actuala = cerereTipuri();
   try {
-    const d = await api.get(`/declaratii/tipuri?tenant_id=${tenantId}`);
+    // [17.5-A4, AC725 / AC722] data înființării (Date firmă) decide primul exercițiu propus și perioada acoperită de declarația anuală
+    const [d, prof] = await Promise.all([api.get(`/declaratii/tipuri?tenant_id=${tenantId}`),
+      api.get(`/tenants/${tenantId}/firma-profil/date`).catch(() => null)]);
     if (!actuala()) return false;
+    S.dataInfiintare = (prof && prof.profil && prof.profil.data_infiintare) || null;
     S.tipuri = d.tipuri || [];
     S.periodicitate = d.periodicitate || {};
     S.periodicitateEticheta = d.periodicitate_eticheta || {};
@@ -277,6 +280,12 @@ ${S.firmaFixa ? "" : `      <label class="camp">
     legPerioada(zonaP);
     cont.disabled = !(S.tenant_id && S.tip);
     cont.title = cont.disabled ? "Completează: Tip declarație" : "";
+    delete cont.dataset.faraAn;
+    if (S.tip && p === "anual" && S.an == null) {   // [17.5-A4, AC725] niciun exercițiu eligibil: explicat și blocat
+      const motiv = `${S.tip.toUpperCase()} nu are încă un exercițiu încheiat eligibil: firma s-a înființat la ${dataRo(S.dataInfiintare)}. Scrie anul exercițiului, dacă e altul.`;
+      cont.disabled = true; cont.title = motiv; cont.dataset.faraAn = "1";
+      zonaP.insertAdjacentHTML("beforeend", `<p class="camp-ajutor" id="dec-an-motiv">${esc(motiv)}</p>`);
+    }
     // [17.5-J, AC137] tip „de lămurit” (D398 fără răspuns OSS): motivul și, lângă el, butonul secundar spre Date firmă; „Continuă →” rămâne activ
     const _zl = corp.querySelector("#dec-de-lamurit");
     if (_zl) {
@@ -348,12 +357,20 @@ async function declaratiiExistente(zona, tenantId) {
 // [deficiența 294] Perioada propusă pentru un tip: cea mai apropiată perioadă scadentă și nedepusă din vectorul fiscal (`S.datorate`, sortată
 // după termen — motorul termenelor, aceeași listă ca la 283); altfel ultima perioadă ÎNCHEIATĂ după periodicitatea tipului (luna trecută,
 // trimestrul trecut, anul trecut) — perioada în curs nu e scadentă. {an, luna}: la trimestru, luna de sfârșit.
+// [17.5-A4, AC725] declarațiile anuale ale unui exercițiu (nu ale unui eveniment, ca la server `declaratii_api.ANUALE_EVENIMENT`): anul propus
+// nu e dinaintea înființării; firma înființată în anul curent primește anul curent, iar fără niciun an eligibil propunerea e goală (an: null)
+const ANUALE_EVENIMENT = new Set(["d106", "d108", "d169", "d169n", "d213", "d214"]);
+function _primulExercitiu(tip) {
+  if (ANUALE_EVENIMENT.has(tip) || S.periodicitate[tip] !== "anual" || !S.dataInfiintare) return null;
+  return parseInt(String(S.dataInfiintare).slice(0, 4), 10) || null;
+}
 export function perioadaImplicita(tip, azi = new Date()) {
-  const d = (S.datorate || []).find((x) => x.tip === tip && !x.inainte_de_preluare);   // [719] restanțele de dinainte de preluare nu se propun
+  const primul = _primulExercitiu(tip);
+  const d = (S.datorate || []).find((x) => x.tip === tip && !x.inainte_de_preluare && !(primul && x.an < primul));   // [719] restanțele de dinainte de preluare nu se propun
   if (d) return { an: d.an, luna: d.luna };
   const per = S.periodicitate[tip];
   const an = azi.getFullYear(), l = azi.getMonth() + 1;
-  if (per === "anual") return { an: an - 1, luna: 12 };
+  if (per === "anual") return primul && an - 1 < primul ? { an: primul <= an ? primul : null, luna: 12 } : { an: an - 1, luna: 12 };
   if (per === "trimestrial") {
     const t = Math.ceil(l / 3) - 1;
     return t === 0 ? { an: an - 1, luna: 12 } : { an, luna: t * 3 };
@@ -365,7 +382,7 @@ function randPerioada(per) {
   if (!per) return "";
   const an = `<label class="camp camp camp-mic">
       <span class="camp-eticheta">An</span>
-      <input id="dec-an" class="camp-input" type="number" min="2020" max="2030" value="${S.an}">
+      <input id="dec-an" class="camp-input" type="number" min="2020" max="2030" value="${S.an == null ? "" : S.an}">
     </label>`;
   if (per === "anual") return `<div class="dec-perioada-rand">${an}</div>`;
   if (per === "semestrial") {   // [17.5-K5, AC436 fișa 18] D407: semestrul I (luna 6) sau II (luna 12)
@@ -402,7 +419,12 @@ function legPerioada(zona) {
   const an = zona.querySelector("#dec-an");
   const luna = zona.querySelector("#dec-luna");
   const trim = zona.querySelector("#dec-trim");
-  if (an) an.addEventListener("change", () => S.an = parseInt(an.value) || S.an);
+  if (an) an.addEventListener("change", () => {
+    S.an = parseInt(an.value) || S.an;
+    // [17.5-A4, AC725] un an scris de contabil reactivează „Continuă →” (serverul refuză oricum exercițiul dinaintea înființării, cu motivul)
+    const c = (zona.closest(".fereastra-corp") || document).querySelector("#dec-continua");
+    if (c && S.an != null && c.dataset.faraAn === "1") { c.disabled = false; c.title = ""; delete c.dataset.faraAn; const m = zona.querySelector("#dec-an-motiv"); if (m) m.remove(); }
+  });
   if (luna) luna.addEventListener("change", () => S.luna = parseInt(luna.value));
   if (trim) trim.addEventListener("change", () => S.trim = parseInt(trim.value));
 }
@@ -496,6 +518,25 @@ function _refuzLangaRegen(zona, mesaj) {
 }
 function _eroareFormular(zona, id, mesaj) { return id ? eroareCamp(zona, id, mesaj) : _refuzLangaRegen(zona, mesaj); }
 
+// [17.5-A4, AC725] formularul fără niciun rând (D107 / D207 fără beneficiar, D216 fără bun, D307 fără operațiune): „Generează” e inactiv, cu
+// motivul la vedere; un rând completat și încă neadăugat îl reactivează (generarea îl adaugă întâi, 652)
+const _FORMULAR_GOL = {
+  d107: [() => !((S.d107 || {}).beneficiari || []).length && !(_n((S.d107 || {}).val2_ni) > 0), "Adaugă cel puțin un beneficiar, apoi generează D107."],
+  d207: [() => !((S.d207 || {}).beneficiari || []).length, "Adaugă cel puțin un beneficiar nerezident, apoi generează D207."],
+  d216: [() => !((S.d216 || {}).imobile || []).length && !((S.d216 || {}).mobile || []).length, "Adaugă cel puțin un bun (imobil sau mobil), apoi generează D216."],
+  d307: [() => !((S.d307 || {}).operatiuni || []).length && !(S.d307 || {}).d_anulare, "Adaugă cel puțin o operațiune, apoi generează D307."],
+};
+function _stareFormularGol(corp) {
+  const f = _FORMULAR_GOL[S.tip];
+  const fc = corp.closest(".fereastra-corp") || corp;
+  const b = corp.querySelector('button[id$="-regen"]') || fc.querySelector('.fereastra-jos button[id$="-regen"]')
+    || (fc.closest(".fereastra") || fc).querySelector('button[id$="-regen"]');
+  if (!b) return;
+  const gol = !!f && f[0]() && !_completateNeadaugate(corp).length;
+  if (gol) { b.setAttribute("aria-disabled", "true"); b.dataset.motivInactiv = f[1]; b.title = f[1]; }
+  else if (b.dataset.motivInactiv) { b.removeAttribute("aria-disabled"); delete b.dataset.motivInactiv; b.title = ""; }
+}
+
 // [lotul 13, 652] câmpurile rândului de adăugat (beneficiar, factură, livrare …) completate, dar neadăugate cu „+ adaugă”: butoanele „+”
 // ale lor. Completat = un câmp de text cu ceva scris sau o listă cu o alegere făcută (o listă care pornește aleasă nu se socotește).
 function _completateNeadaugate(corp) {
@@ -524,6 +565,11 @@ function _legaModificari(corp) {
   corp.addEventListener("click", (ev) => {
     const b = ev.target instanceof Element ? ev.target.closest('button[id$="-regen"]') : null;
     if (!b || !corp.contains(b)) return;
+    if (b.getAttribute("aria-disabled") === "true" && !_completateNeadaugate(corp).length) {   // [17.5-A4, AC725] formular gol: motivul, nu cererea
+      ev.stopImmediatePropagation(); ev.preventDefault();
+      _refuzLangaRegen(corp, b.dataset.motivInactiv || "Completează formularul.");
+      return;
+    }
     // numai formularele ținute în ecran (rândul se adaugă pe loc); panourile D300 / D301 / D390 scriu în bază, deci acolo „+ adaugă”
     // rămâne al omului. Fiecare buton o singură dată: un rând care nu se golește după adăugare nu se adaugă de două ori.
     const apasate = new Set();
@@ -540,7 +586,7 @@ function _legaModificari(corp) {
     if (!(ev.target instanceof Element) || !zone().some((z) => z.contains(ev.target) || !ev.target.isConnected)) return;
     if (ev.type === "click" && !ev.target.closest("button")) return;
     if (ev.type === "click" && ev.target.closest('button[id$="-regen"]')) return;
-    setTimeout(() => valabilitateRezultat(corp), 0);
+    setTimeout(() => { valabilitateRezultat(corp); _stareFormularGol(corp); }, 0);
   };
   ["input", "change", "click"].forEach((t) => corp.addEventListener(t, laModificare));
 }
@@ -582,6 +628,8 @@ async function pas2(corp, nav) {
     <div class="caseta-info" id="dec-completeaza" role="note"><div class="ci-mesaj">Completează formularul de mai jos, apoi apasă „Generează ${T}”: declarația se generează și se verifică cu validatorul ANAF abia atunci.</div></div>
     ${_zonaFormular()}`;
     _randeazaFormularul(corp, nav, true);
+    _stareFormularGol(corp);
+    setTimeout(() => _stareFormularGol(corp), 0);   // după mutarea acțiunii principale în bara de jos
     return;
   }
   // [17.5-K5, AC448] indicatorul apare imediat și rămâne cât durează cererea (D394: zeci de secunde), cu cele două etape numite; o a doua apăsare
@@ -745,6 +793,8 @@ async function pas2(corp, nav) {
   if (_bNu) _bNu.addEventListener("click", () => nav.inapoiPas());   // [485] înapoi la alegerea declarației, pe traseu
   if (S.tip === "d390") randeazaClasificareD390(corp, nav);
   _randeazaFormularul(corp, nav, false);
+  _stareFormularGol(corp);
+  _confirmareNula(corp);
   // [lotul 13, 657] declarația validată = exact corpul de acum; orice abatere anulează rezultatul (`valabilitateRezultat`)
   S.corpValidat = JSON.stringify(body);
   S.panouModificat = false;
@@ -3627,6 +3677,39 @@ export function _blocComponente(c) {
 // necunoscutul in zero.
 function _esteGoala() {
   return S.rezultat && S.rezultat.operatiuni === 0;
+}
+
+// [17.5-A4, AC722] D101 nulă (totalPlata_A = 0: niciun rând P1–P53 cu sumă): rezultatul se arată cu zero, cu exercițiul acoperit (de la
+// înființare, când firma s-a înființat în anul declarației), iar „Pune în «De depus»” cere confirmarea explicită a declarației nule
+// (CF art. 42 alin. (1); OPANAF 206/2025 anexa 1). Bifa nu ocolește validatorul: fără DUK valid butonul rămâne inactiv, cu motivul lui.
+function _d101Nula() {
+  return S.tip === "d101" && !!S.rezultat && /\btotalPlata_A="0"/.test(String(S.rezultat.xml || ""));
+}
+function _confirmareNula(corp) {
+  if (!_d101Nula()) return;
+  const b = corp.querySelector("#dec-trimite");
+  if (!b) return;
+  const inf = S.dataInfiintare && parseInt(String(S.dataInfiintare).slice(0, 4), 10) === S.an ? dataRo(S.dataInfiintare) : `01.01.${S.an}`;
+  const z = document.createElement("div");
+  z.className = "caseta-atentie"; z.id = "dec-nula"; z.setAttribute("role", "status");
+  z.innerHTML = `<div class="ca-mesaj">Declarație nulă: D101 pe exercițiul ${esc(String(S.an))} (${esc(inf)} – 31.12.${esc(String(S.an))}) are rezultatul 0 — `
+    + `rânduri completate: 0, impozit pe profit de plată: 0 lei, total de plată: 0 lei. Se depune așa numai dacă firma n-a avut venituri și cheltuieli în exercițiu `
+    + `(fără activitate); altfel întoarce-te și verifică notele exercițiului.</div>`
+    + `<label class="camp"><span class="camp-eticheta">Firma n-a avut activitate în exercițiul ${esc(String(S.an))}: D101 e nulă <span class="oblig">*</span></span>${
+      selectDaNu('id="dec-nula-confirm"', null, "Confirmarea declarației nule")}</label>`;
+  const loc = corp.querySelector("#dec-coada-mesaj");
+  (loc || b.parentElement).before(z);
+  const motivDuk = b.disabled;
+  if (!motivDuk) { b.disabled = true; b.setAttribute("aria-describedby", "dec-nula"); b.dataset.activInainte = "0"; }
+  // alegerea e cerută și la trimitere (DS cap.17): fără „Da” nimic nu pleacă în coadă
+  b.addEventListener("click", (ev) => { if (cereAlegerile(z, ["#dec-nula-confirm"]) || daNu(z.querySelector("#dec-nula-confirm")) !== true) ev.stopImmediatePropagation(); }, true);
+  z.querySelector("#dec-nula-confirm").addEventListener("change", (ev) => {
+    if (motivDuk) return;
+    const da = daNu(ev.target) === true;   // „Nu”: declarația nu e nulă — înapoi la note, nu se pune în «De depus»
+    b.disabled = !da;
+    b.dataset.activInainte = da ? "1" : "0";
+    if (da) b.removeAttribute("aria-describedby"); else b.setAttribute("aria-describedby", "dec-nula");
+  });
 }
 
 // ---------- PAS 3: trimite in coada ----------

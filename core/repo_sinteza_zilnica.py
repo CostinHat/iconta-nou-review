@@ -27,7 +27,7 @@ def numele_cabinetului(cur, cabinet_id):
 
 def cifrele_zilei(cur, cabinet_id, zi):
     """Ce s-a petrecut în ziua `zi` și ce așteaptă acum: {pregatite, validate, respinse, depuse, de_validat, sesizari_noi,
-    sesizari_fara_raspuns, pachete_trimise}."""
+    sesizari_fara_raspuns, pachete_trimise, facturi_emise, note_pregatite}."""
     d = {}
     # declaratii pe evenimentele zilei — [lotul 07.10 pct.4] pe PREGĂTIRE (documentul): „pregătite azi” = începute azi
     # (o retrimitere nu e o pregătire nouă), iar notele aceleiași facturi se validează / resping o dată
@@ -74,4 +74,13 @@ def cifrele_zilei(cur, cabinet_id, zi):
         "   AND p.status = 'trimis' AND p.updated_at::date = %(z)s",
         {"z": zi, "c": cabinet_id})
     d["pachete_trimise"] = int(cur.fetchone()[0])
+
+    # [17.5-A4, AC729] facturile emise și notele create de echipă în ziua `zi` (aceeași sursă ca jurnalul echipei)
+    from core import jurnal_actiuni as _ja
+    cur.execute(
+        "SELECT COUNT(*) FILTER (WHERE j.felul = %(f)s), COUNT(*) FILTER (WHERE j.felul <> %(f)s) "
+        "  FROM public.jurnal_actiuni j WHERE j.cabinet_id = %(c)s AND j.moment::date = %(z)s AND " + _ja.sql_actiuni_echipa("j"),
+        {"z": zi, "c": cabinet_id, "f": _ja.FELUL_FACTURA_EMISA})
+    r = cur.fetchone()
+    d["facturi_emise"], d["note_pregatite"] = int(r[0]), int(r[1])
     return d

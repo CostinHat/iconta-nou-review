@@ -361,22 +361,8 @@ def _calcul_salariu_2018(brut, persoane=0, sub_26=False, copii_scoala=0,
     # indemnizațiile neimpozabile (CF art.62 lit.c — maternitate, îngrijire copil, risc maternal, oncologic) nu intră nici în venitul
     # brut al deducerii, nici în limita ei (alternativa respinsă: brutul lor în pragul deducerii — ar micșora o deducere pe un venit pe
     # care nu se calculează impozit); de reconfirmat dacă apare o normă care transează.
-    _cm_b, _cm_n = (_dec(cm_impozabil[0]), _dec(cm_impozabil[1])) if cm_impozabil else (Decimal(0), Decimal(0))
-    ded = deducere_personala(b_imp + _cm_b, persoane, sub_26, copii_scoala, functie_baza,
-                             la_data=la_data, declaratie_copii=declaratie_copii)
-    # [lotul 11, C91] deducerea ACORDATĂ = cea calculată, în limita venitului net (salariul realizat minus contribuții, plus netul
-    # indemnizației impozabile — 482)
-    ded = _deducere_acordata(ded, baza_contrib - cas - cass + _cm_n)
-
-    baza_imp = baza_contrib - cas - cass - _dec(ded["total"])
-    if baza_imp < 0:
-        baza_imp = Decimal(0)
-    # [1c · CF art.64, HG 1/2016 tit.IV pct.4] baza de calcul a impozitului se stabileste prin
-    # rotunjire la leu: fractiunile <= 50 bani se neglijeaza, > 50 bani se majoreaza (ROUND_HALF_DOWN).
-    baza_imp = baza_imp.quantize(Decimal("1"), rounding=ROUND_HALF_DOWN)
-
     # [F133] TICHETE DE MASA: CASS 10% + impozit 10% pe valoarea nominala; FARA CAS, FARA CAM,
-    # FARA deducere personala (aceea e pe salariu). Contributia (CASS) e deductibila din baza
+    # FARA deducere personala scăzută din ele (aceea e pe salariu; [17.5-A4, AC736] dar intră în venitul brut al treptei, mai jos). Contributia (CASS) e deductibila din baza
     # impozitului (regula Cod fiscal: impozit pe venit-contributii) -> impozit pe (nominal-cass).
     # Nr tichete = zile efectiv lucrate (0 fara pontaj - decis 20.07). Valoarea plafonata la
     # maximul legal (siguranta; inputul e deja validat 0..plafon in salariati_api).
@@ -396,6 +382,25 @@ def _calcul_salariu_2018(brut, persoane=0, sub_26=False, copii_scoala=0,
     # [TICHETE DE CRESA] Legea 165/2018 art.19. Acelasi tratament ca CULTURAL: impozit 10% pe nominal
     # INTEGRAL, FARA CAS/CASS/CAM (art.142 lit.r / 157(2) / 220^4(2)).
     tichete_cresa = _dec(tichet_cresa) if _dec(tichet_cresa) > 0 else Decimal(0)
+    _cm_b, _cm_n = (_dec(cm_impozabil[0]), _dec(cm_impozabil[1])) if cm_impozabil else (Decimal(0), Decimal(0))
+    # [17.5-A4, AC736] Biletele de valoare acordate potrivit legii (tichete de masă, vouchere de vacanță în plafon, tichete culturale și de
+    # creșă) sunt avantaje incluse în veniturile din salarii (CF art.76 alin.(3) lit.h)), deci în „venitul lunar brut” după care se alege
+    # treapta deducerii de bază (art.77 alin.(3)–(4); tabelul alin.(4): salariul minim + 1.451…1.500 lei -> 5,00% fără persoane în
+    # întreținere). O singură dată: excesul de vacanță și cadoul taxabil sunt deja în b_imp. Deducerea se scade tot din salariu (mai jos).
+    bilete_in_venitul_brut = tichete_nominal + tichete_vac + tichete_cult + tichete_cresa
+    ded = deducere_personala(b_imp + _cm_b + bilete_in_venitul_brut, persoane, sub_26, copii_scoala, functie_baza,
+                             la_data=la_data, declaratie_copii=declaratie_copii)
+    # [lotul 11, C91] deducerea ACORDATĂ = cea calculată, în limita venitului net (salariul realizat minus contribuții, plus netul
+    # indemnizației impozabile — 482)
+    ded = _deducere_acordata(ded, baza_contrib - cas - cass + _cm_n)
+
+    baza_imp = baza_contrib - cas - cass - _dec(ded["total"])
+    if baza_imp < 0:
+        baza_imp = Decimal(0)
+    # [1c · CF art.64, HG 1/2016 tit.IV pct.4] baza de calcul a impozitului se stabileste prin
+    # rotunjire la leu: fractiunile <= 50 bani se neglijeaza, > 50 bani se majoreaza (ROUND_HALF_DOWN).
+    baza_imp = baza_imp.quantize(Decimal("1"), rounding=ROUND_HALF_DOWN)
+
     bilete_taxabile = tichete_nominal + tichete_vac
     cass_tichete = bilete_taxabile * cota_cass
     baza_imp_tichete = bilete_taxabile - cass_tichete

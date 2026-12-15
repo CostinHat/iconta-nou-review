@@ -22,7 +22,8 @@ export async function randeazaTipare(corp, nav) {
   try {
     d = await api.get("/tipare");
   } catch (e) {
-    corp.innerHTML = `<p class="ecran-nota">Nu s-au putut încărca tiparele.</p>`;
+  // [17.5-A4, AC612] motivul serverului, ca text (ca în Control fiscal, C201); textul generic rămâne numai fără motiv
+    corp.innerHTML = `<p class="msg-eroare">${esc((e && e.mesaj) || "Nu s-au putut încărca tiparele.")}</p>`;
     return;
   }
 
@@ -159,8 +160,9 @@ export async function randeazaTipare(corp, nav) {
       </table>
     </div>`;
     }
-  } catch {
-    sectAtentie = `<p class="ecran-nota">Asistenții care necesită atenție nu s-au putut încărca.</p>`;
+  } catch (e) {
+  // [17.5-A4, AC612] motivul serverului, ca text (ca în Control fiscal, C201); textul generic rămâne numai fără motiv
+    sectAtentie = `<p class="msg-eroare">${esc((e && e.mesaj) || "Asistenții care necesită atenție nu s-au putut încărca.")}</p>`;
   }
 
   // [lotul 11, decizia Costin 10.3, verbatim în DECIZII „Comanda 10.3” pct.4: „Totalurile și rezumatul fix, mesajele lângă buton […]:
@@ -186,7 +188,8 @@ export async function randeazaTipare(corp, nav) {
         rez.innerHTML = `<p class="ecran-nota">${esc((r && r.motiv) || "Analiza nu e disponibilă acum.")}</p>`;
       }
     } catch (e) {
-      rez.innerHTML = `<p class="ecran-nota">Nu s-a putut genera analiza.</p>`;
+    // [17.5-A4, AC612] motivul serverului, ca text (ca în Control fiscal, C201); textul generic rămâne numai fără motiv
+      rez.innerHTML = `<p class="msg-eroare">${esc((e && e.mesaj) || "Nu s-a putut genera analiza.")}</p>`;
     }
     btn.disabled = false;
   });

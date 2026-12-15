@@ -129,6 +129,22 @@ def antet_nota(an, luna):
     return ultima, nr, "Salariile lunii %02d/%d" % (luna, an), _j.eticheta_document("Stat de plată", nr, ultima)
 
 
+def ciorne_stat(conn, schema, an, luna):
+    """[17.5-A4, AC694] Câte ciorne ale notei statului de plată al lunii are firma. Nota e cea scrisă de „Contabilizează statul” (`antet_nota`):
+    numărul ei e documentul statului („SAL LL/AAAA”), iar documentul justificativ e eticheta extinsă („Stat de plată nr SAL LL/AAAA din …”);
+    notele mai vechi au documentul scurt. Se numără numai sursa „salarii”, perioada lunii și starea ciornă; zilierii și cenzorii
+    (aceeași sursă, alt număr) și un text asemănător pe altă sursă sau lună nu intră."""
+    from core import uc_comun as _uc
+    ultima, nr, _desc, eticheta = antet_nota(an, luna)
+    inceput = "%04d-%02d-01" % (an, luna)
+    with conn.cursor() as cur:
+        cur.execute(f"""SELECT count(*) FROM {schema}.inregistrari
+                        WHERE data >= %s AND data <= %s AND status = 'ciorna' AND sursa = 'salarii'
+                          AND (numar = %s OR document_ref = %s OR document_ref = %s)""", (inceput, ultima, nr, nr, eticheta))
+        r = cur.fetchone()
+    return int((r[0] if not isinstance(r, dict) else r["count"]) or 0)
+
+
 def note_lunare(conn, schema, an, luna, xml_d112=None, ponderi=None):
     """Notele statului de plata, agregate pe (debit, credit) din monografie_salariu per salariat.
 

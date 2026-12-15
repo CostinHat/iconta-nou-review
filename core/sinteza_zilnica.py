@@ -52,7 +52,8 @@ def sinteza_cabinet(conn, cabinet_id, zi):
     with conn.cursor() as cur:
         d = _repo.cifrele_zilei(cur, cabinet_id, zi)
     activitate = (d["pregatite"] + d["validate"] + d["respinse"] + d["depuse"]
-                  + d["sesizari_noi"] + d["pachete_trimise"])  # [p68_doar_pozitive]
+                  + d["sesizari_noi"] + d["pachete_trimise"]
+                  + d.get("facturi_emise", 0) + d.get("note_pregatite", 0))  # [p68_doar_pozitive]; [17.5-A4, AC729] facturile și notele echipei
     # [lotul 13, 568] ce așteaptă (coada întreagă, nu numai ce a intrat azi) face ziua „negoală”: 5 note de validat de pe 19.10 trebuie
     # amintite și într-o seară fără activitate
     d["gol"] = (activitate + d["de_validat"] + d["sesizari_fara_raspuns"] == 0)
@@ -88,7 +89,9 @@ def _html(nume_cabinet, zi, d):  # [p68_doar_pozitive] afiseaza doar randuri cu 
         rand("Declarații respinse", d["respinse"], "#ff3b30") +
         rand("Declarații depuse", d["depuse"], "#1d7a4d") +
         rand("Sesizări noi de la clienți", d["sesizari_noi"]) +
-        rand("Pachete lunare trimise", d.get("pachete_trimise", 0), "#1d7a4d"))
+        rand("Pachete lunare trimise", d.get("pachete_trimise", 0), "#1d7a4d") +
+        rand("Facturi emise", d.get("facturi_emise", 0)) +            # [17.5-A4, AC729]
+        rand("Note contabile pregătite", d.get("note_pregatite", 0)))
 
     randuri_asteptare = (
         rand("De validat (în așteptare)", d["de_validat"], "#c9961f") +
@@ -142,15 +145,26 @@ def ruleaza(test_email=None):
             de_trimis.append((test_email or p["email"], nume, _html(nume, zi, d),
                               "Sinteza zilei %s — %s" % (_data_ro(zi, "zi_luna"), nume)))
         conn.rollback()   # numai citire; conexiunea se întoarce în pool înainte de trimiteri (registrul dezabonărilor ia alta)
+    esuate = []
     for catre, nume, html, subiect in de_trimis:
         ok = observare.trimite_email_html(catre, subiect, html, informativ=True)   # [268] informativ: cu dezabonare
         if ok:
             trimise += 1
             print("trimis ->", catre, "|", nume)
         else:
+            esuate.append(nume)
             print("ESUAT ->", catre, "|", nume, "(motivul e în rândul de deasupra)")
-    print("Gata. Trimise: %d, sarite (zi goala): %d, debifate in Setari cont: %d" % (trimise, sarite, debifate))
-    return {"trimise": trimise, "sarite": sarite, "debifate": debifate}
+    print("Gata. Trimise: %d, esuate: %d, sarite (zi goala): %d, debifate in Setari cont: %d"
+          % (trimise, len(esuate), sarite, debifate))
+    if esuate:
+        # [17.5-A4, AC607] o livrare întoarsă False nu e excepție, deci cronul n-ar alerta: sinteza anunță administratorul o singură
+        # dată pe rulare, cu jobul, ziua și cabinetele nelivrate (lipsa destinatarilor — zi goală, debifate — nu e eșec)
+        observare.alerteaza(
+            "sinteza_zilnica_nelivrata",
+            "Sinteza zilei nelivrată: %d din %d" % (len(esuate), len(de_trimis)),
+            "Jobul „sinteza_zilnica” din %s n-a livrat sinteza pentru %d din %d cabinete: %s. Motivul fiecărei trimiteri e în jurnalul "
+            "jobului, în rândul de dinaintea lui „ESUAT”." % (_data_ro(zi, "zi_luna"), len(esuate), len(de_trimis), ", ".join(esuate)))
+    return {"trimise": trimise, "esuate": len(esuate), "sarite": sarite, "debifate": debifate}
 
 
 if __name__ == "__main__":

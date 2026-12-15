@@ -20,6 +20,41 @@ def compensatie(pret_fara_taxa, procent=8):
     c = (p * pr / 100).quantize(B, rounding=ROUND_HALF_UP)
     return {"pret": p.quantize(B, rounding=ROUND_HALF_UP), "compensatie": c, "total": (p + c).quantize(B, rounding=ROUND_HALF_UP)}
 
+#: [17.5-A4, AC720] felul livrării agricultorului -> contul de venit (OMFP 1802/2014: 701 „Venituri din vânzarea produselor finite, produselor
+#: agricole …”, 704 „Venituri din servicii prestate”); compensația în cotă forfetară se încasează de la cumpărător odată cu prețul (art.315^1
+#: alin.(1) lit.h)) și stă pe același cont, pe rândul ei
+CONT_LIVRARE_AGRICULTOR = {"produse": "701", "servicii": "704"}
+
+
+def motiv_vanzator_neeligibil(tip_firma, platitor_tva):
+    """[17.5-A4, AC720] Motivul pentru care firma nu poate livra în regimul special pentru agricultori, sau None. CF art.315^1 alin.(1) lit.b):
+    agricultorul e „persoana fizică, persoana fizică autorizată, întreprinderea individuală sau întreprinderea familială” — o societate
+    (SRL, SA) nu e agricultor; o persoană înregistrată în scopuri de TVA (art.316) aplică regimul normal, nu pe cel special."""
+    if (tip_firma or "").lower() != "pfa":
+        return ("Regimul special pentru agricultori (Codul fiscal art. 315^1) se aplică numai agricultorului persoană fizică, PFA, întreprindere "
+                "individuală sau familială. Firma e o societate, deci nu livrează ca agricultor în regim special și nu încasează compensația "
+                "de 8%: vânzarea se facturează ca livrare obișnuită (Facturi emise). Nimic nu s-a înregistrat.")
+    if platitor_tva:
+        return ("Firma e înregistrată în scopuri de TVA, deci aplică regimul normal, nu regimul special pentru agricultori (Codul fiscal art. 315^1): "
+                "livrarea se facturează cu TVA (Facturi emise), fără compensația de 8%. Nimic nu s-a înregistrat.")
+    return None
+
+
+def livrare_agricultor(pret_fara_taxa, fel, procent=8):
+    """[17.5-A4, AC720] Livrarea agricultorului în regim special: prețul (fără taxă), compensația forfetară (procent × preț, art.315^1 alin.(1)
+    lit.h), alin.(2)) și contul de venit după fel. Refuzul vorbește despre vânzare (nu despre achiziție)."""
+    try:
+        p = Decimal(str(pret_fara_taxa))
+    except Exception:
+        p = Decimal(0)
+    if p <= 0:
+        raise ValueError("Prețul vânzării trebuie să fie un număr pozitiv: livrarea consemnează produsele sau serviciile vândute de agricultor.")
+    if fel not in CONT_LIVRARE_AGRICULTOR:
+        raise ValueError("Alege ce livrează agricultorul: produse agricole (contul 701) sau servicii agricole (contul 704).")
+    r = compensatie(p, procent)
+    return dict(r, cont=CONT_LIVRARE_AGRICULTOR[fel], fel=fel)
+
+
 def achizitie_de_la_agricultor(valoare, in_registru, procent=8):
     """Achizitie de la agricultor cu regim special. Compensatia se plateste si se deduce
     (alin. 17) doar daca agricultorul e in Registrul ANAF la data livrarii.

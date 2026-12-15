@@ -40,7 +40,20 @@ if _RAD not in sys.path:
     sys.path.insert(0, _RAD)
 
 from core.common import COTE, cote_neconfirmate  # noqa: E402
-from core.expirare_cote import _prag_luni, _prag_pentru  # noqa: E402
+from core.expirare_cote import _prag_luni  # noqa: E402
+from core.expirare_cote import _prag_pentru as _prag_pentru_calculat  # noqa: E402
+
+#: [17.5-A4, AC711] pragul unei cote depinde numai de cotă și de temeiul ei (corpusul și graful temeiurilor), nu de dată: se calculează o
+#: singură dată pe proces. Necalculat, fiecare orizont recitea graful pentru toate cele 63 de chei (≈ 1,2 s pe apel, ≈ 75 s pe orizont), iar
+#: modulul întreg depășea pragul porții. Valoarea e exact cea a funcției jobului (`expirare_cote._prag_pentru`).
+_PRAGURI_CALCULATE = {}
+
+
+def _prag_pentru(nume, temei):
+    cheie = (nume, repr(temei))
+    if cheie not in _PRAGURI_CALCULATE:
+        _PRAGURI_CALCULATE[cheie] = _prag_pentru_calculat(nume, temei)
+    return _PRAGURI_CALCULATE[cheie]
 
 #: Orizontul pe care se compară cele două regimuri. Un job lunar nu se judecă într-o zi.
 ORIZONT_LUNI = 13
@@ -136,19 +149,29 @@ def test_ANTI_VACUU_legarea_chiar_stramteaza_ceva():
         "no-op costisitor. Praguri calculate: %s" % sorted(set(calculate.values())))
 
 
+#: [17.5-A4, AC711] Mulțimea măsurată pe orizontul de o lună, pe date de referință fixe (nu pe ceas): de la 01.11.2026 intră
+#: exact cele opt cote VOLATIL/DEPUS; de la 11.12.2026 li se adaugă cele două cote ale chiriei PF (confirmate o singură dată).
+VOLUM_IN_PLUS_OPT = {"impozit_dividend", "impozit_micro", "impozit_special_valoare_mare", "impozit_venit",
+                     "tva_standard", "tva_redusa", "tva_redusa_5", "tva_redusa_9"}
+VOLUM_IN_PLUS_MASURAT = (
+    (datetime.date(2026, 11, 1), VOLUM_IN_PLUS_OPT),
+    (datetime.date(2026, 12, 11), VOLUM_IN_PLUS_OPT | {"chirie_pf_forfait", "chirie_pf_impozit"}),
+)
+
+
 def test_volumul_in_plus_e_CEL_MASURAT():
-    """Pinat: peste o lună, exact **șapte** cote intră în alertă, toate din clasa VOLATIL/DEPUS.
+    """Pinat: peste o lună de la fiecare dată de referință fixă, exact mulțimea măsurată intră în alertă (clasa VOLATIL/DEPUS).
     O mutare aici înseamnă că s-a schimbat clasificarea sau vechimea confirmărilor — amândouă merită
     văzute, niciuna nu trebuie să treacă tăcut.
 
-    **A FOST 3, ȘI PINUL A CĂZUT CORECT** când R111 a reparat axa în aceeași zi. Cele patru cote de
+    **A FOST 3, APOI 7, APOI 8, ȘI PINUL A CĂZUT CORECT DE FIECARE DATĂ.** Cele patru cote de
     TVA nu sunt volum nou: erau `VOLATIL` și înainte, în Codul fiscal, dar un `STABIL` venit din
-    actul modificator le masca. Cadența lunară pentru ele e confirmată de Costin (01.09.2026)."""
-    d = _plus_luni(datetime.date.today(), 1)
-    plus = _alerte(d, _prag_pentru) - _alerte(d)
-    # [lot 19, 02.10.2026] +impozit_special_valoare_mare: CF art.500^2 (VOLATIL/DEPUS, D216), intrat in COTE cu
-    # confirmarea de azi — peste o luna intra in alerta ca celelalte cote volatile.
-    assert plus == {"impozit_dividend", "impozit_micro", "impozit_venit", "impozit_special_valoare_mare",
-                    "tva_standard", "tva_redusa", "tva_redusa_9", "tva_redusa_5"}, (
-        "volumul în plus s-a mutat: %s. Dacă e intenționat (o confirmare reînnoită, o clasificare "
-        "schimbată), pinează noua mulțime." % sorted(plus))
+    actul modificator le masca. Cadența lunară pentru ele e confirmată de Costin (01.09.2026).
+    [lot 19, 02.10.2026] +impozit_special_valoare_mare: CF art.500^2 (VOLATIL/DEPUS, D216).
+    [17.5-A4, AC711] Măsurat pe date fixe (nu pe ceasul zilei): 01.11.2026 → cele opt; 11.12.2026 → cele opt + chiria PF."""
+    for referinta, asteptat in VOLUM_IN_PLUS_MASURAT:
+        d = _plus_luni(referinta, 1)
+        plus = _alerte(d, _prag_pentru) - _alerte(d)
+        assert plus == asteptat, (
+            "volumul în plus de la %s s-a mutat: %s (în plus %s, lipsă %s). Dacă e intenționat (o confirmare reînnoită, o clasificare "
+            "schimbată), pinează noua mulțime." % (referinta, sorted(plus), sorted(plus - asteptat), sorted(asteptat - plus)))

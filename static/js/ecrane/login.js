@@ -547,6 +547,7 @@ export function ecranLogin(radacina) {
       </div>
       <div class="reg-actiune">
         <label class="set-bifa"><input type="checkbox" id="reg-termeni"> <span>Am citit și accept <a href="/public/termeni" target="_blank" rel="noopener">Termenii și condițiile</a><span class="oblig">*</span></span></label>
+        <p class="tip-desc" id="reg-confidentialitate">Cum prelucrăm datele contului: <a href="/public/confidentialitate" target="_blank" rel="noopener">Politica de confidențialitate</a>.</p>
         <div class="login-eroare pe-randuri" id="reg-eroare" hidden></div>
         <button class="buton-primar" id="reg-buton">Creează cont</button>
       </div>

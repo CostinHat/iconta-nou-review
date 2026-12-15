@@ -135,6 +135,8 @@ const REGISTRU = [
 
   { cat: "Vânzări speciale", cheie: "agricultor", titlu: "Vânzare către agricultor (regim special)", ruta: "vanzare-agricultor", frecventa: "lunar", faraPropunere: "e documentul operațiunii (factura, borderoul, declarația vamală) — nu vine din alt ecran al aplicației, se introduce la fiecare operațiune", campuri: [
     C("data", "Data", "data"),
+    C("fel", "Ce livrează agricultorul", "select", { optiuni: [["produse", "Produse agricole (701)"], ["servicii", "Servicii agricole (704)"]], neales: "— alege —",
+      ajutor: "Numai firma agricultor în regim special (PFA, întreprindere individuală sau familială, neînregistrată în scopuri de TVA) livrează cu compensația de 8%, art. 315^1." }),   // [17.5-A4, AC720]
     C("pret", "Preț (fără taxă)", "numar"),
     C("descriere", "Descriere", "text", { optional: true }),
   ] },  /* [0a_rute_v1] backend existent, legat in registru */
@@ -261,11 +263,13 @@ const REGISTRU = [
     C("data", "Data", "data"),
     C("calitate_client", "Client", "select", { optiuni: [["PF","Persoană fizică"],["PJ","Persoană juridică"]] }),
     DN("intermediar", "Agenția acționează ca intermediar", { ajutor: "Da: baza e comisionul (art. 311 alin. (9)); sumele încasate în numele altora nu sunt venit." }),
-    DN("optiune_normal", "Opțiune pentru regimul normal de TVA", { cond: { camp: "intermediar", val: "false" }, ajutor: "Permisă numai pentru client persoană juridică și servicii toate în România (art. 311 alin. (10))." }),
+    // [17.5-A4, AC429] opțiunea pentru regimul normal se arată numai când e permisă: client persoană juridică, agenție care nu intermediază
+    // (art. 311 alin. (10) lit. a)); costurile regimului special se cer cât opțiunea nu e aleasă (și la client persoană fizică, unde nu există)
+    DN("optiune_normal", "Opțiune pentru regimul normal de TVA", { cond: { camp: "intermediar", val: "false" }, cond2: { camp: "calitate_client", val: "PJ" }, ajutor: "Permisă numai pentru client persoană juridică și servicii toate în România (art. 311 alin. (10))." }),
     C("locuri", "Locul serviciilor", "select", { cond: { camp: "optiune_normal", val: "true" }, lista: true, optiuni: [["RO","Toate în România"],["UE","Și în alte state UE"],["NONUE","Și în afara UE"]] }),
-    C("incasat", "Încasat de la client", "numar", { cond: { camp: "optiune_normal", val: "false" } }),
-    C("cost_ue", "Cost servicii UE", "numar", { cond: { camp: "optiune_normal", val: "false" } }),
-    C("cost_non_ue", "Cost servicii non-UE", "numar", { cond: { camp: "optiune_normal", val: "false" } }),
+    C("incasat", "Încasat de la client", "numar", { cond: { camp: "intermediar", val: "false" }, condNu: { camp: "optiune_normal", val: "true" } }),
+    C("cost_ue", "Cost servicii UE", "numar", { cond: { camp: "intermediar", val: "false" }, condNu: { camp: "optiune_normal", val: "true" } }),
+    C("cost_non_ue", "Cost servicii non-UE", "numar", { cond: { camp: "intermediar", val: "false" }, condNu: { camp: "optiune_normal", val: "true" } }),
     C("comision", "Comisionul agenției", "numar", { cond: { camp: "intermediar", val: "true" } }),
     DN("tva_inclus", "Comisionul include TVA", { cond: { camp: "intermediar", val: "true" } }),
     C("cota", "Cota TVA %", "numar", { sugestie: "21" }),
@@ -604,7 +608,10 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     corp.classList.toggle("op-ajutor-intreg", !!opCurenta.ajutorIntreg);
     const ziAzi = dataIso();
     const camp = (c, clasaLat = "") => {
-      const cond = c.cond ? ` data-cond-camp="${c.cond.camp}" data-cond-val="${[].concat(c.cond.val).join("|")}"` : "";
+      // [17.5-A4, AC429] `cond2` = a doua condiție (ambele trebuie îndeplinite); `condNu` = câmpul se ascunde cât celălalt e vizibil cu valoarea dată
+      const cond = (c.cond ? ` data-cond-camp="${c.cond.camp}" data-cond-val="${[].concat(c.cond.val).join("|")}"` : "")
+        + (c.cond2 ? ` data-cond2-camp="${c.cond2.camp}" data-cond2-val="${[].concat(c.cond2.val).join("|")}"` : "")
+        + (c.condNu ? ` data-condnu-camp="${c.condNu.camp}" data-condnu-val="${[].concat(c.condNu.val).join("|")}"` : "");
       let input;
       if (c.tip === "select") {
         // [R151] `neales` = o intrebare la care aplicatia NU are voie sa raspunda in locul
@@ -795,7 +802,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=15d6f334bb");
+      const { ecranJurnal } = await import("./firme.js?v=e192dbbee4");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -837,13 +844,18 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // [07.10.2026] În LANȚ: un câmp se vede numai dacă și câmpul de care depinde se vede (vinovatul cere „Imputabil: Da”, iar
     // „Imputabil” cere „Minus”) — altfel o valoare rămasă într-un select ascuns ar arăta (și ar cere) un câmp fără sens.
     const actualizeazaCond = () => {
-      const deps = [...corp.querySelectorAll(".camp[data-cond-camp], .op-multi-bloc[data-cond-camp], .op-spre-emitere[data-cond-camp]")];
+      const deps = [...corp.querySelectorAll(".camp[data-cond-camp], .camp[data-cond2-camp], .camp[data-condnu-camp], .op-multi-bloc[data-cond-camp], .op-spre-emitere[data-cond-camp]")];
+      const indeplinita = (camp, valori) => {
+        const sel = corp.querySelector(`#op-${camp}`);
+        const parinte = sel && sel.closest(".camp");
+        return !!(sel && parinte && parinte.style.display !== "none" && valori.split("|").includes(sel.value));
+      };
       for (let tura = 0; tura < 4; tura++) {
         deps.forEach((l) => {
-          const sel = corp.querySelector(`#op-${l.dataset.condCamp}`);
-          const parinte = sel && sel.closest(".camp");
-          const vizibil = parinte && parinte.style.display !== "none";
-          l.style.display = sel && vizibil && l.dataset.condVal.split("|").includes(sel.value) ? "" : "none";
+          const d = l.dataset;
+          const vede = (!d.condCamp || indeplinita(d.condCamp, d.condVal)) && (!d.cond2Camp || indeplinita(d.cond2Camp, d.cond2Val))
+            && !(d.condnuCamp && indeplinita(d.condnuCamp, d.condnuVal));
+          l.style.display = vede ? "" : "none";
         });
       }
       // [C84] operațiunea care se face din «Emite factură» nu se generează de aici: butonul notei nu se oferă cât e aleasă
@@ -1245,6 +1257,9 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     if (primulSelect) corp.querySelector(`#op-${primulSelect.nume}`).addEventListener("change", () => {
       const z = corp.querySelector("#op-mesaj");
       if (z) z.innerHTML = "";
+      // [17.5-A4, AC724] și butoanele refuzului («Deschide Date firmă», rândul de lângă caseta „NU s-a salvat”) erau ale operației vechi
+      scoateActiuniRefuz(z);
+      (corp.closest(".fereastra") || corp).querySelectorAll(".coada-actiuni-refuz").forEach((a) => a.remove());
       curataEroriCamp(corp);
     });
     // [C4] lista mijloacelor fixe ACTIVE ale firmei (registrul activelor, aceeași rută ca ecranul Mijloace fixe)

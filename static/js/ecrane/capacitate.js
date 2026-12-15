@@ -24,7 +24,8 @@ export async function randeazaCapacitate(corp, nav) {
   try {
     d = await api.get("/capacitate");
   } catch (e) {
-    corp.innerHTML = `<p class="ecran-nota">Nu s-a putut încărca capacitatea.</p>`;
+  // [17.5-A4, AC612] motivul serverului, ca text (ca în Control fiscal, C201); textul generic rămâne numai fără motiv
+    corp.innerHTML = `<p class="msg-eroare">${esc((e && e.mesaj) || "Nu s-a putut încărca capacitatea.")}</p>`;
     return;
   }
 

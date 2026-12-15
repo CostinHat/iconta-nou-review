@@ -19,7 +19,21 @@ def _dump(cur, sql, params=None):
     cols = [c.name for c in cur.description]
     return [dict(zip(cols, r)) for r in cur.fetchall()]
 
+#: [17.5-A4, AC743] Materialul de autentificare nu e dată portabilă (GDPR art. 20): cheile acestea nu intră în export, oricare ar fi
+#: tabela (users.password_hash, sesiunile, jetoanele și secretele sigilate). Restul rândului (id, nume, rol, cabinet) rămâne.
+CAMPURI_AUTENTIFICARE = frozenset({
+    "password_hash", "parola_hash", "sesiuni_valide_de", "token", "token_hash", "cheie_hash", "cod_hash",
+    "secret_sigilat", "access_token", "refresh_token",
+})
+
+
+def _portabil(rows):
+    return [{k: v for k, v in r.items() if k not in CAMPURI_AUTENTIFICARE} for r in rows]
+
+
 def _j(rows):
+    if isinstance(rows, list):
+        rows = _portabil(rows)
     return json.dumps(rows, ensure_ascii=False, default=_default, indent=1).encode("utf-8")
 
 def export_cabinet(conn, cabinet_id):

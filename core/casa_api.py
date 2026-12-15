@@ -690,6 +690,12 @@ def registru(conn, schema, an, luna):
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         sold_initial, rows = _registru_luna(cur, schema, an, luna)
         sold_validat = _cs.sold_inainte(cur, schema, "5311", _dt.date(an + (luna == 12), luna % 12 + 1, 1), doar_validate=True)
+        # [17.5-A4, AC716] notele ciornă care mișcă 5311 până la sfârșitul lunii: ele fac diferența dintre soldul registrului și cel validat
+        # (fiecare cu data și documentul ei, ca ecranul să ducă la ea în Registrul jurnal, în luna notei)
+        _ref, _sp, _note = _cs.note_casa(cur, schema, "5311", pana_la=_dt.date(an + (luna == 12), luna % 12 + 1, 1))
+    ciorne = [{"nota_id": n["inregistrare_id"], "data": str(n["data"]), "variatie": str(n["variatie"]),
+               "eticheta": "din %s — %s" % (_data_ro(n["data"]), (n.get("document_ref") or n.get("descriere") or "fără document"))}
+              for n in _note if n["status"] != "validata" and n["variatie"]]
     ops = _pentru_motor(rows)
     reg = _m.registru_casa(ops, sold_initial)
     out = []
@@ -721,7 +727,7 @@ def registru(conn, schema, an, luna):
                     "categorie_eticheta": r.get("categorie_eticheta") or ETICHETE_CATEGORIE.get(r["categorie"], r["categorie"])})
     return {"operatiuni": out,
             "sold_initial": str(sold_initial), "sold_final": str(_m.sold_final(ops, sold_initial)),
-            "sold_final_validat": str(sold_validat),
+            "sold_final_validat": str(sold_validat), "ciorne_sold": ciorne,
             "avertismente": _fara_decimal(_m.verifica_plafon(ops, sold_initial))}
 
 

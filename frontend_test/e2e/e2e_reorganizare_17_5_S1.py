@@ -102,8 +102,9 @@ def test_selectie_reala_si_antet(pagina):
         assert pagina.evaluate("JSON.parse(localStorage.getItem('iconta_firme_recente:71507'))")[:2] == [105783, 105779]
         expect(w.locator(".fir-firma")).to_have_attribute("title", F5 + " · CUI 40510009")
         expect(w.locator("#fg-termene button")).to_have_attribute("aria-expanded", "false")
-        expect(w.locator("#zilnic-declaratii")).to_be_visible()
-        expect(w.locator("#zilnic-inchidere")).to_be_visible()
+        # [17.5-T] actualizat la comanda 17.5-A4 AC610 (static/js/ecrane/firme.js:689, 697): cardurile canonice din «Zi de zi», cu «Termene» pliat
+        expect(w.locator("#fgc-zilnic #fa-declaratii")).to_be_visible()
+        expect(w.locator("#fgc-zilnic #fa-inchidere")).to_be_visible()
         w.locator("button[data-schimba-firma]").click()
         expect(liste.get_by_role("row").nth(1)).to_contain_text(F5)
         w.locator(".nav-x").click()
@@ -436,7 +437,7 @@ def masoara(pg, note, baza):
             if baza:
                 t.card(cheie)
             else:
-                t.clic(t.w.locator("#zilnic-" + cheie), cheie)
+                t.clic(t.w.locator("#fa-" + cheie), cheie)   # [17.5-T] actualizat la comanda 17.5-A4 AC610 (static/js/ecrane/firme.js:689, 697): cardul canonic din «Zi de zi»
         else:
             t.card({"nir":"stocuri", "extras":"banca", "solicitare":"solicitari"}[nume])
         t.faza = "ecran"
@@ -491,7 +492,7 @@ def test_masura_permanenta(pagina, pereche_note):
         pagina.set_viewport_size({"width": 1366, "height": 768})
         t = Traseu(pagina)
         t.intra(F1, baza=False)
-        t.clic(t.w.locator("#zilnic-inchidere"), "inchidere")
+        t.clic(t.w.locator("#fa-inchidere"), "inchidere")   # [17.5-T] actualizat la comanda 17.5-A4 AC610 (static/js/ecrane/firme.js:697): cardul canonic din «Zi de zi»
         t.faza = "ecran"
         pregateste_inchiderea(t)
         verifica_ac373(t)

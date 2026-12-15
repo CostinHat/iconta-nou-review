@@ -53,3 +53,27 @@ def facturi_deschise(cur, schema, directie, la_data):
 def factura_deschisa(cur, schema, factura_id, directie, la_data):
     """Factura `factura_id` din `facturi_deschise` sau None (nu e în valută, nu e pe direcția cerută, e închisă / necontată)."""
     return next((f for f in facturi_deschise(cur, schema, directie, la_data) if f["id"] == int(factura_id)), None)
+
+
+def tva_devenita_exigibila(cur, schema, factura_id, directie, valoare_valuta, total_valuta, rest_valuta):
+    """[17.5-A4, AC737] Partea din TVA-ul neexigibil al facturii (4428, sistemul TVA la încasare) care devine exigibilă la decontarea de
+    `valoare_valuta`: CF art.282 alin.(3) — exigibilitatea intervine la data încasării (emisă) / plății (primită) contravalorii, integral
+    sau parțial. Proporțional cu suma decontată din totalul în valută al facturii, rotunjit la ban; la ultima tranșă (care stinge soldul)
+    restul exact, ca suma transferurilor să fie TVA-ul din 4428. Factura cu TVA exigibil de la emitere (4427 / 4426) dă 0.
+    TVA-ul neexigibil = rândurile 4428 ale contării VALIDATE a facturii; transferat deja = rândurile 4428 = 4427 (emisă) / 4426 = 4428
+    (primită) din celelalte note legate de factură. Diferența de curs rămâne separată (765 / 665, pct.322 alin.(1))."""
+    from core import contare_facturi as _cf
+    note = _cf.note_pe_facturi(cur, schema, [int(factura_id)]).get(int(factura_id), [])
+    emisa = directie == "emisa"
+    neexigibil = sum((s for n in note if n["e_contare"] and n["status"] == "validata" for cd, cc, s in n["linii"]
+                      if (cc if emisa else cd) == "4428"), Decimal("0"))
+    transfer = ("4428", "4427") if emisa else ("4426", "4428")
+    deja = sum((s for n in note if not n["e_contare"] for cd, cc, s in n["linii"] if (cd, cc) == transfer), Decimal("0"))
+    ramas = neexigibil - deja
+    if ramas <= 0:
+        return Decimal("0.00")
+    v, total, rest = Decimal(str(valoare_valuta)), Decimal(str(total_valuta)), Decimal(str(rest_valuta))
+    if v >= rest or total <= 0:
+        return ramas.quantize(B, rounding=ROUND_HALF_UP)
+    return min(ramas, (neexigibil * v / total).quantize(B, rounding=ROUND_HALF_UP))
+

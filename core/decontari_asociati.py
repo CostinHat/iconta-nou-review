@@ -55,6 +55,26 @@ FARA_ASOCIATI = ("Firma nu are asociați înregistrați la data hotărârii: ada
                  "Nota de dividende împarte dividendul pe asociați, după cote (Legea 31/1990 art.67 alin.(2)).")
 
 
+#: [17.5-A4, AC426] refuzul partajului lichidării fără asociați: spune ce lipsește (asociații și cotele) și ce împarte partajul, fără trimiterea
+#: la dividende (partajul restituie aportul și împarte câștigul de lichidare, impozitat după CF art.97 alin.(5), nu ca dividend)
+PARTAJ_FARA_ASOCIATI = ("Firma nu are asociați înregistrați la data partajului: lipsesc asociații și cotele lor de participare. Adaugă-i în "
+                        "Date firmă → Asociați. Partajul lichidării împarte pe asociați, după cote, restituirea aportului la capital "
+                        "(neimpozabilă) și câștigul din lichidare (impozitat cu 10%, Codul fiscal art. 97 alin. (5)).")
+
+
+def partaj_cote_incomplete(structura):
+    """[17.5-A4, AC426] Refuzul partajului când cotele asociaților de la data partajului nu însumează 100%: numește fiecare asociat cu cota
+    lui și cât lipsește. None = cotele sunt complete. `structura` = [(cnp, nume, cota_procent)]."""
+    from decimal import Decimal as _D
+    total = sum((_D(str(c or 0)) for _cnp, _n, c in structura), _D("0"))
+    if total == 100:
+        return None
+    lista = ", ".join("%s %s%%" % (n or "(fără nume)", str(_D(str(c or 0)).normalize())) for _cnp, n, c in structura)
+    return ("Cotele asociaților la data partajului însumează %s%%, nu 100%%: %s. Lipsește %s%% din capital, deci o parte din aport și din "
+            "câștig n-ar avea beneficiar. Completează cotele în Date firmă → Asociați."
+            % (str(total.normalize()), lista, str((_D("100") - total).normalize())))
+
+
 class StructuraAsociati(ValueError):
     """[lotul 10, deficiența 430b] Refuzul care se repară în Date firmă → Asociați (lipsă asociați, cote care nu însumează 100%)."""
 

@@ -11,7 +11,7 @@ export async function ecranMagazin(corp, nav, tenantId) {
     nav.setInapoi(undefined);
     corp.innerHTML = '<p class="ecran-nota">Se încarcă...</p>';
     let cfg = { configurat: false, url: null };
-    try { cfg = await api.get(`/tenants/${tenantId}/woocommerce/config`); if (!actuala()) return; } catch (e) { if (!actuala()) return; corp.innerHTML = `<p class="ecran-nota">Nu s-a putut încărca starea magazinului online.</p>`; return; }
+    try { cfg = await api.get(`/tenants/${tenantId}/woocommerce/config`); if (!actuala()) return; } catch (e) { if (!actuala()) return; corp.innerHTML = `<p class="msg-eroare">${esc((e && e.mesaj) || "Nu s-a putut încărca starea magazinului online.")}</p>`; return; }   // [17.5-A4, AC612] motivul serverului, ca text
     corp.innerHTML = `
       <h2 class="pf-titlu">Magazin online ${semnAjutor("F102")}</h2>
       <p class="pf-intro">Comenzile din WooCommerce devin facturi emise automat (zilnic la 07:30).</p>

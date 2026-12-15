@@ -26,6 +26,7 @@ const ACTIUNI = {
   aprobat:  { txt: "a aprobat",  cls: "pct-verde" },
   respins:  { txt: "a respins",  cls: "pct-rosu" },
   depus:    { txt: "a depus",    cls: "pct-verde" },
+  emis:     { txt: "a emis",     cls: "pct-verde" },   // [17.5-A4, AC729] factura emisă (jurnalul acțiunilor)
 };
 
 function dataOraRo(iso) {

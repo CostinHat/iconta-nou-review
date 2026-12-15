@@ -767,17 +767,17 @@ def _document_ref_populat(conn, schema):
 
 
 def note_salarii_ciorna(conn, schema, an, luna):
-    """DOAR statul de plata (document_ref 'SAL LL/AAAA'). nota_contract_special
+    """DOAR statul de plata (numărul / documentul „SAL LL/AAAA”, `salarii_contare.ciorne_stat`). nota_contract_special
     (zilieri/cenzori) scrie tot sursa='salarii' - nu e stat de plata, nu se numara."""
-    inceput = "%04d-%02d-01" % (an, luna)
-    sfarsit = ("%04d-01-01" % (an + 1,)) if luna == 12 else ("%04d-%02d-01" % (an, luna + 1))
     # [R39] Necunoscutul se DECLARA, nu se rotunjeste la 0: daca nimeni n-a scris niciodata
     # `document_ref`, filtrul de mai jos nu poate distinge statul de plata de restul, iar cifla lui
     # ar fi 0 indiferent de realitate. P6: ce nu se poate sti se spune, nu se presupune favorabil.
     if not _document_ref_populat(conn, schema):
         return None
-    with conn.cursor() as cur:
-        return int(_repo.select_inregistrari_5(cur, schema, inceput, sfarsit, luna, an)[0] or 0)
+    # [17.5-A4, AC694] identitatea notei statului o dă scriitorul ei (`salarii_contare.antet_nota`): numărul „SAL LL/AAAA” și documentul
+    # justificativ extins; căutarea numai după document_ref = „SAL LL/AAAA” rata ciorna scrisă de „Contabilizează statul”
+    from core import salarii_contare as _sc
+    return _sc.ciorne_stat(conn, schema, an, luna)
 
 
 def _d112_depus_xml(conn, schema, an, luna):

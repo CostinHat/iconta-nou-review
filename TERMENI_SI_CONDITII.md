@@ -1,6 +1,6 @@
 # Termeni și condiții — iConta.eu
 
-**Ultima actualizare: 27 iulie 2026**
+**Ultima actualizare: 15 decembrie 2026**
 
 ---
 
@@ -71,9 +71,9 @@ Te obligi să nu:
 
 ## 8. Protecția datelor (GDPR)
 
-**Rolurile.** Pentru datele de cont ale Cabinetului — nume, e-mail, date de facturare — Furnizorul este **operator**. Pentru Datele clienților procesate prin Platformă, Cabinetul este **operator**, iar Furnizorul este **persoană împuternicită**, conform unui Acord de prelucrare a datelor (DPA), disponibil la cerere la contact@iconta.eu.
+**Rolurile.** Pentru datele de cont ale Cabinetului — nume, e-mail, date de facturare — Furnizorul este **operator**. Pentru Datele clienților procesate prin Platformă, Cabinetul este **operator**, iar Furnizorul este **persoană împuternicită**, conform unui Acord de prelucrare a datelor (DPA), disponibil la cerere la contact@iconta.eu: primești modelul completat cu datele Cabinetului, îl semnezi și îl trimiți înapoi, iar exemplarul semnat se păstrează de ambele părți.
 
-**Temeiul.** Prelucrarea respectă Regulamentul (UE) 2016/679 (GDPR). Detaliile complete sunt în Politica de confidențialitate.
+**Temeiul.** Prelucrarea respectă Regulamentul (UE) 2016/679 (GDPR). Detaliile complete sunt în [Politica de confidențialitate](/public/confidentialitate).
 
 **Prelucrare automată prin servicii terțe.** Anumite funcționalități — citirea documentelor fotografiate, asistența de raportare — folosesc servicii de inteligență artificială furnizate de terți. Acestea pot implica transferul temporar al documentelor în afara Spațiului Economic European. Temeiul transferului, garanțiile aplicate și lista subîmputerniciților sunt în Politica de confidențialitate și în DPA.
 

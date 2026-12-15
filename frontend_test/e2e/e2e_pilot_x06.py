@@ -27,7 +27,9 @@ LOT = "17.1"
 DOVEZI = os.path.join(RAD, "docs", "dovezi", "17_1")
 # [17.5-T] actualizat la comanda 17.5-F6 pct.2 (cardul 502 «Consultanță fiscală», ultimul al grupului Contabilitate, firme.js:557): oracolul lotului 17.1 rămâne neatins,
 # parcursul și inventarul verdictelor folosesc aceeași copie F6, cu a.1 = 38 și a.14 = lista veche urmată de „,Consultanță fiscală”
-PASI_X06 = os.path.join(RAD, "docs", "dovezi", "17_5_F6", "x06_pasi.json")
+# [17.5-T] actualizat la comanda 17.5-A4 AC610 (static/js/ecrane/firme.js:689, 697): copia A4 a oracolului, cu a.12 / a.16 / e.7 / e.11 la
+# amplasarea nouă a cardurilor «Declarații» și «Închidere lună» (în «Zi de zi»); arhiva 17_5_F6 rămâne dovada publicării ei
+PASI_X06 = os.path.join(RAD, "docs", "dovezi", "17_5_A4", "x06_pasi.json")
 ADMIN = "dovada.71507@sesiuneab.test"
 DEFICIENTE_PROBATE = ("788", "790")   # numerele dovedite de test (praguri_17_1.txt: „numere: 788, 790”); core/test_deficiente.py::plasa_e2e citește tuplul ca literal
 
@@ -102,6 +104,13 @@ JS_CONSULTANTA = """() => {
   return {fereastra: true, firma: (F.getAttribute('aria-label') || ''), numar: toate.length, grup: g ? (g.querySelector('h3') || {}).id || null : null,
           ultimul: !!(toate.length && carduri.length && carduri[carduri.length - 1] === toate[0]), titlu: toate.length ? t(toate[0]) : null,
           contabilitate: carduri.map((b) => b.id), toateIds: [...F.querySelectorAll('.firme-grup button.firme-optiune[id^="fa-"]')].map((b) => b.id)};
+}"""
+# [17.5-T] actualizat la comanda 17.5-A4 AC610 (static/js/ecrane/firme.js:689, 697): distribuția cardurilor în «Zi de zi» și «Termene» (ids în ordine)
+JS_DISTRIBUTIE = """() => {
+  const F = document.querySelector('.fereastra-overlay:not(.fundal) .fereastra'); if (!F) return {fereastra: false};
+  const ids = (g) => [...F.querySelectorAll('#fgc-' + g + ' button.firme-optiune')].map((b) => b.id);
+  return {fereastra: true, zilnic: ids('zilnic'), termene: ids('termene'), declaratii: F.querySelectorAll('#fa-declaratii').length,
+          inchidere: F.querySelectorAll('#fa-inchidere').length, scurtaturi: F.querySelectorAll('[id^="zilnic-"]').length};
 }"""
 JS_OBSERVA = """(sel) => { window.__tranzitii = []; const b = document.querySelector(sel); if (!b) return false;
   new MutationObserver(() => window.__tranzitii.push(b.getAttribute('aria-expanded'))).observe(b, {attributes: true, attributeFilter: ['aria-expanded']}); return true; }"""
@@ -200,9 +209,10 @@ def test_pilot_X06(browser, monkeypatch):
         pg.wait_for_selector(ST + "#fgc-contabilitate[hidden]", state="attached", timeout=5000)
         masuri["spatiu"] = pg.eval_on_selector(btn, "b => b.getAttribute('aria-expanded')")
         # un card dintr-un grup pliat, după ce omul îl deschide: clic pe card => se deschide fereastra lui (așteptată după aria-label, nu după numărul de ferestre)
+        # [17.5-T] actualizat la comanda 17.5-A4 AC610 (static/js/ecrane/firme.js:689, 697): în «Termene» (pliat) cardul e Control fiscal
         pg.click(ST + "#fg-termene .firme-grup-btn")
-        pg.click(ST + "#fa-declaratii", timeout=10000)
-        masuri["card_in_grup_deschis"] = _asteapta_fereastra(pg, "Declarații")
+        pg.click(ST + "#fa-control", timeout=10000)
+        masuri["card_in_grup_deschis"] = _asteapta_fereastra(pg, "Control fiscal")
         # căutarea globală, calea 1 (_cardul): „centre de cost” = card din „Contabilitate” (pliat); după clic fereastra firmei dispare din DOM, deci tranziția
         # false -> true a butonului grupului o notează un observator instalat înainte de clic; apoi „←” și grupul trebuie să fi rămas deschis (starea din memorie)
         masuri["cautare_card"] = _cauta(pg, parcurs, "centre de cost", "contabilitate", "Centre de cost", inapoi=True)
@@ -221,10 +231,12 @@ def test_pilot_X06(browser, monkeypatch):
             parcurs._deschide_din_lista(pg, "F1 Comert Stoc")
             masuri["derulari"]["firma F1 %dx%d" % (w, h)] = pg.evaluate(JS_DERULARI)
             masuri["consultanta F1 %dx%d" % (w, h)] = pg.evaluate(JS_CONSULTANTA)
+            masuri["distributie F1 %dx%d" % (w, h)] = pg.evaluate(JS_DISTRIBUTIE)   # [17.5-A4, AC610]
             parcurs._inapoi_la_lista(pg)
             parcurs._deschide_din_lista(pg, "F4 PFA Sistem Real")
             masuri["derulari"]["firma F4 %dx%d" % (w, h)] = pg.evaluate(JS_DERULARI)
             masuri["consultanta F4 %dx%d" % (w, h)] = pg.evaluate(JS_CONSULTANTA)
+            masuri["distributie F4 %dx%d" % (w, h)] = pg.evaluate(JS_DISTRIBUTIE)   # [17.5-A4, AC610]
         pg.set_viewport_size({"width": 1366, "height": 768})
     finally:
         b.close()
@@ -283,7 +295,19 @@ def test_pilot_X06(browser, monkeypatch):
     if masuri["enter"] != "true" or masuri["spatiu"] != "false":
         rele.append("tastatura: după Enter aria-expanded=%s (așteptat true), după Spațiu %s (așteptat false)" % (masuri["enter"], masuri["spatiu"]))
     if not masuri["card_in_grup_deschis"]:
-        rele.append("clic pe #fa-declaratii din grupul „Termene” deschis nu a deschis fereastra „Declarații” (aria-label așteptat: începe cu „Declarații”)")
+        rele.append("clic pe #fa-control din grupul „Termene” deschis nu a deschis fereastra „Control fiscal” (aria-label așteptat: începe cu „Control fiscal”)")
+    # [17.5-T] actualizat la comanda 17.5-A4 AC610 (static/js/ecrane/firme.js:689, 697): «Declarații» și «Închidere lună» sunt carduri complete ale «Zi de zi»,
+    # o singură dată fiecare, fără scurtăturile vechi; «Termene» păstrează Control fiscal și Bilanț anual (F1, partidă dublă) / Control fiscal (F4, PFA)
+    for nume in [k for k in masuri if k.startswith("distributie ")]:
+        d = masuri[nume]
+        termene = ["fa-control", "fa-bilant"] if nume.startswith("distributie F1") else ["fa-control"]
+        if not d.get("fereastra"):
+            rele.append("%s: nicio fereastră deschisă" % nume)
+        elif (d["zilnic"][-2:] != ["fa-declaratii", "fa-inchidere"] or d["termene"] != termene or d["declaratii"] != 1 or d["inchidere"] != 1
+              or d["scurtaturi"] != 0):
+            rele.append("%s: Zi de zi %s, Termene %s, #fa-declaratii ×%s, #fa-inchidere ×%s, scurtături %s (așteptat: Zi de zi se încheie cu "
+                        "fa-declaratii, fa-inchidere; Termene %s; câte o dată; nicio scurtătură)"
+                        % (nume, d["zilnic"], d["termene"], d["declaratii"], d["inchidere"], d["scurtaturi"], termene))
     for cheie, grup, titlu in (("cautare_card", "contabilitate", "Centre de cost"), ("cautare_catalog", "personal", None)):
         r = masuri[cheie]
         if not r.get("observator"):

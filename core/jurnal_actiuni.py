@@ -141,6 +141,43 @@ def inregistreaza(cur, *, felul, descriere, clasa="D", autor="om", uid=None, rol
     return cur.fetchone()[0]
 
 
+#: [17.5-A4, AC729] pregătirea făcută de echipă care intră în jurnalul echipei și în sinteza zilei, din evenimentele scrise la commit (deci numai
+#: operațiile reușite: un refuz face rollback și nu scrie nimic): emiterea facturii și nota contabilă creată din Operațiuni
+FELUL_FACTURA_EMISA = "POST /tenants/{tenant_id}/facturi/emite"
+FELUL_NOTA_OPERATIUNI = "POST /tenants/{tenant_id}/nota-"
+
+
+def sql_actiuni_echipa(a="j"):
+    """Condiția SQL (fără parametri; `%%` pentru cererile cu parametri) a acțiunilor de pregătire ale echipei pe alias-ul `a` al tabelei."""
+    return "(" + a + ".felul = '" + FELUL_FACTURA_EMISA + "' OR " + a + ".felul LIKE '" + FELUL_NOTA_OPERATIUNI + "%%')"
+
+
+def actiuni_echipa(cur, cabinet_id, de=None, pana=None):
+    """[17.5-A4, AC729] Acțiunile de pregătire ale cabinetului în intervalul [de, pana] (date ISO, incluse): emiterea facturilor și notele
+    create, fiecare cu actorul, firma, momentul și documentul (numărul facturii emise). -> [dict], cele mai noi întâi."""
+    cond, par = ["j.cabinet_id = %s", sql_actiuni_echipa("j")], [cabinet_id]
+    if de:
+        cond.append("j.moment >= %s::date"); par.append(de)
+    if pana:
+        cond.append("j.moment < (%s::date + 1)"); par.append(pana)
+    cur.execute("SELECT j.id, j.moment, j.felul, j.document_tip, j.document_ref, j.descriere, j.firma_id, t.nume AS firma, t.schema_name, "
+                "       u.prenume AS pre, u.nume AS num "
+                "  FROM public.jurnal_actiuni j "
+                "  LEFT JOIN public.tenants t ON t.id = j.firma_id "
+                "  LEFT JOIN public.operatori o ON o.cod = j.cod_operator "
+                "  LEFT JOIN public.users u ON u.id = o.cont_id "
+                " WHERE " + " AND ".join(cond) + " ORDER BY j.moment DESC", tuple(par))
+    cols = [c.name for c in cur.description]
+    randuri = [dict(zip(cols, r)) if not isinstance(r, dict) else dict(r) for r in cur.fetchall()]
+    for r in randuri:
+        r["document"] = None
+        if r["document_tip"] == "facturi" and r["document_ref"] and r["schema_name"]:
+            cur.execute('SELECT numar FROM "%s".facturi WHERE id = %%s' % r["schema_name"], (int(r["document_ref"]),))
+            f = cur.fetchone()
+            r["document"] = (f["numar"] if isinstance(f, dict) else f[0]) if f else None
+    return randuri
+
+
 def _tenant_din(params):
     try:
         return int((params or {}).get("tenant_id")) if (params or {}).get("tenant_id") is not None else None

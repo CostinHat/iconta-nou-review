@@ -93,18 +93,18 @@ import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 27
 import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=8ac9ce021a";   // [lotul 13, 543] seria chitanțelor pe loc
 import { cautaInLista } from "./emitere_ecran.js?v=185e42ab9e";   /* [lotul 12, 488] căutarea în listele lungi de articole */
 import { ecranRip } from "./rip_ecran.js?v=bffa8562f1";
-import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza } from "./coada_trimite.js?v=149a60708e";  /* [C11, 07.10.2026] bilanțul prin coadă */
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=607663ada2";
+import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza, legaturiNote } from "./coada_trimite.js?v=149a60708e";  /* [C11, 07.10.2026] bilanțul prin coadă */
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=4845f01d84";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F5, funcția 502]
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] șirul de carduri-rezumat de sub titlu
 import { ecranBorderou } from "./borderou_ecran.js?v=49b400e0ca";   /* [lotul 11, 450 / pct.23] borderoul de achiziție, lângă NIR */
 import { ecranEtransport } from "./etransport_ecran.js?v=20c93b6ac0";
 import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=dfee1349e2";  // [p96_import_firma] + [Q4] import in masa
 import { butonSpreEcran } from "./ecran_destinatie.js?v=6902c29168";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
-import { declaratiiPerFirma } from "./declaratii.js?v=08cc21de52";  // [decl_firma_v1]
+import { declaratiiPerFirma } from "./declaratii.js?v=656809b2c3";  // [decl_firma_v1]
 import { CULORI as CULORI_VERDICT, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=c3f17eae78";  // renderer unic verdict control fiscal (DS cap.20)
 import { randeazaProduse } from "./produse_ecran.js?v=f08d8dedff";  // [produse_firma_v1]
-import { ecranMagazin } from "./woo_ecran.js?v=b44ae564c9";  // [wc_extras_v1]
+import { ecranMagazin } from "./woo_ecran.js?v=9bc33a1ab0";  // [wc_extras_v1]
 import { randeazaDateFirma } from "./date_firma.js?v=8ec9d4d975";  // [date_firma_v1]
 import { ecranMijloace } from "./mijloace_ecran.js?v=24e05a2a4e";  // [ecran_mf_v1]
 import { ecranReevaluareValuta } from "./reevaluare_ecran.js?v=3bb61f289a";  // [lotul 10, 429]
@@ -686,15 +686,17 @@ function meniuFirma(corp, nav, t) {
     // [lotul 13, deficiența 577, comanda Costin 13.1: „F4 PFA: cardurile au descrieri de SRL — Declarații «D101», Verificări «Echilibru»,
     // Registrul de evidență fiscală «Profit · art. 19»”] la partida simplă cardul spune ce are PFA-ul (`descSimpla`): D101 / D100 / D406 nu se
     // aplică formei (`control_fiscal_api.neaplicabile_forma`), D212 e declarația lui
-    { cheie: "declaratii", regim: "ambele", grup: "termene", titlu: "Declarații", desc: "D112, D300, D101 și restul",
+    // [17.5-A4, AC610] «Declarații» și «Închidere lună» sunt cardurile complete ale grupului «Zi de zi» (o singură intrare fiecare, id-urile
+    // canonice fa-declaratii / fa-inchidere); în «Termene» rămân Control fiscal și Bilanț anual
+    { cheie: "declaratii", regim: "ambele", grup: "zilnic", titlu: "Declarații", desc: "D112, D300, D101 și restul",
       descSimpla: "D212 (declarația unică), D300, D112 și restul",
       ...CULORI_CARD.verde,
       icon: '<path d="M9 13h6M9 17h4M9 9h1"/><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/>', activ: true },
     { cheie: "control", regim: "ambele", grup: "termene", titlu: "Control fiscal", desc: "Semafor conformare pe firmă",
       ...CULORI_CARD.teal,
       icon: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', activ: true },
-    // [08.10.2026, decizia Costin U3] „Închidere lună”: card separat, în grupul Termene
-    { cheie: "inchidere", regim: "ambele", grup: "termene", titlu: "\u00cenchidere lun\u0103", desc: "Blocarea perioadei \u0219i \u00eenchiderea eviden\u021bei facturilor",
+    // [08.10.2026, decizia Costin U3] „Închidere lună”: card separat ([17.5-A4, AC610] în grupul «Zi de zi»)
+    { cheie: "inchidere", regim: "ambele", grup: "zilnic", titlu: "\u00cenchidere lun\u0103", desc: "Blocarea perioadei \u0219i \u00eenchiderea eviden\u021bei facturilor",
       ...CULORI_CARD.teal,
       icon: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', activ: true },
     { cheie: "bilant", regim: "dubla", grup: "termene", titlu: "Bilan\u021b anual", desc: "S1005 micro / S1003 mici, validare ANAF",
@@ -764,14 +766,6 @@ function meniuFirma(corp, nav, t) {
       return `<section class="firme-grup" aria-labelledby="fg-${g}">
       <h3 class="pf-subtitlu ds-grup-titlu" id="fg-${g}"><button type="button" class="firme-grup-btn" aria-expanded="${deschis}" aria-controls="fgc-${g}"><svg class="firme-grup-sageata" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg><span>${titluGrup}</span></button></h3>
       <div class="firme-optiuni" id="fgc-${g}"${deschis ? "" : " hidden"}>
-      ${g === "zilnic" ? vizibile.filter(o => ["declaratii", "inchidere"].includes(o.cheie) && o.activ).map(o => `
-        <button type="button" class="buton-secundar firme-scurtatura" id="zilnic-${o.cheie}">
-          <div class="firme-optiune-icon" style="background:${o.bg}; color:${o.fg}">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${o.icon}</svg>
-          </div>
-          <div class="firme-scurtatura-titlu">${esc(o.titlu)}</div>
-          <div class="firme-scurtatura-desc">${esc((regimFirma === "simpla" && o.descSimpla) || o.desc)}</div>
-        </button>`).join("") : ""}   <!-- [17.5-L23, AC433] scurtăturile «Declarații» și «Închidere lună» din «Zi de zi» au pictograma și descrierea cardului lor (aceleași chei, aceleași destinații); rămân butoane secundare — nu sunt carduri ale ferestrei și nu intră în numărătoarea lor (X06) -->
       ${carduri.map((o) => `
         <button class="firme-optiune" id="fa-${o.cheie}"${o.activ ? "" : ' disabled style="opacity:.55;cursor:default"'}>
           <div class="firme-optiune-icon" style="background:${o.bg}; color:${o.fg}">
@@ -851,7 +845,7 @@ function meniuFirma(corp, nav, t) {
     bProduse.addEventListener("click", () => { nav.deschide("Produse", (c2) => randeazaProduse(c2, nav, t.id)); });
   }
   const deschideDeclaratii = () => nav.deschide("Declara\u021bii", (c2) => declaratiiPerFirma(c2, nav, { tenant_id: t.id, nume: t.nume }), { lat: "tabel" });
-  for (const buton of corp.querySelectorAll("#fa-declaratii, #zilnic-declaratii")) {
+  for (const buton of corp.querySelectorAll("#fa-declaratii")) {
     if (!buton.disabled) buton.addEventListener("click", deschideDeclaratii);
   }
   const bControl = corp.querySelector("#fa-control");
@@ -881,7 +875,7 @@ function meniuFirma(corp, nav, t) {
     bBilant.addEventListener("click", () => { nav.deschide("Bilanț anual", (c2) => ecranBilant(c2, nav, t)); });
   }
   const deschideInchidere = () => { nav.deschide("Închidere lună", (c2) => ecranInchidereLuna(c2, nav, t)); };
-  for (const buton of corp.querySelectorAll("#fa-inchidere, #zilnic-inchidere")) {
+  for (const buton of corp.querySelectorAll("#fa-inchidere")) {
     if (!buton.disabled) buton.addEventListener("click", deschideInchidere);
   }
   const bStocuri = corp.querySelector("#fa-stocuri");
@@ -962,10 +956,12 @@ async function ecranSolicitariCabinet(corp, nav, t) {
 }
 
 async function randeazaSolicitariCabinet(corp, nav, t) {
-  let lista = [];
+  let lista = [], faraClient = false;
   try {
-    const r = await api.get(`/tenants/${t.id}/solicitari`);
+    // [17.5-A4, AC726] destinatarul mesajelor: un cont de client activ al firmei (Acces client); fără el, trimiterea e inactivă, cu motivul
+    const [r, ac] = await Promise.all([api.get(`/tenants/${t.id}/solicitari`), api.get(`/tenants/${t.id}/client-acces`).catch(() => null)]);
     lista = (r && r.solicitari) || [];
+    faraClient = !!ac && !((ac.clienti || []).some((c) => c.activ));
   } catch { corp.innerHTML = `<p class="ecran-nota">Nu s-au putut încărca mesajele.</p>`; return; }
   let firHtml = '<div class="stare-goala">Niciun mesaj încă.</div>';
   if (lista.length) {
@@ -980,6 +976,8 @@ async function randeazaSolicitariCabinet(corp, nav, t) {
   corp.innerHTML = `
     <h2 class="pf-titlu">Solicitări client ${semnAjutor("F277")}</h2>
     <p class="pf-intro">Mesaje de la firma-client.</p>
+    ${faraClient ? `<div class="caseta-poarta" id="sol-fara-client" role="status"><div class="cp-mesaj">Firma n-are niciun cont de client activ, deci un mesaj scris aici n-ar ajunge la nimeni în portal. Invită clientul din Acces client → „Invită client nou”, apoi scrie-i.</div>
+      <div class="cp-butoane"><button type="button" class="buton-secundar" id="sol-acces-client" data-fara-actiune="deschide Acces client">Invită client nou</button></div></div>` : ""}
     <div class="sol-fir" id="sol-fir">${firHtml}</div>
     <button type="button" class="buton-secundar ds-selectie" data-selectie="sol" aria-expanded="false" aria-controls="zona-sol" data-fara-actiune="deschide editorul mesajului">Scrie un mesaj</button>
     <div id="zona-sol" data-formular-ds hidden><div class="sol-trimite">
@@ -990,7 +988,11 @@ async function randeazaSolicitariCabinet(corp, nav, t) {
   const fir = corp.querySelector("#sol-fir");
   if (fir) fir.scrollTop = fir.scrollHeight;
   const btn = corp.querySelector("#sol-trimite-btn");
+  const bAcces = corp.querySelector("#sol-acces-client");
+  if (bAcces) bAcces.addEventListener("click", () => nav.deschide("Acces client", (c2) => ecranAccesClient(c2, nav, t)));
+  if (btn && faraClient) butonGenerat(btn, "Trimiterea cere un cont de client activ: invită clientul din Acces client.");
   if (btn) btn.addEventListener("click", async () => {
+    if (faraClient) return;
     const inp = corp.querySelector("#sol-input");
     const txt = ((inp && inp.value) || "").trim();
     if (!txt) return;
@@ -4987,7 +4989,13 @@ async function ecranCasa(corp, nav, t) {
       ${motivChit ? `<div class="tip-desc" id="c-chit-motiv">${esc(motivChit)}</div>` : ""}
       <div id="c-rand-mesaj"></div>
       </div>
+      ${Number(reg.sold_final) < 0 ? `<div class="caseta-atentie" id="c-sold-negativ" role="status"><div class="ca-mesaj">Soldul final al casei e negativ: ${baniSemn(reg.sold_final)} lei — casa nu poate da mai mulți bani decât are.${
+        reg.sold_final_validat != null ? ` În contabilitate, pe notele validate (fișa contului 5311), soldul e ${baniSemn(reg.sold_final_validat)} lei; diferența de ${baniSemn(Number(reg.sold_final) - Number(reg.sold_final_validat))} lei vine din notele ciornă de mai jos.` : ""
+      } Corectează sau validează notele care l-au produs.</div></div>` : ""}
       ${tabel}`;
+    // [17.5-A4, AC716] soldul negativ: drumul spre fiecare notă ciornă care îl produce (Registrul jurnal, în luna notei, firma păstrată)
+    const zNeg = corp.querySelector("#c-sold-negativ");
+    if (zNeg && (reg.ciorne_sold || []).length) legaturiNote(zNeg, t.id, reg.ciorne_sold);
     mesajSucces = "";  // [R162] se goleste dupa randare, ca sa nu ramana lipit la urmatoarea
     const zonaRand = corp.querySelector("#c-rand-mesaj");
     const tn = ops.length ? legaTabelNote(corp, { pre: "c", randuri, deschise }) : null;

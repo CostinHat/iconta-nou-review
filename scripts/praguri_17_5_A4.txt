@@ -1,0 +1,80 @@
+produs
+lot: 17.5-A4
+max hook 96
+max poarta_verificator 88
+max poarta_pytest 1000
+max poarta_plasa 8943
+runde_verificator_max: 2
+sursa pragurilor 17.5-A4: generate de scripts/praguri_automate.py la 2026-12-15T13:26:49+02:00 din .lot_jurnal.log; loturi folosite: 17.5-K58, 17.5-U756, 17.5-K59 (3)
+  hook: maxim 80 s (lotul 17.5-U756, rularea 624621-1797283245616) din 10 rulari complete, 0 rulari «intrerupt» ignorate, prag 96 s
+  poarta_verificator: maxim 73 s (lotul 17.5-U756, rularea 639992-1797283770160) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 88 s
+  poarta_pytest: maxim 833 s (lotul 17.5-U756, rularea 639992-1797283843926) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 1000 s
+  poarta_plasa: maxim 7452 s (lotul 17.5-U756, rularea 639992-1797284676750) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 8943 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_pilot_x06.py frontend_test/e2e/e2e_reorganizare_17_5_S1.py
+durata_istoric frontend_test/e2e/e2e_pilot_x06.py 149 docs/dovezi/17_5_K59/baza.json
+durata_istoric frontend_test/e2e/e2e_reorganizare_17_5_S1.py 92 docs/dovezi/17_5_K59/baza.json
+fisiere_permise:
+  LANSARE.md
+  TERMENI_SI_CONDITII.md
+  core/alerta_acces.py
+  core/anaf_api.py
+  core/asistenti_api.py
+  core/avansuri.py
+  core/bonuri_pagini.py
+  core/casa.py
+  core/casa_api.py
+  core/casa_sold.py
+  core/contare_facturi.py
+  core/control_incrucisat.py
+  core/cron.py
+  core/d101.py
+  core/d101_reconciliere.py
+  core/d300.py
+  core/declaratii_api.py
+  core/decontari_asociati.py
+  core/facturi_api.py
+  core/firma_profil_api.py
+  core/gdpr_export.py
+  core/import_export.py
+  core/jurnal_actiuni.py
+  core/kpi_client.py
+  core/leasing.py
+  core/lichidare.py
+  core/ops_valuta.py
+  core/portal_api.py
+  core/regim_tva_incasare.py
+  core/repo_portal.py
+  core/repo_sinteza_zilnica.py
+  core/salarii_contare.py
+  core/salarizare.py
+  core/sinteza_zilnica.py
+  core/stat_plata_api.py
+  core/test_prag_per_articol.py
+  core/tva_agricultori.py
+  core/tva_incasare.py
+  core/tva_marja_turism.py
+  core/uc_asistenti.py
+  core/uc_cabinet.py
+  core/uc_gdpr.py
+  core/uc_tenants.py
+  core/vector_fiscal_api.py
+  core/vector_fiscal_perioade.py
+  docs/lansare/CALIBRARE_F202.md (nou)
+  docs/lansare/CONFIDENTIALITATE.md (nou)
+  docs/lansare/CONFIGURATIE_NGINX.md (nou)
+  docs/lansare/DPA_CABINET.md (nou)
+  docs/lansare/INCIDENTE_DATE.md (nou)
+  docs/lansare/RECUPERARE_SERVER.md (nou)
+  frontend_test/e2e/e2e_pilot_x06.py
+  frontend_test/e2e/e2e_reorganizare_17_5_S1.py
+  main.py
+  static/
+  docs/dovezi/17_5_A4/ (nou)
+  scripts/praguri_17_5_A4.txt (nou)
+  core/test_regresii_17_5_A4.py (nou)
+  frontend_test/e2e/e2e_receptie_17_5_A4.py (nou; exclus din plasa: test de recepție al lotului, rulare separată E/C)
+  DEFICIENTE.md
+  PREDARE_LANT.md
+  scripts/plasa_16_2.manifest (numai SHA-256 ale modulelor istorice; fara teste noi in plasa)
+  DECIZII.md
