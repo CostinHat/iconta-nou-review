@@ -14,7 +14,7 @@ import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 import { textStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6, 275c] */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { optiuniTara as _optiuniTara, taraDinCui, nepotrivireTara } from "./tari_partener.js?v=47a26608a6";   // [lotul 12, C160] sursa unică
-import { butonSpreEcran } from "./ecran_destinatie.js?v=2a29c6dc9d";  // [lotul 07.10 pct.2] refuzul care trimite în alt ecran are buton spre el
+import { butonSpreEcran } from "./ecran_destinatie.js?v=6902c29168";  // [lotul 07.10 pct.2] refuzul care trimite în alt ecran are buton spre el
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444] numele ANAF vs fișa clientului
 import { ciornaPeServer } from "../ciorna_formular.js?v=22572f14c3";   // [495] ciorna facturii pe server (transportul comun al ciornelor)
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 12, 459.1] datele aduse de la ANAF / VIES țin de CUI-ul lor
@@ -613,7 +613,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     zonaPreg.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><div id="em-pregatire-card"></div><div class="ca-actiuni" id="em-pregatire-actiuni"></div></div>`;
     siraCarduri(zonaPreg.querySelector("#em-pregatire-card"), [{ id: "lipsuri", ton: "eroare", titlu: "Înainte de a emite",
       text: `Înainte de a emite lipsește din Date firmă: ${lipsuri.join(", ")}.${n.mesaj_la_salvare ? " " + n.mesaj_la_salvare : ""}`,   // [17.5-S, 11] și ce va cere salvarea: tot ce lipsește, într-un singur loc
-      deschide: (c) => { c.innerHTML = `<h2 class="pf-titlu">Înainte de a emite</h2><div class="caseta-atentie"><div class="ca-mesaj pe-randuri">${esc(n.mesaj_lipsuri || "")}</div></div>`; } }], nav);
+      deschide: (c) => { c.innerHTML = `<h2 class="pf-titlu">Înainte de a emite ${semnAjutor("F286")}</h2><div class="caseta-atentie"><div class="ca-mesaj pe-randuri">${esc(n.mesaj_lipsuri || "")}</div></div>`; } }], nav);
     btnEmite.disabled = true;
     btnEmite.title = "Completează întâi în Date firmă: " + lipsuri.join(", ");
     butonSpreEcran(zonaPreg.querySelector("#em-pregatire-actiuni"), "date_firma", nav, tenantId,
@@ -622,7 +622,8 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   function aratăNumarul(n) {
     const sn = corp.querySelector("#em-serie-nr"), nr = corp.querySelector("#em-numar");
     if (sn) sn.textContent = (n.serie ? n.serie + " · " : "fără serie (se cere la emitere) · ") + "următorul număr: " + n.urmator_numar;
-    if (nr) nr.innerHTML = (n.serie ? `Seria <b>${esc(n.serie)}</b> · ` : "") + `nr. <b>${esc(String(n.urmator_numar))}</b>`;
+    // [17.5-K59, AC789] seria în antet în aceeași formă ca în Istoric facturi (formatorul unic `numarCuSerie`: „F3X nr. 42”, nu „F3X- · nr. 42”)
+    if (nr) nr.innerHTML = n.serie ? `<b>${esc(numarCuSerie(n.serie, String(n.urmator_numar)))}</b>` : `nr. <b>${esc(String(n.urmator_numar))}</b>`;
   }
   // [lotul 11, deficiența 428] sistemul TVA la încasare LA DATA FACTURII, în cuvintele serverului (`tva_incasare.text_regim_emitere`):
   // TVA pe 4428 cu mențiunea „TVA la încasare”, sau — înaintea intrării / după ieșire — TVA la emitere (CF art.282 alin.(3), (7))
@@ -969,6 +970,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     corp.querySelector("#em-total").innerHTML = `
       <div class="em-total-rand"><span>Bază</span><b>${cu(baza)}</b></div>
       <div class="em-total-rand"><span>TVA</span><b>${nestiut ? "—" : cu(tva)}</b></div>
+      ${opt.tvaProfil === false ? `<p class="ecran-nota" id="em-total-neplatitor">TVA 0: firma nu e înregistrată în scopuri de TVA, deci factura nu poartă TVA (regim special de scutire, art. 310 Cod fiscal).</p>` : ""}
       <div class="em-total-rand em-total-mare"><span>Total</span><b>${nestiut ? "—" : cu(baza + tva)}</b></div>
       ${nestiut ? `<p class="ecran-nota" id="em-total-nota">TVA-ul nu se poate calcula încă: cota nu e stabilită pe ${cate(faraCota, "linie", "linii")}. Se propune automat din denumire — scrie denumirea articolului (sau alege-l din stoc) și așteaptă propunerea.</p>` : ""}`;
     actualizeazaLei(nestiut);   // [lotul 10, 7g] factura în valută: cursul BNR și sumele în lei, înainte de emitere

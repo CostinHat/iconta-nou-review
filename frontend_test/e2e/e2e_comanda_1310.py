@@ -122,7 +122,9 @@ def test_def_c17_paginile_publice_au_contrast_si_data_actualizarii(patron):
     pg = patron.pg
     for cale in ("/ghid/diurna-interna-neimpozabila", "/ghid", "/ghid/tema/tva"):
         pg.goto(BAZA + cale, wait_until="domcontentloaded")
-        pg.add_script_tag(path=_AXE)
+        # [17.5-T] actualizat la AC773 (CSP-ul de producție, activ pe copia de test, refuză scriptul inline pus de `add_script_tag`; axe se evaluează prin
+        # protocolul browserului, care nu trece prin CSP — politica paginii rămâne neschimbată, aceeași ca în producție: core/test_nginx_csp.py)
+        pg.evaluate(open(_AXE, encoding="utf-8").read() + "\n;typeof axe")
         rele = pg.evaluate("async () => (await axe.run(document, {runOnly: ['color-contrast', 'link-in-text-block']})).violations"
                            ".map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', '))")
         if cale.startswith("/ghid/diurna"):

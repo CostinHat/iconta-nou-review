@@ -8,8 +8,8 @@
 
 import { listaCuCautare, cardRezumat, tabelDS, semnalHtml, legaSemnale } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1, 722] lista cu căutare
 import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul } from "../api.js?v=eba84d58c0";
-import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, deschideInCoada, legaturiNote } from "./coada_trimite.js?v=b26ef32cac";
-import { butonSpreEcran } from "./ecran_destinatie.js?v=2a29c6dc9d";   // [lotul 10, 431] refuzul care trimite la ce lipsește
+import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, deschideInCoada, legaturiNote } from "./coada_trimite.js?v=149a60708e";
+import { butonSpreEcran } from "./ecran_destinatie.js?v=6902c29168";   // [lotul 10, 431] refuzul care trimite la ce lipsește
 import { ciornaPeServer } from "../ciorna_formular.js?v=22572f14c3";   // [17.5-K5, AC436] răspunsul «Da»/«Nu», perioada și formularul declarației speciale, pe ciornă
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 // [lotul 11, 440] numele câmpurilor din refuzul serverului -> id-ul de pe ecran (`pre` + nume), pentru `arataRefuzul` (toate erorile deodată)
@@ -181,10 +181,12 @@ function pas1(corp, nav) {
     // [719, 14.3] restanța (termenul a trecut, nedepusă) se spune ca restanță și stă prima: nu dispare din listă după termen
     // [17.5-Q, AC104] perioada dinainte de preluare nu se numără la restanțe (regula din Control fiscal): poartă «termen de depunere … · înainte de preluare»,
     // nu «restanță», oricare ar fi d.restanta; restanța reală și termenul obișnuit rămân neschimbate
+    // [17.5-K59, AC443] perioada încă neîncheiată se spune ca atare, cu ziua de la care se poate genera (generatorul o refuză până atunci)
     const optDatorata = (d) => { const restanta = d.restanta && !d.inainte_de_preluare;
+      const inCurs = d.neincheiata ? ` · perioadă în curs, se generează din ${esc(dataRo(d.se_genereaza_din))}` : "";
       return `<option value="${d.tip}" data-an="${d.an}" data-luna="${d.luna}" data-nume="${esc(d.tip.toUpperCase())} · ${esc(d.perioada)} · termen ${esc(dataRo(d.termen))}"`
-      + ` data-motiv="${d.inainte_de_preluare ? "înainte de preluare" : restanta ? "restanță" : ""}"${d.tip === S.tip && d.an === S.an && d.luna === S.lunaDatorata ? " selected" : ""}>`
-      + `${esc(d.tip.toUpperCase())} · ${esc(d.perioada)} · ${restanta ? "restanță — termenul a fost " : "termen de depunere "}${esc(dataRo(d.termen))}${d.inainte_de_preluare ? " · înainte de preluare" : ""}</option>`; };
+      + ` data-motiv="${d.inainte_de_preluare ? "înainte de preluare" : restanta ? "restanță" : d.neincheiata ? "perioadă în curs" : ""}"${d.tip === S.tip && d.an === S.an && d.luna === S.lunaDatorata ? " selected" : ""}>`
+      + `${esc(d.tip.toUpperCase())} · ${esc(d.perioada)} · ${restanta ? "restanță — termenul a fost " : "termen de depunere "}${esc(dataRo(d.termen))}${d.inainte_de_preluare ? " · înainte de preluare" : ""}${inCurs}</option>`; };
     // [lotul 10, deficiența 432] obligațiile pe perioade dinaintea preluării rămân vizibile (termenul cade după preluare), dar într-un grup
     // separat, marcate — regula de la 157 (decizia U2, 08.10); marcajul vine din motorul termenelor (`luna_preluare.inainte`)
     const deLaPreluare = datorate.filter((d) => !d.inainte_de_preluare), inainte = datorate.filter((d) => d.inainte_de_preluare);
@@ -298,7 +300,7 @@ ${S.firmaFixa ? "" : `      <label class="camp">
   selTip.addEventListener("change", () => requestAnimationFrame(() => { const c = corp.querySelector("#dec-continua"); if (c && c.isConnected) c.scrollIntoView({ block: "nearest" }); }));
   legPerioada(zonaP);
   // [17.5-K5, AC436] perioada schimbată la o declarație specială cere din nou răspunsul aplicabil noii ciorne (perioada face parte din răspuns)
-  zonaP.addEventListener("change", () => { if (S.spec[S.tip]) setTimeout(() => intrebareSpeciala(corp, cont), 0); });
+  zonaP.addEventListener("change", () => { if (fisaIntrebare(S.tip)) setTimeout(() => intrebareSpeciala(corp, cont), 0); });
   // [deficiența 485] pasul 2 e un PAS al ferestrei (`nav.mergi`), nu o redesenare pe loc: săgeata înapoi a navigatorului scoate întâi pasul
   // de pe traseu și întoarce la alegerea declarației; până azi, cu fereastra deschisă din fereastra firmei, săgeata închidea Declarațiile
   cont.addEventListener("click", () => {
@@ -434,6 +436,10 @@ function corpGenerare() {
   if (S.tip === "d398") body.manual = _d398Manual();              // [formular_manual_d398] OSS: regim + linii pe stat de consum
   if (S.tip === "d318") body.manual = _d318Manual();              // [formular_manual_d318] rambursare TVA alt stat UE: perioada + solicitant + facturi
   if (S.spec[S.tip]) body.manual = _spManual(S.tip);             // [17.5-K5, AC436] formularul comun al declarației speciale
+  if (CALITATE[S.tip]) {   // [17.5-K59, AC446 / AC451] calitatea confirmată la pasul 1 (pentru perioada aleasă) ajunge la server
+    const r = S.spRasp[S.tip] || {};
+    body.date_extra = { ...(body.date_extra || {}), calitate_confirmata: r.perioada === _spCheiePerioada() ? r.raspuns : null };
+  }
   // [lotul 12, C19] rectificativa D394 cerută de contabil după ce a văzut diferențele: confirmarea poartă amprenta conținutului văzut, numai
   // pentru aceeași declarație și perioadă (altă perioadă / alt tip -> nicio confirmare; serverul o cere din nou dacă datele s-au schimbat)
   if (S.rectConfirmata && S.rectConfirmata.cheie === _cheieRect()) body.date_extra = { rectificativa_confirmata: S.rectConfirmata.amprenta };
@@ -674,6 +680,7 @@ async function pas2(corp, nav) {
         <ul>${avertHtml}</ul>
       </div>` : ""}
     ${_blocFataDeBalanta(S.rezultat.fata_de_balanta)}
+    ${S.tip === "d300" ? `<div id="dec-rtva"></div>` : ""}
     ${_blocComponente(S.rezultat.componente)}
     <details class="dec-xml">
       <summary>Vezi XML-ul generat</summary>
@@ -681,7 +688,7 @@ async function pas2(corp, nav) {
     </details>
     </div>
     <div class="bara-fixa">${_blocaj ? `<div class="dec-bara">
-      <button class="buton-primar" id="dec-trimite" data-actiune="POST /coada" disabled aria-describedby="dec-blocaj">Trimite în coadă →</button>
+      <button class="buton-primar" id="dec-trimite" data-actiune="POST /coada" disabled aria-describedby="dec-blocaj">Pune în „De depus” →</button>
     </div>` : _esteGoala() ? `<div class="caseta-poarta">
         <div class="cp-mesaj">Declarația nu conține nicio operațiune. Dacă firma chiar n-a avut activitate în perioadă, se depune așa. Dacă a avut, întoarce-te și verifică dacă documentele perioadei sunt introduse și contabilizate.</div>
         <div class="cp-butoane">
@@ -689,7 +696,7 @@ async function pas2(corp, nav) {
           <button class="buton-secundar" id="dec-gol-nu">Nu, mă întorc să verific</button>
         </div>
       </div>` : `<div class="dec-bara">
-      <button class="buton-primar" id="dec-trimite" data-actiune="POST /coada"${_dukOk ? "" : ' disabled aria-describedby="dec-duk-motiv"'}>Trimite în coadă →</button>
+      <button class="buton-primar" id="dec-trimite" data-actiune="POST /coada"${_dukOk ? "" : ' disabled aria-describedby="dec-duk-motiv"'}>Pune în „De depus” →</button>
     </div>`}
     <div id="dec-invalidat"></div>
     <div id="dec-coada-mesaj">${_blocaj ? `<div class="caseta-atentie" id="dec-blocaj" role="status"><div class="ca-mesaj">${esc(_mesajLangaNote(_blocaj))}</div></div>` : ""}${!_blocaj && !_dukOk ? `<div class="caseta-atentie" id="dec-duk-motiv" role="status"><div class="ca-mesaj">${esc(_dukMotiv)}</div></div>` : ""}</div></div>
@@ -722,6 +729,9 @@ async function pas2(corp, nav) {
   }
   // [lotul 10, 436] notele care opresc depunerea: fiecare cu drumul ei spre Registrul jurnal, în luna notei (ca refuzul porții TVA, 284)
   if (_blocaj && (_blocaj.note || []).length) legaturiNote(corp.querySelector("#dec-blocaj .ca-mesaj"), S.tenant_id, _blocaj.note);
+  // [17.5-K59, AC450] din D300, un clic: reconcilierea TVA (Verificări) pe aceeași firmă și lună (ultima lună a perioadei decontului)
+  const _zRtva = corp.querySelector("#dec-rtva");
+  if (_zRtva) butonSpreEcran(_zRtva, "reconciliere_tva", nav, S.tenant_id, { clasa: "buton-secundar", per: { an: S.an, luna: S.luna || (S.trim ? S.trim * 3 : null) } });
   // [17.5-Q12, F031] notele în ciornă care explică fiecare diferență față de contabilitate: legăturile spre Registrul jurnal, sub explicația lor
   corp.querySelectorAll("#dec-fata-balanta [data-fb]").forEach((z) => {
     const c = ((S.rezultat.fata_de_balanta || {}).constatari || [])[Number(z.dataset.fb)];
@@ -840,7 +850,7 @@ async function randeazaClasificareD390(corp, nav) {
     <p class="ecran-nota" style="margin-top:4px">Tip <b>A</b> (nota 1): achiziție intracomunitară de bunuri de la un furnizor UE care nu a comunicat un cod valid de TVA — completează Țara (statul membru din care s-au transportat bunurile) și lasă Codul gol.</p>
     <div id="dec-clasif-msg"></div>
     <p style="margin-top:8px"><button class="buton-secundar" id="dec-regen">Regenerează D390</button>
-      <span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>
+      <span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>
   </details>`;
   zona.querySelectorAll(".dec-recl").forEach((sel) => sel.addEventListener("change", async () => {
     try { await api.put(`/tenants/${S.tenant_id}/d390-clasificare/reclasificare`, { an: S.an, luna: S.luna, directie: sel.dataset.dir, tara: sel.dataset.tara, cod: sel.dataset.cod, tip: sel.value }); _panouModificat(corp); }   // [lotul 13, 657] declarația validată nu mai e cea de pe ecran
@@ -924,7 +934,7 @@ async function randeazaOperatiuniD301(corp, nav) {
     <div class="camp-ajutor" id="d301-preview" style="margin-top:4px"></div>
     <div id="d301-msg"></div>
     <p style="margin-top:8px"><button class="buton-secundar" id="d301-regen">Regenerează D301</button>
-      <span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>
+      <span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>
   </details>`;
   const gv = (id) => zona.querySelector(id);
   function preview() {
@@ -993,7 +1003,7 @@ function randeazaFormularD710(corp, nav) {
     </div>
     <div id="d710-msg"></div>
     <p style="margin-top:8px"><button class="buton-secundar" id="d710-regen">${_etRegen()}</button>
-      <span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>
+      <span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>
   </details>`;
   const gv = (id) => zona.querySelector(id);
   const comutaCota = () => { gv("#d710-cota-wrap").style.display = gv("#d710-cod").value === "121" ? "" : "none"; };
@@ -1061,6 +1071,8 @@ function randeazaFormularD311(corp, nav) {
   const zona = corp.querySelector("#dec-d311-form");
   if (!zona) return;
   const d = S.d311;
+  // [17.5-K59, AC444] data anulării cunoscută (sfârșitul înregistrării în scopuri de TVA din vectorul fiscal) se preia, marcată cu sursa; fără ea se cere
+  if (!d.Data_A && S.firmaDate && S.firmaDate.tva_incheiata_la) d.Data_A = S.firmaDate.tva_incheiata_la;
   // total de control (OB_51+OB_52), calculat identic cu backendul (structura rd.05) -> cifra afisata
   // coincide cu ce genereaza serverul (Regula 14.2: aceeasi operatiune, aceeasi cifra pe tot traseul).
   const bazaT = _n(d.OB_11) + _n(d.OB_21) + _n(d.OB_41);
@@ -1079,7 +1091,7 @@ function randeazaFormularD311(corp, nav) {
     </div>`).join("");
   zona.innerHTML = `<details class="dec-xml" open><summary>Situația fiscală după anularea codului de TVA</summary>
     <div class="dec-man-form" style="flex-wrap:wrap;align-items:flex-end;gap:12px">
-      <label class="camp" style="width:230px"><span class="camp-eticheta">Data anulării codului de TVA <span class="oblig">*</span></span>
+      <label class="camp" style="width:230px"><span class="camp-eticheta">Data anulării codului de TVA <span class="oblig">*</span>${d.Data_A && S.firmaDate && d.Data_A === S.firmaDate.tva_incheiata_la ? ' <span class="dec-sp-sursa">din vectorul fiscal</span>' : ""}</span>
         <input id="d311-data" type="date" class="camp-input" value="${esc(d.Data_A || "")}"></label>
       <label class="camp" style="width:430px"><span class="camp-eticheta">Motivul anulării <span class="oblig">*</span></span>
         <select id="d311-motiv" class="camp-input" data-butoane="">
@@ -1094,7 +1106,7 @@ function randeazaFormularD311(corp, nav) {
     <p class="camp-ajutor" style="margin-top:8px">Total de plată (control): <b id="d311-total">${bani(total)} lei</b> — se calculează automat din bazele și TVA de mai sus. Subtotalurile nu se completează.</p>
     <div id="d311-msg"></div>
     <p style="margin-top:8px"><button class="buton-secundar" id="d311-regen">${_etRegen()}</button>
-      <span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>
+      <span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>
   </details>`;
   const gv = (id) => zona.querySelector(id);
   // legare bidirectionala: input -> S.d311 (persista intre randari). Total-ul se reface la re-randare.
@@ -1190,7 +1202,7 @@ function randeazaFormularD307(corp, nav) {
     <div id="d307-msg"></div>
     <p class="camp-ajutor" style="margin-top:8px">Total ajustare TVA: <b>${bani(total)} lei</b> — se calculează automat din operațiunile de mai sus.</p>
     <p style="margin-top:8px"><button class="buton-secundar" id="d307-regen">${_etRegen()}</button>
-      <span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>
+      <span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>
   </details>`;
   const gv = (id) => zona.querySelector(id);
   gv("#d307-rec").addEventListener("change", (e) => { S.d307.d_rec = e.target.checked ? 1 : 0; });
@@ -1308,7 +1320,7 @@ function randeazaFormularD107(corp, nav) {
     </details>
     <p class="camp-ajutor" id="d107-totaluri" style="margin-top:8px">${totaluri()}</p>
     <p style="margin-top:8px"><button class="buton-secundar" id="d107-regen">${_etRegen()}</button>
-      <span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>
+      <span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>
   </details>`;
   const gv = (id) => zona.querySelector(id);
   gv("#d107-rec").addEventListener("change", (e) => { S.d107.d_rec = e.target.checked ? 1 : 0; });
@@ -1411,7 +1423,9 @@ function randeazaFormularD177(corp, nav) {
         <button class="btn-link dec-d177-del" data-idx="${i}">șterge</button></div>`).join("")
     : `<div class="stare-goala stare-goala--inline">Niciun beneficiar. D177 redirecționează o parte din impozitul pe profit către entități nonprofit / unități de cult — adaugă mai jos fiecare beneficiar cu suma redirecționată.</div>`;
   zona.innerHTML = `<details class="dec-xml" open><summary>Redirecționarea impozitului pe profit (${cate(benef.length, "beneficiar", "beneficiari")})</summary>
-    <p class="camp-ajutor">Plătitor de impozit pe profit. Suma maximă redirecționabilă = min(20% din impozitul pe profit, 0,75% din cifra de afaceri) — o calculezi din situația firmei și o treci mai jos.</p>
+    <p class="camp-ajutor">Plătitor de impozit pe profit. Suma maximă redirecționabilă = min(20% din impozitul pe profit, 0,75% din cifra de afaceri), minus creditul de sponsorizare scăzut deja în D101.</p>
+    <p class="ds-actiuni-rand" id="d177-propunere-zona"><button type="button" class="buton-secundar" id="d177-propune" data-actiune="POST /declaratii/{tip}">Calculează din D101 pe ${esc(String(S.an))}</button></p>
+    <div id="d177-propunere" role="status"></div>
     <div class="dec-man-form" style="flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:6px">
       <label class="camp" style="width:150px"><span class="camp-eticheta">Perioada de la <span class="oblig">*</span></span><input id="d177-di" type="date" class="camp-input" value="${esc(d.data_inceput)}"></label>
       <label class="camp" style="width:150px"><span class="camp-eticheta">până la <span class="oblig">*</span></span><input id="d177-ds" type="date" class="camp-input" value="${esc(d.data_sfarsit)}"></label>
@@ -1438,11 +1452,29 @@ function randeazaFormularD177(corp, nav) {
     <div id="d177-msg"></div>
     <p class="camp-ajutor" id="d177-totaluri" style="margin-top:8px">${totaluri()}</p>
     <p style="margin-top:8px"><button class="buton-secundar" id="d177-regen">${_etRegen()}</button>
-      <span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>
+      <span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>
   </details>`;
   const gv = (id) => zona.querySelector(id);
   gv("#d177-di").addEventListener("change", (e) => { S.d177.data_inceput = e.target.value; });
   gv("#d177-ds").addEventListener("change", (e) => { S.d177.data_sfarsit = e.target.value; });
+  // [17.5-K59, AC444] suma maximă din D101 al anului (CF art.25 alin.(4) lit.i)): plafonul, sursa lui și creditul de sponsorizare scăzut deja; intră în
+  // câmpuri numai la «Folosește», apăsat de contabil (nimic precompletat)
+  gv("#d177-propune").addEventListener("click", async () => {
+    const z = gv("#d177-propunere");
+    arataMesaj(z, "Se calculează D101 pe " + S.an + "…", "info");
+    try {
+      const r = await api.post("/declaratii/d101", { tenant_id: S.tenant_id, an: S.an });
+      const p = r && r.d177;
+      if (!p) { arataMesaj(z, "D101 pe " + S.an + " nu dă suma: impozitul pe profit nu s-a putut calcula.", "eroare"); return; }
+      z.innerHTML = `<p class="camp-ajutor" id="d177-propunere-text">Din D101 pe ${esc(String(S.an))}: min(0,75% × cifra de afaceri ${esc(bani(p.cifra_afaceri))} = ${esc(bani(p.limita_ca))}; 20% × impozitul pe profit (rd.41) ${esc(bani(p.impozit))} = ${esc(bani(p.limita_impozit))}) = ${esc(bani(p.plafon))} lei; minus creditul de sponsorizare scăzut în D101 (rd.43.1) ${esc(bani(p.credit_folosit))} lei = <b>${esc(bani(p.ramas))} lei</b>. <button type="button" class="btn-link" id="d177-foloseste" data-fara-actiune="completează suma maximă; generarea poartă acțiunea">Folosește ${esc(bani(p.ramas))} lei</button></p>`;
+      gv("#d177-foloseste").addEventListener("click", () => {
+        S.d177.suma_max = String(p.ramas); gv("#d177-smax").value = String(p.ramas);
+        const rest = Math.max(_n(p.ramas) - _n(S.d177.suma_ant), 0);
+        S.d177.suma_rest = String(rest); gv("#d177-srest").value = String(rest);
+        gv("#d177-totaluri").innerHTML = totaluri();
+      });
+    } catch (e) { arataMesaj(z, "D101 pe " + S.an + " nu se poate calcula: " + ((e && e.mesaj) || "eroare") + ". Suma maximă se scrie de mână.", "eroare"); }
+  });
   gv("#d177-smax").addEventListener("change", (e) => { S.d177.suma_max = e.target.value; });
   gv("#d177-sant").addEventListener("change", (e) => { S.d177.suma_ant = e.target.value; });
   gv("#d177-srest").addEventListener("change", (e) => { S.d177.suma_rest = e.target.value; gv("#d177-totaluri").innerHTML = totaluri(); });
@@ -1546,7 +1578,7 @@ function randeazaFormularD230(corp, nav) {
     '<p class="camp-ajutor" style="margin:6px 0 0">Sumă goală = ANAF determină cuantumul (până la 3,5% din impozit). Termen: 25 mai a anului următor.</p>' +
     '<div id="d230-msg"></div>' +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d230-regen">' + _etRegen() + '</button>' +
-      '<span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>' +
+      '<span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>' +
   "</details>";
   const gv = (id) => zona.querySelector(id);
   const salveaza = () => {
@@ -1678,7 +1710,7 @@ function randeazaFormularD204(corp, nav) {
       " · Σ venit repartizat: <b>" + sVen + "</b> / " + net3 + " lei " + (okVen ? "✓" : "(trebuie egal cu venitul net)") +
       (pierd3 > 0 ? (" · Σ pierdere: <b>" + sPier + "</b> / " + pierd3 + " " + (okPier ? "✓" : "(trebuie egal)")) : "") + "</p>" +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d204-regen">' + _etRegen() + '</button>' +
-      '<span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>' +
+      '<span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>' +
   "</details>";
   const gv = (id) => zona.querySelector(id);
   const salveaza = () => {
@@ -1773,6 +1805,12 @@ function randeazaFormularD216(corp, nav) {
     if (!d.cif && fd.cui) d.cif = String(fd.cui).replace(/\D/g, "");
     if (!d.domiciliuFiscal) d.domiciliuFiscal = [fd.adresa, fd.oras, fd.judet].filter(Boolean).join(", ");
   }
+  // [17.5-K59, AC444] «Întocmit de» și «Funcția»: declarantul din Date firmă (persoana care semnează declarațiile firmei), dacă există
+  if (S.firmaDate) {
+    const fd = S.firmaDate;
+    if (!d.nume_intocmit && (fd.declarant_nume || fd.declarant_prenume)) d.nume_intocmit = [fd.declarant_prenume, fd.declarant_nume].filter(Boolean).join(" ");
+    if (!d.functia_intocmit && fd.declarant_functie) d.functia_intocmit = String(fd.declarant_functie);
+  }
   const imob = d.imobile || [], mob = d.mobile || [];
   const grilaI = imob.length
     ? imob.map((b, i) => {
@@ -1786,7 +1824,9 @@ function randeazaFormularD216(corp, nav) {
           " · valoare " + bani(Math.round(_n(b.valoare_impozabila_mobil) || 0)) + ' · impozit <span data-d216-suma="mobile">…</span> lei</span>' +
           '<button class="btn-link dec-d216-delm" data-idx="' + i + '">șterge</button></div>'; }).join("")
     : '<div class="stare-goala stare-goala--inline">Niciun bun mobil.</div>';
-  zona.innerHTML = '<details class="dec-xml" open><summary>Impozit special pe bunuri de valoare mare (' + cate(imob.length, "imobil", "imobile") + " · " + cate(mob.length, "bun mobil", "bunuri mobile") + ")</summary>" +
+  // [17.5-K59, AC445] rezumatul numără numai categoriile din date (fără „0 imobile” la o firmă cu un singur autoturism)
+  const _numarate = [imob.length ? cate(imob.length, "bun imobil", "bunuri imobile") : "", mob.length ? cate(mob.length, "bun mobil", "bunuri mobile") : ""].filter(Boolean);
+  zona.innerHTML = '<details class="dec-xml" open><summary>Impozit special pe bunuri de valoare mare (' + (_numarate.join(" · ") || "niciun bun adăugat") + ")</summary>" +
     '<div class="camp-eticheta" style="margin:2px 0 4px">Contribuabilul</div>' +
     '<div class="dec-man-form" style="flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:8px">' +
       '<label class="camp" style="flex:1 1 200px"><span class="camp-eticheta">Nume <span class="oblig">*</span></span><input id="d216-nume" type="text" class="camp-input" value="' + esc(d.nume || "") + '"></label>' +
@@ -1826,7 +1866,7 @@ function randeazaFormularD216(corp, nav) {
     '<div id="d216-msg"></div>' +
     '<p class="camp-ajutor" id="d216-sume" aria-live="polite" data-actiune="POST /declaratii/d216/previzualizare"></p>' +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d216-regen">' + _etRegen() + '</button>' +
-      '<span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>' +
+      '<span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>' +
   "</details>";
   actualizeazaSumeD216(zona);
   const gv = (id) => zona.querySelector(id);
@@ -1988,7 +2028,7 @@ function randeazaFormularD208(corp, nav) {
     '<p class="camp-ajutor" style="margin-top:8px">Σ cote beneficiari: <b>' + (Math.round(sBen * 100) / 100) + "</b>% " + (okBen ? "✓" : "(trebuie 100)") +
       " · Σ cote părți: <b>" + (Math.round(sPar * 100) / 100) + "</b>% " + (okPar ? "✓" : "(trebuie 100)") + " · impozit total: <b>" + tImp + "</b> lei</p>" +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d208-regen">' + _etRegen() + '</button>' +
-      '<span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>' +
+      '<span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>' +
   "</details>";
   const gv = (id) => zona.querySelector(id);
   const salveaza = () => {
@@ -2076,7 +2116,8 @@ function randeazaFormularD603(corp, nav) {
   const optJud = _D603_JUDETE.map((p) => '<option value="' + p[0] + '"' + (String(d.judetContrib).toUpperCase() === p[0] ? " selected" : "") + ">" + esc(p[1]) + "</option>").join("");
   // [17.5-K5, AC451 b)] categoria aleasă se vede cu denumirea ei (structura ANAF D603 din 28.04.2022, atributul «exceptare», pct. 31;
   // anaf_surse/structura_d603_28042022.pdf); codul rămâne valoarea din XML. Codul 1 (cetățenii români) nu e în lista modulului (`d603.COD_EXCEPTARE`)
-  const optExc = (v) => `<option value="${v}"${String(d.exceptare) === v ? " selected" : ""} title="${esc(D603_CATEGORII[v] || "")}">${v}</option>`;
+  // [17.5-K59, AC451] denumirea legală stă lângă fiecare cod în listă, nu numai după alegere
+  const optExc = (v) => `<option value="${v}"${String(d.exceptare) === v ? " selected" : ""} title="${esc(D603_CATEGORII[v] || "")}">${v}${D603_CATEGORII[v] ? " — " + esc(D603_CATEGORII[v]) : ""}</option>`;
   zona.innerHTML = '<details class="dec-xml" open><summary>Exceptare de la plata CASS — declarație pe propria răspundere</summary>' +
     '<div class="camp-eticheta" style="margin:2px 0 4px">Persoana fizică</div>' +
     '<div class="dec-man-form" style="flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:8px">' +
@@ -2088,7 +2129,7 @@ function randeazaFormularD603(corp, nav) {
     "</div>" +
     '<div class="camp-eticheta" style="margin:8px 0 4px">Exceptarea</div>' +
     '<div class="dec-man-form" style="flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:8px">' +
-      '<label class="camp" style="width:160px"><span class="camp-eticheta">Categorie exceptare <span class="oblig">*</span></span><select id="d603-exc" class="camp-input">' + alegeDacaLipseste(d.exceptare) + optExc("2") + optExc("3") + optExc("4") + "</select></label>" +
+      '<label class="camp"><span class="camp-eticheta">Categorie exceptare <span class="oblig">*</span></span><select id="d603-exc" class="camp-input">' + alegeDacaLipseste(d.exceptare) + optExc("2") + optExc("3") + optExc("4") + "</select></label>" +
       '<label class="camp" style="width:180px"><span class="camp-eticheta">Stat de asigurare <span class="oblig">*</span></span><input id="d603-stat" type="text" maxlength="2" class="camp-input" value="' + esc(d.statAsigurare || "") + '" placeholder="ex. DE"></label>' +
     "</div>" +
     '<div class="dec-man-form" style="flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:8px">' +
@@ -2103,7 +2144,7 @@ function randeazaFormularD603(corp, nav) {
     '<p class="camp-ajutor" style="margin:6px 0 0">Statul de asigurare trebuie să fie diferit de RO (ești asigurat în alt stat). D603 nu conține sume — doar perioada și categoria exceptării.</p>' +
     '<div id="d603-msg"></div>' +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d603-regen">' + _etRegen() + '</button>' +
-      '<span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>' +
+      '<span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>' +
   "</details>";
   const gv = (id) => zona.querySelector(id);
   const salveaza = () => {
@@ -2207,7 +2248,7 @@ function randeazaFormularD104(corp, nav) {
     '<div id="d104-msg"></div>' +
     '<p class="camp-ajutor" style="margin-top:8px">Σ venit: <b>' + tVen + "</b> · Σ cheltuieli: <b>" + tCh + "</b> · Σ impozit datorat: <b>" + tImp + "</b> lei. " + (defin ? "Definitivare (trim 4 -> luna 12): se completează și impozitul declarat." : "Trimestrial cumulat: impozitul declarat se completează doar la definitivare.") + "</p>" +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d104-regen">' + _etRegen() + '</button>' +
-      '<span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>' +
+      '<span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>' +
   "</details>";
   const gv = (id) => zona.querySelector(id);
   const salveaza = () => {
@@ -2305,7 +2346,7 @@ function randeazaFormularD114(corp, nav) {
     '<div id="d114-msg"></div>' +
     '<p class="camp-ajutor" style="margin-top:8px">Σ venit: <b>' + tVen + "</b> · Σ CAM (1%): <b>" + tCam + "</b> lei. Contribuția se calculează automat = 1% din venit (regula validatorului). Perioada lunară din selectorul de sus.</p>" +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d114-regen">' + _etRegen() + '</button>' +
-      '<span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>' +
+      '<span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>' +
   "</details>";
   const gv = (id) => zona.querySelector(id);
   const salveaza = () => {
@@ -2400,7 +2441,7 @@ function randeazaFormularD110(corp, nav) {
     '<p class="camp-ajutor" style="margin-top:8px">Σ de plată: <b>' + sPlata + "</b> · Σ de restituit: <b>" + sRest + "</b> lei. " +
       (incoerent ? (rest ? "(cerere de restituire dar nicio diferență de restituit)" : "(există diferențe de restituit — alege „Cerere de restituire” + IBAN)") : "") + "</p>" +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d110-regen">' + _etRegen() + '</button>' +
-      '<span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>' +
+      '<span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>' +
   "</details>";
   const gv = (id) => zona.querySelector(id);
   const salveaza = () => {
@@ -2509,7 +2550,7 @@ function randeazaFormularD398(corp, nav) {
     '<div id="d398-msg"></div>' +
     '<p class="camp-ajutor" style="margin-top:8px">Total TVA datorat: <b>' + bani(gt) + "</b> " + esc(d.currency || "EUR") + ". Livrarea din sediul fix din alt stat membru există numai în regimul UE; regimul non-UE are numai servicii, iar regimul de import numai bunuri.</p>" +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d398-regen">' + _etRegen() + '</button>' +
-      '<span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>' +
+      '<span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>' +
   "</details>";
   const gv = (id) => zona.querySelector(id);
   const salveaza = () => {
@@ -2685,10 +2726,11 @@ function randeazaFormularD318(corp, nav) {
       '<button class="buton-secundar" id="d318-add" data-fara-actiune="rând în formularul declarației (în memorie); generarea și trimiterea poartă acțiunea">+ factură</button>' +
     "</div>" +
     '<div id="d318-msg"></div>' +
-    '<p class="camp-ajutor" style="margin-top:8px">Total TVA deductibil cerut la rambursare: <b>' + esc(bani(totalDed)) + "</b> " + esc(d.currency || "") +
+    // [17.5-K59, AC432] totalul își spune moneda și la zero; fără monedă aleasă, spune că e moneda statului de rambursare, de ales (nu se deduce)
+    '<p class="camp-ajutor" style="margin-top:8px">Total TVA deductibil cerut la rambursare: <b>' + esc(bani(totalDed)) + "</b> " + (d.currency ? esc(d.currency) : "în moneda statului de rambursare (alege moneda)") +
       ". Pragul minim al cererii: 400 euro pe o perioadă mai scurtă de un an, 50 euro pe un an sau pe restul anului (HG 1/2016 pct.73 alin.(13)–(14)). Codul bunului / serviciului (1–10) e clasificarea statului de rambursare.</p>" +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d318-regen">' + _etRegen() + '</button>' +
-      '<span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>' +
+      '<span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>' +
   "</details>";
   const gv = (id) => zona.querySelector(id);
   const salveaza = () => {
@@ -2879,6 +2921,12 @@ function randeazaFormularD212(corp, nav) {
   const zona = corp.querySelector("#dec-d212-form");
   if (!zona) return;
   const d = S.d212;
+  // [17.5-K59, AC444 / AC451] numele și adresa titularului, cunoscute din Date firmă, se preiau; CNP-ul nu e în profil și se cere (nu se copiază CUI-ul)
+  if (S.firmaDate) {
+    const fd = S.firmaDate;
+    if (!d.nume_c && fd.patron_nume) d.nume_c = String(fd.patron_nume);
+    if (!d.adresa_c && fd.adresa) d.adresa_c = [fd.adresa, fd.oras, fd.judet].filter(Boolean).join(", ");
+  }
   const f = d.fisa;
   let blocFisa;
   if (d.fisa_eroare) {
@@ -3042,7 +3090,7 @@ function randeazaFormularD212(corp, nav) {
     blocStrainatate +
     blocContributii +
     '<p style="margin-top:10px"><button class="buton-secundar" id="d212-regen">' + _etRegen() + '</button>' +
-      '<span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>' +
+      '<span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>' +
   "</details>";
   const gv = (id) => zona.querySelector(id);
   const salveazaAntet = () => {
@@ -3391,7 +3439,7 @@ function randeazaFormularD207(corp, nav) {
     '<div id="d207-msg"></div>' +
     '<p class="camp-ajutor" id="d207-totaluri" style="margin-top:8px">' + cate(benef.length, "beneficiar", "beneficiari") + ' · bază impozabilă <b>' + bani(Tbaza) + '</b> · venit scutit <b>' + bani(Tscutit) + '</b> · impozit reținut <b>' + bani(Timp) + '</b> · impozit suportat de plătitor <b>' + bani(Timps) + '</b> lei. Suma de control a declarației: <b>' + totalCtrl + '</b> — se calculează automat din datele de mai sus.</p>' +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d207-regen">' + _etRegen() + '</button>' +
-      '<span class="ecran-nota" style="margin-left:8px">după modificări, regenerează pentru a revalida.</span></p>' +
+      '<span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>' +
   '</details>';
   const gv = (id) => zona.querySelector(id);
   gv("#d207-rec").addEventListener("change", (e) => { S.d207.d_rec = e.target.checked ? 1 : 0; });
@@ -3593,7 +3641,7 @@ async function pas3(corp, nav) {
   if (S.spec[S.tip] && S.rezultat && S.rezultat.amprenta_xml) body.amprenta_validata = S.rezultat.amprenta_xml;
   // [C1/C3] drumul comun al cozii; succesul (și după o confirmare a atenționărilor) desenează ecranul „Trimisă”
   const r = await trimiteInCoada(corp.querySelector("#dec-coada-mesaj"), body, (r) => pas3Gata(corp, nav, r));
-  if (!r && btn) { btn.disabled = false; btn.textContent = btn.dataset.eticheta || "Trimite în coadă →"; }
+  if (!r && btn) { btn.disabled = false; btn.textContent = btn.dataset.eticheta || "Pune în „De depus” →"; }
 }
 
 function pas3Gata(corp, nav, r) {
@@ -3687,10 +3735,22 @@ function _spInactiv(f) {
   return x ? x.motiv : "";
 }
 
+// [17.5-K59, AC446 / AC451] declarațiile care se depun numai într-o calitate anume: aceeași întrebare «Da» / «Nu» la pasul 1, pe ciorna declarației,
+// fără răspuns pus din oficiu; generarea primește răspunsul (`date_extra.calitate_confirmata`), iar serverul refuză fără «Da» (0 XML)
+const CALITATE = {
+  d104: { cod: "d104", pentru_cine: "asociatul desemnat al unei asocieri fără personalitate juridică, în numele asocierii (OPANAF 1950/2012).",
+    intrebare: "Firma este asociatul desemnat al unei asocieri fără personalitate juridică?",
+    motiv_nu: "D104 o depune numai asociatul desemnat al asocierii; un simplu asociat nu o depune" },
+  d208: { cod: "d208", pentru_cine: "notarul public, pentru transferurile de proprietăți imobiliare autentificate în lună (CF art. 113).",
+    intrebare: "Firma este birou notarial (notar public) care autentifică transferuri de proprietăți imobiliare?",
+    motiv_nu: "D208 o depun numai notarii publici; completarea unei tranzacții nu dovedește calitatea de notar" },
+};
+function fisaIntrebare(tip) { return S.spec[tip] || CALITATE[tip] || null; }
+
 async function intrebareSpeciala(corp, cont) {
   const zona = corp.querySelector("#dec-speciala");
   if (!zona) return;
-  const f = S.spec[S.tip];
+  const f = fisaIntrebare(S.tip);
   if (!f) { zona.innerHTML = ""; return; }
   const cod = f.cod, tenant = S.tenant_id;
   const r = await _spIncarca(cod);
@@ -3707,15 +3767,21 @@ async function intrebareSpeciala(corp, cont) {
     ${r.raspuns && r.perioada && r.perioada !== cheie ? `<p class="ecran-nota" id="dec-sp-alta-perioada">Ai răspuns «${r.raspuns === "da" ? "Da" : "Nu"}» pentru altă perioadă; confirmă răspunsul pentru ${esc(_spEtPerioada())}.</p>` : ""}
     <div id="dec-sp-rezultat" role="status">${raspuns === "nu" ? `<div class="caseta-atentie"><div class="ca-mesaj">${esc(f.motiv_nu)}.</div></div>` : ""}</div>`}`;
   const activ = !inactiv && raspuns === "da";
-  cont.disabled = !activ;
-  cont.title = activ ? "" : (inactiv ? inactiv : "Răspunde la întrebarea de mai sus");
+  // [17.5-K59, AC446 / AC451] la declarațiile de calitate (`CALITATE`) întrebarea nu oprește «Continuă» (formularul se poate pregăti): fără «Da», generarea
+  // e refuzată de server, cu motivul; declarațiile speciale își păstrează regula lor (pasul 2 numai după «Da»)
+  if (S.spec[S.tip]) {
+    cont.disabled = !activ;
+    cont.title = activ ? "" : (inactiv ? inactiv : "Răspunde la întrebarea de mai sus");
+  } else if (!activ && raspuns !== "nu") {
+    zona.querySelector("#dec-sp-rezultat").innerHTML = `<p class="ecran-nota" id="dec-sp-calitate">Răspunde înainte de generare: fără «Da», ${esc(S.tip.toUpperCase())} nu se generează.</p>`;
+  }
   if (inactiv) return;
   const alege = (val) => {
     S.spRasp[cod] = { tenant_id: S.tenant_id, raspuns: val, perioada: _spCheiePerioada() };
     _spSalveaza(cod);
     intrebareSpeciala(corp, cont);
     // lista arată răspunsul «Nu» ca «nu se datorează — …»: opțiunea aleasă își schimbă textul pe loc
-    const o = corp.querySelector(`#dec-tip option[value="${cod}"]`);
+    const o = f.titlu ? corp.querySelector(`#dec-tip option[value="${cod}"]`) : null;
     if (o) {
       const pentru = f.pentru_cine.replace(/\.$/, "");
       o.textContent = `${f.titlu} · pentru ${pentru}${val === "nu" ? " · " + f.motiv_nu : ""}`;

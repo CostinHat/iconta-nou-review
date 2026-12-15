@@ -118,7 +118,7 @@ def antet_firma(cur):
     (identitate, adresă, contact, cont bancar, declarant, CAEN, regimul de TVA). Cursorul e poziționat pe schema firmei. Fără profil, toate
     cheile cu None (cheile sunt mereu aceleași: use-case-ul le citește direct)."""
     chei = ("nume", "cui", "adresa", "oras", "judet", "cod_postal", "email", "telefon", "iban", "banca", "caen", "declarant_nume",
-            "declarant_prenume", "declarant_functie", "platitor_tva", "inreg_art317")
+            "declarant_prenume", "declarant_functie", "platitor_tva", "inreg_art317", "patron_nume")   # [17.5-K59, AC444] titularul PFA (D212)
     cur.execute("SELECT " + ", ".join(chei) + " FROM firma_profil WHERE id = 1")
     r = cur.fetchone()
     if not r:
@@ -139,3 +139,12 @@ def monede_bnr(cur):
     aurul și DST: lista din care se alege moneda unui formular (D318), nu un cod scris de mână."""
     from core import curs_bnr as _cb   # [lotul 11, garda „un singur loc alege cursul”] cache-ul cursurilor îl citește numai `curs_bnr`
     return sorted(m for m in _cb._monede_din_cache(cur.connection) if m not in ("XAU", "XDR"))
+
+
+def d100_depuse_trimestru(cur, schema, an, luna):
+    """[17.5-K59, AC447] Depunerile D100 înregistrate pe trimestrul cu ultima lună `luna` (din iConta.eu sau din afara lui), în ordinea
+    depunerii: [(nr_depunere, sursa, xml, randuri)]. O D100 numai generată sau pusă în coadă nu e aici."""
+    cur.execute("SELECT d.nr_depunere, d.sursa, d.xml, d.randuri FROM public.declaratii_depuse d JOIN public.tenants t ON t.id = d.tenant_id "
+                "WHERE t.schema_name = %s AND d.tip = 'd100' AND d.an = %s AND d.luna = %s ORDER BY d.nr_depunere",
+                (str(schema).strip('"'), int(an), int(luna)))
+    return cur.fetchall()

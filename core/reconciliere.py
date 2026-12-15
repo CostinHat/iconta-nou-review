@@ -23,6 +23,7 @@ from itertools import combinations
 import re
 
 from core.common import cate as _cate
+from core.pdf_util import bani as _bani
 # [lotul 11, decizia Costin 10.3 pct.4, clasa „normalizare locală a CUI”] partenerul liniei de extras / al facturii = codul fiscal în
 # forma păstrată (`cui_forma.stocare`). Înainte: `_norm_cui`, cu `.replace("RO", "")` — scotea „RO” de oriunde, iar spațiile din
 # mijloc („185 47290”) rămâneau, deci același partener nu se mai potrivea.
@@ -225,7 +226,7 @@ def potriveste_linie(linie, facturi_deschise):
     if rest > TOLERANTA:
         return dict(_af.afirmatie(
             "fapt", "reconciliere extras",
-            f"suma depășește soldul total; rest nealocat {rest}",
+            f"suma depășește soldul total; rest nealocat {_bani(rest, 'lei')}",   # [17.5-K59, AC789] suma în forma contabilului, nu «300.00»
             unde=_Unde("linie_extras", cui, "suma %s" % suma),
             temei_completitudine="soldurile deschise ale partenerului, însumate"),
             status="galben", alocari=alocari)

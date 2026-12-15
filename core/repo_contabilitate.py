@@ -97,13 +97,14 @@ def denumirea_contului(cur, simbol):
     return cur.fetchone()
 
 
-def rulaj_pe_cont_stoc(cur, schema, cont_debit, cont_credit):
+def rulaj_pe_cont_stoc(cur, schema, cont_debit, cont_credit, pana_la=None):
+    """Rulajul notelor validate pe cont; [17.5-K59, AC770] cu `pana_la`, numai notele datate până la acea zi inclusiv."""
     cur.execute(f"""SELECT COALESCE(SUM(CASE WHEN l.cont_debit=%s THEN l.suma ELSE 0 END),0) AS d,
                                        COALESCE(SUM(CASE WHEN l.cont_credit=%s THEN l.suma ELSE 0 END),0) AS c
                                 FROM {schema}.inregistrari_linii l
                                 JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id
-                                WHERE i.status = 'validata'""",
-                (cont_debit, cont_credit))
+                                WHERE i.status = 'validata' AND (%s::date IS NULL OR i.data <= %s::date)""",
+                (cont_debit, cont_credit, pana_la, pana_la))
     return cur.fetchone()
 
 
@@ -408,3 +409,32 @@ def note_nevalidate_in_interval(cur, de_la, pana_la):
     """[08.10, V1] Câte note NEvalidate sunt în [de_la, pana_la) — balanța le arată, D406 nu."""
     cur.execute("SELECT count(*) FROM inregistrari WHERE status <> 'validata' AND data >= %s AND data < %s", (de_la, pana_la))
     return cur.fetchone()[0]
+
+
+def miscari_conturi_luna(cur, schema, conturi, inceput, sfarsit_exclusiv):
+    """[17.5-K59, AC450] Liniile notelor pe `conturi` (cont sau analitic al lui) cu data în [inceput, sfarsit_exclusiv), în toate stările:
+    [(nota_id, data, numar, descriere, status, cont_debit, cont_credit, suma)], în ordinea datei."""
+    cur.execute(f"""SELECT i.id, i.data, i.numar, i.descriere, i.status, l.cont_debit, l.cont_credit, l.suma
+                    FROM {schema}.inregistrari_linii l JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id
+                    WHERE i.data >= %s AND i.data < %s
+                      AND (split_part(l.cont_debit, '.', 1) = ANY(%s) OR split_part(l.cont_credit, '.', 1) = ANY(%s))
+                    ORDER BY i.data, i.id, l.id""", (inceput, sfarsit_exclusiv, list(conturi), list(conturi)))
+    return cur.fetchall()
+
+
+def solduri_conturi_inainte(cur, schema, conturi, inceput):
+    """[17.5-K59, AC450] Soldul (debit − credit) al fiecărui cont din `conturi` înainte de ziua `inceput`: soldurile inițiale + notele validate
+    datate înainte. {cont: Decimal}"""
+    cur.execute(f"""SELECT c, SUM(v) FROM (
+                      SELECT split_part(cont, '.', 1) AS c, sold_debitor - sold_creditor AS v FROM {schema}.solduri_initiale
+                        WHERE split_part(cont, '.', 1) = ANY(%s)
+                      UNION ALL
+                      SELECT split_part(l.cont_debit, '.', 1), l.suma FROM {schema}.inregistrari_linii l
+                        JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id
+                        WHERE i.status = 'validata' AND i.data < %s AND split_part(l.cont_debit, '.', 1) = ANY(%s)
+                      UNION ALL
+                      SELECT split_part(l.cont_credit, '.', 1), -l.suma FROM {schema}.inregistrari_linii l
+                        JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id
+                        WHERE i.status = 'validata' AND i.data < %s AND split_part(l.cont_credit, '.', 1) = ANY(%s)) x
+                    GROUP BY c""", (list(conturi), inceput, list(conturi), inceput, list(conturi)))
+    return {r[0]: r[1] for r in cur.fetchall()}

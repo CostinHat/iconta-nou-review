@@ -696,9 +696,10 @@ def test_def_144_factura_dupa_nir_fara_factura_se_leaga_fara_a_doua_intrare(patr
     assert ("408", "401", "665.50") in linii and not [x for x in linii if x[0] == "371"], linii
     assert sql('SELECT factura_id FROM "%s".nir WHERE id = %%s' % firma["schema"], (nir_id,)) == [(fid,)]
     _card(patron, firma, "stocuri", "#s-situatie-tabel")
-    rand = patron.pg.locator("#s-situatie-tabel tr", has_text="Marfa E144").first.locator("td").all_inner_texts()
-    # [lotul 14, 687] coloanele: Articol, UM, Gestiune, Cantitate, CMP, Valoare, În ciornă
-    assert rand[3] == "10" and rand[5] == "550,00", rand
+    # [17.5-T] actualizat la AC773 (coloanele «Situația stocului» se citesc după antet: «Gestiune» apare numai când articolele au gestiuni, static/js/ecrane/firme.js::randeazaSituatiaStocului)
+    rand = dict(zip(patron.pg.locator("#s-situatie-tabel thead th").all_inner_texts(),
+                    patron.pg.locator("#s-situatie-tabel tr", has_text="Marfa E144").first.locator("td").all_inner_texts()))
+    assert rand["Cantitate"] == "10" and rand["Valoare (lei)"] == "550,00", rand
     intrari = sql('SELECT count(*) FROM "%s".miscari_stoc m JOIN "%s".articole a ON a.id = m.articol_id '
                   "WHERE a.denumire = 'Marfa E144' AND m.tip = 'intrare'" % (firma["schema"], firma["schema"]))
     assert intrari == [(1,)], intrari

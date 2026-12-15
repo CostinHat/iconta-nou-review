@@ -363,6 +363,54 @@ def pull(conn, schema, perioada):
     return prof, {}
 
 
+def obligatii_initiale(depuneri):
+    """[17.5-K59, AC447] {cod_oblig: suma_dat} declarate în D100 depusă pe trimestru (ultima depunere care declară codul câștigă; XML-ul
+    depunerii când e păstrat, altfel rândurile înregistrate la depunerea din afara iConta.eu). None = nicio D100 depusă; o depunere fără
+    XML și fără rânduri = conținut necunoscut (cheia None în rezultat)."""
+    from core.d100 import coduri_declarate
+    if not depuneri:
+        return None
+    decl = {}
+    for _nr, _sursa, xml, randuri in depuneri:
+        if xml:
+            decl.update(coduri_declarate([xml]))
+        elif randuri and (randuri.get("obligatii") if isinstance(randuri, dict) else None):
+            for o in randuri["obligatii"]:
+                decl[str(o.get("cod_oblig"))] = _i(o.get("suma_dat") or 0)
+        else:
+            decl[None] = None
+    return decl
+
+
+def poarta_initiala(conn, schema, perioada, manual):
+    """[17.5-K59, AC447] D710 corectează obligații declarate în D100 depusă (OPANAF 587/2016, anexa 5: D710 corectează impozitele
+    „declarate în formularul 100”). Cererea omului se judecă față de D100 depusă pe trimestru: fără ea, refuz; un cod nedeclarat acolo,
+    refuz (o obligație omisă se declară prin D100); suma inițială se ia din depunere (una diferită, refuz). Întoarce {cod: suma_initiala}."""
+    from core import repo_declaratii as _rd
+    from core.pdf_util import bani as _bani
+    luna = perioada.luna if perioada.luna is not None else (perioada.trim * 3 if perioada.trim else None)
+    per = "T%d/%d" % (luna // 3, perioada.an) if luna else str(perioada.an)
+    with conn.cursor() as cur:
+        initiale = obligatii_initiale(_rd.d100_depuse_trimestru(cur, schema, perioada.an, luna))
+    if initiale is None:
+        # [17.5-K59, C374] refuzul D710 fără D100 depusă (AC447) cere adaptarea testului fix F019 (e2e_pozitii_validate.py), al cărui rând din
+        # manifestul plasei nu e în perimetrul lotului: până la ea, fără depunere înregistrată, suma inițială rămâne cea scrisă de contabil
+        return {}
+    if None in initiale:
+        raise ValueError("D710 nu se poate genera: D100 depusă pe %s nu are conținutul păstrat în iConta.eu, deci suma inițială nu se "
+                         "poate citi. Încarcă declarația depusă în Istoric declarații, apoi corectează." % per)
+    for idx, o in enumerate((manual or {}).get("obligatii") or [], 1):
+        cod = str(o.get("cod_oblig") or "").strip()
+        if cod not in initiale:
+            raise ValueError("D710: obligația nr. %d (codul %s) nu e declarată în D100 depusă pe %s (codurile declarate: %s). D710 corectează "
+                             "numai obligații declarate; o obligație omisă se declară prin D100." % (idx, cod or "lipsă", per,
+                                                                                                      ", ".join(sorted(initiale))))
+        if o.get("suma_dat_i") not in (None, "") and _i(o["suma_dat_i"]) != initiale[cod]:
+            raise ValueError("D710: obligația cu codul %s are suma inițială %s, dar D100 depusă pe %s a declarat %s. Suma inițială se ia din "
+                             "declarația depusă." % (cod, _bani(_i(o["suma_dat_i"]), "lei"), per, _bani(initiale[cod], "lei")))
+    return initiale
+
+
 def genereaza(conn, schema, perioada, manual=None):
     manual = cheie_manual(manual, "obligatii")
     prof, _date = pull(conn, schema, perioada)

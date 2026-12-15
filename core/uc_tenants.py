@@ -3765,7 +3765,7 @@ def cv_articole(tenant_id, ctx, data=None):
         _arts = _s.articole(conn, schema, data)
         return {"articole": _arts, "retete_vizibile": _s.retete_vizibile(conn, schema),
                 "alimentatie_publica": _horeca.e_horeca(_caen),
-                "reconciliere": _s.reconciliere(conn, schema, _arts),   # [lotul 14, 696] stocul validat față de balanță
+                "reconciliere": _s.reconciliere(conn, schema, _arts, data),   # [lotul 14, 696] stocul validat față de balanță; [AC770] la data cerută
                 "dubluri": _s.dubluri(_arts)}
 
 
@@ -5071,12 +5071,13 @@ def reges_config(tenant_id, corp, ctx):
     return {"ok": True}
 
 
-def _platitor_tva_strict(cui):
+def _platitor_tva_strict(cui, la_data=None):
     """[lotul 13, 544] Plătitor de TVA (art.316) după ANAF, pentru CUI-ul dat: True / False; CUI negăsit -> refuz lângă câmp; ANAF care nu
-    răspunde -> refuz „reîncearcă” (nu se presupune nimic)."""
+    răspunde -> refuz „reîncearcă” (nu se presupune nimic). [17.5-K59, AC425] Cu `la_data` (data documentului) serviciul e întrebat la acea
+    dată, iar intervalul de înregistrare din răspuns decide (`anaf_api.inregistrat_tva_la`): starea de azi nu se aplică unui document vechi."""
     from core import anaf_api as _anaf
     try:
-        r = _anaf.valideaza_cui([cui])
+        r = _anaf.valideaza_cui([cui], data_interogare=la_data) if la_data else _anaf.valideaza_cui([cui])
     except Exception as e:  # noqa: BLE001 — orice cădere a serviciului ANAF e „nu se poate verifica acum”, spusă contabilului
         _obs.esec_secundar("anaf_platitor_ti", e)
         raise _erori.ServiciuStrainCazut("ANAF nu răspunde acum, deci nu se poate verifica dacă furnizorul %s e înregistrat în scopuri de "
@@ -5086,7 +5087,23 @@ def _platitor_tva_strict(cui):
         m = ("CUI-ul %s nu e găsit la ANAF: taxarea inversă cere un furnizor înregistrat în scopuri de TVA (CF art.331 alin.(1)). Verifică "
              "CUI-ul de pe factură." % cui)
         raise _erori.DateInvalide({"mesaj": m, "erori_campuri": [{"camp": "op-furnizor_cui", "mesaj": m}]})
+    if la_data:
+        return _anaf.inregistrat_tva_la(r[0], la_data)
     return bool(r[0].get("platitor_tva"))
+
+
+def _data_ro_doc(iso):
+    from core.pdf_util import data_ro
+    return data_ro(iso)
+
+
+def _data_document_iso(corp):
+    """Data documentului din corpul cererii ca 'AAAA-LL-ZZ' sau None (o dată greșită se refuză mai jos, lângă câmpul ei)."""
+    from datetime import date as _date
+    try:
+        return _date.fromisoformat(str(corp.get("data") or "")[:10]).isoformat()
+    except ValueError:
+        return None
 
 
 def achizitie_taxare_inversa(tenant_id, corp, ctx):
@@ -5105,15 +5122,28 @@ def achizitie_taxare_inversa(tenant_id, corp, ctx):
     # impozabile înregistrate în scopuri de TVA conform art. 316” către beneficiari înregistrați la fel. Verdictul ANAF e cerut STRICT: fără
     # el (CUI negăsit, ANAF căzut) nu se aplică taxarea inversă din presupunere — înainte, „Nu” scris de om era înlocuit tăcut de ANAF, iar
     # ANAF căzut lăsa „Da” implicit.
-    _tert_pl = _platitor_tva_strict(furnizor_cui) if furnizor_cui else None
+    # [17.5-K59, AC425] CF art.331 alin.(1) cere ambele părți înregistrate în scopuri de TVA la data operațiunii: furnizorul se judecă la data
+    # documentului (serviciul întrebat la acea dată, intervalul din răspuns), nu la ziua de azi.
+    _data_doc = _data_document_iso(corp)
+    _tert_pl = _platitor_tva_strict(furnizor_cui, _data_doc) if furnizor_cui else None
     with db.get_conn() as conn:
         schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
         _uc_comun._cere_luna_deschisa(conn, schema, corp.get("data"))
         with conn.cursor() as cur:
-            rand = repo_firma_profil.platitor_tva(cur, schema)
+            # beneficiarul, la aceeași dată: perioadele TVA din vectorul fiscal, când există; altfel starea din Date firmă
+            rand = repo_firma_profil.platitor_tva(cur, schema, _data_doc)
             beneficiar_tva = bool(rand[0]) if rand else True
+        if furnizor_cui and _data_doc and _tert_pl is False:
+            m = ("Furnizorul %s nu era înregistrat în scopuri de TVA la %s, data facturii. Taxarea inversă se aplică numai când ambele părți "
+                 "sunt înregistrate la data operațiunii (CF art.331 alin.(1), art.316): înregistrează factura în regim normal, cu TVA."
+                 % (furnizor_cui, _data_ro_doc(_data_doc)))
+            raise _erori.DateInvalide({"mesaj": m, "erori_campuri": [{"camp": "op-furnizor_cui", "mesaj": m}]})
+        if _data_doc and not beneficiar_tva:
+            m = ("Firma nu era înregistrată în scopuri de TVA la %s, data facturii. Taxarea inversă se aplică numai când ambele părți sunt "
+                 "înregistrate la data operațiunii (CF art.331 alin.(1), art.316): înregistrează factura în regim normal." % _data_ro_doc(_data_doc))
+            raise _erori.DateInvalide({"mesaj": m, "erori_campuri": [{"camp": "op-data", "mesaj": m}]})
         from core import facturi_api as _fa
         try:
             # [lotul 11, deficiența 440] câmpurile lipsă, CUI-ul și numărul facturii — toate deodată, fiecare lângă câmpul ei
@@ -6340,6 +6370,10 @@ def nota_provizion_ep(tenant_id, corp, ctx):
                 _aj.adauga(cur, schema, int(str(corp["data"])[:4]), _aj.trimestrul(corp["data"]), "P29", nedeductibil,
                            ("Partea nedeductibilă a notei: %s" % d0)[:500], _et.nota(cur, schema, iid), None, iid)
                 info["ajustare_fiscala"] = "Partea nedeductibilă, %s, intră în rezultatul fiscal (D101 rd.29) după validarea notei." % bani(nedeductibil, "lei")
+                if repo_firma_profil.regim_fiscal(cur, schema) == "micro":   # [17.5-K59, AC428] micro: impozitul e pe venituri, nu pe rezultat
+                    info["ajustare_fiscala"] = ("Firma e microîntreprindere: impozitul se calculează pe venituri (CF art.53), deci provizionul nu "
+                                                "schimbă impozitul; partea nedeductibilă (%s) contează numai dacă firma trece la impozitul pe profit."
+                                                % bani(nedeductibil, "lei"))
         conn.commit()
     return _uc_comun.cu_eticheta(schema, {"inregistrare_id": iid,
             "linii": [[a, b, str(c)] for a, b, c in r["linii"]], **info})
@@ -7249,6 +7283,8 @@ def nota_sponsorizare_ep(tenant_id, corp, ctx):
             from datetime import date as _date
             ziua = _date.fromisoformat(str(corp["data"])[:10])
             plafon_ca = _sp.plafon_credit(ca, 0, la_data=ziua)["limita_ca"]
+            with conn.cursor() as cur:
+                _micro = repo_firma_profil.regim_fiscal(cur, schema) == "micro"
             info = {"cifra_afaceri_an": str(ca), "plafon_cifra_afaceri": str(plafon_ca), "in_registru": in_registru,
                     "credit": ("Se scade din impozitul pe profit al anului %d cel mult minimul dintre 0,75%% din cifra de afaceri (acum %s lei: "
                                "%s lei) și 20%% din impozitul pe profit datorat — D101 îl calculează la nivelul anului (rd.27 / rd.43.1). "
@@ -7256,6 +7292,13 @@ def nota_sponsorizare_ep(tenant_id, corp, ctx):
                                % (an, bani(ca), bani(plafon_ca))) if in_registru else
                               "Beneficiarul nu e înscris în Registrul entităților: sponsorizarea e numai cheltuială nedeductibilă (D101 rd.33), "
                               "fără credit fiscal (CF art.25 alin.(4) lit.i))."}
+            if _micro:
+                # [17.5-K59, AC428] microîntreprinderea nu depune D101: creditul de sponsorizare al impozitului micro (CF art.56 alin.(1^1)) e
+                # abrogat de la 01.01.2024 (OUG 115/2023, art. LIII pct.43); nota rămâne cheltuială, fără plafon de profit și fără D177
+                info = {"cifra_afaceri_an": str(ca), "in_registru": in_registru, "regim": "micro",
+                        "credit": "Firma e microîntreprindere: din 2024 sponsorizarea nu mai scade impozitul pe veniturile microîntreprinderii "
+                                  "(CF art.56 alin.(1^1), abrogat de OUG 115/2023, art. LIII pct.43). Nota rămâne cheltuială de sponsorizare (6582), "
+                                  "fără credit fiscal în anul %d." % an}
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
         descr = (corp.get("descriere") or "Sponsorizare %s (6582, nedeductibil, credit fiscal art. 25(4)i)" % beneficiar[1])

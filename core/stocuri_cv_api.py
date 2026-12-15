@@ -82,6 +82,12 @@ def articole(conn, schema, la_data=None):
             if la_data:   # [17.5-F12, pct. 8] scripticul la data aleasă în fereastra inventarului (prefixul mișcărilor de până la ea)
                 c_d, v_d = sold_la_data(_sl.miscari(cur, schema, a["id"]), la_data)
                 out[-1]["la_data"] = {"data": str(la_data)[:10], "cantitate": str(c_d), "valoare": str(v_d)}
+                # [17.5-K59, AC770] și stocul validat la acea dată (numai mișcările în evidență), pentru reconcilierea lunii alese
+                try:
+                    c_vd, v_vd = sold_la_data(valide, la_data) if fv is not None else (None, None)
+                except ValueError:
+                    c_vd = v_vd = None
+                out[-1]["la_data"]["validat"] = None if v_vd is None else {"cantitate": str(c_vd), "valoare": str(v_vd)}
         lex = _lexicon()
         for o in out:
             o["observatii"] = observatii_articol(o, lex)
@@ -136,16 +142,25 @@ def dubluri(arts):
     return [{"denumire": v[0]["denumire"], "articole": [x["id"] for x in v]} for v in grup.values() if len(v) > 1]
 
 
-def reconciliere(conn, schema, articole_lista=None):
+def reconciliere(conn, schema, articole_lista=None, la_data=None):
     """[lotul 14, deficiența 696] Stocul validat din fișele de magazie față de balanță, pe contul de stoc al articolelor (371, 301, …):
     [{cont, sold_contabil, valoare_validata, valoare_ciorna, diferenta, ok}]. Aceeași citire a soldului ca `uc_tenants.verificare_stocuri`
     (soldul preluat + rulajul notelor VALIDATE): o diferență nenulă înseamnă o mișcare fără notă sau o notă fără mișcare, nu o ciornă —
-    ciornele sunt separate (`valoare_ciorna`)."""
+    ciornele sunt separate (`valoare_ciorna`). [17.5-K59, AC770] Cu `la_data` (ultima zi a lunii alese), fișele și balanța se socotesc la
+    acea zi (articolele cerute cu aceeași dată poartă `la_data.validat`); rândul poartă și `la_data`."""
     from core import repo_contabilitate
-    arts = articole_lista if articole_lista is not None else articole(conn, schema)
+    arts = articole_lista if articole_lista is not None else articole(conn, schema, la_data)
     pe_cont = {}
     for a in arts:
         c = pe_cont.setdefault(a["cont_stoc"], {"valid": Decimal("0"), "ciorna": Decimal("0"), "necalculat": 0})
+        if la_data:
+            ld = a.get("la_data") or {}
+            if not ld.get("validat"):
+                c["necalculat"] += 1
+                continue
+            c["valid"] += Decimal(ld["validat"]["valoare"])
+            c["ciorna"] += Decimal(ld["valoare"]) - Decimal(ld["validat"]["valoare"])
+            continue
         if a["valoare_validata"] is None:
             c["necalculat"] += 1
             continue
@@ -155,7 +170,7 @@ def reconciliere(conn, schema, articole_lista=None):
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         for cont, v in sorted(pe_cont.items()):
             sold = Decimal(str(repo_contabilitate.sold_initial_pe_cont(cur, schema, cont)["si"]))
-            r = repo_contabilitate.rulaj_pe_cont_stoc(cur, schema, cont, cont)
+            r = repo_contabilitate.rulaj_pe_cont_stoc(cur, schema, cont, cont, str(la_data)[:10] if la_data else None)
             sold += Decimal(str(r["d"])) - Decimal(str(r["c"]))
             q = lambda x: x.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             dif = q(sold - v["valid"])
@@ -171,7 +186,8 @@ def reconciliere(conn, schema, articole_lista=None):
                         cauze.append({"fel": "alta_valoare_in_nota", "data": m["data"].isoformat(), "tip": m["tip"], "document": m["document"],
                                       "valoare": str(m["valoare"]), "valoare_nota": str(m["valoare_nota"]), "nota_id": m["inregistrare_id"]})
             out.append({"cont": cont, "sold_contabil": str(q(sold)), "valoare_validata": str(q(v["valid"])), "valoare_ciorna": str(q(v["ciorna"])),
-                        "diferenta": str(dif), "ok": abs(dif) <= _common._CENT and not v["necalculat"], "necalculat": v["necalculat"], "cauze": cauze})
+                        "diferenta": str(dif), "ok": abs(dif) <= _common._CENT and not v["necalculat"], "necalculat": v["necalculat"], "cauze": cauze,
+                        "la_data": str(la_data)[:10] if la_data else None})
     return out
 
 

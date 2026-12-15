@@ -128,6 +128,40 @@ class RezultatD101:
     d_rec: int = 0
     rectificativa: object = None
     depunere_anterioara_nr: object = None
+    # [17.5-K59, AC439] rezumatul pasului 2: din ce e făcută cifra (rd.1–5, ajustări, rd.40, rd.41, rd.50, rd.52 / rd.53), cu sursa fiecăreia
+    sinteza: list = field(default_factory=list)
+    chelt_impozit_691: int = 0
+    d177: dict = field(default_factory=dict)   # [17.5-K59, AC444] suma maximă redirecționabilă prin D177, cu sursa și scăderile
+
+
+def sinteza_d101(res):
+    """[17.5-K59, AC439] Rezumatul D101 pe rândurile formularului (OPANAF 206/2025), în lei, cu sursa fiecărei cifre. PURĂ."""
+    from core.pdf_util import bani as _b
+    P = res.P
+    g = lambda k: int(P.get(k, 0) or 0)
+    venituri, cheltuieli = g("P1") + g("P4"), g("P2") + g("P5")
+    linii = ["Venituri %s, cheltuieli %s (rd.1 + rd.4, rd.2 + rd.5; din notele validate ale anului %d): rezultat contabil %s."
+             % (_b(venituri, "lei"), _b(cheltuieli, "lei"), res.an, _b(venituri - cheltuieli, "lei")),
+             "Profit impozabil (rd.40): %s, după ajustările fiscale ale anului (Registrul de evidență fiscală și formularul)." % _b(g("P40"), "lei"),
+             "Impozit pe profit (rd.41): %s; impozit datorat după credite și scutiri (rd.48): %s." % (_b(g("P41"), "lei"), _b(g("P48"), "lei")),
+             "Impozit declarat pentru anul %d prin D100 (rd.50): %s." % (res.an, _b(g("P50"), "lei"))]
+    if g("P53"):
+        linii.append("Diferență de recuperat (rd.53): %s." % _b(g("P53"), "lei"))
+    else:
+        linii.append("Diferență de plată (rd.52): %s." % _b(g("P52"), "lei"))
+    return linii
+
+
+def plafon_d177(res, cifra_afaceri, la_data):
+    """[17.5-K59, AC444] Suma maximă redirecționabilă prin D177 din D101 (CF art.25 alin.(4) lit.i), OPANAF 3562/2024): plafonul =
+    min(0,75% din cifra de afaceri; 20% din impozitul pe profit, rd.41), minus creditul de sponsorizare scăzut deja în D101 (rd.43.1),
+    niciodată sub zero. -> {cifra_afaceri, impozit, limita_ca, limita_impozit, plafon, credit_folosit, ramas} (lei, întregi)."""
+    from core import sponsorizari as _sp
+    imp = _i(res.P.get("P41", 0) or 0)
+    p = _sp.plafon_credit(cifra_afaceri or 0, imp, la_data=la_data)
+    credit = _i(res.P.get("P431", 0) or 0)
+    return {"cifra_afaceri": str(cifra_afaceri or 0), "impozit": imp, "limita_ca": str(p["limita_ca"]), "limita_impozit": str(p["limita_impozit"]),
+            "plafon": str(p["plafon"]), "credit_folosit": credit, "ramas": str(max(Decimal(str(p["plafon"])) - credit, Decimal("0")))}
 
 
 # Campurile P de INTRARE: baza contabila (P1,P2,P4,P5 - din pull) + ajustari fiscale (restul,
@@ -662,6 +696,9 @@ def genereaza(conn, schema, perioada, manual=None):
     from core.d101_reconciliere import verifica_reconciliere as _vr101
     _vr101(conn, schema, perioada, res, manual)
     _rect.aplica(res, _rect.stabileste(conn, schema, "d101", perioada.an, bifata=_bifata))   # [C77]
+    res.sinteza = sinteza_d101(res)   # [17.5-K59, AC439] rezumatul pasului 2, lângă rândurile detaliate
+    res.d177 = plafon_d177(res, r.get("cifra_afaceri", 0), _dt.date(perioada.an, 12, 31))   # [17.5-K59, AC444] propunerea D177 din D101
+    res.chelt_impozit_691 = _imp_691   # [17.5-K59, AC439] pentru «Față de contabilitate»: impozitul înregistrat în 691
     xml = build_xml(res)
     from core.reconciliere_emis import verifica_total_plata_a as _vte
     _vte("d101", xml, res.total_plata_a)   # poarta pe ARTEFACT: totalPlata_A parsat din emis == res

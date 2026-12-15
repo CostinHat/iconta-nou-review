@@ -83,7 +83,7 @@ async function _existaPas(corp, firma, strat, nav = null) {
           an = z.getFullYear(); luna = z.getMonth() + 1;
         }
       } catch { /* fără dată citită: luna de lucru */ }
-      const { deschideBalanta } = await import("./firme.js?v=517098cf68");
+      const { deschideBalanta } = await import("./firme.js?v=caec00e840");
       await deschideBalanta(nav, firma.tenant_id, an, luna);
     });
     el.append(" ", b);
@@ -967,8 +967,8 @@ async function formularVectorFirma(corp, nav, f) {
       <div class="vf-grup">
         <div class="vf-eticheta">Opera\u021biuni intracomunitare? <span class="oblig">*</span></div>
         <span class="camp-ajutor">Livr\u0103ri, achizi\u021bii sau prest\u0103ri c\u0103tre/de la parteneri din UE.
-          D390 se depune numai pentru lunile \u00een care exist\u0103 astfel de opera\u021biuni (instruc\u021biuni
-          completare D390, anexa OPANAF 394/2017, pct. 1.2).</span>
+          D390 se depune numai pentru lunile \u00een care exist\u0103 astfel de opera\u021biuni (CF art. 325; instruc\u021biunile
+          de completare a D390, anexa 2 la OPANAF 705/2020, pct. 1.2).</span>
         <div class="vf-optiuni" id="vf-ic">
           <button class="vf-opt ${ic === true ? "vf-on" : ""}" data-v="da">Da</button>
           <button class="vf-opt ${ic === false ? "vf-on" : ""}" data-v="nu">Nu</button>
@@ -989,7 +989,7 @@ async function formularVectorFirma(corp, nav, f) {
         <div id="vf-per-mesaj"></div>
       </div>
       <div class="mig-eroare" id="vf-eroare"></div>
-      <button class="buton-primar mig-buton" id="vf-salveaza" data-actiune="POST /tenants/{tenant_id}/vector" style="margin-top:8px">Salveaz\u0103 vectorul</button>
+      <button class="buton-primar mig-buton" id="vf-salveaza" data-actiune="POST /tenants/{tenant_id}/vector" data-actiune-principala style="margin-top:8px">Salveaz\u0103 vectorul</button>
     </div>
   `;
   legaPerioadeVector(corp, f);
@@ -2661,6 +2661,12 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
   const PASI = [
     { titlu: "Vector fiscal", desc: "TVA, regim, intracomunitar", strat: "vector_fiscal", fn: (c, n) => formularVectorFirma(c, n, firma) },
     { titlu: "Solduri ini\u021biale", desc: "Balan\u021ba de deschidere", strat: "solduri", fn: (c, n) => importSolduriFirma(c, n, firma) },
+    // [17.5-K59, AC797] după solduri: Date firmă, cu lipsurile care opresc emiterea și declarațiile (capitalul propus din 1012, de confirmat)
+    { titlu: "Date firmă", desc: "Forma juridică, capitalul, banca, declarantul — ce lipsește oprește facturile și declarațiile", strat: "date_firma", fn: async (c, n) => {
+        c.innerHTML = `<p class="ecran-nota">Se încarcă Date firmă: forma juridică, capitalul social, contul bancar și declarantul…</p>`;
+        const { randeazaDateFirma } = await import("./date_firma.js?v=8ec9d4d975");
+        return randeazaDateFirma(c, n, firma.tenant_id, { inapoiLa: "Import date" });
+      } },
     { titlu: "Solduri parteneri", desc: "4111/401 pe client \u0219i furnizor", strat: "solduri_parteneri", fn: (c, n) => importParteneriFirma(c, n, firma) },
     { titlu: "Salaria\u021bi", desc: "Nume, CNP, salariu, contract", strat: "salariati", fn: (c, n) => importSalariatiFirma(c, n, firma) },
     { titlu: "Asocia\u021bi", desc: "Nume, cot\u0103 % (D205)", strat: "asociati", fn: (c, n) => importAsociatiFirma(c, n, firma) },
@@ -2679,7 +2685,7 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
   // [368 / 371] fiecare pas are stratul lui; aplicabilitatea pe regim vine NUMAI din `/migrare/straturi` (`migrare_api.STRATURI_META`)
   // ascunde straturile neaplicabile regimului (ex: PFA nu vede partida dubla). aplicabile = garantat
   // non-null aici (altfel am iesit mai sus cu stare-goala) -> filtram mereu, fara "arata tot".
-  const pasiVizibili = PASI.filter((p) => aplicabile.includes(p.strat) || p.strat === "audit_preluare");
+  const pasiVizibili = PASI.filter((p) => aplicabile.includes(p.strat) || p.strat === "audit_preluare" || p.strat === "date_firma");
   // [lotul 13, 663 / 580 / 664] starea fiecărui pas al firmei (gata / obligatoriu / nu e cazul / dacă e cazul) și ce s-a adus deja
   const stare = await _starePreluare(firma.tenant_id);
   const pasi = (stare && stare.pasi) || {};
@@ -2701,6 +2707,7 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
     const _act = p.actiune || (STRATURI.find((s) => s.cheie === p.strat) || {}).actiune;
     if (_act) rand.dataset.actiune = _act;
     if (p.strat === "audit_preluare") rand.dataset.faraActiune = "deschide auditul de preluare al firmei";
+    if (p.strat === "date_firma") rand.dataset.faraActiune = "deschide Date firmă; salvarea de acolo poartă acțiunea";   // [17.5-K59, AC797]
     const ps = pasi[p.strat];
     const sursa = _sursaPreluare(p.strat, stare && stare.date_preluare);
     rand.innerHTML = `

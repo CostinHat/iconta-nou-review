@@ -188,10 +188,12 @@ def _nirurile_lunii(ecran):
 
 
 def _rand_stoc(ecran, articol):
-    """Rândul articolului din „Situația stocului”: [articol, UM, gestiune, cantitate, CMP, valoare, în ciornă]."""
+    """Rândul articolului din „Situația stocului”, pe capul coloanei: {„Cantitate”: …, „Valoare (lei)”: …, „În ciornă (lei)”: …}.
+    [17.5-T] actualizat la AC773 (coloanele «Situația stocului» se citesc după antet: «Gestiune» apare numai când articolele au gestiuni, static/js/ecrane/firme.js::randeazaSituatiaStocului)"""
     return ecran.pg.evaluate("(a) => { const f = [...document.querySelectorAll('.fereastra')].pop(); "
+                             "const cap = [...f.querySelectorAll('#s-situatie-tabel thead th')].map((c) => c.innerText.trim()); "
                              "const tr = [...f.querySelectorAll('#s-situatie-tabel tbody tr')].find((r) => r.cells[0].innerText.trim() === a); "
-                             "return tr ? [...tr.cells].map((c) => c.innerText.trim()) : null; }", articol)
+                             "return tr ? Object.fromEntries([...tr.cells].map((c, i) => [cap[i], c.innerText.trim()])) : null; }", articol)
 
 
 # ── 99–113: NIR respins, refăcut, coada ─────────────────────────────────────────────────────────────────────────────────
@@ -206,7 +208,7 @@ def test_def_99_nir_respins_scade_marfa_din_stoc(patron, firma_cv):
     rand = _rand_stoc(patron, "Marfa D99")
     # [lotul 14, 687] tabelul arată stocul VALIDAT și, separat, valoarea din ciornă: NIR-ul asistentului așteaptă validarea, deci apare cu 0
     # validat și 550,00 în „În ciornă” (coloanele: Articol, UM, Gestiune, Cantitate, CMP, Valoare, În ciornă)
-    assert (rand[3], rand[5], rand[6]) == ("0", "0,00", "550,00"), rand
+    assert (rand["Cantitate"], rand["Valoare (lei)"], rand["În ciornă (lei)"]) == ("0", "0,00", "550,00"), rand   # [17.5-T] actualizat la AC773 (coloanele «Situația stocului» se citesc după antet: «Gestiune» apare numai când articolele au gestiuni, static/js/ecrane/firme.js::randeazaSituatiaStocului)
     patron.captura("inainte")
     _coada(patron)
     card = _card_coada(patron, firma_cv, "NIR nr D99 ")   # [lotul 12, 622] rândul NIR-ului în „Note de validat”, „Respinge” pe rând
@@ -218,7 +220,7 @@ def test_def_99_nir_respins_scade_marfa_din_stoc(patron, firma_cv):
     _stocuri(patron, firma_cv)
     rand = _rand_stoc(patron, "Marfa D99")
     patron.captura("dupa")
-    assert (rand[3], rand[5], rand[6]) == ("0", "0,00", "—"), rand      # respins: nici validat, nici în ciornă (intrarea stornată)
+    assert (rand["Cantitate"], rand["Valoare (lei)"], rand["În ciornă (lei)"]) == ("0", "0,00", "—"), rand      # respins: nici validat, nici în ciornă (intrarea stornată); [17.5-T] actualizat la AC773 (coloanele «Situația stocului» se citesc după antet: «Gestiune» apare numai când articolele au gestiuni, static/js/ecrane/firme.js::randeazaSituatiaStocului)
 
 
 def _card_coada(ecran, firma, text):

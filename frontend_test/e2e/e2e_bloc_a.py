@@ -1418,7 +1418,10 @@ def test_def_26_banca_spune_exact_ce_a_importat_si_ce_nota_a_creat(patron, firma
     pg.wait_for_function("() => document.querySelector('#bk-mesaj').innerText.includes('importate')", timeout=30000)
     mesaj = pg.inner_text("#bk-mesaj")
     patron.captura("import")
-    assert "2 linii importate: 0 potriviri exacte, 0 potriviri parțiale, 2 fără potrivire" in mesaj, mesaj
+    # [17.5-T] actualizat la AC538 / AC774 (comisionul băncii se numără separat de liniile fără potrivire, fiecare categorie cu explicația ei:
+    # static/js/ecrane/firme.js, funcția mesajului de import «linii importate»)
+    assert ("2 linii importate: 0 potriviri exacte, 0 potriviri parțiale, 1 fără potrivire (încasări sau plăți fără factură potrivită: alege "
+            "factura sau contează pe nota propusă), 1 operațiune a băncii (comision, dobândă: se contează pe nota propusă, fără factură).") in mesaj, mesaj
     pg.locator("#bk-lista tbody.tn-nota", has_text="Comision administrare cont E2E 26").locator("[data-cont]").click()
     pg.wait_for_function("() => document.querySelector('#bk-mesaj').innerText.includes('creat')", timeout=20000)
     mesaj = pg.inner_text("#bk-mesaj")

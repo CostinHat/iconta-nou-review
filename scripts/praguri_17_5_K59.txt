@@ -1,0 +1,81 @@
+produs
+lot: 17.5-K59
+max hook 96
+max poarta_verificator 88
+max poarta_pytest 1000
+max poarta_plasa 8943
+runde_verificator_max: 2
+sursa pragurilor 17.5-K59: generate de scripts/praguri_automate.py la 2026-12-15T02:34:58+02:00 din .lot_jurnal.log; loturi folosite: 17.5-L23, 17.5-K58, 17.5-U756 (3)
+  hook: maxim 80 s (lotul 17.5-U756, rularea 624621-1797283245616) din 11 rulari complete, 0 rulari «intrerupt» ignorate, prag 96 s
+  poarta_verificator: maxim 73 s (lotul 17.5-U756, rularea 639992-1797283770160) din 4 rulari complete, 0 rulari «intrerupt» ignorate, prag 88 s
+  poarta_pytest: maxim 833 s (lotul 17.5-U756, rularea 639992-1797283843926) din 4 rulari complete, 0 rulari «intrerupt» ignorate, prag 1000 s
+  poarta_plasa: maxim 7452 s (lotul 17.5-U756, rularea 639992-1797284676750) din 4 rulari complete, 0 rulari «intrerupt» ignorate, prag 8943 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_declaratii_17_5_J.py frontend_test/e2e/e2e_piese_17_5_H2.py frontend_test/e2e/e2e_pilot_17_5_X.py frontend_test/e2e/e2e_pilot_x05.py frontend_test/e2e/e2e_pozitii_validate.py
+durata_istoric frontend_test/e2e/e2e_declaratii_17_5_J.py 135 docs/dovezi/17_5_U756/baza.json
+durata_istoric frontend_test/e2e/e2e_piese_17_5_H2.py 105 docs/dovezi/17_5_U756/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_X.py 108 docs/dovezi/17_5_U756/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_x05.py 185 docs/dovezi/17_5_U756/baza.json
+durata_istoric frontend_test/e2e/e2e_pozitii_validate.py 175 docs/dovezi/17_5_U756/baza.json
+fisiere_permise:
+  core/anaf_api.py
+  core/control_incrucisat.py
+  core/d100.py
+  core/d101.py
+  core/d101_reconciliere.py
+  core/d104.py
+  core/d177.py
+  core/d208.py
+  core/d212.py
+  core/d216.py
+  core/d300_reconciliere.py
+  core/d311.py
+  core/d318.py
+  core/d394.py
+  core/d603.py
+  core/d710.py
+  core/declaratii_api.py
+  core/declaratii_speciale.py
+  core/firma_profil_api.py
+  core/inchidere_luna.py
+  core/inchidere_lunara.py
+  core/istoric_declaratii_import_api.py
+  core/ops_valuta.py
+  core/provizioane.py
+  core/reconciliere.py
+  core/repo_contabilitate.py
+  core/repo_d101_reconciliere.py
+  core/repo_d300_reconciliere.py
+  core/repo_d394.py
+  core/repo_declaratii.py
+  core/repo_firma_profil.py
+  core/repo_stocuri.py
+  core/scadente.py
+  core/sponsorizari.py
+  core/stocuri_cv.py
+  core/stocuri_cv_api.py
+  core/uc_comun.py
+  core/uc_declaratii.py
+  core/uc_tenants.py
+  core/vector_fiscal_api.py
+  core/vector_fiscal_perioade.py
+  frontend_test/e2e/e2e_bloc_a.py
+  frontend_test/e2e/e2e_bloc_c.py
+  frontend_test/e2e/e2e_bloc_d.py
+  frontend_test/e2e/e2e_bloc_e.py
+  frontend_test/e2e/e2e_comanda_1310.py
+  frontend_test/e2e/e2e_lot10b_stoc.py
+  frontend_test/e2e/e2e_lot11_b.py
+  frontend_test/e2e/e2e_lot92.py
+  docs/dovezi/17_5_K59/ (nou)
+  scripts/praguri_17_5_K59.txt (nou)
+  core/test_regresii_17_5_K59.py (nou)
+  frontend_test/e2e/e2e_receptie_17_5_K59.py (nou; exclus din plasa: rulare separata E/C)
+  DEFICIENTE.md
+  PREDARE_LANT.md
+  static/
+  frontend_test/e2e/e2e_declaratii_17_5_J.py
+  frontend_test/e2e/e2e_piese_17_5_H2.py
+  frontend_test/e2e/e2e_pilot_17_5_X.py
+  frontend_test/e2e/e2e_pilot_x05.py
+  frontend_test/e2e/e2e_pozitii_validate.py

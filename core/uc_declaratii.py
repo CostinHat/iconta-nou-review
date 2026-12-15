@@ -34,6 +34,8 @@ def declaratii_tipuri(tenant_id, ctx, *, doar_disponibilitate=False):
             antet = repo_declaratii.antet_firma(cur)   # [lotul 13, 636 / 594] precompletarea formularelor manuale din Date firmă
             monede = None if doar_disponibilitate else repo_declaratii.monede_bnr(cur)   # [lotul 13, 636] moneda D318 din lista BNR
             oss = repo_declaratii.inregistrat_oss(cur)   # [595.1, 14.2] „Înregistrată în regimul special OSS” din Date firmă
+            from core import vector_fiscal_perioade as _vfp
+            tva_incheiata = _vfp.tva_incheiata_la(cur, schema)   # [17.5-K59, AC444] D311: data anulării cunoscută din vector
         _vec = ({"tip_firma": row[0], "tip_decont": row[1], "platitor_tva": row[2],
                  "operatiuni_ic": row[3], "regim_fiscal": row[4],   # [R94] regimul intra in vector
                  "inreg_art317": antet["inreg_art317"],            # [lotul 13, 595] D398 cere codul art.316 / art.317
@@ -57,6 +59,21 @@ def declaratii_tipuri(tenant_id, ctx, *, doar_disponibilitate=False):
         _tipuri = [t for t in _tipuri if t != "d398"]
     elif _oss == "de_lamurit" and "d398" in _tipuri and "d398" not in _neap:
         _de_lamurit["d398"] = declaratii_api.DE_LAMURIT_OSS
+    # [17.5-K59, AC446] profilul fiscal neclar nu oferă deodată declarații care se exclud: regimul de impunere necompletat face D100 / D101 / D177
+    # «de lămurit», plătitorul de TVA nedeclarat face D300 / D301 / D311 / D394 / D318 «de lămurit», fiecare cu pasul din Date firmă; o firmă pe
+    # profit care datorează D100 trimestrial și D101 anual nu e atinsă (regimul ei e completat)
+    if row and str(row[0] or "").lower() != "pfa":
+        if not str(_vec.get("regim_fiscal") or "").strip():
+            for _t in ("d100", "d101", "d177"):
+                if _t in _tipuri and _t not in _neap:
+                    _de_lamurit[_t] = "de lămurit — alege în Date firmă regimul de impunere (microîntreprindere sau impozit pe profit)"
+        if _vec.get("platitor_tva") is None:
+            for _t in ("d300", "d301", "d311", "d394", "d318"):
+                if _t in _tipuri and _t not in _neap:
+                    _de_lamurit[_t] = "de lămurit — răspunde în Date firmă la „Plătitoare de TVA” (înregistrarea în scopuri de TVA)"
+    # [17.5-K59, AC446] D710 corectează D100: unde D100 nu se datorează, nici D710 (motivul D100, spus)
+    if "d100" in _neap and "d710" in _tipuri:
+        _neap["d710"] = "D710 nu se datorează — corectează D100, pe care firma nu o depune: " + _neap["d100"]
     if doar_disponibilitate:
         return {"tipuri": _tipuri, "neaplicabile": _neap}
     return {"tipuri": _tipuri,
@@ -70,6 +87,7 @@ def declaratii_tipuri(tenant_id, ctx, *, doar_disponibilitate=False):
             "obligatii_d110": _obligatii_d110(),   # [17.5-Q, AC133] codurile D110 cu denumirea din documentul ANAF D110
             # [lotul 13, 636 / 594] Date firmă pentru formularele manuale (D318, D398 …): ecranul le pune în câmpuri, vizibile și modificabile
             "firma": {**{k: v for k, v in antet.items() if k not in ("platitor_tva", "inreg_art317")}, "cod_tva": _cod_tva_firma(antet),
+                      "tva_incheiata_la": tva_incheiata,
                       "d216_cladiri": declaratii_api.d216.permite_cladiri(_vec.get("tip_firma")),
                       "d216_plafoane": declaratii_api.d216.PLAFOANE},
             # [17.5-K5, AC436] grupul «Declarații speciale»: fișele cu întrebarea, motivul «Nu», câmpurile și valorile din Date firmă ale firmei alese
@@ -131,7 +149,32 @@ def _datorate_firmei(tenant_id, ctx):
         from core import observare as _obs
         _obs.esec_secundar("datoratele firmei in selectorul de declaratii", _e)
         return []
-    return sorted((ev or {}).get("termene") or [], key=lambda d: (d["termen"], d["tip"]))
+    return [_marcheaza_neincheiata(d, azi_ro()) for d in sorted((ev or {}).get("termene") or [], key=lambda d: (d["termen"], d["tip"]))]
+
+
+def _marcheaza_neincheiata(d, azi):
+    """[17.5-K59, AC443] Perioada care nu s-a încheiat încă (ultima ei zi e azi sau mai târziu) nu se poate genera: rândul o spune
+    (`neincheiata`, cu data de la care se poate genera), ca lista și generatorul să arate aceeași stare. Restul rândului rămâne neschimbat."""
+    import calendar as _cal
+    from datetime import date as _date, timedelta as _td
+    try:
+        sfarsit = _date(int(d["an"]), int(d["luna"]), _cal.monthrange(int(d["an"]), int(d["luna"]))[1])
+    except (KeyError, TypeError, ValueError):
+        return d
+    if sfarsit < azi:
+        return d
+    return dict(d, neincheiata=True, restanta=False, se_genereaza_din=(sfarsit + _td(days=1)).isoformat())
+
+
+#: [17.5-K59, AC446 / AC451] declarațiile care se depun numai într-o calitate pe care profilul firmei nu o dovedește: calitatea se confirmă
+#: la pasul 1 («Da» pe ciorna declarației) și ajunge în cerere (`date_extra.calitate_confirmata`); fără ea, nicio declarație nu iese
+CALITATE_CERUTA = {
+    "d104": ("D104 nu se generează: o depune numai asociatul desemnat al unei asocieri fără personalitate juridică, în numele asocierii "
+             "(OPANAF 1950/2012). Confirmă la pasul 1 că firma este asociatul desemnat; dacă nu este, firma nu depune D104."),
+    "d208": ("D208 nu se generează: o depun numai notarii publici, lunar, până la 25 a lunii următoare autentificării transferurilor de "
+             "proprietăți imobiliare (CF art. 113). Confirmă la pasul 1 că firma este birou notarial; completarea unei tranzacții nu "
+             "dovedește calitatea de notar."),
+}
 
 
 def poarta_cererii(conn, schema, tip, body, xml, res):
@@ -147,6 +190,12 @@ def poarta_cererii(conn, schema, tip, body, xml, res):
     # [lotul 13, 656 + comanda 13.1 pct.5] verificarea proprie a cifrelor (impozit ≤ bază, cota legii), înaintea validatorului ANAF
     from core import verificare_bun_simt as _vbs
     _vbs.poarta(tip, body, res, conn)
+    if tip in CALITATE_CERUTA and (body.get("date_extra") or {}).get("calitate_confirmata") != "da":   # [17.5-K59, AC446 / AC451]
+        raise ValueError(CALITATE_CERUTA[tip])
+    if tip == "d710":   # [17.5-K59, AC447] D710 numai peste D100 depusă, pe codurile și cu sumele ei inițiale
+        from core import d710 as _d710
+        from core.common import Perioada as _Per
+        _d710.poarta_initiala(conn, schema, _Per(int(body["an"]), trim=body.get("trim")), {"obligatii": body.get("obligatii")})
     from core import rectificativa as _rect
     if tip in _rect.CU_DIFERENTE:   # [lotul 12 / 13, C19] D394, D112: rectificativa numai la cerere, după diferențe
         _rect.poarta_diferente(conn, schema, tip, body, xml, res)
@@ -264,6 +313,8 @@ def fata_de_balanta(conn, schema, tip, res):
     """[17.5-Q12, F031] D300: cifrele decontului de pe pasul 2 față de notele validate ale aceleiași perioade, citite la același moment, cu
     notele în ciornă care explică fiecare diferență (`control_incrucisat.fata_de_balanta`). Celelalte declarații: None. O eroare a comparației
     nu oprește pasul 2 (comparația e o explicație, nu o condiție a generării): None."""
+    if tip == "d101":
+        return _fata_de_balanta_d101(conn, schema, res)
     if tip != "d300":
         return None
     from core import control_incrucisat as _ci
@@ -271,6 +322,31 @@ def fata_de_balanta(conn, schema, tip, res):
         return _ci.fata_de_balanta(conn, schema, res)
     except Exception:
         return None
+
+
+def _fata_de_balanta_d101(conn, schema, res):
+    """[17.5-K59, AC439] D101 față de contabilitate, aceeași formă ca la D300 ({perioada, constatari: [{cont, stare, mesaj}]}): veniturile și
+    cheltuielile declarate (rd.1, rd.2, rd.4, rd.5) față de recalculul separat din balanță (`d101_reconciliere`, note validate), și impozitul
+    calculat (rd.41) față de cheltuiala cu impozitul înregistrată în 691; fiecare diferență cuantificată, cu ce o explică."""
+    from core import d101_reconciliere as _r
+    from core.pdf_util import bani as _b
+    try:
+        exp = _r._baza_contabila_independenta(conn, res.an, schema)
+    except Exception:   # noqa: BLE001 — comparația e o explicație, nu o condiție a generării
+        return None
+    constatari = []
+    for p, nume, cont in (("P1", "Venituri din exploatare (rd.1)", "7"), ("P2", "Cheltuieli de exploatare (rd.2)", "6"),
+                          ("P4", "Venituri financiare (rd.4)", "76"), ("P5", "Cheltuieli financiare (rd.5)", "66")):
+        gen, bal = int(res.P.get(p, 0) or 0), int(exp.get(p, 0) or 0)
+        constatari.append({"cont": cont, "stare": "verde" if gen == bal else "galben",
+                           "mesaj": "%s: %s în declarație, %s în balanță%s." % (nume, _b(gen, "lei"), _b(bal, "lei"),
+                                                                              "" if gen == bal else ", diferență %s (rând completat de mână)" % _b(gen - bal, "lei"))})
+    imp, i691 = int(res.P.get("P41", 0) or 0), int(getattr(res, "chelt_impozit_691", 0) or 0)
+    constatari.append({"cont": "691", "stare": "verde" if imp == i691 else "galben",
+                       "mesaj": "Impozit pe profit calculat (rd.41): %s; cheltuiala cu impozitul înregistrată în contul 691 pe %d: %s%s." % (
+                           _b(imp, "lei"), res.an, _b(i691, "lei"),
+                           "" if imp == i691 else ", diferență %s — se înregistrează nota 691 = 4411 pentru diferență, la închiderea anului" % _b(imp - i691, "lei"))})
+    return {"perioada": "anul %d" % res.an, "constatari": constatari}
 
 
 def blocaj_documente(conn, schema, tip, res):
@@ -281,6 +357,9 @@ def blocaj_documente(conn, schema, tip, res):
     elif tip == "d394":
         for grup in getattr(res, "documente_excluse", ()):
             motive.append(grup["cauza"] + ". Completează documentele și generează din nou.")
+            documente.extend(grup["facturi"])
+        for grup in getattr(res, "identitati_ambigue", ()):   # [17.5-K59, AC440] R218.4: nicio denumire aleasă de aplicație
+            motive.append(grup["cauza"] + ", apoi generează din nou (ANAF respinge declarația cu două denumiri pe același CUI, regula R218.4).")
             documente.extend(grup["facturi"])
     elif tip == "d406":
         from datetime import timedelta
@@ -342,6 +421,7 @@ def campuri_rezultat(tip, res):
         "note_rezultat": getattr(res, "note_rezultat", None) or [],   # canal neutru (fapte despre rezultat); [] pt declaratiile fara canal
         "sinteza": [luna_doua_cifre(x) for x in (getattr(res, "sinteza", None) or [])],   # [08.10, V5] rezumatul, pe canalul lui (nu avertisment); [17.5-Q12, F028] luna „09/2026”
         "rectificativa": getattr(res, "rectificativa", None),   # [lotul 11, C77] „Rectificativă la declarația depusă …”
+        "d177": getattr(res, "d177", None) or None,   # [17.5-K59, AC444] D101: suma maximă redirecționabilă prin D177, cu sursa și scăderile
         # [poarta_gol_v1 27.07.2026] cate operatiuni are declaratia; None = nu se poate
         # numara (d101/d112). Ecranul pune o poarta la 0, ca declaratia goala legitima
         # sa nu mai arate identic cu cea golita de un query rupt.
@@ -358,7 +438,8 @@ def campuri_rezultat(tip, res):
 def documente_avertismente(res):
     """[17.5-Q10, F034 / F035] Grupurile de documente ale avertismentelor D394 / D406 (folosite și de controlul documentelor incomplete):
     [{cauza, facturi: [{factura_id, eticheta}], note: [{nota_id, eticheta, data}]}]. PURĂ: citește numai rezultatul motorului."""
-    grupuri = [{"cauza": g["cauza"], "facturi": g["facturi"], "note": []} for g in (getattr(res, "documente_excluse", None) or [])]   # D394, F034
+    grupuri = [{"cauza": g["cauza"], "facturi": g["facturi"], "note": []}
+               for g in (getattr(res, "documente_excluse", None) or []) + (getattr(res, "identitati_ambigue", None) or [])]   # D394, F034, AC440
     nj = [x for x in (getattr(res, "nepotriviri_jurnal", None) or []) if len(x) == 4]
     fara = [{"factura_id": i, "eticheta": "factura %s" % nr} for nr, _fl, fn, i in nj if fn is None]
     alte = [{"factura_id": i, "eticheta": "factura %s" % nr} for nr, _fl, fn, i in nj if fn is not None]

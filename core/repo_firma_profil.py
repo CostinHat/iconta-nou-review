@@ -68,7 +68,14 @@ def cui_firma_3(cur, schema):
     return cur.fetchone()
 
 
-def platitor_tva(cur, schema):
+def platitor_tva(cur, schema, la_data=None):
+    """Înregistrarea firmei în scopuri de TVA: (bool,). [17.5-K59, AC425] Cu `la_data` ('AAAA-LL-ZZ'), perioadele TVA din vectorul fiscal
+    decid la acea dată, când există (`vector_fiscal_perioade.acopera_data`); fără ele rămâne valoarea din Date firmă."""
+    if la_data:
+        from core import vector_fiscal_perioade as _vfp
+        la_data_vector = _vfp.acopera_data(cur, schema, "tva", la_data)
+        if la_data_vector is not None:
+            return (la_data_vector,)
     cur.execute(f"SELECT COALESCE(platitor_tva, true) FROM {schema}.firma_profil LIMIT 1")
     return cur.fetchone()
 
@@ -176,3 +183,22 @@ def fapte_preluare(cur):
     v = list(r.values()) if isinstance(r, dict) else list(r)
     c = v[1]
     return {"salvata": v[0], "creat_la": c.date() if hasattr(c, "date") else c, "data_solduri": v[2], "prima_nota": v[3], "infiintare": v[4]}
+
+
+def regim_fiscal(cur, schema):
+    """[17.5-K59, AC428] Regimul impozitului din Date firmă: 'micro' / 'profit' / '' (necompletat)."""
+    cur.execute(f"SELECT COALESCE(lower(btrim(regim_fiscal)), '') FROM {schema}.firma_profil LIMIT 1")
+    r = cur.fetchone()
+    return r[0] if r else ""
+
+
+def capital_din_balanta(cur):
+    """[17.5-K59, AC797] Soldul creditor al contului 1012 «Capital subscris vărsat» (soldurile preluate + notele validate), pe schema
+    poziționată: Decimal sau None dacă contul n-are sold."""
+    cur.execute("""SELECT COALESCE((SELECT SUM(sold_creditor - sold_debitor) FROM solduri_initiale WHERE split_part(cont, '.', 1) = '1012'), 0)
+                   + COALESCE((SELECT SUM(CASE WHEN split_part(l.cont_credit, '.', 1) = '1012' THEN l.suma ELSE 0 END)
+                                    - SUM(CASE WHEN split_part(l.cont_debit, '.', 1) = '1012' THEN l.suma ELSE 0 END)
+                               FROM inregistrari_linii l JOIN inregistrari i ON i.id = l.inregistrare_id WHERE i.status = 'validata'), 0)""")
+    r = cur.fetchone()
+    v = r[0] if r else None
+    return v if v else None

@@ -156,6 +156,33 @@ def periodicitate_la(cur, schema, obligatie, an, luna):
     return (p[0], {"de_la": p[1].isoformat(), "pana_la": p[2].isoformat() if p[2] else None})
 
 
+def acopera_data(cur, schema, obligatie, la_data):
+    """[17.5-K59, AC425] Obligația e în vigoare la data `la_data` după perioadele vectorului: True / False; None dacă obligația n-are perioade
+    în vector (decide atunci valoarea curentă din firma_profil)."""
+    cur.execute("SELECT to_regclass(%s)", ("%s.vector_fiscal_perioade" % schema,))
+    if cur.fetchone()[0] is None:
+        return None
+    cur.execute("SELECT de_la, pana_la FROM %s.vector_fiscal_perioade WHERE obligatie = %%s" % _s(schema), (obligatie,))
+    per = cur.fetchall()
+    if not per:
+        return None
+    d = _dt.date.fromisoformat(str(la_data)[:10])
+    return any(p[0] <= d and (p[1] is None or d <= p[1]) for p in per)
+
+
+def tva_incheiata_la(cur, schema):
+    """[17.5-K59, AC444] Data la care s-a încheiat înregistrarea în scopuri de TVA după vector (sfârșitul ultimei perioade TVA, când nu mai e
+    nicio perioadă în vigoare): 'AAAA-LL-ZZ' sau None (fără perioade TVA ori cu o perioadă deschisă)."""
+    cur.execute("SELECT to_regclass(%s)", ("%s.vector_fiscal_perioade" % schema,))
+    if cur.fetchone()[0] is None:
+        return None
+    cur.execute("SELECT bool_or(pana_la IS NULL), max(pana_la) FROM %s.vector_fiscal_perioade WHERE obligatie = 'tva'" % _s(schema))
+    r = cur.fetchone()
+    if not r or r[0] is None or r[0] or r[1] is None:
+        return None
+    return r[1].isoformat()
+
+
 def d112(conn, schema):
     """[AC511] Periodicitatea D112 din vector: obligațiile salariale (412, 432, 480, 602) în vigoare și de când. None fără ele."""
     p = [x for x in lista(conn, schema) if x["obligatie"] in SALARIALE]

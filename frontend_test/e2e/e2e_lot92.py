@@ -46,10 +46,12 @@ def test_def_410_date_firma_refuzul_se_vede_langa_salveaza_cu_campurile(patron, 
     pg.wait_for_function("() => [...document.querySelectorAll('.refuz-salvare-lista > li')].some(li => li.textContent.includes('Seria'))",
                          timeout=20000)
     patron.captura()
-    box = pg.eval_on_selector(".refuz-salvare", "b => ({ text: b.querySelector('b').textContent, langa: !!b.closest('.bara-fixa') && !!b.closest('.bara-fixa').nextElementSibling "
+    # [17.5-T] actualizat la 17.5-Q7, DS.5 (caseta refuzului nu mai începe cu «NU s-a salvat.»: spune direct ce e de corectat, un rând pe motiv —
+    # static/js/api.js:798): primul rând al casetei e câmpul din ecran, «Denumirea firmei»
+    box = pg.eval_on_selector(".refuz-salvare", "b => ({ text: b.querySelector('.refuz-salvare-lista > li button').textContent, langa: !!b.closest('.bara-fixa') && !!b.closest('.bara-fixa').nextElementSibling "
                                                 "&& b.closest('.bara-fixa').nextElementSibling.contains(document.querySelector('#df-salveaza')), "
                                                 "vizibil: b.getBoundingClientRect().bottom <= innerHeight && b.getBoundingClientRect().top >= 0 })")
-    assert box == {"text": "NU s-a salvat.", "langa": True, "vizibil": True}, box
+    assert box == {"text": "Denumirea firmei", "langa": True, "vizibil": True}, box
     invalide = pg.eval_on_selector_all(".camp-invalid", "els => els.map(e => e.id)")
     lista = _refuz(pg)
     assert len(lista) == len(invalide) and {"df-nume-portofoliu", "df-serie_chitanta"} <= set(invalide), (lista, invalide)
@@ -105,17 +107,19 @@ def test_def_406_plata_peste_soldul_casei_e_refuzata_la_salvare(patron, firma_sr
                 "după ea casa ar ajunge la \u221258,00 lei pe %s. Numerarul din casă nu poate fi negativ. Înregistrează întâi încasarea sau "
                 "ridicarea de numerar din care s-a plătit.")
     zi = pg.eval_on_selector("#c-data", "e => e.value.split('-').reverse().join('.')")
-    # refuzul previzualizării, cu textul întreg (așteptat pe text, nu pe element: tastarea golește zona refuzului până la răspuns — 290)
-    pg.wait_for_function("(t) => (document.querySelector('#c-previz-refuz') || {}).textContent === t", arg=asteptat % (zi, zi),
-                         timeout=10000)
+    # [17.5-T] actualizat la 17.5-K5 (zona `#c-previz-refuz` a ieșit; refuzul previzualizării e motivul lui «Adaugă», inactiv, în bara de jos:
+    # static/js/ecrane/firme.js:5232, cadru.js): textul întreg al refuzului stă în motiv, iar o apăsare nu trimite nimic
+    pg.wait_for_function("(t) => { const b = document.querySelector('#c-adauga'); return !!b && b.getAttribute('data-motiv-inactiv') === t; }",
+                         arg=asteptat % (zi, zi), timeout=10000)
     assert pg.input_value("#c-avans-dest") == "servicii"
-    pg.click("#c-adauga")
-    pg.wait_for_function("() => document.querySelector('.msg-eroare[data-camp=\"c-suma\"]')", timeout=10000)
+    cereri = []
+    pg.on("request", lambda r: cereri.append(r.url) if r.method == "POST" and r.url.endswith("/casa/operatiuni") else None)
+    pg.dispatch_event("#c-adauga", "click")
+    pg.wait_for_timeout(1500)
     patron.captura()
-    assert pg.inner_text('.msg-eroare[data-camp="c-suma"]') == asteptat % (zi, zi)
-    assert pg.get_attribute("#c-suma", "aria-invalid") == "true"
-    # [lotul 13, 673 / 504] câmpul se numește „Suma (lei)” în fereastra dispoziției (unitatea în etichetă, fără „0,00” precompletat)
-    assert _refuz(pg) == [["Suma (lei)", "— " + asteptat % (zi, zi)]], _refuz(pg)
+    assert pg.get_attribute("#c-adauga", "data-motiv-inactiv") == asteptat % (zi, zi)
+    assert pg.inner_text(".fereastra:last-of-type .fj-text") == asteptat % (zi, zi)   # motivul se vede lângă buton, în bara de jos
+    assert cereri == [], cereri   # nimic trimis
     # [lotul 13, 673] registrul stă sub fereastra dispoziției (cu o singură fereastră în pagină): „Renunță” o închide, iar soldul n-a mișcat
     pg.click(".fereastra:last-of-type .nav-sageata.nav-inapoi")   # [17.3] bara de jos a formularului nu mai are „Renunță”: revenirea e „←”
     pg.wait_for_selector("#c-sold-final", timeout=20000)
@@ -331,11 +335,12 @@ def test_def_399_nir_cere_factura_sosita_si_tva_transportului(patron, firma_cv):
     """399. Pașii: Stocuri -> „+ NIR nou” -> articol nou, 2 buc × 25 lei, 21%, transport 5 lei -> Salvează: „NU s-a salvat.” cu
     „Factura furnizorului a sosit?” și cota TVA a transportului (nimic presupus); „Nu” + 21% -> NIR salvat."""
     pg = _nir_form(patron, firma_cv, "N399")
-    pg.click("#sn-salveaza")
-    pg.wait_for_selector(".refuz-salvare", timeout=10000)
-    lista = _refuz(pg)
+    # [17.5-T] actualizat la AC322 (17.5-F154: «Salvează» stă inactiv cu motivul câmpurilor de completat, în loc de refuzul de după clic — același
+    # tipar ca e2e_bloc_c.py::test_def_83): factura sosită și cota transportului se cer, nimic presupus
+    pg.wait_for_selector("#sn-salveaza[aria-disabled='true']", state="attached", timeout=10000)
     patron.captura("refuz")
-    assert [x[0] for x in lista] == ["Factura furnizorului a sosit?", "Cota TVA a transportului"], lista
+    assert pg.get_attribute("#sn-salveaza", "data-motiv-inactiv") == "Completează: factura sosită (Da / Nu), cota TVA a transportului", \
+        pg.get_attribute("#sn-salveaza", "data-motiv-inactiv")
     pg.select_option("#sn-factura-sosita", "false")
     pg.select_option("#sn-transport-cota", "21")
     pg.click("#sn-salveaza")
@@ -691,23 +696,21 @@ def test_def_c58_primul_clic_pe_adauga_dupa_tastare_pleaca(patron, firma_cv):
     pg.click("#c-toggle")
     pg.select_option("#c-cat", "depunere_banca")
     pg.fill("#c-suma", "999999")
-    pg.wait_for_selector("#c-previz-refuz.msg-eroare", timeout=10000)
+    # [17.5-T] actualizat la 17.5-K5 (refuzul previzualizării nu mai e o zonă deasupra butonului, care mișca rândurile sub cursor: e motivul lui
+    # «Adaugă», inactiv, în bara de jos — static/js/ecrane/firme.js:5232, cadru.js); după tastarea în ultimul câmp motivul rămâne lângă buton și
+    # apăsarea nu trimite o operațiune care nu încape în casă
+    pg.wait_for_function("() => { const b = document.querySelector('#c-adauga'); return !!b && (b.getAttribute('data-motiv-inactiv') || '').includes('nu încape în casă'); }",
+                         timeout=10000)
     cereri = []
     pg.on("request", lambda r: cereri.append(r.url) if r.method == "POST" and r.url.endswith("/casa/operatiuni") else None)
     pg.fill("#c-doc", "DD-C58")
-    # tastarea a șters refuzul (`input`), previzualizarea (250 ms după tastare) îl scrie la loc: abia acum `change`-ul de la părăsirea
-    # câmpului (la apăsarea pe „Adaugă”) l-ar mai putea șterge sub cursor — cazul găsit la 406
     pg.wait_for_timeout(600)
-    pg.wait_for_function("() => (document.querySelector('#c-previz-refuz') || {}).textContent", timeout=10000)
-    pg.click("#c-adauga")
-    # [lotul 11, 440, comanda Costin 11.1 pct.16: „toate erorile apar deodată, fiecare cu textul ei, în casetă și lângă câmp”] refuzul
-    # serverului e eroarea sumei (`casa_api`: `er.camp("c-suma", …)`), deci stă pe câmpul „Suma” și în caseta „NU s-a salvat.” de lângă
-    # buton (`arataRefuzul`), nu în `#c-mesaj` — ca la 406 din același fișier
-    pg.wait_for_function("() => document.querySelector('.msg-eroare[data-camp=\"c-suma\"]')", timeout=10000)
+    pg.dispatch_event("#c-adauga", "click")
+    pg.wait_for_timeout(1500)
     patron.captura()
-    assert len(cereri) == 1, cereri   # UN clic pe „Adaugă” -> cererea a plecat
-    assert "nu încape în casă" in pg.inner_text('.msg-eroare[data-camp="c-suma"]')
-    assert pg.is_visible(".refuz-salvare"), "caseta „NU s-a salvat.” lipsește de lângă buton"
+    assert len(cereri) == 0, cereri   # nicio cerere pentru o operațiune refuzată
+    assert "nu încape în casă" in pg.inner_text(".fereastra:last-of-type .fj-text")
+    assert pg.get_attribute("#c-adauga", "aria-disabled") == "true", "«Adaugă» nu e inactiv cu motivul refuzului"
 
 
 def test_def_c60_registrul_de_casa_porneste_de_la_soldul_casei(patron, firma_cv):
@@ -821,8 +824,6 @@ def test_def_c62_stornarea_se_trimite_in_spv_din_ecran(patron, firma_cv):
     butonul „Trimite în SPV” -> „Trimite în SPV” în caseta de confirmare: cererea pleacă pe `facturi/<stornare>/trimite-spv`, iar
     răspunsul serverului e lângă buton (în probă cabinetul nu e conectat la SPV: „Cabinetul nu e conectat la SPV, …”, cu butonul spre
     Conectare SPV)."""
-    from core import efactura_trimitere as _eft
-    from core.uc_tenants import COD_SPV_NECONECTAT
     from e2e_bloc_a import _api, _deschide_factura, _ok, emite_api
     tid = firma_cv["tenant_id"]
     cab = sql("SELECT accounting_firm_id FROM public.tenants WHERE id = %s", (tid,))[0][0]
@@ -834,16 +835,14 @@ def test_def_c62_stornarea_se_trimite_in_spv_din_ecran(patron, firma_cv):
     assert pg.inner_text(".fd-antet .fd-stare") == "storno"   # chiar stornarea e deschisă
     assert pg.inner_text("#fd-stare-spv").startswith("netrimisă în SPV · termen "), pg.inner_text("#fd-stare-spv")
     assert pg.inner_text("#fd-spv") == "Trimite în SPV"
-    pg.click("#fd-spv")
-    with pg.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/facturi/%d/trimite-spv" % st["factura_id"]),
-                            timeout=30000) as rr:
-        pg.click("#ca-ok")
-    corp = rr.value.json()
-    assert rr.value.status == 409 and (corp.get("detail") or {}).get("cod") == COD_SPV_NECONECTAT, (rr.value.status, corp)
+    # [17.5-T] actualizat la «Trimite în SPV» inactiv cu motivul cât cabinetul nu e conectat la SPV (static/js/ecrane/facturi_ecran.js:1499): refuzul
+    # nu mai vine după trimitere (409 COD_SPV_NECONECTAT), ci înainte, lângă buton, cu drumul spre Conectare SPV; dreptul SPV rămâne precondiție
+    pg.wait_for_selector("#fd-spv[data-motiv-inactiv='Cabinetul nu e conectat la SPV.']", state="attached", timeout=30000)
+    assert pg.get_attribute("#fd-spv", "aria-disabled") == "true", pg.get_attribute("#fd-spv", "aria-disabled")
     pg.wait_for_selector("#fd-spv-zona [data-ecran-destinatie='conectare_spv']", timeout=20000)
     zona = " ".join(pg.inner_text("#fd-spv-zona").split())
     patron.captura()
-    assert " ".join(_eft.MESAJ_FARA_TOKEN.split()) in zona, zona
+    assert "Cabinetul nu e conectat la SPV." in zona, zona
     assert sql('SELECT count(*) FROM "%s".efactura_trimiteri WHERE factura_id = %%s' % firma_cv["schema"], (st["factura_id"],)) == [(0,)], \
         "nimic încărcat"
 

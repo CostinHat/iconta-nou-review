@@ -598,7 +598,9 @@ def citeste_date(conn):
     from core import luna_preluare as _lp, repo_firma_profil as _rfp
     with conn.cursor() as cur:   # [08.10 §6 pct.4] luna preluării: salvată / propusă (dedusă, plafonată la prima notă) / efectivă
         prof["luna_preluare"] = _lp.stare(_rfp.fapte_preluare(cur))
+        _cap = _rfp.capital_din_balanta(cur)   # [17.5-K59, AC797] propunerea capitalului social din 1012 (aplicată numai de contabil)
     return {"profil": prof, "lipsuri": lipsuri(prof), "conturi_venit": CONTURI_VENIT,
+            "capital_din_balanta": str(_cap) if _cap is not None else None,
             **campuri_forma(prof.get("tip_firma")),   # [lotul 13, C71.1] „*” și câmpurile fără rost, după forma firmei
             "forme_juridice": [[k, v[0]] for k, v in _cs.FORME.items()],
             "activitati_amef": [[k, v] for k, v in _activitati_amef().items()],

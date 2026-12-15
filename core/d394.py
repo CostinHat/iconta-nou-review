@@ -441,6 +441,9 @@ class Rezultat:
     facturi_incluse: dict = field(default_factory=dict)
     # [17.5-Q10, F034] facturile operațiunilor scoase din declarație, pe cauză: [{cauza, facturi: [{factura_id, eticheta}]}]
     documente_excluse: list = field(default_factory=list)
+    # [17.5-K59, AC440] același CUI cu mai multe denumiri, fără fișă univocă (R218.4): [{cauza, facturi: [{factura_id, eticheta}]}];
+    # facturile rămân în declarație, dar depunerea se oprește până la alegerea denumirii în fișa partenerului
+    identitati_ambigue: list = field(default_factory=list)
     # Cate operatiuni din declaratie NU au factura in spate (manuale: bonuri, borderouri). Se expune
     # fiindca fara ea confruntarea n-ar sti ca nu vede tot — v. regula "unde nu poti stabili ca vezi
     # tot, spui gri".
@@ -839,6 +842,7 @@ def calcul_d394(prof, perioada, date, manual=None):
     # (decizia 47) — corectura se face pe factura, nu in generator. Se face ce fac si R218.2/R218.3
     # de deasupra: se NUMESTE problema, cu partenerul si toate ortografiile lui.
     _ortografii = {}
+    identitati_ambigue = []
     for (tip, tp, cota, cuiP, denP) in op1:
         if not cuiP:
             continue
@@ -846,6 +850,12 @@ def calcul_d394(prof, perioada, date, manual=None):
     for (tip, tp, cota, cuiP), _nume in sorted(_ortografii.items()):
         if len(_nume) < 2:
             continue
+        # [17.5-K59, AC440] facturile grupului ambiguu, ca depunerea să se oprească lângă ele (nicio denumire impusă de aplicație)
+        _fids = sorted({i for k, v in incluse.items() if k[:4] == (tip, tp, cota, cuiP) for i in v})
+        identitati_ambigue.append({"cuiP": cuiP, "cauza": "Partenerul cu CUI %s apare cu %s (%s), fără o fișă care să stabilească denumirea; "
+                                   "alege denumirea în fișa partenerului" % (cuiP, _cate(len(_nume), "denumire", "denumiri"),
+                                                                             ", ".join("„%s”" % n for n in sorted(_nume))),
+                                   "facturi": _fids})
         avert.append(
             "Partenerul cu CUI \"%s\" apare în declarație cu %s (%s) pe aceeași "
             "operațiune (tip %s, cota %s) — regula DUK R218.4 cere ca perechea (tip_partener, cotă, "
@@ -1112,6 +1122,8 @@ def calcul_d394(prof, perioada, date, manual=None):
                    facturi_incluse=incluse_int, manuale_fara_factura=manuale_fara_factura,
                    documente_excluse=[{"cauza": g["cauza"], "facturi": [{"factura_id": i, "eticheta": "factura"} for i in g["facturi"]]}
                                       for g in excluse_documente if g["facturi"]],
+                   identitati_ambigue=[dict(g, facturi=[{"factura_id": i, "eticheta": "factura"} for i in g["facturi"]])
+                                       for g in identitati_ambigue],
                    op2=op2, z_incomplete=z_incomplete, i2_neclasificate=i2_neclasificate,
                    casa_nelegate=[{"id": o["id"], "data": str(o["data"]), "document": o.get("document"),
                                    "suma": o["suma"], "categorie": o["categorie"]}
@@ -1625,12 +1637,13 @@ def genereaza(conn, schema, perioada, manual=None):
     if _er:
         raise ValueError("D394 nu se poate genera: " + " ".join(_er))
     res = calcul_d394(prof, perioada, date, manual)
-    if res.documente_excluse:   # [17.5-Q10, F034] facturile de corectat numite cum le vede contabilul (seria și numărul)
+    if res.documente_excluse or res.identitati_ambigue:   # [17.5-Q10, F034; 17.5-K59, AC440] facturile de corectat, cu seria și numărul
+        _grupuri = res.documente_excluse + res.identitati_ambigue
         with conn.cursor() as _cur_ex:
             _cur_ex.execute(f"SELECT id, serie, numar FROM {schema}.facturi WHERE id = ANY(%s)",
-                            ([d["factura_id"] for g in res.documente_excluse for d in g["facturi"]],))
+                            ([d["factura_id"] for g in _grupuri for d in g["facturi"]],))
             _nr = {r[0]: _serie_nr(r[1], r[2]) for r in _cur_ex.fetchall()}
-        for g in res.documente_excluse:
+        for g in _grupuri:
             for d in g["facturi"]:
                 d["eticheta"] = "factura %s" % _nr.get(d["factura_id"], d["factura_id"])
     if res.z_incomplete:

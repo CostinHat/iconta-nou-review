@@ -127,9 +127,13 @@ def test_def_435_articolul_din_stoc_apare_in_produse_si_cota_se_completeaza(patr
     pg = patron.pg
     pg.click("#fa-produse")
     pg.wait_for_selector("#pr-rand-s%d" % aid, timeout=25000)
+    # [17.5-T] actualizat la 17.5-S7 (editorul cotei de stoc stă închis până la «Alege cota» — nimic nu se deschide singur, CLAUDE.md §9:
+    # static/js/ecrane/produse_ecran.js:144–148); «Salvează cota» e în editorul deschis de «Alege cota»
     for a, nume in ((aid, den), (gid, "Grâu E2E 435")):
         t = " ".join(pg.inner_text("#pr-rand-s%d" % a).split())
-        assert nume in t and "cotă lipsă" in t and "Salvează cota" in t, t
+        assert nume in t and "cotă lipsă" in t and "Alege cota" in t, t
+    pg.click('#pr-rand-s%d [data-selectie="cota-s%d"]' % (aid, aid))
+    pg.wait_for_selector("#pr-cota-salveaza-s%d" % aid, state="visible", timeout=10000)
     pg.click("#pr-cota-salveaza-s%d" % aid)
     pg.wait_for_selector('.msg-eroare[data-camp="pr-cota-s%d"]' % aid, timeout=10000)
     pg.select_option("#pr-cota-s%d" % aid, "21")

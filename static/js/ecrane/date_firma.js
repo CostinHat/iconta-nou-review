@@ -119,10 +119,17 @@ function _blocFormaJuridica(d) {
 }
 function _blocCapital(d) {
   const p = d.profil || {};
+  // [17.5-K59, AC797] soldul 1012 din balanța preluată: propus cu buton (contabilul îl aplică și salvează), niciodată scris peste un capital existent
+  const bal = d.capital_din_balanta;
+  const propus = bal && !p.capital_subscris
+    ? `<span class="camp-ajutor" id="df-capital-propus">În balanța preluată, contul 1012 (capital subscris vărsat) are ${esc(bani(bal))} lei. <button type="button" class="btn-link" id="df-capital-foloseste" data-valoare="${esc(String(bal))}" data-fara-actiune="completează câmpul; salvarea poartă acțiunea">Folosește ${esc(bani(bal))} lei</button></span>`
+    : bal && Number(bal) !== Number(p.capital_subscris)
+      ? `<span class="camp-ajutor" id="df-capital-propus">În balanța preluată, contul 1012 are ${esc(bani(bal))} lei; capitalul din Date firmă rămâne ${esc(bani(p.capital_subscris))} lei până îl schimbi tu.</span>` : "";
   return `
       <label class="camp">
         <span class="camp-eticheta">Capital social subscris (lei)</span>
         <span class="camp-ajutor">Din actul constitutiv / certificatul constatator. La SRL, acesta e capitalul social. Se tipărește pe facturi: la SRL capitalul social, la SA și SCA capitalul subscris și cel vărsat (Legea 31/1990 art. 74 alin. (3)); fără el, factura unei societăți nu se emite.</span>
+        ${propus}
         <input type="number" step="0.01" min="0" class="camp-input" id="df-capital_subscris" value="${esc(p.capital_subscris || "")}">
       </label>
       <label class="camp">
@@ -560,7 +567,8 @@ export async function randeazaDateFirma(corp, nav, tenantId, opt = {}) {
   if (nav && nav.setInapoi) nav.setInapoi(opt.inapoi || null);
   // [lotul 13, 525] redesenarea de după o acțiune (`peLoc`, ca DS cap.9 v2.102) nu trece prin „Se încarcă…”: conținutul nu scade la un
   // rând, deci derularea nu cade la începutul ferestrei
-  if (!opt.peLoc) corp.innerHTML = `<p class="ecran-nota">Se \u00eencarc\u0103\u2026</p>`;
+  // [17.5-K59, AC797] textul de încărcare spune ce conține fereastra (forma juridică, capitalul social, banca, declarantul)
+  if (!opt.peLoc) corp.innerHTML = `<p class="ecran-nota">Se \u00eencarc\u0103 Date firm\u0103: forma juridic\u0103, capitalul social, contul bancar \u0219i declarantul\u2026</p>`;
 
   let d = { profil: {}, lipsuri: [] };
   let v = {};
@@ -618,6 +626,15 @@ export async function randeazaDateFirma(corp, nav, tenantId, opt = {}) {
 
   const _btnCui = corp.querySelector("#df-cui-corecteaza");
   if (_btnCui) _btnCui.addEventListener("click", () => _corecturaCui(corp, nav, tenantId, opt));
+  // [17.5-K59, AC797] «Folosește … lei»: capitalul din 1012 intră în câmp numai la clicul contabilului; îl salvează el, cu «Salvează»
+  const _btnCap = corp.querySelector("#df-capital-foloseste");
+  if (_btnCap) _btnCap.addEventListener("click", () => {
+    const i = corp.querySelector("#df-capital_subscris");
+    if (!i) return;
+    i.value = _btnCap.dataset.valoare;
+    i.dispatchEvent(new Event("input", { bubbles: true }));
+    i.dispatchEvent(new Event("change", { bubbles: true }));
+  });
   // [D394 Î2] activitatea apare DOAR cu bifa „Da”
   const _amefSel = corp.querySelector("#df-activitate_exceptata_amef");
   if (_amefSel) _amefSel.addEventListener("change", () => {

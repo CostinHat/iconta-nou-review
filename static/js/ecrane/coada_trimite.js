@@ -7,7 +7,7 @@
 //  - C1: refuzul spune motivul REAL venit de la server, nu o presupunere („Poate există deja o declarație…” apărea și la o eroare 500).
 //  - C11: bilanțul intră în coadă pe același drum ca orice declarație.
 import { api, esc, arataMesaj, aduInVedere, TEXT_NOTA_INTERNA } from "../api.js?v=eba84d58c0";
-import { butonSpreEcran } from "./ecran_destinatie.js?v=2a29c6dc9d";   // [lotul 11, 445] refuzul care trimite la ecranul unde se repară
+import { butonSpreEcran } from "./ecran_destinatie.js?v=6902c29168";   // [lotul 11, 445] refuzul care trimite la ecranul unde se repară
 
 // [deficiența 222, comanda Costin 10.10.2026] confirmarea intrării în coadă e ACEEAȘI casetă din orice ecran (Declarații, Bilanț) —
 // nu un rând de text: bifa, „Trimisă în coada de validare”, declarația și perioada. `cine` = ce urmează („a fost trimisă seniorului …”).
@@ -33,7 +33,8 @@ export async function etichetaTrimitere(btn) {
     btn.dataset.eticheta = e;
     // [17.5-W, AC184] butonul inactiv al refuzului (`aria-describedby="dec-blocaj"`) poartă eticheta pasului real; cel inactiv pentru că trimiterea e în curs
     // („Se trimite…”) nu: `pas3` o repune din `data-eticheta`
-    if (!btn.disabled || btn.getAttribute("aria-describedby") === "dec-blocaj") btn.textContent = e;
+    // [17.5-K59, AC445] și butonul inactiv din cauza validatorului (`dec-duk-motiv`) poartă eticheta pasului real, nu „Trimite în coadă”
+    if (!btn.disabled || ["dec-blocaj", "dec-duk-motiv"].includes(btn.getAttribute("aria-describedby"))) btn.textContent = e;
   } catch { /* eticheta veche rămâne: trimiterea funcționează la fel */ }
 }
 
@@ -164,7 +165,7 @@ export function legaturiNote(zona, tenantId, note) {
   lista.querySelectorAll("[data-nota]").forEach((b) => b.addEventListener("click", async () => {
     const n = note[parseInt(b.dataset.nota, 10)];
     const [an, luna] = n.data.split("-").map((x) => parseInt(x, 10));
-    const { ecranJurnal } = await import("./firme.js?v=517098cf68");
+    const { ecranJurnal } = await import("./firme.js?v=caec00e840");
     const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tenantId);
     if (!t || !window._navGlobal) return;
     // [lotul 11, 445] nota se deschide dintr-un refuz: formularul / declarația de dedesubt se păstrează, săgeata și X întorc acolo

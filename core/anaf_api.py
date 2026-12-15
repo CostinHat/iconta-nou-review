@@ -236,6 +236,19 @@ def rezultat_gol(c):
             "nr_reg_com": "", "forma_juridica": "", "data_inregistrare": None, "localitate": "", "judet": "", "gasit": False}
 
 
+def inregistrat_tva_la(rezultat, la_data):
+    """[17.5-K59, AC425] Înregistrarea în scopuri de TVA a unui rezultat `valideaza_cui` la data `la_data` ('AAAA-LL-ZZ'): când răspunsul are
+    perioadele de înregistrare (perioade_TVA), decide intervalul care cuprinde data (început <= data <= sfârșit, sfârșitul gol = în vigoare);
+    fără perioade rămâne starea dată de serviciu pentru data cerută (scpTVA). Un rezultat negăsit nu e înregistrat."""
+    if not rezultat or not rezultat.get("gasit"):
+        return False
+    d = str(la_data)[:10]
+    perioade = [p for p in (rezultat.get("tva_perioade") or []) if (p.get("inceput") or "")[:10]]
+    if perioade:
+        return any(p["inceput"][:10] <= d and (not (p.get("sfarsit") or "")[:10] or d <= p["sfarsit"][:10]) for p in perioade)
+    return bool(rezultat.get("platitor_tva"))
+
+
 def valideaza_cui(lista_cui, data_interogare=None):
     """Întoarce [{cui, denumire, platitor_tva, tva_data_inceput, stare, inactiv, adresa, localitate, judet, ..., gasit}], ordine păstrată."""
     azi = data_interogare or date.today().isoformat()

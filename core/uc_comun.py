@@ -288,8 +288,13 @@ def controale_inchidere(conn, schema, an, luna):
         blocaje.append(_ctl("LUNA_IN_CURS", in_curs))
     from core.common import cate as _cate
     if ciorne:
-        blocaje.append(_ctl("CIORNE", "%s în ciornă în perioadă; validează-le sau șterge-le din Jurnal, altfel "
-                                      "rămân închise înăuntru și nu mai apar nicăieri" % _cate(ciorne, "notă rămâne", "note rămân")))
+        # [17.5-K59, AC792] acordul la singular / plural și notele numite: fiecare se validează chiar din Închidere lună (`note`)
+        with conn.cursor() as cur:
+            _note_c = [{"nota_id": r[0], "data": r[1].isoformat(), "eticheta": "nr. %s din %s" % (r[2] or r[0], _data_ro_c(r[1])),
+                        "descriere": r[3] or ""} for r in _repo.ciorne_in_perioada(cur, schema, an, luna)]
+        blocaje.append(_ctl("CIORNE", "%s în ciornă în perioadă; %s din Jurnal, altfel %s închise înăuntru și nu mai %s nicăieri" % (
+            _cate(ciorne, "notă rămâne", "note rămân"), "valideaz-o sau șterge-o" if ciorne == 1 else "validează-le sau șterge-le",
+            "rămâne" if ciorne == 1 else "rămân", "apare" if ciorne == 1 else "apar"), note=_note_c))
     if facturi_desch:
         blocaje.append(_ctl("FACTURI_NEINCHEIATE", "%s din perioadă încă neîncheiate (ciornă sau ciornă de "
                         "recunoaștere); contabilizează-le sau recunoaște-le, altfel după închidere nu se mai poate — amândouă actele "
@@ -770,6 +775,11 @@ def _facturi_neincheiate_in_perioada(cur, schema, an, luna):
     return _repo.select_facturi_2(cur, schema, sfarsit, _d, an, luna)[0]
 
 
+def _data_ro_c(d):
+    from core.pdf_util import data_ro
+    return data_ro(d)
+
+
 def _ciorne_in_perioada(cur, schema, an, luna):
     """Câte note NEVALIDATE are perioada. [R58] O ciornă închisă înăuntru nu se mai poate valida,
     nu se mai poate șterge, și nu apare nicăieri — Costin: *„e o cheltuială sau un venit care
@@ -1229,6 +1239,51 @@ def _balanta_lunii(schema, an, luna):
     return _vf.balanta(note, si), note
 
 
+#: [17.5-K59, AC450] conturile reconcilierii TVA: de plată, de recuperat, deductibilă, colectată, neexigibilă
+CONTURI_RECONCILIERE_TVA = ("4423", "4424", "4426", "4427", "4428")
+
+
+def reconciliere_tva(schema, an, luna):
+    """[17.5-K59, AC450] Reconcilierea TVA a lunii, din documente: pe fiecare cont din `CONTURI_RECONCILIERE_TVA`, soldul la începutul lunii
+    (solduri inițiale + note validate), rulajul lunii din notele validate, soldul la sfârșitul lunii și notele-sursă; ciornele lunii separat,
+    numărate, fără să schimbe soldul. Fiecare cifră spune ce măsoară (sold cumulat la o dată sau rulajul lunii; note validate sau ciorne).
+    Rest neexplicat = sold final − (sold inițial + debit − credit), calculat, nu presupus: 0,00 când toate notele se regăsesc."""
+    from datetime import date as _date
+    from decimal import Decimal as _D
+    from core import repo_contabilitate as _rc
+    inceput = _date(an, luna, 1)
+    sfarsit = _date(an + (luna == 12), (luna % 12) + 1, 1)
+    with db.get_conn() as conn, conn.cursor() as cur:
+        si = _rc.solduri_conturi_inainte(cur, schema, CONTURI_RECONCILIERE_TVA, inceput)
+        linii = _rc.miscari_conturi_luna(cur, schema, CONTURI_RECONCILIERE_TVA, inceput, sfarsit)
+        si_urm = _rc.solduri_conturi_inainte(cur, schema, CONTURI_RECONCILIERE_TVA, sfarsit)
+    conturi = []
+    for cont in CONTURI_RECONCILIERE_TVA:
+        d = c = cd = cc = _D("0")
+        note, ciorne = [], set()
+        for nid, data, numar, descr, status, deb, cred, suma in linii:
+            pe_debit, pe_credit = deb.split(".")[0] == cont, cred.split(".")[0] == cont
+            if not (pe_debit or pe_credit):
+                continue
+            if status != "validata":
+                ciorne.add(nid)
+                cd += suma if pe_debit else 0
+                cc += suma if pe_credit else 0
+                continue
+            d += suma if pe_debit else 0
+            c += suma if pe_credit else 0
+            note.append({"nota_id": nid, "data": data.isoformat(), "numar": numar, "descriere": descr,
+                         "sens": "debit" if pe_debit else "credit", "contrapartida": cred if pe_debit else deb, "suma": str(suma)})
+        initial = _D(str(si.get(cont) or 0))
+        final = _D(str(si_urm.get(cont) or 0))
+        if not (initial or final or d or c or ciorne):
+            continue
+        conturi.append({"cont": cont, "sold_initial": str(initial), "debit": str(d), "credit": str(c), "sold_final": str(final),
+                        "rest_neexplicat": str(final - (initial + d - c)), "note": note,
+                        "ciorne": {"note": len(ciorne), "debit": str(cd), "credit": str(cc)}})
+    return {"an": an, "luna": luna, "inceput": inceput.isoformat(), "sfarsit": _date.fromordinal(sfarsit.toordinal() - 1).isoformat(), "conturi": conturi}
+
+
 def _numar_note_luna(schema, an, luna):
     """[17.5-X, 602.1 / 781] Numărul notelor lunii (an, luna), în toate stările: ACEEAȘI citire ca Registrul jurnal (`repo_contabilitate.jurnal_pe_an`, o notă o dată,
     oricâte linii ar avea), deci antetul Verificărilor și al Registrului spun același număr («Luna LL/AAAA · N de note»). Înainte: `len(note)` = liniile de notă
@@ -1302,6 +1357,9 @@ def _verificari_contabile(schema, an, luna, confruntare=None):
     _bal_tva = bal if (an_c, luna_c) == (an, luna) else _balanta_lunii(schema, an_c, luna_c)[0]
     _tva_bal = _tva_balanta_sau_nu_se_aplica(schema, _bal_tva)
     _tva_cu_perioada(_tva_bal, tva_incr, an_c, luna_c)   # [694.1 c, comanda 14.3]
+    if isinstance(_tva_bal, dict) and not _tva_bal.get("nu_se_aplica"):
+        # [17.5-K59, AC450] rândul TVA își arată reconcilierea lunii ferestrei: soldurile, rulajele și notele-sursă ale conturilor TVA
+        _tva_bal["reconciliere"] = reconciliere_tva(schema, an, luna)
     d112_incr = _incrucisat(_ci.verifica_d112, "salarii (D112)")
     d390_incr = _incrucisat(_ci.verifica_d390, "operatiuni intracomunitare (D390)")
     # [F184] conformitate cota TVA facturi emise vs cota standard pe perioada (value-aware, NU decl-vs-contab)

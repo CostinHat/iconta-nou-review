@@ -13,6 +13,7 @@ reevaluări. De aici: cursul de evidență = al ultimei reevaluări VALIDATE a p
 ea, cursul facturii; soldul în valută = totalul facturii minus ce s-a decontat deja pe ea (notele legate de factură care sting contul de
 terț — aceeași regulă ca reevaluarea lunară, `reevaluare_valuta._plati_din_note`), la cursul de evidență.
 """
+from core.pdf_util import data_ro as _data_ro
 from decimal import Decimal, ROUND_HALF_UP
 
 B = Decimal("0.01")
@@ -41,7 +42,8 @@ def facturi_deschise(cur, schema, directie, la_data):
             continue
         pk = _rv.cheie_partener(f["tert_cui"], f["tert_nume"])
         ult = [r for r in rev if r["cont"] == cont and r["moneda"] == f["moneda"] and (r["partener"] == pk or r["factura_id"] == f["id"])]
-        curs_ev, din = (Decimal(str(ult[-1]["curs_nou"])), "reevaluarea din %s" % ult[-1]["data"]) if ult else (curs_f, "cursul facturii")
+        # [17.5-K59, AC420] data reevaluării în forma contabilului (30.11.2026), nu ISO; fără reevaluare validată, cursul facturii
+        curs_ev, din = (Decimal(str(ult[-1]["curs_nou"])), "reevaluarea din %s" % _data_ro(ult[-1]["data"])) if ult else (curs_f, "cursul facturii")
         out.append({"id": f["id"], "document": _et.factura_din_rand(f), "partener": f["tert_nume"], "cui": f["tert_cui"],
                     "moneda": f["moneda"], "total": total, "rest_valuta": rest, "curs_evidenta": curs_ev, "curs_din": din,
                     "cont_tert": cont, "data": f["data_emitere"]})

@@ -543,11 +543,11 @@ def test_def_87_stocul_arata_intrarea_nir_imediat(patron, firma_cv):
     pg.wait_for_selector("#s-situatie-tabel", timeout=15000)
     rand = pg.locator("#s-situatie-tabel tbody tr", has_text=art)
     assert rand.count() == 1
-    td = [x.strip() for x in rand.locator("td").all_inner_texts()]
+    # [17.5-T] actualizat la AC773 (coloanele «Situația stocului» se citesc după antet: «Gestiune» apare numai când articolele au gestiuni, static/js/ecrane/firme.js::randeazaSituatiaStocului)
+    td = dict(zip([x.strip() for x in pg.locator("#s-situatie-tabel thead th").all_inner_texts()], [x.strip() for x in rand.locator("td").all_inner_texts()]))
     # [lotul 14, 687] tabelul arată stocul VALIDAT (cantitate, CMP, valoare) și, într-o coloană separată, valoarea din ciornă: NIR-ul salvat
-    # e în ciornă, deci articolul apare imediat (rândul există) cu 0 validat și 50,00 lei în „În ciornă”; coloanele: Articol, UM, Gestiune,
-    # Cantitate, CMP, Valoare, În ciornă
-    assert td[3] == "0" and td[5] == "0,00" and td[6] == "50,00", td
+    # e în ciornă, deci articolul apare imediat (rândul există) cu 0 validat și 50,00 lei în „În ciornă”
+    assert td["Cantitate"] == "0" and td["Valoare (lei)"] == "0,00" and td["În ciornă (lei)"] == "50,00", td
     patron.captura()
 
 

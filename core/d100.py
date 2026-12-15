@@ -60,6 +60,9 @@ COD_BUGETAR = {
     "121": "5503XXXXXX",     # poz.5 Nomenclator: impozit pe veniturile microintreprinderilor (cont unic 5503)
     "103": "5503XXXXXX",     # poz.2 Nomenclator: impozit pe profit/plati anticipate PJ romane
                              # (altele decat institutii de credit) - cont unic 5503
+    # [17.5-K59, AC447] poz.4 Nomenclator: impozit pe dividende distribuite PJ (CF art.43), cont 20470101 înlocuit de contul unic 5503,
+    # model 1# (d100_struct_anaf.txt:756–765, :3312); D710 îl corectează când e declarat în D100 depusă
+    "150": "5503XXXXXX",
 }
 
 
@@ -162,7 +165,8 @@ def calcul_d100(prof, an, luna, obligatii):
     for o in obligatii or []:
         suma = _i(o.get("suma_dat", 0))
         cod = str(o["cod_oblig"])
-        if suma < 0 or (suma == 0 and cod not in COD_ZERO_DECLARAT):   # [376/378] impozitul pe profit se declară și cu 0
+        # [376/378] impozitul pe profit se declară și cu 0; [17.5-K59, AC443] la fel obligația din vector fără sumă (`obligatii_zero_din_vector`)
+        if suma < 0 or (suma == 0 and cod not in COD_ZERO_DECLARAT and not o.get("declarat_zero")):
             continue
         cod_bug = o.get("cod_bugetar") or COD_BUGETAR.get(cod, "")
         if not cod_bug:
@@ -514,6 +518,23 @@ def obligatii_perioada(conn, schema, perioada, prof=None, venituri=None, cheltui
     return obligatii, {}
 
 
+def obligatii_zero_din_vector(conn, schema, perioada, prof, cota=None):
+    """[17.5-K59, AC443] Obligația din vectorul fiscal fără sumă în trimestru se declară cu 0. OPANAF 587/2016 anexa 4 secțiunea B pct.3:
+    „În situația în care în perioada de raportare nu au rezultat sume datorate/de plată/de restituit pentru impozitele și taxele cuprinse în
+    vectorul fiscal atașat contribuabilului/plătitorului, la rubrica «Suma datorată/de plată» se înscrie cifra 0 (zero).” La microîntreprindere
+    obligația e 121 (CF art.56 alin.(1)). Vectorul cu perioade pentru 121 care nu ating trimestrul o exclude (nicio declarație automată pe 0);
+    fără perioade în vector, regimul micro din Date firmă o atașează. -> [] sau [{cod_oblig: 121, suma_dat: 0, cota, declarat_zero}]."""
+    if (prof.get("regim_fiscal") or "").lower() != "micro":
+        return []
+    from core import vector_fiscal_perioade as _vfp
+    with conn.cursor() as cur:
+        per = _vfp.periodicitate_la(cur, schema, "121", perioada.an, perioada.trim * 3)
+    if per is not None and per[0] == "pauza":
+        return []
+    c = Decimal(str(cota)) if cota is not None else _rata_impozit_default("micro", perioada.an, perioada.trim * 3)
+    return [{"cod_oblig": "121", "suma_dat": 0, "cota": format(c.normalize(), "f"), "declarat_zero": True}]
+
+
 def coduri_declarate(xmls):
     """[lotul 11, C77] {cod_oblig: suma_dat} din D100-urile depuse pe trimestru (ultima depunere care declară codul câștigă)."""
     import xml.etree.ElementTree as _ET
@@ -593,6 +614,8 @@ def genereaza(conn, schema, perioada, manual=None):
     # [zero_base_refuz_v1 10.08.2026] D100 FĂRĂ secțiunea <obligatie> = XML respins de DUKIntegrator („lipsa sectiune obligatorie”).
     # La micro, trimestrul fără venituri n-are ce declara -> refuz. [376/378, 18.10.2026] La profit nu se ajunge aici: obligația 103 se
     # declară și cu 0 (`COD_ZERO_DECLARAT`), deci are mereu secțiunea.
+    if not obligatii:
+        obligatii = obligatii_zero_din_vector(conn, schema, perioada, prof, cota)
     if not obligatii:
         _inc, _sf = perioada.interval()
         with conn.cursor() as _cur:

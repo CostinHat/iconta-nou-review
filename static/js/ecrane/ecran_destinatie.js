@@ -9,12 +9,12 @@
 // navigator; iar după salvare, ecranul de destinație oferă singur „Înapoi la <formular>” (`inapoiLa`).
 // Gard: `core/test_refuz_spre_ecran.py` (fiecare `ecran` emis de server are intrare aici, și fiecare ecran care afișează un
 // astfel de refuz trece prin `butonSpreEcran`).
-import { randeazaDateFirma } from "./date_firma.js?v=bbbbce52bf";
+import { randeazaDateFirma } from "./date_firma.js?v=8ec9d4d975";
 import { panouConectareSPV } from "./setari.js?v=376902b925";
 import { randeazaProduse } from "./produse_ecran.js?v=f08d8dedff";
 import { ecranClienti, ecranFurnizori } from "./clienti_ecran.js?v=c3d5a5584b";   // [lotul 11, decizia 10.3] fișa partenerului
 import { panouIntocmitor } from "./intocmitor_bilant.js?v=5d705395fe";            // [lotul 11, decizia 10.3] întocmitorul bilanțului
-import { meniuMigrarePerFirma } from "./migrare.js?v=655238ede1";   // [lotul 14, 683 / 695] importul balanței cu rulajele anului
+import { meniuMigrarePerFirma } from "./migrare.js?v=dfee1349e2";   // [lotul 14, 683 / 695] importul balanței cu rulajele anului
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { listaCuCautare } from "../ds_piese.js?v=f5e2a31cdf";
 import { api } from "../api.js?v=eba84d58c0";
@@ -61,7 +61,11 @@ export const ECRANE = {
   salarii: {
     titlu: "Salariați",
     // [17.5-F8 pct. 4, AC232] `per` = luna constatării ({an, luna}): statul se deschide pe ea
-    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=517098cf68"); await deschideSalariati(nav, tenantId, per); },
+    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=caec00e840"); await deschideSalariati(nav, tenantId, per); },
+  },
+  reconciliere_tva: {   // [17.5-K59, AC450] din D300: Verificări pe aceeași firmă și lună, cu reconcilierea TVA
+    titlu: "Reconciliere TVA",
+    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideVerificari } = await import("./firme.js?v=caec00e840"); await deschideVerificari(nav, tenantId, per); },
   },
   conectare_spv: {
     titlu: "Conectare SPV",
@@ -125,7 +129,7 @@ export function butonSpreEcran(zona, ecran, nav, tenantId, opt = {}) {
   b.addEventListener("click", () => {
     const inapoiLa = opt.inapoiLa || (typeof nav.titluCurent === "function" && nav.titluCurent()) || null;
     if (typeof nav.dinRefuz === "function") nav.dinRefuz();
-    e.deschide(nav, tenantId, inapoiLa, opt.camp || null, opt.marcheaza || null);   // [17.5-S, 11b] `marcheaza`: câmpurile necompletate de marcat la deschidere (numai Date firmă)
+    e.deschide(nav, tenantId, inapoiLa, opt.camp || null, opt.marcheaza || null, opt.per || null);   // [17.5-S, 11b] `marcheaza`: câmpurile necompletate de marcat la deschidere (numai Date firmă); [17.5-K59, AC450] `per`: luna ferestrei de destinație
   });
   // [17.5-L2, AC572 — clasă] acțiunea stă pe rândul ei, sub textul refuzului: ultima propoziție a refuzului și „Deschide …” se disting la vedere
   // și la citire (cititorul de ecran și textul ferestrei nu le lipesc într-un singur cuvânt)

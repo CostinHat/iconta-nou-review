@@ -193,8 +193,10 @@ def test_def_450_pct23_borderoul_sta_langa_nir_nu_in_operatiuni(patron, firma_b)
     patron.firma(firma_b["nume"])
     _card(patron, "stocuri", "#s-borderou")
     pg = patron.pg
-    rand = pg.eval_on_selector("#sn-toggle", "b => b.parentElement.innerText")
-    assert "+ NIR nou" in rand and "Borderou de achiziție" in rand, rand
+    # [17.5-T] actualizat la 17.3 / 17.5-D (acțiunea principală a ferestrei, «+ NIR nou», urcă în bara de jos: static/js/cadru.js:8–11); borderoul
+    # rămâne în rândul acțiunilor Stocurilor, în aceeași fereastră cu NIR-ul, nu în Operațiuni speciale
+    rand = pg.inner_text("#s-actiuni") + "\n" + pg.inner_text(".fereastra:last-of-type .fereastra-jos")
+    assert "+ NIR nou" in rand and "Borderou de achiziție" in pg.inner_text("#s-actiuni"), rand
     patron.captura()
     patron.firma(firma_b["nume"])
     _card(patron, "operatiuni", "[data-op]")
