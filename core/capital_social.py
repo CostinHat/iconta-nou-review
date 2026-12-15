@@ -147,14 +147,9 @@ def mesaj_la_deschidere(lipsuri, forma_propusa=None, sursa=None, la_salvare=()):
     prop = ""
     if forma_propusa:
         prop = " Forma propusă: %s (din %s) — confirm-o în Date firmă." % (forma_propusa, "ANAF" if sursa == "ANAF" else "denumirea firmei")
-    # [17.5-K59, AC789] acordul cu ce lipsește: „forma juridică … fără ea”, „capitalul social … fără el”, două lipsuri „lipsesc … fără ele”
-    if len(lipsuri) > 1:
-        verb, pron = "lipsesc", "ele"
-    else:
-        verb, pron = "lipsește", "ea" if str(lipsuri[0]).startswith("forma") else "el"
-    return ("Înainte de a emite: în Date firmă %s %s, iar fără %s factura nu se poate emite (%s).%s%s "
+    return ("Înainte de a emite: în Date firmă lipsește %s, iar fără ea factura nu se poate emite (%s).%s%s "
             "Poți completa factura acum — ce scrii rămâne pe ecran cât completezi Date firmă."
-            % (verb, ce, pron, temei, (" " + propozitie_la_salvare(la_salvare)) if la_salvare else "", prop))
+            % (ce, temei, (" " + propozitie_la_salvare(la_salvare)) if la_salvare else "", prop))
 
 
 def mesaj_refuz(lipsuri, la_salvare=()):

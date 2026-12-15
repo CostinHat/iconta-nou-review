@@ -438,3 +438,12 @@ def solduri_conturi_inainte(cur, schema, conturi, inceput):
                         WHERE i.status = 'validata' AND i.data < %s AND split_part(l.cont_credit, '.', 1) = ANY(%s)) x
                     GROUP BY c""", (list(conturi), inceput, list(conturi), inceput, list(conturi)))
     return {r[0]: r[1] for r in cur.fetchall()}
+
+
+def ciorne_in_perioada(cur, schema, an, luna, limita=20):
+    """[17.5-K59, AC792] Notele în ciornă ale lunii (an, luna), cele mai vechi întâi: [(id, data, numar, descriere)] (cel mult `limita`)."""
+    from datetime import date as _d
+    cur.execute(f"""SELECT id, data, numar, descriere FROM {schema}.inregistrari
+                WHERE status='ciorna' AND data >= %s AND data < %s ORDER BY data, id LIMIT %s""",
+                (_d(an, luna, 1), _d(an + (luna == 12), (luna % 12) + 1, 1), int(limita)))
+    return cur.fetchall()

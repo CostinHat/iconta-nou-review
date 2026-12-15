@@ -289,9 +289,10 @@ def controale_inchidere(conn, schema, an, luna):
     from core.common import cate as _cate
     if ciorne:
         # [17.5-K59, AC792] acordul la singular / plural și notele numite: fiecare se validează chiar din Închidere lună (`note`)
+        from core import repo_contabilitate as _rc_c
         with conn.cursor() as cur:
             _note_c = [{"nota_id": r[0], "data": r[1].isoformat(), "eticheta": "nr. %s din %s" % (r[2] or r[0], _data_ro_c(r[1])),
-                        "descriere": r[3] or ""} for r in _repo.ciorne_in_perioada(cur, schema, an, luna)]
+                        "descriere": r[3] or ""} for r in _rc_c.ciorne_in_perioada(cur, schema, an, luna)]
         blocaje.append(_ctl("CIORNE", "%s în ciornă în perioadă; %s din Jurnal, altfel %s închise înăuntru și nu mai %s nicăieri" % (
             _cate(ciorne, "notă rămâne", "note rămân"), "valideaz-o sau șterge-o" if ciorne == 1 else "validează-le sau șterge-le",
             "rămâne" if ciorne == 1 else "rămân", "apare" if ciorne == 1 else "apar"), note=_note_c))

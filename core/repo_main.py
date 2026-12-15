@@ -176,15 +176,6 @@ def select_inregistrari_2(cur, schema, sfarsit, _d, an, luna):
     return cur.fetchone()
 
 
-def ciorne_in_perioada(cur, schema, an, luna, limita=20):
-    """[17.5-K59, AC792] Notele în ciornă ale lunii (an, luna), cele mai vechi întâi: [(id, data, numar, descriere)] (cel mult `limita`)."""
-    from datetime import date as _d
-    cur.execute(f"""SELECT id, data, numar, descriere FROM {schema}.inregistrari
-                WHERE status='ciorna' AND data >= %s AND data < %s ORDER BY data, id LIMIT %s""",
-                (_d(an, luna, 1), _d(an + (luna == 12), (luna % 12) + 1, 1), int(limita)))
-    return cur.fetchall()
-
-
 def numara_note_validate_luna(cur, schema, an, luna):
     """[17.5-N, AC058] Numărul NOTELOR (rânduri din `inregistrari`, nu linii) validate în luna (an, luna): de la prima zi a lunii până înaintea
     primei zile a lunii următoare. Ciornele nu se numără. Citește, nu scrie."""
