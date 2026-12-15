@@ -1,6 +1,14 @@
 Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de lucru: §3 lotul, §4 deficiențele, §5 testarea, §6 publicarea, §7 datele cabinetului real, §8 raportul), apoi acest PREDARE_LANT.md, înainte de a începe.
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
+## LOTUL 17.5-U756 — zece poziții de unelte, pe K58 publicat (cfb0f6f9)
+- STARE (15.12.2026, ~02:xx): poarta 1 VERDE pe C2 bca4908ed2b0877006643de754870db9d57e85c6 (2.985 teste; regresie 0, nou_regresie 0, infra 0, noi verzi 144; 74 / 746 / 7.348 s). Închise: AC756, AC810, AC759, AC753, AC705, AC707, AC708, AC758; NEÎNCEPUTE: AC709, AC710. Publicarea prin `publica_lot.sh`, fără migrare.
+- E = cfb0f6f9 (17.5-K58 publicat). Ramura `lucru/lot17-5u756`, worktree `~/iconta_lot17_5u756`; lanțul `~/lant_U756/{E,C}`. C 093402ea (fără poartă) → C2 bca4908e (AC758: scoaterea schemelor pe tranzacții, după R12).
+- Baza nativă pe E: `docs/dovezi/17_5_U756/baza.json` (2.841 / 0, snapshot f16f7faf). Copia de test: `~/.iconta/test.env` → `~/snapshot_17_5_K56_C` (f16f7faf…, neatins).
+- Activările ulterioare publicării (le consemnează arhitectul la lotul următor): AC759 (semnalul anterior arhivat la 75), AC753 (`poarta_lot.sh --reluare-punctuala`). Instalarea de operator: AC708 (unitățile systemd), opțional lansatorul AC707 (`docs/dovezi/17_5_U756/INSTALARE.md`).
+- Deschise: C367 (13 SELECT * pe traseele GARZI cat.2, lot de produs), C369, C370, C371, C372, C373; AC709, AC710. Următorul C liber: C374.
+- Raport `~/lot_17_5_U756_raport.md`, ZIP `~/lot_17_5_U756.zip`, dosar `~/dovezi_17_5_U756/` (probele E / C în `probe/`, R12 în `R12/`).
+
 ## LOTUL 17.5-K58 — continuarea K57 de la fdd43201 (20 de poziții, migrarea K56), pe L23 publicat (29cf5e7a)
 - STARE (14.12.2026, ~20:2x): poarta 1 VERDE pe C 71b48f2b48f3b9d94fe28bba56acff51d8b6e790 (2.908 teste; regresie 0, nou_regresie 0, infra 0; 38 / 579 / 7.171 s). «dupa» a.1 / a.2 trec; haiku_1 a.1 / a.2 «corespunde». R12 pe C: 109 × 3, 0 tăieturi, storno F1 deschis × 3; refuzul DS cap. 2 numai pe «Detaliu factură F1» (`fd-n-judet`), preexistent. Publicarea prin `publica_lot.sh` până la «AȘTEAPTĂ MIGRAREA» (75); backupul verificat, `ruleaza --productie` și `--confirma-migrare` pe aceeași operație sunt ale operatorului și ale lui Costin.
 - E = 29cf5e7a (17.5-L23 publicat). Ramura `lucru/lot17-5k56`, worktree `~/iconta_lot17_5k56`; lanțul E: `~/lant_K58/E` (modulul REAL K56 numai în index).
