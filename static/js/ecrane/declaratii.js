@@ -3683,7 +3683,9 @@ function _esteGoala() {
 // înființare, când firma s-a înființat în anul declarației), iar „Pune în «De depus»” cere confirmarea explicită a declarației nule
 // (CF art. 42 alin. (1); OPANAF 206/2025 anexa 1). Bifa nu ocolește validatorul: fără DUK valid butonul rămâne inactiv, cu motivul lui.
 function _d101Nula() {
-  return S.tip === "d101" && !!S.rezultat && /\btotalPlata_A="0"/.test(String(S.rezultat.xml || ""));
+  if (S.tip !== "d101" || !S.rezultat) return false;
+  const xml = S.rezultat.xml_b64 ? _dinB64(S.rezultat.xml_b64) : (S.rezultat.xml || "");   // aceeași citire ca blocul „Vezi XML-ul generat”
+  return /\btotalPlata_A="0"/.test(String(xml));
 }
 function _confirmareNula(corp) {
   if (!_d101Nula()) return;
