@@ -1,6 +1,13 @@
 Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de lucru: §3 lotul, §4 deficiențele, §5 testarea, §6 publicarea, §7 datele cabinetului real, §8 raportul), apoi acest PREDARE_LANT.md, înainte de a începe.
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
+## LOTUL 17.5-K59 — 21 de poziții (declarații, operațiuni, stocuri), pe U756 publicat (4123b1f3)
+- STARE (15.12.2026, ~13:xx): poarta 2 VERDE pe C 16e8138759bb0548ec15c8139bb00b515abeff31 (2.843 teste; regresie 0; 39 / 539 / 7.184 s); poarta 1 pe C2 3201f9b7 ROȘU (Q2, Q4, F7, F12), reluarea pe C curată. «dupa» a.1 / a.2 trec; haiku_1 a.1 / a.2 «corespunde». Publicarea prin `publica_lot.sh`, fără migrare.
+- E = 4123b1f3 (17.5-U756 publicat). Ramura `lucru/lot17-5k59`, worktree `~/iconta_lot17_5k59`; lanțul `~/lant_K59/{E,C}` (testele externe ale arhitectului numai în arborele C).
+- Baza nativă pe E: `docs/dovezi/17_5_K59/baza.json` (2.843 / 0, copia f16f7faf). Copia de test: `~/.iconta/test.env` → `~/snapshot_17_5_K56_C` (neatinsă). R12: profilul `~/.iconta/test_K58_R12.env`.
+- Rămân deschise: AC447, AC432, AC444, AC446, AC789, AC792, AC797, AC802 (parțiale, motivul la DEFICIENTE «Lotul 17.5-K59»), C374–C378, C380, C381 (R12: cardul stocului tăiat la 603×590 pe firma cu două conturi de stoc). Următorul C liber: C382.
+- Raport `~/lot_17_5_K59_raport.md`, ZIP `~/lot_17_5_K59.zip`, dosar `~/dovezi_17_5_K59/`.
+
 ## LOTUL 17.5-U756 — zece poziții de unelte, pe K58 publicat (cfb0f6f9)
 - STARE (15.12.2026, ~02:xx): poarta 1 VERDE pe C2 bca4908ed2b0877006643de754870db9d57e85c6 (2.985 teste; regresie 0, nou_regresie 0, infra 0, noi verzi 144; 74 / 746 / 7.348 s). Închise: AC756, AC810, AC759, AC753, AC705, AC707, AC708, AC758; NEÎNCEPUTE: AC709, AC710. Publicarea prin `publica_lot.sh`, fără migrare.
 - E = cfb0f6f9 (17.5-K58 publicat). Ramura `lucru/lot17-5u756`, worktree `~/iconta_lot17_5u756`; lanțul `~/lant_U756/{E,C}`. C 093402ea (fără poartă) → C2 bca4908e (AC758: scoaterea schemelor pe tranzacții, după R12).
