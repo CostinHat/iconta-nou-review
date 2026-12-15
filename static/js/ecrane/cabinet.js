@@ -6,7 +6,7 @@ import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=5f072d24c2";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme } from "./firme.js?v=e192dbbee4";
+import { randeazaListaFirme } from "./firme.js?v=487f9afe87";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
 import { ecranOperatiuni } from "./operatiuni_ecran.js?v=4845f01d84";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
 import { tabelDS } from "../ds_piese.js?v=f5e2a31cdf";   // [17.5-F6] lista firmelor fiecărui card de consultanță
@@ -758,7 +758,8 @@ async function randeazaConsolidare(corp, nav) {
   function cash(k, total) {
     if (total || !(Number(k.cash) < 0)) return lei(k.cash);
     const motiv = `Cash negativ: casa și banca au sold creditor de ${bani(Math.abs(Number(k.cash)))} lei — imposibil în realitate; verifică în Control fiscal contul creditor (5121 / 5311).`;
-    return `<span class="msg-eroare" title="${esc(motiv)}" aria-label="${esc(motiv)}">${lei(k.cash)} · negativ</span>`;
+    // valoarea rămâne exact cifra API-ului (textul celulei); semnalul e culoarea, pictograma de atenție și explicația (titlu / etichetă accesibilă)
+    return `<span class="msg-eroare" role="note" title="${esc(motiv)}" aria-label="${esc(motiv)}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg>${lei(k.cash)}</span>`;
   }
   corp.innerHTML = `
     <h2 class="pf-titlu">Consolidare portofoliu ${semnAjutor("F274")}</h2>

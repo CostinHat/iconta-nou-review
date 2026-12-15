@@ -1,7 +1,7 @@
 // firme.js — lista de firme a cabinetului (parte din desktop, NU fereastră).
 // Click pe o firmă -> aceea se deschide central (fereastra firmei + "În lucru").
 
-import { tabelDS, insereazaFragmentUnic, semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
+import { tabelDS, insereazaFragmentUnic, semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica, semnalHtml, legaSemnale } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
 import { api, textScurt, dataRo, arataMesaj, aduInVedere, confirmaCaseta, deschideLupa, bani, esc, CULORI_CARD, pct, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, cereBlob, dataIso, numarCuSerie, cantitate, stocLaAlegere, pretUnitar, ALEGE, alegeDacaLipseste, selectDaNu, daNu, cereAlegerile, focusFaraSalt, cate, dupaNumar, refuzPeRand, stareNota, pasNota, refuzuriInterne, TEXT_NOTA_INTERNA, atributeInactiv, micsoreazaImaginea } from "../api.js?v=eba84d58c0";  /* msg_conventie_fe_v1 + generalizare_zi_v1 */
 import { htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul pe salariați și pe mijloace fixe
 import { dupaGenerare, butonGenerat, butonDeGenerat, noteGenerate } from "../api.js?v=eba84d58c0";  /* [8c] după generarea unei note — DS cap.6 v2.98 */
@@ -976,8 +976,9 @@ async function randeazaSolicitariCabinet(corp, nav, t) {
   corp.innerHTML = `
     <h2 class="pf-titlu">Solicitări client ${semnAjutor("F277")}</h2>
     <p class="pf-intro">Mesaje de la firma-client.</p>
-    ${faraClient ? `<div class="caseta-poarta" id="sol-fara-client" role="status"><div class="cp-mesaj">Firma n-are niciun cont de client activ, deci un mesaj scris aici n-ar ajunge la nimeni în portal. Invită clientul din Acces client → „Invită client nou”, apoi scrie-i.</div>
-      <div class="cp-butoane"><button type="button" class="buton-secundar" id="sol-acces-client" data-fara-actiune="deschide Acces client">Invită client nou</button></div></div>` : ""}
+    ${faraClient ? `<div id="sol-fara-client" role="status">${semnalHtml({ ton: "avertisment", propozitieIntreaga: true,
+      text: "Firma n-are niciun cont de client activ: un mesaj scris aici n-ar ajunge la nimeni în portal. Invită clientul din Acces client, apoi scrie-i.",
+      actiuneHtml: '<button type="button" class="buton-secundar buton-s" id="sol-acces-client" data-fara-actiune="deschide Acces client">Invită client nou</button>' })}</div>` : ""}
     <div class="sol-fir" id="sol-fir">${firHtml}</div>
     <button type="button" class="buton-secundar ds-selectie" data-selectie="sol" aria-expanded="false" aria-controls="zona-sol" data-fara-actiune="deschide editorul mesajului">Scrie un mesaj</button>
     <div id="zona-sol" data-formular-ds hidden><div class="sol-trimite">
@@ -988,6 +989,7 @@ async function randeazaSolicitariCabinet(corp, nav, t) {
   const fir = corp.querySelector("#sol-fir");
   if (fir) fir.scrollTop = fir.scrollHeight;
   const btn = corp.querySelector("#sol-trimite-btn");
+  legaSemnale(corp);   // [17.5-A4, AC726] semnalul lipsei destinatarului (piesa DS, în afara acțiunii principale a ferestrei)
   const bAcces = corp.querySelector("#sol-acces-client");
   if (bAcces) bAcces.addEventListener("click", () => nav.deschide("Acces client", (c2) => ecranAccesClient(c2, nav, t)));
   if (btn && faraClient) butonGenerat(btn, "Trimiterea cere un cont de client activ: invită clientul din Acces client.");
