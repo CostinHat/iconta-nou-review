@@ -1140,6 +1140,9 @@ def _termene_una_firma(f, ctx, azi, restante_cf=None):
                           # [§4] data inceperii inregistrarii TVA (fapt ANAF) -> motorul margineste D300/D394/D406
                           # la perioadele DE DUPA inregistrare (marginit=True), ca semaforul. Inchide asimetria intre ecrane.
                           "tva_data_inceput": row[5], "inreg_art317": row[6]} if row else {}
+                if row:   # [17.5-K60, AC866] același început TVA ca semaforul și închiderea (ipoteza provizorie a plătitorului fără dată)
+                    from core import control_fiscal_api as _cfa
+                    vector["tva_data_inceput"], vector["tva_inceput_mesaj"] = _cfa.inceput_tva_efectiv(cur, row[1], row[5])
                 _repo.select(cur)
                 are_sal = False
                 if cur.fetchone()[0]:
@@ -1190,7 +1193,8 @@ def _termene_una_firma(f, ctx, azi, restante_cf=None):
             # (contract STRICT in meniuFirma pe amandoua). Le avem din firma_profil (vector) prin primitiva.
             firme_eval.append({"tenant_id": tid, "nume": f.get("nume"), "cui": f.get("cui"),
                                "tip_firma": vector.get("tip_firma"),
-                               "regim_contabil": regim_contabil(vector.get("tip_firma")), "termene": term})
+                               "regim_contabil": regim_contabil(vector.get("tip_firma")), "termene": term,
+                               "tva_inceput_mesaj": vector.get("tva_inceput_mesaj")})   # [17.5-K60, AC866]
     except Exception as e:
         # [T1] o firma care crapa NU dispare din ecran: gri cu temei (doctrina 23.07 — gri = "nu am putut", nu tacere).
         # [item4] numele tehnic al exceptiei merge DOAR in log (%r); pe ecran - temei citibil pentru contabil (DS cap.6).

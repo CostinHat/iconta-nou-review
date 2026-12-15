@@ -1374,6 +1374,28 @@ def furnizor_sterge(tenant_id, furnizor_id, ctx):
     return r
 
 
+def salariati_ultimul_contract(tenant_id, ctx):
+    """[17.5-K60, AC838] Cele trei valori contractuale pe care «Preia datele ultimului contract» le propune în «Salariat nou» (tipul normei,
+    orele pe zi, salariul de bază brut din istoric), cu sursa lor. Numai citire: formularul le pune la cerere și omul salvează."""
+    from core import repo_salariati as _rs
+    with db.get_conn() as conn:
+        schema = auth_api.schema_tenant_citire(conn, ctx["uid"], tenant_id)
+        if not schema:
+            raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+    with db.get_conn(schema) as conn, conn.cursor() as cur:
+        u = _rs.ultimul_contract(cur)
+    if not u:
+        return {"sursa": None, "motiv": "Firma nu are încă niciun contract de muncă introdus: nu am de unde prelua datele."}
+    if u["salariu_brut"] is None:
+        return {"sursa": None, "motiv": "Ultimul contract introdus (%s) nu are salariul de bază în istoric: completează datele de mână."
+                % " ".join(x for x in (u["nume"], u["prenume"]) if x)}
+    ore = u["ore_zi"] if u["ore_zi"] is not None else (None if u["part_time"] else 8)
+    return {"sursa": {"nume": " ".join(x for x in (u["nume"], u["prenume"]) if x), "data_angajare": u["data_angajare"].isoformat()
+                      if u["data_angajare"] else None, "salariu_din": u["salariu_din"].isoformat() if u["salariu_din"] else None},
+            "tip_norma": "partiala" if u["part_time"] else "intreaga", "ore_zi": float(ore) if ore is not None else None,
+            "salariu_brut": float(u["salariu_brut"])}
+
+
 def salariati_lista(tenant_id, activ, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/salariati`; docstringul ei a ramas in stratul HTTP."""
     schema = _uc_comun._schema_sau_404(ctx, tenant_id)
@@ -1770,6 +1792,15 @@ def bon_aproba(tenant_id, bon_id, b, ctx):
     return {"ok": True, "nota_id": iid, "tva_dedus": float(tva_dedus), "avertisment": avertisment}
 
 
+def mesaj_luna_blocata_salarii(an, luna, poate_debloca):
+    """[17.5-K60, AC837] Textul blocării lunii în fereastra contabilizării statului, după controlul pe care îl are rolul."""
+    if poate_debloca:
+        return ("Luna %02d/%d este blocată: nota salariilor nu se scrie într-o lună închisă. Ca administrator al cabinetului, o poți "
+                "redeschide din Închidere lună › Deblochează luna, cu motiv; apoi contabilizează din nou statul." % (luna, an))
+    return ("Luna %02d/%d este blocată. Administratorul cabinetului o poate redeschide din Închidere lună › Deblochează luna, cu motiv. "
+            "Până atunci nota salariilor nu se scrie." % (luna, an))
+
+
 def salarii_contare_propunere(tenant_id, an, luna, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/salarii-contare/propunere`; docstringul ei a ramas in stratul HTTP."""
     _uc_comun._cere_perioada(an, luna)
@@ -1790,6 +1821,16 @@ def salarii_contare_propunere(tenant_id, an, luna, ctx):
     p["nota_id"] = r[0] if r else None
     from core import inchidere_luna as _il   # [deficiența 216] ecranul spune de ce nota nu se scrie încă, în loc să ofere butonul
     p["neincheiata"] = _il.luna_in_curs(an, luna)
+    # [17.5-K60, AC837] luna blocată se spune ÎNAINTE de «Scrie nota ciornă» (propunerea rămâne de citit): motivul și controlul pe care îl are
+    # efectiv rolul — administratorul cabinetului redeschide din Închidere lună › Deblochează luna, cu motiv (ruta cere „admin_cabinet”);
+    # celorlalți li se spune cine o poate face, fără să fie invitați la un act pe care nu-l au. Serverul refuză oricum scrierea (423).
+    from core import contare_facturi as _cf
+    with db.get_conn(schema) as conn, conn.cursor() as cur:
+        _blocata = _cf.luna_blocata(cur, schema, _uc_comun.ultima_zi_a_lunii(an, luna))
+    if _blocata:
+        from core import drepturi as _drepturi
+        _admin = _drepturi.permis(ctx.get("rol"), {}, _drepturi.ADMIN)
+        p["luna_blocata"] = {"poate_debloca": _admin, "mesaj": mesaj_luna_blocata_salarii(an, luna, _admin)}
     # [validare_note, comanda Costin 06.10.2026 pct.1] statul de plată arată unde e nota în coada de validare
     if r:
         from core import coada_api as _coada
@@ -2158,7 +2199,14 @@ def tenant_jurnal(tenant_id, an, luna, ctx):
             _et_alt = dict(_et.note(cur, schema, [i for i, _a in _alt]))
             for _nid, _autor in _alt:
                 note[_nid]["a_altuia"] = _drepturi.ciorna_altuia(_et_alt[_nid], _autor)
+            # [17.5-K60, AC833 / AC832] stornarea notei manuale validate: relația (original ↔ stornare, cu cine, când, motivul) și
+            # dreptul de a o cere stau pe notă; nota din document se corectează din documentul ei (aceeași regulă ca refuzul)
+            for _nid, _rel in _j.storno_pe_note(cur, schema, tenant_id, list(note)).items():
+                note[_nid]["storno_rel"] = _rel
             for _nid, _n in note.items():
+                if _n["status"] == "validata" and (_n["sursa"] or "manual") == "manual" and not _n.get("storno_rel") \
+                        and not _nd.documentul_sursa(cur, schema, _nid):
+                    _n["se_storneaza"] = True
                 if _n["status"] == "ciorna":
                     _doc = _nd.documentul_sursa(cur, schema, _nid)
                     if _doc:
@@ -2740,10 +2788,29 @@ def cabinet_balanta_date(tenant_id, an, luna, ctx):
         note_lunii = documente_api.note_lunii(conn, schema, an, luna)
         ciorne = documente_api.ciorne_balanta(conn, schema, an, luna)   # [08.10 §6 pct.7, R36] separat, cu indicator
         av = documente_api.avertisment_balanta(conn, schema, an)   # [lotul 10, 425] rulajele dinainte de preluare lipsesc
+    for r in randuri:   # [17.5-K60, AC834] rândul contului de terți se deschide, la cerere, pe parteneri
+        r["defalcare"] = documente_api.se_defalca_pe_partener(r["cont"])
     return {"randuri": randuri, "note_lunii": note_lunii, "ciorne": ciorne,
             "avertismente": [av] if av else [],
             "totaluri": documente_api.totaluri_balanta(randuri),
             "inchidere": documente_api.inchidere_balanta(randuri)}
+
+
+def cabinet_balanta_parteneri(tenant_id, an, luna, cont, ctx):
+    """[17.5-K60, AC834] Detaliul pe partener al rândului `cont` din balanța lunii, cu confruntarea sintetic–analitic. Numai citire."""
+    _uc_comun._cere_perioada(an, luna)
+    if not documente_api.se_defalca_pe_partener(cont):
+        raise _erori.DateInvalide("Contul %s nu e un cont de terți: balanța lui nu se defalcă pe parteneri." % cont)
+    with db.get_conn() as conn:
+        schema = auth_api.schema_tenant_citire(conn, ctx["uid"], tenant_id)
+        if not schema:
+            raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+    with db.get_conn(schema) as conn:
+        sint = next((r for r in documente_api.balanta(conn, schema, an, luna) if r["cont"] == cont), None)
+        if sint is None:
+            raise _erori.Inexistent("Contul %s nu are rând în balanța lunii %02d/%d." % (cont, luna, an))
+        randuri = documente_api.balanta_parteneri(conn, schema, an, luna, cont)
+    return {"cont": cont, "sintetic": sint, "randuri": randuri, "reconciliere": documente_api.reconciliere_parteneri(sint, randuri)}
 
 
 def registru_fiscal_citeste(tenant_id, an, varianta, totalizare, ctx):
@@ -9305,6 +9372,23 @@ def banca_conturi(tenant_id, ctx):
         return {"conturi": _cb.lista(conn, schema)}
 
 
+def banca_reatribuire(tenant_id, cont_id, corp, ctx, confirma=False):
+    """[17.5-K60, AC831] «Reatribuie notele» pentru un IBAN: previzualizarea (fără scriere) sau confirmarea liniilor alese
+    (`reconciliere_api.reatribuie_iban`). Luna fiecărei note se judecă în funcție (închisă = blocat)."""
+    from core import reconciliere_api as _rec
+    linii = (corp or {}).get("linii") or []
+    if confirma and not linii:
+        raise _erori.DateInvalide("Bifează cel puțin o linie de mutat pe analitic.")
+    with db.get_conn() as conn:
+        schema = (auth_api.schema_tenant if confirma else auth_api.schema_tenant_citire)(conn, ctx["uid"], tenant_id)
+        if not schema:
+            raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+        r = _rec.reatribuie_iban(conn, schema, tenant_id, cont_id, linii, ctx["uid"], confirma=confirma)
+    if r.get("eroare"):
+        raise _erori.CerereGresita(r["eroare"])
+    return r
+
+
 def banca_cont_salveaza(tenant_id, corp, ctx):
     """[17.5-K1, AC506 / AC527] Adaugă sau schimbă analiticul unui cont bancar al firmei."""
     from core import conturi_bancare as _cb
@@ -9499,6 +9583,46 @@ def jurnal_sterge(tenant_id, nota_id, ctx):
         _uc_comun._cere_perioada_deschisa(conn, schema, nota_id)
         return _uc_comun._jurnal_rez(_j.sterge(conn, schema, nota_id))
 
+
+
+def jurnal_storneaza(tenant_id, nota_id, corp, ctx):
+    """[17.5-K60, AC833] «Stornează» din detaliul notei manuale validate: ciorna de stornare, cu motiv (`jurnal_api.storneaza_manuala`)."""
+    from core import jurnal_api as _j
+    with db.get_conn() as conn:
+        schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
+        if not schema:
+            raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+        _uc_comun._cere_perioada_deschisa(conn, schema, nota_id)
+        return _uc_comun._jurnal_rez(_j.storneaza_manuala(conn, schema, tenant_id, nota_id, ctx["uid"], (corp or {}).get("motiv")))
+
+
+def jurnal_storno_info(tenant_id, nota_id, ctx):
+    """[17.5-K60, AC833 / AC832] Ce vede contabilul înainte de a storna: relația existentă și notele inverse validate, nelegate, care pot fi
+    confirmate ca stornare (fără notă nouă). Numai citire."""
+    from core import jurnal_api as _j
+    with db.get_conn() as conn:
+        schema = auth_api.schema_tenant_citire(conn, ctx["uid"], tenant_id)
+        if not schema:
+            raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+        with conn.cursor() as cur:
+            rel = _j.stare_storno(cur, schema, tenant_id, nota_id)
+        return {"relatie": rel, "candidati": [] if rel else _j.candidati_inversa(conn, schema, tenant_id, nota_id)}
+
+
+def jurnal_confirma_storno(tenant_id, nota_id, corp, ctx):
+    """[17.5-K60, AC832] Perechea istorică (nota și inversa ei, ambele validate) consemnată ca stornare, cu motiv; nicio notă nouă."""
+    from core import jurnal_api as _j
+    corp = corp or {}
+    try:
+        inversa = int(corp.get("inversa_id"))
+    except (TypeError, ValueError):
+        raise _erori.DateInvalide("Alege nota inversă din listă.")
+    with db.get_conn() as conn:
+        schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
+        if not schema:
+            raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+        _uc_comun._cere_perioada_deschisa(conn, schema, nota_id)
+        return _uc_comun._jurnal_rez(_j.confirma_storno_existent(conn, schema, tenant_id, nota_id, inversa, ctx["uid"], corp.get("motiv")))
 
 
 def jurnal_dezleaga(tenant_id, nota_id, corp, ctx):

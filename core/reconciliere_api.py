@@ -617,13 +617,19 @@ def cont_furnizor_factura(cur, schema, factura_id):
     return "404" if cur.fetchone() else CONT_FURNIZORI
 
 
-def _reclasificare_manuala(cur, schema, data, vechi, nou, suma):
+def _reclasificare_manuala(cur, schema, data, vechi, nou, suma, tenant_id=None):
     """[AC525] O notă manuală (nu din bancă) din aceeași lună care mută deja suma de pe contul propus pe cel ales (nou = vechi, sau invers):
-    corectarea din bancă ar dubla-o. -> eticheta notei sau None."""
+    corectarea din bancă ar dubla-o. -> eticheta notei sau None.
+    [17.5-K60, AC832] Nu se mai numără notele neutralizate documentat (`jurnal_api.note_neutralizate`): originalul cu stornarea lui validată
+    și legată, stornarea însăși și perechea istorică original / inversă confirmată de contabil. Altă notă de aceeași sumă (alt partener, o
+    inversă nelegată, o stornare doar propusă, a doua reclasificare egală) nu ridică garda."""
+    from core import jurnal_api as _j
+    neutre = _j.note_neutralizate(cur, schema, tenant_id) if tenant_id is not None else set()
     cur.execute(f"""SELECT i.id FROM {schema}.inregistrari i JOIN {schema}.inregistrari_linii x ON x.inregistrare_id = i.id
                     WHERE coalesce(i.sursa, '') <> 'banca' AND date_trunc('month', i.data) = date_trunc('month', %s::date)
                       AND x.suma = %s AND ((x.cont_debit = %s AND x.cont_credit = %s) OR (x.cont_debit = %s AND x.cont_credit = %s))
-                    ORDER BY i.id LIMIT 1""", (data, suma, nou, vechi, vechi, nou))
+                      AND NOT (i.id = ANY(%s))
+                    ORDER BY i.id LIMIT 1""", (data, suma, nou, vechi, vechi, nou, sorted(neutre)))
     r = cur.fetchone()
     if not r:
         return None
@@ -676,10 +682,12 @@ def corecteaza(conn, schema, tenant_id, linie_id, user_id, cont=None, partener=N
         if (nou, np_.get("partener_cui"), np_.get("partener_nume")) == (vechi, princ["partener_cui"], princ["partener_nume"]):
             return {"eroare": "Nimic de corectat: nota are deja contul %s și partenerul ales." % vechi}
         if nou != vechi:
-            dubla = _reclasificare_manuala(cur, schema, n["data"], vechi, nou, princ["suma"])
+            dubla = _reclasificare_manuala(cur, schema, n["data"], vechi, nou, princ["suma"], tenant_id)
             if dubla:
                 return {"eroare": "Nota manuală %s mută deja %s lei de pe %s pe %s: corectarea din Bancă ar dubla reclasificarea. Păstrează "
-                                  "nota manuală sau stornează-o întâi." % (dubla, princ["suma"], vechi, nou)}
+                                  "nota manuală sau stornează-o întâi din Registrul jurnal (detaliul notei › Stornează, apoi validează "
+                                  "stornarea); dacă ai scris deja de mână nota inversă, confirm-o acolo ca stornare a notei."
+                                  % (dubla, princ["suma"], vechi, nou)}
         cd, cc = (np_["debit"], np_["credit"])
         if n["status"] != "validata":
             cur.execute(f"UPDATE {schema}.inregistrari_linii SET cont_debit = %s, cont_credit = %s, partener_cui = %s, partener_nume = %s "
@@ -711,6 +719,138 @@ def corecteaza(conn, schema, tenant_id, linie_id, user_id, cont=None, partener=N
     return {"inregistrari": create, "nota": "%s=%s" % (cd, cc),
             "mesaj": ("Nota a fost corectată pe %s = %s." % (cd, cc)) if fel == "nota_ciorna_modificata" else
             ("Nota validată a rămas neschimbată: s-au scris stornarea ei și nota corectă %s = %s, de validat." % (cd, cc))}
+
+
+# ── [17.5-K60, AC831] Mutarea istoricului validat pe analiticul IBAN-ului ales ─────────────────────────────────────────────────────────────
+# Extrasele importate înainte de definirea IBAN-urilor au note validate pe contul sintetic (5121). Definirea IBAN-ului leagă numai liniile
+# (`conturi_bancare.salveaza`); notele validate nu se rescriu. La cererea contabilului, pentru un IBAN: previzualizarea (fără scriere) și, la
+# confirmare, pe fiecare notă: stornarea ei (toate liniile cu semn opus) și nota nouă cu contul băncii pe analitic (restul identic), ambele
+# ciorne, în aceeași tranzacție, cu urma în auditul firmei — aceeași regulă ca la corectarea din Bancă (OMFP 1802/2014 pct. 69).
+ACT_REATRIBUIRE = "reatribuire_iban"
+
+
+def _stare_reatribuire(cur, schema, l, analitic, sintetic):
+    """(stare, motiv, note) pentru o linie de extras: eligibil / deja_mutat / fara_nota / blocat / refuzat."""
+    ids = (l.get("alocari") or {}).get("inregistrari_ids") or []
+    if l["status"] != "contat" or not ids:
+        return "fara_nota", "Linia nu e contată: la contare intră direct pe %s." % analitic, []
+    cur.execute(f"SELECT id, data, status, descriere, document_ref, factura_id FROM {schema}.inregistrari WHERE id = ANY(%s) ORDER BY id", (ids,))
+    note = cur.fetchall()
+    if len(note) != len(ids):
+        return "refuzat", "O notă a liniei nu mai există în Registrul jurnal.", []
+    linii = {}
+    for n in note:
+        cur.execute(f"""SELECT cont_debit, cont_credit, suma, centru_cost_id, partener_cui, partener_nume FROM {schema}.inregistrari_linii
+                        WHERE inregistrare_id = %s ORDER BY id""", (n["id"],))
+        linii[n["id"]] = cur.fetchall()
+    pe_banca = [x for n in note for x in linii[n["id"]] if analitic in (x["cont_debit"], x["cont_credit"])]
+    pe_sintetic = [x for n in note for x in linii[n["id"]] if sintetic in (x["cont_debit"], x["cont_credit"])]
+    if pe_banca and not pe_sintetic:
+        return "deja_mutat", "Nota e deja pe %s." % analitic, note
+    if not pe_sintetic:
+        return "refuzat", "Nota liniei nu are contul %s: se verifică în Registrul jurnal." % sintetic, note
+    if any(n["status"] != "validata" for n in note):
+        return "refuzat", "Nota liniei e încă ciornă: corecteaz-o din Bancă (contul se schimbă pe loc).", note
+    from core import contare_facturi as _cf
+    net = sum((Decimal(str(x["suma"])) * (1 if x["cont_debit"] == sintetic else -1) for x in pe_sintetic), Decimal(0))
+    semn = 1 if l["tip"] == "incasare" else -1   # suma liniei e pozitivă; încasarea e banca în debit, plata în credit
+    if net != semn * abs(Decimal(str(l["suma"]))) or pe_banca:
+        return "refuzat", ("Nota %s are mai multe rânduri pe bancă decât linia extrasului: nu se poate reproduce sigur; se corectează în "
+                           "Registrul jurnal." % ", ".join(_et_nota(cur, schema, n["id"]) for n in note)), note
+    for n in note:
+        if _cf.luna_blocata(cur, schema, n["data"]):
+            return "blocat", "Luna %s e închisă: redeschide-o din Închidere lună, cu motiv." % n["data"].strftime("%m/%Y"), note
+    return "eligibil", None, note
+
+
+def _et_nota(cur, schema, nid):
+    cur.execute(f"SELECT {schema}.eticheta_nota(%s) AS e", (nid,))
+    r = cur.fetchone()
+    return r["e"] if isinstance(r, dict) else r[0]
+
+
+def reatribuie_iban(conn, schema, tenant_id, cont_bancar_id, linii_ids, user_id, confirma=False):
+    """[17.5-K60, AC831] «Reatribuie notele» pentru IBAN-ul `cont_bancar_id`. `confirma=False`: previzualizarea liniilor extraselor IBAN-ului
+    (cu `linii_ids` gol = toate), fiecare cu starea ei (eligibil / deja mutat / fără notă / blocat / refuzat), nota, luna, suma, contul vechi și
+    cel nou — nimic scris. `confirma=True`: numai liniile alese, verificate din nou sub blocare (IBAN-ul, firma, moneda, nota, luna); pe fiecare
+    linie eligibilă stornarea notei și nota pe analitic, ciorne, atomic; o linie deja mutată (cerere repetată sau concurentă) nu se scrie
+    a doua oară. -> {iban, cont_vechi, cont_nou, linii: [...], scrise: [...]} sau {eroare}."""
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(f"SELECT id, iban, cont_contabil, valuta, de_clarificat FROM {schema}.conturi_bancare WHERE id = %s"
+                    + (" FOR UPDATE" if confirma else ""), (cont_bancar_id,))
+        cb = cur.fetchone()
+        if not cb:
+            return {"eroare": "Contul bancar nu e în lista conturilor firmei."}
+        analitic, sintetic = cb["cont_contabil"], cb["cont_contabil"].split(".")[0]
+        if cb["de_clarificat"] or analitic == sintetic:
+            return {"eroare": "Alege întâi analiticul contului %s (de exemplu %s.01): notele se mută numai pe un analitic." % (
+                _cb_mascat(cb["iban"]), sintetic)}
+        cur.execute(f"""SELECT * FROM {schema}.extras_linii WHERE (cont_bancar_id = %s
+                          OR upper(regexp_replace(coalesce(cont_extras, ''), '\\s+', '', 'g')) = %s)
+                          {"AND id = ANY(%s)" if confirma or linii_ids else ""} ORDER BY data, id{" FOR UPDATE" if confirma else ""}""",
+                    (cb["id"], cb["iban"], *([[int(x) for x in linii_ids]] if confirma or linii_ids else [])))
+        randuri = cur.fetchall()
+        if confirma and len(randuri) != len(set(int(x) for x in linii_ids)):
+            return {"eroare": "Una dintre liniile alese nu e a contului %s: reia previzualizarea." % _cb_mascat(cb["iban"])}
+        out, scrise = [], []
+        for l in randuri:
+            if bool(l["valuta"]) != (cb["valuta"] not in (None, "RON")):
+                st, motiv, note = "refuzat", "Moneda liniei nu e a contului %s." % _cb_mascat(cb["iban"]), []
+            else:
+                st, motiv, note = _stare_reatribuire(cur, schema, l, analitic, sintetic)
+            r = {"linie_id": l["id"], "data": l["data"].isoformat(), "descriere": l["descriere"], "suma": float(l["suma"]),
+                 "stare": st, "motiv": motiv, "note": [{"id": n["id"], "eticheta": _et_nota(cur, schema, n["id"]),
+                                                        "luna": n["data"].strftime("%m/%Y"), "status": n["status"]} for n in note],
+                 "cont_vechi": sintetic, "cont_nou": analitic}
+            out.append(r)
+            if not confirma or st != "eligibil":
+                continue
+            noi = []
+            for n in note:
+                cur.execute(f"SELECT id FROM {schema}.inregistrari WHERE id = %s FOR UPDATE", (n["id"],))
+                cur.execute(f"""SELECT cont_debit, cont_credit, suma, centru_cost_id, partener_cui, partener_nume FROM {schema}.inregistrari_linii
+                                WHERE inregistrare_id = %s ORDER BY id""", (n["id"],))
+                ln = cur.fetchall()
+                for sens in ("storno", "nou"):
+                    cur.execute(f"""INSERT INTO {schema}.inregistrari (data, factura_id, descriere, sursa, status, document_ref)
+                                    VALUES (%s,%s,%s,'banca','ciorna',%s) RETURNING id""",
+                                (n["data"], n["factura_id"], ("Stornare (mutare pe %s): " % analitic if sens == "storno" else
+                                                              "Pe %s: " % analitic) + (n["descriere"] or "")[:150], n["document_ref"]))
+                    iid = cur.fetchone()["id"]
+                    for x in ln:
+                        deb, cred = x["cont_debit"], x["cont_credit"]
+                        if sens == "nou":
+                            deb, cred = (analitic if deb == sintetic else deb), (analitic if cred == sintetic else cred)
+                        cur.execute(f"""INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, centru_cost_id,
+                                        partener_cui, partener_nume) VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+                                    (iid, deb, cred, -x["suma"] if sens == "storno" else x["suma"], x["centru_cost_id"], x["partener_cui"],
+                                     x["partener_nume"]))
+                    noi.append((n["id"], sens, iid))
+            al = dict(l.get("alocari") or {})
+            al["inregistrari_ids"] = [iid for _n, sens, iid in noi if sens == "nou"]
+            al.setdefault("reatribuiri", []).append({"de_la": sintetic, "la": analitic, "note_originale": [n["id"] for n in note],
+                                                    "note": [iid for _n, _s, iid in noi]})
+            if al.get("nota_contata"):
+                nc = dict(al["nota_contata"])
+                nc.update({k: analitic for k in ("debit", "credit") if nc.get(k) == sintetic})
+                al["nota_contata"] = nc
+            cur.execute(f"UPDATE {schema}.extras_linii SET alocari = %s, cont_bancar_id = %s WHERE id = %s",
+                        (json.dumps(al, default=str), cb["id"], l["id"]))
+            cur.execute("INSERT INTO public.audit_log (user_id, tenant_id, actiune, entitate, entitate_id, detalii) VALUES (%s,%s,%s,%s,%s,%s)",
+                        (user_id, tenant_id, ACT_REATRIBUIRE, "extras_linie", l["id"], json.dumps(dict(
+                            schema=schema, iban=cb["iban"], cont_vechi=sintetic, cont_nou=analitic, note_originale=[n["id"] for n in note],
+                            note_noi=[[o, s_, i] for o, s_, i in noi], suma=str(l["suma"])), ensure_ascii=False)))
+            r["stare"], r["scrise"] = "mutat_acum", [i for _o, _s, i in noi]
+            scrise.extend(r["scrise"])
+        return {"iban": _cb_mascat(cb["iban"]), "cont_vechi": sintetic, "cont_nou": analitic, "linii": out, "scrise": scrise,
+                **({"mesaj": ("S-au scris %s, ciorne de validat: stornarea pe %s și nota pe %s, pentru fiecare linie aleasă." % (
+                    _cate(len(scrise), "notă", "note"), sintetic, analitic)) if scrise else "Nimic de mutat: liniile alese sunt deja pe %s "
+                    "sau nu sunt eligibile." % analitic} if confirma else {})}
+
+
+def _cb_mascat(iban):
+    from core import conturi_bancare as _cbm
+    return _cbm.iban_mascat(iban)
 
 
 def facturi_deschise_detalii(conn, schema):

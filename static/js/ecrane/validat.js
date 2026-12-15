@@ -33,7 +33,7 @@ import { htmlTabelNote, legaTabelNote, htmlCautare, normalizeaza, locInDetaliu }
 import { randA as randConstatare } from "./control_verdict.js?v=c3f17eae78";
 import { legaSemnale, meniuActiuni, paginareDS } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1-E3] pliarea semnalelor constatărilor
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
-import { deschideFirma, ecranJurnal, textSoldPreluat } from "./firme.js?v=487f9afe87";
+import { deschideFirma, ecranJurnal, textSoldPreluat } from "./firme.js?v=a2800d66f0";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] explicația „cine validează și depune” e card, nu text pe ecran
 
@@ -914,7 +914,7 @@ function randDeclaratie(c, firme, corp, nav, mod, perm, patruOchi) {
       };
     }
     const incarca = async () => {
-      const { legaturiNote } = await import("./coada_trimite.js?v=149a60708e");
+      const { legaturiNote } = await import("./coada_trimite.js?v=e98a682cd6");
       if ((!pliere || pliere.open) && !zSurse.childElementCount) legaturiNote(zSurse, c.tenant_id, c.surse_note);
       div.filtreazaSurse?.(corp._val.text);
     };
@@ -930,7 +930,7 @@ async function actioneaza(c, act, firme, corp, nav) {
   const perDecl = fmtPerioadaDecl(c);
   if (act === "din_declaratii") {
     // [324] declarația veche n-are cererea păstrată: Declarații, cu firma, tipul și perioada ei; „Înlocuiește” scoate elementul vechi
-    const { randeazaDeclaratii } = await import("./declaratii.js?v=a5b687aea8");
+    const { randeazaDeclaratii } = await import("./declaratii.js?v=6e4574c901");
     nav.deschide("Declarații", (c2) => randeazaDeclaratii(c2, nav, null, { tenant_id: c.tenant_id, tip: c.tip, an: c.p_an, luna: c.p_luna, trim: c.p_trim }),
                  { lat: "tabel" });
     return;

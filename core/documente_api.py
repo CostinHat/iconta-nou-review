@@ -1,5 +1,7 @@
 # documente_api.py - Documente portal client: balanta PDF generata automat + declaratii depuse.
+import re
 from datetime import date
+from decimal import Decimal
 from io import BytesIO
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
@@ -115,6 +117,148 @@ def balanta(conn, schema, an, luna):
                             "sf_d": round(tot_d - tot_c, 2) if tot_d > tot_c else 0,  # round-ok: sumă / diferență de valori care au deja bani: curăță zgomotul float, nu întâlnește ,xx5
                             "sf_c": round(tot_c - tot_d, 2) if tot_c > tot_d else 0})  # round-ok: sumă / diferență de valori care au deja bani: curăță zgomotul float, nu întâlnește ,xx5
         return randuri
+
+
+# ── [17.5-K60, AC834] Balanța pe partener a unui cont de terți ───────────────────────────────────────────────────────────────────────────
+# Legea 82/1991 art. 16 (evidența pe fiecare persoană), OMFP 1802/2014 reglementări pct. 329 alin. (1) (evidența analitică a terților) și
+# pct. 349 (4551 contul curent al asociaților, 4558 dobânzile); forma: coloanele pereche ale balanței cu cinci egalități (OMFP 2634/2015
+# anexa 2, cod 14-6-30/a). Deschiderea se face din rândul contului; rândul sintetic și totalurile balanței nu se schimbă. Conturile: clasificarea
+# terților din importul soldurilor pe parteneri și din contarea facturilor, plus 4551 / 4558 (pct. 349).
+NEIDENTIFICAT = "Partener neidentificat"
+
+
+def conturi_defalcare_partener():
+    from core import solduri_parteneri_api as _sp
+    from core import contare_facturi as _cf
+    return tuple(sorted(set(_sp.CONTURI_PARTENERI) | set(_cf.CONTURI_TERT) | {"4551", "4558"}))
+
+
+def se_defalca_pe_partener(cont):
+    return str(cont or "").split(".")[0].strip() in conturi_defalcare_partener()
+
+
+def _cheie_partener(cui, nume):
+    """Identitatea partenerului pe linie: codul fiscal (fără „RO”, fără spații) dacă există, altfel numele (persoană fizică fără cod)."""
+    c = re.sub(r"\s+", "", str(cui or "")).upper()
+    c = c[2:] if c.startswith("RO") and c[2:].isdigit() else c
+    n = " ".join(str(nume or "").split())
+    if c:
+        return ("cui", c)
+    if n:
+        return ("nume", n.casefold())
+    return None
+
+
+def balanta_parteneri(conn, schema, an, luna, cont):
+    """[17.5-K60, AC834] Defalcarea pe partener a rândului `cont` din balanța lunii (`balanta`): aceeași populație (note validate, soldul de
+    deschidere, rulajele preluate), aceleași coloane, un rând pe furnizor / client / asociat identificabil (cod fiscal, altfel numele) și rândul
+    «Partener neidentificat» cu ce nu se poate atribui (soldul preluat fără defalcare, rulajele preluate, liniile fără partener), cu originea
+    lui. Soldul final al fiecărui partener își păstrează sensul. Numai citire. -> listă de rânduri (fără rândul neidentificat când e zero)."""
+    cont = str(cont or "").strip()
+    sint = next((r for r in balanta(conn, schema, an, luna) if r["cont"] == cont), None)
+    if sint is None or not se_defalca_pe_partener(cont):
+        return []
+    inceput_an, inceput = date(an, 1, 1), date(an, luna, 1)
+    sfarsit = date(an + (luna == 12), (luna % 12) + 1, 1)
+    p = {}
+
+    def rand(k, cod, nume):
+        if k not in p:
+            p[k] = {"cod": cod or "", "partener_nume": nume or "", "neidentificat": False, "origine": [],
+                    "si_net": Decimal(0), "ant_net": Decimal(0), "prec_d": Decimal(0), "prec_c": Decimal(0), "rul_d": Decimal(0), "rul_c": Decimal(0)}
+        return p[k]
+
+    neid = ("neidentificat",)
+    with conn.cursor() as cur:
+        cur.execute(f"""SELECT l.cont_debit = %s AS e_debit, l.partener_cui, l.partener_nume, l.suma, i.data
+                        FROM {schema}.inregistrari_linii l JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id
+                        WHERE i.status = 'validata' AND i.data < %s AND (l.cont_debit = %s OR l.cont_credit = %s)""",
+                    (cont, sfarsit, cont, cont))
+        linii = cur.fetchall()
+        cur.execute(f"""SELECT cui, denumire, sold_debitor, sold_creditor FROM {schema}.solduri_parteneri WHERE cont = %s""", (cont,))
+        initiale = cur.fetchall()
+        prel = _rp_preluate(cur, schema, an, sfarsit)
+    fara_partener = 0
+    for e_debit, cui, nume, suma, data in linii:
+        k = _cheie_partener(cui, nume)
+        if k is None:
+            fara_partener += 1
+        r = rand(k or neid, (k[1] if k and k[0] == "cui" else ""), nume or (cui if k else NEIDENTIFICAT))
+        s = Decimal(str(suma))
+        if data < inceput_an:
+            r["ant_net"] += s if e_debit else -s
+        elif data < inceput:
+            r["prec_" + ("d" if e_debit else "c")] += s
+        else:
+            r["rul_" + ("d" if e_debit else "c")] += s
+    preluat_pe_parteneri = Decimal(0)
+    for cui, den, sd, sc in initiale:
+        k = _cheie_partener(cui, den) or neid
+        r = rand(k, (k[1] if k[0] == "cui" else ""), den or NEIDENTIFICAT)
+        r["si_net"] += Decimal(str(sd or 0)) - Decimal(str(sc or 0))
+        preluat_pe_parteneri += Decimal(str(sd or 0)) - Decimal(str(sc or 0))
+    pc = prel.get(cont) if prel else None
+    # soldul de la 1 ianuarie al rândului sintetic (după notele anilor anteriori), adus la aceeași bază cu partenerii
+    si_sint = Decimal(str(sint["si_d"])) - Decimal(str(sint["si_c"]))
+    ant_part = sum((r["ant_net"] for r in p.values()), Decimal(0))
+    rest_si = si_sint - ant_part - preluat_pe_parteneri
+    if pc:   # [425] cu rulaje preluate, sinteticul pornește de la 1 ianuarie: soldul preluat pe parteneri e la data preluării, deci
+        # rulajele preluate și soldul de la 1 ianuarie rămân, împreună, neatribuibile; soldul pe partener intră în «sume precedente»
+        for r in p.values():
+            if r["si_net"]:
+                r["prec_d" if r["si_net"] > 0 else "prec_c"] += abs(r["si_net"])
+                r["si_net"] = Decimal(0)
+        rest_si = si_sint - ant_part
+    ne = rand(neid, "", NEIDENTIFICAT)
+    ne["neidentificat"] = True
+    ne["si_net"] += rest_si
+    for parte in ("d", "c"):
+        atrib = sum((r["prec_" + parte] for r in p.values()), Decimal(0))
+        ne["prec_" + parte] += Decimal(str(sint["prec_" + parte])) - atrib
+    if rest_si:
+        ne["origine"].append("sold de deschidere fără defalcare pe partener")
+    if pc:
+        ne["origine"].append("rulaje preluate până la data preluării, fără defalcare pe partener")
+    if fara_partener:
+        ne["origine"].append("%s fără partener" % _cate(fara_partener, "linie de notă", "linii de note"))
+    out = []
+    for k, r in p.items():
+        si = r["si_net"] + r["ant_net"]
+        si_d, si_c = (si, Decimal(0)) if si > 0 else (Decimal(0), -si)
+        tot_d, tot_c = si_d + r["prec_d"] + r["rul_d"], si_c + r["prec_c"] + r["rul_c"]
+        valori = {"si_d": si_d, "si_c": si_c, "prec_d": r["prec_d"], "prec_c": r["prec_c"], "rul_d": r["rul_d"], "rul_c": r["rul_c"],
+                  "tot_d": tot_d, "tot_c": tot_c, "sf_d": max(tot_d - tot_c, Decimal(0)), "sf_c": max(tot_c - tot_d, Decimal(0))}
+        if r["neidentificat"] and not any(valori.values()):
+            continue
+        out.append({"cont": cont, "cod": r["cod"], "partener_nume": r["partener_nume"], "neidentificat": r["neidentificat"],
+                    "origine": r["origine"], **{c: float(v) for c, v in valori.items()}})
+    out.sort(key=lambda r: (r["neidentificat"], r["partener_nume"].casefold(), r["cod"]))
+    return out
+
+
+def _rp_preluate(cur, schema, an, sfarsit):
+    from core import rulaje_preluate as _rp
+    prel = _rp.preluate(cur, schema, an)
+    return prel["conturi"] if prel and prel["ref"] < sfarsit else {}
+
+
+def reconciliere_parteneri(sintetic, randuri):
+    """Confruntarea sintetic–analitic: pe fiecare pereche de coloane suma rândurilor de partener (pe sens) față de rândul sintetic; pentru
+    soldul final, algebric (debit − credit), fiindcă soldurile partenerilor de sens contrar nu se compensează pe rând. -> {coincide, diferente}."""
+    dif = {}
+    for c in ("si", "prec", "rul", "tot", "sf"):
+        if c in ("si", "sf"):
+            a = sum(Decimal(str(r[c + "_d"])) - Decimal(str(r[c + "_c"])) for r in randuri)
+            b = Decimal(str(sintetic[c + "_d"])) - Decimal(str(sintetic[c + "_c"]))
+            if abs(a - b) >= Decimal("0.01"):
+                dif[c] = float(a - b)
+        else:
+            for parte in ("d", "c"):
+                a = sum(Decimal(str(r[c + "_" + parte])) for r in randuri)
+                b = Decimal(str(sintetic[c + "_" + parte]))
+                if abs(a - b) >= Decimal("0.01"):
+                    dif[c + "_" + parte] = float(a - b)
+    return {"coincide": not dif, "diferente": dif}
 
 
 def ciorne_balanta(conn, schema, an, luna):

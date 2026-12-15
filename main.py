@@ -3742,6 +3742,15 @@ def salariati_lista(tenant_id: int, activ: Optional[bool] = None,               
         raise _http_din(e)
 
 
+@app.get("/tenants/{tenant_id}/salariati-ultimul-contract")
+# [17.5-K60, AC838] tipul normei, orele pe zi și salariul de bază ale ultimului CIM introdus, pentru precompletarea la cerere (numai citire)
+def salariati_ultimul_contract(tenant_id: int, ctx=Depends(cere_cabinet)):
+    try:
+        return _uc_tenants.salariati_ultimul_contract(tenant_id, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
 @app.post("/tenants/{tenant_id}/salariati")
 def salariat_creeaza(tenant_id: int, date: SalariatIn,                      ctx=Depends(cere_drept(_drepturi.PREGATI))):
     try:
@@ -5054,6 +5063,16 @@ def cabinet_balanta_date(tenant_id: int, an: int, luna: int, ctx=Depends(cere_ca
         raise _http_din(e)
 
 
+@app.get("/tenants/{tenant_id}/balanta-parteneri")
+def cabinet_balanta_parteneri(tenant_id: int, an: int, luna: int, cont: str, ctx=Depends(cere_cabinet)):
+    """[17.5-K60, AC834] Rândul unui cont de terți din balanța lunii, deschis pe parteneri (Legea 82/1991 art. 16; OMFP 1802/2014 pct. 329
+    alin. (1), pct. 349), cu rândul «Partener neidentificat» și confruntarea cu rândul sintetic. Numai citire."""
+    try:
+        return _uc_tenants.cabinet_balanta_parteneri(tenant_id, an, luna, cont, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
 @app.get("/tenants/{tenant_id}/registru-evidenta-fiscala")
 def registru_fiscal_citeste(tenant_id: int, an: int, varianta: str = "profit",                             totalizare: str = "an", ctx=Depends(cere_cabinet)):
     """[lista 3, 30.08.2026] Registrul de evidență fiscală. Sunt DOUĂ, nu unul.
@@ -6120,6 +6139,25 @@ def banca_cont_salveaza(tenant_id: int, corp: dict = Body(default={}), ctx=Depen
         raise _http_din(e)
 
 
+@app.get("/tenants/{tenant_id}/banca/conturi/{cont_id}/reatribuire")
+def banca_reatribuire_vezi(tenant_id: int, cont_id: int, ctx=Depends(cere_cabinet)):
+    """[17.5-K60, AC831] Previzualizarea mutării notelor validate ale IBAN-ului pe analiticul lui: ce e eligibil, deja mutat, fără notă,
+    blocat. Numai citire."""
+    try:
+        return _uc_tenants.banca_reatribuire(tenant_id, cont_id, {}, ctx, confirma=False)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/banca/conturi/{cont_id}/reatribuie")
+def banca_reatribuire_confirma(tenant_id: int, cont_id: int, corp: dict = Body(default={}), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    """[17.5-K60, AC831] Confirmarea: pe fiecare linie aleasă, stornarea notei validate de pe sintetic și nota pe analitic, ciorne, atomic."""
+    try:
+        return _uc_tenants.banca_reatribuire(tenant_id, cont_id, corp, ctx, confirma=True)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
 @app.post("/tenants/{tenant_id}/banca/reconciliere/{linie_id}/corecteaza")
 def banca_rec_corecteaza(tenant_id: int, linie_id: int, corp: dict = Body(default={}), ctx=Depends(cere_drept(_drepturi.PREGATI))):
     """[17.5-K1, AC525 / AC526] Corectează din Bancă nota unei linii contate (contul corespondent, partenerul), cu urmă de audit."""
@@ -6320,6 +6358,33 @@ def jurnal_sterge(tenant_id: int, nota_id: int, ctx=Depends(cere_drept(_drepturi
         return _uc_tenants.jurnal_sterge(tenant_id, nota_id, ctx)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
+
+@app.post("/tenants/{tenant_id}/jurnal/{nota_id}/storneaza")
+# [17.5-K60, AC833] stornarea notei manuale validate scrie o ciornă (ca orice notă pregătită): „Poate pregăti”; validarea ei rămâne actul separat
+def jurnal_storneaza(tenant_id: int, nota_id: int, corp: dict = Body(default={}), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    try:
+        return _uc_tenants.jurnal_storneaza(tenant_id, nota_id, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/tenants/{tenant_id}/jurnal/{nota_id}/storno")
+# [17.5-K60, AC833 / AC832] relația de stornare a notei și notele inverse care pot fi confirmate (numai citire)
+def jurnal_storno_info(tenant_id: int, nota_id: int, ctx=Depends(cere_cabinet)):
+    try:
+        return _uc_tenants.jurnal_storno_info(tenant_id, nota_id, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/jurnal/{nota_id}/confirma-storno")
+# [17.5-K60, AC832] perechea istorică validată consemnată ca stornare: atestă neutralizarea unei evidențe validate — „Poate valida”
+def jurnal_confirma_storno(tenant_id: int, nota_id: int, corp: dict = Body(default={}), ctx=Depends(cere_drept(_drepturi.VALIDA))):
+    try:
+        return _uc_tenants.jurnal_confirma_storno(tenant_id, nota_id, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
 
 @app.post("/tenants/{tenant_id}/jurnal/{nota_id}/dezleaga")  # [api_intern_v1] fara buton in UI, pastrat deliberat: MASURAT 29.08.2026 — nicio cale din `static/` nu sterge o factura (`api.del` pe facturi nu exista; cel de la 1015 e pe `facturi-recurente`), deci si `DELETE /facturi/{id}` e act de API. Dezlegarea e perechea lui: ar fi singurul buton dintr-un drum care n-are ecran. Clasa e R70 (rute fara apelant), iar orbirea detectorului pe cai compuse e R80 — amandoua deja deschise. R92 NU exista: comentariul asta a numit-o dintr-o forma intermediara a deciziei, iar o trimitere la ceva inexistent se semnaleaza, nu se lasa.
 # [R90, 29.08.2026 — varianta (a), decizia lui Costin] Rolul e `admin_firma`, nu `cere_cabinet`, și

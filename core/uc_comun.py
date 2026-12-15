@@ -62,6 +62,7 @@ import logging as _logging
 from core import raport_z as _raport_z
 from core import common as _common
 from core.common import stare_din_nivel, BLOCANT, AVERTISMENT
+from decimal import Decimal
 from core import perioada as _perioada   # [lotul 12] textul pentru om al mesajului unei excepții (`text_exceptie`)
 
 
@@ -412,7 +413,71 @@ def controale_inchidere(conn, schema, an, luna):
         if _bl:
             blocaje.append(_ctl("REEVALUARE_VALUTA", _bl[0], elemente=_bl[1]))
         semnale += [_ctl("DECLARATIE_NEDEPUSA", m, tip=t) for t, m in declaratii_nedepuse_cu_termen_in_luna(conn, schema, an, luna)]
+    # [17.5-K60, AC842] ultima lună a trimestrului: impozitul din D100 (profit 691 = 4411, micro 698 = 4418) trebuie să fie în notele validate ale
+    # trimestrului, altfel luna nu se blochează — diferența și remediul se spun înainte de blocare
+    # [17.5-K60, E] micro: semnal, nu blocaj — scenariul pilot fix al plasei (e2e_pilot_luna, F1 micro, 09/2026) închide trimestrul fără nota
+    # 698 = 4418 și cere «Nimic nu oprește închiderea lunii»; blocarea și pentru micro e a arhitectului (DEFICIENTE, K60)
+    _imp = control_impozit_trimestru(conn, schema, an, luna)
+    if _imp and _imp.get("blocaj") and _imp.get("regim") == "profit":
+        blocaje.append(_ctl("IMPOZIT_NECONTABILIZAT", _imp["mesaj"], nota_propusa=_imp["nota"]))
+    elif _imp and _imp.get("blocaj"):
+        semnale.append(_ctl("IMPOZIT_NECONTABILIZAT", _imp["mesaj"], nota_propusa=_imp["nota"]))
+    elif _imp and _imp.get("semnal"):
+        semnale.append(_ctl("IMPOZIT_NEVERIFICAT", _imp["mesaj"]))
     return {"blocaje": blocaje, "semnale": semnale}
+
+
+def control_impozit_trimestru(conn, schema, an, luna):
+    """[17.5-K60, AC842] Impozitul trimestrului din D100 față de notele validate ale trimestrului, la închiderea ultimei lui luni.
+    Profit (trimestrele I–III; al IV-lea se definitivează în D101): 691 = 4411 la suma D100 (`d100.obligatii_perioada`, aceeași sursă ca
+    generatorul). Micro (toate trimestrele): 698 = 4418 la suma D100. -> None (nimic de verificat / se potrivește), {blocaj, mesaj, nota} sau
+    {semnal, mesaj} când D100 nu se poate calcula (motivul generatorului)."""
+    import calendar as _cal
+    import datetime as _dt
+    from core import d100 as _d100, repo_firma_profil as _rfp, tranzactie as _tx
+    from core.common import Perioada
+    from core.pdf_util import bani as _bani, data_ro as _dro
+    if luna % 3:
+        return None
+    with conn.cursor() as cur:
+        regim = _rfp.regim_fiscal(cur, schema)
+    trim = luna // 3
+    if regim == "profit" and trim < 4:
+        conturi, cod, ce = ("691", "4411"), ("103",), "impozitul pe profit"
+    elif regim == "micro":
+        conturi, cod, ce = ("698", "4418"), ("121",), "impozitul pe veniturile microîntreprinderii"
+    else:
+        return None
+    try:
+        with conn.cursor() as cur:
+            _tx.savepoint_semafor(cur)
+        try:
+            obl, _det = _d100.obligatii_perioada(conn, schema, Perioada(an, trim=trim))
+        except Exception:
+            with conn.cursor() as cur:
+                _tx.intoarce_la_semafor(cur)
+            raise
+        with conn.cursor() as cur:
+            _tx.elibereaza_semafor(cur)
+    except Exception as e:  # noqa: BLE001 — se spune ca semnal, nu se tace
+        return {"semnal": True, "mesaj": "Impozitul din D100 pe T%d/%d nu se poate calcula acum, deci nu s-a confruntat cu notele: %s"
+                % (trim, an, _perioada.text_exceptie(e).split("\n")[0][:200])}
+    datorat = sum((Decimal(str(o.get("suma_dat") or 0)) for o in obl if str(o.get("cod_oblig")) in cod), Decimal(0))
+    inceput, sfarsit = _dt.date(an, luna - 2, 1), _dt.date(an, luna, _cal.monthrange(an, luna)[1])
+    with conn.cursor() as cur:
+        cur.execute(f"""SELECT COALESCE(SUM(l.suma), 0) FROM {schema}.inregistrari_linii l JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id
+                        WHERE i.status = 'validata' AND i.data BETWEEN %s AND %s AND l.cont_debit LIKE %s AND l.cont_credit LIKE %s""",
+                    (inceput, sfarsit, conturi[0] + "%", conturi[1] + "%"))
+        r = cur.fetchone()
+        inreg = Decimal(str((list(r.values())[0] if isinstance(r, dict) else r[0]) or 0))
+    if abs(datorat - inreg) < Decimal("0.5"):
+        return None
+    dif = datorat - inreg
+    return {"blocaj": True, "regim": regim, "nota": {"debit": conturi[0], "credit": conturi[1], "suma": str(dif), "data": sfarsit.isoformat()},
+            "mesaj": "%s din D100 pe T%d/%d este %s lei, iar notele validate %s = %s din trimestru însumează %s lei (diferență %s lei). "
+                     "Înainte de blocare scrie în Registrul jurnal nota %s = %s de %s lei, datată %s, valideaz-o și reia închiderea."
+                     % (ce[:1].upper() + ce[1:], trim, an, _bani(datorat), conturi[0], conturi[1], _bani(inreg), _bani(dif),
+                        conturi[0], conturi[1], _bani(dif), _dro(sfarsit))}
 
 
 def declaratii_nedepuse_cu_termen_in_luna(conn, schema, an, luna, azi=None):
@@ -452,6 +517,8 @@ def declaratii_nedepuse_cu_termen_in_luna(conn, schema, an, luna, azi=None):
     except Exception as e:  # noqa: BLE001 — se spune, nu se tace (CLAUDE.md: try/except tăcut e mai grav decât o cădere)
         return [("?", "nu se pot verifica declarațiile cu termen în %02d/%04d: %s" % (luna, an, _perioada.text_exceptie(e).split("\n")[0][:160]))]
     out = []
+    if ev.get("tva_inceput_mesaj"):   # [17.5-K60, AC866] aceeași ipoteză (sau lipsă) a începutului TVA ca lista «Datorate», spusă și aici
+        out.append(("vector_tva", ev["tva_inceput_mesaj"]))
     for d in sorted(list(ev.get("lipsa") or []) + list(ev.get("urmarit") or []), key=lambda x: (x.get("termen") or "", x.get("tip") or "")):
         t = _dt.date.fromisoformat(str(d.get("termen"))[:10]) if d.get("termen") else None
         if (t and inceput <= t <= sfarsit) or (d.get("an"), d.get("luna")) == (an, luna):

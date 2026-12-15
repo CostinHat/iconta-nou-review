@@ -96,10 +96,24 @@ def inscrie(cur, schema, nota_id, factura_id, cereri):
     from core.uc_tenants import _numar_inventar, cont_amortizare_pentru
     linii = _ro.linii_factura(cur, schema, factura_id)
     curs = _sl.curs_factura(_ro.moneda_si_cursul_facturii(cur, schema, factura_id))
+    # [17.5-K60, AC858] firma neînregistrată în scopuri de TVA la data facturii: TVA-ul liniei e nerecuperabil și intră în costul activului
+    # (CF art. 310 alin. (10) lit. a); OMFP 1802/2014 pct. 8: costul de achiziție cuprinde taxele nerecuperabile), ca în nota facturii
+    from core import repo_firma_profil as _rfp
+    cur.execute(f"SELECT data_emitere, taxare_inversa FROM {schema}.facturi WHERE id = %s", (factura_id,))
+    _fd = cur.fetchone()
+    _fd = (_fd["data_emitere"], _fd["taxare_inversa"]) if isinstance(_fd, dict) else _fd
+    with cur.connection.cursor() as _c:
+        nepl = bool(_fd) and not _fd[1] and not bool((_rfp.platitor_tva(_c, schema, str(_fd[0])) or (True,))[0])
     out = []
     for i, c in cereri:
         _lid, cant, pret, neta = linii[i]
         baza = Decimal(str(neta)) if neta is not None else Decimal(str(cant or 0)) * Decimal(str(pret or 0))
+        if nepl:
+            cur.execute(f"SELECT cota_tva FROM {schema}.factura_linii WHERE id = %s", (_lid,))
+            _ct = cur.fetchone()
+            _ct = (_ct["cota_tva"] if isinstance(_ct, dict) else _ct[0]) if _ct else None
+            from core import tva_calcul as _tc
+            baza += _tc.tva_din_baza(baza, _ct or 0)   # regula unică a TVA-ului pe cotă (core/tva_calcul.py)
         valoare = (baza * curs).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         reg = _iv.pregateste_mf_plus(dict(c, valoare=valoare, cont_amortizare=cont_amortizare_pentru(c["cont_imobilizare"])))
         cod = _numar_inventar(cur, schema, None)

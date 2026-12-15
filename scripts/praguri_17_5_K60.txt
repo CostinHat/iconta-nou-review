@@ -1,0 +1,72 @@
+produs
+lot: 17.5-K60
+max hook 96
+max poarta_verificator 88
+max poarta_pytest 1000
+max poarta_plasa 8943
+runde_verificator_max: 2
+sursa pragurilor 17.5-K60: generate de scripts/praguri_automate.py la 2026-12-15T22:37:38+02:00 din .lot_jurnal.log; loturi folosite: 17.5-U756, 17.5-K59, 17.5-A4 (3)
+  hook: maxim 80 s (lotul 17.5-U756, rularea 624621-1797283245616) din 12 rulari complete, 0 rulari «intrerupt» ignorate, prag 96 s
+  poarta_verificator: maxim 73 s (lotul 17.5-U756, rularea 639992-1797283770160) din 6 rulari complete, 0 rulari «intrerupt» ignorate, prag 88 s
+  poarta_pytest: maxim 833 s (lotul 17.5-U756, rularea 639992-1797283843926) din 6 rulari complete, 0 rulari «intrerupt» ignorate, prag 1000 s
+  poarta_plasa: maxim 7452 s (lotul 17.5-U756, rularea 639992-1797284676750) din 6 rulari complete, 0 rulari «intrerupt» ignorate, prag 8943 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+fisiere_permise:
+  DECIZII.md
+  DEFICIENTE.md
+  FUNCTIONALITATI.csv
+  PREDARE_LANT.md
+  core/ajustari_fiscale.py
+  core/bacsis.py
+  core/coada_api.py
+  core/common.py
+  core/contare_facturi.py
+  core/control_fiscal_api.py
+  core/conturi_bancare.py
+  core/d100.py
+  core/d100_reconciliere.py
+  core/d112.py
+  core/declaratii_api.py
+  core/documente_api.py
+  core/eticheta_nota.py
+  core/facturi_api.py
+  core/firma_profil_api.py
+  core/firma_rezumat.py
+  core/inchidere_luna.py
+  core/inchidere_lunara.py
+  core/jurnal_api.py
+  core/mf_din_factura.py
+  core/nomenclator_obligatii.py
+  core/note_derivate.py
+  core/reconciliere_api.py
+  core/registru_evidenta_fiscala.py
+  core/repo_ajustari_fiscale.py
+  core/repo_banca.py
+  core/repo_contabilitate.py
+  core/repo_d100.py
+  core/repo_d100_reconciliere.py
+  core/repo_facturi.py
+  core/repo_firma_profil.py
+  core/repo_operatiuni.py
+  core/repo_registru_evidenta_fiscala.py
+  core/repo_salariati.py
+  core/rulaje_preluate.py
+  core/salariati_api.py
+  core/salarii_contare.py
+  core/salariu_istoric.py
+  core/scadente.py
+  core/solduri_parteneri_api.py
+  core/stocuri_cv_api.py
+  core/termene_api.py
+  core/test_regresii_17_5_K60.py (nou)
+  core/uc_comun.py
+  core/uc_declaratii.py
+  core/uc_factura_primita.py
+  core/uc_tenants.py
+  core/vector_fiscal_api.py
+  core/vector_fiscal_perioade.py
+  docs/dovezi/17_5_K60/ (nou)
+  frontend_test/e2e/e2e_receptie_17_5_K60.py (nou; exclus din plasa: test de recepție al lotului, rulare separată E/C)
+  main.py
+  scripts/praguri_17_5_K60.txt (nou)
+  static/

@@ -80,9 +80,9 @@ window.addEventListener("unhandledrejection", (e) => {
 
 import { sesiune } from "./sesiune.js?v=6c87afbac5";
 import { api, arataMesaj, esc } from "./api.js?v=eba84d58c0";
-import { ecranLogin } from "./ecrane/login.js?v=7fa5ae0668";
-import { creeazaNavigator, deschideDinAdresa, prezintaLaPrimaIntrare } from "./navigator.js?v=d749595c0d";
-import { desktopCabinet } from "./ecrane/cabinet.js?v=48fb3101f6";
+import { ecranLogin } from "./ecrane/login.js?v=f890781fa9";
+import { creeazaNavigator, deschideDinAdresa, prezintaLaPrimaIntrare } from "./navigator.js?v=e51662b380";
+import { desktopCabinet } from "./ecrane/cabinet.js?v=67ca391e1c";
 import { desktopAsistent } from "./ecrane/asistent.js?v=83e1f4c96f";
 import { desktopPortal } from "./ecrane/portal.js?v=1c434c0026";
 import { desktopAdmin } from "./ecrane/admin.js?v=276fda4bd9"; // [p37_admin_desktop]

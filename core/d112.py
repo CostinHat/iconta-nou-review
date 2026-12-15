@@ -831,6 +831,17 @@ def calcul_d112(prof, salariati, an, luna):
               "r07": _c2row(("07",))}   # [cod07] carantina - rand C2 propriu (prevenire imbolnavire, FNUASS)
         # carantina e deja in r2[5]=C2_26 (nu se dubleaza)
         c2["t6"] = sum(c2[k][5] for k in ("r1", "r2", "r3", "r4", "r41", "r5"))
+    # [17.5-K60, AC856] CIM început în ultima zi nelucrătoare a lunii (30.11.2026, sărbătoare legală): zero ore lucrate, zero ore
+    # suspendate, zero venit. Persoana rămâne nominal, cu data reală a CIM, iar DUK (J27.0.8) o refuză cu S35.2 („daca baza_AJAS=true,
+    # atunci B1_6 + B1_7 > 0”). Încadrarea lunară (asigSO „2” = neasigurat obligatoriu în luna de raportare, OPANAF 605/2026 anexa 2,
+    # caseta 9) nu e demonstrată de corpus pentru un CIM început în zi nelucrătoare; nu se schimbă nici pontajul, nici data. Contabilul
+    # primește cazul numit, înainte de depunere (verdict PARȚIAL, DECIZII 17.5-K60).
+    for x in AS:
+        if not x["ore_lucr"] and not x["b1_7"] and not x["zile"] and not x["brute"]:
+            av.append("D112 %02d/%d: %s %s (CIM din %s) nu are nicio oră lucrată sau suspendată și niciun venit în lună. Validatorul ANAF "
+                      "refuză persoana asigurată la șomaj fără ore (regula S35.2). Verifică încadrarea lunii cu documentele "
+                      "contractului înainte de depunere; aplicația nu schimbă data CIM sau pontajul."
+                      % (luna, an, x["nume"] or "", x["prenume"] or "", x["dataang"]))
     # [17.5-C9, decizia D2 / F028] luna rezumatului la sursă în forma listei: „luna 09/2026” (titlul pasului 2: «septembrie 2026 (09/2026)», D1)
     sinteza = ["D112: %s - impozit %s, CAS %s, CASS %s, CAM %s lei (luna %02d/%d)."
                % (_cate(n, "salariat", "salariați"), bani(sum_imp), bani(sum_cas), bani(sum_cass), bani(cam_total), luna, an)]   # [08.10, V5] nu e avertisment
@@ -875,6 +886,11 @@ def build_xml(calc):
     # [C97] rândul 1 „Număr de asigurați șomaj” (B_cnp) = asigurații cu baza_AJS (structura D112: „B_cnp = … COUNT(asiguratB(cnp_asig))
     # cu baza_AJS=true”, „baza_AJS=true daca asigSO=1 si B1_2=0 si B1_1=(1,…,51,…)”): pensionarul (B1_2 = 1) nu intră
     n_somaj = sum(1 for x in calc.asigurati_xml if not x["pensionar"])
+    # [17.5-K60, AC856] rândul 3 „Număr de asiguraţi care datorează CAS” (B_pensie): structura ANAF 07.09.2026, câmpul 26 — „COUNT
+    # asiguratA(cnp_asig)+ COUNT asiguratB(cnp_asig) pentru cnp_asig UNIC si pentru A_14>0, B4_8>0, B4_20>0”; regula V90 (ERR) refuză
+    # B_pensie mai mare decât acest număr. Aplicația scrie numai secțiunea B (B4_8 = CAS emisă; B4_20 nu se emite), deci se numără o
+    # singură dată fiecare CNP cu CAS > 0. Până la 17.5-K60 rândul lua toți asigurații (6 în loc de 5 la CIM-ul din 30.11 și la CFP).
+    n_pensie = len({x["cnp"] for x in calc.asigurati_xml if x["cas"] > 0})
     # [lotul 12, C134] rândul 4 „Total fond de salarii brute” = baza CAM a asiguraților (salariul realizat + indemnizația CM suportată de
     # angajator), nu numai salariul. OPANAF 605/2026 anexa 2, secțiunea B: „Rândul 4 «Total fond de salarii brute» - se completează cu suma
     # câştigurilor brute realizate de asiguraţii înscrişi la «Rândul 2» (venituri de natură salarială, venituri asimilate salariilor, precum
@@ -883,7 +899,7 @@ def build_xml(calc):
     # pentru care angajatorul datorează contribuţia asiguratorie pentru muncă.” Aceeași sumă ca baza CAM (`sum_baza_cam`, 482): o singură
     # sursă. Până la 23.10.2026 rândul lua `sum_bazac` (fără indemnizația angajatorului).
     H.append('    <angajatorB B_cnp="%d" B_sanatate="%d" B_pensie="%d" B_brutSalarii="%d" B_sal="%d"/>'
-             % (n_somaj, n, n, h["sum_baza_cam"], n))
+             % (n_somaj, n, n_pensie, h["sum_baza_cam"], n))
     H.append('    <angajatorC1 C1_11="%d" C1_12="%d" C1_T1="%d" C1_T2="%d" C1_T="0"/>'
              % (h["c1_11"], h["c1_12"], h["c1_11"], h["c1_12"]))
     c2 = calc.c2

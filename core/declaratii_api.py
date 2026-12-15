@@ -41,6 +41,8 @@ MODUL = "declaratii_api"
 #  Fiecare primește (conn, schema, body) și cheamă genereaza corect.
 # ============================================================
 def _d100(conn, schema, b):
+    if b.get("trim") is None and b.get("luna") is not None:   # [17.5-K60, AC841] D100 lunar al reținerilor la sursă
+        return d100.genereaza(conn, schema, Perioada(b["an"], luna=b["luna"]))
     return d100.genereaza(conn, schema, Perioada(b["an"], trim=b["trim"]),
                           {"cota": b["cota"]} if b.get("cota") is not None else None)
 
@@ -544,7 +546,9 @@ def valideaza_cerere(tip, body, per_efectiv=None):
                 erori.append("luna invalidă: %r (se așteaptă 1-12)" % (luna,))
     elif per == "trimestrial":
         trim = body.get("trim")
-        if not isinstance(trim, int) or trim < 1 or trim > 4:
+        if tip == "d100" and trim is None and isinstance(luna_trimisa, int) and 1 <= luna_trimisa <= 12:
+            pass   # [17.5-K60, AC841] D100 lunar: reținerile la sursă (dividende PF, bacșiș) se declară pe luna faptului generator
+        elif not isinstance(trim, int) or trim < 1 or trim > 4:
             if trim is None and luna_trimisa is not None:
                 erori.append("firma depune %s trimestrial: trimite trimestrul (1-4), nu luna%s"
                              % (tip, _pft.norma(tip, "trimestrial") or ""))

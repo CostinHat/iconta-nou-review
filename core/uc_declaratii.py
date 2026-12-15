@@ -81,7 +81,8 @@ def declaratii_tipuri(tenant_id, ctx, *, doar_disponibilitate=False):
             "periodicitate_eticheta": {t: e for t, e in declaratii_api.ETICHETA_PERIODICITATE.items() if t in _tipuri},
             "neaplicabile": _neap,
             "de_lamurit": _de_lamurit,
-            "datorate": _datorate_firmei(tenant_id, ctx),
+            # [17.5-K60, AC866] plătitorul fără dată de început TVA: ipoteza (luna preluării) sau lipsa ei, spusă lângă listă
+            **dict(zip(("datorate", "avertisment_tva"), _datorate_firmei(tenant_id, ctx, cu_mesaj=True))),
             # [comanda Costin 9.1, A.3] obligațiile pe care le corectează formularul D710, cu denumirea oficială din nomenclator
             "obligatii_d710": _obligatii_d710(),
             "obligatii_d110": _obligatii_d110(),   # [17.5-Q, AC133] codurile D110 cu denumirea din documentul ANAF D110
@@ -137,7 +138,7 @@ def _obligatii_d110():
     return [{"cod": c, "denumire": _d110.COD_OBLIG_DENUMIRI[c]} for c in sorted(_d110._COD_OBLIG_VALIDE, key=int)]
 
 
-def _datorate_firmei(tenant_id, ctx):
+def _datorate_firmei(tenant_id, ctx, cu_mesaj=False):
     """[deficiența 283] Ce datorează firma, din vectorul fiscal, cu termenul — din MOTORUL UNIC al termenelor (același calcul ca ecranul
     „Termene” și semaforul: `firma_rezumat._termene_una_firma` -> `termene_api.termene_firma` -> `control_fiscal_api.obligatii_datorate`;
     nedepusele cu termenul în următoarele 60 de zile). Firma neevaluabilă (vector necompletat) -> listă goală; ecranul arată toate
@@ -148,8 +149,9 @@ def _datorate_firmei(tenant_id, ctx):
     except Exception as _e:  # noqa: BLE001 — lista ajutătoare nu oprește selectorul; nu e tăcut
         from core import observare as _obs
         _obs.esec_secundar("datoratele firmei in selectorul de declaratii", _e)
-        return []
-    return [_marcheaza_neincheiata(d, azi_ro()) for d in sorted((ev or {}).get("termene") or [], key=lambda d: (d["termen"], d["tip"]))]
+        return ([], None) if cu_mesaj else []
+    out = [_marcheaza_neincheiata(d, azi_ro()) for d in sorted((ev or {}).get("termene") or [], key=lambda d: (d["termen"], d["tip"]))]
+    return (out, (ev or {}).get("tva_inceput_mesaj")) if cu_mesaj else out
 
 
 def _marcheaza_neincheiata(d, azi):

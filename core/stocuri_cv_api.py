@@ -404,6 +404,28 @@ def intrare_din_factura(conn, schema, factura_id, cont_stoc, data, cont_cheltuia
             b[3] += parte
             b[7] = b[7] or bool(parte)
             ramas -= parte
+    # [17.5-K60, AC858] firma neînregistrată în scopuri de TVA la data facturii: TVA-ul nu se deduce și intră în costul bunului (CF art. 310
+    # alin. (10) lit. a); OMFP 1802/2014 pct. 8, „taxele […] nerecuperabile”), ca în nota facturii (`contare_facturi._note_pe_cote`,
+    # `tva_in_cost`): pe fiecare grup (cont, cotă), TVA-ul grupului împărțit după valoare, restul la ban pe ultima linie
+    with conn.cursor() as _c:
+        from core import repo_firma_profil as _rfp
+        _c.execute(f"SELECT data_emitere, taxare_inversa FROM {schema}.facturi WHERE id = %s", (factura_id,))
+        _fd = _c.fetchone()
+        _nepl = bool(_fd) and not _fd[1] and not bool((_rfp.platitor_tva(_c, schema, str(_fd[0])) or (True,))[0])
+    if _nepl:
+        grupuri = {}
+        for b in brute:
+            grupuri.setdefault((b[4], Decimal(str(b[5] or 0))), []).append(b)
+        for (_cont, cota_g), bs in grupuri.items():
+            baza_g = sum((b[3] for b in bs), Decimal(0))
+            from core import tva_calcul as _tc
+            tva_g = _tc.tva_din_baza(baza_g, cota_g)   # regula unică a TVA-ului pe cotă (core/tva_calcul.py)
+            ramas = tva_g
+            for i, b in enumerate(bs):
+                parte = ramas if i == len(bs) - 1 else (tva_g * b[3] / baza_g).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if baza_g else Decimal(0)
+                b[3] += parte
+                b[7] = b[7] or bool(parte)
+                ramas -= parte
     cumulat_valuta = {}
     n = 0
     for aid, den, cant, val, cont_l, cota, pret, din_valoare, um in brute:

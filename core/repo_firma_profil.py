@@ -76,6 +76,15 @@ def platitor_tva(cur, schema, la_data=None):
         la_data_vector = _vfp.acopera_data(cur, schema, "tva", la_data)
         if la_data_vector is not None:
             return (la_data_vector,)
+        # [17.5-K60, AC858] fără perioade în vector, data înregistrării în scopuri de TVA din Date firmă (`platitor_tva_anaf_inceput`) decide la
+        # data documentului: înaintea ei firma nu e încă plătitoare (CF art. 316: codul de TVA se atribuie de la data înregistrării)
+        cur.execute(f"SELECT COALESCE(platitor_tva, true), platitor_tva_anaf_inceput FROM {schema + '.' if schema else ''}firma_profil LIMIT 1")
+        r = cur.fetchone()
+        if r is not None:
+            plat, inceput = (r["coalesce"], r["platitor_tva_anaf_inceput"]) if isinstance(r, dict) else r
+            if plat and inceput is not None and str(la_data)[:10] < str(inceput)[:10]:
+                return (False,)
+            return (bool(plat),)
     cur.execute(f"SELECT COALESCE(platitor_tva, true) FROM {schema}.firma_profil LIMIT 1")
     return cur.fetchone()
 

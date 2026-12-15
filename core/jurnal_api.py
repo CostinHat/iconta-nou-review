@@ -289,6 +289,11 @@ def editeaza(conn, schema, nota_id, descriere=None, data=None, linii=None, docum
             return None
         if n["status"] != "ciorna":
             return {"eroare": "doar ciornele se pot edita"}
+        # [17.5-K60, AC833] stornarea propusă păstrează exact liniile originalului cu semn opus: nu se editează (se șterge și se reface)
+        cur.execute("SELECT 1 FROM public.audit_log WHERE tenant_id = (SELECT id FROM public.tenants WHERE schema_name = %s) AND actiune = %s "
+                    "AND detalii->>'schema' = %s AND (detalii->>'storno')::int = %s LIMIT 1", (schema, ACT_STORNO, schema, nota_id))
+        if cur.fetchone():
+            return {"eroare": "Nota e stornarea propusă a unei note validate: nu se editează. Șterge-o și stornează din nou nota originală."}
         from core import coada_api as _coada   # [lotul 07.10 pct.6] nota la validare nu se schimbă sub ochii cabinetului
         if _coada.nota_la_validare(cur, schema, nota_id):
             return {"eroare": _coada.mesaj_nota_la_validare(cur, schema, nota_id), "cod": _coada.COD_NOTA_LA_VALIDARE}
@@ -452,6 +457,234 @@ def valideaza(conn, schema, nota_id):
             from core import observare as _obs
             _obs.esec_secundar("invatare AI la validare nota", _e)  # inghitit, dar nu tacut (27.07.2026)
     return {"ok": True}
+
+
+# ── [17.5-K60, AC833 / AC832] Stornarea notei manuale validate și perechea istorică ─────────────────────────────────────────────────
+# OMFP 1802/2014, reglementări pct. 69 (corectarea în exercițiul curent prin stornare în roșu sau în negru) și OMFP 2634/2015 anexa 2,
+# „Nota de contabilitate” (cod 14-6-2A). Traseul în roșu e cel al corecției din Bancă (`reconciliere_api.corecteaza`): originalul rămâne,
+# se scrie o notă nouă, ciornă, cu toate liniile lui cu semn opus. Relația original ↔ stornare stă în auditul firmei (`public.audit_log`,
+# fără DDL), scrisă în tranzacția notei, cu originalul blocat (`FOR UPDATE`): cine, când, motivul. Textul descrierii nu e dovada relației.
+# Stările relației: «stornare propusă» (nota de stornare e ciornă: nu schimbă soldul, nu neutralizează nimic), «stornată» (stornarea
+# validată), «reluabilă» (stornarea a fost ștearsă: relația nu mai are notă, deci se poate scrie o stornare nouă, cu motiv).
+ACT_STORNO = "storno_nota_manuala"
+ACT_PERECHE = "storno_pereche_confirmata"
+TEMEI_STORNO = "OMFP 1802/2014, reglementări pct. 69; OMFP 2634/2015 anexa 2, Nota de contabilitate (14-6-2A)"
+
+
+def _relatii_storno(cur, schema, tenant_id):
+    """Relațiile de stornare consemnate pentru firmă: [{fel, original, storno, motiv, user_id, la}] (cele mai vechi întâi)."""
+    cur.execute("""SELECT actiune, detalii, user_id, created_at FROM public.audit_log
+                   WHERE tenant_id = %s AND actiune IN (%s, %s) AND detalii->>'schema' = %s ORDER BY id""",
+                (tenant_id, ACT_STORNO, ACT_PERECHE, schema))
+    out = []
+    for r in cur.fetchall():
+        act, det, uid, la = (r["actiune"], r["detalii"], r["user_id"], r["created_at"]) if isinstance(r, dict) else r
+        out.append({"fel": "storno" if act == ACT_STORNO else "pereche", "original": int(det["original"]), "storno": int(det["storno"]),
+                    "motiv": det.get("motiv"), "user_id": uid, "la": la})
+    return out
+
+
+def _stari(cur, schema, ids):
+    if not ids:
+        return {}
+    cur.execute(f"SELECT id, status FROM {schema}.inregistrari WHERE id = ANY(%s)", (list(ids),))
+    return {(r["id"] if isinstance(r, dict) else r[0]): (r["status"] if isinstance(r, dict) else r[1]) for r in cur.fetchall()}
+
+
+def note_neutralizate(cur, schema, tenant_id):
+    """Notele manuale neutralizate documentat: originalul cu stornarea VALIDATĂ și legată, plus stornarea; perechea istorică confirmată
+    (ambele validate). O stornare doar propusă (ciornă), ștearsă sau respinsă nu neutralizează. -> set de id-uri."""
+    rel = _relatii_storno(cur, schema, tenant_id)
+    st = _stari(cur, schema, {x for r in rel for x in (r["original"], r["storno"])})
+    out = set()
+    for r in rel:
+        if st.get(r["original"]) == "validata" and st.get(r["storno"]) == "validata":
+            out |= {r["original"], r["storno"]}
+    return out
+
+
+def stare_storno(cur, schema, tenant_id, nota_id):
+    """Starea relației de stornare a notei, pentru detaliul din Registrul jurnal: None sau {rol, pereche, eticheta, status, motiv, la, user}."""
+    rel = [r for r in _relatii_storno(cur, schema, tenant_id) if nota_id in (r["original"], r["storno"])]
+    st = _stari(cur, schema, {x for r in rel for x in (r["original"], r["storno"])})
+    vii = [r for r in rel if st.get(r["original"]) and st.get(r["storno"])]
+    if not vii:
+        return None
+    r = vii[-1]
+    rol = "original" if r["original"] == nota_id else "storno"
+    alta = r["storno"] if rol == "original" else r["original"]
+    cur.execute(f"SELECT {schema}.eticheta_nota(%s) AS e", (alta,))
+    et = cur.fetchone()
+    cur.execute("SELECT email FROM public.users WHERE id = %s", (r["user_id"],))
+    u = cur.fetchone()
+    return {"rol": rol, "fel": r["fel"], "pereche": alta, "eticheta": (et["e"] if isinstance(et, dict) else et[0]),
+            "status": st[alta], "motiv": r["motiv"], "la": r["la"].isoformat(timespec="minutes") if r["la"] else None,
+            "user": (u["email"] if isinstance(u, dict) else u[0]) if u else None}
+
+
+def storno_pe_note(cur, schema, tenant_id, ids):
+    """Relația de stornare a fiecărei note din `ids` care are una vie (ambele note există) -> {id: stare_storno}."""
+    ids = set(ids)
+    rel = [r for r in _relatii_storno(cur, schema, tenant_id) if ids & {r["original"], r["storno"]}]
+    return {i: s for i in sorted({x for r in rel for x in (r["original"], r["storno"])} & ids)
+            for s in [stare_storno(cur, schema, tenant_id, i)] if s}
+
+
+def _linii_notei(cur, schema, nota_id):
+    cur.execute(f"""SELECT cont_debit, cont_credit, suma, centru_cost_id, partener_cui, partener_nume FROM {schema}.inregistrari_linii
+                    WHERE inregistrare_id = %s ORDER BY id""", (nota_id,))
+    return cur.fetchall()
+
+
+def _refuz_storno(cur, schema, n, tenant_id, rol):
+    """Refuzul comun stornării și confirmării perechii pe nota `n` (dict) sau None."""
+    if not n:
+        return {"eroare": "Nota nu există în Registrul jurnal al firmei alese."}
+    if n["status"] != "validata":
+        return _refuz("Se stornează numai o notă validată. O ciornă se corectează sau se șterge direct.", TEMEI_STORNO)
+    from core import note_derivate as _nd
+    doc = _nd.documentul_sursa(cur, schema, n["id"])
+    if doc or (n.get("sursa") or "manual") != "manual":
+        return _refuz("Nota %s e scrisă dintr-un document (%s): se corectează din documentul ei, nu din Registrul jurnal."
+                      % (_eticheta(cur, schema, n["id"]), eticheta_sursa(n.get("sursa")) if not doc else doc[1]), TEMEI_STORNO)
+    if _cf.luna_blocata(cur, schema, n["data"]):
+        return _refuz("Luna notei (%s) e închisă: stornarea se scrie în luna notei, deci luna trebuie redeschisă întâi din Închidere lună › "
+                      "Deblochează luna, cu motiv." % n["data"].strftime("%m/%Y"), TEMEI_STORNO)
+    for r in _relatii_storno(cur, schema, tenant_id):
+        if n["id"] in (r["original"], r["storno"]):
+            st = _stari(cur, schema, {r["original"], r["storno"]})
+            if st.get(r["original"]) and st.get(r["storno"]):
+                return {"existent": r}
+    return None
+
+
+def _eticheta(cur, schema, nota_id):
+    cur.execute(f"SELECT {schema}.eticheta_nota(%s) AS e", (nota_id,))
+    r = cur.fetchone()
+    return r["e"] if isinstance(r, dict) else r[0]
+
+
+def storneaza_manuala(conn, schema, tenant_id, nota_id, user_id, motiv=None):
+    """[17.5-K60, AC833] «Stornează» pe nota manuală validată: o singură notă nouă, ciornă de validat, cu toate liniile originalului cu
+    semn opus (aceleași conturi, parteneri, centre de cost, același document justificativ), în data originalului; originalul nu se
+    atinge. Cererea repetată sau simultană (originalul blocat `FOR UPDATE`) întoarce stornarea existentă, fără a doua.
+    -> {ok, storno_id, existent?} sau {eroare}."""
+    motiv = (motiv or "").strip()
+    if not motiv:
+        return _refuz("Scrie motivul stornării: el rămâne lângă legătura dintre notă și stornarea ei.", TEMEI_STORNO, camp="motiv")
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(f"SELECT * FROM {schema}.inregistrari WHERE id = %s FOR UPDATE", (nota_id,))
+        n = cur.fetchone()
+        ref = _refuz_storno(cur, schema, n, tenant_id, "original")
+        if ref and ref.get("existent"):
+            r = ref["existent"]
+            if r["original"] != nota_id:
+                return _refuz("Nota %s e ea însăși stornarea notei %s: nu se stornează a doua oară."
+                              % (_eticheta(cur, schema, nota_id), _eticheta(cur, schema, r["original"])), TEMEI_STORNO)
+            return {"ok": True, "storno_id": r["storno"], "existent": True,
+                    "mesaj": "Nota are deja stornarea %s: nu s-a scris alta." % _eticheta(cur, schema, r["storno"])}
+        if ref:
+            return ref
+        linii = _linii_notei(cur, schema, nota_id)
+        if not linii:
+            return {"eroare": "Nota nu are linii de stornat."}
+        cur.execute(f"""INSERT INTO {schema}.inregistrari (data, descriere, sursa, status, document_ref)
+                        VALUES (%s,%s,'manual','ciorna',%s) RETURNING id""",
+                    (n["data"], ("Stornare %s: %s" % (_eticheta(cur, schema, nota_id), n["descriere"] or ""))[:200], n["document_ref"]))
+        sid = cur.fetchone()["id"]
+        for l in linii:
+            cur.execute(f"""INSERT INTO {schema}.inregistrari_linii
+                (inregistrare_id, cont_debit, cont_credit, suma, centru_cost_id, partener_cui, partener_nume) VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+                (sid, l["cont_debit"], l["cont_credit"], -Decimal(str(l["suma"])), l["centru_cost_id"], l["partener_cui"], l["partener_nume"]))
+        cur.execute("INSERT INTO public.audit_log (user_id, tenant_id, actiune, entitate, entitate_id, detalii) VALUES (%s,%s,%s,%s,%s,%s)",
+                    (user_id, tenant_id, ACT_STORNO, "inregistrare", nota_id, __import__("json").dumps(dict(
+                        schema=schema, original=nota_id, storno=sid, motiv=motiv, eticheta_original=_eticheta(cur, schema, nota_id),
+                        eticheta_storno=_eticheta(cur, schema, sid), linii=len(linii)), ensure_ascii=False)))
+        return {"ok": True, "storno_id": sid,
+                "mesaj": "S-a scris stornarea %s, ciornă de validat; nota %s rămâne neschimbată." % (_eticheta(cur, schema, sid),
+                                                                                                   _eticheta(cur, schema, nota_id))}
+
+
+def _partener_egal(a, b):
+    ca, cb = (a["partener_cui"] or "").strip(), (b["partener_cui"] or "").strip()
+    if ca or cb:
+        return ca == cb
+    return (a["partener_nume"] or "").strip().casefold() == (b["partener_nume"] or "").strip().casefold()
+
+
+def _inversa_exacta(lo, li):
+    """Liniile `li` sunt exact inversul liniilor `lo` (contul debitor ↔ creditor, aceeași sumă, același partener și centru)?"""
+    if len(lo) != len(li):
+        return False
+    rest = list(li)
+    for a in lo:
+        g = next((b for b in rest if (b["cont_debit"], b["cont_credit"], Decimal(str(b["suma"])), b["centru_cost_id"]) ==
+                  (a["cont_credit"], a["cont_debit"], Decimal(str(a["suma"])), a["centru_cost_id"]) and _partener_egal(a, b)), None)
+        if g is None:
+            return False
+        rest.remove(g)
+    return True
+
+
+def candidati_inversa(conn, schema, tenant_id, nota_id):
+    """[AC832] Notele manuale validate care sunt exact inversul notei (aceleași conturi inversate, sume, parteneri), din același exercițiu,
+    încă nelegate de altă stornare -> [{id, eticheta, data, document_ref, descriere}]. Nimic scris."""
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        n = _nota(cur, schema, nota_id)
+        if not n or n["status"] != "validata":
+            return []
+        lo = _linii_notei(cur, schema, nota_id)
+        legate = {x for r in _relatii_storno(cur, schema, tenant_id) for x in (r["original"], r["storno"])}
+        cur.execute(f"""SELECT id, data, document_ref, descriere FROM {schema}.inregistrari WHERE status = 'validata' AND id <> %s
+                          AND coalesce(sursa, 'manual') = 'manual' AND date_part('year', data) = date_part('year', %s::date) ORDER BY data, id""",
+                    (nota_id, n["data"]))
+        out = []
+        for c in cur.fetchall():
+            if c["id"] in legate or not _inversa_exacta(lo, _linii_notei(cur, schema, c["id"])):
+                continue
+            out.append({"id": c["id"], "eticheta": _eticheta(cur, schema, c["id"]), "data": c["data"].isoformat(),
+                        "document_ref": c["document_ref"], "descriere": c["descriere"]})
+        return out
+
+
+def confirma_storno_existent(conn, schema, tenant_id, original_id, inversa_id, user_id, motiv=None):
+    """[17.5-K60, AC832] Consemnează perechea istorică deja validată (originalul și nota inversă scrisă de mână, ambele validate) ca
+    stornare, fără nicio notă nouă: liniile, sumele, partenerii și exercițiul se compară; o pereche deja consemnată nu se dublează (cererea
+    repetată întoarce relația existentă). -> {ok, original, storno, existent?} sau {eroare}."""
+    motiv = (motiv or "").strip()
+    if not motiv:
+        return _refuz("Scrie motivul confirmării: el rămâne lângă legătura dintre cele două note.", TEMEI_STORNO, camp="motiv")
+    if int(original_id) == int(inversa_id):
+        return {"eroare": "Alege două note diferite."}
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(f"SELECT * FROM {schema}.inregistrari WHERE id = ANY(%s) ORDER BY id FOR UPDATE", ([original_id, inversa_id],))
+        note = {r["id"]: r for r in cur.fetchall()}
+        o, i = note.get(int(original_id)), note.get(int(inversa_id))
+        ro = _refuz_storno(cur, schema, o, tenant_id, "original")
+        ri = _refuz_storno(cur, schema, i, tenant_id, "storno") if i else {"eroare": "Nota inversă nu există în Registrul jurnal al firmei."}
+        for ref in (ro, ri):
+            if ref and ref.get("existent"):
+                r = ref["existent"]
+                if {r["original"], r["storno"]} == {o["id"], i["id"]}:
+                    return {"ok": True, "original": r["original"], "storno": r["storno"], "existent": True,
+                            "mesaj": "Perechea e deja consemnată: nu s-a scris nimic."}
+                return _refuz("Una dintre note e deja legată de altă stornare (%s ↔ %s)." % (
+                    _eticheta(cur, schema, r["original"]), _eticheta(cur, schema, r["storno"])), TEMEI_STORNO)
+            if ref:
+                return ref
+        if o["data"].year != i["data"].year:
+            return _refuz("Notele sunt din exerciții diferite: perechea se confirmă numai în același exercițiu.", TEMEI_STORNO)
+        if not _inversa_exacta(_linii_notei(cur, schema, o["id"]), _linii_notei(cur, schema, i["id"])):
+            return _refuz("Nota %s nu e exact inversul notei %s (conturi, sume, parteneri): nu se poate consemna ca stornare."
+                          % (_eticheta(cur, schema, i["id"]), _eticheta(cur, schema, o["id"])), TEMEI_STORNO)
+        cur.execute("INSERT INTO public.audit_log (user_id, tenant_id, actiune, entitate, entitate_id, detalii) VALUES (%s,%s,%s,%s,%s,%s)",
+                    (user_id, tenant_id, ACT_PERECHE, "inregistrare", o["id"], __import__("json").dumps(dict(
+                        schema=schema, original=o["id"], storno=i["id"], motiv=motiv, eticheta_original=_eticheta(cur, schema, o["id"]),
+                        eticheta_storno=_eticheta(cur, schema, i["id"]), document_original=o["document_ref"],
+                        document_storno=i["document_ref"]), ensure_ascii=False)))
+        return {"ok": True, "original": o["id"], "storno": i["id"],
+                "mesaj": "Perechea %s ↔ %s e consemnată ca stornare; nicio notă nouă." % (_eticheta(cur, schema, o["id"]),
+                                                                                       _eticheta(cur, schema, i["id"]))}
 
 
 # ── [deficiența 368, decizia Costin 19.10.2026 „Se validează automat”, verbatim în DECIZII „Închiderea lotului 9”] ──────────────────────

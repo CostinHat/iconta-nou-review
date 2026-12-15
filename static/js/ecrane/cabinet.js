@@ -6,13 +6,13 @@ import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=5f072d24c2";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme } from "./firme.js?v=487f9afe87";
+import { randeazaListaFirme } from "./firme.js?v=a2800d66f0";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=4845f01d84";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=3048c787f1";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
 import { tabelDS } from "../ds_piese.js?v=f5e2a31cdf";   // [17.5-F6] lista firmelor fiecărui card de consultanță
-import { randeazaMigrare } from "./migrare.js?v=dfee1349e2";
+import { randeazaMigrare } from "./migrare.js?v=e8a67158e0";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
-import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=37a22d523b"; // [p17_activitate]
+import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=060ee96594"; // [p17_activitate]
 import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=751930ad7f";   // [17.5-L2, J1] jurnalul acțiunilor
 import { randeazaSetari } from "./setari.js?v=376902b925"; // [p28_setari]
 import { randeazaRaporteaza } from "./raporteaza.js?v=d17e3dd06e"; // [p34_raporteaza] din Sinteza zilei („sesizări noi”)
@@ -22,8 +22,8 @@ import { randeazaTermene, etichetaZile } from "./termene.js?v=d486fea74d";
 import { randeazaValidat, titluCardCoada, noteDeValidatInCoada } from "./validat.js?v=92c0c8f47c";
 import { randeazaSupervizor } from "./supervizor.js?v=1e447c47be"; // [supervizor] rulare LA CERERE
 import { randeazaAsistenti } from "./asistenti.js?v=69951202e6";
-import { randeazaCapacitate } from "./capacitate.js?v=990f20dc1d"; // [p71_capacitate]
-import { randeazaTipare } from "./tipare.js?v=0dd57698dd"; // [p72_tipare]
+import { randeazaCapacitate } from "./capacitate.js?v=696bc88a86"; // [p71_capacitate]
+import { randeazaTipare } from "./tipare.js?v=6ceb0b2ba6"; // [p72_tipare]
 
 // iconițe SVG inline (autonome, fără dependență externă de rețea)
 function svg(nume, culoare) {

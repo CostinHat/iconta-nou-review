@@ -8,8 +8,8 @@
 
 import { listaCuCautare, cardRezumat, tabelDS, semnalHtml, legaSemnale } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1, 722] lista cu căutare
 import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul } from "../api.js?v=eba84d58c0";
-import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, deschideInCoada, legaturiNote } from "./coada_trimite.js?v=149a60708e";
-import { butonSpreEcran } from "./ecran_destinatie.js?v=6902c29168";   // [lotul 10, 431] refuzul care trimite la ce lipsește
+import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, deschideInCoada, legaturiNote } from "./coada_trimite.js?v=e98a682cd6";
+import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";   // [lotul 10, 431] refuzul care trimite la ce lipsește
 import { ciornaPeServer } from "../ciorna_formular.js?v=22572f14c3";   // [17.5-K5, AC436] răspunsul «Da»/«Nu», perioada și formularul declarației speciale, pe ciornă
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 // [lotul 11, 440] numele câmpurilor din refuzul serverului -> id-ul de pe ecran (`pre` + nume), pentru `arataRefuzul` (toate erorile deodată)
@@ -149,6 +149,7 @@ async function incarcaTipuri(tenantId) {
     S.neaplicabile = d.neaplicabile || {};
     S.deLamurit = d.de_lamurit || {};   // [D2, 14.3] tip -> „de lămurit — …” (activ, cu trimitere): D398 fără răspuns OSS
     S.datorate = d.datorate || [];   // [283] ce datorează firma, cu termenul (motorul termenelor)
+    S.avertismentTva = d.avertisment_tva || null;   // [17.5-K60, AC866] data de început TVA lipsă: ipoteza folosită sau lipsa ei, spusă
     S.obligatiiD710 = d.obligatii_d710 || [];   // [9.1 A.3] codurile D710 cu denumirea oficială din nomenclator
     S.obligatiiD110 = d.obligatii_d110 || null;   // [17.5-Q, AC133] codurile D110 cu denumirea din documentul ANAF D110; lipsă = răspuns vechi: numai codul
     S.firmaDate = d.firma || {};                 // [lotul 13, 636 / 594] Date firmă pentru precompletarea formularelor manuale
@@ -160,7 +161,7 @@ async function incarcaTipuri(tenantId) {
     S.tipuriEsuat = false;
   } catch {
     if (!actuala()) return false;
-    S.tipuri = []; S.periodicitate = {}; S.neaplicabile = {}; S.deLamurit = {}; S.datorate = []; S.firmaDate = {}; S.nomenclatoare = {}; S.speciale = []; S.spec = {}; S.tipuriEsuat = true;
+    S.tipuri = []; S.periodicitate = {}; S.neaplicabile = {}; S.deLamurit = {}; S.datorate = []; S.avertismentTva = null; S.firmaDate = {}; S.nomenclatoare = {}; S.speciale = []; S.spec = {}; S.tipuriEsuat = true;
   }
   return true;
 }
@@ -231,6 +232,7 @@ ${S.firmaFixa ? "" : `      <label class="camp">
         <select id="dec-tip" class="camp-input">${optiuniTip()}</select>
       </label>
       <div id="dec-de-lamurit" role="status"></div>
+      <div id="dec-avertisment-tva">${S.tenant_id && S.avertismentTva ? `<div class="caseta-atentie"><div class="ca-mesaj">${esc(S.avertismentTva)}</div></div>` : ""}</div>
       <div id="dec-speciala"></div>   <!-- [17.5-K5, AC436] «Pentru cine este» și întrebarea «Firma este …?» a declarației speciale alese -->   <!-- [17.5-J, AC137] motivul „de lămurit” al tipului ales, cu ieșirea spre Date firmă; [17.5-J2, J2-R3] zonă de mesaj (role status): _noteInZona din navigator.js nu o mută în lista Tip declarație, unde butonul rămânea sub derulare -->
       <div id="dec-perioada">${randPerioada(per)}</div>
     </div>
@@ -256,6 +258,8 @@ ${S.firmaFixa ? "" : `      <label class="camp">
         if (nou) { if (!(await incarcaTipuri(nou))) return; }   // [C103] o firmă aleasă între timp: refresh-ul ei desenează
         else { cerereTipuri(); S.tipuri = []; S.periodicitate = {}; S.neaplicabile = {}; }   // [C103] fără firmă: tipurile cerute înainte nu mai ajung
         selTip.innerHTML = optiuniTip();
+        const zAv = corp.querySelector("#dec-avertisment-tva");   // [17.5-K60, AC866] mesajul datei TVA urmează firma aleasă
+        if (zAv) zAv.innerHTML = nou && S.avertismentTva ? `<div class="caseta-atentie"><div class="ca-mesaj">${esc(S.avertismentTva)}</div></div>` : "";
         declaratiiExistente(corp.querySelector("#dec-existente"), nou);
       }
     }
@@ -841,7 +845,7 @@ function legaturiFacturi(zona, nav, tenantId, documente) {
   zona.appendChild(lista);
   lista.querySelectorAll("[data-factura]").forEach((b) => b.addEventListener("click", async () => {
     const d = documente[parseInt(b.dataset.factura, 10)];
-    const { deschideFactura } = await import("./facturi_ecran.js?v=8ac9ce021a");
+    const { deschideFactura } = await import("./facturi_ecran.js?v=be8ed96b3f");
     deschideFactura(nav, tenantId, d.factura_id);
   }));
 }

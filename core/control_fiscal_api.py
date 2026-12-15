@@ -844,6 +844,33 @@ def declaratii_fapt(conn_schema, schema, vector, azi, *, jos=None, sus_zile=PRAG
                 f"D205 — nu se poate verifica: lipsesc note validate pe {Y} (nu se știe dacă s-au distribuit dividende)",
                 domeniu_de=f"{Y}-01", domeniu_pana=f"{Y}-12"))
 
+    # [17.5-K60, AC841] D100 al reținerilor la sursă (dividende plătite persoanelor fizice — 604, bacșiș — 690), pe luna faptului generator
+    # înregistrat (nota validată 457 / 462 = 446), oricare ar fi periodicitatea impozitului pe profit / micro; termenul: 25 a lunii următoare
+    # (structura D100, „L 25 a lunii urmatoare”), mutat la zi lucrătoare ca toate termenele (aceeași regulă ca D301 lunar)
+    from core import d100 as _d100r
+    _are_jurnal = False
+    if conn_schema is not None:
+        with conn_schema.cursor() as _c:
+            _c.execute("SELECT to_regclass(%s)", ("%s.inregistrari_linii" % schema,))
+            _r = _c.fetchone()
+            _are_jurnal = bool(_r and (list(_r.values())[0] if isinstance(_r, dict) else _r[0]))
+    for a, m in ([(an - 1, 12)] + [(an, mm) for mm in range(1, 13)]) if _are_jurnal else []:
+        try:
+            ret = _d100r.retineri_lunare(conn_schema, schema, a, m)
+        except Exception:   # noqa: BLE001 — o citire ratată nu inventează și nu ascunde: se spune, o dată
+            neclar.append(_af.afirmatie("necunoastere", "d100", "D100 lunar (rețineri la sursă) nu s-a putut verifica de la %02d/%d." % (m, a),
+                                        domeniu_de="%04d-%02d" % (a, m), domeniu_pana=None))
+            break
+        if not ret:
+            continue
+        term = scadente.scadenta_data("d301", a, luna=m)
+        if term <= limita and (jos is None or term >= jos):
+            datorate.append({"tip": "d100", "an": a, "luna": m, "perioada": perioada_canonica(a, m, "luna"), "termen": term.isoformat(),
+                             "retineri": True,
+                             "fapt": "impozit reținut la sursă în %s: %s" % (perioada_canonica(a, m, "luna"), ", ".join(
+                                 "%s %s lei" % ({"604": "dividende persoane fizice (604)", "690": "bacșiș (690)"}[o["cod_oblig"]],
+                                                o["suma_dat"]) for o in ret))})
+
     # D301 — lunar, DOAR neplatitori de TVA cu operatiuni IC (fapt: tabelul d301_operatiuni pe luna).
     if platitor_tva is True:
         neaplicabile.append(_af.afirmatie(
@@ -1072,6 +1099,30 @@ def limite_verificarii(azi, jos=None, sus_zile=PRAG_URMARIT_ZILE, vc=None, inchi
     return out
 
 
+def inceput_tva_efectiv(cur, platitor_tva, inceput):
+    """[17.5-K60, AC866] Data de la care se socotesc D300 / D394 pentru motorul obligațiilor, cu mesajul pentru contabil:
+    -> (data sau None, mesaj sau None). Cu data înregistrării în scopuri de TVA în Date firmă: ea, fără mesaj. La plătitorul fără dată:
+    ipoteza documentată și provizorie = luna preluării firmei în iConta (`luna_preluare.din_fapte`, același calcul ca termenele), cu mesajul
+    care cere data reală; fără lună de preluare, nimic (restanțele rămân suprimate) și mesajul care cere data. Data reală a înregistrării nu
+    se deduce din luna preluării: ipoteza se spune ca ipoteză, în ambele locuri în care s-ar vedea obligațiile (Datorate și Închidere lună)."""
+    if not platitor_tva or inceput:
+        return inceput, None
+    from core import luna_preluare as _lp, repo_firma_profil as _rfp
+    try:
+        luna = _lp.din_fapte(_rfp.fapte_preluare(cur))
+    except Exception:   # noqa: BLE001 — fără faptele preluării rămâne regula veche (suprimare + cererea datei)
+        luna = None
+    if luna and not hasattr(luna, "year"):   # `din_fapte` -> (an, lună)
+        luna = datetime.date(int(luna[0]), int(luna[1]), 1)
+    if luna:
+        return luna.replace(day=1), (
+            "Data înregistrării în scopuri de TVA lipsește din Date firmă: D300 și D394 se socotesc provizoriu de la luna preluării "
+            "(%02d/%d), nu de la o dată dovedită. Completează în Date firmă › Vectorul fiscal data reală a înregistrării și confirm-o; "
+            "lista se recalculează." % (luna.month, luna.year))
+    return None, ("Data înregistrării în scopuri de TVA lipsește din Date firmă și firma n-are lună de preluare: nu se poate stabili de când "
+                  "datorează D300 și D394. Completează în Date firmă › Vectorul fiscal data reală a înregistrării.")
+
+
 def evalueaza_firma(conn_schema, conn_public, tenant_id, schema, azi=None, *, cu_reconciliere=True, luna_comparata=None):
     """
     Intoarce {stare, datorate, depuse, lipsa, urmarit, confirmate, neclar, neaplicabile}.
@@ -1098,6 +1149,8 @@ def evalueaza_firma(conn_schema, conn_public, tenant_id, schema, azi=None, *, cu
                       "tva_data_inceput": row[7], "inreg_art317": row[8],
                       # partida_simpla din regim_contabil (FAPTUL intr-un singur loc, nu recopiat). DECIZII 23.07.
                       "partida_simpla": regim_contabil(row[6]) == "simpla"}
+            # [17.5-K60, AC866] plătitorul fără dată de început: ipoteza provizorie (luna preluării), spusă
+            vector["tva_data_inceput"], vector["tva_inceput_mesaj"] = inceput_tva_efectiv(cur, row[1], row[7])
         _repo.select_2(cur)
         are_sal = False
         if cur.fetchone()[0]:
@@ -1323,4 +1376,5 @@ def evalueaza_firma(conn_schema, conn_public, tenant_id, schema, azi=None, *, cu
                                  if preluare else None,
             "neclar": neclar_m, "neaplicabile": neaplicabile,
             "regim_tva_anaf": regim_tva_anaf,
+            "tva_inceput_mesaj": vector.get("tva_inceput_mesaj"),   # [17.5-K60, AC866] ipoteza / lipsa datei de început TVA, spusă
             "reconciliere_surse": reconciliere}

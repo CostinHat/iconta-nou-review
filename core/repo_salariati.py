@@ -117,6 +117,22 @@ def contract_salariat(cur, salariat_id):
     return cur.fetchone()
 
 
+def ultimul_contract(cur):
+    """[17.5-K60, AC838] CIM-ul introdus cel mai recent în firmă (salariatul cu id-ul cel mai mare: ordinea introducerii, deterministă)
+    și salariul de bază din istoricul lui (rândul cu `valabil_din` cel mai nou, apoi cel introdus ultimul) -> dict sau None."""
+    cur.execute("""SELECT s.id, s.nume, s.prenume, s.data_angajare, s.part_time, s.ore_zi,
+                          (SELECT h.salariu_brut FROM salariu_istoric h WHERE h.salariat_id = s.id
+                            ORDER BY h.valabil_din DESC, h.id DESC LIMIT 1) AS salariu_brut,
+                          (SELECT h.valabil_din FROM salariu_istoric h WHERE h.salariat_id = s.id
+                            ORDER BY h.valabil_din DESC, h.id DESC LIMIT 1) AS salariu_din
+                   FROM salariati s ORDER BY s.id DESC LIMIT 1""")
+    r = cur.fetchone()
+    if not r:
+        return None
+    chei = ("id", "nume", "prenume", "data_angajare", "part_time", "ore_zi", "salariu_brut", "salariu_din")
+    return dict(r) if isinstance(r, dict) else dict(zip(chei, r))
+
+
 def concedii_medicale_suprapuse(cur, salariat_id, inceput, sfarsit):
     cur.execute("SELECT data_inceput, data_sfarsit FROM concedii_medicale WHERE salariat_id=%s "
                 "AND data_inceput IS NOT NULL AND data_sfarsit IS NOT NULL "

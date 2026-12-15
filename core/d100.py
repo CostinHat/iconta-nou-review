@@ -63,7 +63,16 @@ COD_BUGETAR = {
     # [17.5-K59, AC447] poz.4 Nomenclator: impozit pe dividende distribuite PJ (CF art.43), cont 20470101 înlocuit de contul unic 5503,
     # model 1# (d100_struct_anaf.txt:756–765, :3312); D710 îl corectează când e declarat în D100 depusă
     "150": "5503XXXXXX",
+    # [17.5-K60, AC841] reținerile la sursă declarate LUNAR (structura D100, „L 25 a lunii urmatoare perioadei de raportare”, model 1#,
+    # cont unic 5503 — d100_struct_anaf.txt poz.6 și poz.12): 604 impozitul pe dividendele distribuite persoanelor fizice (CF art.97 și 132),
+    # 690 impozitul pe veniturile din alte surse (CF art.114, 115, 132) — bacșișul (OUG 28/1999 art.2^3, `core/bacsis.py`)
+    "604": "5503XXXXXX",
+    "690": "5503XXXXXX",
 }
+
+#: [17.5-K60, AC841] obligațiile D100 care se declară pe luna faptului generator (plata dividendului, distribuirea bacșișului), indiferent de
+#: periodicitatea impozitului pe profit sau micro: D100 lunar al firmei cuprinde numai ele; D100 trimestrial nu le cuprinde (fără dublare)
+COD_RETINERE_LUNARA = ("604", "690")
 
 
 def _esc(v):
@@ -156,8 +165,10 @@ class RezultatD100:
 
 def calcul_d100(prof, an, luna, obligatii):
     """`luna` trebuie sa fie 3, 6, 9 sau 12 (raportare trimestriala) - dovedit
-    obligatoriu de validator. `obligatii` = [{cod_oblig, suma_dat, cod_bugetar?}]."""
-    if luna not in (3, 6, 9, 12):
+    obligatoriu de validator. `obligatii` = [{cod_oblig, suma_dat, cod_bugetar?}].
+    [17.5-K60, AC841] D100 lunar al reținerilor la sursă (numai coduri din `COD_RETINERE_LUNARA`) se depune pe orice lună."""
+    lunar = bool(obligatii) and all(str(o.get("cod_oblig")) in COD_RETINERE_LUNARA for o in obligatii)
+    if not lunar and luna not in (3, 6, 9, 12):
         raise ValueError("D100 trimestrial: luna trebuie să fie 3, 6, 9 sau 12 (primit %r)." % luna)
     cui = prof.get("cui")
     obl = []
@@ -383,8 +394,14 @@ def _impozit_cumulat(conn, schema, an, trim, cota=None):
     intrari = {"P1": r.get("ven_expl", 0), "P2": r.get("chelt_expl", 0), "P4": r.get("ven_fin", 0), "P5": r.get("chelt_fin", 0)}
     rezerva = {"capital": r.get("capital", 0), "rezerva_existenta": r.get("rezerva_existenta", 0),
                "chelt_impozit": r.get("chelt_impozit", 0)}
+    # [17.5-K60, AC843] la D100 rulajul 691 (impozitul-cheltuială, cumulat de la 01.01: impozitul semestrului preluat, nota trimestrului) intră
+    # singur la rd.23, nedeductibil (CF art.25 alin.(4) lit.a)); o ajustare P23 scrisă de contabil are întâietate (`d101.calcul_cu_ajustari`),
+    # deci nimic nu se dublează. D101 rămâne pe semnal (decizia din core/test_d101_impozit_nededus.py, PRAG 1), până la decizia arhitectului.
+    din_conturi = dict(_aj.din_conturi(r))
+    if Decimal(str(r.get("chelt_impozit") or 0)) > 0:
+        din_conturi["P23"] = Decimal(str(r.get("chelt_impozit")))
     res, x = _d101.calcul_cu_ajustari(prof101, an, intrari, aj, fer.interval()[1], cota=cota, cifra_afaceri=r.get("cifra_afaceri", 0),
-                                      rezerva=rezerva, din_conturi=_aj.din_conturi(r))
+                                      rezerva=rezerva, din_conturi=din_conturi)
     P = res.P
     pierdere, recuperata, sponsorizare, credit = x["pierdere"], x["recuperata"], x["sponsorizare"], x["credit_sponsorizare"]
     return {"trim": trim, "P": P, "impozit": _i(P.get("P48", 0)), "ajustari": aj, "pierdere": pierdere, "recuperata": recuperata,
@@ -451,7 +468,8 @@ def profit_trimestru(conn, schema, perioada, cota=None):
                  _bani(P.get("P16", 0)), (" (din care rezerva legală %s lei)" % _bani(P.get("P13", 0))) if P.get("P13") else "",
                  _bani(P.get("P21", 0)), _bani(P.get("P34", 0)),
                  "".join(" (din care %s, din %s: %s lei — scrie rândul în Registrul de evidență fiscală dacă o parte e deductibilă)"
-                         % (_aj.RANDURI[k][0], _aj.DIN_CONTURI[k][1], _bani(v)) for k, v in c["din_conturi"].items()))]
+                         % (_aj.RANDURI[k][0], _aj.DIN_CONTURI[k][1] if k in _aj.DIN_CONTURI else "contul 691 — cheltuiala cu impozitul pe profit",
+                            _bani(v)) for k, v in c["din_conturi"].items()))]
     if c["pierdere"]:
         linii.append("pierderea fiscală din anii anteriori: %s lei de recuperat, recuperată acum %s lei (cel mult 70%%, CF art.31 alin.(1))"
                      % (_bani(c["pierdere"]), _bani(c["recuperata"])))
@@ -588,9 +606,58 @@ def _peste_depusa(conn, schema, perioada, res, prof):
     return res
 
 
+def retineri_lunare(conn, schema, an, luna):
+    """[17.5-K60, AC841] Impozitele reținute la sursă în luna (an, luna), din notele VALIDATE ale lunii (faptul generator înregistrat):
+    604 — 457 = 446 (impozitul pe dividendele plătite persoanelor fizice: partenerul liniei fără cod fiscal de persoană juridică); 690 — 462 = 446
+    (impozitul reținut din bacșiș la distribuire, `core/bacsis.py`). Fără notă, nicio reținere (nimic inventat). -> [{cod_oblig, suma_dat}]."""
+    inc = date(an, luna, 1)
+    sf = date(an + 1, 1, 1) if luna == 12 else date(an, luna + 1, 1)
+    with conn.cursor() as cur:
+        cur.execute(f"""SELECT l.cont_debit, l.partener_cui, l.suma FROM {schema}.inregistrari_linii l
+                        JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id
+                        WHERE i.status = 'validata' AND i.data >= %s AND i.data < %s AND l.cont_credit LIKE '446%%'
+                          AND (l.cont_debit LIKE '457%%' OR l.cont_debit LIKE '462%%')""", (inc, sf))
+        rows = cur.fetchall()
+    sume = {"604": Decimal(0), "690": Decimal(0)}
+    for deb, cui, suma in (tuple(r.values()) if isinstance(r, dict) else r for r in rows):
+        c = "".join(ch for ch in str(cui or "").upper().replace("RO", "") if ch.isdigit())
+        if str(deb).startswith("457"):
+            if c and len(c) <= 10:   # persoană juridică (cod fiscal): impozitul pe dividendele către PJ e altă obligație (150)
+                continue
+            sume["604"] += Decimal(str(suma))
+        else:
+            sume["690"] += Decimal(str(suma))
+    return [{"cod_oblig": k, "suma_dat": _i(v)} for k, v in sume.items() if _i(v) > 0]
+
+
+def genereaza_lunar(conn, schema, an, luna):
+    """[17.5-K60, AC841] D100 al lunii pentru reținerile la sursă (dividende PF, bacșiș), la orice firmă, oricare ar fi periodicitatea
+    impozitului pe profit / micro: numai codurile lunare, scadența 25 a lunii următoare. Fără reținere în lună -> refuz (nimic inventat)."""
+    prof, _v, _c = pull(conn, schema, _common.Perioada(an, luna=luna))
+    erori = erori_generare(prof)
+    if erori:
+        raise ValueError(" ".join(erori))
+    obligatii = retineri_lunare(conn, schema, an, luna)
+    if not obligatii:
+        raise ValueError("D100 pe %02d/%d nu are ce declara: nicio reținere la sursă validată în lună (impozit pe dividende plătite "
+                         "persoanelor fizice, 457 = 446, sau impozit pe bacșiș, 462 = 446). Impozitul pe profit sau micro se declară pe "
+                         "trimestru." % (luna, an))
+    res = calcul_d100(prof, an, luna, obligatii)
+    res.sinteza = ["D100 %02d/%d, rețineri la sursă: %s." % (luna, an, "; ".join(
+        "%s %s lei" % ({"604": "impozit pe dividendele distribuite persoanelor fizice (604)",
+                        "690": "impozit pe veniturile din alte surse — bacșiș (690)"}[o["cod_oblig"]], o["suma_dat"]) for o in obligatii))]
+    xml = build_xml(res)
+    from core.reconciliere_emis import verifica_total_plata_a as _vte
+    _vte("d100", xml, res.total_plata_a)
+    return xml, res
+
+
 def genereaza(conn, schema, perioada, manual=None):
     """D100 trimestrial (contract uniform A1). `perioada.trim` (1-4) -> luna raportare = trim*3.
-    `manual` accepta DOAR cheia 'cota' (procent impozit; micro implicit 1, profit implicit 16)."""
+    `manual` accepta DOAR cheia 'cota' (procent impozit; micro implicit 1, profit implicit 16).
+    [17.5-K60, AC841] Cu `perioada.luna` (fără trimestru): D100 lunar al reținerilor la sursă (`genereaza_lunar`)."""
+    if perioada.trim is None and perioada.luna is not None:
+        return genereaza_lunar(conn, schema, perioada.an, perioada.luna)
     if perioada.trim is None or not (1 <= perioada.trim <= 4):
         raise ValueError("D100 trimestrial: trim invalid: %r" % perioada.trim)
     cota = cheie_manual(manual, "cota").get("cota")

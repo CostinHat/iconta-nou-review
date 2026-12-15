@@ -401,7 +401,7 @@ def _linii_facturii(cur, schema, fid):
     return [dict(r) for r in cur.fetchall()]
 
 
-def _note_pe_cote(linii, curs, nota_baza, nota_tva, tva_factura=None, tva_lei_document=None, limitare_298=False):
+def _note_pe_cote(linii, curs, nota_baza, nota_tva, tva_factura=None, tva_lei_document=None, limitare_298=False, tva_in_cost=False):
     """[lotul 11, decizia Costin 10.3: „Rotunjirea TVA: o singură regulă pe toată aplicația, cea cerută de validatorul e-Factura.”] Notele
     unei facturi din liniile ei, pe REGULA UNICĂ (`core/tva_calcul.py`, EN 16931 BR-DEC-23 / BR-S-08 / BR-CO-17): baza pe (cont, cotă) =
     Σ valorilor nete ale liniilor (la ban), TVA-ul pe COTĂ = baza cotei × cotă / 100, rotunjit o dată — același TVA ca pe PDF și în XML-ul
@@ -447,7 +447,23 @@ def _note_pe_cote(linii, curs, nota_baza, nota_tva, tva_factura=None, tva_lei_do
                         note.append(_fc._nota(d, cr, s, temei="CF art.298 alin.(1): TVA nedeductibil 50%, vehicul / combustibil"))
                         ramas -= nd
                 tva_lei = {**tva_lei, cota: ramas}
-        if tva_lei[cota]:
+        if tva_lei[cota] and tva_in_cost:
+            # [17.5-K60, AC858] achiziția unei entități neînregistrate în scopuri de TVA la data facturii (SRL sau asociație, destinația implicită
+            # sau „Scutită”): fără drept de deducere (CF art. 310 alin. (10) lit. a)), TVA-ul cotei intră în costul liniilor ei (OMFP 1802/2014
+            # pct. 92: costul de achiziție cuprinde taxele nerecuperabile), împărțit pe conturi și centre după bază, restul la ban pe ultimul
+            pe = [(cont, centru, b) for cont, pc_ in sorted(baze.get(cota, {}).items()) for centru, b in sorted(pc_.items(), key=lambda x: str(x[0]))]
+            tot = sum((b for _c, _cc, b in pe), Decimal(0))
+            ramas = tva_lei[cota]
+            for i, (cont, centru, b) in enumerate(pe):
+                parte = ramas if i == len(pe) - 1 else (tva_lei[cota] * b / tot).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if tot else Decimal(0)
+                ramas -= parte
+                if parte:
+                    d, cr, s_ = nota_baza(cont, parte)
+                    n = _fc._nota(d, cr, s_, temei="CF art.310 alin.(10) lit.a: TVA nerecuperabilă (firmă neînregistrată în scopuri de TVA), în costul operației")
+                    if centru is not None:
+                        n["centru_cost_id"] = centru
+                    note.append(n)
+        elif tva_lei[cota]:
             d, cr, s = nota_tva(tva_lei[cota])
             note.append(_fc._nota(d, cr, s, temei=(
                 "CF art.299 alin.(1) lit.a: TVA-ul cotei de %s%% de pe factura furnizorului" if tva_factura is not None else
@@ -634,6 +650,17 @@ def genereaza_note(cur, schema, f, pe_4428, cont_venit_implicit, cont_cheltuiala
     linii = _linii_facturii(cur, schema, fid)
     total_baza = sum(((Decimal(str(l["valoare_neta"])) if l.get("valoare_neta") is not None
                       else Decimal(str(l["cantitate"] or 0)) * Decimal(str(l["pret_unitar"] or 0))) for l in linii), Decimal(0))   # [lotul 11, C82]
+    # [17.5-K60, AC858] regimul firmei la DATA FACTURII (vectorul fiscal, altfel Date firmă cu data înregistrării în scopuri de TVA)
+    from core import repo_firma_profil as _rfp
+    neplatitor = False
+    if not f.get("taxare_inversa"):
+        with cur.connection.cursor() as _c:   # cursor-tuplu: `vector_fiscal_perioade.acopera_data` citește pe poziții
+            neplatitor = not bool((_rfp.platitor_tva(_c, schema, la_data) or (True,))[0])
+
+    def _in_cost(note, cont):
+        # factura fără linii (antetul): rândul TVA trece pe contul cheltuielii, cu temeiul lui
+        return [dict(n, debit=cont, temei="CF art.310 alin.(10) lit.a: TVA nerecuperabilă (firmă neînregistrată în scopuri de TVA), în costul operației")
+                if str(n.get("debit")) in ("4426", "4428") else n for n in note]
 
     def _nota_primita(baza_lei, cota_frac, cont_linie=None):
         cont = (cont_linie or "").strip() or cont_cheltuiala or None
@@ -657,10 +684,12 @@ def genereaza_note(cur, schema, f, pe_4428, cont_venit_implicit, cont_cheltuiala
         if not f.get("taxare_inversa"):
             # [lotul 11, C79] fără baze pe linii, TVA-ul e cel din antetul facturii (în lei), nu baza × cotă (CF art.299 alin.(1) lit.a)
             cont = cont_cheltuiala or _fc.ACHIZITIE["marfa"]
-            return [_fc._nota(cont, "401", baza)] + ([_fc._nota("4428" if tvai else "4426", "401", _vl,
+            note = [_fc._nota(cont, "401", baza)] + ([_fc._nota("4428" if tvai else "4426", "401", _vl,
                                                                temei="CF art.299 alin.(1) lit.a: TVA-ul de pe factura furnizorului")]
                                                      if _vl else [])
-        return _nota_primita(baza, Decimal(str(cota_h)) / 100)
+            return _in_cost(note, cont) if neplatitor else note
+        note = _nota_primita(baza, Decimal(str(cota_h)) / 100)
+        return _in_cost(note, cont_cheltuiala or _fc.ACHIZITIE["marfa"]) if neplatitor else note
     if any(l["cota_tva"] is None for l in linii):
         raise RefuzContare("FARA_COTA", MSG_FARA_COTA)
     if f.get("taxare_inversa"):   # art. 331: la beneficiar 4426 = 4427 (autocolectare), nu TVA pe 401
@@ -679,7 +708,7 @@ def genereaza_note(cur, schema, f, pe_4428, cont_venit_implicit, cont_cheltuiala
         _curs, lambda c, s: (c, "401", s), nota_tva, tva_factura=tva_factura,
         # [lotul 11, C81] factura în valută: TVA-ul ei în lei de pe factură (BT-111), împărțit pe cote
         tva_lei_document=tva_lei_furnizor(f) if tva_factura is not None else None,
-        limitare_298=not f.get("taxare_inversa")))
+        limitare_298=not f.get("taxare_inversa") and not neplatitor, tva_in_cost=neplatitor))
 
 
 #: [17.5-K57, AC799] conturile de imobilizări (clasa 2): datoria pentru ele e la „Furnizori de imobilizări” (404), nu la 401 (OMFP 1802/2014,
