@@ -91,7 +91,7 @@ import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  /* [lotul 13, 655] suma sc
 import { MESAJ_NUMAR_RO } from "../api.js?v=eba84d58c0";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275, 289] */
 import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=8ac9ce021a";   // [lotul 13, 543] seria chitanțelor pe loc
-import { cautaInLista } from "./emitere_ecran.js?v=adaa8caf62";   /* [lotul 12, 488] căutarea în listele lungi de articole */
+import { cautaInLista } from "./emitere_ecran.js?v=185e42ab9e";   /* [lotul 12, 488] căutarea în listele lungi de articole */
 import { ecranRip } from "./rip_ecran.js?v=bffa8562f1";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza } from "./coada_trimite.js?v=149a60708e";  /* [C11, 07.10.2026] bilanțul prin coadă */
 import { ecranOperatiuni } from "./operatiuni_ecran.js?v=607663ada2";
@@ -101,7 +101,7 @@ import { ecranBorderou } from "./borderou_ecran.js?v=49b400e0ca";   /* [lotul 11
 import { ecranEtransport } from "./etransport_ecran.js?v=20c93b6ac0";
 import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=dfee1349e2";  // [p96_import_firma] + [Q4] import in masa
 import { butonSpreEcran } from "./ecran_destinatie.js?v=6902c29168";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
-import { declaratiiPerFirma } from "./declaratii.js?v=c0a559ccc2";  // [decl_firma_v1]
+import { declaratiiPerFirma } from "./declaratii.js?v=08cc21de52";  // [decl_firma_v1]
 import { CULORI as CULORI_VERDICT, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=c3f17eae78";  // renderer unic verdict control fiscal (DS cap.20)
 import { randeazaProduse } from "./produse_ecran.js?v=f08d8dedff";  // [produse_firma_v1]
 import { ecranMagazin } from "./woo_ecran.js?v=b44ae564c9";  // [wc_extras_v1]
@@ -6868,9 +6868,10 @@ async function ecranInchidereLuna(corp, nav, t, opt = {}) {
         // blocajului); «Blochează luna», inactiv cât blocajul există, trece secundar (rămâne la locul lui, cu motivul)
         if (cuActiune) { const bl = corp.querySelector("#il-lock"); if (bl) bl.classList.replace("buton-primar", "buton-secundar"); }
         if (ctl.semnale.length) semnaleDS(zc.querySelector("#il-sem-semnale"), ctl.semnale.map((x) => x.mesaj), { titlu: "Semnale", ton: "avertisment", limita: compact ? 0 : 6 });
-        // [17.5-K59, AC792] notele în ciornă ale lunii se validează de aici, una câte una (numai nota aleasă, cu confirmare), fără drum prin Registrul jurnal
+        // [17.5-K59, AC792] notele în ciornă ale lunii se validează de aici, una câte una (numai nota aleasă, cu confirmare), fără drum prin Registrul jurnal —
+        // când sunt puține (notele generate la închidere); cu mai multe de trei, validarea rămâne în Registrul jurnal (butonul de mai jos), iar fereastra nu crește
         const notaCiorne = ((ctl.blocaje.find((b) => b.cod === "CIORNE") || {}).note || []);
-        if (notaCiorne.length && !blocata) {
+        if (notaCiorne.length && notaCiorne.length <= 3 && !blocata) {
           insereazaFragmentUnic(zc, "beforeend", `<p class="ds-actiuni-rand" id="il-ciorne-note">${notaCiorne.map((n) =>
             `<button class="buton-secundar il-valideaza-nota" data-nota="${n.nota_id}" data-actiune="POST /tenants/{tenant_id}/jurnal/{nota_id}/valideaza" title="${esc(n.descriere || "")}">Validează nota ${esc(n.eticheta)}</button>`).join(" ")}</p>`);
           zc.querySelectorAll(".il-valideaza-nota").forEach((b) => b.addEventListener("click", () => {

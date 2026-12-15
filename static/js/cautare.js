@@ -53,7 +53,7 @@ async function _firmaInLucru(nav) {
 async function _fereastraFirmei(nav, t) {
   const sus = _fereastraSus();
   if (sus && sus.querySelector('[id^="fa-"]') && String(sus.getAttribute("aria-label") || "").startsWith(String(t.nume || ""))) return;
-  const { deschideFirma } = await import("./ecrane/firme.js?v=caec00e840");
+  const { deschideFirma } = await import("./ecrane/firme.js?v=15d6f334bb");
   deschideFirma(t, nav);
   await _asteapta('[id^="fa-"]');
 }
@@ -112,7 +112,7 @@ async function _pasiiEcranului(pasi) {
 export async function deschideRezultatul(x, nav) {
   if (x.fel === "functie" && !x.firma) return deschideRezultatul(x.deschidere, nav);
   if (x.destinatie === "alege_firma") {
-    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=caec00e840");
+    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=15d6f334bb");
     alegeFirmaDinBara(nav);
     return;
   }
@@ -128,7 +128,7 @@ export async function deschideRezultatul(x, nav) {
   }
   const t = await _firmaInLucru(nav);
   if (!t) {
-    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=caec00e840");
+    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=15d6f334bb");
     alegeFirmaDinBara(nav, async (firma) => {
       try {
         const raspuns = await api.get("/eu/cautare?q=" + encodeURIComponent(x.titlu) + "&tenant_id=" + encodeURIComponent(firma.id));
@@ -165,7 +165,7 @@ async function _deschideLaFirma(x, nav, t) {
   }
   if (x.fel === "declaratie") {
     await _fereastraFirmei(nav, t);
-    const { randeazaDeclaratii } = await import("./ecrane/declaratii.js?v=c0a559ccc2");
+    const { randeazaDeclaratii } = await import("./ecrane/declaratii.js?v=08cc21de52");
     nav.deschide("Declarații", (c2) => randeazaDeclaratii(c2, nav, { tenant_id: t.id, nume: t.nume }, { tenant_id: t.id, tip: x.tip }),
       { lat: "tabel" });
     return;

@@ -181,12 +181,10 @@ function pas1(corp, nav) {
     // [719, 14.3] restanța (termenul a trecut, nedepusă) se spune ca restanță și stă prima: nu dispare din listă după termen
     // [17.5-Q, AC104] perioada dinainte de preluare nu se numără la restanțe (regula din Control fiscal): poartă «termen de depunere … · înainte de preluare»,
     // nu «restanță», oricare ar fi d.restanta; restanța reală și termenul obișnuit rămân neschimbate
-    // [17.5-K59, AC443] perioada încă neîncheiată se spune ca atare, cu ziua de la care se poate genera (generatorul o refuză până atunci)
     const optDatorata = (d) => { const restanta = d.restanta && !d.inainte_de_preluare;
-      const inCurs = d.neincheiata ? ` · perioadă în curs, se generează din ${esc(dataRo(d.se_genereaza_din))}` : "";
       return `<option value="${d.tip}" data-an="${d.an}" data-luna="${d.luna}" data-nume="${esc(d.tip.toUpperCase())} · ${esc(d.perioada)} · termen ${esc(dataRo(d.termen))}"`
-      + ` data-motiv="${d.inainte_de_preluare ? "înainte de preluare" : restanta ? "restanță" : d.neincheiata ? "perioadă în curs" : ""}"${d.tip === S.tip && d.an === S.an && d.luna === S.lunaDatorata ? " selected" : ""}>`
-      + `${esc(d.tip.toUpperCase())} · ${esc(d.perioada)} · ${restanta ? "restanță — termenul a fost " : "termen de depunere "}${esc(dataRo(d.termen))}${d.inainte_de_preluare ? " · înainte de preluare" : ""}${inCurs}</option>`; };
+      + ` data-motiv="${d.inainte_de_preluare ? "înainte de preluare" : restanta ? "restanță" : ""}"${d.tip === S.tip && d.an === S.an && d.luna === S.lunaDatorata ? " selected" : ""}>`
+      + `${esc(d.tip.toUpperCase())} · ${esc(d.perioada)} · ${restanta ? "restanță — termenul a fost " : "termen de depunere "}${esc(dataRo(d.termen))}${d.inainte_de_preluare ? " · înainte de preluare" : ""}</option>`; };
     // [lotul 10, deficiența 432] obligațiile pe perioade dinaintea preluării rămân vizibile (termenul cade după preluare), dar într-un grup
     // separat, marcate — regula de la 157 (decizia U2, 08.10); marcajul vine din motorul termenelor (`luna_preluare.inainte`)
     const deLaPreluare = datorate.filter((d) => !d.inainte_de_preluare), inainte = datorate.filter((d) => d.inainte_de_preluare);

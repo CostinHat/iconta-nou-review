@@ -622,8 +622,8 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   function aratăNumarul(n) {
     const sn = corp.querySelector("#em-serie-nr"), nr = corp.querySelector("#em-numar");
     if (sn) sn.textContent = (n.serie ? n.serie + " · " : "fără serie (se cere la emitere) · ") + "următorul număr: " + n.urmator_numar;
-    // [17.5-K59, AC789] seria în antet în aceeași formă ca în Istoric facturi (formatorul unic `numarCuSerie`: „F3X nr. 42”, nu „F3X- · nr. 42”)
-    if (nr) nr.innerHTML = n.serie ? `<b>${esc(numarCuSerie(n.serie, String(n.urmator_numar)))}</b>` : `nr. <b>${esc(String(n.urmator_numar))}</b>`;
+    // [17.5-K59, AC789] seria în antet în aceeași formă ca în Istoric facturi (`numarCuSerie` taie separatorul de la capăt: „F3X”, nu „F3X-”)
+    if (nr) nr.innerHTML = (n.serie ? `Seria <b>${esc(numarCuSerie(n.serie, ""))}</b> · ` : "") + `nr. <b>${esc(String(n.urmator_numar))}</b>`;
   }
   // [lotul 11, deficiența 428] sistemul TVA la încasare LA DATA FACTURII, în cuvintele serverului (`tva_incasare.text_regim_emitere`):
   // TVA pe 4428 cu mențiunea „TVA la încasare”, sau — înaintea intrării / după ieșire — TVA la emitere (CF art.282 alin.(3), (7))
