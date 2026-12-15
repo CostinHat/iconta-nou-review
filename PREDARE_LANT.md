@@ -1,6 +1,15 @@
 Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de lucru: §3 lotul, §4 deficiențele, §5 testarea, §6 publicarea, §7 datele cabinetului real, §8 raportul), apoi acest PREDARE_LANT.md, înainte de a începe.
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
+## LOTUL 17.5-A4 — 32 de poziții (operațiuni, declarații, salarii, cabinet, lansare), pe K59 publicat (c367a62a)
+- STARE (15.12.2026, ~22:3x): poarta 2 VERDE pe C 58ba6525fe538a61164cd9d619cf24e89cfda4b0 (2.849 teste; regresie 0; 40 / 554 / 7.214 s); poarta 1 pe C2 1b87daa9 ROȘU (bara_jos H BB4, cabinet M a.15, F12 h.2; invalid test_AC711_garda_istorica). «dupa» a.1 / a.2: trec; haiku_1: «corespunde» / «corespunde». Publicarea prin `publica_lot.sh`, fără migrare.
+- E = c367a62a (17.5-K59 publicat). Ramura `lucru/lot17-5a4`, worktree `~/iconta_lot17_5a4`; lanțul `~/lant_A4/E` («inainte»), `~/lant_A4/R12` (măsurarea R12 cu registrul corectat local, commit de măsurare 11116a9d, nepublicat).
+- Baza nativă pe E: `docs/dovezi/17_5_A4/baza.json` (2.843 / 1: S8 b.8, nenumerotat). Copia de test: `~/.iconta/test.env` → `~/snapshot_17_5_K56_C` (f16f7faf…, neatinsă). R12: profilul `~/.iconta/test_K58_R12.env`.
+- Testele arhitectului: `frontend_test/e2e/e2e_receptie_17_5_A4.py` în depozit (în afara plasei); `core/test_regresii_17_5_A4.py` probă externă (`~/dovezi_17_5_A4/test_regresii_17_5_A4.py`, identic): în poartă ar fi «invalid» (test_AC711 fără aserțiuni proprii).
+- Rămân deschise: AC511, AC426, AC429, AC612, AC720, AC656, AC657, AC659, AC660, AC661, AC738 (parțiale, motivul la DEFICIENTE «Lotul 17.5-A4»); C382–C385. Următorul C liber: C386.
+- Pași ai operatorului: revizuirea juridică (AC656 / AC657), exercițiile (AC659 / AC660), măsurarea F202 (AC661), nginx (AC738) — fiecare cu tabelul de consemnare din docs/lansare/.
+- Raport `~/lot_17_5_A4_raport.md`, ZIP `~/lot_17_5_A4.zip`, dosar `~/dovezi_17_5_A4/` (recepția pe 32 de rânduri: `receptie/C/`).
+
 ## LOTUL 17.5-K59 — 21 de poziții (declarații, operațiuni, stocuri), pe U756 publicat (4123b1f3)
 - STARE (15.12.2026, ~13:xx): poarta 2 VERDE pe C 16e8138759bb0548ec15c8139bb00b515abeff31 (2.843 teste; regresie 0; 39 / 539 / 7.184 s); poarta 1 pe C2 3201f9b7 ROȘU (Q2, Q4, F7, F12), reluarea pe C curată. «dupa» a.1 / a.2 trec; haiku_1 a.1 / a.2 «corespunde». Publicarea prin `publica_lot.sh`, fără migrare.
 - E = 4123b1f3 (17.5-U756 publicat). Ramura `lucru/lot17-5k59`, worktree `~/iconta_lot17_5k59`; lanțul `~/lant_K59/{E,C}` (testele externe ale arhitectului numai în arborele C).
