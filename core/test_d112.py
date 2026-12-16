@@ -3,7 +3,7 @@
 declaratii (secțiunea angajatorA lipsea complet - "sectiunea Creante este
 obligatorie pt cif <> cif AJPIS").
 
-Trei bug-uri, toate confirmate prin validatorul oficial + ANAF structura D112 0126_030226
+Trei bug-uri, toate confirmate prin validatorul oficial + structura ANAF a D112, versiunea 0126_030226 (fișier în afara corpusului)
 (structura_D112_0126_030226.pdf):
 
 1. <angajatorA> lipsea complet din XML - exista deja add_oblig() care o
@@ -11,12 +11,12 @@ Trei bug-uri, toate confirmate prin validatorul oficial + ANAF structura D112 01
 
 2. Rotunjire: round() Python (bancar, half-to-even) aplicat INAINTE de
    _d112int() facea ca 112.5 sa devina 112 in loc de 113 - contrazicea regula
-   explicita din ANAF structura D112 0126_030226 ("Contributiile se rotunjesc aritmetic").
+   explicita din ANAF structura D112 v7 (anaf_surse/structura_D112_0726_030826.txt) ("Contributiile se rotunjesc aritmetic").
    4 locuri afectate: cas, cass, imp, d17 (media CM).
 
 3. Pozitia <angajatorA>: trebuie sa fie PRIMA in <angajator>, inaintea lui
    angajatorB/C1/C2/C4 - confirmat din lista completa de elemente din
-   ANAF structura D112 0126_030226 (linia 391 vine inaintea liniei 919 = angajatorB).
+   structura ANAF a D112, versiunea 0126_030226 (linia 391 vine inaintea liniei 919 = angajatorB; fișier în afara corpusului).
 """
 from core.d112 import _d112int, _d112_genereaza
 
@@ -75,7 +75,7 @@ def test_angajatorA_prezenta_si_la_obligatii_zero():
 
 
 def test_angajatorA_e_prima_in_angajator():
-    """Regresie: mutata gresit dupa C4 prima data - ANAF structura D112 0126_030226 o are
+    """Regresie: mutata gresit dupa C4 prima data - structura ANAF a D112, versiunea 0126_030226, o are
     PRIMA (linia 391 din document, inaintea lui angajatorB la linia 919)."""
     xml, av = _d112_genereaza(_prof(), _sal(), 2026, 6)
     poz_A = xml.index("<angajatorA ")
@@ -192,7 +192,7 @@ def test_d112_cas_cass_valori_neschimbate_dupa_rutare():
 #  ARITMETIC (half-up), nu bancar. Descoperit la clusterul rotunjire aritmetica (A91b) | d112:
 #  prag_zile/cas_min_pt/cass_min_pt foloseau round() Python (bancar/half-to-even), iar _d112int
 #  ulterior era NO-OP (valoarea era deja intreaga) -> divergenta ajungea in B4_*P declarat.
-#  Regula: ANAF structura D112 "Contributiile se rotunjesc aritmetic" (validator DUK regula A91b).
+#  Regula: ANAF structura D112 v7 (anaf_surse/structura_D112_0726_030826.txt) "Contributiile se rotunjesc aritmetic" (validator DUK regula A91b).
 # ============================================================
 def test_partime_minim_rotunjeste_aritmetic_nu_bancar():
     from core.d112 import _d112int

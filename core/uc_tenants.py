@@ -4699,9 +4699,12 @@ def vanzare_aur_investitii(tenant_id, corp, ctx):
         try:
             _uc_comun._campuri_lipsa(corp, ("articol", "cantitate", "tip", "puritate", "calitate_client", "client_identificare", "client_nume",
                                             "suma", "document"))   # [lotul 11, 440 / A4] toate câmpurile lipsă deodată
+            # [17.5-A5, AC740] condițiile cumulative art. 313 alin. (1): greutatea și acceptarea/cotarea (lingou), cursul legal (monedă)
             ok, motiv = _m.este_aur_investitii(corp["tip"], corp["puritate"],
                                                corp.get("an_emisie"), corp.get("pret_unitar"),
-                                               corp.get("valoare_aur"))
+                                               corp.get("valoare_aur"), greutate_g=corp.get("greutate_g"),
+                                               cotat=_uc_comun.bifa(corp, "cotat", None),
+                                               curs_legal=_uc_comun.bifa(corp, "curs_legal", None))
             if not ok:
                 raise ValueError("nu este aur de investiții: " + motiv)
             regim = _m.livrare_aur(_uc_comun.bifa(corp, "optiune_taxare", False),
@@ -4944,6 +4947,18 @@ def calcul_cm_endpoint(tenant_id, corp, ctx):
     r["baza_temei"] = _b["temei"]
     r["baza_luni_emise"] = _b["luni_emise"]
     r["baza_luni_recalculate"] = _b["luni_recalculate"]
+    # [17.5-A5, AC639] lunile bazei, una câte una, cu sursa fiecăreia (calculatorul din Salariați le arată): venitul brut și zilele lucrate
+    # (zilele lucrătoare ale lunii minus zilele de CM, ca `baza_cm.aduna`); calculul NU scrie nimic (nici certificat, nici stat)
+    luni = []
+    for a, l in _luni:
+        rr, sursa = (_emise.get((a, l)), "stat emis") if (a, l) in _emise else (_recalc.get((a, l)), "recalculată (stat neemis)")
+        if rr is None:
+            luni.append({"an": a, "luna": l, "sursa": "fără sursă", "venit": None, "zile_lucrate": 0})
+            continue
+        zl = max(int(_scad.zile_lucratoare_luna(a, l)) - int(rr.get("cm_zile") or 0), 0)
+        luni.append({"an": a, "luna": l, "sursa": sursa if zl else "integral în concediu medical (nu intră în medie)",
+                     "venit": str(rr.get("brut") or 0), "zile_lucrate": zl})
+    r["luni_baza"] = luni
     return r
 
 

@@ -1,0 +1,22 @@
+fisier (pe E)	linie pe E	citarea pe E (marcajul „ANAF structura”)	acțiunea în 17.5-A5	forma pe C
+core/test_temeiuri.py	10	forma `ANAF structura <formular>`: NU se poate pazi mecanic	docstring rescris: gardul există	proză (descrierea gardului)
+core/temeiuri.py	9	python -m core.temeiuri "ANAF structura D300"	exemplul CLI devine „structura D300” (căutare, nu citare)	proză
+core/temeiuri.py	55	ex: … "ANAF structura D300"	idem	proză
+core/test_datorie.py	205	reason xfail: formatul ANAF structura <formular> <versiune>	marcajul xfail scos (datoria plătită); motivul vechi păstrat în comentariu, fără marcaj	proză
+core/d301.py	8	ANAF structura D301 20130327 (structura_D301_20130327)	NESCHIMBAT: fișier în afara listei permise; ținut în _STRUCTURA_PRELUATE (1)	necanonică, inventariată
+core/d390.py	7	ANAF structura D390 2020_180320 (structura_D390_2020_180320)	NESCHIMBAT: în afara listei permise; _STRUCTURA_PRELUATE (1)	necanonică, inventariată
+core/test_d390.py	54	ANAF structura D390 2020_180320, structura_D390_2020_180320.pdf	NESCHIMBAT: în afara listei permise; _STRUCTURA_PRELUATE (1)	necanonică, inventariată
+core/d112.py	258	ANAF structura D112 0126_030226 ("Contributiile se rotunjesc aritmetic")	canonizată pe sursa din corpus care conține aceeași regulă (structura_D112_0726_030826.txt:217)	ANAF structura D112 v7 (anaf_surse/structura_D112_0726_030826.txt)
+core/d112.py	898	ANAF structura D112 0126_030226 (structura_D112_0126_030226.pdf, …	trecută în proză: versiunea 0126_030226 nu e în corpus	structura ANAF a D112, versiunea 0126_030226 (… în afara corpusului)
+core/test_d112.py	6	ANAF structura D112 0126_030226	trecută în proză (versiune în afara corpusului)	structura ANAF a D112, versiunea 0126_030226 (fișier în afara corpusului)
+core/test_d112.py	14	ANAF structura D112 0126_030226 ("Contributiile se rotunjesc aritmetic")	canonizată (aceeași regulă, structura_D112_0726_030826.txt:217)	ANAF structura D112 v7 (anaf_surse/structura_D112_0726_030826.txt)
+core/test_d112.py	19	ANAF structura D112 0126_030226 (linia 391 vine inaintea liniei 919)	trecută în proză (numerele de linie sunt ale fișierului din afara corpusului)	structura ANAF a D112, versiunea 0126_030226 (…)
+core/test_d112.py	78	ANAF structura D112 0126_030226 o are	trecută în proză	structura ANAF a D112, versiunea 0126_030226, o are
+core/test_d112.py	195	ANAF structura D112 "Contributiile se rotunjesc aritmetic"	canonizată (versiunea și sursa adăugate)	ANAF structura D112 v7 (anaf_surse/structura_D112_0726_030826.txt)
+core/d300.py	4	ANAF structura D300 v12.0.0 (structura_D300_v12.0.0_10022026)	v12.0.0 nu e în corpus: proză + citarea canonică a structurii din corpus	ANAF structura D300 A10.0.0 (anaf_surse/d300_struct_anaf.txt)
+core/declaratii_api.py	50	ANAF structura D101 VERSIUNE NECUNOSCUTA	trecută în proză (versiunea neidentificată)	structura ANAF a D101, versiune neidentificată la rescriere
+core/d205.py	5	ANAF structura D205 (OPANAF 102/2025)	NESCHIMBAT: în afara listei permise; _STRUCTURA_PRELUATE (5, cu 22, 264, 285, 292)	necanonică, inventariată
+core/d205.py	22	ANAF structura D205 (OPANAF 102/2025)	idem	necanonică
+core/d205.py	264	ANAF structura D205 (OPANAF 102/2025)	idem	necanonică
+core/d205.py	285	ANAF structura D205 (OPANAF 102/2025)	idem	necanonică
+core/d205.py	292	ANAF structura D205 (OPANAF 102/2025)	idem	necanonică

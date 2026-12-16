@@ -17,8 +17,44 @@ def comenzi(url, ck, cs, dupa=None, status="completed,processing"):
     return r.json()
 
 
+def _bani(x):
+    try:
+        return Decimal(str(x if x not in (None, "") else 0))
+    except Exception:   # noqa: BLE001 — o sumă ilizibilă din magazin nu se ghicește: refuzul o numește
+        raise ValueError("suma %r din comanda magazinului nu e un număr" % (x,))
+
+
+def _ro(x):
+    return "{:,.2f}".format(x).replace(",", " ").replace(".", ",").replace(" ", ".")
+
+
+def reconciliaza(c):
+    """[17.5-A5, AC744] PURĂ. Totalul facturii trebuie să fie totalul comenzii din magazin, înaintea emiterii. Transportul
+    (`shipping_lines`) și taxele suplimentare (`fee_lines`) nu au loc justificat pe nicio linie de produs: o comandă care le are se
+    refuză nominal (cu sumele), fără factură parțială pe produse; la fel o comandă al cărei total diferă de suma liniilor cu taxa lor.
+    -> None sau motivul refuzului."""
+    nr = str(c.get("number") or c.get("id"))
+    transport = sum((_bani(s.get("total")) + _bani(s.get("total_tax")) for s in c.get("shipping_lines") or []), Decimal("0"))
+    taxe = sum((_bani(f.get("total")) + _bani(f.get("total_tax")) for f in c.get("fee_lines") or []), Decimal("0"))
+    produse = sum((_bani(l.get("total")) + _bani(l.get("total_tax")) for l in c.get("line_items") or []), Decimal("0"))
+    if transport or taxe:
+        ce = " și ".join(x for x in (("transport de %s" % _ro(transport)) if transport else "",
+                                     ("taxe suplimentare de %s" % _ro(taxe)) if taxe else "") if x)
+        return ("Comanda %s are %s %s, care nu e pe nicio linie de produs: factura ar ieși pe %s în loc de %s. "
+                "Adaugă transportul ca produs în magazin sau emite factura manual; comanda nu se importă."
+                % (nr, ce, c.get("currency") or "RON", _ro(produse), _ro(produse + transport + taxe)))
+    if c.get("total") not in (None, "") and abs(_bani(c.get("total")) - produse) > Decimal("0.01"):
+        return ("Comanda %s are totalul %s în magazin, dar liniile de produs însumează %s: totalurile nu se potrivesc. "
+                "Corectează comanda în magazin; comanda nu se importă." % (nr, _ro(_bani(c.get("total"))), _ro(produse)))
+    return None
+
+
 def comanda_in_factura(c):
-    """PURA: comanda WC -> dict factura iConta (linii cu preturi fara TVA din WC)."""
+    """PURA: comanda WC -> dict factura iConta (linii cu preturi fara TVA din WC).
+    [17.5-A5, AC744] Refuză (ValueError, cu motivul din `reconciliaza`) comanda al cărei total nu se reconciliază cu liniile."""
+    motiv = reconciliaza(c)
+    if motiv:
+        raise ValueError(motiv)
     linii = []
     for l in c.get("line_items", []):
         cant = Decimal(str(l.get("quantity") or 1))
@@ -74,17 +110,17 @@ def sincronizeaza(schema):
     from core import uc_curs_bnr as _uc_cb
     import datetime as _dt
     for _c in lista_c:
-        _f = comanda_in_factura(_c)
         try:
+            _f = comanda_in_factura(_c)
             _uc_cb.asigura_cursul(_f["moneda"], _dt.date.fromisoformat(_f["data"]))
-        except Exception:      # noqa: BLE001 — pre-incalzirea nu poate strica importul
+        except Exception:      # noqa: BLE001 — pre-incalzirea nu poate strica importul (refuzul comenzii îl scrie `_importa`)
             pass
     # [R193, comanda Costin 10.10.2026 pct.2] Modelul AI, tot INAINTE de tranzactia de emitere: o citire scurta spune ce linii cer
     # raspunsul lui (produs nou, cont de venit nedecis din denumire), apoi intrebarea se pune cu pool-ul liber.
     from core import cote_tva, uc_comun as _uc
     with db.get_conn(schema) as conn:
         platitor = _uc._platitor_tva_firma(conn)
-        de_intrebat = [d for _c in lista_c
+        de_intrebat = [d for _c in lista_c if not reconciliaza(_c)
                        for d in facturi_api.intrebari_model(conn, comanda_in_factura(_c)["linii"], platitor)]
     raspunsuri_ai = cote_tva.intreaba(de_intrebat, platitor)
     # ── FAZA 2: tranzactie scurta, cu REVALIDARE ────────────────────────────────────────
@@ -129,8 +165,18 @@ def _importa(conn, schema, lista_c, facturi_api, importate, sarite, raspunsuri_a
     from core import uc_comun as _uc
     platitor = _uc._platitor_tva_firma(conn)
     refuzate = []
+    from core import migrare_api as _mig
     for c in lista_c:
-        f = comanda_in_factura(c)
+        try:
+            f = comanda_in_factura(c)
+        except ValueError as e:
+            # [17.5-A5, AC744] totalul nereconciliat (transport, taxe, diferență): refuz nominal, nicio factură; reîncercată după corectare
+            nr = str(c.get("number") or c.get("id"))
+            if deja_importata(conn, schema, nr):
+                sarite += 1
+                continue
+            refuzate.append(_mig.respinge("woocommerce", "comanda %s" % nr, "emitere_refuzata", str(e), comanda=nr))
+            continue
         if not f["linii"]:
             sarite += 1
             continue

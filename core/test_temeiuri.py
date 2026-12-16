@@ -6,11 +6,12 @@ bare = randuri de declaratie, NU se cer).
 ACOPERA: `regula <cod>` trebuie sa fie `DUK regula <cod>` sau `eFactura regula <cod>` (cod = litera
 + cifra: A91b, R28, F10_68, BR-RO-100). Distinctiv, nu apare in proza -> robust.
 
+ACOPERA si [17.5-A5, AC644] citarea STRUCTURII ANAF: referinta normativa e delimitata de propozitia explicativa
+printr-un marcaj (textul cu majuscule de la `core.temeiuri._STRUCTURA_MARCAJ`); un text marcat are forma canonica
+<marcaj> <formular> <versiune> (anaf_surse/<fisier existent>) — `core.temeiuri.incalcari_structura`. Proza
+('de verificat in structura oficiala D300') nu poarta marcajul si nu se judeca. Inventarul: docs/dovezi/17_5_A5/AC644_citari_structura.tsv.
+
 NU acopera (raportat, nu fortat):
-- forma `ANAF structura <formular>`: NU se poate pazi mecanic. Regresia ar fi revenirea la
-  'structura oficiala D300', dar aceeasi fraza apare si in PROZA (ex. un reason de datorie:
-  'de verificat in structura oficiala D300') - textual identic cu o citare. Un gard ar da
-  fals-pozitiv pe descrieri. Vezi §3.1; canonizarea e facuta (PASUL 3), regresia se prinde la review.
 - forma NORMATIVA (`<TIP> <nr>/<an>`): intra dupa normalizarea celor 113 citari (PASUL 3 rest).
 
 Escape hatch: o linie care contine `# TEMEI LIBER: <motiv>` e exceptata."""
@@ -60,7 +61,8 @@ def test_gard_temeiuri_prinde_si_tace():
     assert not _incalcari_temei("    # DUK regula A91b pe validator"), "fals-pozitiv pe 'DUK regula'"
     assert not _incalcari_temei("    # eFactura regula BR-RO-100 (RO-CIUS)"), "fals-pozitiv pe 'eFactura regula'"
     assert not _incalcari_temei("    # regula de aur: verifica la sursa"), "fals-pozitiv pe 'regula' + cuvant fara cifra"
-    assert not _incalcari_temei("    # R28 = randul TOTAL TAXA DEDUSA (D300)"), "fals-pozitiv pe cod bare (rand)"
+    # [17.5-A5, AC643] atribuirea corectata: TOTAL TAXA DEDUSA e R32 (structura D300 A10.0.0, rd.34 / formular OPANAF 174/2026 rd.35); R28 e subtotalul
+    assert not _incalcari_temei("    # R32 = randul TOTAL TAXA DEDUSA (D300)"), "fals-pozitiv pe cod bare (rand)"
     assert not _incalcari_temei("    # de verificat in structura oficiala D300"), "fals-pozitiv pe proza (structura)"
     # ESCAPE HATCH:
     assert not _incalcari_temei("    # regula A91b  # TEMEI LIBER: mostra didactica"), "escape hatch ignorat"
@@ -83,3 +85,44 @@ def test_temeiuri_gaseste_regula_si_gol():
     # query construit prin concatenare: forma UNITA nu apare in sursa (nici in acest test) -> [] real
     absent = "OUG-" + "inexistent-" + "77zz/1899"
     assert temeiuri.gaseste(absent) == [], "gaseste ceva pe un act inexistent"
+
+
+# ── [17.5-A5, AC644] gardul citarii structurii ANAF ──────────────────────────────────────────────────────────────────────────────────
+#: citarile marcate NEcanonice ramase in fisiere din afara listei permise a lotului 17.5-A5 (core/d205.py, d301.py, d390.py, test_d390.py:
+#: formularul fara versiune / sursa in afara corpusului); inventarul nominal: docs/dovezi/17_5_A5/AC644_citari_structura.tsv. Numarul nu
+#: poate creste (o citare noua necanonica pica) si nu poate ramane mai mare decat realitatea (o canonizare scade baza).
+_STRUCTURA_PRELUATE = {"d205.py": 5, "d301.py": 1, "d390.py": 1, "test_d390.py": 1}
+
+
+def test_citari_structura_anaf_canonice():
+    """Fiecare citare marcata a structurii ANAF din core/*.py are formular, versiune si sursa reala din anaf_surse/."""
+    from core.temeiuri import incalcari_structura
+    numar, rap = {}, []
+    for f in sorted(_RAD.glob("core/*.py")):
+        if f.name in ("temeiuri.py", "test_temeiuri.py"):
+            continue   # definitia gardului si mostrele lui
+        v = incalcari_structura(f.read_text(encoding="utf-8", errors="replace"), _RAD)
+        if v:
+            numar[f.name] = len(v)
+        if len(v) > _STRUCTURA_PRELUATE.get(f.name, 0):
+            rap += ["%s:%d %s | %s" % (f.name, ln, motiv, cont[:90]) for ln, motiv, cont in v]
+    assert not rap, "citari marcate ale structurii ANAF necanonice:\n" + "\n".join(rap)
+    stale = ["%s: acum %d < %d" % (f, numar.get(f, 0), n) for f, n in _STRUCTURA_PRELUATE.items() if numar.get(f, 0) < n]
+    assert not stale, "inventarul preluat e mai mare decat realitatea (scade _STRUCTURA_PRELUATE): " + "; ".join(stale)
+
+
+def test_gard_structura_prinde_si_tace():
+    """Mutatie pe gardul structurii, ambele sensuri, si martorii prefixului de regula (R28)."""
+    from core.temeiuri import incalcari_structura as st
+    # PRINDE: citare marcata fara versiune / fara formular / fara sursa / cu sursa inexistenta
+    assert st("    # ANAF structura D300 (anaf_surse/d300_struct_anaf.txt)"), "nu prinde citarea marcata fara versiune"
+    assert st("    # dupa ANAF structura oficiala"), "nu prinde citarea marcata fara formular"
+    assert st("    # ANAF structura D300 A10.0.0, structura_D300.pdf"), "nu prinde citarea fara sursa din corpus"
+    assert st("    # ANAF structura D300 A10.0.0 (anaf_surse/nu_exista_A5.txt)"), "nu prinde sursa inexistenta"
+    # TACE: citarea canonica si propozitia explicativa
+    assert not st("    # ANAF structura D300 A10.0.0 (anaf_surse/d300_struct_anaf.txt)"), "fals-pozitiv pe citarea canonica"
+    assert not st("    # de verificat in structura oficiala D300"), "fals-pozitiv pe proza explicativa"
+    assert not st("    # ANAF structura D300 (mostra)  # TEMEI LIBER: mostra didactica"), "escape hatch ignorat"
+    # martorii regulii de validator (gardul vecin): «regula R28» = 1 incalcare, «DUK regula R28» = 0
+    assert len(_incalcari_temei("    # regula R28")) == 1
+    assert _incalcari_temei("    # DUK regula R28") == []

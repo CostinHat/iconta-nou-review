@@ -6,7 +6,7 @@
 import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748";   // [15.1, 725.1]
 import { inactiv, activ, noteGenerate, liniiNotaHtml, api, ultimaCerere, cate, cursValutar, dataRo, arataMesaj, confirmaCaseta, esc, bani, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, dataIso, cantitate, selectDaNu, daNu, cereAlegerile, focusFaraSalt, refuzPeRand, stareNota, numarCuSerie, arataRefuzul, cereCompletate, ALEGE, pastreazaCampulActiv, atributeInactiv, baniSemn, scadentaRelativa, minusReal, numarRo } from "../api.js?v=eba84d58c0";  /* esc_nc27 */
 import { centreActive, htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul de cost al liniei
-import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";
+import { butonSpreEcran } from "./ecran_destinatie.js?v=61e78bd817";
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275] */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
@@ -753,7 +753,7 @@ function butonNota(zona, nav, tenantId, ct, data, id) {
   const bn = document.createElement("button");
   bn.type = "button"; bn.className = "buton-secundar"; bn.id = id; bn.textContent = "Vezi nota în Registrul jurnal";
   bn.addEventListener("click", async () => {
-    const { ecranJurnal } = await import("./firme.js?v=8176c6891b");   // dinamic, ca „nota …” din detaliul facturii
+    const { ecranJurnal } = await import("./firme.js?v=1da14530b4");   // dinamic, ca „nota …” din detaliul facturii
     const [an, luna] = String(data || dataIso()).slice(0, 10).split("-").map(Number);
     nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: tenantId }, { an, luna, evidentiaza: ct.inregistrare_id }), { lat: "tabel" });
   });
@@ -882,6 +882,7 @@ async function istoricFacturi(corp, nav, tenantId, opt) {
         ${maiSunt ? `<button class="buton-secundar" id="fac-mai-multe" data-context-q7="lista-completa" style="margin-left:12px">Arată încă ${cate(ramase, "factură a lunii", "facturi ale lunii")}</button>`
           : ""}</p>
       ${explicatie ? `<p class="ecran-nota" id="fac-luna-explicatie">${_fraza_luna_goala}</p>` : ""}
+      ${opt.client ? "" : `<p class="tip-micut" id="fac-winmentor-limita">Export WinMentor: deocamdată numai servicii — articolele ies pe contul 704, inclusiv marfa din stoc (stornoul ei, ca articol nou „STORNO: …”). Exportul SAGA păstrează marfa.</p>`}
       ${blocInchidere}
       ${opt.client ? "" : `<div id="fac-saga-zona"></div>`}
       <div class="pf-lista zebra-lista">${corpuri}</div>`;
@@ -902,17 +903,33 @@ async function istoricFacturi(corp, nav, tenantId, opt) {
         arataMesaj(zona, "Arhivă SAGA descărcată (un XML per factură). În SAGA: Diverse → Import date din fișiere generate.", "ok");
       } catch (e) { arataMesaj(zona, (e && (e.mesaj || e.message)) || "eroare", "eroare"); }
     });
+    // [17.5-A5, AC732] exportul WinMentor v1 scrie numai SERVICII (core/export_winmentor.py, CONFIG_DEFAULT: Serviciu=D, ContServiciu=704):
+    // la o firmă care ține stocuri, marfa facturată ar ieși ca serviciu pe 704, iar stornoul ei ca articol nou „STORNO: …”. Până la exportul
+    // de stoc (v2), ÎNAINTE de orice cerere de export: avertismentul, cu „Exportă oricum” sau renunțare. Firma fără articole de stoc
+    // (numai servicii) exportă direct, ca până acum. Stocul nedeterminat (lista articolelor încă necitită sau refuzată) = avertisment.
+    let cuStoc = null;
+    if (corp.querySelector("#fac-winmentor-luna")) {
+      api.get(`/tenants/${tenantId}/stocuri/articole`).then((r) => { cuStoc = (((r || {}).articole) || []).length > 0; }).catch(() => { cuStoc = null; });
+    }
     corp.querySelector("#fac-winmentor-luna")?.addEventListener("click", async () => {  // [export_winmentor_v1] F187
       const zona = corp.querySelector("#fac-saga-zona");
       const btn = corp.querySelector("#fac-winmentor-luna");
-      const _t = btn.textContent; btn.disabled = true; btn.textContent = "Se generează…";  // cap.1 feedback async
-      try {
-        // [R45] POST, acelasi motiv ca la SAGA.
-        await descarca(`/tenants/${tenantId}/facturi/export-winmentor?an=${an}&luna=${luna}`,
-                       `export_winmentor_${an}_${String(luna).padStart(2, "0")}.zip`, { metoda: "POST" });
-        arataMesaj(zona, "Arhivă WinMentor descărcată (Facturi.txt + Articole.txt). În WinMentor: meniul „MENTOR → INTERNE → Import date din alte aplicații → Facturi ieșire”.", "ok");
-      } catch (e) { arataMesaj(zona, (e && (e.mesaj || e.message)) || "eroare", "eroare"); }
-      finally { btn.disabled = false; btn.textContent = _t; }
+      const exporta = async () => {
+        const _t = btn.textContent; btn.disabled = true; btn.textContent = "Se generează…";  // cap.1 feedback async
+        try {
+          // [R45] POST, acelasi motiv ca la SAGA.
+          await descarca(`/tenants/${tenantId}/facturi/export-winmentor?an=${an}&luna=${luna}`,
+                         `export_winmentor_${an}_${String(luna).padStart(2, "0")}.zip`, { metoda: "POST" });
+          arataMesaj(zona, "Arhivă WinMentor descărcată (Facturi.txt + Articole.txt). În WinMentor: meniul „MENTOR → INTERNE → Import date din alte aplicații → Facturi ieșire”.", "ok");
+        } catch (e) { arataMesaj(zona, (e && (e.mesaj || e.message)) || "eroare", "eroare"); }
+        finally { btn.disabled = false; btn.textContent = _t; }
+      };
+      if (cuStoc === false) { await exporta(); return; }
+      confirmaCaseta(zona, "Exportul WinMentor scrie deocamdată numai servicii: articolele facturate ies în Articole.txt ca servicii pe contul 704 "
+        + "(Serviciu=D, ContServiciu=704), inclusiv marfa și produsele din stoc, iar stornoul unei mărfi apare ca articol nou „STORNO: …”. "
+        + (cuStoc ? "Firma ține stocuri: " : "Dacă firma ține stocuri, ")
+        + "corectează în WinMentor articolele de stoc înainte de a prelua facturile. Exportul SAGA al lunii păstrează marfa. Exporți oricum?",
+        exporta, { textOk: "Exportă oricum" });
     });
     corp.querySelectorAll(".fac-cont").forEach((b) => b.addEventListener("click", async (ev) => {
       ev.stopPropagation();
@@ -1716,7 +1733,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         <div id="fd-nota-linii" class="fd-nota-linii">${nota && nota.linii.length ? liniiNotaHtml(nota.linii) : "Nota n-are rânduri de afișat."}</div>
         <p style="margin-top:12px"><button type="button" class="buton-secundar" id="fd-nota-jurnal" data-fara-actiune="navigare la Registrul jurnal; validarea de acolo poartă acțiunea">Deschide în Registrul jurnal</button></p>`;
       c2.querySelector("#fd-nota-jurnal").addEventListener("click", async () => {
-        const { ecranJurnal } = await import("./firme.js?v=8176c6891b");   // dinamic: firme.js importă deja ecranul facturilor
+        const { ecranJurnal } = await import("./firme.js?v=1da14530b4");   // dinamic: firme.js importă deja ecranul facturilor
         const [an, luna] = String(nc.data).split("-").map(Number);
         nav.deschide("Registru jurnal", (c3) => ecranJurnal(c3, nav, { id: tenantId }, { an, luna, evidentiaza: nc.id }), { lat: "tabel" });   // [394] [470] pe nota facturii
       });

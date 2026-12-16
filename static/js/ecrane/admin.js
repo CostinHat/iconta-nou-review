@@ -197,11 +197,13 @@ async function randeazaAdminAnunturi(corp, nav) {
           <div><b>${esc(a.titlu)}</b>${a.relevanta === "mare" ? " \u00b7 relevan\u021b\u0103 mare" : ""}</div>
           <div class="tip-micut an-date-act">Publicat: ${zi(a.data_publicarii)} \u00b7 intră în vigoare: ${zi(a.data_vigoare)}</div>
           <div class="tip-mic" style="margin:4px 0">${esc(a.rezumat || "")}</div>
+          ${(a.reprezentari || []).length ? `<div class="tip-micut an-reprezentari">Același act, din ${cate(a.reprezentari.length, "altă sursă", "alte surse")}:${a.reprezentari.map((r) => `<div>${esc(r.titlu || "")} \u00b7 publicat: ${zi(r.data_publicarii)}${r.rezumat ? " \u00b7 " + esc(r.rezumat) : ""}</div>`).join("")}</div>` : ""}
           <button class="buton-secundar buton-mic" data-id="${a.id}" data-actiune="POST /admin/alerte-fiscale/{aid}/tratat">Preia \u00een mesaj</button>
         </div>`).join("")}`;
     zona.querySelectorAll("button[data-id]").forEach((b) => b.addEventListener("click", async () => {
       const a = d.alerte.find((x) => String(x.id) === b.dataset.id);
-      try { await api.post(`/admin/alerte-fiscale/${a.id}/tratat`, {}); } catch {}
+      // [17.5-A5, AC739] propunerea grupează toate reprezentările aceluiași act: se marchează tratate toate
+      for (const id of (a.ids || [a.id])) { try { await api.post(`/admin/alerte-fiscale/${id}/tratat`, {}); } catch {} }
       nav.mergi("Mesaj", (c) => pasMesaj(c, a.titlu + (a.rezumat ? "\n\n" + a.rezumat : "")));
     }));
   }
@@ -359,10 +361,23 @@ async function randeazaAdminInvitatii(corp) {
       }));
     } catch (e) { if (actuala()) arataMesaj(lista, (e && e.mesaj) || "Lista invitațiilor nu se poate încărca.", "eroare"); }
   }
+  // [17.5-A5, AC751] „Trimite invitația” e activ numai cu o adresă de email valabilă (validarea câmpului `type=email` a browserului și
+  // forma nume@domeniu.tld); altfel e inactiv, cu motivul în bară (`inactiv`). La fiecare editare starea se recalculează (validă ->
+  // golită = din nou inactiv). Serviciul își păstrează validarea (`POST /admin/invitatii`).
+  const campInv = corp.querySelector("#inv-email");
+  const motivInv = () => {
+    const v = campInv.value.trim();
+    if (!v) return "Scrie emailul cabinetului invitat.";
+    if (!campInv.validity.valid || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return `„${v}” nu e o adresă de email: scrie-o întreagă, de forma nume@cabinet.ro.`;
+    return "";
+  };
+  const stareInv = () => { const b = corp.querySelector("#inv-trimite"); const m = motivInv(); if (m) inactiv(b, m); else activ(b); };
+  campInv.addEventListener("input", stareInv);
+  stareInv();
   corp.querySelector("#inv-trimite").addEventListener("click", async () => {
     const msg = corp.querySelector("#inv-msg");
     const email = corp.querySelector("#inv-email").value.trim();
-    if (!email) { arataMesaj(msg, "Scrie emailul cabinetului invitat.", "eroare"); return; }
+    if (motivInv()) { arataMesaj(msg, motivInv(), "eroare"); return; }
     const b = corp.querySelector("#inv-trimite");
     b.disabled = true; b.textContent = "Se trimite…";
     try {
@@ -379,6 +394,7 @@ async function randeazaAdminInvitatii(corp) {
         catch { corp.querySelector("#inv-link").select(); st.textContent = "Browserul nu permite copierea automată: linkul e selectat, apasă Ctrl+C."; }
       });
       corp.querySelector("#inv-email").value = "";
+      stareInv();
       await incarca();
     } catch (e) {
       arataMesaj(msg, (e && e.mesaj) || "Invitația nu s-a putut crea.", "eroare");

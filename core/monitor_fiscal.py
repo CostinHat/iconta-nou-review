@@ -95,6 +95,74 @@ def salveaza(conn, sursa, alerte, url):
     return noi
 
 
+# ── [17.5-A5, AC739] IDENTITATEA ACTULUI: același act venit din surse diferite e o singură propunere ─────────────────────────────────
+# Cheia unei propuneri e actul juridic: tipul (ordin / HG / OUG / lege / decizie), emitentul (dacă apare), numărul normalizat (fără
+# punctul miilor: 1.444 = 1444) și anul. Un titlu fără număr („Procedură privind stabilirea din oficiu a CAS și CASS…”) se leagă de
+# actul la care trimite rezumatul sau URL-ul canonic al portalului, numai dacă trimiterea e UNICĂ; altfel rămâne separat, de verificat.
+# Numerele egale cu ani sau emitenți diferiți rămân acte distincte.
+_TIPURI_ACT = (("ordin", "ordin"), ("hot", "hg"), ("hg", "hg"), ("ordonan", "oug"), ("oug", "oug"), ("leg", "lege"), ("decizi", "decizie"))
+_REF_ACT = re.compile(
+    r"\b(?P<tip>ordin(?:ul)?|hot[aă]r[aâ]re[a]?(?:\s+a\s+guvernului)?|hg|ordonan[tț]a\s+de\s+urgen[tț][aă](?:\s+a\s+guvernului)?|oug|"
+    r"lege[a]?|decizi[ae])\s+(?:comun\s+)?(?:(?:al|a)\s+)?(?:pre[sș]edintelui\s+)?"
+    r"(?:(?P<em>ANAF|MFP|MF|ministrului\s+finan[tț]elor(?:\s+publice)?)\s+)?(?:nr\.?|num[aă]rul)\s*"
+    r"(?P<nr>\d{1,3}(?:\.\d{3})+|\d+)\s*(?:/\s*(?P<an1>\d{4})|din\s+(?:\d{1,2}\s+[a-zăâîșț]+\s+)?(?P<an2>\d{4}))",
+    re.IGNORECASE)
+_URL_PORTAL = re.compile(r"legislatie\.just\.ro/Public/DetaliiDocument/(\d+)", re.IGNORECASE)
+
+
+def _tip_act(t):
+    t = t.lower()
+    return next(v for k, v in _TIPURI_ACT if t.startswith(k))
+
+
+def _emitent(e):
+    if not e:
+        return None
+    e = e.upper()
+    return "MF" if e.startswith(("MF", "MINISTRUL")) else e
+
+
+def acte_citate(text):
+    """PURĂ. Mulțimea actelor citate într-un text: {(tip, emitent sau None, număr, an)}."""
+    return {(_tip_act(m.group("tip")), _emitent(m.group("em")), m.group("nr").replace(".", ""), m.group("an1") or m.group("an2"))
+            for m in _REF_ACT.finditer(str(text or ""))}
+
+
+def cheie_act(titlu, rezumat=None, url=None):
+    """PURĂ. Cheia actului unei propuneri: din titlu; titlul fără număr -> trimiterea UNICĂ din rezumat, apoi URL-ul canonic al
+    portalului; altfel None (propunerea rămâne separată). -> (tip, emitent|None, număr, an) sau ("url", id) sau None."""
+    for text in (titlu, rezumat):
+        acte = acte_citate(text)
+        if len(acte) == 1:
+            return next(iter(acte))
+        if len(acte) > 1:
+            return None   # titlul sau rezumatul numește mai multe acte: nu se alege unul
+    m = _URL_PORTAL.search(str(url or ""))
+    return ("url", m.group(1)) if m else None
+
+
+def grupeaza_propuneri(randuri):
+    """[17.5-A5, AC739] PURĂ. Propunerile (rânduri din `alerte_fiscale`, cele mai noi întâi) -> grupuri pe act, în ordinea primei
+    apariții. Emitentul lipsă dintr-o reprezentare se potrivește cu UN SINGUR emitent cunoscut al aceluiași (tip, număr, an); cu doi
+    sau mai mulți, rândul rămâne separat. Fiecare grup păstrează toate reprezentările (sursa, titlul, rezumatul, URL-ul, data)."""
+    chei = [cheie_act(r.get("titlu"), r.get("rezumat"), r.get("url")) for r in randuri]
+    cunoscute = {}
+    for k in chei:
+        if k and k[0] != "url" and k[1]:
+            cunoscute.setdefault((k[0], k[2], k[3]), set()).add(k[1])
+    grupuri, ordine = {}, []
+    for r, k in zip(randuri, chei):
+        if k and k[0] != "url" and not k[1]:
+            em = cunoscute.get((k[0], k[2], k[3]), set())
+            k = (k[0], next(iter(em)), k[2], k[3]) if len(em) == 1 else (k if not em else None)
+        g = k if k else ("rand", r["id"])
+        if g not in grupuri:
+            grupuri[g] = []
+            ordine.append(g)
+        grupuri[g].append(r)
+    return [grupuri[g] for g in ordine]
+
+
 def buletine_din_lista(html):
     """Extrage (titlu, url) pentru buletinele PDF din pagina-index ANAF."""
     rez = []
@@ -126,6 +194,7 @@ def ruleaza(max_buletine=3):
     Acum: HTTP fara conexiune -> tranzactie scurta pentru citirea `_procesat` -> HTTP fara
     conexiune -> tranzactie scurta pentru scriere. `_procesat` ramane unde era, ca verificare de
     DINAINTE, si `salveaza` marcheaza buletinul chiar si fara alerte — idempotenta, neschimbata.
+    [17.5-A5, AC746] Marcajul „procesat” cere un buletin CITIT (PDF 200 cu text) și analizat; o sursă necitită se reia.
     """
     from core import db
     toate_noi = []
@@ -144,12 +213,22 @@ def ruleaza(max_buletine=3):
         if deja:
             continue
         url = href if href.startswith("http") else BAZA + href.lstrip("/")
+        stare = "?"
         try:                                        # fara nicio conexiune in mana
             rb = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0"})
+            stare = rb.status_code
             text = text_din_pdf(rb.content) if rb.status_code == 200 else ""
-            alerte = analizeaza(text) if text else []
-        except Exception:
-            alerte = []
+        except Exception as e:
+            print(f"{titlu}: EROARE la descărcare {e}")
+            text = ""
+        if not text:
+            # [17.5-A5, AC746] sursa necitită (PDF indisponibil — 503, eroare de rețea — sau fără text extras) NU e „0 modificări
+            # relevante”: buletinul nu se marchează procesat, deci se recitește la rularea următoare. Numai un buletin citit și
+            # analizat se marchează (chiar cu zero alerte — idempotența rezultatului rămâne).
+            print(f"{titlu}: necitit (stare {stare}), se reia la rularea următoare")
+            procesate += 1
+            continue
+        alerte = analizeaza(text)
         with db.get_conn() as conn:                 # scurta, doar scrierea
             # marcam buletinul ca procesat chiar si fara alerte (idempotenta)
             salveaza(conn, "anaf_buletin", [{"titlu": titlu, "rezumat": _cate(len(alerte), "modificare relevantă", "modificări relevante"), "relevanta": "info"}], url)

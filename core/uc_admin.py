@@ -91,7 +91,23 @@ def admin_alerte_fiscale(ctx):
         r["creat_la"] = str(r["creat_la"])
         for k in ("data_publicarii", "data_vigoare"):   # [646 b] datele actului; None = nu apare în sursă
             r[k] = r[k].isoformat() if r.get(k) else None
-    return {"alerte": rows}
+    # [17.5-A5, AC739] același act din surse diferite (1444/2026 și 1.444/2026; titlul procedurii care trimite la ordin) = O propunere:
+    # reprezentantul e cea mai nouă reprezentare cu număr; data publicării / intrării în vigoare e cea dovedită de o sursă (prima
+    # nenulă); toate reprezentările (sursă, titlu, rezumat, URL, data) rămân în `reprezentari`, iar `ids` sunt toate rândurile
+    # grupului (marcarea „tratat” le ia pe toate). Gruparea e la citire: se aplică și propunerilor deja salvate.
+    from core import monitor_fiscal as _mf
+    alerte = []
+    for g in _mf.grupeaza_propuneri(rows):
+        cap = next((r for r in g if _mf.acte_citate(r.get("titlu"))), g[0])
+        a = dict(cap)
+        for k in ("data_publicarii", "data_vigoare"):
+            a[k] = cap.get(k) or next((r[k] for r in g if r.get(k)), None)
+        if any(r.get("relevanta") == "mare" for r in g):
+            a["relevanta"] = "mare"
+        a["ids"] = [r["id"] for r in g]
+        a["reprezentari"] = [{k: r.get(k) for k in ("id", "sursa", "titlu", "rezumat", "url", "data_publicarii")} for r in g if r is not cap]
+        alerte.append(a)
+    return {"alerte": alerte}
 
 
 def admin_alerta_tratata(aid, ctx):

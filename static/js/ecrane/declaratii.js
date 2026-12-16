@@ -7,9 +7,9 @@
 // iar asistentul trimitea in coada un XML nevalidat. Trei stari: valid/erori/gri.
 
 import { listaCuCautare, cardRezumat, tabelDS, semnalHtml, legaSemnale } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1, 722] lista cu căutare
-import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul } from "../api.js?v=eba84d58c0";
+import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul, numarRo } from "../api.js?v=eba84d58c0";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, deschideInCoada, legaturiNote } from "./coada_trimite.js?v=e98a682cd6";
-import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";   // [lotul 10, 431] refuzul care trimite la ce lipsește
+import { butonSpreEcran } from "./ecran_destinatie.js?v=61e78bd817";   // [lotul 10, 431] refuzul care trimite la ce lipsește
 import { ciornaPeServer } from "../ciorna_formular.js?v=22572f14c3";   // [17.5-K5, AC436] răspunsul «Da»/«Nu», perioada și formularul declarației speciale, pe ciornă
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 // [lotul 11, 440] numele câmpurilor din refuzul serverului -> id-ul de pe ecran (`pre` + nume), pentru `arataRefuzul` (toate erorile deodată)
@@ -845,7 +845,7 @@ function legaturiFacturi(zona, nav, tenantId, documente) {
   zona.appendChild(lista);
   lista.querySelectorAll("[data-factura]").forEach((b) => b.addEventListener("click", async () => {
     const d = documente[parseInt(b.dataset.factura, 10)];
-    const { deschideFactura } = await import("./facturi_ecran.js?v=be8ed96b3f");
+    const { deschideFactura } = await import("./facturi_ecran.js?v=f19cb32ef0");
     deschideFactura(nav, tenantId, d.factura_id);
   }));
 }
@@ -1660,6 +1660,14 @@ function randeazaFormularD230(corp, nav) {
     if (!S.d230.den_entitate) err.push(["d230-den", "Completează denumirea entității beneficiare."]);
     if (!S.d230.cif_entitate) err.push(["d230-cif", "Completează CIF-ul entității."]);
     if (!S.d230.cont_entitate) err.push(["d230-iban", "Completează IBAN-ul entității beneficiare."]);
+    // [17.5-A5, AC752] procentul scris greșit nu devine tacit 3,5: textul care nu e număr (câmpul numeric îl dă gol) și valoarea peste 3,5
+    // se corectează lângă câmp; numai câmpul lăsat gol înseamnă 3,5 (serverul judecă la fel, `d230.erori_procent`)
+    const _proc = gv("#d230-proc");
+    const _n = numarRo(S.d230.procent);
+    const _p = _n.valoare === null ? NaN : Number(_n.valoare);
+    if (_proc.validity && _proc.validity.badInput) err.push(["d230-proc", "Procentul scris nu e un număr: scrie cel mult 3,5 sau lasă câmpul gol pentru 3,5."]);
+    else if (S.d230.procent && (_n.eroare || !Number.isFinite(_p) || _p <= 0)) err.push(["d230-proc", "Procentul trebuie să fie un număr mai mare decât 0, cel mult 3,5."]);
+    else if (S.d230.procent && _p > 3.5) err.push(["d230-proc", "Procentul depășește limita legală de 3,5% (CF art. 123^1): scrie cel mult 3,5."]);
     if (err.length) { err.forEach(([id, m]) => _eroareFormular(zona, id, m)); return; }
     regenereaza(corp, nav);
   });

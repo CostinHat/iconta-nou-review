@@ -166,7 +166,7 @@ def test_482_baza_cam_cuprinde_indemnizatia_angajatorului(conn):
     # partea FNUASS; OUG 158/2005 art.12 lit.A: primele 5 zile, angajatorul
     assert (int(b1["B1_5"]), int(b4["B4_14"])) == (5636, 5636), (b1, b4)
     c4 = unic(st["_angajator"], "angajatorC4")
-    assert (int(c4["C4_baza"]), int(c4["C4_ct"])) == (5636, 127), c4   # structura: „C4_ct =Round(C4_baza * pCAM)”
+    assert (int(c4["C4_baza"]), int(c4["C4_ct"])) == (5636, 127), c4   # structura: „C4_ct =Round(C4_baza * pCAM)”; TEMEI: CF art.220^3 alin.(1) CAM 2,25%
     cam = [o for o in res.obligatii if o.cod_oblig == "480"]
     assert [o.datorat for o in cam] == [127], res.obligatii
     _duk_valid(xml)

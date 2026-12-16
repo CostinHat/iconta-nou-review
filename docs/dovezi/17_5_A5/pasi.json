@@ -1,0 +1,4 @@
+{"asertiuni":[
+ {"id":"a.1","pas":"invitatie","operator":"text_vizibil","valoare":"Trimite invitația","cheie":"dom:#inv-trimite|text"},
+ {"id":"a.2","pas":"adresa_invalida","operator":"nr_randuri","valoare":"0","cheie":"dom:#inv-trimite:not(:disabled):not([aria-disabled=true])|numar"}
+]}

@@ -361,7 +361,7 @@ def blocaj_documente(conn, schema, tip, res):
             motive.append(grup["cauza"] + ". Completează documentele și generează din nou.")
             documente.extend(grup["facturi"])
         for grup in getattr(res, "identitati_ambigue", ()):   # [17.5-K59, AC440] R218.4: nicio denumire aleasă de aplicație
-            motive.append(grup["cauza"] + ", apoi generează din nou (ANAF respinge declarația cu două denumiri pe același CUI, regula R218.4).")
+            motive.append(grup["cauza"] + ", apoi generează din nou (ANAF respinge declarația cu două denumiri pe același CUI, DUK regula R218.4).")
             documente.extend(grup["facturi"])
     elif tip == "d406":
         from datetime import timedelta

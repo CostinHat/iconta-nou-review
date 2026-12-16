@@ -2103,6 +2103,30 @@
   "functii": [
    {
     "fel": "ecran",
+    "id": "admin.monitor_fiscal",
+    "titlu": "Monitor fiscal — propunerile de anunț",
+    "cuvinte": [
+     "monitor fiscal",
+     "monitorul fiscal",
+     "noutăți legislative",
+     "propuneri de la monitorul fiscal"
+    ],
+    "firma": false,
+    "unde": "Panou Admin › Anunțuri",
+    "pasi": [
+     {
+      "click": ".cab-card",
+      "text": "Anunțuri"
+     }
+    ],
+    "titlu_ecran": "Anunțuri",
+    "martor_destinatie": "#an-propuneri",
+    "roluri": [
+     "superadmin"
+    ]
+   },
+   {
+    "fel": "ecran",
     "id": "admin.anunturi.destinatari",
     "titlu": "Destinatarii unui anunț",
     "cuvinte": [
@@ -2581,6 +2605,32 @@
    },
    {
     "fel": "ecran",
+    "id": "salarii.calculator_cm",
+    "titlu": "Calculator concediu medical",
+    "cuvinte": [
+     "calculator CM",
+     "calculează indemnizația de concediu medical",
+     "indemnizație concediu medical"
+    ],
+    "firma": true,
+    "unde": "Fereastra firmei › Stat de plată",
+    "pasi": [
+     {
+      "click": "#fa-salariati"
+     },
+     {
+      "click": "#sp-calculator-cm"
+     }
+    ],
+    "martor_destinatie": "#ccm-calculeaza",
+    "actiune": "POST /tenants/{tenant_id}/calcul-cm",
+    "surse_actiuni": [
+     "firme.js|ecranSalariati.deseneaza|fereastra|deschide:Calculator concediu medical",
+     "flux_concediu.js|calculatorCM|control|#ccm-calculeaza"
+    ]
+   },
+   {
+    "fel": "ecran",
     "id": "salarii.chei_reges",
     "titlu": "Chei REGES",
     "cuvinte": [
@@ -2635,35 +2685,45 @@
     ]
    },
    {
-    "fel": "functie",
-    "id": "genereaza-adeverinta-salariatului",
+    "fel": "destinatie",
+    "cheie": "salariat_adeverinta",
     "titlu": "Generează adeverința salariatului",
+    "titlu_ecran": "Adeverință salariat",
     "cuvinte": [
-     "Generează adeverința salariatului"
+     "Generează adeverința salariatului",
+     "adeverință salariat"
     ],
-    "unde": "Salariați",
-    "tinta": "card:salariati",
+    "unde": "Salariați › alege salariatul",
     "regim": "ambele",
     "actiune": "POST /tenants/{tenant_id}/salariati/{salariat_id}/adeverinta",
+    "surse_ui": [
+     "ecran_destinatie.js/ECRANE/salariat_adeverinta"
+    ],
     "surse_actiuni": [
-     "firme.js|formularAdeverinta|control|#ad-gen"
+     "firme.js|formularAdeverinta|control|#ad-gen",
+     "firme.js|deschideAlegeSalariat|fereastra|deschide:i.titlu + \" · alege salariatul\"",
+     "firme.js|ecranAlegeSalariat|fereastra|deschide:\"Adeverință · \" + s.nume"
     ]
    },
    {
-    "fel": "functie",
-    "id": "fluturas-de-salariu",
+    "fel": "destinatie",
+    "cheie": "salariat_fluturas",
     "titlu": "Fluturaș de salariu",
     "cuvinte": [
      "Fluturaș de salariu",
      "fluturași",
      "fluturașul salariatului"
     ],
-    "unde": "Salariați",
-    "tinta": "card:salariati",
+    "unde": "Salariați › alege salariatul",
     "regim": "ambele",
     "actiune": "GET /tenants/{tenant_id}/fluturas/{salariat_id}",
+    "surse_ui": [
+     "ecran_destinatie.js/ECRANE/salariat_fluturas"
+    ],
     "surse_actiuni": [
-     "firme.js|butoaneSalariat|control|#ss-fluturas"
+     "firme.js|butoaneSalariat|control|#ss-fluturas",
+     "firme.js|ecranAlegeSalariat|fereastra|deschide:\"Fluturaș de salariu · \" + s.nume",
+     "firme.js|ecranFluturasSalariat|control|#fl-pdf"
     ]
    },
    {
@@ -8992,14 +9052,15 @@
    {
     "fel": "declaratie",
     "tip": "d114",
-    "titlu": "D114 — Declarație privind obligațiile de plată a contribuției asiguratorii pentru muncă",
+    "titlu": "D114 — Declarație privind obligațiile de plată a contribuției asiguratorii și evidența nominală a lucrătorilor culturali profesioniști pentru care a fost plătită contribuția",
     "unde": "Declarații",
     "acces": "selector",
     "modul": "core/d114.py",
     "ruta_api": "POST /declaratii/d114",
     "cuvinte": [
      "D114",
-     "Declarație privind obligațiile de plată a contribuției asiguratorii pentru muncă"
+     "Declarație privind obligațiile de plată a contribuției asiguratorii și evidența nominală a lucrătorilor culturali profesioniști pentru care a fost plătită contribuția",
+     "lucrători culturali profesioniști"
     ]
    },
    {

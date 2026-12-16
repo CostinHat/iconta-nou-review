@@ -255,7 +255,7 @@ def _venituri_adaugate(s):
 
 def _d112int(x):
     """Rotunjire ARITMETICA (nu bancara): daca partea zecimala >= 0.5, se adauga 1
-    - regula explicita din ANAF structura D112 0126_030226 ("Contributiile se rotunjesc
+    - regula explicita din ANAF structura D112 v7 (anaf_surse/structura_D112_0726_030826.txt) ("Contributiile se rotunjesc
     aritmetic"). round() din Python foloseste rotunjire bancara (half-to-even:
     112.5 -> 112), care contrazice regula ANAF (112.5 -> 113) - dovedit prin
     validator: CAM calculat 112, cerut 113 (DUK regula A91b)."""
@@ -304,6 +304,25 @@ def _sectiunea_e(s, bimp_cm, bazac, cas_sal, cass_sal, cas, cass):
             "ded": baza_ded + tineri + copii, "ded_baza": baza_ded, "ded_supl": tineri + copii,
             "ded_tineri": tineri, "ded_copii": copii,
             "baza_imp": baza_sal + _d112int(s.get("baza_impozabila_tichete") or 0)}
+
+
+def _c2_rd11(cod, cod_boala, data_acordare):
+    """[17.5-A5, AC648] Certificatul intră în Rd.1.1 al secțiunii C2 („Incapacitate temporară urmare a unei boli infectocontagioase pentru
+    care se impune măsura izolării”, C2_111–C2_116)? Structura D112 (anaf_surse/d112_struct_anaf.txt, câmpurile 40a–45a), verbatim:
+    „(D_9=05 si D_12=35 si (D_5<=02.11.2020 sau D_5>=24.10.2023)) sau (D_9=51 si D_5>=30.10.2020)”; D_5 = data acordării.
+    Rd.1.1 e subrând al Rd.1 (cazul rămâne și în C2_11–C2_16). `data_acordare` „ZZ.LL.AAAA” sau „AAAA-LL-ZZ”; necitibilă -> False."""
+    import datetime as _dt
+    c = str(cod or "01").zfill(2)
+    if c not in ("05", "51"):
+        return False
+    s = str(data_acordare or "").strip()
+    try:
+        d = _dt.datetime.strptime(s, "%d.%m.%Y").date() if "." in s else _dt.date.fromisoformat(s[:10])
+    except ValueError:
+        return False
+    if c == "05":
+        return str(cod_boala or "").strip().lstrip("0") == "35" and (d <= _dt.date(2020, 11, 2) or d >= _dt.date(2023, 10, 24))
+    return d >= _dt.date(2020, 10, 30)
 
 
 def _d112_data(s):
@@ -533,7 +552,8 @@ def calcul_d112(prof, salariati, an, luna):
                     cm_cass_imp += _xcass
                 _cza = int(_x.get("zile_ang") or 0); _czf = int(_x.get("zile_fnuass") or 0)
                 _c2_cazuri.append((str(_x.get("cod") or "01").zfill(2), _cza + _czf, _cza, _czf,
-                                   _d112int(_x.get("brut_ang")), _d112int(_x.get("brut_fnuass"))))
+                                   _d112int(_x.get("brut_ang")), _d112int(_x.get("brut_fnuass")),
+                                   _c2_rd11(_x.get("cod"), _x.get("cod_urgenta"), _x.get("da"))))
             cas = _d112int(bazac * _cota_cas) + cm_cas
             cass = _d112int(bazac * _cota_cass) + cm_cass
             cass_base_cm = bazac + cm_cass_base
@@ -819,8 +839,8 @@ def calcul_d112(prof, salariati, an, luna):
     add_oblig("459", "5503XXXXXX", cass_ang_dif)
     total_plata = sum_imp + sum_cas + sum_cass + cam_total + cas_ang_dif + cass_ang_dif
     _C2_RD1 = ("01", "02", "03", "04", "05", "06", "12", "13", "14", "16", "51")
-    def _c2row(coduri):
-        _f = [c for c in _c2_cazuri if c[0] in coduri]
+    def _c2row(coduri, doar_rd11=False):
+        _f = [c for c in _c2_cazuri if c[0] in coduri and (not doar_rd11 or c[6])]
         return (len(_f), sum(c[1] for c in _f), sum(c[2] for c in _f), sum(c[3] for c in _f),
                 sum(c[4] for c in _f), sum(c[5] for c in _f))  # count, d16, d14, d15, d20, d21
     c2 = None
@@ -828,7 +848,8 @@ def calcul_d112(prof, salariati, an, luna):
         # [cod07] carantina in agregatul Rd.2 (prevenire) + sub-rand propriu C2_211-216 (vezi build_xml)
         c2 = {"r1": _c2row(_C2_RD1), "r2": _c2row(("07", "10", "11")), "r3": _c2row(("08",)),
               "r4": _c2row(("09", "91", "92")), "r41": _c2row(("17",)), "r5": _c2row(("15",)),
-              "r07": _c2row(("07",))}   # [cod07] carantina - rand C2 propriu (prevenire imbolnavire, FNUASS)
+              "r07": _c2row(("07",)),   # [cod07] carantina - rand C2 propriu (prevenire imbolnavire, FNUASS)
+              "r11": _c2row(("05", "51"), doar_rd11=True)}   # [17.5-A5, AC648] Rd.1.1 (subrând al Rd.1), vezi `_c2_rd11`
         # carantina e deja in r2[5]=C2_26 (nu se dubleaza)
         c2["t6"] = sum(c2[k][5] for k in ("r1", "r2", "r3", "r4", "r41", "r5"))
     # [17.5-K60, AC856] CIM început în ultima zi nelucrătoare a lunii (30.11.2026, sărbătoare legală): zero ore lucrate, zero ore
@@ -839,7 +860,7 @@ def calcul_d112(prof, salariati, an, luna):
     for x in AS:
         if not x["ore_lucr"] and not x["b1_7"] and not x["zile"] and not x["brute"]:
             av.append("D112 %02d/%d: %s %s (CIM din %s) nu are nicio oră lucrată sau suspendată și niciun venit în lună. Validatorul ANAF "
-                      "refuză persoana asigurată la șomaj fără ore (regula S35.2). Verifică încadrarea lunii cu documentele "
+                      "refuză persoana asigurată la șomaj fără ore (DUK regula S35.2). Verifică încadrarea lunii cu documentele "
                       "contractului înainte de depunere; aplicația nu schimbă data CIM sau pontajul."
                       % (luna, an, x["nume"] or "", x["prenume"] or "", x["dataang"]))
     # [17.5-C9, decizia D2 / F028] luna rezumatului la sursă în forma listei: „luna 09/2026” (titlul pasului 2: «septembrie 2026 (09/2026)», D1)
@@ -874,7 +895,7 @@ def build_xml(calc):
              'totalPlata_A="%d">' % (h["cif"], h["caen"], _d112esc(_t(h["den"], _LIM["d112"]["den"])), h["casa_ang"],
                                      res.total_plata_a))
     # angajatorA ("sectiunea Creante" in mesajul validatorului; tag-ul real e
-    # "angajatorA"). ANAF structura D112 0126_030226 (structura_D112_0126_030226.pdf,
+    # "angajatorA"). Structura ANAF a D112, versiunea 0126_030226 (structura_D112_0126_030226.pdf, în afara corpusului,
     # confirmat prin lista completa de elemente <angajatorX>) o pozitioneaza
     # PRIMA, inaintea lui angajatorB - nu dupa cum presupusesem gresit prima
     # data (mutand-o dupa C4 a produs aceeasi eroare "gresit pozitionata",
@@ -887,7 +908,7 @@ def build_xml(calc):
     # cu baza_AJS=true”, „baza_AJS=true daca asigSO=1 si B1_2=0 si B1_1=(1,…,51,…)”): pensionarul (B1_2 = 1) nu intră
     n_somaj = sum(1 for x in calc.asigurati_xml if not x["pensionar"])
     # [17.5-K60, AC856] rândul 3 „Număr de asiguraţi care datorează CAS” (B_pensie): structura ANAF 07.09.2026, câmpul 26 — „COUNT
-    # asiguratA(cnp_asig)+ COUNT asiguratB(cnp_asig) pentru cnp_asig UNIC si pentru A_14>0, B4_8>0, B4_20>0”; regula V90 (ERR) refuză
+    # asiguratA(cnp_asig)+ COUNT asiguratB(cnp_asig) pentru cnp_asig UNIC si pentru A_14>0, B4_8>0, B4_20>0”; DUK regula V90 (ERR) refuză
     # B_pensie mai mare decât acest număr. Aplicația scrie numai secțiunea B (B4_8 = CAS emisă; B4_20 nu se emite), deci se numără o
     # singură dată fiecare CNP cu CAS > 0. Până la 17.5-K60 rândul lua toți asigurații (6 în loc de 5 la CIM-ul din 30.11 și la CFP).
     n_pensie = len({x["cnp"] for x in calc.asigurati_xml if x["cas"] > 0})
@@ -906,6 +927,9 @@ def build_xml(calc):
     if c2:
         _r1, _r2, _r3, _r4, _r41, _r5, _r07 = (c2[k] for k in ("r1", "r2", "r3", "r4", "r41", "r5", "r07"))
         _c2a = ['C2_11="%d" C2_12="%d" C2_13="%d" C2_14="%d" C2_15="%d" C2_16="%d"' % _r1[:6]]
+        _r11 = c2["r11"]
+        if _r11[0]:   # [17.5-A5, AC648] Rd.1.1 infectocontagioase cu izolare (C2_111–C2_116 = COUNT D_9, Σ D_16, D_14, D_15, D_20, D_21)
+            _c2a.append('C2_111="%d" C2_112="%d" C2_113="%d" C2_114="%d" C2_115="%d" C2_116="%d"' % _r11[:6])
         if _r2[0]:
             _c2a.append('C2_21="%d" C2_22="%d" C2_23="%d" C2_24="%d" C2_25="%d" C2_26="%d"' % _r2[:6])
         if _r3[0]:  # Rd.3 sarcina/lauzie: doar FNUASS (fara angajator)

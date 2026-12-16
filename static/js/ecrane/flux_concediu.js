@@ -363,3 +363,61 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
     });
   }
 }
+
+// [17.5-A5, AC639] Calculatorul de concediu medical (F249), de sine stătător, din Salariați: aceeași rută ca înainte
+// (`POST /tenants/{id}/calcul-cm`, `uc_tenants.calcul_cm_endpoint`), fără niciun certificat salvat și fără stat modificat. Arată lunile
+// bazei (cu sursa fiecăreia: stat emis / recalculată), baza, media zilnică, procentul, zilele plătite (angajator / FNUASS) și indemnizația,
+// plus proveniența bazei (`baza_temei`). O intrare incompletă se refuză lângă câmp, fără calcul.
+export async function calculatorCM(corp, nav, t, salariati, an, luna) {
+  const optSal = (salariati || []).map((s) => `<option value="${esc(String(s.id))}">${esc(s.nume || "salariat fără nume")}</option>`).join("");
+  const optCod = optiuniCM(await coduriCM(t.id, null));
+  const ziua1 = `${an}-${String(luna).padStart(2, "0")}-01`;
+  corp.innerHTML = `
+    <div class="rezumat-fix"><h2 class="pf-titlu">Calculator concediu medical ${semnAjutor("F249")}</h2>
+    <p class="pf-intro">Calculează indemnizația unui certificat înainte să-l introduci: media pe ultimele 6 luni și procentul codului. Nu salvează nimic.</p></div>
+    <div class="grila-campuri" id="ccm-form">
+      <label class="camp"><span class="camp-eticheta">Salariatul<span class="oblig">*</span></span><select id="ccm-sal" class="camp-input">${ALEGE}${optSal}</select></label>
+      <label class="camp"><span class="camp-eticheta">Cod indemnizație<span class="oblig">*</span></span><select id="ccm-cod" class="camp-input">${ALEGE}${optCod}</select></label>
+      <label class="camp"><span class="camp-eticheta">Data certificatului<span class="oblig">*</span></span><input type="date" id="ccm-data" class="camp-input" value="${esc(ziua1)}"></label>
+      <label class="camp"><span class="camp-eticheta">Zile lucrătoare de concediu<span class="oblig">*</span></span><input type="number" min="1" step="1" id="ccm-zile" class="camp-input"></label>
+      <label class="camp"><span class="camp-eticheta">Zile ale episodului (dacă e continuare)</span><input type="number" min="1" step="1" id="ccm-episod" class="camp-input" placeholder="= zilele certificatului"></label>
+    </div>
+    <div class="bara-fixa"><p><button class="buton-primar" id="ccm-calculeaza" data-actiune="POST /tenants/{tenant_id}/calcul-cm">Calculează indemnizația</button></p>
+    <div id="ccm-msg"></div></div>
+    <div id="ccm-rezultat"></div>`;
+  const v = (id) => corp.querySelector("#" + id).value.trim();
+  corp.querySelector("#ccm-calculeaza").addEventListener("click", async () => {
+    curataEroriCamp(corp);
+    const zm = corp.querySelector("#ccm-msg");
+    zm.innerHTML = "";
+    const err = [];
+    if (!v("ccm-sal")) err.push(["ccm-sal", "Alege salariatul."]);
+    if (!v("ccm-cod")) err.push(["ccm-cod", "Alege codul de indemnizație de pe certificat."]);
+    if (!v("ccm-data")) err.push(["ccm-data", "Scrie data certificatului."]);
+    const zile = Number(v("ccm-zile"));
+    if (!v("ccm-zile") || !Number.isInteger(zile) || zile < 1) err.push(["ccm-zile", "Scrie zilele lucrătoare de concediu (număr întreg, cel puțin 1)."]);
+    const episod = v("ccm-episod") ? Number(v("ccm-episod")) : null;
+    if (episod !== null && (!Number.isInteger(episod) || episod < zile)) err.push(["ccm-episod", "Zilele episodului sunt cel puțin zilele certificatului (număr întreg)."]);
+    if (err.length) { err.forEach(([id, m]) => eroareCamp(corp, id, m)); corp.querySelector("#ccm-rezultat").innerHTML = ""; return; }
+    const [a, l] = v("ccm-data").split("-").map(Number);
+    let r;
+    try {
+      r = await api.post(`/tenants/${t.id}/calcul-cm`, { salariat_id: Number(v("ccm-sal")), an: a, luna: l, zile_lucratoare_cm: zile, cod: v("ccm-cod"),
+        data_certificat: v("ccm-data"), zile_episod: episod || zile });
+    } catch (e) { corp.querySelector("#ccm-rezultat").innerHTML = ""; arataRefuzul(corp, e, zm); return; }
+    const lunaRo = (x) => dataRo(`${x.an}-${String(x.luna).padStart(2, "0")}-01`, "luna_an_numeric");
+    corp.querySelector("#ccm-rezultat").innerHTML = `
+      <h3 class="pf-subtitlu">Lunile bazei</h3>
+      <table class="fd-tabel" id="ccm-luni"><thead><tr><th>Luna</th><th class="fd-td-num">Venit brut (lei)</th><th class="fd-td-num">Zile lucrate</th><th>Sursa</th></tr></thead>
+        <tbody>${(r.luni_baza || []).map((x) => `<tr><td>${esc(lunaRo(x))}</td><td class="fd-td-num">${x.venit === null ? "—" : bani(x.venit)}</td><td class="fd-td-num">${esc(String(x.zile_lucrate))}</td><td>${esc(x.sursa)}</td></tr>`).join("")}</tbody></table>
+      <table class="fd-tabel" id="ccm-calcul"><tbody>
+        <tr><td>Baza (venitul pe ${cate(r.luni_in_baza, "lună", "luni")})</td><td class="fd-td-num"><b>${bani(r.venituri_baza)} lei</b></td></tr>
+        <tr><td>Zile lucrate în baza de calcul</td><td class="fd-td-num"><b>${esc(String(r.zile_baza))}</b></td></tr>
+        <tr><td>Media zilnică</td><td class="fd-td-num"><b>${bani(r.media_zilnica)} lei</b></td></tr>
+        <tr><td>Procentul codului</td><td class="fd-td-num"><b>${pct(r.procent)}</b></td></tr>
+        <tr><td>Zile plătite (din care angajator / FNUASS)</td><td class="fd-td-num"><b>${esc(String(r.zile_platite))}</b> (${esc(String(r.zile_ang))} / ${esc(String(r.zile_fnuass))})</td></tr>
+        <tr><td>Indemnizația brută (angajator / FNUASS)</td><td class="fd-td-num"><b>${bani(r.brut)} lei</b> (${bani(r.brut_ang)} / ${bani(r.brut_fnuass)})</td></tr>
+      </tbody></table>
+      <div class="caseta-info" id="ccm-provenienta"><span class="ci-mesaj">Proveniența bazei: ${esc(r.baza_temei || "")}.</span></div>`;
+  });
+}

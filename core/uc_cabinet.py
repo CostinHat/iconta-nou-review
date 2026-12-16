@@ -78,7 +78,10 @@ def cabinet_consolidare(an, luna, ctx):
             if k:
                 for c in total:
                     total[c] = round(total[c] + k[c], 2)  # round-ok: sumă / diferență de valori care au deja bani: curăță zgomotul float, nu întâlnește ,xx5
-    return {"an": an, "luna": luna, "firme": firme, "total": total}
+    # [17.5-A5, AC750] o balanță care nu s-a putut citi face totalul PARȚIAL: se spune, cu firmele lipsă, nu se prezintă ca total
+    indisponibile = [f["nume"] for f in firme if not f["kpi"]]
+    return {"an": an, "luna": luna, "firme": firme, "total": total, "total_partial": bool(indisponibile),
+            "firme_indisponibile": indisponibile}
 
 
 # ── [lotul 11, decizia Costin 10.3 pct.4, verbatim în DECIZII „Comanda 10.3”: „Întocmitorul bilanțului: calitatea întocmitorului în profilul

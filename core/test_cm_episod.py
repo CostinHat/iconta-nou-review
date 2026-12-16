@@ -85,10 +85,10 @@ def test_coduri_speciale_neatinse_de_l141():
     """L141/2025 a modificat DOAR art.17(1) cod 01. alin.(2) 100% (infectocontagioase grupa A=05,
     carantina=07, TBC/neoplazii/SIDA=12) si maternitatea (08=85%) raman IDENTICE in ambele regimuri."""
     for d in (date(2025, 7, 31), date(2025, 8, 1)):
-        assert procent_cm("05", 10, la_data=d) == Decimal("1.00")
-        assert procent_cm("07", 10, la_data=d) == Decimal("1.00")
-        assert procent_cm("12", 10, la_data=d) == Decimal("1.00")
-        assert procent_cm("08", 10, la_data=d) == Decimal("0.85")
+        assert procent_cm("05", 10, la_data=d) == Decimal("1.00")  # TEMEI: OUG 158/2005 art.17 alin.(2) 100%
+        assert procent_cm("07", 10, la_data=d) == Decimal("1.00")  # TEMEI: OUG 158/2005 art.20 alin.(3) 100%
+        assert procent_cm("12", 10, la_data=d) == Decimal("1.00")  # TEMEI: OUG 158/2005 art.17 alin.(2) 100%
+        assert procent_cm("08", 10, la_data=d) == Decimal("0.85")  # TEMEI: OUG 158/2005 art.25 alin.(1) 85%
 
 
 # ---------------------------------------------------------------------------

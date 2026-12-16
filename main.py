@@ -494,6 +494,9 @@ if os.path.isdir(_STATIC_DIR):
         def file_response(self, *a, **k):
             r = super().file_response(*a, **k)
             r.headers["Cache-Control"] = "no-cache"
+            # [17.5-A5, AC733] service worker-ul aplicației instalabile controlează rădăcina („/”), nu numai /static/
+            if a and str(a[0]).replace("\\", "/").endswith("/sw.js"):
+                r.headers["Service-Worker-Allowed"] = "/"
             return r
     app.mount("/static", _StaticNoCache(directory=_STATIC_DIR), name="static")
 

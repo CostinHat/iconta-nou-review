@@ -1,11 +1,17 @@
 # -*- coding: utf-8 -*-
-"""core/d114.py — D114: Declaratie privind obligatiile de plata a contributiei asiguratorii
-pentru munca (CAM), pentru situatiile care NU se declara prin D112.
+"""core/d114.py — D114: Declarație privind obligațiile de plată a contribuției asiguratorii și evidența
+nominală a lucrătorilor culturali profesioniști pentru care a fost plătită contribuția.
 
-Contributia asiguratorie pentru munca (CAM) — Cod fiscal Titlul V, Cap.IX (art.220^1..220^7).
-Declaratia se depune de persoanele care, potrivit legii, datoreaza CAM dar nu o declara prin
-D112 (ex. anumite categorii fara declaratia unica lunara privind veniturile din salarii). D114
-a fost aprobata prin OPANAF care stabileste modelul si continutul; periodicitate LUNARA.
+[17.5-A5, AC749] CORECTAT: până la A5 modulul, catalogul (F230) și ajutorul o numeau „contribuția asiguratorie pentru muncă
+(CAM)”, cu periodicitate LUNARĂ. Temeiul special (verificat în originalul ANAF, arhivat în corpus:
+anaf_surse/opanaf_2006_1193_4680_2023.pdf, sha256 în .sha256 alăturat; sursa
+https://static.anaf.ro/static/10/Anaf/legislatie/OPANAF_2006_2023.pdf) este Ordinul comun ANAF / Ministerul Culturii / MF
+nr. 2.006/1.193/4.680/2023, anexa 2, Instrucțiuni, primul paragraf: declarația o depun „plătitorii de venit ai lucrătorilor
+culturali profesioniști, care în perioada de raportare au încheiat contracte cu aceștia potrivit Ordonanței de urgență a
+Guvernului nr. 21/2023 [...] și care datorează o contribuție asiguratorie reprezentând 1% din valoarea fiecărui contract
+încheiat”; „Declarația se depune semestrial până la data de 25 inclusiv a lunii următoare semestrului”; rubrica „Semestru” =
+numărul ultimei luni a perioadei (6 pentru semestrul I, 12 pentru semestrul II). NU e CAM-ul general de 2,25% (CF art.220^3
+alin.(1), anaf_surse/cod_fiscal_227_2015_consolidat.txt:6652), care se declară prin D112.
 
 SURSA STRUCTURII = VALIDATORUL OFICIAL ANAF (D114Validator.jar, pachet d114validator/v0),
 CITITA din bytecode (numele campurilor pe clasele D114 / Contracte / DbAccessImpl /
@@ -56,13 +62,20 @@ from __future__ import annotations
 #: [07.09.2026] denumirea OFICIALA (cu diacritice) - se afiseaza pe ecranul public,
 #: derivata de scripts/genereaza_declaratii_lista.py. Corectura ORTOGRAFICA peste
 #: denumirea deja consemnata in modul; NU o re-verificare la ANAF.
-DENUMIRE_OFICIALA = 'Declarație privind obligațiile de plată a contribuției asiguratorii pentru muncă'
+DENUMIRE_OFICIALA = ('Declarație privind obligațiile de plată a contribuției asiguratorii și evidența nominală a lucrătorilor culturali '
+                     'profesioniști pentru care a fost plătită contribuția')
+
 
 from dataclasses import dataclass, field
 from decimal import Decimal, ROUND_HALF_UP
 import re
 
 NS = "mfp:anaf:dgti:d114:declaratie:v1"
+
+#: [17.5-A5, AC749] Ordinul comun 2.006/1.193/4.680/2023, anexa 2: contribuția = 1% din valoarea fiecărui contract; semestrul =
+#: ultima lui lună (6 / 12)
+COTA_CONTRIBUTIE = Decimal("1")      # procente
+LUNI_SEMESTRU = (6, 12)
 
 COD_OBLIGATIE = "489"          # Parameters_v0._listaCodObligatie (Long 489); = Nr_evid poz.3-5
 CONT_BUGETAR = "20A470300XX"   # Parameters_v0._listaContBugetar; XX = placeholder LITERAL
@@ -204,6 +217,14 @@ def erori_generare(prof, manual):
             er.append("Contract %d: lipsă nr_contract - obligatoriu." % idx)
         if not str(c.get("data_contract") or "").strip():
             er.append("Contract %d: lipsă data_contract - obligatoriu." % idx)
+        venit, contrib = _i(c.get("venit_lucrator", 0)), _i(c.get("contributie_lucrator", 0))
+        if venit > 0 and contrib > 0 and contrib != _i(Decimal(venit) * COTA_CONTRIBUTIE / 100):
+            # [17.5-A5, AC749] ordinul comun 2.006/1.193/4.680/2023, anexa 2, col. 7: „aplicarea cotei de contribuție de 1% asupra valorii
+            # contractului”; validatorul (R32) cere aceeași relație
+            from core.pdf_util import bani as _bani
+            er.append("Contract %d: contribuția de %s nu e 1%% din valoarea contractului de %s (ar fi %s) — ordinul comun "
+                      "2.006/1.193/4.680/2023, anexa 2." % (idx, _bani(contrib, "lei"), _bani(venit, "lei"),
+                                                            _bani(_i(Decimal(venit) * COTA_CONTRIBUTIE / 100), "lei")))
     return er
 
 
@@ -247,11 +268,15 @@ def build_xml(prof, res, manual):
 
 
 def genereaza(conn, schema, perioada, manual=None):
-    """D114 lunar. `perioada.an`/`perioada.luna` = perioada de raportare.
+    """D114 semestrial [17.5-A5, AC749]. `perioada.an`/`perioada.luna` = perioada de raportare (luna 6 sau 12).
     `manual` obligatoriu: cif_declarant, den_declarant, adresa_declarant, contracte=[{...}].
     Fiecare contract da baza (venit_lucrator) SI suma CAM (contributie_lucrator) — cota NU se hardcodeaza."""
     manual = dict(manual or {})
     an, luna = int(perioada.an), int(perioada.luna)
+    if luna not in LUNI_SEMESTRU:
+        # [17.5-A5, AC749] declarația e semestrială (ordinul comun 2.006/1.193/4.680/2023, anexa 2: rubrica „Semestru” = 6 sau 12)
+        raise ValueError("D114 se depune semestrial: alege semestrul I (luna 6) sau semestrul II (luna 12), nu luna %d — ordinul comun "
+                         "2.006/1.193/4.680/2023, anexa 2." % luna)
     prof = pull(conn, schema, perioada)
     er = erori_generare(prof, manual)
     if er:

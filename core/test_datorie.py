@@ -195,18 +195,29 @@ def test_datorie_coduri_d402_d301_necorelate():
     assert _tcv.PLAFON_NECORELATE == 0
 
 
-@pytest.mark.xfail(strict=True, reason="DATORIE 30.07.2026: R17/R28/R32 din D300/D394 au fost lasate bare ca RANDURI de declaratie, dedus din CONTEXT, nu verificat in structura oficiala a formularului. Daca vreunul e de fapt regula de validator, a rămas nemarcat si gardul nu-l va prinde. De verificat in structura oficiala D300 si D394 ce reprezinta fiecare.")
+# [17.5-A5] marcajul xfail(strict) scos: datoria e platita, cu proba; vezi DECIZII.md (17.5-A5). Motivul vechi: DATORIE 30.07.2026: R17/R28/R32 din D300/D394 au fost lasate bare ca RANDURI de declaratie, dedus din CONTEXT, nu verificat in structura oficiala a formularului
 def test_datorie_d300_d394_randuri_vs_reguli_verificate():
-    # Se inchide cand verificarea in structura oficiala e consemnata in DECIZII.md (marker stabil).
+    # [17.5-A5, AC643] INCHISA: inventarul celor 177 de citari R17/R28/R32 (docs/dovezi/17_5_A5/AC643_inventar_R17_R28_R32.tsv) le leaga de
+    # formular / regula: in D300 sunt ATRIBUTE XML (randuri), in D394 / D398 / D301 / D101 / D119 / D208 / D710 sunt REGULI de validator.
     dz = (pathlib.Path(__file__).resolve().parent.parent / "DECIZII.md").read_text(encoding="utf-8")
     assert "d300/d394 randuri-vs-reguli verificate in structura oficiala" in dz.lower()
+    # regresie activa: atributele D300 au randul formularului OPANAF 174/2026 (structura A10.0.0: R17 rd.17/19, R28 rd.30/32, R32 rd.34/36)
+    from core.d300_randuri import rand_formular
+    assert rand_formular("R17_2").startswith("rândul 19") and rand_formular("R28_2").startswith("rândul 31") \
+        and rand_formular("R32_2").startswith("rândul 35"), (rand_formular("R17_2"), rand_formular("R28_2"), rand_formular("R32_2"))
 
 
-@pytest.mark.xfail(strict=True, reason="DATORIE 30.07.2026: formatul ANAF structura <formular> <versiune> nu e pazit mecanic. Fraza 'structura oficiala D300' apare identic in proza explicativa si in citare, deci un gard ar da fals-pozitive pe descrieri. Cele 18 mentiuni au fost canonizate manual la PASUL 3; o regresie viitoare rămâne pe seama review-ului. De reluat daca apare o forma de marcare care distinge citarea de proza (ex. un prefix sau un registru separat de structuri).")
+# [17.5-A5] marcajul xfail(strict) scos: datoria e platita, cu proba; vezi DECIZII.md (17.5-A5). Motivul vechi: DATORIE 30.07.2026: formatul structura ANAF <formular> <versiune> nu e pazit mecanic. Fraza 'structura oficiala D300' apare identic in proza explicativa si in c
 def test_datorie_gard_structura_absent():
-    # Se inchide cand test_temeiuri.py capata un gard de structura (functie cu 'structura' in nume).
+    # [17.5-A5, AC644] INCHISA: gardul exista si lucreaza (core.temeiuri.incalcari_structura, core/test_temeiuri.py::test_citari_structura_anaf_canonice).
     tt = (pathlib.Path(__file__).resolve().parent / "test_temeiuri.py").read_text(encoding="utf-8")
     assert re.search(r"def test_\w*structura\w*\(", tt)
+    # un nume de functie singur nu inchide datoria: gardul trebuie sa prinda citarea marcata fara versiune si sa admita forma canonica
+    from core.temeiuri import incalcari_structura
+    marcaj = "ANAF " + "structura"
+    assert incalcari_structura("# %s D300 (anaf_surse/d300_struct_anaf.txt)" % marcaj)
+    assert not incalcari_structura("# %s D300 A10.0.0 (anaf_surse/d300_struct_anaf.txt)" % marcaj)
+    assert not incalcari_structura("# de verificat in structura oficiala D300")
 
 
 # [INCHISA 06.08.2026] scara deducerii 20/25/30/35/45% (art.77 alin.4, 4+ = 45%) confirmata VERBATIM la MO in anaf_surse/cod_fiscal_227_2015_consolidat.html; codul foloseste 45%; nivel_sursa ridicat REDARE->MO. Vezi DECIZII.md.
@@ -217,11 +228,21 @@ def test_datorie_deducere_45pct_4plus_neconfirmat_la_mo():
     assert "deducere 45% 4+ verificat in monitorul oficial" in dz.lower()
 
 
-@pytest.mark.xfail(strict=True, reason="DATORIE 02.08.2026 (art.77 alin.(12)-(13)): deducerea de 100 lei/copil e NECABLATA - copii_scoala nu e coloana pe salariati, niciun apelant real n-o trece >0, deci nu se acorda azi. Gard defensiv pus (ridica daca copii_scoala>0 fara flag declaratie_copii, citand art.77(12)-(13)) ca la cablare sa esueze VIZIBIL, nu sa acorde dublu. Cablarea completa (input copii scolarizati + declaratie parinte + UI) = build-new, in §PRODUS. Se inchide cand feature-ul e cablat cu temei art.77(10)b/(12)/(13).")
+# [17.5-A5] marcajul xfail(strict) scos: datoria e platita, cu proba; vezi DECIZII.md (17.5-A5). Motivul vechi: DATORIE 02.08.2026 (art.77 alin.(12)-(13)): deducerea de 100 lei/copil e NECABLATA - copii_scoala nu e coloana pe salariati, niciun apelant real n-o trece >0, d
 def test_datorie_deducere_copil_parinte_multi_angajatori():
-    # Se inchide cand tratarea alin.(12)-(13) e consemnata in DECIZII.md (marker stabil, case-insensitive).
+    # [17.5-A5, AC645] INCHISA (fondul): CF art.77 alin.(10) lit.b), (12), (13) — 100 lei/copil inscris, unui singur parinte, pe documentul
+    # de inscriere + declaratia parintelui beneficiar (la mai multi angajatori: si ca nu beneficiaza la altul); fara declaratie, nimic.
     dz = (pathlib.Path(__file__).resolve().parent.parent / "DECIZII.md").read_text(encoding="utf-8")
     assert "deducere copil parinte unic multi angajatori tratat" in dz.lower()
+    import datetime as _dt
+    from core import salarizare as _s
+    zi = _dt.date(2026, 11, 1)
+    cu = _s.deducere_personala(6000, copii_scoala=2, declaratie_copii=True, la_data=zi)
+    fara = _s.deducere_personala(6000, copii_scoala=0, la_data=zi)
+    assert cu["copii"] - fara["copii"] == 200, (cu, fara)
+    with pytest.raises(ValueError, match="alin"):
+        _s.deducere_personala(6000, copii_scoala=2, declaratie_copii=False, la_data=zi)
+    assert _s.deducere_personala(6000, copii_scoala=2, declaratie_copii=True, functie_baza=False, la_data=zi)["copii"] == 0
 
 
 # [INCHISA 06.08.2026] salariu_minim_luna() aplica art.77(3) (cea mai mica valoare din luna), verificat verbatim la MO + proba no-op D112 (byte-identic) - vezi DECIZII.md.
@@ -245,12 +266,19 @@ def test_datorie_cas_peste_plafon_vacanta():
     assert "cas peste plafon vacanta declarat in d112 validat duk" in dz.lower()
 
 
-@pytest.mark.xfail(strict=True, reason="DATORIE 31.07.2026: doua citate literale la clusterul tichete confirmate din sursa SECUNDARA (noulcodfiscal.ro), NEreverificat verbatim pe legislatie.just.ro (portalul randeaza dinamic, pagina se trunchiaza la fetch automat): (a) art.25 alin.(3) - litera exacta b) vs c) pt deductibilitatea la profit a tichetelor de masa/vacanta; (b) art.78 alin.(2) lit.a) - textul care confirma ca CASS-ul se deduce din baza impozitului pe tichete (bifa #3). Fondul e confirmat prin DERIVARE (art.157 face CASS obligatorie din 2024 -> art.78 deduce contributiile obligatorii), dar litera de pe portalul autoritativ ramane de reconfirmat pe PDF-ul MO. Se inchide cand citatele sunt reconfirmate verbatim si consemnate in DECIZII.md.")
+# [17.5-A5] marcajul xfail(strict) scos: datoria e platita, cu proba; vezi DECIZII.md (17.5-A5). Motivul vechi: DATORIE 31.07.2026: doua citate literale la clusterul tichete confirmate din sursa SECUNDARA (noulcodfiscal.ro), NEreverificat verbatim pe legislatie.just.ro (p
 def test_datorie_citate_literale_tichete_portal():
-    # Se inchide cand art.25 alin.(3) lit.b/c si art.78 alin.(2) lit.a sunt reconfirmate verbatim de pe
-    # legislatie.just.ro (nu doar noulcodfiscal) si consemnate in DECIZII.md (marker stabil).
+    # [17.5-A5, AC646] INCHISA: reconfirmate literal in forma consolidata a Portalului Legislativ din corpus (cod_fiscal_227_2015_consolidat.txt).
     dz = (pathlib.Path(__file__).resolve().parent.parent / "DECIZII.md").read_text(encoding="utf-8")
     assert "citate literale tichete reconfirmate verbatim pe portal" in dz.lower()
+    from core import salarizare as _s
+    cf = (pathlib.Path(__file__).resolve().parent.parent / "anaf_surse" / "cod_fiscal_227_2015_consolidat.txt").read_text(encoding="utf-8")
+    assert "c) cheltuielile reprezentând tichetele de masă și vouchere de vacanță acordate de angajatori, potrivit legii" in cf
+    assert "tichete culturale și tichete de creșă acordate de angajator" in cf   # lit.b) pct.3 (cheltuielile sociale)
+    assert "prin deducerea din venitul brut a contribuțiilor sociale obligatorii aferente unei luni" in cf   # art.78 alin.(2) lit.a)
+    for tip in ("masa", "vacanta"):
+        assert "art.25(3)c" in _s.BILETE_VALOARE_TRATAMENT[tip]["temei"] and "art.78(2)a" in _s.BILETE_VALOARE_TRATAMENT[tip]["temei"], tip
+    assert "art.25(3)b pct.3" in _s.BILETE_VALOARE_TRATAMENT["cultural"]["temei"]
 
 
 @pytest.mark.xfail(strict=True, reason="DATORIE 31.07.2026: teste care ASERTEAZA valoarea GRESITA apara bugul si impiedica repararea (a patra aparitie a clasei azi): test_cm_cas_mereu_zero (cas=0 pe CM, REPARAT 31.07 prin unificarea CM -> test_cm_cas_25pct_uniform); test_coduri_75 (aserta carantina 07=75%, reparat 667f46d); precedente - FIX5 (tabelul avea 3700 la 2025, aparat pana la corectie) si gard cat.9 gdpr (test_gdpr_functional, fisier necolectat care parea acoperire). Un test scris pe presupunere nu verifica nimic. AMPLOARE MASURATA (inventar 31.07.2026): 114 teste asertaza o constanta fiscala - 29 CU temei (act+articol pe linie), 85 FARA. Dominant: cota TVA 21% hardcodata fara temei in ~15 module contabile (Legea 141/2025 citata doar in d394/d212); d212 e modelul (temei pe fiecare sectiune). NU e reparabil intr-un tur - plan separat, decis de Costin. DE FACUT: trecere SISTEMATICA peste toate testele care asertaza constante fiscale (cote/procente/valori), sa se verifice ca fiecare are TEMEIUL citat pe linie (act+articol). Se inchide cand trecerea e facuta si consemnata in DECIZII.md.")
@@ -261,11 +289,16 @@ def test_datorie_teste_care_apara_buguri():
     assert "teste cu constante fiscale trecute sistematic cu temei citat" in dz.lower()
 
 
-@pytest.mark.xfail(strict=True, reason="DATORIE 31.07.2026 (ingustata 02.08): sub-randurile C2 infectocontagioase (cod 05, Rd.1.1-1.4 cu conditii D_12/data) nedefalcate, emise 0 (corect cat timp nu exista cod 05 in luna). INCHISE separat 02.08: cod 08 (maternitate, Rd.3 DUK VALID) si cod 06 (urgente, D_11 + DUK VALID - test_d112_cod06_urgenta_valid_duk). RAMAS DOAR cod 05: se inchide cand un cert cod 05 in luna e defalcat pe sub-randuri si trece DUK, consemnat in DECIZII.md.")
+# [17.5-A5] marcajul xfail(strict) scos: datoria e platita, cu proba; vezi DECIZII.md (17.5-A5). Motivul vechi: DATORIE 31.07.2026 (ingustata 02.08): sub-randurile C2 infectocontagioase (cod 05, Rd.1.1-1.4 cu conditii D_12/data) nedefalcate, emise 0 (corect cat timp nu ex
 def test_datorie_cm05_subrows_infectocontagioase():
-    # Se inchide cand un certificat cod 05 in luna e defalcat pe sub-randurile Rd.1.1-1.4 si trece DUK.
+    # [17.5-A5, AC648] INCHISA: Rd.1.1 (C2_111–C2_116) dupa codul bolii (D_12=35) si data acordarii (D_5), cu limitele din structura D112;
+    # proba DUK J27.0.8 pe iunie 2026 (1 caz, 5 zile, 5 FNUASS, 1.000 lei) in docs/dovezi/17_5_A5/.
     dz = (pathlib.Path(__file__).resolve().parent.parent / "DECIZII.md").read_text(encoding="utf-8")
     assert "cm05 sub-randuri infectocontagioase defalcate duk" in dz.lower()
+    from core.d112 import _c2_rd11
+    assert _c2_rd11("05", 35, "01.06.2026") and _c2_rd11("05", 35, "24.10.2023") and _c2_rd11("05", 35, "02.11.2020")
+    assert not _c2_rd11("05", 35, "23.10.2023") and not _c2_rd11("05", 35, "03.11.2020") and not _c2_rd11("05", 7, "01.06.2026")
+    assert _c2_rd11("51", None, "30.10.2020") and not _c2_rd11("51", None, "29.10.2020") and not _c2_rd11("01", 35, "01.06.2026")
 
 
 # [INCHISA 02.08.2026] CM4 plafon 12 sm implementat in _calcul_cm_core (venituri_lunare) - vezi DECIZII.md.
@@ -300,10 +333,35 @@ def test_datorie_d394_scutit_catre_cui_proba_duk():
     assert "d394 linie scutita catre cui proba duk facuta" in dz.lower()
 
 
-@pytest.mark.xfail(strict=True, reason="DATORIE 31.07.2026: factura_pdf - fix-ul cota_tva None -> eroare (runda 1 B) presupune ca genereaza_pdf atinge linia INAINTE de alte campuri lipsa; testul verifica DOAR ca ridica pe cota None, NU ca PDF-ul se genereaza corect pe un profil REAL complet (reportlab, toate campurile firma/factura). Se inchide cand PDF-ul e probat pe profil real (genereaza bytes valizi) si consemnat in DECIZII.md.")
+# [17.5-A5] marcajul xfail(strict) scos: datoria e platita, cu proba; vezi DECIZII.md (17.5-A5). Motivul vechi: DATORIE 31.07.2026: factura_pdf - fix-ul cota_tva None -> eroare (runda 1 B) presupune ca genereaza_pdf atinge linia INAINTE de alte campuri lipsa; testul verif
 def test_datorie_factura_pdf_proba_pe_profil_real():
+    # [17.5-A5, AC649] INCHISA: proba e regresie permanenta pe copia sintetica — factura reala F1A19 a firmei F1 (tenant_9049), profilul complet
+    # al firmei, PDF generat si REDESCHIS (pagini, denumirea firmei, numarul facturii), iar fara cota TVA pe o linie: refuz numit inainte de
+    # tiparire. Lungimea exacta a PDF-ului nu e prag.
     dz = (pathlib.Path(__file__).resolve().parent.parent / "DECIZII.md").read_text(encoding="utf-8")
     assert "factura_pdf probat pe profil real complet" in dz.lower()
+    if not _db_ok():
+        pytest.skip("baza de test indisponibila: proba PDF pe profilul real cere copia sintetica")
+    from io import BytesIO
+    from pypdf import PdfReader
+    from core import factura_pdf, facturi_api, firma_profil_api
+    with db.get_conn("tenant_9049") as conn:
+        try:
+            profil = firma_profil_api.citeste_profil(conn)
+            with conn.cursor() as cur:
+                cur.execute("SELECT id FROM facturi WHERE numar=%s AND directie='emisa' ORDER BY id", ("F1A19",))
+                gasit = cur.fetchone()
+            assert gasit, "precondiție: factura F1A19 în copia sintetică"
+            factura = facturi_api.detalii_factura(conn, gasit[0])
+            pdf = PdfReader(BytesIO(factura_pdf.genereaza_pdf(profil, factura)))
+            text = " ".join(p.extract_text() or "" for p in pdf.pages)
+            nr = re.search(r"(\d+)$", str(factura.get("numar") or "F1A19")).group(1)
+            assert len(pdf.pages) >= 1 and profil["nume"] in text and re.search(r"nr\.\s*%s\b" % nr, text), text[:300]
+            factura["linii"][0]["cota_tva"] = None
+            with pytest.raises(ValueError, match="(?i)tva"):
+                factura_pdf.genereaza_pdf(profil, factura)
+        finally:
+            conn.rollback()
 
 
 def test_datorie_d300_reverse_charge_manual_reconfirmat_mo():
@@ -388,7 +446,8 @@ _FARA_TERMEN_07_10 = {"d106", "d130", "d169", "d169n", "d213", "d214", "d216", "
 
 def _fara_termen():
     from core import declaratii_api, scadente
-    kw = {"lunar": {"luna": 8}, "trimestrial": {"trim": 3}}
+    # [17.5-A5, AC749] D114 e semestrială (luna 6 / 12, termenul 25 a lunii următoare semestrului): perioada ei se dă ca luna 6
+    kw = {"lunar": {"luna": 8}, "trimestrial": {"trim": 3}, "semestrial": {"luna": 6}}
     return {t for t, (p, _f) in declaratii_api.DECLARATII.items() if not scadente.are_termen(t, 2025, **kw.get(p, {}))}
 
 

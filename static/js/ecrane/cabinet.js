@@ -6,9 +6,9 @@ import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=5f072d24c2";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme } from "./firme.js?v=8176c6891b";
+import { randeazaListaFirme } from "./firme.js?v=1da14530b4";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=3048c787f1";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=85f3f07ecc";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
 import { tabelDS } from "../ds_piese.js?v=f5e2a31cdf";   // [17.5-F6] lista firmelor fiecărui card de consultanță
 import { randeazaMigrare } from "./migrare.js?v=e8a67158e0";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
@@ -761,14 +761,20 @@ async function randeazaConsolidare(corp, nav) {
     // valoarea rămâne exact cifra API-ului (textul celulei); semnalul e culoarea, pictograma de atenție și explicația (titlu / etichetă accesibilă)
     return `<span class="msg-eroare" role="note" title="${esc(motiv)}" aria-label="${esc(motiv)}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></svg>${lei(k.cash)}</span>`;
   }
+  // [17.5-A5, AC750] o firmă fără balanță citită (indicatori indisponibili) face totalul parțial: eticheta „Total parțial” și caseta care
+  // numește firmele lipsă; cu toate balanțele citite, „Total”, ca până acum
+  const lipsa = (d.firme || []).filter((f) => !f.kpi);
+  const etTotal = lipsa.length ? "Total parțial" : "Total";
+  const avertLipsa = lipsa.length ? `<div class="caseta-atentie" id="cons-partial"><div class="ca-mesaj">Total parțial: balanța nu s-a putut citi pentru ${lipsa.map((f) => `<b>${esc(f.nume)}</b>`).join(", ")} (indicatori indisponibili). Totalul cuprinde numai ${cate((d.firme || []).length - lipsa.length, "firmă", "firme")} din ${(d.firme || []).length}; redeschide fereastra după ce balanța e din nou disponibilă.</div></div>` : "";
   corp.innerHTML = `
     <h2 class="pf-titlu">Consolidare portofoliu ${semnAjutor("F274")}</h2>
     <p class="pf-intro">Cumulat de la \u00eenceputul anului p\u00e2n\u0103 la ${dataRo(`${d.an}-${String(d.luna).padStart(2, "0")}`, "luna_an")} inclusiv (luna \u00een curs cuprinde \u00eenregistr\u0103rile de p\u00e2n\u0103 azi). Valori \u00een lei.</p>
+    ${avertLipsa}
     <div class="pf-lista zebra-lista">
       ${cap}
       ${(d.firme || []).map((f) => rand(f.nume, f.kpi)).join("")}
     </div>
-    <div class="bara-fixa pf-lista" id="cons-total">${rand("Total", d.total, true)}</div>`;   // [lotul 11, decizia Costin 10.3: „Totalurile … fix”] totalul portofoliului rămâne jos, în vedere (DS cap.9 v2.100)
+    <div class="bara-fixa pf-lista" id="cons-total">${rand(etTotal, d.total, true)}</div>`;   // [lotul 11, decizia Costin 10.3: „Totalurile … fix”] totalul portofoliului rămâne jos, în vedere (DS cap.9 v2.100)
 }
 
 // cab_culori_v2

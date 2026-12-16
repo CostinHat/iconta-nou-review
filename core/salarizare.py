@@ -930,12 +930,18 @@ def taxe_cm(brut, cod="01", la_data=None):
 #  la masa la cultural, care ar fi GRESIT - art.157(2) excepteaza NUMAI masa+vacanta).
 # ============================================================
 BILETE_VALOARE_TRATAMENT = {
+    # [17.5-A5, AC646] citate reconfirmate literal în forma consolidată a Portalului Legislativ (anaf_surse/cod_fiscal_227_2015_consolidat.txt,
+    # sha256 dc5b2b06…, istoric consolidări până la 08.08.2026): art.25 alin.(3) lit.c) „cheltuielile reprezentând tichetele de masă și vouchere
+    # de vacanță acordate de angajatori, potrivit legii” (deductibilitate limitată la profit; NU lit.b), care e a cheltuielilor sociale de 5%, cu
+    # tichetele cadou / culturale / de creșă la pct.3); art.78 alin.(2) lit.a) „... venitul net din salarii calculat prin deducerea din venitul
+    # brut a contribuțiilor sociale obligatorii aferente unei luni, datorate potrivit legii ...” — textul literal NU numește tichetele sau CASS;
+    # deducerea CASS din baza impozitului pe tichete e CONCLUZIE (CASS pe tichete e contribuție obligatorie, art.157 alin.(2)).
     "masa":     {"impozit": "10% pe (nominal - cass)", "cas": False, "cass": "10%", "cam": False,
                  "plafon_sursa": "tichet_masa_plafon (COTE; Legea 201/2025)",
-                 "temei": "CF art.76(3)h / 142 lit.r / 157(2)"},
+                 "temei": "CF art.76(3)h / 142 lit.r / 157(2); art.78(2)a (baza: brut minus contribuțiile obligatorii); art.25(3)c (deductibilitate la profit)"},
     "vacanta":  {"impozit": "10% pe (nominal - cass)", "cas": False, "cass": "10%", "cam": False,
                  "plafon_sursa": "nivel maxim 6 sm/an (OUG 8/2009 art.1); excesul = venit salarial",
-                 "temei": "CF art.76(3)h / 142 lit.r / 157(2)"},
+                 "temei": "CF art.76(3)h / 142 lit.r / 157(2); art.78(2)a (baza: brut minus contribuțiile obligatorii); art.25(3)c (deductibilitate la profit)"},
     "cadou":    {"impozit": "neimpozabil <=300/eveniment legal; peste = salarial", "cas": "peste plafon",
                  "cass": "peste plafon", "cam": "peste plafon",
                  "plafon_sursa": "300 lei/eveniment (CF art.76(4) lit.a)",

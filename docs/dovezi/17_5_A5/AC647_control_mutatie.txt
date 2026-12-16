@@ -1,0 +1,10 @@
+AC647 tranșa 1 — control care detectează o valoare eronată (16.12.2026, worktree lucru/lot17-5a5 pe E d224877f, fără bază de date)
+Noduri fără bază ale celor 5 fișiere: 31 passed (AC647_noduri_fara_baza.xml).
+Mutație: core/salarizare.py::_procent_cm_l141_2025, cod 01 ≤ 7 zile: Decimal("0.55") → Decimal("0.60") (copie de rezervă, restaurată din copie; __pycache__ șters).
+Rezultat cu mutația: 4 failed, 21 passed —
+  FAILED test_salarizare_cm.py::test_cod01_progresiv
+  FAILED core/test_cm_episod.py::test_procent_pe_zile_episod_nu_pe_certificat
+  FAILED core/test_cm_episod.py::test_art_xi_granita_pre_post_141
+  FAILED core/test_cm_episod.py::test_diminuare_o_zi_lucratoare_exemplul_ordin_506
+După restaurare: git diff core/salarizare.py gol.
+Nodurile cu bază de date (rotunjire 127, suprataxă 129, pensionar 167–171, 233, 250–261) rulează pe copia E/C în recepție.

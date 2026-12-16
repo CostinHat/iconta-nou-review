@@ -29,6 +29,7 @@ Contract dXXX: pull/erori_generare/calcul_d230/build_xml/genereaza(conn, schema,
 DENUMIRE_OFICIALA = 'Cerere privind destinația sumei de până la 3,5% din impozitul anual (redirecționare ONG)'
 from dataclasses import dataclass, field
 import re
+from decimal import Decimal, InvalidOperation
 
 NS = "mfp:anaf:dgti:d230:declaratie:v5"
 _NEDIGIT = re.compile(r"\D")
@@ -111,7 +112,25 @@ def erori_generare(prof, manual):
         valab = 0
     if valab not in (1, 2):
         er.append("valabilitate_distribuire obligatoriu 1 (un an) sau 2 (doi ani) - regula R_optiune.")
+    er += erori_procent(manual.get("procent"))
     return er
+
+
+def erori_procent(x):
+    """[17.5-A5, AC752] Procentul EXPLICIT se judecă, nu se înlocuiește: un text neinterpretabil („abc”) sau o valoare peste limita
+    legală de 3,5% (CF art. 123^1 alin. (1); regula R_procent din validator, anaf_surse/d230_structura_din_validator.md:36) ori
+    nepozitivă = refuz înainte de XML. Numai opțiunea NESPECIFICATĂ (câmp gol) primește implicitul 3,5. -> lista motivelor."""
+    if x in (None, "") or (isinstance(x, str) and not x.strip()):
+        return []
+    try:
+        p = Decimal(str(x).strip().replace(",", "."))
+    except (InvalidOperation, ValueError):
+        return ["Procentul %r nu e un număr: scrie un procent între 0,1 și 3,5 sau lasă câmpul gol pentru 3,5 (procent)." % (x,)]
+    if not p.is_finite() or p <= 0:
+        return ["Procentul %s trebuie să fie mai mare decât 0 (cel mult 3,5) (procent)." % x]
+    if p > Decimal("3.5"):
+        return ["Procentul %s depășește limita legală de 3,5%% (CF art. 123^1 alin. (1)): scrie cel mult 3,5 (procent)." % x]
+    return []
 
 
 def build_xml(prof, an, luna, manual):

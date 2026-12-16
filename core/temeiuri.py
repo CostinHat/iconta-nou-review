@@ -6,7 +6,7 @@ cautare manuala prin cod.
 
   python -m core.temeiuri "OUG 89/2025"            # act, cu tot ce-l citeaza (articolele incluse)
   python -m core.temeiuri "A91b"                   # regula de validator (gaseste "DUK regula A91b")
-  python -m core.temeiuri "ANAF structura D300"    # structura ANAF
+  python -m core.temeiuri "structura D300"         # structura ANAF (citarea marcată: vezi `incalcari_structura`)
 
 Output: fisier:linie [functia care contine linia] context. Functia (prin ast) spune CE face codul
 acolo - o cota, un prag, o conditie - nu doar ca exista o linie."""
@@ -49,10 +49,48 @@ def gaseste(query, radacina=None):
     return rez
 
 
+# ── [17.5-A5, AC644] CITAREA STRUCTURII ANAF, păzită mecanic ─────────────────────────────────────────────────────────────────────────
+# Referința normativă se DELIMITEAZĂ de propoziția explicativă printr-un MARCAJ: textul „ANAF structura” (exact așa, cu majuscule). Un
+# text marcat e o citare și are forma canonică
+#     ANAF structura <formular> <versiune> (anaf_surse/<fișierul structurii din corpus>)
+# — formularul (D300, D112, D101G…), versiunea (un token cu cel puțin o cifră: A10.0.0, 0726_030826, v6) și sursa REALĂ: un fișier care
+# există în anaf_surse/. Proza explicativă („de verificat în structura oficială D300”, „structura D112 cere…”) nu poartă marcajul și nu
+# se judecă. Până la A5 forma nu era păzită: aceeași frază apărea în proză și în citare (datoria test_datorie_gard_structura_absent).
+_STRUCTURA_MARCAJ = "ANAF structura"
+_STRUCTURA_CANONICA = __import__("re").compile(
+    r"ANAF structura (?P<form>D\d{3}[A-Z]?)\s+(?P<vers>[^\s()\"',;]*\d[^\s()\"',;]*)\s+\((?P<sursa>anaf_surse/[^)\s]+)\)")
+
+
+def incalcari_structura(text, radacina=None):
+    """[(linie, motiv, continut)] — fiecare apariție a marcajului „ANAF structura” care nu e în forma canonică: formular + versiune +
+    (anaf_surse/<fișier existent>). O linie cu `TEMEI LIBER: <motiv>` e exceptată (mostre didactice)."""
+    rad = pathlib.Path(radacina) if radacina else _RAD
+    viol = []
+    for i, line in enumerate(str(text).splitlines(), 1):
+        if "TEMEI LIBER" in line:
+            continue
+        start = 0
+        while True:
+            k = line.find(_STRUCTURA_MARCAJ, start)
+            if k < 0:
+                break
+            start = k + len(_STRUCTURA_MARCAJ)
+            m = _STRUCTURA_CANONICA.match(line, k)
+            if not m:
+                rest = line[k:k + 60]
+                motiv = ("fără formular" if not __import__("re").match(r"ANAF structura D\d{3}", rest) else
+                         "fără versiune" if not __import__("re").match(r"ANAF structura D\d{3}[A-Z]?\s+[^\s()]*\d", rest) else
+                         "fără sursa din corpus (anaf_surse/…) între paranteze")
+                viol.append((i, "citare marcată „ANAF structura” %s" % motiv, line.strip()))
+            elif not (rad / m.group("sursa")).is_file():
+                viol.append((i, "sursa %s nu există în corpus" % m.group("sursa"), line.strip()))
+    return viol
+
+
 if __name__ == "__main__":
     import sys
     if len(sys.argv) < 2 or not sys.argv[1].strip():
-        print('uz: python -m core.temeiuri "<act|regula>"   (ex: "OUG 89/2025", "A91b", "ANAF structura D300")')
+        print('uz: python -m core.temeiuri "<act|regula>"   (ex: "OUG 89/2025", "A91b", "structura D300")')
         sys.exit(2)
     q = sys.argv[1]
     hits = gaseste(q)

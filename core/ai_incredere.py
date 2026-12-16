@@ -9,8 +9,22 @@ Invatare: contul validat de contabil pentru acelasi context devine propunerea vi
 import re
 
 
+#: [17.5-A5, AC742] un cod fiscal de partener (CUI / CIF, cu sau fără prefixul RO) e IDENTITATEA lui: cifrele rămân în cheie.
+#: Până la A5 normalizarea descrierii scotea cifrele, deci „RO12345678” și „RO87654321” deveneau amândouă „ro” (iar un cod numai
+#: numeric devenea gol): istoricul unui partener ridica încrederea altuia.
+_COD_FISCAL = re.compile(r"^\s*(?:RO)?\s*0*(\d{2,10})\s*$", re.IGNORECASE)
+
+#: [17.5-A5, AC742] cheia rămasă din istoricul de dinainte (CUI-uri normalizate la „ro”) amestecă parteneri: nu se atribuie nimănui.
+AMBIGUU = ("ro",)
+
+
 def normalizeaza(text):
-    """Descriere -> cheie context: lowercase, fara cifre/punctuatie, max 60."""
+    """Descriere -> cheie context: lowercase, fara cifre/punctuatie, max 60.
+    [17.5-A5, AC742] Un cod fiscal de partener (RO12345678, 12345678) -> „cui:12345678”: identitatea, cu cifrele; descrierea
+    textuală își păstrează normalizarea de până acum (fără cifre)."""
+    m = _COD_FISCAL.match(str(text or ""))
+    if m:
+        return "cui:" + m.group(1)
     t = re.sub(r"[0-9]+", "", str(text or "").lower())
     t = re.sub(r"[^a-z\u0103\u00e2\u00ee\u0219\u021b ]", " ", t)
     return " ".join(t.split())[:60]
@@ -37,7 +51,7 @@ def cont_de_invatat(debit, credit):
 def inregistreaza(conn, schema, context, cont_propus, cont_final):
     """Salveaza rezultatul validarii. corectat = contabilul a schimbat contul."""
     ctx = normalizeaza(context)
-    if not ctx:
+    if not ctx or ctx in AMBIGUU:
         return {"ok": False}
     with conn.cursor() as cur:
         cur.execute(f"""INSERT INTO {schema}.ai_corectii (context, cont_propus, cont_final, corectat)
@@ -50,7 +64,7 @@ def sugestie(conn, schema, context):
     """Intoarce {cont, incredere, istoric} pentru un context.
     incredere: 'sigur' (>=3 validari, 0 corectii recente), 'probabil' (istoric mixt/putin), 'de_verificat' (corectii dese)."""
     ctx = normalizeaza(context)
-    if not ctx:
+    if not ctx or ctx in AMBIGUU:   # [17.5-A5, AC742] istoricul ambiguu „ro” nu se atribuie automat
         return None
     with conn.cursor() as cur:
         # [479] rândurile învățate înainte de reparație cu contul de trezorerie (5121 de pe încasări) nu sunt o propunere: se sar

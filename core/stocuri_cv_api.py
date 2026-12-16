@@ -798,9 +798,16 @@ def inventar(conn, schema, corp):
     # [lotul 6, 04.09.2026] Un inventar FARA linii intorcea `{"rezultate": []}` — adica „am
     # inventariat si n-am gasit nimic de corectat", cand de fapt nu se numarase nimic. Inventarierea
     # e un act: absenta lui nu se raporteaza ca rezultatul lui.
-    if not (corp.get("linii") or []):
+    # [17.5-A5, AC748] același refuz și când liniile există, dar niciuna n-are o cantitate faptică (gol / spații): un articol
+    # lăsat necompletat nu e numărat (OMFP 2861/2009, Normele privind inventarierea, pct. 15 alin. (1) și pct. 33 — numărarea
+    # efectivă și compararea cu evidența); cantitatea 0 scrisă e o numărare validă.
+    def _numarat(l):
+        fv = (l or {}).get("faptic")
+        return not (fv is None or (isinstance(fv, str) and fv.strip() == ""))
+    if not any(_numarat(l) for l in (corp.get("linii") or [])):
         raise ValueError("Inventarul n-are niciun articol numărat. Un inventar fără linii nu e o "
-                         "inventariere fără diferențe — e o inventariere care nu s-a făcut.")
+                         "inventariere fără diferențe — e o inventariere care nu s-a făcut. "
+                         "Scrie stocul faptic (și 0, dacă nu ai găsit nimic) la cel puțin un articol.")
     rez = []
     note_inventar = []
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -968,10 +975,14 @@ def analitica(conn, schema, zile_inert):   # pragul inertului vine din ruta (`ma
       - inert:  articole cu stoc > 0 fara nicio miscare de peste `zile_inert` zile
       - abc:    clasificare Pareto pe valoarea stocului (A <=80%, B <=95%, C restul)
       - consum: iesiri in ultimele 30 zile vs cele 30 anterioare (perioade comparabile)
-    Data de referinta = CURRENT_DATE (Postgres)."""
+    Data de referinta = CURRENT_DATE (Postgres).
+    [17.5-A5, AC741] Toate agregările ȘI fișa folosită pentru stoc / valoare (critic, inert, ABC) se restrâng la data de referință:
+    o mișcare datată după ea (ieșire programată mâine) nu intră în raportul de azi."""
     zi = int(zile_inert) if str(zile_inert).lstrip("-").isdigit() else 90
     critic, inert, abc, consum = [], [], [], []
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute("SELECT CURRENT_DATE AS azi")
+        ref = str(cur.fetchone()["azi"])[:10]
         cur.execute(f"SELECT id, denumire, um, nivel_minim FROM {schema}.articole ORDER BY denumire")
         arts = cur.fetchall()
         cur.execute(f"""SELECT articol_id, MAX(data) AS ultima,
@@ -980,10 +991,10 @@ def analitica(conn, schema, zile_inert):   # pragul inertului vine din ruta (`ma
             COALESCE(SUM(CASE WHEN tip='iesire' AND data <= CURRENT_DATE - 30
                               AND data > CURRENT_DATE - 60 THEN cantitate ELSE 0 END),0) AS iesiri30ant,
             (CURRENT_DATE - MAX(data)) AS zile_de_la
-            FROM {schema}.miscari_stoc GROUP BY articol_id""")
+            FROM {schema}.miscari_stoc WHERE data <= CURRENT_DATE GROUP BY articol_id""")
         agg = {r["articol_id"]: r for r in cur.fetchall()}
         for a in arts:
-            fisa = _m.fisa_magazie(_miscari(cur, schema, a["id"]))
+            fisa = _m.fisa_magazie([m for m in _miscari(cur, schema, a["id"]) if str(m["data"])[:10] <= ref])
             stoc = fisa[-1]["sold_cantitate"] if fisa else Decimal("0")
             val = _m._d(fisa[-1]["sold_valoare"]) if fisa else Decimal("0")
             g = agg.get(a["id"])
@@ -1096,6 +1107,27 @@ def _stoc_locatie(cur, schema, articol_id, locatie):
     return Decimal(str(cur.fetchone()["q"]))
 
 
+def _disponibil_locatie_la_data(cur, schema, articol_id, locatie, la_data):
+    """[17.5-A5, AC745] Cât se poate scoate dintr-o locație la `la_data` fără ca soldul ei să devină negativ la acea dată sau la
+    vreo dată ulterioară: min(soldul la sfârșitul zilei `la_data`, soldurile la sfârșitul fiecărei zile de după, cu mișcări). Pur cantitativ."""
+    cur.execute(f"""SELECT data, COALESCE(SUM(CASE WHEN tip='intrare' THEN cantitate
+                    WHEN tip='iesire' THEN -cantitate ELSE 0 END),0) AS q
+                    FROM {schema}.miscari_stoc
+                    WHERE articol_id=%s AND locatie IS NOT DISTINCT FROM %s
+                    GROUP BY data ORDER BY data""",
+                (articol_id, locatie or None))
+    zi = str(la_data)[:10]
+    sold, disp, dupa = Decimal("0"), None, False
+    for r in cur.fetchall():
+        d = str(r["data"])[:10]
+        if d > zi and not dupa:
+            disp, dupa = sold, True
+        sold += Decimal(str(r["q"]))
+        if dupa:
+            disp = min(disp, sold)
+    return sold if disp is None else disp
+
+
 def stoc_pe_locatii(conn, schema, articol_id=None):
     """Stocul CANTITATIV pe fiecare locatie (F138 Tier 1, eticheta descriptiva).
     CMP ramane GLOBAL — aici doar cantitati, nu valorizare per locatie (Tier 3 AMANAT)."""
@@ -1160,13 +1192,17 @@ def transfer(conn, schema, corp):
         if er:
             d = er.detaliu()
             return {"eroare": d["mesaj"], "erori_campuri": d["erori_campuri"]}
-        disp = _stoc_locatie(cur, schema, a["id"], din)
+        # [17.5-A5, AC745] disponibilul se judecă la DATA TRANSFERULUI: soldul locației-sursă la sfârșitul zilei transferului și
+        # cel mai mic sold al ei la orice dată ulterioară (o ieșire deja înregistrată după transfer nu poate ajunge pe minus) —
+        # nu soldul de azi, care cuprinde și intrările de după data documentului.
+        disp = _disponibil_locatie_la_data(cur, schema, a["id"], din, _zi)
         if cant > disp:
             # [lotul 10, comanda 10.2 pct.8d, clasa] cantitatea în formatul românesc, cu unitatea de măsură (nu „139.000”)
             return {"eroare": "Transfer de %s peste stocul de %s din locația sursă" % (_pu.cantitate(cant, a["um"]),
                                                                                        _pu.cantitate(disp, a["um"]))}
         try:
-            r = _m.valoare_iesire(_miscari(cur, schema, a["id"]), None, cant, a["um"])
+            # [17.5-A5, AC745] valoarea perechii de mișcări la CMP-ul de la data transferului (stocul global judecat la aceeași dată)
+            r = _m.valoare_iesire_la(_miscari(cur, schema, a["id"]), None, cant, corp["data"], a["um"])
         except ValueError as e:
             return {"eroare": str(e)}
         doc = (corp.get("document") or f"transfer {din or '-'}->{catre or '-'}")[:100]

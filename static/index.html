@@ -27,7 +27,12 @@
   <div id="app"></div>
   <script type="module" src="/static/js/app.js?v=3a0a522d36"></script>
 <script>
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/static/sw.js"); // pwa_v1
+if ("serviceWorker" in navigator) {   // pwa_v1
+  // [17.5-A5, AC733] aria e rădăcina aplicației (serverul permite: Service-Worker-Allowed: /); înregistrarea veche, cu aria /static/,
+  // a instalărilor existente se scoate, ca un singur service worker să controleze navigarea
+  navigator.serviceWorker.register("/static/sw.js", { scope: "/" }).catch(() => {});
+  navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => { if (new URL(r.scope).pathname !== "/") r.unregister(); })).catch(() => {});
+}
 </script>
 </body>
 </html>

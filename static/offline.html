@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1a3a6b">
+  <title>iConta.eu — fără conexiune la internet</title>
+  <!-- [17.5-A5, AC733] documentul offline al aplicației instalabile (F113): îl întoarce service worker-ul (static/sw.js) când navigarea
+       nu ajunge la server. Pagina e de sine stătătoare (fără modulele aplicației, care nu se păstrează offline). -->
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 32px 20px; color: #1f2937; background: #f5f7fb; }
+    main { max-width: 520px; margin: 40px auto; background: #fff; border-radius: 8px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    h1 { font-size: 20px; color: #1a3a6b; margin: 0 0 12px; }
+    p { line-height: 1.5; margin: 0 0 16px; }
+    a.buton { display: inline-block; font: inherit; padding: 10px 18px; border-radius: 6px; background: #1a3a6b; color: #fff; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Nu ai conexiune la internet</h1>
+    <p>iConta.eu are nevoie de conexiune ca să-ți arate datele firmelor. Ce ai salvat până acum e pe server și nu se pierde.</p>
+    <p>Verifică rețeaua, apoi apasă „Reîncearcă”.</p>
+    <a class="buton" id="offline-reincearca" href="/">Reîncearcă</a>
+  </main>
+</body>
+</html>

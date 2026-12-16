@@ -103,7 +103,8 @@ def test_def_510_551_fara_stoc_pe_articol_refuzul_trimite_in_date_firma(monkeypa
                                               "cost_standard": 10, "gestiune": "M"}),
                          (uc.vanzare_marja, {"data": D, "articol": "Ceas", "cantitate": 1, "pret_vanzare": 10, "cota": 21,
                                              "client_nume": "Ion", "document": "BF 1"}),
-                         (uc.vanzare_aur_investitii, {"data": D, "articol": "Lingou", "cantitate": 1, "tip": "lingou", "puritate": 999,
+                         # [17.5-A5] actualizat la AC740 (core/tva_aur.py::este_aur_investitii): greutatea și cotarea
+                         (uc.vanzare_aur_investitii, {"data": D, "articol": "Lingou", "cantitate": 1, "tip": "lingou", "puritate": 999, "greutate_g": 100, "cotat": "true",
                                                       "calitate_client": "PF", "client_identificare": CNP, "client_nume": "Ion",
                                                       "suma": 1000, "document": "F 1"})):
             with pytest.raises(erori.CerereGresita) as e:
@@ -142,7 +143,8 @@ def test_def_548_aurul_iese_din_stoc_cu_clientul_pe_4111(monkeypatch):
     with schema_ops(monkeypatch) as (c, cur, uc):
         _firma(cur)
         _marfa(c, "Lingou 100 g", 1, 30000)
-        r = uc.vanzare_aur_investitii(1, {"data": D, "articol": "Lingou 100 g", "cantitate": 1, "tip": "lingou", "puritate": 999,
+        # [17.5-A5] actualizat la AC740 (core/tva_aur.py::este_aur_investitii): greutatea și cotarea, art. 313 alin. (1) lit. a)
+        r = uc.vanzare_aur_investitii(1, {"data": D, "articol": "Lingou 100 g", "cantitate": 1, "tip": "lingou", "puritate": 999, "greutate_g": 100, "cotat": "true",
                                           "calitate_client": "PF", "client_identificare": CNP, "client_nume": "Ion Pop",
                                           "suma": 33000, "document": "Factura nr 6 din 15.10.2026"}, CTX)
         assert r["regim"] == "scutit" and r["cost"] == "30000.00"

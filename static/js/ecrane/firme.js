@@ -86,22 +86,22 @@ import { lunaDeLucru, uitaLunaDeLucru } from "../luna_lucru.js?v=04c41c46c1";   
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";  /* [267, clasa] ciorna formularelor lungi de creare */  /* [drepturi_rol 04.10.2026] acțiunile a căror rută depinde de stare */
-import { fluxConcediu } from "./flux_concediu.js?v=b6619a3454";  /* cm_flux_v1 */
+import { fluxConcediu, calculatorCM } from "./flux_concediu.js?v=faf38f10d1";  /* cm_flux_v1; [17.5-A5, AC639] calculatorul CM */
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  /* [lotul 13, 655] suma scrisă de om, prin `numarRo` */
 import { MESAJ_NUMAR_RO } from "../api.js?v=eba84d58c0";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275, 289] */
-import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=be8ed96b3f";   // [lotul 13, 543] seria chitanțelor pe loc
+import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=f19cb32ef0";   // [lotul 13, 543] seria chitanțelor pe loc
 import { cautaInLista } from "./emitere_ecran.js?v=1414a9d226";   /* [lotul 12, 488] căutarea în listele lungi de articole */
 import { ecranRip } from "./rip_ecran.js?v=bffa8562f1";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza, legaturiNote } from "./coada_trimite.js?v=e98a682cd6";  /* [C11, 07.10.2026] bilanțul prin coadă */
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=3048c787f1";
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=85f3f07ecc";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F5, funcția 502]
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] șirul de carduri-rezumat de sub titlu
 import { ecranBorderou } from "./borderou_ecran.js?v=49b400e0ca";   /* [lotul 11, 450 / pct.23] borderoul de achiziție, lângă NIR */
 import { ecranEtransport } from "./etransport_ecran.js?v=20c93b6ac0";
 import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=e8a67158e0";  // [p96_import_firma] + [Q4] import in masa
-import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
-import { declaratiiPerFirma } from "./declaratii.js?v=6e4574c901";  // [decl_firma_v1]
+import { butonSpreEcran } from "./ecran_destinatie.js?v=61e78bd817";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
+import { declaratiiPerFirma } from "./declaratii.js?v=c75d83e5b4";  // [decl_firma_v1]
 import { CULORI as CULORI_VERDICT, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=c3f17eae78";  // renderer unic verdict control fiscal (DS cap.20)
 import { randeazaProduse } from "./produse_ecran.js?v=f08d8dedff";  // [produse_firma_v1]
 import { ecranMagazin } from "./woo_ecran.js?v=32953b7ad4";  // [wc_extras_v1]
@@ -1850,6 +1850,7 @@ export async function ecranSalariati(corp, nav, t) {   // exportat: garda S2 în
         <button class="buton-secundar" id="sp-prev" style="margin-left:12px">← luna</button>
         <button class="buton-secundar" id="sp-next">luna →</button>
         <button class="buton-secundar" id="sp-salariat-nou" data-actiune="POST /tenants/{tenant_id}/salariati" style="margin-left:12px">+ Salariat nou</button>
+        <button class="buton-secundar" id="sp-calculator-cm">Calculator CM</button>
         ${stat.length ? `<button class="buton-primar" id="sp-contare" data-actiune="POST /tenants/{tenant_id}/salarii-contare/propunere">Contabilizează statul</button>`
           : `<button class="buton-secundar" id="sp-contare" data-actiune="POST /tenants/{tenant_id}/salarii-contare/propunere">Contabilizează statul</button>`}
         <button data-actiune="POST /tenants/{tenant_id}/plata-salarii-fisier" class="buton-secundar" id="sp-plata-card"${areIban ? "" : " disabled"}>Fișier plată card (SEPA)</button>
@@ -1893,6 +1894,8 @@ export async function ecranSalariati(corp, nav, t) {   // exportat: garda S2 în
     corp.querySelector("#sp-prev").addEventListener("click", () => { L.luna--; if (L.luna < 1) { L.luna = 12; L.an--; } deseneaza(); });
     corp.querySelector("#sp-next").addEventListener("click", () => { L.luna++; if (L.luna > 12) { L.luna = 1; L.an++; } deseneaza(); });
     corp.querySelector("#sp-salariat-nou").addEventListener("click", () => nav.deschide("Salariat nou", (c2) => formularSalariatNou(c2, nav, t, null), { lat: "tabel" }));
+    // [17.5-A5, AC639] calculatorul CM de sine stătător (F249): nu salvează certificat, nu schimbă statul
+    corp.querySelector("#sp-calculator-cm").addEventListener("click", () => nav.deschide("Calculator concediu medical", (c2) => calculatorCM(c2, nav, t, stat, an, luna), { lat: "tabel" }));
     // [677] rândul deschide fereastra salariatului (numele e butonul; clicul oriunde pe rând face același lucru)
     const deschideSal = (sid, nume) => nav.deschide(nume, (c2) => ecranSalariat(c2, nav, t, sid), { lat: "tabel" });
     corp.querySelectorAll("#sp-tabel tbody tr.sp-rand").forEach((tr) => tr.addEventListener("click", () => deschideSal(Number(tr.dataset.sid), tr.dataset.nume)));
@@ -2222,7 +2225,7 @@ function ecranDateCalcul(corp, nav, t, s, dupa) {
       <label class="camp"><span class="camp-eticheta">Copii ≤ 18 ani înscriși în învățământ</span><input type="text" inputmode="numeric" id="ed-copii" class="camp-input">
         <span class="camp-ajutor">100 lei pe lună pentru fiecare copil (CF art. 77 alin. (10) lit. b).</span></label>
       <div class="camp"><span class="camp-eticheta">Declarația părintelui pentru copii<span class="oblig">*</span></span>${selectDaNu('id="ed-declcopii"', null, "Declarația părintelui pentru copii")}
-        <span class="camp-ajutor">Fără ea deducerea pentru copii nu se acordă (CF art. 77 alin. (12)).</span></div>
+        <span class="camp-ajutor">Fără ea deducerea pentru copii nu se acordă. „Da” = la dosar sunt adeverința de înscriere a copilului și declarația pe propria răspundere a părintelui beneficiar (un singur părinte, CF art. 77 alin. (12)); la mai mulți angajatori, și declarația că nu primește deducerea la altul (alin. (13)).</span></div>
       <div class="camp"><span class="camp-eticheta">Scutit de contribuția minimă<span class="oblig">*</span></span>${selectDaNu('id="ed-scutit"', null, "Scutit de contribuția minimă")}
         <span class="camp-ajutor">Intră în D112 (CF art. 146 alin. (5^7)). Corectura rămâne în jurnal: cine, când, vechi → nou.</span></div>
       ${campMotivScutire("ed-motiv")}
@@ -6790,6 +6793,56 @@ export async function deschideControlFirma(nav, tenantId) {
 }
 
 // [15.1-E3, 728.1] Salariați deschis din alt ecran (butonul „Contabilizează statul de plată” al constatării din Control fiscal)
+// [17.5-A5, AC431 / AC453] căutarea „Generează adeverința salariatului” / „Fluturaș de salariu” deschide selecția salariatului cu INTENȚIA
+// păstrată (titlul ferestrei o spune), nu lista generală „Salariați”: după alegere, adeverința (formularul ei) sau fluturașul salariatului.
+const INTENTII_SALARIAT = {
+  adeverinta: { titlu: "Adeverință salariat", intro: "Alege salariatul pentru care generezi adeverința." },
+  fluturas: { titlu: "Fluturaș de salariu", intro: "Alege salariatul al cărui fluturaș îl citești." },
+};
+export async function deschideAlegeSalariat(nav, tenantId, intentie) {
+  const i = INTENTII_SALARIAT[intentie];
+  const t = tenantId ? ((await api.get("/tenants")).tenants || []).find((x) => x.id === tenantId) : null;
+  if (!t) { alegeFirmaDinBara(nav, (firma) => deschideAlegeSalariat(nav, firma.id, intentie)); return; }
+  nav.deschide(i.titlu + " · alege salariatul", (c2) => ecranAlegeSalariat(c2, nav, t, intentie), { lat: "tabel" });
+}
+async function ecranAlegeSalariat(corp, nav, t, intentie) {
+  const i = INTENTII_SALARIAT[intentie];
+  if (!LUNA_STAT[t.id]) LUNA_STAT[t.id] = await lunaDeLucru(t.id);
+  const { an, luna } = _lunaStat(t);
+  corp.innerHTML = `<p class="ecran-nota">Se încarcă…</p>`;
+  let stat = [];
+  try { stat = ((await api.get(`/tenants/${t.id}/stat-plata?an=${an}&luna=${luna}`)) || {}).stat || []; }
+  catch (e) { corp.innerHTML = `<p class="ecran-nota">Lista salariaților nu s-a putut încărca. ${esc((e && (e.mesaj || e.message)) || "")}</p>`; return; }
+  corp.innerHTML = `
+    <div class="rezumat-fix"><h2 class="pf-titlu">${esc(i.titlu)} — alege salariatul</h2>
+    <p class="pf-intro">${esc(i.intro)} Luna ${_lunaTxt(an, luna)}.</p></div>
+    ${!stat.length ? `<div class="stare-goala">Niciun salariat activ în luna ${_lunaTxt(an, luna)}.</div>` : `
+    <table class="fd-tabel" id="as-tabel"><thead><tr><th>Salariat</th><th>Acțiune</th></tr></thead><tbody>
+      ${stat.map((s) => `<tr><td>${esc(s.nume || "salariat fără nume")}</td><td><button class="buton-secundar buton-mic" data-alege-sal="${s.id}">${intentie === "fluturas" ? "Citește fluturașul" : "Adeverință"}</button></td></tr>`).join("")}
+    </tbody></table>`}`;
+  corp.querySelectorAll("[data-alege-sal]").forEach((b) => b.addEventListener("click", () => {
+    const s = stat.find((x) => String(x.id) === b.dataset.alegeSal);
+    if (intentie === "fluturas") nav.deschide("Fluturaș de salariu · " + s.nume, (c2) => ecranFluturasSalariat(c2, nav, t, s, an, luna), { lat: "tabel" });
+    else nav.deschide("Adeverință · " + s.nume, (c2) => formularAdeverinta(c2, nav, t, s.id, s.nume, an, luna, s.cor || ""), { lat: "tabel" });
+  }));
+}
+// fluturașul salariatului pe ecran: compoziția netului din statul lunii (aceeași cu fluturașul PDF) și descărcarea PDF-ului
+function ecranFluturasSalariat(corp, nav, t, s, an, luna) {
+  corp.innerHTML = `
+    <div class="rezumat-fix"><h2 class="pf-titlu">Fluturaș de salariu</h2>
+    <p class="pf-intro">${esc(s.nume || "salariat fără nume")} · luna ${_lunaTxt(an, luna)}</p></div>
+    <h3 class="pf-subtitlu">Compoziția netului</h3>
+    ${compozitieColoane(s) || `<p class="ecran-nota">Statul lunii nu are compoziția netului pentru acest salariat.</p>`}
+    <div class="bara-fixa"><p><button class="buton-primar" id="fl-pdf" data-actiune="GET /tenants/{tenant_id}/fluturas/{salariat_id}">Descarcă fluturașul (PDF)</button></p><div id="fl-msg"></div></div>`;
+  const compozitie = corp.querySelector("#ss-compozitie");
+  if (compozitie) tabeleDSAplica(compozitie);
+  const b = corp.querySelector("#fl-pdf");
+  b.addEventListener("click", async () => {
+    try { await descarca(`/tenants/${t.id}/fluturas/${s.id}?an=${an}&luna=${luna}`, `fluturas_${an}_${String(luna).padStart(2, "0")}.pdf`); }
+    catch (e) { refuzPeRand(b, (e && (e.mesaj || e.message)) || "eroare"); }
+  });
+}
+
 export async function deschideSalariati(nav, tenantId, per = null) {
   const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tenantId);
   if (!t) return;

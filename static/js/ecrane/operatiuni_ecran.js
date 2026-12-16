@@ -7,7 +7,7 @@ import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";   // [15.1, 721] ciorna formularului, pe server
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 13, 506 / 633] datele aduse de la ANAF țin de CUI-ul lor
-import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";   // [lotul 13, 551 / 548] refuzul care trimite în Date firmă are butonul lui
+import { butonSpreEcran } from "./ecran_destinatie.js?v=61e78bd817";   // [lotul 13, 551 / 548] refuzul care trimite în Date firmă are butonul lui
 import { actiuniRefuz, scoateActiuniRefuz } from "./coada_trimite.js?v=e98a682cd6";   // rândul de butoane de lângă caseta „NU s-a salvat”
 // [ajutor_contextual] mapare cheie operatiune -> ID functionalitate (semnul "?" dinamic)
 const _OP_AJUTOR = { avans:"F009", bacsis:"F010", leasing:"F056", asociati:"F039",
@@ -306,7 +306,10 @@ const REGISTRU = [
     C("client_nume", "Numele clientului", "text"),
     C("client_identificare", "Identificare client (CNP / act de identitate / CUI)", "text", { ajutor: "Obligatorie la livrarea de aur de investiții (art. 313 alin. (10))." }),
     C("document", "Documentul livrării (factura)", "text"),
+    C("greutate_g", "Greutatea unui lingou sau a unei plachete (grame)", "numar", { cond: { camp: "tip", val: ["lingou", "plancheta"] }, ajutor: "Lingourile și plachetele de cel mult 1 g nu sunt aur de investiții (art. 313 alin. (1) lit. a))." }),
+    DN("cotat", "Acceptat sau cotat pe piețele de metale prețioase", { cond: { camp: "tip", val: ["lingou", "plancheta"] }, ajutor: "Condiție obligatorie pentru lingouri și plachete (art. 313 alin. (1) lit. a))." }),
     C("an_emisie", "Anul emisiunii monedei", "numar", { cond: { camp: "tip", val: "moneda" }, ajutor: "Moneda de aur e de investiții dacă e emisă după 1800 (art. 313 alin. (1) lit. b))." }),
+    DN("curs_legal", "Monedă legală de schimb în statul de origine (acum sau în trecut)", { cond: { camp: "tip", val: "moneda" }, ajutor: "Condiție obligatorie pentru monede (art. 313 alin. (1) lit. b) pct. 3)." }),
     C("pret_unitar", "Prețul monedei", "numar", { cond: { camp: "tip", val: "moneda" } }),
     C("valoare_aur", "Valoarea aurului conținut", "numar", { cond: { camp: "tip", val: "moneda" }, ajutor: "Prețul nu poate depăși valoarea aurului cu mai mult de 80% (art. 313 alin. (1) lit. b))." }),
     DN("optiune_taxare", "Opțiune de taxare", { cond: { camp: "calitate_client", val: "PJ" }, ajutor: "Da: taxare inversă în locul scutirii — permisă numai către o persoană impozabilă (art. 313 alin. (4)–(5))." }),
@@ -802,7 +805,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=8176c6891b");
+      const { ecranJurnal } = await import("./firme.js?v=1da14530b4");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -942,7 +945,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         zonaRefuz.innerHTML = "";
         zonaRefuz.appendChild(cardRezumat({ text: "Firma aplică TVA la încasare: factura furnizorului se înregistrează în Facturi primite.", ton: "eroare",
           detalii: r.refuz, actiune: { eticheta: "Deschide Facturi primite", laClic: async () => {
-            const { primiteSPV } = await import("./facturi_ecran.js?v=be8ed96b3f");
+            const { primiteSPV } = await import("./facturi_ecran.js?v=f19cb32ef0");
             nav.deschide("Facturi primite", (c2) => primiteSPV(c2, nav, t.id, {}));
           } } }));
         inactiv(btn, "Nota nu se poate genera: factura se înregistrează în Facturi primite.");

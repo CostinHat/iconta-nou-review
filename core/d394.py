@@ -879,7 +879,7 @@ def calcul_d394(prof, perioada, date, manual=None):
                 avert.append(
                     "Operațiune N către partenerul „%s” (cod „%s”): codul e CUI de firmă, nu CNP de "
                     "persoană fizică. Categoria art.331 se cere la persoane fizice, iar un partener cu "
-                    "CUI de firmă declarat ca persoană fizică e respins de DUK (regula R233.4). Operațiunea "
+                    "CUI de firmă declarat ca persoană fizică e respins de DUK (DUK regula R233.4). Operațiunea "
                     "e în afara declarației; declar-o corect (persoană fizică fără CUI sau alt tip de "
                     "operațiune)." % (denP or "?", cuiP))
                 del op1[k]

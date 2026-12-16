@@ -47,7 +47,7 @@ def _d100(conn, schema, b):
                           {"cota": b["cota"]} if b.get("cota") is not None else None)
 
 def _d101(conn, schema, b):
-    # d101.genereaza() a fost rescris 16.07.2026 pe ANAF structura D101 VERSIUNE NECUNOSCUTA
+    # d101.genereaza() a fost rescris 16.07.2026 pe structura ANAF a D101, versiune neidentificată la rescriere
     # individual (nu D101G grup) - semnatura noua: (conn, schema, an, manual=None).
     # manual = suprascrieri optionale (venituri_totale, cheltuieli_totale etc.)
     manual = dict(b.get("date_extra") or {})
@@ -186,7 +186,7 @@ def _d108(conn, schema, b):   # impozit pe reprezentanta (anuala)
     return d108.genereaza(conn, schema, Perioada(b["an"], luna=12), b.get("manual") or {})
 
 
-def _d114(conn, schema, b):   # contributia asiguratorie pentru munca - CAM (lunara)
+def _d114(conn, schema, b):   # [17.5-A5, AC749] contributia asiguratorie 1% - lucratorii culturali profesionisti (semestriala)
     return d114.genereaza(conn, schema, Perioada(b["an"], luna=int(b["luna"])), b.get("manual") or {})
 
 
@@ -305,7 +305,7 @@ DECLARATII = {
     "d120": ("anual",       _d120),
     "d106": ("anual",       _d106),
     "d108": ("anual",       _d108),
-    "d114": ("lunar",       _d114),
+    "d114": ("semestrial",  _d114),   # [17.5-A5, AC749] ordinul comun 2.006/1.193/4.680/2023, anexa 2: semestrial (luna 6 / 12)
     "d130": ("anual",       _d130),
     "d318": ("anual",       _d318),
     "d603": ("anual",       _d603),
@@ -628,14 +628,15 @@ def valideaza_cerere(tip, body, per_efectiv=None):
             erori.append("D603 nu are ce genera: completează persoana fizică (CNP, nume), categoria de "
                          "exceptare, statul de asigurare (diferit de RO) și perioada de exceptare.")
 
-    # d114 (CAM pentru situatii ne-D112, MANUALA lunara): declarant + cel putin un contract (lucrator).
+    # d114 ([17.5-A5, AC749] contributia asiguratorie de 1% pe contractele cu lucratorii culturali profesionisti, MANUALA semestriala):
+    # declarant + cel putin un contract (lucrator).
     # Mesaj de CONTABIL (formularul din UI trimite mereu datele -> aici cade doar apelul API gol).
     # Regulile pe camp (cui_lucrator, venit/contributie > 0, campuri obligatorii) le da d114.erori_generare.
     if tip == "d114":
         m = body.get("manual")
         if not isinstance(m, dict) or not m.get("cif_declarant") or not m.get("contracte"):
             erori.append("D114 nu are ce genera: completează declarantul (CIF, denumire, adresă) și adaugă "
-                         "cel puțin un lucrator (contract) cu venitul și contribuția CAM.")
+                         "cel puțin un lucrător cultural profesionist (contract) cu valoarea contractului și contribuția de 1%.")
 
     # d318 (rambursare TVA din alt stat membru UE - Directiva 2008/9/CE, MANUALA / la cerere): perioada +
     # solicitant + IBAN de rambursare + activitate NACE + cel putin o factura de achizitie sau de import.
