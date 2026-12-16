@@ -1,6 +1,14 @@
 Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de lucru: §3 lotul, §4 deficiențele, §5 testarea, §6 publicarea, §7 datele cabinetului real, §8 raportul), apoi acest PREDARE_LANT.md, înainte de a începe.
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
+## LOTUL 17.5-K60 — 13 poziții (sesizările cabinetului AC831–AC834, AC837, AC838, AC856; dosarele 2 / 6 / 7: AC841–AC844, AC858, AC866), pe A4 publicat (71fea222)
+- STARE (16.12.2026, ~07:0x): poarta 2 VERDE pe C2 f808584d0bb9f55929524d0e354266739b9105e4 (2.859 teste; regresie 0; 39 / 540 / 7.209 s); poarta 1 pe C c47edde0 ROȘU (e2e_pilot_luna::test_pilot_29_balanta — celula contului 4111, AC834). «dupa» a.1 / a.2 trec; haiku_1 a.1 / a.2 «corespunde». Recepția C: core 16 / 16, Chromium 22 / 23. R12: 1 / 0 / 0 (C381, ca A4). Publicarea prin `publica_lot.sh`, fără migrare.
+- E = 71fea222 (17.5-A4 publicat). Ramura `lucru/lot17-5k60`, worktree `~/iconta_lot17_5k60`; lanțul `~/lant_K60/E` (testele arhitectului numai în arbore, necomise).
+- Baza nativă pe E: `docs/dovezi/17_5_K60/baza.json` (2.843 / 0, copia f16f7faf). «inainte» pe E: a.1 trece, a.2 pică. Copia de test: `~/.iconta/test.env` → `~/snapshot_17_5_K56_C` (neatinsă).
+- Validatorul D112 J27.0.8 (oficial, 03.11.2026) e instalat separat în `~/duk_K60/dist` (K60_DUK_DIST); `~/duk` și manifestul nu s-au atins — instalarea în `~/duk` + `anaf_surse/duk_instalat.json` rămân ale operatorului.
+- Rămân deschise: AC856 (încadrarea CIM-ului din 30.11, a cabinetului, termen 21.12.2026), AC842 la micro (C388), AC844 (DDL, C389); C386–C390. Următorul C liber: C391.
+- Raport `~/lot_17_5_K60_raport.md`, ZIP `~/lot_17_5_K60.zip`, dosar `~/dovezi_17_5_K60/` (recepția E / C, dosarul 2 E / P / C, DUK, probele).
+
 ## LOTUL 17.5-A4 — 32 de poziții (operațiuni, declarații, salarii, cabinet, lansare), pe K59 publicat (c367a62a)
 - STARE (15.12.2026, ~22:3x): poarta 2 VERDE pe C 58ba6525fe538a61164cd9d619cf24e89cfda4b0 (2.849 teste; regresie 0; 40 / 554 / 7.214 s); poarta 1 pe C2 1b87daa9 ROȘU (bara_jos H BB4, cabinet M a.15, F12 h.2; invalid test_AC711_garda_istorica). «dupa» a.1 / a.2: trec; haiku_1: «corespunde» / «corespunde». Publicarea prin `publica_lot.sh`, fără migrare.
 - E = c367a62a (17.5-K59 publicat). Ramura `lucru/lot17-5a4`, worktree `~/iconta_lot17_5a4`; lanțul `~/lant_A4/E` («inainte»), `~/lant_A4/R12` (măsurarea R12 cu registrul corectat local, commit de măsurare 11116a9d, nepublicat).

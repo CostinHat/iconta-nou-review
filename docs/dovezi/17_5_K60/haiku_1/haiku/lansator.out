@@ -1,0 +1,9 @@
+formular ([('a.1', 'trece', '')], 'trece')
+precompletare ([('a.2', 'trece', '')], 'trece')
+[haiku, instanța 1] cod 0
+**a.1:** Captura arată titlul „Salariat nou” în antetul formularului, deci descrierea se confirmă.
+
+**a.2:** Captura arată butonul „Preia datele ultimului contract” în partea vizibilă a formularului, iar banda de sus spune „Completează, numai la cerere, …”. Descrierea nu numește acțiunea, așa că judecata se bazează pe acest buton, care corespunde cu ce cere descrierea.
+
+[{"id": "a.1", "raspuns": "corespunde", "motiv": "În formular apare titlul „Salariat nou” în antet, cum cere descrierea."}, {"id": "a.2", "raspuns": "corespunde", "motiv": "În partea vizibilă apare butonul „Preia datele ultimului contract”, iar banda spune „numai la cerere”, deci acțiunea disponibilă la cererea contabilului se citește."}]
+răspunsuri: a.1=corespunde; a.2=corespunde | nejudecabile: 0 din 2
