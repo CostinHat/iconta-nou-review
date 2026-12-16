@@ -183,6 +183,59 @@ def tva_incheiata_la(cur, schema):
     return r[1].isoformat()
 
 
+def intervale_tva(cur, schema):
+    """[17.5-K61, AC885] Intervalele în care firma e înregistrată în scopuri de TVA, ca [de_la, sfârșit) (sfârșitul exclusiv: «până la» + 1
+    zi; None = în vigoare), lipite când se continuă (lunar până la 11.11, trimestrial de la 12.11 = un singur interval). Sursa: perioadele TVA
+    ale vectorului; fără ele, data înregistrării din Date firmă (`platitor_tva_anaf_inceput`, de la ea încolo). [] = nicio dată și niciun
+    interval: selecția declarației rămâne întreagă (AC866), nu se aproximează cu prima zi a lunii sau cu luna preluării. `schema` None =
+    conexiunea e deja pe schema firmei (search_path), ca la reconcilieri."""
+    q = (_s(schema) + ".") if schema else ""
+    with cur.connection.cursor() as c:
+        per = []
+        c.execute("SELECT to_regclass(%s)", (q + "vector_fiscal_perioade",))
+        if c.fetchone()[0] is not None:
+            c.execute("SELECT de_la, pana_la FROM %svector_fiscal_perioade WHERE obligatie = 'tva' ORDER BY de_la" % q)
+            per = [(r[0], (r[1] + _dt.timedelta(days=1)) if r[1] else None) for r in c.fetchall()]
+        if not per:
+            c.execute("SELECT to_jsonb(f) ->> 'platitor_tva_anaf_inceput' FROM %sfirma_profil f WHERE id = 1" % q)
+            r = c.fetchone()
+            if r and r[0]:
+                per = [(_dt.date.fromisoformat(str(r[0])[:10]), None)]
+    lipite = []
+    for de_la, sf in per:
+        if lipite and lipite[-1][1] is None:
+            break   # intervalul în vigoare le cuprinde pe cele de după el
+        if lipite and de_la <= lipite[-1][1]:
+            lipite[-1] = (lipite[-1][0], None if sf is None else max(sf, lipite[-1][1]))
+        else:
+            lipite.append((de_la, sf))
+    return lipite
+
+
+def fereastra_inregistrata(cur, schema, inceput, sfarsit):
+    """[17.5-K61, AC885] Fereastra perioadei fiscale a TVA [inceput, sfarsit) intersectată cu intervalul real de înregistrare în scopuri de
+    TVA (data de început inclusivă), pentru D300, D394 și controalele lor independente: aceleași date de exigibilitate / deducere și de
+    emitere / primire, numai în zilele în care firma e înregistrată (CF art. 310 alin. (10), art. 323 alin. (1)–(2); OPANAF 2194/2025, D394
+    pct. 1 lit. a) și b), persoanele înregistrate conform art. 316). -> (inceput, sfarsit) ca `datetime.date`. Fără dată și fără interval:
+    fereastra neschimbată. Fără nicio zi de înregistrare în perioadă: fereastra goală (inceput, inceput). Două intervale despărțite în aceeași
+    perioadă (scoatere din evidență și reînregistrare) nu se lipesc tăcut: refuz cu perioadele numite."""
+    inc = inceput if isinstance(inceput, _dt.date) else _dt.date.fromisoformat(str(inceput)[:10])
+    sf = sfarsit if isinstance(sfarsit, _dt.date) else _dt.date.fromisoformat(str(sfarsit)[:10])
+    intervale = intervale_tva(cur, schema)
+    if not intervale:
+        return inc, sf
+    bucati = [(max(inc, a), min(sf, b) if b else sf) for a, b in intervale]
+    bucati = [(a, b) for a, b in bucati if a < b]
+    if not bucati:
+        return inc, inc
+    if len(bucati) > 1:
+        raise ValueError("Perioada %s–%s cuprinde mai multe intervale de înregistrare în scopuri de TVA (%s): decontul nu se calculează "
+                         "pe zile în care firma nu era înregistrată. Verifică perioadele TVA din Date firmă › Vectorul fiscal." % (
+                             _data_ro(inc), _data_ro(sf - _dt.timedelta(days=1)),
+                             "; ".join("%s–%s" % (_data_ro(a), _data_ro(b - _dt.timedelta(days=1))) for a, b in bucati)))
+    return bucati[0]
+
+
 def d112(conn, schema):
     """[AC511] Periodicitatea D112 din vector: obligațiile salariale (412, 432, 480, 602) în vigoare și de când. None fără ele."""
     p = [x for x in lista(conn, schema) if x["obligatie"] in SALARIALE]

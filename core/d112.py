@@ -103,6 +103,8 @@ class RezultatD112:
     d_rec: int = 0
     rectificativa: object = None
     depunere_anterioara_nr: object = None
+    # [17.5-K61, AC856] salariații cu CIM fără nicio zi lucrătoare rămasă în lună, cu alegerea confirmată (sau None) și istoricul ei
+    cim_fara_zile: list = field(default_factory=list)
 
 
 def _cod_boala_acceptat(cod):
@@ -801,6 +803,7 @@ def calcul_d112(prof, salariati, an, luna):
         # [D1, lotul 07.10, 06.10.2026] toate valorile pe care build_xml le scrie pentru acest asigurat
         AS.append({
             "idx": idx, "cnp": s.get("cnp"), "nume": s.get("nume"), "prenume": s.get("prenume"),
+            "cim_fara_zile": bool(s.get("cim_fara_zile")),   # [17.5-K61, AC856] cazul cu alegerea contabilului (avertismentul lui e altul)
             "dataang": dataang, "casa_sn": casa_sn, "asigexc": asigexc,
             "motiv_exc": _d112int(s.get("motiv_exceptare")) if asigexc == 1 else None,   # d112_motivexc_v1
             "pensionar": asigexc == 1 and _d112int(s.get("motiv_exceptare")) == MOTIV_EXCEPTARE_PENSIONAR,   # [C97] B1_2
@@ -858,6 +861,8 @@ def calcul_d112(prof, salariati, an, luna):
     # caseta 9) nu e demonstrată de corpus pentru un CIM început în zi nelucrătoare; nu se schimbă nici pontajul, nici data. Contabilul
     # primește cazul numit, înainte de depunere (verdict PARȚIAL, DECIZII 17.5-K60).
     for x in AS:
+        if x["cim_fara_zile"]:   # [17.5-K61, AC856] CIM fără zi lucrătoare rămasă: alegerea contabilului (`genereaza`), nu avertismentul general
+            continue
         if not x["ore_lucr"] and not x["b1_7"] and not x["zile"] and not x["brute"]:
             av.append("D112 %02d/%d: %s %s (CIM din %s) nu are nicio oră lucrată sau suspendată și niciun venit în lună. Validatorul ANAF "
                       "refuză persoana asigurată la șomaj fără ore (DUK regula S35.2). Verifică încadrarea lunii cu documentele "
@@ -1371,6 +1376,186 @@ def _an_luna(perioada):
     return int(perioada.an), int(perioada.luna)
 
 
+# ============================================================
+#  [17.5-K61, AC856] CIM fără nicio zi lucrătoare rămasă în luna raportată: alegerea contabilului
+# ============================================================
+#: cele două alegeri, cu textele de pe ecran (numele accesibile ale butoanelor radio)
+ALEGERI_CIM = {"exclude": "nu intră în declarația lunii; apare din luna următoare", "include": "rămâne în declarație"}
+DOCUMENT_ALEGERE = "d112_alegere"   # `jurnal_actiuni.document_tip`; referința = „AAAA-LL/<id salariat>”
+COD_ALEGERE = "D112_ALEGERE_CIM"
+#: [temei_17_5_K61.md] OPANAF 605/2026, instrucțiunile anexei 1.2: începuturile secțiunilor A și B (anaf_surse/opanaf_605_2026_d112.txt:2489,
+#: :2696), citate pe ecran; niciuna nu tranșează explicit cazul CIM-ului activ numai într-o zi nelucrătoare, fără ore și fără venit
+SECTIUNEA_A = ("Se completează cu datele pentru asiguraţii care realizează în luna de raportare numai venituri din salarii şi/sau "
+               "asimilate salariilor")
+SECTIUNEA_B = "Se completează numai dacă salariatul nu se încadrează la secţiunea A"
+#: DUK J27.0.8 (rularea validatorului, temei_17_5_K61.md): regula care respinge persoana asigurată la șomaj fără ore lucrate sau suspendate
+REGULA_S352 = "S35.2: dacă baza_AJAS=true, atunci B1_6 + B1_7 > 0"
+#: bani de orice fel care fac din lună una cu drept salarial: oricare nenul scoate persoana din caz (statul și D112 o tratează obișnuit)
+_DREPTURI_SALARIALE = ("brut", "cas", "cass", "impozit", "cam", "elemente_variabile", "exces_diurna", "venit_cm", "tichet_vacanta",
+                       "tichet_cultural", "tichet_cresa", "cadou_taxabil", "exces_vacanta")
+
+
+def _ref_alegere(an, luna, sid):
+    return "%04d-%02d/%d" % (int(an), int(luna), int(sid))
+
+
+def cim_fara_zile(salariati, an, luna):
+    """PURĂ. [17.5-K61, AC856] Salariații din `pull` al căror CIM începe în luna raportată și care nu mai au nicio zi lucrătoare în lună după
+    programul lor (calendarul aplicației: luni–vineri, fără sărbătorile legale — 30.11.2026, Codul muncii art. 139 alin. (1)), fără zile
+    suspendate, fără concediu medical și fără niciun ban cuvenit în lună (salariu, elemente variabile, diurnă, tichete, contribuții).
+    -> [{id, nume, prenume, data_angajare (ISO), data_ro, zile_lucratoare_ramase: 0}]. Orice zi lucrătoare rămasă sau orice drept
+    salarial scoate persoana din caz: declarația o tratează ca până acum, fără întrebare."""
+    prefix = "%04d-%02d-" % (int(an), int(luna))
+    out = []
+    for s in salariati or []:
+        da = str(s.get("data_angajare") or "")[:10]
+        if not da.startswith(prefix) or s.get("id") is None:
+            continue
+        if int(s.get("zile_active") or 0) or int(s.get("zile_suspendate") or 0) or int(s.get("zile_cm") or 0) or s.get("cm"):
+            continue
+        if any(float(s.get(k) or 0) for k in _DREPTURI_SALARIALE):
+            continue
+        out.append({"id": int(s["id"]), "nume": s.get("nume") or "", "prenume": s.get("prenume") or "", "data_angajare": da,
+                    "data_ro": _d112_data(da), "zile_lucratoare_ramase": 0})
+    return out
+
+
+def _tenant_al_schemei(cur, schema):
+    cur.execute("SELECT id FROM public.tenants WHERE schema_name = %s", (schema,))
+    r = cur.fetchone()
+    return (r["id"] if isinstance(r, dict) else r[0]) if r else None
+
+
+def alegeri_confirmate(conn, schema, an, luna):
+    """[17.5-K61, AC856] Alegerile confirmate pentru luna (an, luna), din jurnalul acțiunilor firmei (`document_tip` d112_alegere): pe id-ul
+    salariatului (text) -> {alegere: „exclude” / „include” (ultima confirmare), istoric: evenimentele în ordine, cu operatorul și momentul}.
+    Firma fără rând în `public.tenants` (schemele probelor) n-are alegeri."""
+    from core import jurnal_actiuni as _ja
+    with conn.cursor() as cur:
+        tid = _tenant_al_schemei(cur, schema)
+        if tid is None:
+            return {}
+        ev = _ja.evenimente_document(cur, tid, DOCUMENT_ALEGERE, "%04d-%02d/" % (int(an), int(luna)))
+    out = {}
+    for e in ev:
+        sid = str(e["document_ref"]).split("/", 1)[1]
+        fel = str(e["felul"] or "").replace("d112_", "", 1)
+        if fel not in ALEGERI_CIM:
+            continue
+        x = out.setdefault(sid, {"alegere": None, "istoric": []})
+        x["alegere"] = fel
+        x["istoric"].append({"moment": e["moment"], "alegere": fel, "text": ALEGERI_CIM[fel], "operator": e["operator"],
+                             "nume_operator": e["nume_operator"]})
+    return out
+
+
+def confirma_alegeri(conn, schema, tenant_id, an, luna, alegeri, ctx):
+    """[17.5-K61, AC856] Consemnează alegerile contabilului (`manual.alegeri_cim_fara_zile` = {id salariat (text): „exclude” / „include”})
+    în jurnalul acțiunilor firmei, pe conexiunea dată (tranzacția cererii): salariatul trebuie să fie al firmei și să fie, acum, în cazul CIM-ului fără zile
+    lucrătoare rămase (eligibilitatea se recalculează, nu se ia de pe ecran). Confirmările pe aceeași cheie (firmă, lună, salariat) se
+    serializează (zăvor de tranzacție); o alegere identică cu ultima confirmată nu mai scrie nimic. -> numărul evenimentelor scrise."""
+    from core import erori as _erori, jurnal_actiuni as _ja
+    from core.common import Perioada
+    if not isinstance(alegeri, dict) or not alegeri:
+        raise _erori.DateInvalide("Alegerea D112 e goală: alege, pentru fiecare salariat numit, una dintre cele două variante.")
+    norm = {}
+    for k, v in alegeri.items():
+        if not re.fullmatch(r"[0-9]{1,12}", str(k)) or v not in ALEGERI_CIM:
+            raise _erori.DateInvalide("Alegerea D112 nu se înțelege: pentru fiecare salariat se trimite „exclude” sau „include”.")
+        norm[int(k)] = v
+    with conn.cursor() as cur:
+        cur.execute("SELECT id FROM salariati WHERE id = ANY(%s)", (sorted(norm),))
+        ai_firmei = {(r["id"] if isinstance(r, dict) else r[0]) for r in cur.fetchall()}
+    straini = sorted(set(norm) - ai_firmei)
+    if straini:
+        raise _erori.DateInvalide("Alegerea D112 privește un salariat care nu e al acestei firme (nr. %s): nu se consemnează nimic."
+                                  % ", ".join(str(x) for x in straini))
+    _prof, sal = pull(conn, schema, Perioada(an=int(an), luna=int(luna)))
+    elig = {e["id"]: e for e in cim_fara_zile(sal, an, luna)}
+    nu = sorted(sid for sid in norm if sid not in elig)
+    if nu:
+        nume = {s["id"]: ("%s %s" % (s.get("nume") or "", s.get("prenume") or "")).strip() for s in sal}
+        raise _erori.DateInvalide("Alegerea D112 %02d/%d nu se consemnează: %s nu mai are un CIM început în lună fără nicio zi lucrătoare "
+                                  "rămasă (are zile lucrătoare, ore sau un drept salarial în lună, ori nu e activ în lună). Reia "
+                                  "declarația: aplicația recalculează cine trebuie ales." % (
+                                      int(luna), int(an), ", ".join(nume.get(x) or ("salariatul nr. %d" % x) for x in nu)))
+    scrise = 0
+    with conn.cursor() as cur:
+        for sid in sorted(norm):
+            ref = _ref_alegere(an, luna, sid)
+            cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("%s:%s:%s" % (DOCUMENT_ALEGERE, tenant_id, ref),))
+            cur.execute("SELECT felul FROM public.jurnal_actiuni WHERE firma_id = %s AND document_tip = %s AND document_ref = %s "
+                        "ORDER BY id DESC LIMIT 1", (tenant_id, DOCUMENT_ALEGERE, ref))
+            r = cur.fetchone()
+            if r and (r["felul"] if isinstance(r, dict) else r[0]) == "d112_" + norm[sid]:
+                continue
+            _ja.inregistreaza(cur, felul="d112_" + norm[sid],
+                              descriere="D112 %02d/%d, salariatul nr. %d (CIM fără zile lucrătoare rămase în lună): %s — alegerea contabilului"
+                                        % (int(luna), int(an), sid, ALEGERI_CIM[norm[sid]]),
+                              uid=(ctx or {}).get("uid"), rol=(ctx or {}).get("rol"), tenant_id=tenant_id,
+                              document_tip=DOCUMENT_ALEGERE, document_ref=ref)
+            scrise += 1
+    return scrise
+
+
+def _aplica_alegerile(conn, schema, salariati, an, luna):
+    """[17.5-K61, AC856] (salariații declarației, cazurile cu alegerea lor): persoanele cu alegerea confirmată „exclude” ies din declarația
+    lunii (statul, contractul și pontajul rămân neschimbate); celelalte rămân, marcate ca să nu primească și avertismentul general."""
+    elig = cim_fara_zile(salariati, an, luna)
+    if not elig:
+        return salariati, []
+    alegeri = alegeri_confirmate(conn, schema, an, luna)
+    cazuri = []
+    for e in elig:
+        a = alegeri.get(str(e["id"])) or {}
+        cazuri.append(dict(e, alegere=a.get("alegere"), istoric=a.get("istoric") or [], optiuni=dict(ALEGERI_CIM), regula=REGULA_S352,
+                           sectiunea_a=SECTIUNEA_A, sectiunea_b=SECTIUNEA_B))
+    excluse = {c["id"] for c in cazuri if c["alegere"] == "exclude"}
+    ids = {e["id"] for e in elig}
+    for s in salariati:
+        if s.get("id") in ids:
+            s["cim_fara_zile"] = True
+    return [s for s in salariati if s.get("id") not in excluse], cazuri
+
+
+def mesaj_alegere_lipsa(cazuri, an, luna):
+    """[17.5-K61, AC856] Fraza refuzului când lipsesc alegeri: cine, ce dată, de ce (S35.2) și ce are de făcut contabilul."""
+    cine = "; ".join("%s %s (CIM din %s, 0 zile lucrătoare rămase în lună)" % (c["nume"], c["prenume"], c["data_ro"]) for c in cazuri)
+    return ("D112 %02d/%d nu se generează și nu se validează până nu alegi pentru %s: fără ore lucrate sau suspendate, validatorul ANAF "
+            "respinge declarația cu %s. Alege «%s» sau «%s» și apasă „Confirmă alegerea”." % (
+                int(luna), int(an), cine, REGULA_S352, ALEGERI_CIM["exclude"], ALEGERI_CIM["include"]))
+
+
+def _refuz_alegere_cls():
+    from core.erori import RefuzGenerare
+
+    class RefuzAlegereCim(RefuzGenerare):
+        """[17.5-K61, AC856] Refuzul generării / validării / intrării în «De depus» cât lipsește alegerea pentru un CIM fără zile lucrătoare:
+        ecranul primește persoanele, datele și regula, ca să arate alegerea înaintea oricărui XML."""
+        TIP = "D112"
+
+        def __init__(self, cazuri, an, luna):
+            super().__init__(mesaj_alegere_lipsa(cazuri, an, luna))
+            self.cazuri, self.an, self.luna = cazuri, int(an), int(luna)
+
+        def detaliu(self):
+            d = dict(super().detaliu())
+            d.update(cod=COD_ALEGERE, an=self.an, luna=self.luna, regula=REGULA_S352, sectiunea_a=SECTIUNEA_A, sectiunea_b=SECTIUNEA_B,
+                     optiuni=dict(ALEGERI_CIM), persoane=[{k: c.get(k) for k in ("id", "nume", "prenume", "data_angajare", "data_ro",
+                                                                                  "zile_lucratoare_ramase", "alegere", "istoric")}
+                                                          for c in self.cazuri])
+            return d
+    return RefuzAlegereCim
+
+
+def refuz_alegere_lipsa(res):
+    """[17.5-K61, AC856] Refuzul (excepție de ridicat) când rezultatul D112 are cazuri fără alegere confirmată; None altfel."""
+    lipsa = [c for c in (getattr(res, "cim_fara_zile", None) or []) if not c.get("alegere")]
+    if not lipsa:
+        return None
+    return _refuz_alegere_cls()(getattr(res, "cim_fara_zile", None) or lipsa, res.an, res.luna)
+
+
 def genereaza(conn, schema, perioada):
     """(xml, RezultatD112) — contractul uniform A1: pull -> erori_generare -> calcul_d112 -> build_xml."""
     an, luna = _an_luna(perioada)
@@ -1400,7 +1585,16 @@ def genereaza(conn, schema, perioada):
     # contributiile emise B4_8/B4_6 inapoi in salariati), apoi reconciliem ce PLEACA la ANAF. Inainte poarta
     # vedea PRE-emisia din pull (blind-spot pe layerul de emisie - descoperit pe CM). Divergenta = HARD-BLOCK
     # care numeste ambele valori. Vezi core/d112_reconciliere.py.
+    # [17.5-K61, AC856] CIM fără nicio zi lucrătoare rămasă: alegerea confirmată a contabilului decide dacă persoana intră în luna aceasta
+    salariati, _cazuri = _aplica_alegerile(conn, schema, salariati, an, luna)
     calc = calcul_d112(prof, salariati, an, luna)
+    calc.rezultat.cim_fara_zile = _cazuri
+    for c in _cazuri:
+        if c["alegere"] == "include":
+            calc.rezultat.avertismente.append(
+                "D112 %02d/%d: %s %s (CIM din %s, 0 zile lucrătoare rămase) rămâne în declarație, cum a ales contabilul: validatorul ANAF "
+                "respinge declarația cu %s, deci nu se poate pune în «De depus». Poți schimba alegerea din Declarații › D112."
+                % (luna, an, c["nume"], c["prenume"], c["data_ro"], REGULA_S352))
     from core import rectificativa as _rect
     _rect.aplica(calc.rezultat, _rect.stabileste(conn, schema, "d112", an, luna))   # [C77]
     xml = build_xml(calc)

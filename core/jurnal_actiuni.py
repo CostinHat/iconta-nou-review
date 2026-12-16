@@ -299,6 +299,22 @@ def lista(cur, perimetru, f, dupa=None, limita=PE_PAGINA):
     return {"randuri": out, "total": total, "urmatorul": urm}
 
 
+def evenimente_document(cur, tenant_id, document_tip, prefix_ref):
+    """[17.5-K61, AC856] Evenimentele unei firme pe un fel de document, cu referința care începe cu `prefix_ref`, în ordinea în care s-au
+    scris (cel mai vechi întâi), cu operatorul (codul și numele valabil atunci) și momentul. -> [dict] (aceleași chei ca `lista`)."""
+    pref = str(prefix_ref).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    cur.execute(_SELECT + " WHERE j.firma_id = %s AND j.document_tip = %s AND j.document_ref LIKE %s ORDER BY j.id",
+                (tenant_id, document_tip, pref))
+    cols = [d[0] for d in cur.description]
+    out = []
+    for r in cur.fetchall():
+        r = dict(r) if isinstance(r, dict) else dict(zip(cols, r))
+        out.append({"id": r["id"], "moment": r["moment"].isoformat(), "autor": r["autor"], "operator": cod_afisat(r["cod_operator"]),
+                    "nume_operator": r["nume_operator"], "felul": r["felul"], "document_tip": r["document_tip"],
+                    "document_ref": r["document_ref"], "descriere": r["descriere"]})
+    return out
+
+
 def toate(cur, perimetru, f, plafon=5000):
     """Selecția întreagă (PDF-ul): aceleași filtre și drepturi, fixate la începutul descărcării (o singură interogare)."""
     out, dupa = [], None

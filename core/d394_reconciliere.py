@@ -378,6 +378,9 @@ def reconciliaza(conn, perioada, res, manual=None):
             "reconstituirea din facturi nu le cuprinde." % _cate(len(ops), "operațiune", "operațiuni"), perioada.an, perioada.luna)}
     from core import common as _c  # [fix trim 06.08.2026]
     _inc, _sf = _c.fereastra_tva(perioada, _c.perioada_tva_tip(res.prof))
+    from core import vector_fiscal_perioade as _vfp   # [17.5-K61, AC885] aceleași zile de înregistrare în scopuri de TVA ca `d394.pull`
+    with conn.cursor() as _cur:
+        _inc, _sf = _vfp.fereastra_inregistrata(_cur, None, _inc, _sf)
     cale2 = _agrega_independent(conn, perioada, _inc, _sf)
     div = _confrunta(res.rezumat2, cale2)
     div += _confrunta_incasari(res, _incasari_independent(conn, _inc, _sf))

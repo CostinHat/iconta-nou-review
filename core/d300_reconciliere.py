@@ -297,15 +297,22 @@ def _confrunta_ajustari(conn, inceput, sfarsit, res):
              "generator": gen, "cale2": cale2, "diferenta": gen - cale2}]
 
 
+def _fereastra(conn, perioada, res):
+    """Fereastra generatorului: perioada fiscală a TVA (trimestrial -> tot trimestrul) strânsă la zilele înregistrării în scopuri de TVA
+    ([17.5-K61, AC885], `vector_fiscal_perioade.fereastra_inregistrata`, aceeași funcție ca `d300.pull`)."""
+    from core import common as _c, vector_fiscal_perioade as _vfp
+    with conn.cursor() as cur:
+        return _vfp.fereastra_inregistrata(cur, None, *_c.fereastra_tva(perioada, _c.perioada_tva_tip(res.prof)))
+
+
 def reconciliaza(conn, perioada, res, manual=None):
     """Recalculeaza independent si confrunta. NU ridica - intoarce raportul.
     {"acoperit": bool, "neacoperit": afirmatie|None, "divergente": [...], "sarite": [...]}"""
     manual_keys = set((manual or {}).keys())
-    from core import common as _c  # [fix trim 06.08.2026]
     if res.prof.get("tva_la_incasare"):
         # [lotul 11, C76] ajustările de taxă din note se confruntă și la TVA la încasare (exigibilitatea pe decontări nu le atinge). Fără
         # periodicitate în profil nu există fereastră — generatorul refuză oricum profilul (`d300.erori_generare`), deci nu e ce confrunta
-        aj_div = (_confrunta_ajustari(conn, *_c.fereastra_tva(perioada, _c.perioada_tva_tip(res.prof)), res)
+        aj_div = (_confrunta_ajustari(conn, *_fereastra(conn, perioada, res), res)
                   if res.prof.get("tip_decont") else [])
         return {"acoperit": False, "divergente": aj_div, "sarite": [],
                 "neacoperit": _af.necunoastere_pe_luna(
@@ -313,7 +320,7 @@ def reconciliaza(conn, perioada, res, manual=None):
                     "TVA la încasare: TVA-ul devine exigibil la încasare, nu la emitere, deci "
                     "reconcilierea pe facturile emise nu se aplică.",
                     perioada.an, perioada.luna)}
-    inceput, sfarsit = _c.fereastra_tva(perioada, _c.perioada_tva_tip(res.prof))  # fereastra pe perioada TVA (trimestrial -> tot trimestrul), ca generatorul
+    inceput, sfarsit = _fereastra(conn, perioada, res)  # fereastra pe perioada TVA (trimestrial -> tot trimestrul), ca generatorul
     aj_div = _confrunta_ajustari(conn, inceput, sfarsit, res)   # [lotul 11, C76]
     col, ded = _agrega_independent(conn, inceput, sfarsit)
     # [B1] deducere amanata (furnizor la incasare) cu PLATA in perioada: generatorul include deducerea pe

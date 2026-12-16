@@ -313,11 +313,10 @@ def diferenta_tva_decont(conn, schema, an, luna):
     """None când nu se aplică (firma nu plătește TVA, luna nu încheie perioada fiscală, D300 nu se poate genera); altfel {colectata_carte,
     colectata_decont, deductibila_carte, deductibila_decont, diferente: [(cont, carte, decont)]}. Mișcările fiscale din carte (notele
     VALIDATE din fereastra perioadei, fără regularizarea 4427 / 4426) se rotunjesc la leu, ca decontul (ROUND_HALF_UP), și se compară cu
-    rd. 17 (TVA colectată) și rd. 27 (TVA dedusă) ale aceluiași D300 pe care îl generează declarația. Sumele brute: o notă de taxare
+    R17_2 (TVA colectată) și TVA dedusă după art. 298 (R28_2, [17.5-K61, AC885]) ale aceluiași D300 pe care îl generează declarația. Sumele brute: o notă de taxare
     inversă lipsă dă diferența pe ambele conturi, chiar dacă efectul net e zero."""
     import psycopg2.extras as _E
     from decimal import ROUND_HALF_UP
-    from core import d300 as _d300
     from core.common import Perioada, fereastra_tva, perioada_tva_tip
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
         if not sfarsit_de_perioada_tva(cur, schema, an, luna):
@@ -331,7 +330,12 @@ def diferenta_tva_decont(conn, schema, an, luna):
     with conn.cursor() as cur:
         cur.execute("SAVEPOINT k57_tva_decont")   # generarea e o citire: un refuz al ei nu strică tranzacția închiderii
     try:
-        _xml, res = _d300.genereaza(conn, schema, Perioada(an, luna=luna))
+        # [17.5-K61, AC885] cartea se citește în aceleași zile ca decontul: numai cele ale înregistrării în scopuri de TVA
+        from core import vector_fiscal_perioade as _vfp
+        with conn.cursor() as cur:
+            inc, sf = _vfp.fereastra_inregistrata(cur, schema, inc, sf)
+        from core.control_incrucisat import decont_d300_regenerat
+        _xml, res = decont_d300_regenerat(conn, schema, an, luna)
     except Exception:   # decontul nu se poate genera (profil incomplet, perioadă refuzată): comparația nu are termen, nu e diferență
         with conn.cursor() as cur:
             cur.execute("ROLLBACK TO SAVEPOINT k57_tva_decont")
@@ -352,8 +356,10 @@ def diferenta_tva_decont(conn, schema, an, luna):
         col, ded = cur.fetchone()
     leu = lambda x: Decimal(str(x or 0)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)   # noqa: E731
     R = getattr(res, "R", None) or {}
+    # [17.5-K61, AC885] deductibila din decont = taxa cu drept de deducere (R28_2, după art. 298), aceeași ca în Control fiscal și în coadă
+    from core.control_incrucisat import tva_dedusa_comparabila as _ded_comp
     out = {"colectata_carte": leu(col), "colectata_decont": leu(R.get("R17_2", 0)),
-           "deductibila_carte": leu(ded), "deductibila_decont": leu(R.get("R27_2", 0))}
+           "deductibila_carte": leu(ded), "deductibila_decont": leu(_ded_comp(R)[1])}
     out["diferente"] = [(c, out[k + "_carte"], out[k + "_decont"]) for c, k in (("4427", "colectata"), ("4426", "deductibila"))
                         if out[k + "_carte"] != out[k + "_decont"]]
     return out

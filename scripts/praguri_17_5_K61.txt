@@ -1,0 +1,48 @@
+produs
+lot: 17.5-K61
+max hook 69
+max poarta_verificator 51
+max poarta_pytest 760
+max poarta_plasa 8799
+runde_verificator_max: 2
+sursa pragurilor 17.5-K61: generate de scripts/praguri_automate.py la 2026-12-16T17:21:04+02:00 din .lot_jurnal.log; loturi folosite: 17.5-A4, 17.5-K60, 17.5-A5 (3)
+  hook: maxim 57 s (lotul 17.5-A5, rularea 2699541-1797407445373) din 15 rulari complete, 0 rulari «intrerupt» ignorate, prag 69 s
+  poarta_verificator: maxim 42 s (lotul 17.5-A4, rularea 3804646-1797347787625) din 8 rulari complete, 0 rulari «intrerupt» ignorate, prag 51 s
+  poarta_pytest: maxim 633 s (lotul 17.5-A4, rularea 143615-1797358326623) din 8 rulari complete, 0 rulari «intrerupt» ignorate, prag 760 s
+  poarta_plasa: maxim 7332 s (lotul 17.5-A5, rularea 3440780-1797423739360) din 8 rulari complete, 0 rulari «intrerupt» ignorate, prag 8799 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+fisiere_permise:
+  DECIZII.md
+  DEFICIENTE.md
+  PREDARE_LANT.md
+  core/d112.py
+  core/repo_d112.py
+  core/d112_reconciliere.py
+  core/repo_d112_reconciliere.py
+  core/declaratii_api.py
+  core/uc_declaratii.py
+  core/jurnal_actiuni.py
+  core/uc_jurnal_actiuni.py
+  core/pontaj.py
+  core/salarizare.py
+  core/stat_plata_api.py
+  static/js/ecrane/declaratii.js
+  core/d300.py
+  core/d394.py
+  core/d300_reconciliere.py
+  core/d394_reconciliere.py
+  core/repo_d300.py
+  core/repo_d394.py
+  core/repo_d300_reconciliere.py
+  core/repo_d394_reconciliere.py
+  core/inchidere_an.py
+  core/uc_comun.py
+  core/control_incrucisat.py
+  core/uc_coada.py
+  core/vector_fiscal_perioade.py
+  core/test_regresii_17_5_K60.py
+  frontend_test/e2e/e2e_receptie_17_5_K60.py (exclus din plasa: test de recepție K60, martori AC856)
+  core/test_regresii_17_5_K61.py (nou)
+  docs/dovezi/17_5_K61/ (nou)
+  frontend_test/e2e/e2e_receptie_17_5_K61.py (nou; exclus din plasa: test de recepție al lotului, rulare separată E/C)
+  scripts/praguri_17_5_K61.txt (nou)

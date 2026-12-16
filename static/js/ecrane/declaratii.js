@@ -643,9 +643,14 @@ async function pas2(corp, nav) {
   const _T0 = performance.now();
   corp.innerHTML = `<p class="ecran-nota" id="dec-se-genereaza" role="status" aria-busy="true">Se generează ${esc(String(S.tip || "").toUpperCase())}… apoi se validează cu validatorul ANAF (DUK). Poate dura până la un minut.</p>`;
   const body = corpGenerare();
+  // [17.5-K61, AC856] alegerea confirmată pentru CIM-ul fără zile lucrătoare pleacă o singură dată, cu cererea de după „Confirmă alegerea”;
+  // corpul validat (`S.corpValidat`) rămâne cel al declarației: alegerea stă de acum în jurnalul firmei, nu în ecran
+  const alegeri = S.tip === "d112" ? S.alegeriD112 : null;
+  S.alegeriD112 = null;
+  const cerere = alegeri ? { ...body, manual: { ...(body.manual || {}), alegeri_cim_fara_zile: alegeri } } : body;
 
   try {
-    S.rezultat = await api.post(`/declaratii/${S.tip}/valideaza`, body);
+    S.rezultat = await api.post(`/declaratii/${S.tip}/valideaza`, cerere);
     S.durataGenerare = Math.round(performance.now() - _T0);
   } catch (e) {
     S.inGenerare = false;
@@ -666,6 +671,7 @@ async function pas2(corp, nav) {
     // deschis (nota de dividende în ciornă -> Registrul jurnal, în luna ei) și / sau ecranul (Date firmă → Asociați)
     const _det = (e && e.detaliu && typeof e.detaliu === "object") ? e.detaliu : {};
     if (_det.cod === "RECTIFICATIVA_DE_CONFIRMAT" || _det.cod === "RECTIFICATIVA_FARA_DIFERENTE") { randeazaDiferenteRectificativa(corp, nav, _det); return; }
+    if (_det.cod === "D112_ALEGERE_CIM") { randeazaAlegereD112(corp, nav, _det); return; }   // [17.5-K61, AC856] alegerea înaintea oricărui XML
     const _zEr = corp.querySelector(".dec-eroare");
     if (_zEr && (_det.note || []).length) legaturiNote(_zEr, S.tenant_id, _det.note);
     if (_zEr && _det.ecran) butonSpreEcran(_zEr, _det.ecran, nav, S.tenant_id, { clasa: "buton-secundar", inapoiLa: "declarație", camp: _det.camp_ecran || null });
@@ -716,6 +722,7 @@ async function pas2(corp, nav) {
     ${S.tip === "d390" ? '<div id="dec-d390-clasif"></div>' : ""}
     ${S.tip !== "d390" && S.tip !== "d300" ? _zonaFormular() : ""}
     <div id="dec-rezultat">
+    ${S.tip === "d112" ? _blocAlegeriD112(S.rezultat.cim_fara_zile) : ""}
     ${blocANAF}
     ${constat.length ? `<div class="caseta-info">
         <div class="ci-mesaj" style="font-weight:600;margin-bottom:6px">Constatări (${constat.length})</div>
@@ -754,6 +761,12 @@ async function pas2(corp, nav) {
     <p class="ecran-nota">${esc(S.rezultat.limita || "")}</p>
   `;
   legaSemnale(corp);   // [17.5-Q8, DS.6] „▾ detalii” al avertismentelor lungi
+  const _bSchimba = corp.querySelector("#dec-d112-schimba");   // [17.5-K61, AC856] schimbarea explicită a alegerii confirmate
+  if (_bSchimba) _bSchimba.addEventListener("click", () => {
+    const l = S.rezultat.cim_fara_zile || [];
+    randeazaAlegereD112(corp, nav, { persoane: l, optiuni: (l[0] || {}).optiuni, regula: (l[0] || {}).regula,
+      sectiunea_a: (l[0] || {}).sectiunea_a, sectiunea_b: (l[0] || {}).sectiunea_b });
+  });
   // [17.5-Q10, F035] documentele din spatele avertismentelor, grupate după cauză: fiecare grup cu legăturile lui (factura / nota), sub avertismente;
   // avertismentele nu opresc depunerea (ce o oprește e caseta de lângă „Trimite în coadă”)
   const _grupe = S.rezultat.documente_avertismente || [];
@@ -833,6 +846,72 @@ function randeazaDiferenteRectificativa(corp, nav, d) {
   corp.querySelector("#dec-rect-inapoi").addEventListener("click", () => nav.inapoiPas());   // [485] înapoi la alegerea declarației, pe traseu
   const bG = corp.querySelector("#dec-rect-genereaza");
   if (bG) bG.addEventListener("click", () => { S.rectConfirmata = { cheie: _cheieRect(), amprenta: d.amprenta }; regenereaza(corp, nav); });
+}
+
+// [17.5-K61, AC856] CIM început în lună fără nicio zi lucrătoare rămasă (30.11.2026, sărbătoare legală): fără ore lucrate sau suspendate,
+// DUK respinge D112 cu S35.2, iar instrucțiunile nu tranșează cazul (răspunsul ANAF e cerut de cabinet). Înainte de generare și de validare,
+// contabilul vede persoana, data, cele 0 zile, regula, secțiunile A și B, și alege explicit, fără preselecție, pentru fiecare persoană;
+// „Confirmă alegerea” trimite alegerea pe ruta existentă (`manual.alegeri_cim_fara_zile`), serverul o consemnează în jurnalul firmei.
+function _numeD112(p) { return [p.nume, p.prenume].filter(Boolean).join(" "); }
+
+function _alegereD112Html(p, opt) {
+  const persoana = _numeD112(p);
+  const acum = p.alegere ? ` Alegerea confirmată acum: «${esc(opt[p.alegere] || "")}».` : "";
+  return `<form class="dec-alegere-pers" data-salariat="${esc(String(p.id))}">
+      <p class="ecran-nota"><b>${esc(persoana)}</b> — contract individual de muncă din <b>${esc(p.data_ro || "")}</b>: 0 zile lucrătoare rămase în lună după programul lui, 0 ore lucrate, 0 ore suspendate, venit 0.${acum}</p>
+      <div role="radiogroup" aria-label="Alegerea pentru ${esc(persoana)}">
+        <label class="set-bifa"><input type="radio" name="d112-alegere" value="exclude"> <span>${esc(opt.exclude || "")}</span></label>
+        <label class="set-bifa"><input type="radio" name="d112-alegere" value="include"> <span>${esc(opt.include || "")}</span></label>
+      </div>
+    </form>`;
+}
+
+function randeazaAlegereD112(corp, nav, d) {
+  const pers = d.persoane || [];
+  const opt = d.optiuni || {};
+  const f0 = corp.closest(".fereastra"); if (f0) f0.classList.add("fer-larg");
+  corp.innerHTML = `
+    <div class="rezumat-fix">${_titluPas2()}<p class="mig-intro">Pasul 2 din 3 — <b>D112</b> · ${esc(etPerioada())}: alege, înainte de generare, pentru fiecare persoană de mai jos</p></div>
+    <div id="dec-d112-alegere">
+      ${pers.map((p) => _alegereD112Html(p, opt)).join("")}
+      <div class="caseta-atentie" id="dec-d112-avert-include" role="status" hidden><div class="ca-mesaj">Ai ales «${esc(opt.include || "")}»: validatorul ANAF (DUKIntegrator) respinge declarația cu ${esc(d.regula || "S35.2")}, deci nu o vei putea pune în «De depus». Confirmă numai dacă aceasta este alegerea ta.</div></div>
+      <div class="caseta-info" role="note"><div class="ci-mesaj">
+        <p>Validatorul ANAF (DUKIntegrator) respinge persoana rămasă în declarație fără ore lucrate și fără ore suspendate: ${esc(d.regula || "")}.</p>
+        <p>Instrucțiunile D112 (OPANAF 605/2026, anexa 1.2), secțiunea A: «${esc(d.sectiunea_a || "")}…»; secțiunea B: «${esc(d.sectiunea_b || "")}…». Niciuna nu spune explicit dacă un contract început într-o zi nelucrătoare, fără ore și fără venit, se declară în luna lui.</p>
+        <p>Regula obligatorie o poate stabili numai ANAF, prin răspunsul la solicitarea depusă. Până atunci alegerea aparține contabilului: se păstrează în jurnalul firmei, cu operatorul și data, și se poate schimba oricând din acest ecran.</p>
+      </div></div>
+    </div>
+    <div class="bara-fixa"><div class="dec-bara">
+      <button class="buton-secundar" id="dec-alegere-inapoi" data-fara-actiune="navigare: înapoi la alegerea declarației">← Înapoi la alegerea declarației</button>
+      <button class="buton-primar" id="dec-alegere-confirma" data-actiune="POST /declaratii/{tip}/valideaza" disabled>Confirmă alegerea</button>
+    </div></div>`;
+  const zona = corp.querySelector("#dec-d112-alegere");
+  const bC = corp.querySelector("#dec-alegere-confirma");
+  const alese = () => [...zona.querySelectorAll("form.dec-alegere-pers")].map((f) => [f.dataset.salariat, (f.querySelector("input[name='d112-alegere']:checked") || {}).value]);
+  zona.addEventListener("change", () => {
+    const a = alese();
+    bC.disabled = !a.length || a.some(([, v]) => !v);
+    corp.querySelector("#dec-d112-avert-include").hidden = !a.some(([, v]) => v === "include");
+  });
+  corp.querySelector("#dec-alegere-inapoi").addEventListener("click", () => nav.inapoiPas());
+  bC.addEventListener("click", () => {
+    const a = alese();
+    if (!a.length || a.some(([, v]) => !v)) return;
+    S.alegeriD112 = Object.fromEntries(a);
+    regenereaza(corp, nav);
+  });
+}
+
+function _blocAlegeriD112(lista) {
+  const l = lista || [];
+  if (!l.length) return "";
+  const ist = (p) => (p.istoric || []).map((e) => `<li>${esc(dataRo(e.moment, "cu_ora"))} · ${esc(e.operator || "—")}${e.nume_operator ? " (" + esc(e.nume_operator) + ")" : ""}: «${esc(e.text || "")}»</li>`).join("");
+  return `<div class="caseta-info" id="dec-d112-alegeri" role="status"><div class="ci-mesaj">
+      <p><b>Alegerea contabilului pentru contractul fără zile lucrătoare rămase în lună</b></p>
+      <ul>${l.map((p) => { const u = (p.istoric || []).slice(-1)[0]; return `<li>${esc(_numeD112(p))} (CIM din ${esc(p.data_ro || "")}): «${esc((p.optiuni || {})[p.alegere] || "")}»${u ? `, confirmată la ${esc(dataRo(u.moment, "cu_ora"))} de ${esc(u.operator || "—")}` : ""}
+        <details><summary>Istoricul alegerii (${esc(String((p.istoric || []).length))})</summary><ul>${ist(p)}</ul></details></li>`; }).join("")}</ul>
+      <button type="button" class="buton-secundar" id="dec-d112-schimba">Schimbă alegerea</button>
+    </div></div>`;
 }
 
 // [lotul 11, deficiența 436 afișare] „paragraful repetă notele pe care le arată butoanele”: lângă butoanele „Deschide nota …”

@@ -1375,6 +1375,11 @@ def pull(conn, schema, perioada):
         # firmei), nu luna-ancora: un platitor trimestrial agrega TOT trimestrul. Eticheta XML
         # (perioada.luna) ramane separata (build_xml). Fara default tacit: tip_decont lipsa -> eroare.
         _inc, _sf = c.fereastra_tva(perioada, c.perioada_tva_tip(prof))
+        # [17.5-K61, AC885] numai zilele în care firma e înregistrată în scopuri de TVA (data de început inclusivă): o firmă înregistrată la
+        # 12.11 nu deduce și nu colectează în decontul T4 operațiunile din regimul de scutire (CF art. 310 alin. (10)); exigibilitatea și
+        # deducerea rămân regulile de mai jos, numai fereastra se strânge (`vector_fiscal_perioade.fereastra_inregistrata`)
+        from core import vector_fiscal_perioade as _vfp
+        _inc, _sf = _vfp.fereastra_inregistrata(cur, schema, _inc, _sf)
         inceput = _inc.isoformat()
         sfarsit = _sf.isoformat()
         # [lotul 10, deficienta 428] Regimul TVA la incasare e al FACTURII, la data ei — nu al firmei azi. Calea de emitere aduce toate

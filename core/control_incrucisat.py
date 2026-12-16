@@ -37,7 +37,7 @@ contabil - pe lunile cu CM diverge legitim. Se declara ca limita, nu se falsific
 
 Comparatie TVA:
   D300 R17_2 (colectata totala)      <->  rulaj CREDIT 4427 pe luna
-  D300 R27_2 (deductibila totala)    <->  rulaj DEBIT  4426 pe luna
+  D300 R28_2 (deductibila dupa art.298; [17.5-K61] R27_2 numai la randurile fara R28)  <->  rulaj DEBIT  4426 pe luna
 
 Regula EVIDENTA (15.07.2026): rulajele se citesc DOAR din note cu status='validata'.
 Nota in ciorna e o PROPUNERE (nu a trecut patru-ochi), nu evidenta contabila. Daca ar
@@ -244,7 +244,7 @@ def fata_de_balanta(conn, schema, res):
         _inc, _sf = fereastra_tva(Perioada(an, luna=luna), perioada_tva_tip(prof))
     except ValueError:
         return None
-    _de, _pana = _inc.isoformat(), _sf.isoformat()
+    _de, _pana = (x.isoformat() for x in _zile_inregistrate(conn, schema, _inc, _sf))   # [17.5-K61, AC885] fereastra decontului
     necontate = facturi_necontabilizate(conn, schema, _de, _pana)
     rulaje = rulaje_interval(conn, schema, _de, _pana, ("4427", "4426", "4423", "4424", "4428"))
     with conn.cursor() as _c:
@@ -265,6 +265,15 @@ def fata_de_balanta(conn, schema, res):
     return {"perioada": "%02d/%d" % (luna, an) if _sf.month - _inc.month in (1, -11)
             else "%s – %s" % (_data_ro(_inc), _data_ro((_sf - _dtp.timedelta(days=1)))),
             "constatari": [c for c in cs if c.get("cont") in ("4427", "4426", "4423", "4424")]}
+
+
+def _zile_inregistrate(conn, schema, inceput, sfarsit):
+    """[17.5-K61, AC885] Fereastra decontului D300 pentru comparația cu contabilitatea: perioada fiscală strânsă la zilele înregistrării
+    în scopuri de TVA, aceeași funcție ca generatorul (`vector_fiscal_perioade.fereastra_inregistrata`). Eticheta și cheia depunerii rămân
+    pe perioada fiscală întreagă."""
+    from core import vector_fiscal_perioade as _vfp
+    with conn.cursor() as cur:
+        return _vfp.fereastra_inregistrata(cur, schema, inceput, sfarsit)
 
 
 def luna_primei_note(conn, schema):
@@ -477,6 +486,31 @@ def _rezultat_fara_regularizare(cont, decl, rulaje, ajustari_4427, an, luna, sur
                              "din_note": din_note, "din_randuri": din_randuri, "rest": rest}, "explicatie_rezultat": text}
 
 
+#: rândurile lanțului rezultatului D300 (după rd.28): prezența lor arată un decont calculat întreg, în care rd.28 lipsă înseamnă zero
+_LANT_DUPA_R28 = ("R29_2", "R30_2", "R31_2", "R32_2", "R33_2", "R34_2", "R35_2", "R36_2", "R37_2", "R38_2", "R39_2", "R40_2", "R41_2",
+                  "R42_2")
+
+
+def decont_d300_regenerat(conn, schema, an, luna):
+    """[17.5-K61, AC885] (xml, rezultat) al decontului D300 al perioadei care se încheie în (an, luna), regenerat din evidență pentru o
+    comparație (nu se depune): calea a doua a controlului încrucișat, folosită și de Închidere lună (`inchidere_an.diferenta_tva_decont`),
+    ca ambele să compare același decont, pe aceleași zile ale înregistrării în scopuri de TVA."""
+    from core import d300 as _d300
+    from core.common import Perioada
+    return _d300.genereaza(conn, schema, Perioada(an, luna=luna))
+
+
+def tva_dedusa_comparabila(R):
+    """PURĂ. [17.5-K61, AC885] (atributul, suma) TVA-ului deductibil comparabil cu rulajul debitor 4426: R28_2, sub-totalul taxei deduse
+    (după limitarea art. 298, CF art. 298 alin. (1): vehiculul cu utilizare mixtă, 50%), nu R27_2, totalul taxei deductibile (taxa
+    facturată). Un decont calculat întreg (are lanțul rezultatului) fără R28_2 are R28_2 = 0: o taxă nedeductibilă nu devine dedusă pentru
+    că atributul zero lipsește din XML. Rândurile agregate fără lanț (martorii istorici, numai R17_2 / R27_2) rămân pe R27_2."""
+    R = R or {}
+    if "R28_2" in R or (R.get("R27_2") and any(k in R for k in _LANT_DUPA_R28)):
+        return "R28_2", _d(R.get("R28_2", 0))
+    return "R27_2", _d(R.get("R27_2", 0))
+
+
 def compara_tva(d300_R, rulaje, an, luna, necontate=None, patru_ochi=True,
                 sursa_declarat="regenerat", ajustari_4427=0):
     """PURA: compara randurile D300 cu rulajele contabile.
@@ -497,9 +531,11 @@ def compara_tva(d300_R, rulaje, an, luna, necontate=None, patru_ochi=True,
     # declara corect R27_2=210 (achizitie ORANGE), dar comparatia pe R31_2=0 vs 4426=210
     # dadea ROSU FALS pe orice firma cu achizitii deductibile normale. R17_2 (colectata)
     # e corect - totalul colectat, simetric cu R27_2 pe deductibila.
+    # [17.5-K61, AC885] deductibila comparată cu 4426 = taxa cu drept de deducere (R28_2, după art. 298: FC-2 210 facturat, 105 dedus),
+    # nu taxa facturată (R27_2); rândurile salvate fără R28_2 și fără lanțul rezultatului rămân pe R27_2 (`tva_dedusa_comparabila`)
     perechi = (
         ("TVA colectată", "R17_2", "4427", "credit", "emisa", "emise"),
-        ("TVA deductibilă", "R27_2", "4426", "debit", "primita", "primite"),
+        ("TVA deductibilă", tva_dedusa_comparabila(d300_R)[0], "4426", "debit", "primita", "primite"),
     )
     rez = []
     for eticheta, rand, cont, sens, directie, fel in perechi:
@@ -979,7 +1015,7 @@ def verifica_tva(conn, schema, an, luna, _periodicitate=None):
     # trimestriali D300 agrega tot trimestrul (fereastra_tva), deci comparatia cu O luna calendaristica
     # dadea rosu fals garantat. Foloseste perioada fiscala TVA din vectorul firmei (tip_decont).
     # (fereastra `_inc`/`_sf` și ultima ei lună `_ult` sunt calculate mai sus, odată cu generarea)
-    _de, _pana = _inc.isoformat(), _sf.isoformat()
+    _de, _pana = (x.isoformat() for x in _zile_inregistrate(conn, schema, _inc, _sf))   # [17.5-K61, AC885] fereastra decontului
     # [interdictia 32 / R40] Intai ce s-a DEPUS. Cheia depunerii NU e luna curenta, ci ULTIMA LUNA A
     # FERESTREI TVA: pentru trimestriali, coada scrie luna 3/6/9/12 (eticheta decontului), nu luna
     # calendaristica. Fereastra e semi-deschisa [inceput, sfarsit), deci ultima luna e sfarsit-1 zi.

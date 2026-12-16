@@ -1382,6 +1382,10 @@ def pull(conn, schema, perioada):
         prof = dict(cur.fetchone() or {})
         # [06.08.2026] fereastra pe PERIOADA FISCALA TVA (ca d300.pull); trimestrial -> tot trimestrul.
         _inc, _sf = _fer(perioada, _ptv(prof))
+        # [17.5-K61, AC885] facturile emise / primite numai din zilele înregistrării în scopuri de TVA (OPANAF 2194/2025, pct. 1 lit. a) și b):
+        # persoanele înregistrate conform art. 316), ca D300 (`vector_fiscal_perioade.fereastra_inregistrata`)
+        from core import vector_fiscal_perioade as _vfp
+        _inc, _sf = _vfp.fereastra_inregistrata(cur, schema, _inc, _sf)
         inceput = _inc.isoformat()
         sfarsit = _sf.isoformat()
         # [lotul 10, deficiența 428] sistemTVA = firma a aplicat sistemul TVA la încasare în perioadă (perioadele din Date firmă), nu bifa

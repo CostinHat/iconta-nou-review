@@ -94,7 +94,7 @@ def poarta_tva_balanta(schema, an, luna, trim=None):
     from core import afirmatii as _af
     mesaj, langa = mesaje_refuz_tva(dif)
     return dict(_af.afirmatie("neconformitate", "declaratie_tva", mesaj, unde="perioada %02d/%04d" % (luna_ancora, an),
-                              regula="R17_2 = rulajul creditor 4427 și R27_2 = rulajul debitor 4426 ale ferestrei TVA (toleranța 1 leu)"),
+                              regula="R17_2 = rulajul creditor 4427 și TVA dedusă după art. 298 (R28_2) = rulajul debitor 4426 ale ferestrei TVA (toleranța 1 leu)"),
                 cod=COD_TVA_BALANTA, diferente=dif, mesaj=mesaj, mesaj_langa_note=langa, note=_note_unice(dif))
 
 
@@ -338,8 +338,8 @@ def coada_adauga(date, ctx):
     # 1b) [08.10.2026, decizia Costin U1 + completarea] „Gardă obligatorie: dacă rândurile de TVA colectată și deductibilă ale D300 nu
     # se potrivesc cu rulajele 4427 și 4426 ale lunii (toleranță: rotunjirea la leu), «Trimite în coadă» e blocat și se afișează
     # diferența pe conturi. Validatorul DUK verifică doar structura, nu cifrele.” — și „se aplică tuturor declarațiilor de TVA: D300,
-    # D394, D390”. Comparația există o singură dată (`control_incrucisat.verifica_tva`: R17_2 <-> rulajul creditor 4427, R27_2 <->
-    # rulajul debitor 4426, numai note validate, toleranța 1 leu); aici devine poartă. Fără portiță: `motiv_trecere` e pentru DUK.
+    # D394, D390”. Comparația există o singură dată (`control_incrucisat.verifica_tva`: R17_2 <-> rulajul creditor 4427, TVA dedusă după
+    # art. 298 (R28_2, [17.5-K61, AC885] `tva_dedusa_comparabila`) <-> rulajul debitor 4426, numai note validate, toleranța 1 leu); aici devine poartă. Fără portiță: `motiv_trecere` e pentru DUK.
     # 1c) [08.10.2026, decizia Costin V1] D406: totalurile GeneralLedgerEntries = rulajele balanței pe perioadă, altfel blocat.
     # [08.10.2026, decizia Costin §6 pct.7 — R36] „Porțile D300/D394/D390/D406 compară validat cu validat; dacă există ciorne în lună,
     # dau doar avertisment, nu blocaj.” Fără ciorne, diferența blochează ca înainte; cu ciorne, intră în coadă cu avertismentul.

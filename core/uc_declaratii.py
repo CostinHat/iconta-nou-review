@@ -179,6 +179,22 @@ CALITATE_CERUTA = {
 }
 
 
+def alegeri_d112(schema, tenant_id, tip, body, ctx):
+    """[17.5-K61, AC856] Alegerea contabilului pentru CIM-ul fără zile lucrătoare rămase (`manual.alegeri_cim_fara_zile`, pe rutele existente
+    ale D112): se consemnează în jurnalul firmei înaintea generării, într-o tranzacție proprie (efectul cererii e alegerea; generarea e o citire), ca
+    generarea și validatorul să citească aceeași alegere (`d112.confirma_alegeri`). Alegerile date rămân consemnate și când generarea se
+    refuză în continuare pentru o altă persoană fără alegere. Celelalte declarații și cererile fără alegere: nimic."""
+    alegeri = (body.get("manual") or {}).get("alegeri_cim_fara_zile") if tip == "d112" and isinstance(body.get("manual"), dict) else None
+    if alegeri is None:
+        return
+    from core import d112 as _d112
+    try:
+        with db.get_conn(schema) as conn:
+            _d112.confirma_alegeri(conn, schema, tenant_id, body.get("an"), body.get("luna"), alegeri, ctx)
+    except ValueError as e:   # pull-ul lunii refuzat (perioadă neconfirmată, date lipsă): același drum ca refuzul generării
+        raise _erori.DateInvalide(str(e))
+
+
 def poarta_cererii(conn, schema, tip, body, xml, res):
     """Porțile care țin de CERERE, nu de calcul, chemate după dispecer (`declaratii_api.genereaza`) pe fiecare drum al generării cerute de om:
     pasul 2 al Declarațiilor (`declaratie_valideaza`), generarea (`declaratie_genereaza`) și intrarea în coadă (`uc_coada.coada_adauga`, care
@@ -192,6 +208,11 @@ def poarta_cererii(conn, schema, tip, body, xml, res):
     # [lotul 13, 656 + comanda 13.1 pct.5] verificarea proprie a cifrelor (impozit ≤ bază, cota legii), înaintea validatorului ANAF
     from core import verificare_bun_simt as _vbs
     _vbs.poarta(tip, body, res, conn)
+    if tip == "d112":   # [17.5-K61, AC856] fără alegerea confirmată pentru un CIM fără zile lucrătoare: nici XML, nici validare, nici «De depus»
+        from core import d112 as _d112
+        _refuz = _d112.refuz_alegere_lipsa(res)
+        if _refuz is not None:
+            raise _refuz
     if tip in CALITATE_CERUTA and (body.get("date_extra") or {}).get("calitate_confirmata") != "da":   # [17.5-K59, AC446 / AC451]
         raise ValueError(CALITATE_CERUTA[tip])
     if tip == "d710":   # [17.5-K59, AC447] D710 numai peste D100 depusă, pe codurile și cu sumele ei inițiale
@@ -232,6 +253,7 @@ def declaratie_valideaza(tip, date, ctx):
     aduce_localitati_parteneri(schema, tip)   # [lotul 10, C69] ANAF înaintea tranzacției de generare
     import time as _time
     _t0 = _time.monotonic()   # [17.5-K5, AC448] generarea și validarea DUK măsurate separat
+    alegeri_d112(schema, tenant_id, tip, body, ctx)   # [17.5-K61, AC856] alegerea confirmată, înaintea generării
     try:
         with db.get_conn(schema) as conn:
             xml, res = declaratii_api.genereaza(conn, schema, tip, body)
@@ -424,6 +446,7 @@ def campuri_rezultat(tip, res):
         "sinteza": [luna_doua_cifre(x) for x in (getattr(res, "sinteza", None) or [])],   # [08.10, V5] rezumatul, pe canalul lui (nu avertisment); [17.5-Q12, F028] luna „09/2026”
         "rectificativa": getattr(res, "rectificativa", None),   # [lotul 11, C77] „Rectificativă la declarația depusă …”
         "d177": getattr(res, "d177", None) or None,   # [17.5-K59, AC444] D101: suma maximă redirecționabilă prin D177, cu sursa și scăderile
+        "cim_fara_zile": getattr(res, "cim_fara_zile", None) or [],   # [17.5-K61, AC856] D112: alegerea confirmată și istoricul ei, la redeschidere
         # [poarta_gol_v1 27.07.2026] cate operatiuni are declaratia; None = nu se poate
         # numara (d101/d112). Ecranul pune o poarta la 0, ca declaratia goala legitima
         # sa nu mai arate identic cu cea golita de un query rupt.
@@ -472,6 +495,7 @@ def declaratie_genereaza(tip, date, ctx):
     aduce_localitati_parteneri(schema, tip)   # [lotul 10, C69] ANAF înaintea tranzacției de generare
     import time as _time
     _t0 = _time.monotonic()   # [17.5-K5, AC448] generarea și validarea DUK măsurate separat
+    alegeri_d112(schema, tenant_id, tip, body, ctx)   # [17.5-K61, AC856] alegerea confirmată, înaintea generării
     try:
         with db.get_conn(schema) as conn:
             xml, res = declaratii_api.genereaza(conn, schema, tip, body)

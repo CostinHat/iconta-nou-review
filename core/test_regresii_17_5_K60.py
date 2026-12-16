@@ -218,3 +218,56 @@ def test_AC858_TVA_factura_interna(monkeypatch,platitor,destinatie,inceput,data_
         assert valori.get("4426",0)==(420 if deduce else 0),valori
         assert valori.get("628")== (2000 if deduce else 2420),valori
 
+
+
+# [17.5-K61, AC856] nod nou (impact_17_5_K61.tsv): alegerea contabilului pentru CIM-ul din 30.11 fără zile lucrătoare rămase schimbă numai
+# lista asiguraților din D112 a lunii (d112._aplica_alegerile); statul, contractul (data CIM), salariul și pontajul rămân identice înainte
+# și după ambele alegeri, iar o confirmare identică nu scrie al doilea eveniment. Cele cinci cazuri AC858 de mai sus rămân neschimbate.
+def test_AC856_alegerea_nu_modifica_statul(caz):
+    import xml.etree.ElementTree as ET
+    from core import d112, stat_plata_api
+    from core.common import Perioada
+    q(caz, "UPDATE firma_profil SET caen='6202', declarant_nume='Test', declarant_prenume='KL', declarant_functie='administrator' "
+           "WHERE id=1 RETURNING id")
+    ids = {}
+    for i, zi in enumerate((23, 24, 25, 26, 27, 30), 1):
+        baza = "190010141" + str(i).zfill(3)
+        cifra = sum(int(a) * int(b) for a, b in zip(baza, "279146358279")) % 11
+        (sid,), = q(caz, """INSERT INTO salariati(cnp,nume,prenume,data_angajare,data_nastere,part_time,ore_zi,judet_casa,functie_baza,
+                scutit_contrib_minim,persoane_intretinere,copii_scolarizati,declaratie_copii)
+                VALUES(%s,%s,'Test',%s,'1990-01-01',false,8,'B',true,false,0,0,false) RETURNING id""",
+                    (baza + str(1 if cifra == 10 else cifra), "KL" + str(i), date(2026, 11, zi)))
+        q(caz, "INSERT INTO salariu_istoric(salariat_id,valabil_din,salariu_brut) VALUES(%s,%s,4325) RETURNING salariat_id", (sid, date(2026, 11, zi)))
+        ids[zi] = sid
+    sid30 = ids[30]
+
+    def stare():
+        return (stat_plata_api.stat_plata(caz.db, caz.s, 2026, 11),
+                q(caz, "SELECT * FROM salariati ORDER BY id"), q(caz, "SELECT * FROM salariu_istoric ORDER BY salariat_id, valabil_din"),
+                q(caz, "SELECT * FROM pontaj ORDER BY salariat_id, zi"), q(caz, "SELECT * FROM suspendari_contract ORDER BY id"))
+
+    def asigurati(luna):
+        xml, res = d112.genereaza(caz.db, caz.s, Perioada(2026, luna=luna))
+        doc = ET.fromstring(xml)
+        return [p.get("dataAng") for p in doc.findall("{*}asigurat")], int(doc.find(".//{*}angajatorB").get("B_pensie")), res
+
+    inainte = stare()
+    _, sal = d112.pull(caz.db, caz.s, Perioada(2026, luna=11))
+    assert [x["id"] for x in d112.cim_fara_zile(sal, 2026, 11)] == [sid30]
+    assert str(next(x for x in sal if x["id"] == sid30)["data_angajare"]) == "2026-11-30"
+    _, sal12 = d112.pull(caz.db, caz.s, Perioada(2026, luna=12))
+    assert d112.cim_fara_zile(sal12, 2026, 12) == []
+    _, _, res0 = asigurati(11)
+    assert [(x["id"], x["alegere"]) for x in res0.cim_fara_zile] == [(sid30, None)]
+    for alegere, numar in (("exclude", 5), ("include", 6)):
+        assert d112.confirma_alegeri(caz.db, caz.s, caz.t, 2026, 11, {str(sid30): alegere}, {"uid": caz.user, "rol": "admin_firma"}) == 1
+        assert d112.confirma_alegeri(caz.db, caz.s, caz.t, 2026, 11, {str(sid30): alegere}, {"uid": caz.user, "rol": "admin_firma"}) == 0
+        date_ang, b_pensie, res = asigurati(11)
+        assert len(date_ang) == numar and b_pensie == 5 and ("30.11.2026" in date_ang) == (alegere == "include")
+        assert [(x["id"], x["alegere"]) for x in res.cim_fara_zile] == [(sid30, alegere)]
+        date12, b12, _ = asigurati(12)
+        assert len(date12) == 6 and b12 == 6 and "30.11.2026" in date12
+        assert stare() == inainte, "alegerea D112 a schimbat statul, contractul, salariul sau pontajul"
+    evenimente = q(caz, "SELECT felul FROM public.jurnal_actiuni WHERE firma_id=%s AND document_tip='d112_alegere' AND document_ref=%s ORDER BY id",
+                   (caz.t, "2026-11/%d" % sid30))
+    assert [e[0] for e in evenimente] == ["d112_exclude", "d112_include"]

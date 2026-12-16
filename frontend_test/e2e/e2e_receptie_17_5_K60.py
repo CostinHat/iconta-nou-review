@@ -182,7 +182,10 @@ def test_AC838_ultimul_contract_part_time_si_alt_brut(scena):
 
 @pytest.mark.parametrize("caz", ["angajat30", "angajat27", "cfp"])
 def test_AC856_D112_noiembrie_DUK(scena, tmp_path, caz):
-    """Același generator ca la depunere. DUK citește fișierul emis în fiecare caz."""
+    """Același generator ca la depunere. DUK citește fișierul emis în fiecare caz.
+    [17.5-T] actualizat la [17.5-K61, AC856] alegerea contabilului pentru CIM-ul fără zile lucrătoare rămase (core/d112.py:
+    confirma_alegeri / _aplica_alegerile; impact_17_5_K61.tsv, rândul angajat30): pe același CIM din 30.11 se verifică omiterea explicită
+    (5 asigurați, B_pensie 5, DUK fără erori) și păstrarea explicită (6 asigurați, B_pensie 5, numai S35.2), fără schimbare de pontaj."""
     import hashlib
     import subprocess
     import xml.etree.ElementTree as ET
@@ -206,66 +209,81 @@ def test_AC856_D112_noiembrie_DUK(scena, tmp_path, caz):
                 cur.execute("UPDATE salariu_istoric SET valabil_din='2026-10-01' WHERE salariat_id=%s", (ident,))
                 cur.execute("""INSERT INTO suspendari_contract(salariat_id,data_inceput,data_sfarsit,tip)
                                VALUES(%s,'2026-11-01','2026-11-30','cfp')""", (ident,))
-            xml, _ = d112.genereaza(conn, schema, SimpleNamespace(an=2026, luna=11))
+            cur.execute("SELECT zi, stare FROM pontaj WHERE salariat_id=%s ORDER BY zi", (ident,))
+            pontaj_inainte = cur.fetchall()
+            if caz == "angajat30":
+                variante = []
+                for alegere in ("exclude", "include"):
+                    d112.confirma_alegeri(conn, schema, scena[1], 2026, 11, {str(ident): alegere}, {"uid": scena[3], "rol": "admin_firma"})
+                    variante.append((alegere, d112.genereaza(conn, schema, SimpleNamespace(an=2026, luna=11))[0]))
+            else:
+                variante = [(None, d112.genereaza(conn, schema, SimpleNamespace(an=2026, luna=11))[0])]
+            cur.execute("SELECT zi, stare FROM pontaj WHERE salariat_id=%s ORDER BY zi", (ident,))
+            assert cur.fetchall() == pontaj_inainte, "alegerea D112 a schimbat pontajul"
         finally:
             conn.rollback()
 
-    out = Path(os.environ.get("K60_DUK_DOVEZI", tmp_path)) / caz
-    out.mkdir(parents=True, exist_ok=True)
-    cale = (out / "D112_2026_11.xml").resolve()
-    cale.write_bytes(xml.encode("utf-8"))
-    rezultat = (out / "duk.txt").resolve()
-    rezultat.unlink(missing_ok=True)
-    dist = Path(os.environ.get("K60_DUK_DIST", duk.DIST)).resolve()
-    integrator = dist / "DUKIntegrator.jar"
-    validator = dist / "lib" / "D112Validator.jar"
-    assert integrator.is_file() and validator.is_file(), "Lipsește kitul DUK D112"
-    cmd = ["java", "-Djava.awt.headless=true", "-jar", str(integrator)]
-    config = os.environ.get("K60_DUK_CONFIG")
-    if config:
-        cmd.extend(["-c", str(Path(config).resolve())])
-    cmd.extend(["-v", "D112", str(cale), str(rezultat)])
-    proc = subprocess.run(cmd, capture_output=True, timeout=180, cwd=dist)
-    (out / "proces.txt").write_bytes(proc.stdout + b"\n" + proc.stderr)
-    log = rezultat.read_text(encoding="utf-8", errors="replace").strip() if rezultat.is_file() else ""
-    (out / "sha256.txt").write_text("".join(
-        f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in (cale, integrator, validator)))
-    assert proc.returncode == 0 and log, f"DUK fără confirmare (rc={proc.returncode}). {log}"
-    if log.casefold() not in ("ok", "ok."):
-        mesaje = [m.group(1) for m in re.finditer(r"^\s*([A-Z]):", log, re.M)]
-        assert mesaje and all(m == "A" for m in mesaje), log
-        assert not re.search(r"eroare regula:|eroare structura:", log, re.I), log
-    doc = ET.fromstring(cale.read_bytes())
-    persoane = doc.findall("{*}asigurat")
-    dupa_cnp = {p.attrib["cnpAsig"]: p for p in persoane}
-    assert int(doc.attrib["luna_r"]) == 11 and int(doc.attrib["an_r"]) == 2026
-    assert len(dupa_cnp) == len(persoane) == (5 if caz == "angajat27" else 6)
-    assert doc.find(".//{*}angajatorB").attrib["B_pensie"] == "5"
-    def valori(p):
-        b1 = p.find("{*}asiguratB1")
-        if b1 is not None:
-            b4 = p.find("{*}asiguratB4")
-            return tuple(int(b1.get(k, 0)) for k in ("B1_6","B1_7","B1_15")) + (int(b4.get("B4_8", 0)),)
-        a = p.find("{*}asiguratA")
-        assert a is not None, "Salariatul trebuie să păstreze declarația nominală de salarii"
-        return tuple(int(a.get(k, 0)) for k in ("A_6","A_7","A_8","A_14"))
-    angajat27 = dupa_cnp[cnp27]
-    assert angajat27.attrib["dataAng"] == "27.11.2026" and valori(angajat27) == (8, 0, 1, 52)
-    if caz == "angajat27":
-        assert cnp30 not in dupa_cnp
-    else:
-        sal = dupa_cnp[cnp30]
-        assert sal.attrib["dataAng"] == ("30.11.2026" if caz == "angajat30" else "01.10.2026")
-        assert valori(sal) == (0, 0 if caz == "angajat30" else 160, 0, 0)
-        contract = sal.find("{*}asiguratB1")
-        if contract is None:
-            contract = sal.find("{*}asiguratA")
-        prefix = "A" if contract.tag.endswith("}asiguratA") else "B1"
-        assert contract.get(prefix + "_1") == "1" and contract.get(prefix + "_2") == "0"
-        venituri = sal.findall("{*}asiguratE3")
-        assert venituri and all(int(x.get("E3_8", 0)) == 0 for x in venituri)
-        if caz == "cfp":
-            assert sal.attrib["asigSO"] == "1"
+    for alegere, xml in variante:
+        out = Path(os.environ.get("K60_DUK_DOVEZI", tmp_path)) / caz / (alegere or "")
+        out.mkdir(parents=True, exist_ok=True)
+        cale = (out / "D112_2026_11.xml").resolve()
+        cale.write_bytes(xml.encode("utf-8"))
+        rezultat = (out / "duk.txt").resolve()
+        rezultat.unlink(missing_ok=True)
+        dist = Path(os.environ.get("K60_DUK_DIST", duk.DIST)).resolve()
+        integrator = dist / "DUKIntegrator.jar"
+        validator = dist / "lib" / "D112Validator.jar"
+        assert integrator.is_file() and validator.is_file(), "Lipsește kitul DUK D112"
+        cmd = ["java", "-Djava.awt.headless=true", "-jar", str(integrator)]
+        config = os.environ.get("K60_DUK_CONFIG")
+        if config:
+            cmd.extend(["-c", str(Path(config).resolve())])
+        cmd.extend(["-v", "D112", str(cale), str(rezultat)])
+        proc = subprocess.run(cmd, capture_output=True, timeout=180, cwd=dist)
+        (out / "proces.txt").write_bytes(proc.stdout + b"\n" + proc.stderr)
+        log = rezultat.read_text(encoding="utf-8", errors="replace").strip() if rezultat.is_file() else ""
+        (out / "sha256.txt").write_text("".join(
+            f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in (cale, integrator, validator)))
+        assert proc.returncode == 0 and log, f"DUK fără confirmare (rc={proc.returncode}). {log}"
+        if alegere == "include":
+            # [17.5-T] actualizat la [17.5-K61, AC856]: păstrarea explicită = exact refuzul S35.2 al DUK, fără V90
+            assert re.findall(r"eroare regula:\s*([\w.]+)", log, re.I) == ["S35.2"] and "V90" not in log, log
+            assert not re.search(r"eroare structura:", log, re.I), log
+        elif log.casefold() not in ("ok", "ok."):
+            mesaje = [m.group(1) for m in re.finditer(r"^\s*([A-Z]):", log, re.M)]
+            assert mesaje and all(m == "A" for m in mesaje), log
+            assert not re.search(r"eroare regula:|eroare structura:", log, re.I), log
+        doc = ET.fromstring(cale.read_bytes())
+        persoane = doc.findall("{*}asigurat")
+        dupa_cnp = {p.attrib["cnpAsig"]: p for p in persoane}
+        assert int(doc.attrib["luna_r"]) == 11 and int(doc.attrib["an_r"]) == 2026
+        assert len(dupa_cnp) == len(persoane) == (5 if caz == "angajat27" or alegere == "exclude" else 6)
+        assert doc.find(".//{*}angajatorB").attrib["B_pensie"] == "5"
+        def valori(p):
+            b1 = p.find("{*}asiguratB1")
+            if b1 is not None:
+                b4 = p.find("{*}asiguratB4")
+                return tuple(int(b1.get(k, 0)) for k in ("B1_6","B1_7","B1_15")) + (int(b4.get("B4_8", 0)),)
+            a = p.find("{*}asiguratA")
+            assert a is not None, "Salariatul trebuie să păstreze declarația nominală de salarii"
+            return tuple(int(a.get(k, 0)) for k in ("A_6","A_7","A_8","A_14"))
+        angajat27 = dupa_cnp[cnp27]
+        assert angajat27.attrib["dataAng"] == "27.11.2026" and valori(angajat27) == (8, 0, 1, 52)
+        if caz == "angajat27" or alegere == "exclude":
+            assert cnp30 not in dupa_cnp
+        else:
+            sal = dupa_cnp[cnp30]
+            assert sal.attrib["dataAng"] == ("30.11.2026" if caz == "angajat30" else "01.10.2026")
+            assert valori(sal) == (0, 0 if caz == "angajat30" else 160, 0, 0)
+            contract = sal.find("{*}asiguratB1")
+            if contract is None:
+                contract = sal.find("{*}asiguratA")
+            prefix = "A" if contract.tag.endswith("}asiguratA") else "B1"
+            assert contract.get(prefix + "_1") == "1" and contract.get(prefix + "_2") == "0"
+            venituri = sal.findall("{*}asiguratE3")
+            assert venituri and all(int(x.get("E3_8", 0)) == 0 for x in venituri)
+            if caz == "cfp":
+                assert sal.attrib["asigSO"] == "1"
 
 
 def firma_dosar2(scena, variabila):
