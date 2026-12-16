@@ -81,7 +81,7 @@ def destinatii():
 
 
 def _rezultat(f):
-    r = {k: v for k, v in f.items() if k in ("fel", "titlu", "unde", "cheie", "id", "tip", "pasi", "desc", "actiune", "destinatie", "roluri", "firma", "motiv_firma", "ireversibil", "deschidere", "tinta", "strat_import")}
+    r = {k: v for k, v in f.items() if k in ("fel", "titlu", "unde", "cheie", "id", "tip", "pasi", "desc", "actiune", "destinatie", "roluri", "firma", "motiv_firma", "ireversibil", "deschidere", "tinta", "strat_import", "intentie")}
     r.setdefault("actiune", None)
     if f["fel"] == "card":
         r["unde"] = "Fereastra firmei › " + f["grup_titlu"]

@@ -2087,7 +2087,11 @@
    "titlu": "Anunțuri",
    "unde": "Panou Admin",
    "cuvinte": [
-    "Anunțuri administrator"
+    "Anunțuri administrator",
+    "monitor fiscal",
+    "monitorul fiscal",
+    "noutăți legislative",
+    "propuneri de la monitorul fiscal"
    ],
    "firma": false,
    "roluri": [
@@ -2101,30 +2105,6 @@
    ]
   },
   "functii": [
-   {
-    "fel": "ecran",
-    "id": "admin.monitor_fiscal",
-    "titlu": "Monitor fiscal — propunerile de anunț",
-    "cuvinte": [
-     "monitor fiscal",
-     "monitorul fiscal",
-     "noutăți legislative",
-     "propuneri de la monitorul fiscal"
-    ],
-    "firma": false,
-    "unde": "Panou Admin › Anunțuri",
-    "pasi": [
-     {
-      "click": ".cab-card",
-      "text": "Anunțuri"
-     }
-    ],
-    "titlu_ecran": "Anunțuri",
-    "martor_destinatie": "#an-propuneri",
-    "roluri": [
-     "superadmin"
-    ]
-   },
    {
     "fel": "ecran",
     "id": "admin.anunturi.destinatari",
@@ -2566,7 +2546,10 @@
      "stat de plata",
      "concediu",
      "salariu",
-     "angajat"
+     "angajat",
+     "calculator concediu medical",
+     "calculator CM",
+     "indemnizație concediu medical"
     ],
     "surse_ui": [
      "firme.js/optiuni/salariati",
@@ -2574,7 +2557,9 @@
     ],
     "surse_actiuni": [
      "firme.js|meniuFirma|fereastra|deschide:Salariați",
-     "firme.js|deschideSalariati|fereastra|deschide:Salariați"
+     "firme.js|deschideSalariati|fereastra|deschide:Salariați",
+     "firme.js|ecranSalariati.deseneaza|fereastra|deschide:Calculator concediu medical",
+     "flux_concediu.js|calculatorCM|control|#ccm-calculeaza"
     ],
     "primire_ireversibila": "listă"
    },
@@ -2601,32 +2586,6 @@
      "firme.js|ecranSalariati.deseneaza|fereastra|deschide:Salariat nou",
      "firme.js|ecranSalariati.deseneaza|control|#sp-salariat-nou",
      "firme.js|formularSalariatNou|control|#sn-salveaza"
-    ]
-   },
-   {
-    "fel": "ecran",
-    "id": "salarii.calculator_cm",
-    "titlu": "Calculator concediu medical",
-    "cuvinte": [
-     "calculator CM",
-     "calculează indemnizația de concediu medical",
-     "indemnizație concediu medical"
-    ],
-    "firma": true,
-    "unde": "Fereastra firmei › Stat de plată",
-    "pasi": [
-     {
-      "click": "#fa-salariati"
-     },
-     {
-      "click": "#sp-calculator-cm"
-     }
-    ],
-    "martor_destinatie": "#ccm-calculeaza",
-    "actiune": "POST /tenants/{tenant_id}/calcul-cm",
-    "surse_actiuni": [
-     "firme.js|ecranSalariati.deseneaza|fereastra|deschide:Calculator concediu medical",
-     "flux_concediu.js|calculatorCM|control|#ccm-calculeaza"
     ]
    },
    {
@@ -2685,45 +2644,40 @@
     ]
    },
    {
-    "fel": "destinatie",
-    "cheie": "salariat_adeverinta",
+    "fel": "functie",
+    "id": "genereaza-adeverinta-salariatului",
     "titlu": "Generează adeverința salariatului",
-    "titlu_ecran": "Adeverință salariat",
     "cuvinte": [
-     "Generează adeverința salariatului",
-     "adeverință salariat"
+     "Generează adeverința salariatului"
     ],
-    "unde": "Salariați › alege salariatul",
+    "unde": "Salariați",
+    "tinta": "card:salariati",
     "regim": "ambele",
+    "intentie": "adeverinta",
     "actiune": "POST /tenants/{tenant_id}/salariati/{salariat_id}/adeverinta",
-    "surse_ui": [
-     "ecran_destinatie.js/ECRANE/salariat_adeverinta"
-    ],
     "surse_actiuni": [
      "firme.js|formularAdeverinta|control|#ad-gen",
-     "firme.js|deschideAlegeSalariat|fereastra|deschide:i.titlu + \" · alege salariatul\"",
-     "firme.js|ecranAlegeSalariat|fereastra|deschide:\"Adeverință · \" + s.nume"
+     "firme.js|ecranSalariati.deseneaza.deschideSal|fereastra|deschide:\"Adeverință · \" + nume"
     ]
    },
    {
-    "fel": "destinatie",
-    "cheie": "salariat_fluturas",
+    "fel": "functie",
+    "id": "fluturas-de-salariu",
     "titlu": "Fluturaș de salariu",
     "cuvinte": [
      "Fluturaș de salariu",
      "fluturași",
      "fluturașul salariatului"
     ],
-    "unde": "Salariați › alege salariatul",
+    "unde": "Salariați",
+    "tinta": "card:salariati",
     "regim": "ambele",
+    "intentie": "fluturas",
     "actiune": "GET /tenants/{tenant_id}/fluturas/{salariat_id}",
-    "surse_ui": [
-     "ecran_destinatie.js/ECRANE/salariat_fluturas"
-    ],
     "surse_actiuni": [
      "firme.js|butoaneSalariat|control|#ss-fluturas",
-     "firme.js|ecranAlegeSalariat|fereastra|deschide:\"Fluturaș de salariu · \" + s.nume",
-     "firme.js|ecranFluturasSalariat|control|#fl-pdf"
+     "firme.js|ecranFluturasSalariat|control|#fl-pdf",
+     "firme.js|ecranSalariati.deseneaza.deschideSal|fereastra|deschide:\"Fluturaș de salariu · \" + nume"
     ]
    },
    {

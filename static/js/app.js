@@ -1,4 +1,13 @@
 import { cereCod } from "./factor.js?v=f4ab0ba3d2";
+// pwa_v1 / [17.5-A5, AC733] înregistrarea service worker-ului aplicației instalabile, în modul (CSP-ul nginx permite scripturile 'self';
+// scriptul inline din index.html era permis numai după amprenta lui sha256). Aria e rădăcina aplicației (serverul trimite pe /static/sw.js
+// `Service-Worker-Allowed: /`); înregistrarea veche, cu aria /static/, a instalărilor existente se scoate, ca un singur service worker să
+// controleze navigarea.
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/static/sw.js", { scope: "/" }).catch(() => {});
+  navigator.serviceWorker.getRegistrations()
+    .then((rs) => rs.forEach((r) => { if (new URL(r.scope).pathname !== "/") r.unregister(); })).catch(() => {});
+}
 // app.js — punctul de pornire. Login -> navigator cu desktopul rolului.
 
 // [handler_global_erori_v1] Design System: nicio tacere la eroare, nici la nivel de aplicatie.

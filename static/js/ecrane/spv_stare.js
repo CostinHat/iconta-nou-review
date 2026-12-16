@@ -4,7 +4,7 @@
 // (`ecran_destinatie.butonSpreEcran`). O singură sursă a textului — nu câte o frază pe ecran.
 import { api, arataMesaj, cate, dataRo } from "../api.js?v=eba84d58c0";
 import { cardRezumat } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1, 687.1-SPV]
-import { butonSpreEcran } from "./ecran_destinatie.js?v=61e78bd817";
+import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";
 
 const _ora = (iso) => { const d = new Date(iso); return `${dataRo(iso)}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 

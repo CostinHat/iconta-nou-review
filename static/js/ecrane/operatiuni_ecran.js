@@ -7,7 +7,7 @@ import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";   // [15.1, 721] ciorna formularului, pe server
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 13, 506 / 633] datele aduse de la ANAF țin de CUI-ul lor
-import { butonSpreEcran } from "./ecran_destinatie.js?v=61e78bd817";   // [lotul 13, 551 / 548] refuzul care trimite în Date firmă are butonul lui
+import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";   // [lotul 13, 551 / 548] refuzul care trimite în Date firmă are butonul lui
 import { actiuniRefuz, scoateActiuniRefuz } from "./coada_trimite.js?v=e98a682cd6";   // rândul de butoane de lângă caseta „NU s-a salvat”
 // [ajutor_contextual] mapare cheie operatiune -> ID functionalitate (semnul "?" dinamic)
 const _OP_AJUTOR = { avans:"F009", bacsis:"F010", leasing:"F056", asociati:"F039",
@@ -805,7 +805,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=1da14530b4");
+      const { ecranJurnal } = await import("./firme.js?v=42a3d70a9a");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };

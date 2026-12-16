@@ -100,7 +100,7 @@ import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] �
 import { ecranBorderou } from "./borderou_ecran.js?v=49b400e0ca";   /* [lotul 11, 450 / pct.23] borderoul de achiziție, lângă NIR */
 import { ecranEtransport } from "./etransport_ecran.js?v=20c93b6ac0";
 import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=e8a67158e0";  // [p96_import_firma] + [Q4] import in masa
-import { butonSpreEcran } from "./ecran_destinatie.js?v=61e78bd817";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
+import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
 import { declaratiiPerFirma } from "./declaratii.js?v=c75d83e5b4";  // [decl_firma_v1]
 import { CULORI as CULORI_VERDICT, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=c3f17eae78";  // renderer unic verdict control fiscal (DS cap.20)
 import { randeazaProduse } from "./produse_ecran.js?v=f08d8dedff";  // [produse_firma_v1]
@@ -1809,6 +1809,8 @@ function dinCeSeCalculeaza(s) {
 }
 
 export async function ecranSalariati(corp, nav, t) {   // exportat: garda S2 în browser (ca ecranStocuri)
+  const intentie = INTENTIE_SALARIATI[t.id];   // [17.5-A5, AC431 / AC453] intenția venită din căutare, citită o dată
+  delete INTENTIE_SALARIATI[t.id];
   if (!LUNA_STAT[t.id]) LUNA_STAT[t.id] = await lunaDeLucru(t.id);   // [817] luna de lucru, o singură dată pe firmă; „← luna / luna →” o schimbă
   const L = _lunaStat(t);
   const cerereNoua = ultimaCerere();   // [C103] luna schimbată în șir (← / →): numai statul lunii afișate ajunge pe ecran
@@ -1845,12 +1847,13 @@ export async function ecranSalariati(corp, nav, t) {   // exportat: garda S2 în
     // [lotul 13, 673] fiecare acțiune a statului se deschide într-o fereastră nouă
     corp.innerHTML = `
       <div class="rezumat-fix">
-      <h2 class="pf-titlu">Salariați ${semnAjutor("F080")}</h2>
+      <h2 class="pf-titlu">${intentie ? `Salariați — ${INTENTII_SALARIAT[intentie].titlu}: alege salariatul` : "Salariați"} ${semnAjutor("F080")}</h2>
+      ${intentie ? `<p class="pf-intro" id="sp-intentie">${esc(INTENTII_SALARIAT[intentie].intro)}</p>` : ""}
       <p class="pf-intro">Stat de plată · Luna ${_lunaTxt(an, luna)}
         <button class="buton-secundar" id="sp-prev" style="margin-left:12px">← luna</button>
         <button class="buton-secundar" id="sp-next">luna →</button>
         <button class="buton-secundar" id="sp-salariat-nou" data-actiune="POST /tenants/{tenant_id}/salariati" style="margin-left:12px">+ Salariat nou</button>
-        <button class="buton-secundar" id="sp-calculator-cm">Calculator CM</button>
+        <button class="buton-secundar" id="sp-calculator-cm">Calculează indemnizația CM</button>
         ${stat.length ? `<button class="buton-primar" id="sp-contare" data-actiune="POST /tenants/{tenant_id}/salarii-contare/propunere">Contabilizează statul</button>`
           : `<button class="buton-secundar" id="sp-contare" data-actiune="POST /tenants/{tenant_id}/salarii-contare/propunere">Contabilizează statul</button>`}
         <button data-actiune="POST /tenants/{tenant_id}/plata-salarii-fisier" class="buton-secundar" id="sp-plata-card"${areIban ? "" : " disabled"}>Fișier plată card (SEPA)</button>
@@ -1897,7 +1900,12 @@ export async function ecranSalariati(corp, nav, t) {   // exportat: garda S2 în
     // [17.5-A5, AC639] calculatorul CM de sine stătător (F249): nu salvează certificat, nu schimbă statul
     corp.querySelector("#sp-calculator-cm").addEventListener("click", () => nav.deschide("Calculator concediu medical", (c2) => calculatorCM(c2, nav, t, stat, an, luna), { lat: "tabel" }));
     // [677] rândul deschide fereastra salariatului (numele e butonul; clicul oriunde pe rând face același lucru)
-    const deschideSal = (sid, nume) => nav.deschide(nume, (c2) => ecranSalariat(c2, nav, t, sid), { lat: "tabel" });
+    const deschideSal = (sid, nume) => {
+      const s = stat.find((x) => x.id === sid) || { id: sid, nume };
+      if (intentie === "adeverinta") return nav.deschide("Adeverință · " + nume, (c2) => formularAdeverinta(c2, nav, t, sid, nume, an, luna, s.cor || ""), { lat: "tabel" });
+      if (intentie === "fluturas") return nav.deschide("Fluturaș de salariu · " + nume, (c2) => ecranFluturasSalariat(c2, nav, t, s, an, luna), { lat: "tabel" });
+      return nav.deschide(nume, (c2) => ecranSalariat(c2, nav, t, sid), { lat: "tabel" });
+    };
     corp.querySelectorAll("#sp-tabel tbody tr.sp-rand").forEach((tr) => tr.addEventListener("click", () => deschideSal(Number(tr.dataset.sid), tr.dataset.nume)));
     // propunerea se calculează la apăsare (nu la desenarea ferestrei: o redesenare n-o recere), apoi se deschide fereastra ei
     corp.querySelector("#sp-contare").addEventListener("click", async () => {
@@ -6793,39 +6801,15 @@ export async function deschideControlFirma(nav, tenantId) {
 }
 
 // [15.1-E3, 728.1] Salariați deschis din alt ecran (butonul „Contabilizează statul de plată” al constatării din Control fiscal)
-// [17.5-A5, AC431 / AC453] căutarea „Generează adeverința salariatului” / „Fluturaș de salariu” deschide selecția salariatului cu INTENȚIA
-// păstrată (titlul ferestrei o spune), nu lista generală „Salariați”: după alegere, adeverința (formularul ei) sau fluturașul salariatului.
+// [17.5-A5, AC431 / AC453] căutarea „Generează adeverința salariatului” / „Fluturaș de salariu” deschide Salariați cu INTENȚIA păstrată:
+// titlul ferestrei o spune („alege salariatul”), iar rândul ales deschide adeverința (formularul ei) sau fluturașul salariatului, nu fereastra
+// lui generală. Intenția se citește o singură dată, la deschiderea ferestrei (cautare.js o pune chiar înainte).
+const INTENTIE_SALARIATI = {};
 const INTENTII_SALARIAT = {
-  adeverinta: { titlu: "Adeverință salariat", intro: "Alege salariatul pentru care generezi adeverința." },
-  fluturas: { titlu: "Fluturaș de salariu", intro: "Alege salariatul al cărui fluturaș îl citești." },
+  adeverinta: { titlu: "adeverință", intro: "Alege salariatul din stat: se deschide adeverința lui." },
+  fluturas: { titlu: "fluturaș", intro: "Alege salariatul din stat: se deschide fluturașul lui pe luna afișată." },
 };
-export async function deschideAlegeSalariat(nav, tenantId, intentie) {
-  const i = INTENTII_SALARIAT[intentie];
-  const t = tenantId ? ((await api.get("/tenants")).tenants || []).find((x) => x.id === tenantId) : null;
-  if (!t) { alegeFirmaDinBara(nav, (firma) => deschideAlegeSalariat(nav, firma.id, intentie)); return; }
-  nav.deschide(i.titlu + " · alege salariatul", (c2) => ecranAlegeSalariat(c2, nav, t, intentie), { lat: "tabel" });
-}
-async function ecranAlegeSalariat(corp, nav, t, intentie) {
-  const i = INTENTII_SALARIAT[intentie];
-  if (!LUNA_STAT[t.id]) LUNA_STAT[t.id] = await lunaDeLucru(t.id);
-  const { an, luna } = _lunaStat(t);
-  corp.innerHTML = `<p class="ecran-nota">Se încarcă…</p>`;
-  let stat = [];
-  try { stat = ((await api.get(`/tenants/${t.id}/stat-plata?an=${an}&luna=${luna}`)) || {}).stat || []; }
-  catch (e) { corp.innerHTML = `<p class="ecran-nota">Lista salariaților nu s-a putut încărca. ${esc((e && (e.mesaj || e.message)) || "")}</p>`; return; }
-  corp.innerHTML = `
-    <div class="rezumat-fix"><h2 class="pf-titlu">${esc(i.titlu)} — alege salariatul</h2>
-    <p class="pf-intro">${esc(i.intro)} Luna ${_lunaTxt(an, luna)}.</p></div>
-    ${!stat.length ? `<div class="stare-goala">Niciun salariat activ în luna ${_lunaTxt(an, luna)}.</div>` : `
-    <table class="fd-tabel" id="as-tabel"><thead><tr><th>Salariat</th><th>Acțiune</th></tr></thead><tbody>
-      ${stat.map((s) => `<tr><td>${esc(s.nume || "salariat fără nume")}</td><td><button class="buton-secundar buton-mic" data-alege-sal="${s.id}">${intentie === "fluturas" ? "Citește fluturașul" : "Adeverință"}</button></td></tr>`).join("")}
-    </tbody></table>`}`;
-  corp.querySelectorAll("[data-alege-sal]").forEach((b) => b.addEventListener("click", () => {
-    const s = stat.find((x) => String(x.id) === b.dataset.alegeSal);
-    if (intentie === "fluturas") nav.deschide("Fluturaș de salariu · " + s.nume, (c2) => ecranFluturasSalariat(c2, nav, t, s, an, luna), { lat: "tabel" });
-    else nav.deschide("Adeverință · " + s.nume, (c2) => formularAdeverinta(c2, nav, t, s.id, s.nume, an, luna, s.cor || ""), { lat: "tabel" });
-  }));
-}
+export function intentieSalariati(tenantId, intentie) { if (INTENTII_SALARIAT[intentie]) INTENTIE_SALARIATI[tenantId] = intentie; }
 // fluturașul salariatului pe ecran: compoziția netului din statul lunii (aceeași cu fluturașul PDF) și descărcarea PDF-ului
 function ecranFluturasSalariat(corp, nav, t, s, an, luna) {
   corp.innerHTML = `

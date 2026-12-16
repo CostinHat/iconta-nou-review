@@ -20,16 +20,6 @@ import { listaCuCautare } from "../ds_piese.js?v=f5e2a31cdf";
 import { api } from "../api.js?v=eba84d58c0";
 
 export const ECRANE = {
-  // [17.5-A5, AC431 / AC453] „Generează adeverința salariatului” și „Fluturaș de salariu” din căutare: selecția salariatului cu intenția
-  // păstrată, apoi documentul vizat (adeverința / fluturașul), nu lista generală „Salariați”
-  salariat_adeverinta: {
-    titlu: "Adeverință salariat",
-    deschide: async (nav, tenantId) => (await import("./firme.js?v=1da14530b4")).deschideAlegeSalariat(nav, tenantId, "adeverinta"),
-  },
-  salariat_fluturas: {
-    titlu: "Fluturaș de salariu",
-    deschide: async (nav, tenantId) => (await import("./firme.js?v=1da14530b4")).deschideAlegeSalariat(nav, tenantId, "fluturas"),
-  },
   date_firma: {
     titlu: "Date firmă",
     deschide: (nav, tenantId, inapoiLa, camp, marcheaza) => nav.deschide("Date firmă", (c2) => randeazaDateFirma(c2, nav, tenantId, { inapoiLa, camp, marcheaza })),
@@ -71,11 +61,11 @@ export const ECRANE = {
   salarii: {
     titlu: "Salariați",
     // [17.5-F8 pct. 4, AC232] `per` = luna constatării ({an, luna}): statul se deschide pe ea
-    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=1da14530b4"); await deschideSalariati(nav, tenantId, per); },
+    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=42a3d70a9a"); await deschideSalariati(nav, tenantId, per); },
   },
   reconciliere_tva: {   // [17.5-K59, AC450] din D300: Verificări pe aceeași firmă și lună, cu reconcilierea TVA
     titlu: "Reconciliere TVA",
-    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideVerificari } = await import("./firme.js?v=1da14530b4"); await deschideVerificari(nav, tenantId, per); },
+    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideVerificari } = await import("./firme.js?v=42a3d70a9a"); await deschideVerificari(nav, tenantId, per); },
   },
   conectare_spv: {
     titlu: "Conectare SPV",
