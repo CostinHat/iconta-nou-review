@@ -8454,7 +8454,7 @@ async function ecranBalanta(corp, nav, t, opt = {}) {
   // [17.5-K60, AC834] rândul unui cont de terți (401, 4111, 4551 …) se deschide la cerere pe parteneri, sub el; rândul contului și totalurile
   // balanței rămân cele de mai sus (detaliul e o citire, nu o altă balanță)
   const randCont = (r) => `<tr data-cont="${esc(r.cont)}">
-      <td>${r.defalcare ? `<button type="button" class="btn-link b-defalca" data-cont="${esc(r.cont)}" aria-expanded="false" aria-label="Detaliul contului ${esc(r.cont)} pe parteneri">${esc(r.cont)}</button>` : esc(r.cont)}</td><td>${esc(r.denumire || "")}</td>
+      <td>${esc(r.cont)}</td><td>${esc(r.denumire || "")}${r.defalcare ? ` <button type="button" class="btn-link b-defalca" data-cont="${esc(r.cont)}" aria-expanded="false" data-context-q7="tip-document" data-fara-actiune="deschide detaliul contului pe parteneri; numai citire">pe parteneri</button>` : ""}</td>
       ${COL_BAL.map((c) => `<td class="fd-td-num">${bani(r[c])}</td>`).join("")}
     </tr>`;
   const randPartener = (cont, p) => `<tr class="b-partener" data-partener-de="${esc(cont)}">
@@ -8557,7 +8557,8 @@ async function ecranBalanta(corp, nav, t, opt = {}) {
       <div id="b-carduri"></div>
       ${tabel}
       <div class="bara-fixa"><div id="b-mesaj"></div><button class="buton-primar" id="b-pdf">Descarc\u0103 PDF</button></div>`;
-    corp.querySelectorAll(".b-defalca").forEach((bt) => bt.addEventListener("click", async () => {
+    // [17.5-K60, AC834] celula contului rămâne cu textul simplu (testele și cititorii o caută după el); butonul «pe parteneri» deschide detaliul
+    const laDefalca = (bt) => async () => {
       const cont = bt.dataset.cont;
       const rand = bt.closest("tr");
       const deschis = bt.getAttribute("aria-expanded") === "true";
@@ -8574,7 +8575,14 @@ async function ecranBalanta(corp, nav, t, opt = {}) {
         rand.insertAdjacentHTML("afterend", (d.randuri || []).map((p) => randPartener(cont, p)).join("") + nota);
         bt.setAttribute("aria-expanded", "true");
       } catch (e) { arataMesaj(corp.querySelector("#b-mesaj"), (e && e.mesaj) || "Nu s-a putut deschide detaliul pe parteneri.", "eroare"); }
-    }));
+    };
+    corp.querySelectorAll(".b-defalca").forEach((bt) => {
+      const f = laDefalca(bt);
+      bt.addEventListener("click", (ev) => { ev.stopPropagation(); f(); });
+      // clicul pe rândul contului face același lucru ca butonul (ca rândul notei din Registrul jurnal)
+      const tr = bt.closest("tr");
+      if (tr) tr.addEventListener("click", (ev) => { if (!ev.target.closest("button, a, input")) f(); });
+    });
     corp.querySelector("#b-prev").addEventListener("click", () => { luna--; if (luna < 1) { luna = 12; an--; } deseneaza(); });
     corp.querySelector("#b-next").addEventListener("click", () => { luna++; if (luna > 12) { luna = 1; an++; } deseneaza(); });
     siraCarduri(corp.querySelector("#b-carduri"), [

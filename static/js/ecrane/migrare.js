@@ -83,7 +83,7 @@ async function _existaPas(corp, firma, strat, nav = null) {
           an = z.getFullYear(); luna = z.getMonth() + 1;
         }
       } catch { /* fără dată citită: luna de lucru */ }
-      const { deschideBalanta } = await import("./firme.js?v=a2800d66f0");
+      const { deschideBalanta } = await import("./firme.js?v=8176c6891b");
       await deschideBalanta(nav, firma.tenant_id, an, luna);
     });
     el.append(" ", b);
