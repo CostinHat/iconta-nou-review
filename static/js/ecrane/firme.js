@@ -1947,7 +1947,9 @@ export async function ecranSalariati(corp, nav, t) {   // exportat: garda S2 în
     const cuDiurna = stat.some((s) => _bani100(s.exces_diurna) > 0);
     const brutSalarial = (s) => (cuDiurna ? (_bani100(s.brut) - _bani100(s.exces_diurna)) / 100 : s.brut);
     const semne = (s) => (s.semne || []).map((x) => `<span class="cf-pastila" title="${esc(x.titlu || "")}"${x.cod === "verifica" ? ' style="color:var(--rosu);font-weight:600"' : ""}>${esc(x.text)}</span>`).join(" ");
-    // [17.5-G1, AC688] „Desfășurarea brutului”: sub rândul fiecărui salariat, brutul de încadrare din contract (`brut_contractual`) lângă
+    // [17.5-G1, AC688 / AC672] „Desfășurarea brutului” și „Emiterea statului de plată” stau sub tabel, nu în rândul fix de sus: acolo
+    // lărgeau rândul acțiunilor (la 1366×768 „Răspunsuri REGES” ieșea din fereastră) și micșorau zona derulată la 603×590 (proba țintită, X09 / 421)
+    // „Desfășurarea brutului”: sub rândul fiecărui salariat, brutul de încadrare din contract (`brut_contractual`) lângă
     // brutul efectiv al lunii și zilele active ale contractului (`zile_active`) — un rând pliat pe toată lățimea, deci antetele și ordinea
     // coloanelor rămân aceleași în ambele variante ale tabelului (cu / fără excedentul de diurnă)
     const nrColoane = cuDiurna ? 7 : 6;
@@ -1972,8 +1974,6 @@ export async function ecranSalariati(corp, nav, t) {   // exportat: garda S2 în
         <button class="buton-secundar" id="sp-next">luna →</button>
         <button class="buton-secundar" id="sp-salariat-nou" data-actiune="POST /tenants/{tenant_id}/salariati" style="margin-left:12px">+ Salariat nou</button>
         <button class="buton-secundar" id="sp-calculator-cm">Calculează indemnizația CM</button>
-        <button class="buton-secundar" id="sp-desfasurare" aria-expanded="${desfasurat}" data-fara-actiune="citire: brutul de încadrare și zilele active, sub fiecare salariat"${stat.length ? "" : atributeInactiv("Statul lunii nu are salariați.")}>${desfasurat ? "Ascunde desfășurarea brutului" : "Desfășurarea brutului"}</button>
-        <button class="buton-secundar" id="sp-emitere" data-fara-actiune="deschide exemplarele emise ale statului; emiterea și corecția au butoanele lor"${stat.length ? "" : atributeInactiv("Statul lunii nu are salariați.")}>Emiterea statului de plată</button>
         ${stat.length ? `<button class="buton-primar" id="sp-contare" data-actiune="POST /tenants/{tenant_id}/salarii-contare/propunere">Contabilizează statul</button>`
           : `<button class="buton-secundar" id="sp-contare" data-actiune="POST /tenants/{tenant_id}/salarii-contare/propunere">Contabilizează statul</button>`}
         <button data-actiune="POST /tenants/{tenant_id}/plata-salarii-fisier" class="buton-secundar" id="sp-plata-card"${areIban ? "" : " disabled"}>Fișier plată card (SEPA)</button>
@@ -1992,7 +1992,10 @@ export async function ecranSalariati(corp, nav, t) {   // exportat: garda S2 în
           <td class="fd-td-num"><b>${bani(total("exces_diurna"))}</b></td>` : ""}
           <td class="fd-td-num"><b>${bani(stat.reduce((a, s) => a + _bani100(s.net_de_plata != null ? s.net_de_plata : s.net), 0) / 100)}</b></td>
           <td class="fd-td-num"><b>${bani(stat.reduce((a, s) => a + _bani100(s.cost_total != null ? s.cost_total : s.cost), 0) / 100)}</b></td><td></td></tr></tfoot>
-      </table>`}`;
+      </table>`}
+      <p id="sp-sub-tabel">
+        <button class="buton-secundar" id="sp-desfasurare" aria-expanded="${desfasurat}" data-fara-actiune="citire: brutul de încadrare și zilele active, sub fiecare salariat"${stat.length ? "" : atributeInactiv("Statul lunii nu are salariați.")}>${desfasurat ? "Ascunde desfășurarea brutului" : "Desfășurarea brutului"}</button>
+        <button class="buton-secundar" id="sp-emitere" data-fara-actiune="deschide exemplarele emise ale statului; emiterea și corecția au butoanele lor"${stat.length ? "" : atributeInactiv("Statul lunii nu are salariați.")}>Emiterea statului de plată</button></p>`;
     // [lotul 14, 687] explicațiile butoanelor inactive și starea pontajului sunt carduri-rezumat (fereastra cardului are textul întreg), nu casete deasupra statului
     const cardInfo = (id, text, titlu, html) => ({ id, ton: "info", text, titlu, deschide: (c) => { c.innerHTML = `<h2 class="pf-titlu">${esc(titlu)}</h2><div class="caseta-info"><span class="ci-mesaj">${html}</span></div>`; } });
     siraCarduri(corp.querySelector("#sp-carduri"), [
