@@ -260,6 +260,7 @@ altui an.
 
 1. **Un act cu anexe se aduce ÎNTREG, sau se scrie ce lipsește.** Nu „am adus ordinul" — ordinul și
    anexele lui sunt documente separate pe portal, iar regula căutată stă aproape întotdeauna în anexă.
+   *[17.5-U757, AC665]* Ce lipsește se scrie în `anaf_surse/INDEX.json`, cheia „anexe”, generată de `anaf_surse/gen_index.py` (`--doar-anexe`): actul, anexele cerute (cu sursa numărului), lipsurile, data și sursa inventarului; un act al corpusului propriu se declară în `ANEXE_LOCALE`, cele ale importului extern vin din manifestul lui.
 2. **Se scrie CE FORMĂ e** — inițială, la o dată, sau consolidată la zi — și se confruntă cu
    `TIP_FORMA` din `anaf_surse/gen_index.py`, care deja poartă răspunsul pentru fișierele legate de
    cote. Două instrumente care vorbesc despre același fișier și nu se confruntă e chiar tiparul de la

@@ -1,0 +1,28 @@
+comanda din README: sh scripts/baza_test.sh salveaza --destinatie "$DESTINATIE_NOUA"
+[baza_test] salvat /tmp/claude-1000/s/213449297564/scratchpad/ac822.zSjN/generatie_noua/iconta_test.dump sha256=b4070f978fd0ac212dce0f55b7a9eed892785e125c841a0f03d734dc9b858261 in 31s (generație nouă; recipisa /tmp/claude-1000/s/213449297564/scratchpad/ac822.zSjN/generatie_noua/iconta_test.dump.recipisa)
+rc_nominal=0
+total 79392
+drwxrwxr-x 2 costin costin     4096 Dec 17 19:55 .
+drwx------ 3 costin costin     4096 Dec 17 19:54 ..
+-rw-rw-r-- 1 costin costin 81279394 Dec 17 19:55 iconta_test.dump
+-rw-rw-r-- 1 costin costin      150 Dec 17 19:55 iconta_test.dump.recipisa
+b4070f978fd0ac212dce0f55b7a9eed892785e125c841a0f03d734dc9b858261  /tmp/claude-1000/s/213449297564/scratchpad/ac822.zSjN/generatie_noua/iconta_test.dump
+pg_restore_l_table_data=3628
+== fara destinatie
+[baza_test] REFUZ: salveaza cere destinația explicit: baza_test.sh salveaza --destinatie <director nou> (AC756); nimic nu s-a deschis pentru scriere
+rc_fara=2
+generatie_noua
+== destinatie preexistenta (generatia de mai sus)
+[lacat_test] lacăt preluat de la pid 283971 (mort sau refolosit)
+[baza_test] REFUZ: destinația /tmp/claude-1000/s/213449297564/scratchpad/ac822.zSjN/generatie_noua are deja iconta_test.dump: salvarea scrie numai într-o generație nouă (director fără dump)
+[baza_test] REFUZ: nimic nu s-a deschis pentru scriere
+rc_existenta=1
+continut_pastrat=da
+== snapshotul aprobat ca destinatie
+[lacat_test] lacăt preluat de la pid 285926 (mort sau refolosit)
+[baza_test] REFUZ: destinația /home/costin/snapshot_17_5_K56_C este ținta efectivă a profilului (BAZA_TEST_DIR=/home/costin/snapshot_17_5_K56_C), snapshotul restaurat de poartă
+[baza_test] REFUZ: destinația /home/costin/snapshot_17_5_K56_C este directorul snapshotului aprobat /home/costin/snapshot_17_5_K56_C/iconta_test.dump (sursa: /tmp/claude-1000/s/213449297564/scratchpad/home/.iconta/test.env)
+[baza_test] REFUZ: destinația /home/costin/snapshot_17_5_K56_C are deja iconta_test.dump: salvarea scrie numai într-o generație nouă (director fără dump)
+[baza_test] REFUZ: nimic nu s-a deschis pentru scriere
+rc_aprobat=1
+aprobat_neatins=da f16f7faf38c4cefbc049a7d54deba1ce953676843aaf3911cf1b779be6be8ffc

@@ -25,6 +25,7 @@ CE FACE IMPOSIBIL:
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import tempfile
 import time
@@ -67,35 +68,88 @@ def test_commit_msg_verifica_numai_mesajul():
     assert suita.count("pytest") >= 1 and suita.count("verificator_conformitate.py") >= 1
 
 
-def _chemari_poarta_suita():
-    """Fișierele urmărite (în afara testelor) care CHEAMĂ `poarta-suita`: în scripturile `sh` (`.sh`, hook-urile fără extensie), o linie
-    de cod (nu comentariu, nu `echo`) care o numește; în `.py`, un literal-șir care e calea ei (`"…/poarta-suita"`) — o pomenire în
-    docstring nu e o chemare."""
+def _chemari(tinta, rad=_RAD, fisiere=None):
+    """Fișierele urmărite (în afara testelor și a țintei) care CHEAMĂ `tinta`: în scripturile `sh` (`.sh`, hook-urile fără extensie), o linie
+    de cod (nu comentariu, nu `echo`) care o numește; în `.py`, un literal-șir care e calea ei (`"…/tinta"`) — o pomenire în docstring nu e
+    o chemare. `{fișier: [linii]}`."""
     import re as _re
-    fis = subprocess.run(["git", "ls-files"], cwd=_RAD, capture_output=True, text=True).stdout.split()
-    gasite = []
-    for f in fis:
-        if f.startswith("core/test_") or f == "scripts/githooks/poarta-suita":
+    if fisiere is None:
+        fisiere = subprocess.run(["git", "ls-files"], cwd=rad, capture_output=True, text=True).stdout.split()
+    gasite = {}
+    for f in fisiere:
+        if f.startswith(("core/test_", "docs/")) or f.endswith("/" + tinta) or f == tinta:   # docs/: dovezile arhivate ale loturilor
             continue
         sh = f.endswith(".sh") or (f.startswith("scripts/githooks/") and "." not in os.path.basename(f))
-        if not (sh or f.endswith(".py")) or not os.path.isfile(os.path.join(_RAD, f)):
+        if not (sh or f.endswith(".py")) or not os.path.isfile(os.path.join(rad, f)):
             continue
-        for linie in open(os.path.join(_RAD, f), encoding="utf-8", errors="replace"):
+        for linie in open(os.path.join(rad, f), encoding="utf-8", errors="replace"):
             if sh:
                 cod = linie.split("#", 1)[0]
-                gasit = bool(_re.search(r"poarta-suita", cod)) and not _re.match(r"\s*echo\b", cod)
+                gasit = bool(_re.search(_re.escape(tinta), cod)) and not _re.match(r"\s*echo\b", cod)
             else:
-                gasit = bool(_re.search(r"""["'](?:[^"'\s]*/)?poarta-suita["']""", linie))
+                gasit = bool(_re.search(r"""["'](?:[^"'\s]*/)?%s["']""" % _re.escape(tinta), linie))
             if gasit:
-                gasite.append(f)
-                break
-    return sorted(set(gasite))
+                gasite.setdefault(f, []).append(linie.strip())
+    return gasite
+
+
+def _chemari_poarta_suita():
+    return sorted(_chemari("poarta-suita"))
+
+
+#: [17.5-U757, AC821] Calibrările porții (fiecare rulează lansatorul într-un depozit TEMPORAR, cu treptele simulate) — nu sunt o pornire a
+#: porții pe lot: chemarea lor e declarată, una câte una.
+CALIBRARI_PORTII = {"scripts/calibreaza_16_1.py", "scripts/calibreaza_17_5_T.py", "scripts/calibreaza_17_5_U.py"}
+
+
+def lantul_inchiderii(rad=_RAD, fisiere=None):
+    """(chemătorii lansatorului `poarta_rulare.py`, chemătorii din hook-urile de commit ai porții) — pe lanțul activ de pe E."""
+    lansator = {f: l for f, l in _chemari("poarta_rulare.py", rad, fisiere).items() if f not in CALIBRARI_PORTII}
+    din_hookuri = {}
+    for tinta in ("poarta_lot.sh", "poarta_rulare.py", "poarta-suita"):
+        for f, l in _chemari(tinta, rad, fisiere).items():
+            if f.startswith("scripts/githooks/"):
+                din_hookuri.setdefault(f, []).extend(l)
+    return lansator, din_hookuri
 
 
 def test_poarta_completa_pornita_numai_de_inchiderea_lotului():
-    """[15.10.2026] „Poarta completă: o singură dată pe lot, la închiderea lotului”: în tot depozitul, numai `scripts/poarta_lot.sh`
-    cheamă `poarta-suita`. MUTAȚIE: `sh "$DIR/poarta-suita"` pus înapoi în `commit-msg` (sau într-un script nou) -> pică."""
-    assert _chemari_poarta_suita() == ["scripts/poarta_lot.sh"]
+    """[15.10.2026] „Poarta completă: o singură dată pe lot, la închiderea lotului”. [17.5-U757, AC821] actualizat la lanțul activ de pe E:
+    `scripts/poarta_lot.sh` nu mai cheamă `poarta-suita`, ci deleagă rularea completă (o singură linie `exec … scripts/poarta_rulare.py`)
+    lui `scripts/poarta_rulare.py`, care pornește treptele (`poarta_lib.ruleaza_trepte`). Garda: lansatorul Python e chemat numai de
+    `poarta_lot.sh`, printr-o singură linie (în afara calibrărilor declarate), și niciun hook de commit nu cheamă lansatorul, `poarta_rulare.py`
+    sau `poarta-suita`. MUTAȚIA: o chemare pusă în `commit-msg`, sau linia `exec` scoasă din lansator -> pică (probat în depozit temporar)."""
+    lansator, din_hookuri = lantul_inchiderii()
+    assert sorted(lansator) == ["scripts/poarta_lot.sh"] and len(lansator["scripts/poarta_lot.sh"]) == 1, lansator
+    assert lansator["scripts/poarta_lot.sh"][0].startswith("exec ") and "scripts/poarta_rulare.py" in lansator["scripts/poarta_lot.sh"][0]
+    assert din_hookuri == {}, din_hookuri
+    assert _chemari_poarta_suita() == []          # `poarta-suita` nu mai e pornită de nimeni: rularea completă e a lui poarta_rulare.py
+
+
+def test_garda_inchiderii_cade_pe_al_doilea_apel_si_pe_apelul_disparut(tmp_path):
+    """În copia temporară a lansatorului și a hook-urilor: (a) o chemare a porții pusă în `commit-msg` e prinsă și numită; (b) linia `exec`
+    scoasă din lansator lasă lanțul fără cale legitimă; (c) originalul refăcut e din nou verde."""
+    fis = ["scripts/poarta_lot.sh"] + ["scripts/githooks/" + h for h in os.listdir(_HOOKS) if "." not in h]
+    for f in fis:
+        os.makedirs(tmp_path / os.path.dirname(f), exist_ok=True)
+        shutil.copy(os.path.join(_RAD, f), tmp_path / f)
+    lansator, hookuri = lantul_inchiderii(str(tmp_path), fis)
+    assert sorted(lansator) == ["scripts/poarta_lot.sh"] and hookuri == {}
+    cm = tmp_path / "scripts" / "githooks" / "commit-msg"
+    original_cm = cm.read_text(encoding="utf-8")
+    cm.write_text(original_cm + "\nsh scripts/poarta_lot.sh\n", encoding="utf-8")
+    _l, hookuri = lantul_inchiderii(str(tmp_path), fis)
+    assert list(hookuri) == ["scripts/githooks/commit-msg"], hookuri
+    cm.write_text(original_cm, encoding="utf-8")
+    pl = tmp_path / "scripts" / "poarta_lot.sh"
+    original_pl = pl.read_text(encoding="utf-8")
+    pl.write_text("\n".join(l for l in original_pl.splitlines() if not (l.strip().startswith("exec ") and "poarta_rulare.py" in l)),
+                  encoding="utf-8")
+    lansator, _h = lantul_inchiderii(str(tmp_path), fis)
+    assert lansator == {}
+    pl.write_text(original_pl, encoding="utf-8")
+    lansator, hookuri = lantul_inchiderii(str(tmp_path), fis)
+    assert sorted(lansator) == ["scripts/poarta_lot.sh"] and hookuri == {}
 
 
 def _ruleaza(continut, pregatire=None, hook="commit-msg"):

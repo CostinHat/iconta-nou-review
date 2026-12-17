@@ -1,8 +1,15 @@
 # baza_test.sh — snapshotul bazei de TEST `iconta_test` (comanda 16.0)
 
-Comenzi: `salveaza` (pg_dump -Fc), `restaureaza`, `stare` (amprenta), `verifica` (precondițiile F017). Conexiunea vine numai din `~/.iconta/test.env`
+Comenzi: `salveaza --destinatie <director nou>` (pg_dump -Fc într-o generație nouă; fără destinație: refuz, cod 2, nimic deschis pentru scriere), `restaureaza`, `stare` (amprenta), `verifica` (precondițiile F017). Conexiunea vine numai din `~/.iconta/test.env`
 (rolul de test nu are CONNECT pe producție). **Refuz mecanic:** numele bazei se citește din conexiune (`SELECT current_database()`); orice nume diferit de
 `iconta_test` = refuz (încercare cu ținta producției: `REFUZ: baza conexiunii este 'iconta_v2'`). Serverul 8019 (`scripts/e2e_poarta.py`) refuză la fel să pornească.
+
+## Salvarea unui snapshot
+Destinația e obligatorie și e un director NOU al profilului de test, ales de operator (AC756; un director existent, o generație existentă sau un snapshot aprobat se refuză fără să se scrie nimic). Comanda, executabilă ca atare după `DESTINATIE_NOUA=<director nou>`:
+
+    sh scripts/baza_test.sh salveaza --destinatie "$DESTINATIE_NOUA"
+
+Rezultatul: `$DESTINATIE_NOUA/iconta_test.dump`, scris parțial, verificat cu `pg_restore -l` și publicat atomic; fără `--destinatie` scriptul iese cu 2.
 
 ## Ce intră în snapshot
 - **Scheme:** `public` (tabelele comune: toate cele din `iconta_test`, vezi mai jos) și schemele de firmă din `iconta_test`: copiile firmelor cabinetului de test

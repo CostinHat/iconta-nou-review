@@ -1,0 +1,425 @@
+{
+ "schema": "tenant_004",
+ "an": 2026,
+ "luna": 6,
+ "familii": [
+  {
+   "familie": "firma_rezumat (model de citire: core/firma_rezumat.py::ASPECTE, sursele pe aspect)",
+   "instrument": "PLAN",
+   "aspecte": {
+    "asociati": {
+     "declarate": [
+      "asociati"
+     ],
+     "citite": [
+      "asociati"
+     ],
+     "lipsa_sub_invalidare": [],
+     "in_plus": []
+    },
+    "consultanta": {
+     "declarate": [
+      "ajustari_fiscale",
+      "asociati",
+      "firma_profil",
+      "inregistrari",
+      "inregistrari_linii",
+      "mf_linii",
+      "mijloace_fixe",
+      "reevaluari",
+      "salariati",
+      "salariu_istoric",
+      "solduri_initiale"
+     ],
+     "citite": [
+      "asociati",
+      "asociati_istoric",
+      "firma_profil",
+      "inregistrari",
+      "inregistrari_linii",
+      "mijloace_fixe",
+      "salariati",
+      "salariu_istoric",
+      "solduri_initiale"
+     ],
+     "lipsa_sub_invalidare": [
+      "asociati_istoric"
+     ],
+     "in_plus": [
+      "ajustari_fiscale",
+      "mf_linii",
+      "reevaluari"
+     ]
+    },
+    "control_fiscal": {
+     "declarate": [
+      "ajustari_fiscale",
+      "articole",
+      "asociati",
+      "asociati_istoric",
+      "beneficii_lunare",
+      "bonuri",
+      "casa_operatiuni",
+      "centre_cost",
+      "chitante",
+      "clienti",
+      "compensari",
+      "concedii_medicale",
+      "d300_manual",
+      "d301_operatiuni",
+      "d390_manual",
+      "d390_reclasificare",
+      "diurna_excedent",
+      "efactura_primite",
+      "efactura_trimiteri",
+      "elemente_salariale",
+      "extras_linii",
+      "factura_linii",
+      "factura_tva_cote",
+      "facturi",
+      "firma_profil",
+      "furnizori",
+      "inregistrari",
+      "inregistrari_linii",
+      "mijloace_fixe",
+      "miscari_stoc",
+      "nir",
+      "perioada_confirmata",
+      "plan_conturi",
+      "pontaj",
+      "rapoarte_z_amef",
+      "rapoarte_z_cote",
+      "reevaluari",
+      "registru_jurnal_numere",
+      "salariati",
+      "salariu_istoric",
+      "solduri_initiale",
+      "suspendari_contract",
+      "tva_incasare_perioade"
+     ],
+     "citite": [
+      "articole",
+      "asociati",
+      "avansuri_bancare_incasate",
+      "bonuri",
+      "casa_operatiuni",
+      "centre_cost",
+      "chitante",
+      "clienti",
+      "compensari",
+      "corectii_tva",
+      "d300_manual",
+      "d301_operatiuni",
+      "d390_manual",
+      "d390_reclasificare",
+      "efactura_primite",
+      "efactura_trimiteri",
+      "extras_linii",
+      "factura_linii",
+      "factura_tva_cote",
+      "facturi",
+      "firma_profil",
+      "furnizori",
+      "inregistrari",
+      "inregistrari_linii",
+      "mijloace_fixe",
+      "miscari_stoc",
+      "nir",
+      "perioada_confirmata",
+      "plan_conturi",
+      "rapoarte_z_amef",
+      "rapoarte_z_cote",
+      "registru_jurnal_numere",
+      "regularizari_avans_bancar",
+      "salariati",
+      "solduri_initiale",
+      "tva_incasare_perioade",
+      "vector_fiscal_perioade"
+     ],
+     "lipsa_sub_invalidare": [
+      "avansuri_bancare_incasate",
+      "corectii_tva",
+      "regularizari_avans_bancar",
+      "vector_fiscal_perioade"
+     ],
+     "in_plus": [
+      "ajustari_fiscale",
+      "asociati_istoric",
+      "beneficii_lunare",
+      "concedii_medicale",
+      "diurna_excedent",
+      "elemente_salariale",
+      "pontaj",
+      "reevaluari",
+      "salariu_istoric",
+      "suspendari_contract"
+     ]
+    },
+    "hotarari_aga": {
+     "declarate": [
+      "firma_profil",
+      "inregistrari",
+      "inregistrari_linii",
+      "solduri_initiale"
+     ],
+     "citite": [
+      "firma_profil",
+      "inregistrari",
+      "inregistrari_linii",
+      "solduri_initiale"
+     ],
+     "lipsa_sub_invalidare": [],
+     "in_plus": []
+    },
+    "mijloace_fixe": {
+     "declarate": [
+      "mijloace_fixe"
+     ],
+     "citite": [
+      "mijloace_fixe"
+     ],
+     "lipsa_sub_invalidare": [],
+     "in_plus": []
+    },
+    "parteneri": {
+     "declarate": [
+      "solduri_parteneri"
+     ],
+     "citite": [
+      "solduri_parteneri"
+     ],
+     "lipsa_sub_invalidare": [],
+     "in_plus": []
+    },
+    "plan_conturi": {
+     "declarate": [
+      "plan_conturi"
+     ],
+     "citite": [
+      "plan_conturi"
+     ],
+     "lipsa_sub_invalidare": [],
+     "in_plus": []
+    },
+    "salariati": {
+     "declarate": [
+      "salariati"
+     ],
+     "citite": [
+      "salariati"
+     ],
+     "lipsa_sub_invalidare": [],
+     "in_plus": []
+    },
+    "solduri": {
+     "declarate": [
+      "solduri_initiale"
+     ],
+     "citite": [
+      "solduri_initiale"
+     ],
+     "lipsa_sub_invalidare": [],
+     "in_plus": []
+    },
+    "termene": {
+     "declarate": [
+      "clienti",
+      "d301_operatiuni",
+      "d390_manual",
+      "facturi",
+      "firma_profil",
+      "inregistrari",
+      "inregistrari_linii",
+      "salariati",
+      "solduri_initiale"
+     ],
+     "citite": [
+      "clienti",
+      "d390_manual",
+      "facturi",
+      "firma_profil",
+      "inregistrari",
+      "inregistrari_linii",
+      "salariati",
+      "solduri_initiale"
+     ],
+     "lipsa_sub_invalidare": [],
+     "in_plus": [
+      "d301_operatiuni"
+     ]
+    },
+    "vector": {
+     "declarate": [
+      "firma_profil",
+      "firma_profil_jurnal",
+      "tva_incasare_perioade"
+     ],
+     "citite": [
+      "firma_profil",
+      "firma_profil_jurnal",
+      "tva_incasare_perioade"
+     ],
+     "lipsa_sub_invalidare": [],
+     "in_plus": []
+    }
+   }
+  },
+  {
+   "familie": "supervizor_cache (proiecție întreținută de trigger: core/supervizor_cache.py::TABELE_TENANT, TABELE_PUBLIC, NEURMARITE)",
+   "calcul_masurat": "core/supervizor.py::_culege_firma",
+   "declarate": [
+    "clienti",
+    "efactura_trimiteri",
+    "facturi",
+    "firma_profil",
+    "inregistrari",
+    "inregistrari_linii",
+    "plan_conturi",
+    "public.accounting_firms",
+    "public.declaratii_depuse_curente",
+    "public.tenants",
+    "solduri_initiale"
+   ],
+   "citite": [
+    "clienti",
+    "d301_operatiuni",
+    "d390_manual",
+    "d390_reclasificare",
+    "efactura_trimiteri",
+    "facturi",
+    "firma_profil",
+    "inregistrari",
+    "mf_note",
+    "mijloace_fixe",
+    "public.accounting_firms",
+    "public.declaratii_depuse",
+    "public.tenants",
+    "reevaluari"
+   ],
+   "lipsa_sub_invalidare": [
+    "d301_operatiuni",
+    "d390_manual",
+    "d390_reclasificare",
+    "mf_note",
+    "mijloace_fixe",
+    "public.declaratii_depuse",
+    "reevaluari"
+   ],
+   "in_plus": [
+    "inregistrari_linii",
+    "plan_conturi",
+    "public.declaratii_depuse_curente",
+    "solduri_initiale"
+   ],
+   "plan": [
+    [
+     "public",
+     "accounting_firms"
+    ],
+    [
+     "public",
+     "declaratii_depuse"
+    ],
+    [
+     "public",
+     "tenants"
+    ],
+    [
+     "tenant_004",
+     "clienti"
+    ],
+    [
+     "tenant_004",
+     "d301_operatiuni"
+    ],
+    [
+     "tenant_004",
+     "d390_manual"
+    ],
+    [
+     "tenant_004",
+     "d390_reclasificare"
+    ],
+    [
+     "tenant_004",
+     "efactura_trimiteri"
+    ],
+    [
+     "tenant_004",
+     "facturi"
+    ],
+    [
+     "tenant_004",
+     "firma_profil"
+    ],
+    [
+     "tenant_004",
+     "inregistrari"
+    ],
+    [
+     "tenant_004",
+     "mf_note"
+    ],
+    [
+     "tenant_004",
+     "mijloace_fixe"
+    ],
+    [
+     "tenant_004",
+     "reevaluari"
+    ]
+   ],
+   "stat": [
+    [
+     "public",
+     "accounting_firms"
+    ],
+    [
+     "public",
+     "declaratii_depuse"
+    ],
+    [
+     "public",
+     "tenants"
+    ],
+    [
+     "tenant_004",
+     "clienti"
+    ],
+    [
+     "tenant_004",
+     "d301_operatiuni"
+    ],
+    [
+     "tenant_004",
+     "d390_manual"
+    ],
+    [
+     "tenant_004",
+     "d390_reclasificare"
+    ],
+    [
+     "tenant_004",
+     "efactura_trimiteri"
+    ],
+    [
+     "tenant_004",
+     "facturi"
+    ],
+    [
+     "tenant_004",
+     "firma_profil"
+    ],
+    [
+     "tenant_004",
+     "inregistrari"
+    ],
+    [
+     "tenant_004",
+     "mijloace_fixe"
+    ]
+   ],
+   "stat_stabil": false
+  }
+ ]
+}

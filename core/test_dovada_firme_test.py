@@ -195,7 +195,21 @@ def test_uzul_si_argumentele_necunoscute_nu_pornesc_nimic():
     assert (r.returncode, r.stderr.splitlines()[0]) == (2, o_actiune), r.stderr[-300:]
 
 
-def test_scoaterea_copiei_trece_peste_randurile_legate_de_cabinet():
+@pytest.fixture
+def copie_izolata(monkeypatch):
+    """[17.5-U757, AC820] Identitate UNICĂ a copiei sintetice, pe durata testului, inclusiv în codul apelat (`dovada_firme_test`): marcajul
+    cabinetului, superadminul copiei și sursele (fără scheme — testele nu creează niciuna). Snapshotul restaurat (K56_C) conține deja copia
+    reală (cabinetul marcat, `SUPERADMIN_COPIE`, schemele `tenant_9049`…): fără izolare, testul ar fi scos copia reală într-o singură
+    tranzacție («out of shared memory») și n-ar fi putut crea superadminul (`users_email_key`). Copia reală și superadminul ei rămân."""
+    import uuid
+    u = uuid.uuid4().hex[:10]
+    monkeypatch.setattr(d, "MARCAJ_CABINET", " — copie de dovadă U757 %s" % u)
+    monkeypatch.setattr(d, "SUPERADMIN_COPIE", "dovada.superadmin.%s@sesiuneab.test" % u)
+    monkeypatch.setattr(d, "SURSE", ())
+    return u
+
+
+def test_scoaterea_copiei_trece_peste_randurile_legate_de_cabinet(copie_izolata):
     """[lotul 11, găsit la a treia rulare a dovezilor] O dovadă de import (Import date) a scris `public.migrare_status` pentru cabinetul
     copiei, iar scoaterea copiei s-a oprit pe cheia străină (`migrare_status_accounting_firm_id_fkey`) — a doua clonare a eșuat și dovezile
     următoare au rulat pe copia veche. `_sterge_referintele` citește din catalog toate cheile spre cabinet / utilizatori / firme.
@@ -216,7 +230,7 @@ def test_scoaterea_copiei_trece_peste_randurile_legate_de_cabinet():
         c.rollback()
 
 
-def test_scoaterea_copiei_ia_superadminul_copiei_si_sesizarile_ei():
+def test_scoaterea_copiei_ia_superadminul_copiei_si_sesizarile_ei(copie_izolata):
     """[lotul 13, valul 4] Dovezile Panoului Admin pe copie: superadminul copiei (`SUPERADMIN_COPIE`, utilizator NOU al bazei de test, fără
     cabinet) răspunde la o sesizare a unui utilizator al copiei. Scoaterea copiei ia sesizarea, mesajele ei (inclusiv răspunsul
     superadminului) și superadminul — altfel a doua clonare ar găsi superadminul vechi pe emailul lui. Un superadmin cu alt email (al bazei
@@ -227,15 +241,17 @@ def test_scoaterea_copiei_ia_superadminul_copiei_si_sesizarile_ei():
     db.init_pool()
     with db.get_conn() as c:
         with c.cursor() as cur:
+            cur.execute("SELECT id FROM public.users")
+            inainte = [r[0] for r in cur.fetchall()]
             cur.execute("INSERT INTO public.accounting_firms (nume) VALUES (%s) RETURNING id", ("Probă VAL4" + d.MARCAJ_CABINET,))
             cab = cur.fetchone()[0]
-            cur.execute("INSERT INTO public.users (email, password_hash, accounting_firm_id) VALUES ('val4.cont@sesiuneab.test', 'x', %s) "
-                        "RETURNING id", (cab,))
+            cur.execute("INSERT INTO public.users (email, password_hash, accounting_firm_id) VALUES (%s, 'x', %s) "
+                        "RETURNING id", ("val4.cont.%s@sesiuneab.test" % copie_izolata, cab))
             uid = cur.fetchone()[0]
             cur.execute("INSERT INTO public.users (email, password_hash, rol) VALUES (%s, 'x', 'superadmin') RETURNING id", (d.SUPERADMIN_COPIE,))
             sa = cur.fetchone()[0]
-            cur.execute("INSERT INTO public.users (email, password_hash, rol) VALUES ('val4.alt.superadmin@sesiuneab.test', 'x', 'superadmin') "
-                        "RETURNING id")
+            cur.execute("INSERT INTO public.users (email, password_hash, rol) VALUES (%s, 'x', 'superadmin') "
+                        "RETURNING id", ("val4.alt.superadmin.%s@sesiuneab.test" % copie_izolata,))
             alt = cur.fetchone()[0]
             cur.execute("INSERT INTO public.raportari (autor_id, cabinet_id, subiect, pentru_admin) VALUES (%s, %s, 'Probă VAL4', true) "
                         "RETURNING id", (uid, cab))
@@ -248,6 +264,15 @@ def test_scoaterea_copiei_ia_superadminul_copiei_si_sesizarile_ei():
             assert cur.fetchone() == (0, 0, 0)
             cur.execute("SELECT count(*) FROM public.users WHERE id = %s", (alt,))
             assert cur.fetchone()[0] == 1, "superadminul bazei de test (alt email) nu e al copiei"
+            # [17.5-U757, AC820] martorii de proprietate pe copia ocupată: utilizatorii dinainte (inclusiv superadminul copiei reale, dacă
+            # snapshotul îl are) rămân; unicitatea emailului rămâne activă
+            cur.execute("SELECT count(*) FROM public.users WHERE id = ANY(%s)", (inainte,))
+            assert cur.fetchone()[0] == len(inainte)
+            cur.execute("SAVEPOINT unic")
+            with pytest.raises(Exception, match="users_email_key"):
+                cur.execute("INSERT INTO public.users (email, password_hash, rol) VALUES (%s, 'x', 'superadmin')",
+                            ("val4.alt.superadmin.%s@sesiuneab.test" % copie_izolata,))
+            cur.execute("ROLLBACK TO SAVEPOINT unic")
         c.rollback()
 
 
