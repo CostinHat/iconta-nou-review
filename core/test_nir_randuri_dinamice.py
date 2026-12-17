@@ -54,6 +54,16 @@ def _handler(posted):
             route.fulfill(status=200, content_type="application/json", body=json.dumps({"locatii": []})); return
         if url.endswith("/retete") and request.method == "GET":
             route.fulfill(status=200, content_type="application/json", body=json.dumps({"retete": []})); return
+        if "/facturi/numerotare" in url and request.method == "GET":
+            # [17.5-T] actualizat la AC695 (DECIZII.md, «Lotul 17.5-G1»): ecranul NIR cere cotele la data documentului;
+            # fixturea răspunde ca serviciul, din registru, pentru data cerută
+            from urllib.parse import urlsplit, parse_qs
+            from datetime import date as _d
+            from core import facturi_api as _fa
+            data = (parse_qs(urlsplit(url).query).get("data") or [""])[0]
+            permise, _t = _fa._cote_tva_in_vigoare(_d.fromisoformat(data))
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(
+                {"cote_permise": sorted({int(c) if int(c) == c else float(c) for c in permise}, reverse=True)})); return
         if "/stocuri/nir" in url and request.method == "GET":
             route.fulfill(status=200, content_type="application/json", body=json.dumps({"nir": []})); return
         if "/stocuri/nir" in url and request.method == "POST":

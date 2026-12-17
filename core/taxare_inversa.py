@@ -9,7 +9,7 @@
 - neaplicare corecta -> beneficiarul PIERDE dreptul de deducere (norme 109 al. 4)."""
 from decimal import Decimal, ROUND_HALF_UP
 from datetime import date
-from core.pdf_util import bani
+from core.pdf_util import bani, data_ro
 from core.common import Temei, ancoreaza
 
 B = Decimal("0.01")
@@ -38,15 +38,40 @@ CATEGORII = {
     "gaze_naturale":      {"lit": "l", "expira": EXPIRA_2026, "prag": None, "eticheta": "Gaze naturale"},
 }
 
+def motiv_neaplicare(furnizor_tva, beneficiar_tva, furnizor_cui="", la_data_ro=""):
+    """[17.5-G1, AC718] De ce nu se aplică taxarea inversă după statutul părților (CF art. 331 alin. (1): ambele înregistrate în scopuri de
+    TVA conform art. 316): cine nu îndeplinește condiția, cum se tratează factura și unde se înregistrează. None = ambele înregistrate.
+    Statutul necunoscut al furnizorului (None: ANAF n-a răspuns, CUI negăsit) rămâne distinct de „neînregistrat”: nu se presupune nimic."""
+    if furnizor_tva and beneficiar_tva:
+        return None
+    furnizor = "Furnizorul" + (f" {furnizor_cui}" if furnizor_cui else "")
+    la = f" la {la_data_ro} (data facturii)" if la_data_ro else " la data facturii"
+    # trimiterea rămâne în forma «art. 331 al. 1» citită de test_taxare_inversa.py::test_fara_tva_beneficiar (în afara listei lotului)
+    regula = "Taxarea inversă se aplică numai când ambele părți sunt înregistrate în scopuri de TVA (Codul fiscal, art. 331 al. 1)."
+    if beneficiar_tva and furnizor_tva is None:
+        return (f"Statutul de TVA al furnizorului{(' ' + furnizor_cui) if furnizor_cui else ''}{la} nu s-a putut afla de la ANAF, deci taxarea inversă "
+                f"nu se aplică din presupunere. {regula} Reîncearcă după ce serviciul ANAF răspunde; dacă furnizorul nu e înregistrat, "
+                "factura lui se înregistrează în Facturi primite, ca achiziție obișnuită.")
+    if beneficiar_tva:
+        return (f"{furnizor} nu era înregistrat în scopuri de TVA{la}. {regula} Înregistrează factura în Facturi primite, ca achiziție "
+                "obișnuită, fără TVA de dedus (furnizorul nu facturează TVA).")
+    if furnizor_tva or furnizor_tva is None:   # firma neînregistrată ajunge singură ca motiv; statutul necunoscut al furnizorului se spune, nu se presupune
+        nesigur = (" Statutul de TVA al furnizorului nu s-a putut afla de la ANAF." if furnizor_tva is None else "")
+        return (f"Firma nu era înregistrată în scopuri de TVA{la}. {regula}{nesigur} Înregistrează factura furnizorului în Facturi primite, ca "
+                "achiziție obișnuită, cu TVA-ul facturat inclus în cost (firma nu deduce TVA).")
+    return (f"Nici firma, nici furnizorul{(' ' + furnizor_cui) if furnizor_cui else ''} nu erau înregistrați în scopuri de TVA{la}. {regula} "
+            "Înregistrează factura în Facturi primite, ca achiziție obișnuită, fără TVA (furnizorul nu facturează TVA).")
+
+
 def se_aplica(categorie, valoare_fara_tva, furnizor_tva, beneficiar_tva, la_data=None):
     """Returneaza (True, mentiune_factura) sau ridica ValueError cu motivul."""
     ref = la_data or date.today()
     c = CATEGORII.get(categorie)
     if not c:
         raise ValueError(f"categorie necunoscută ({'|'.join(CATEGORII)})")
-    if not furnizor_tva or not beneficiar_tva:
-        raise ValueError("taxare inversă doar intre persoane înregistrate în scopuri "
-                         "de TVA (art. 331 al. 1) - regim normal cu TVA")
+    motiv = motiv_neaplicare(furnizor_tva, beneficiar_tva, la_data_ro=data_ro(ref) if la_data else "")
+    if motiv:
+        raise ValueError(motiv)
     if c["expira"] and ref > c["expira"]:
         raise ValueError(f"taxarea inversă pentru lit. {c['lit']}) a expirat la {c['expira']} - regim normal")
     if c["prag"] and Decimal(str(valoare_fara_tva)) < c["prag"]:

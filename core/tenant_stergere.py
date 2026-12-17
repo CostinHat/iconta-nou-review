@@ -337,6 +337,20 @@ def urme_de_pastrat(conn, tenant_id):
     return out
 
 
+#: [17.5-G1, AC690] Cele cinci verificări de bază ale scoaterii, spuse întotdeauna cu numărul lor (și zero), înaintea celorlalte verificate.
+VERIFICARI_BAZA = ("artefacte_produse", "declaratii_coada", "efactura_trimiteri", "etransport_trimiteri", "state_plata")
+
+
+def verificari(ev):
+    """[17.5-G1, AC690] Ce s-a VERIFICAT (nu numai ce s-a găsit), în cuvintele contabilului: fiecare tabelă din `EVIDENTA_PUBLIC` și
+    `EVIDENTA_SCHEMA`, cu numărul ei — cele cinci de bază întâi, inclusiv cu zero. O tabelă lipsă din schema firmei are `numar` None
+    („necunoscut”), nu zero: refuzul rămâne (`evidenta` o pune la `nedecis`)."""
+    etichete = dict(EVIDENTA_PUBLIC + EVIDENTA_SCHEMA)
+    ordine = list(VERIFICARI_BAZA) + [t for t, _e in EVIDENTA_PUBLIC + EVIDENTA_SCHEMA if t not in VERIFICARI_BAZA]
+    return [{"cheie": t, "eticheta": etichete[t][1][:1].upper() + etichete[t][1][1:], "baza": t in VERIFICARI_BAZA,
+             "numar": None if t in ev["nedecis"] else ev["detalii"].get(t, 0)} for t in ordine]
+
+
 def previzualizare(conn, tenant_id):
     """Ce se întâmplă dacă se apasă. Se cere ÎNAINTE de ștergere, ca omul să vadă ce pierde."""
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
@@ -353,6 +367,8 @@ def previzualizare(conn, tenant_id):
         # confirmare pe nume ar fi acceptat ștergerea celeilalte.
         "confirmare_ceruta": f["cui"],
         "tabele_curatate": list(TABELE_TENANT),
+        "verificari": verificari(ev),   # [17.5-G1, AC690] ce s-a verificat, cu numărul (și zero), înaintea confirmării
+        "curatare": [ETICHETE_RANDURI[t][1] for t in TABELE_TENANT],   # [17.5-G1, AC690] `tabele_curatate`, în cuvintele contabilului
         "randuri_de_sters": rd,   # R50 (c)
         "ce_dispare": ce_dispare(rd),   # [C136] aceleași cifre, în cuvintele contabilului
         "clienti_de_dezactivat": clienti_ramasi_fara_firma(conn, tenant_id),

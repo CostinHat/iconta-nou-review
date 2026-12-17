@@ -4,6 +4,7 @@
 // pe care niciun ecran nu-l arata (casarea din formular dadea 422 garantat). Aici e sursa acelui id
 // + doua actiuni directe: casare (POST nota-inventariere) si reevaluare (POST reevaluare-imobilizare).
 import { api, semnAjutor, cate, esc, arataMesaj, arataRefuzul, bani, dataRo, dupaGenerare, noteGenerate, stareNota, pasNota, eroareCamp, curataEroriCamp } from "../api.js?v=eba84d58c0";
+import { rezumatHtml } from "../ds_piese.js?v=f5e2a31cdf";
 
 // ["01/2026", …, "08/2026", "11/2026"] -> "9 luni: 01–08/2026, 11/2026" (intervalele peste an: "11/2025–02/2026")
 export function luniScurte(luni) {
@@ -123,7 +124,8 @@ export async function ecranMijloace(corp, nav, tenantId, opt = {}) {
             <th>Metodă</th><th>PIF</th><th>Stare</th><th>Acțiuni</th>
           </tr></thead>
           <tbody>${randuri}</tbody>
-        </table>` : `<p class="ecran-nota">Firma nu are mijloace fixe înregistrate. Se adaugă la migrare sau prin Operațiuni speciale → Inventariere anuală (plus mijloc fix) ori Leasing (primire bun).</p>`}`;
+        </table>` : rezumatHtml({ ton: "info", intreg: true,   // [17.5-G1, AC717] calea obișnuită a unui mijloc fix cumpărat (601, core/mf_din_factura.py), numită aici
+          text: "Firma nu are mijloace fixe înregistrate. Un mijloc fix cumpărat se înregistrează în Facturi primite, pe linia facturii cu contul de imobilizare (20x / 21x). Activele de la preluare se adaugă la migrare; altfel, prin Operațiuni speciale → Inventariere anuală (plus mijloc fix) ori Leasing (primire bun)." })}`;
 
     const zona = corp.querySelector("#mf-mesaj");
 

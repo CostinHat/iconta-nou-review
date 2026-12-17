@@ -1,0 +1,18 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "registru",
+      "operator": "text_vizibil",
+      "valoare": "Mijloace fixe",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) h2.pf-titlu|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "cale_achizitie",
+      "operator": "text_vizibil",
+      "valoare": "Facturi primite",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .ds-rezumat-text|text"
+    }
+  ]
+}

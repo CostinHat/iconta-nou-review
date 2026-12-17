@@ -5236,15 +5236,14 @@ def achizitie_taxare_inversa(tenant_id, corp, ctx):
             # beneficiarul, la aceeași dată: perioadele TVA din vectorul fiscal, când există; altfel starea din Date firmă
             rand = repo_firma_profil.platitor_tva(cur, schema, _data_doc)
             beneficiar_tva = bool(rand[0]) if rand else True
-        if furnizor_cui and _data_doc and _tert_pl is False:
-            m = ("Furnizorul %s nu era înregistrat în scopuri de TVA la %s, data facturii. Taxarea inversă se aplică numai când ambele părți "
-                 "sunt înregistrate la data operațiunii (CF art.331 alin.(1), art.316): înregistrează factura în regim normal, cu TVA."
-                 % (furnizor_cui, _data_ro_doc(_data_doc)))
-            raise _erori.DateInvalide({"mesaj": m, "erori_campuri": [{"camp": "op-furnizor_cui", "mesaj": m}]})
-        if _data_doc and not beneficiar_tva:
-            m = ("Firma nu era înregistrată în scopuri de TVA la %s, data facturii. Taxarea inversă se aplică numai când ambele părți sunt "
-                 "înregistrate la data operațiunii (CF art.331 alin.(1), art.316): înregistrează factura în regim normal." % _data_ro_doc(_data_doc))
-            raise _erori.DateInvalide({"mesaj": m, "erori_campuri": [{"camp": "op-data", "mesaj": m}]})
+        # [17.5-G1, AC718] refuzul numește partea care nu îndeplinește condiția (furnizorul, firma sau amândouă), tratamentul și pasul următor
+        # (Facturi primite), dintr-un singur text (`taxare_inversa.motiv_neaplicare`); statutul necunoscut al furnizorului rămâne distinct
+        _furnizor_neinreg = bool(furnizor_cui) and _tert_pl is False
+        if _data_doc and (_furnizor_neinreg or not beneficiar_tva):
+            m = _ti.motiv_neaplicare(_tert_pl if furnizor_cui else None, beneficiar_tva, furnizor_cui, _data_ro_doc(_data_doc))
+            campuri = ([{"camp": "op-furnizor_cui", "mesaj": m}] if _furnizor_neinreg else []) + \
+                ([{"camp": "op-data", "mesaj": m}] if not beneficiar_tva else [])
+            raise _erori.DateInvalide({"mesaj": m, "erori_campuri": campuri})
         from core import facturi_api as _fa
         try:
             # [lotul 11, deficiența 440] câmpurile lipsă, CUI-ul și numărul facturii — toate deodată, fiecare lângă câmpul ei
@@ -6738,9 +6737,11 @@ def nota_obiect_inventar(tenant_id, corp, ctx):
                 furn = _partener_din_corp(corp.get("furnizor_cui"), corp.get("furnizor_nume"), "furnizor", "furnizorul")
                 if not _oi.e_obiect_inventar(corp["valoare"], ref,
                                              _uc_comun.bifa(corp, "durata_sub_1_an", False)):
+                    # [17.5-G1, AC717] refuzul numește destinația: achiziția unui mijloc fix intră prin Facturi primite, pe linia contului 20x / 21x
                     raise ValueError(f"valoarea depășește pragul pentru mijloc fix, de "
-                                     f"{bani(_oi.prag_mf(ref), 'lei')} (OUG 8/2026): "
-                                     "înregistrează bunul ca mijloc fix")
+                                     f"{bani(_oi.prag_mf(ref), 'lei')} (OUG 8/2026), iar durata de folosință e de peste un an: "
+                                     "bunul e mijloc fix, nu obiect de inventar. Înregistrează achiziția în Facturi primite, pe linia "
+                                     "facturii cu contul de imobilizare (20x / 21x)")
                 r = _oi.nota_achizitie(corp["valoare"], _common.cota_ceruta(corp))
                 with conn.cursor() as cur:
                     fact_exist = _factura_primita_existenta(cur, schema, furn[0], corp["numar"])
@@ -9242,9 +9243,14 @@ def tenant_stat_corectie(tenant_id, corp, ctx):
         sid = int(corp["salariat_id"])
     except (KeyError, TypeError, ValueError):
         raise _erori.DateInvalide("cererea nu spune pentru care salariat se face corecția")
+    # [17.5-G1, AC672] corecția unui document emis se face numai cu motiv scris (Codul muncii art. 168); fără el nu se scrie niciun exemplar
+    motiv = str(corp.get("motiv") or "").strip()
+    if not motiv:
+        raise _erori.DateInvalide({"mesaj": "Corecția statului de plată cere motivul scris: fără el nu se emite exemplarul nou.",
+                                   "erori_campuri": [{"camp": "sc-motiv", "mesaj": "Scrie motivul corecției."}]})
     with db.get_conn(schema) as conn:
         try:
-            return _spe.corectie(conn, schema, sid, an, luna, de_cine=str(ctx["uid"]))
+            return _spe.corectie(conn, schema, sid, an, luna, de_cine=str(ctx["uid"]), motiv=motiv)
         except ValueError as e:
             raise _erori.Conflict(str(e))
 

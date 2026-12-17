@@ -1,0 +1,47 @@
+produs
+lot: 17.5-G1
+max hook 69
+max poarta_verificator 48
+max poarta_pytest 753
+max poarta_plasa 8829
+runde_verificator_max: 2
+sursa pragurilor 17.5-G1: generate de scripts/praguri_automate.py la 2026-12-17T01:47:04+02:00 din .lot_jurnal.log; loturi folosite: 17.5-K60, 17.5-A5, 17.5-K61 (3)
+  hook: maxim 57 s (lotul 17.5-A5, rularea 2699541-1797407445373) din 14 rulari complete, 0 rulari «intrerupt» ignorate, prag 69 s
+  poarta_verificator: maxim 40 s (lotul 17.5-K61, rularea 719463-1797453390420) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 48 s
+  poarta_pytest: maxim 627 s (lotul 17.5-K61, rularea 719463-1797453430379) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 753 s
+  poarta_plasa: maxim 7357 s (lotul 17.5-K61, rularea 719463-1797454057781) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 8829 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_ajutor_17_5_R2.py frontend_test/e2e/e2e_pilot_17_5_S.py
+durata_istoric frontend_test/e2e/e2e_ajutor_17_5_R2.py 18 docs/dovezi/17_5_K61/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_S.py 64 docs/dovezi/17_5_K61/baza.json
+fisiere_permise:
+  CONFORMITATE.md
+  DECIZII.md
+  FUNCTIONALITATI.csv
+  LANSARE.md
+  core/catalog_ecrane.json
+  core/facturi_api.py
+  core/stat_plata_api.py
+  core/stat_plata_emis.py
+  core/taxare_inversa.py
+  core/tenant_stergere.py
+  core/test_compozitie_fluturas.py
+  core/test_nir_randuri_dinamice.py
+  core/test_regresii_17_5_G1.py (nou)
+  core/test_stat_plata_emis.py
+  core/test_tenant_stergere.py
+  core/test_valori_fiscale_js.py
+  core/uc_tenants.py
+  docs/dovezi/17_5_G1/ (nou)
+  frontend_test/e2e/e2e_ajutor_17_5_R2.py
+  frontend_test/e2e/e2e_pilot_17_5_S.py
+  frontend_test/e2e/e2e_receptie_17_5_G1.py (nou; exclus din plasa: test de recepție al lotului, rulare separată E/C)
+  main.py
+  scripts/praguri_17_5_G1.txt (nou)
+  static/
+  scripts/plasa_16_2.manifest (numai SHA-256 ale modulelor istorice; fara teste noi in plasa)
+  DEFICIENTE.md
+  PREDARE_LANT.md
+  docs/dovezi/17_5_R2/referinta_randuri_17_5_R2.json
+  docs/dovezi/17_5_R2/texte_ajutor_revizuite_final_17_5_R2.txt
+  genereaza_grupe_functii.py

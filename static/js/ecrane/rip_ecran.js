@@ -16,6 +16,20 @@ const CATEGORII_PL = [
   ["rambursare_credit", "Rambursare credit"],
 ];
 
+// [17.5-G1, AC727] pe rând se citesc cuvinte, nu cheile API: starea, categoria (cu deductibilitatea) și metoda; cheile și datele stocate rămân
+// neschimbate. O valoare necunoscută ecranului se arată fără liniuțe de jos (nu ca o cheie), una lipsă ca „nespecificat”.
+const ETICHETA_CAT = Object.fromEntries([...CATEGORII_INC, ...CATEGORII_PL].map(([k, v]) => [k, v.charAt(0).toLowerCase() + v.slice(1)]));
+const ETICHETA_METODA = { banca: "prin bancă", numerar: "în numerar" };
+const ETICHETA_STARE = { ciorna: "ciornă", validata: "validată" };
+const cuvinte = (v) => String(v || "").replace(/_/g, " ").trim();
+export function etichetaCategorie(o) {
+  const cat = ETICHETA_CAT[o.categorie] || cuvinte(o.categorie) || "categorie nespecificată";
+  const ded = cuvinte(o.deductibilitate);
+  return ded && !/nedeductibil|limitat/.test(cat) ? `${cat} ${ded}` : cat;   // „cheltuială deductibilă integral”; nu „… nedeductibilă nedeductibil”
+}
+export const etichetaMetoda = (m) => ETICHETA_METODA[m] || (cuvinte(m) ? `prin ${cuvinte(m)}` : "metodă nespecificată");
+export const etichetaStare = (s) => ETICHETA_STARE[s] || cuvinte(s) || "stare nespecificată";
+
 export async function ecranRip(corp, nav, t) {
   const azi = new Date();
   let an = azi.getFullYear(), luna = azi.getMonth() + 1;
@@ -34,8 +48,8 @@ export async function ecranRip(corp, nav, t) {
         <div class="pf-frand">
           <div class="pf-frand-text">
             <div class="pf-frand-nume">${dataRo(o.data_operatiune)} \u00b7 ${o.tip === "plata" ? "\u2212" : "+"}${bani(o.suma)} ${esc(o.valuta)}
-              ${o.status === "ciorna" ? '<span style="color:var(--galben-text);font-weight:600"> \u00b7 CIORNA</span>' : '<span style="color:var(--verde);font-weight:600"> \u00b7 VALIDATA</span>'}</div>
-            <div class="pf-frand-sub">${esc(o.explicatie)} \u00b7 ${esc(o.categorie)}${o.deductibilitate ? " \u00b7 " + esc(o.deductibilitate) : ""}${o.document_numar ? " \u00b7 doc " + esc(o.document_numar) : ""} \u00b7 ${esc(o.metoda)}</div>
+              <span style="color:var(${o.status === "ciorna" ? "--galben-text" : "--verde"});font-weight:600"> \u00b7 ${esc(etichetaStare(o.status))}</span></div>
+            <div class="pf-frand-sub">${esc(o.explicatie)} \u00b7 ${esc(etichetaCategorie(o))}${o.document_numar ? " \u00b7 doc " + esc(o.document_numar) : ""} \u00b7 ${esc(etichetaMetoda(o.metoda))}</div>
           </div>
           ${o.status === "ciorna" ? `<button class="buton-primar" data-val="${o.id}" data-actiune="PUT /tenants/{tenant_id}/rip/operatiuni/{op_id}/valideaza">Valideaz\u0103</button>
           ${o.a_altuia ? `<div class="pf-frand-sub rip-a-altuia">${esc(o.a_altuia.motiv)}</div>` /* [deficiența 246] ciorna altuia: doar vedere */ : `<button class="buton-secundar" data-del="${o.id}" data-actiune="DELETE /tenants/{tenant_id}/rip/operatiuni/{op_id}">\u0218terge</button>`}` : ""}

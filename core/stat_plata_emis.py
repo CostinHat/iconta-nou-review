@@ -163,7 +163,7 @@ def citeste(conn, schema, an, luna, salariat_id=None):
 CONSTRANGERI_EXEMPLAR = ("state_plata_sal_luna_ex_uniq", "uq_state_plata_sal_luna_ex")
 
 
-def _insereaza(conn, schema, r, an, luna, exemplar, de_cine, corectie_la=None):
+def _insereaza(conn, schema, r, an, luna, exemplar, de_cine, corectie_la=None, motiv=None):
     # [lotul 10, C73] `emite` sare peste cine are exemplar și `corectie` ia următorul număr, dar fără lacăt: două apăsări simultane
     # scriu același (salariat, lună, exemplar). Cea de-a doua primește refuzul numit, nu 500.
     def refuz(cur, e):
@@ -174,11 +174,11 @@ def _insereaza(conn, schema, r, an, luna, exemplar, de_cine, corectie_la=None):
         with _chei.refuza_dublura(cur, CONSTRANGERI_EXEMPLAR, refuz):
             cur.execute(
                 'INSERT INTO "%s".state_plata (salariat_id, luna, venit_brut, zile_lucrate, exemplar, '
-                "amprenta, date, emis_de, corectie_la) VALUES (%%s,%%s,%%s,%%s,%%s,%%s,%%s,%%s,%%s) "
-                "RETURNING id" % schema,
+                "amprenta, date, emis_de, corectie_la, motiv, motiv_de, motiv_la) VALUES (%%s,%%s,%%s,%%s,%%s,%%s,%%s,%%s,%%s,%%s,%%s,"
+                "CASE WHEN %%s::text IS NULL THEN NULL ELSE now() END) RETURNING id" % schema,
                 (int(r["id"]), _luna(an, luna), r.get("brut") or 0, int(r.get("tichete_zile") or 0),
                  exemplar, amprenta_rand(r), json.dumps(r, ensure_ascii=False, default=str),
-                 de_cine, corectie_la))
+                 de_cine, corectie_la, motiv, de_cine if motiv else None, motiv))
             return cur.fetchone()[0]
 
 
@@ -220,11 +220,14 @@ def motiveaza(conn, schema, exemplar_id, motiv, de_cine):
             raise ValueError("exemplarul %r nu există — nu are ce să asume nimeni" % exemplar_id)
 
 
-def corectie(conn, schema, salariat_id, an, luna, de_cine):
+def corectie(conn, schema, salariat_id, an, luna, de_cine, motiv=None):
     """Al doilea exemplar, cu referință la primul. Primul rămâne neatins — el e documentul care a
-    ajuns la om, iar un act dat nu se rescrie, se corectează printr-un act nou."""
+    ajuns la om, iar un act dat nu se rescrie, se corectează printr-un act nou.
+
+    [17.5-G1, AC672] `motiv`: motivul corecției, scris pe exemplarul NOU (cu cine și când); ruta îl cere (fără el nu se scrie nimic)."""
     if not (de_cine or "").strip():
         raise ValueError("corecția cere autorul")
+    motiv = (motiv or "").strip() or None
     ex = citeste(conn, schema, an, luna, salariat_id=salariat_id)
     if not ex:
         raise ValueError("salariatul %r nu are stat emis pe %02d/%d — nu există ce corecta"
@@ -240,6 +243,6 @@ def corectie(conn, schema, salariat_id, an, luna, de_cine):
         raise ValueError("nimic de corectat: documentul emis coincide cu recalculul de acum, deci "
                          "corecția ar fi un act fără obiect")
     nid = _insereaza(conn, schema, r, an, luna, ultim["exemplar"] + 1, de_cine,
-                     corectie_la=ultim["id"])
+                     corectie_la=ultim["id"], motiv=motiv)
     return {"id": nid, "salariat_id": salariat_id, "exemplar": ultim["exemplar"] + 1,
-            "corectie_la": ultim["id"], "amprenta": amprenta_rand(r)}
+            "corectie_la": ultim["id"], "amprenta": amprenta_rand(r), "motiv": motiv}

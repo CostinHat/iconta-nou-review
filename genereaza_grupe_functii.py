@@ -69,6 +69,8 @@ EXCLUDE = {
     # infra invizibila
     "F060", "F092", "F104", "F106", "F110", "F111", "F112", "F116", "F119",
     "F165", "F170", "F177", "F178", "F179", "F189", "F201", "F202",
+    # [17.5-G1, AC892] serviciul automat de livrare a emailurilor de sistem (Brevo, rezervă Resend): infrastructură, nu opțiune publică
+    "F258",
     # meta / superadmin / pagina insasi
     "F001", "F008", "F105", "F117", "F124", "F186", "F200", "F203",
     # mecanism intern de coliziune (nu capabilitate)

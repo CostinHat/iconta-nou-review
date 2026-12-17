@@ -86,6 +86,13 @@ def id_semne(repo):
     return gasite
 
 
+# [17.5-G1, AC642] actualizat la AC642 (RECEPTIE_17_5_G1.md, «AC642 și integritatea registrului»): F259 își păstrează intrarea
+# conservată din R2 (188c6b…, descrierea din K60); așteptarea rândului vine separat, din textul aprobat — descrierea conservată plus
+# cele două fraze ale exporturilor din 19.10 —, nu din CSV-ul candidatului. Celelalte câmpuri protejate și ajutorul se compară ca înainte.
+F259_CONSERVAT = "188c6b35994248512aa75a2f2a2e24ed01d2bd1a76bd32f73d7616e1b99e38b5"
+F259_APROBAT = "84b07714dacccaaafa3a00775fdd04f1a80e298d39cfb6f77292015d90da3764"
+
+
 def observa_static(repo, date):
     cap, activ = tabel(repo / "FUNCTIONALITATI.csv")
     arc = repo / "FUNCTIONALITATI_ARHIVA.csv"
@@ -121,6 +128,8 @@ def observa_static(repo, date):
     for i, amprenta in initial.items():
         if i not in unificate: continue
         omit = {"ajutor", "Stare"} if i == "F067" else ({"ajutor"} if i in texte else set())
+        if i == "F259" and amprenta == F259_CONSERVAT:   # [17.5-G1, AC642] mecanismul separat al lui F259 (vezi F259_APROBAT)
+            amprenta = F259_APROBAT
         if suma_rand({k:v for k,v in unificate[i].items() if k not in omit}) != amprenta:
             rele.append(f"{i}: câmpuri protejate")
         if i not in mut and i not in activ: rele.append(f"{i}: lipsește din activ")

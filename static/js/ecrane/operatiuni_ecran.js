@@ -521,7 +521,9 @@ function faraNote(r) {
   return r ? (r.mesaj || r.extrabilant_text || "") : "";
 }
 
-export function detaliiOperatie(r) {
+// [17.5-G1, AC723] `op` = operația din REGISTRU care a produs răspunsul: explicația regimului chiriei (531) se spune numai la operația de chirie
+//  (marja de turism întoarce și ea `regim`, cu alt sens; nota ei își spune regimul singură)
+export function detaliiOperatie(r, op = null) {
   if (!r) return [];
   const d = [];
   // [lotul 13, 670 b] decontul spune ce s-a întâmplat cu diurna: partea neimpozabilă și cea care pleacă în statul de plată
@@ -529,7 +531,7 @@ export function detaliiOperatie(r) {
   if (dz) d.push(`${r.salariat ? r.salariat + ": " : ""}diurnă neimpozabilă ${bani(dz.neimpozabil)} lei (plafon ${bani(dz.plafon_zi)} lei/zi × ${dz.zile})`
     + (Number(dz.impozabil) > 0 ? `; peste plafon ${bani(dz.impozabil)} lei, venit salarial — intră în statul de plată ${r.excedent_in_stat || ""} (impozit, contribuții, D112).` : "; nimic peste plafon."));
   if (r.dobanda_din) d.push(`Dobânda se plătește din ${r.dobanda_din}.`);   // [lotul 13, 524] dobânda angajată stabilită de aplicație
-  if (r.regim && r.cost == null) d.push(`Chiria e ${r.regim}.`);   // chiria încasată (531); aurul își spune regimul mai jos
+  if (r.regim && r.cost == null && op && op.cheie === "chirie") d.push(`Chiria e ${r.regim}.`);   // chiria încasată (531); aurul își spune regimul mai jos
   if (r.reluare) d.push(r.reluare);
   if (r.nedeductibil && Number(r.nedeductibil) > 0) d.push(`Deductibil fiscal: ${bani(r.deductibil || 0)} lei; nedeductibil: ${bani(r.nedeductibil)} lei.`);
   if (r.ajustare_fiscala) d.push(r.ajustare_fiscala);
@@ -1339,7 +1341,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           const caseta = dupaGenerare(zona, corp.querySelector("#op-trimite"), {
             note: (citite.length ? citite : note.map(() => ({ linii: [] }))).map((n, i) => ({ linii: n.linii,
               eticheta: `${note[i] || n.eticheta || ""} — ${stareNota(r)}` })),
-            detalii: [vies, nota.trim(), ...detaliiOperatie(r)],
+            detalii: [vies, nota.trim(), ...detaliiOperatie(r, opCurenta)],
             pas: pasNota(r, note.length > 1),
             reactiveazaLa: [...opCurenta.campuri.map((c) => corp.querySelector(`#op-${c.nume}`)),
                             ...corp.querySelectorAll("#op-multi input, #op-multi select, #op-multi textarea")] });
@@ -1349,7 +1351,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         } else if (faraNote(r)) {
           // [lotul 13, 507] o operație fără rânduri în bilanț (scoaterea din folosință, comodatul, garanția): înregistrarea în afara
           // bilanțului, spusă într-o singură casetă
-          dupaGenerare(zona, corp.querySelector("#op-trimite"), { titlu: "Înregistrat în afara bilanțului", note: [], detalii: [faraNote(r), ...detaliiOperatie(r)],
+          dupaGenerare(zona, corp.querySelector("#op-trimite"), { titlu: "Înregistrat în afara bilanțului", note: [], detalii: [faraNote(r), ...detaliiOperatie(r, opCurenta)],
             reactiveazaLa: opCurenta.campuri.map((c) => corp.querySelector(`#op-${c.nume}`)) });
         } else {
           zona.innerHTML = `<p class="pf-intro">Calcul (nu s-a generat nicio notă):</p><ul class="pf-intro">${Object.entries(r || {}).map(([k, v]) => `<li>${esc(k.replace(/_/g, " "))}: <b>${esc(String(v))}</b></li>`).join("")}</ul>`;

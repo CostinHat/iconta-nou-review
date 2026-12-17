@@ -283,6 +283,43 @@ def test_corectia_e_al_doilea_exemplar_cu_referinta_la_primul(pe_tenant):
 
 @_LIPSA
 @_DB
+def test_corectia_motivata_scrie_motivul_pe_exemplarul_nou(pe_tenant):
+    """[17.5-G1, AC672] Corecția cu motiv: exemplarul nou poartă motivul, cine și când; primul rămâne neatins (fără motiv pe el)."""
+    em = spe.emite(pe_tenant, _SCH, 2026, 6, de_cine="garda")
+    if not em:
+        pytest.skip("tenantul nu are salariați activi în 2026-06")
+    sid = em[0]["salariat_id"]
+    primul = spe.citeste(pe_tenant, _SCH, 2026, 6, salariat_id=sid)[0]
+    _muta_baza(pe_tenant, sid, 2026, 6)
+    nou = spe.corectie(pe_tenant, _SCH, sid, 2026, 6, de_cine="costin", motiv="salariul de bază corectat după actul adițional")
+    toate = {x["id"]: x for x in spe.citeste(pe_tenant, _SCH, 2026, 6, salariat_id=sid)}
+    assert toate[nou["id"]]["motiv"] == "salariul de bază corectat după actul adițional"
+    assert toate[nou["id"]]["motiv_de"] == "costin" and toate[nou["id"]]["motiv_la"] is not None
+    assert toate[nou["id"]]["corectie_la"] == primul["id"] and toate[nou["id"]]["amprenta"] != primul["amprenta"]
+    assert toate[primul["id"]]["motiv"] is None and toate[primul["id"]]["amprenta"] == primul["amprenta"], "corecția a atins exemplarul emis"
+
+
+@_LIPSA
+@_DB
+def test_ruta_refuza_corectia_fara_motiv_si_nu_scrie(monkeypatch):
+    """[17.5-G1, AC672] Corecția fără motiv e refuzată la rută, înaintea oricărei scrieri: numărul exemplarelor rămâne același."""
+    from core import erori as _er, uc_comun as _uc, uc_tenants as _ut
+    monkeypatch.setattr(_uc, "_schema_sau_404", lambda ctx, tid: _SCH)
+    monkeypatch.setattr(_uc, "_are_permisiune", lambda ctx, drept: True)
+    with db.get_conn(_SCH) as conn, conn.cursor() as cur:
+        spe.aplica(conn, _SCH); conn.commit()
+        cur.execute('SELECT count(*) FROM "%s".state_plata' % _SCH)
+        inainte = cur.fetchone()[0]
+    for motiv in (None, "", "   "):
+        with pytest.raises(_er.DateInvalide):
+            _ut.tenant_stat_corectie(1, {"salariat_id": 1, "an": 2026, "luna": 6, "motiv": motiv}, {"uid": 1})
+    with db.get_conn(_SCH) as conn, conn.cursor() as cur:
+        cur.execute('SELECT count(*) FROM "%s".state_plata' % _SCH)
+        assert cur.fetchone()[0] == inainte, "corecția fără motiv a scris un exemplar"
+
+
+@_LIPSA
+@_DB
 def test_motivarea_cere_cine_si_cand(pe_tenant):
     """O asumare anonimă nu e o decizie. Fără autor, motivarea trebuie să fie refuzată."""
     em = spe.emite(pe_tenant, _SCH, 2026, 6, de_cine="garda")

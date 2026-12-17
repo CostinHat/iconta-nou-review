@@ -2559,7 +2559,12 @@
      "firme.js|meniuFirma|fereastra|deschide:Salariați",
      "firme.js|deschideSalariati|fereastra|deschide:Salariați",
      "firme.js|ecranSalariati.deseneaza|fereastra|deschide:Calculator concediu medical",
-     "flux_concediu.js|calculatorCM|control|#ccm-calculeaza"
+     "flux_concediu.js|calculatorCM|control|#ccm-calculeaza",
+     "firme.js|ecranSalariati.deseneaza|fereastra|deschide:\"Statul de plată emis · \" + _lunaTxt(an, luna)",
+     "firme.js|ecranStatEmis|control|#se-emite",
+     "firme.js|ecranStatEmis|fereastra|deschide:\"Corecția statului · \" + numeSal(sid)",
+     "firme.js|formularCorectieStat|control|#sc-asuma",
+     "firme.js|formularCorectieStat|control|#sc-corecteaza"
     ],
     "primire_ireversibila": "listă"
    },
@@ -2585,7 +2590,8 @@
     "surse_actiuni": [
      "firme.js|ecranSalariati.deseneaza|fereastra|deschide:Salariat nou",
      "firme.js|ecranSalariati.deseneaza|control|#sp-salariat-nou",
-     "firme.js|formularSalariatNou|control|#sn-salveaza"
+     "firme.js|formularSalariatNou|control|#sn-salveaza",
+     "firme.js|formularSalariatNou|control|#sn-preia"
     ]
    },
    {
@@ -3422,7 +3428,7 @@
   "firma": "F1",
   "pasi": [
    {
-    "click": "#zilnic-inchidere"
+    "click": "#fa-inchidere"
    }
   ],
   "grup": "firma"
@@ -3732,7 +3738,9 @@
      "firme.js/optiuni/banca"
     ],
     "surse_actiuni": [
-     "firme.js|meniuFirma|fereastra|deschide:Bancă"
+     "firme.js|meniuFirma|fereastra|deschide:Bancă",
+     "firme.js|ecranConturiBancare.arataReatribuirea|control|#cb-reatribuie",
+     "firme.js|ecranConturiBancare.previzualizeaza|control|button buton-secundar POST /tenants/{tenant_id}/banca/conturi/{cont_id}/reatribuie Mută pe ${esc(l.cont_nou)}"
     ]
    },
    {
@@ -4032,7 +4040,9 @@
      "firme.js|ecranInchidereLuna.deseneaza.deschideReevaluare|fereastra|deschide:Registru jurnal",
      "operatiuni_ecran.js|ecranOperatiuni.formular.deschideNota|fereastra|deschide:Registru jurnal",
      "reevaluare_ecran.js|ecranReevaluareValuta.randeaza|control|#rv-jurnal",
-     "validat.js|legaCiorneleMele|fereastra|deschide:`Registru jurnal · ${t.nume}`"
+     "validat.js|legaCiorneleMele|fereastra|deschide:`Registru jurnal · ${t.nume}`",
+     "firme.js|ecranJurnal.deseneaza.randJn|control|butonRand POST /tenants/{tenant_id}/jurnal/{nota_id}/storneaza Stornează",
+     "firme.js|ecranJurnal.deseneaza|control|#jn-storno-confirma"
     ],
     "primire_ireversibila": "listă"
    },
@@ -4048,7 +4058,8 @@
     "regim": "dubla",
     "actiune": "POST /tenants/{tenant_id}/jurnal/{nota_id}/valideaza",
     "surse_actiuni": [
-     "firme.js|ecranJurnal.deseneaza.randJn|control|butonRand POST /tenants/{tenant_id}/jurnal/{nota_id}/valideaza Validează"
+     "firme.js|ecranJurnal.deseneaza.randJn|control|butonRand POST /tenants/{tenant_id}/jurnal/{nota_id}/valideaza Validează",
+     "firme.js|ecranInchidereLuna.deseneaza|control|button buton-secundar.il-valideaza-nota POST /tenants/{tenant_id}/jurnal/{nota_id}/valideaza Validează nota ${esc(n.eticheta)}"
     ]
    },
    {
@@ -4685,10 +4696,13 @@
     "desc": "Echilibru, trezorerie, TVA",
     "cuvinte": [],
     "surse_ui": [
-     "firme.js/optiuni/verificari"
+     "firme.js/optiuni/verificari",
+     "ecran_destinatie.js/ECRANE/reconciliere_tva"
     ],
     "surse_actiuni": [
-     "firme.js|meniuFirma|fereastra|deschide:Verificări"
+     "firme.js|meniuFirma|fereastra|deschide:Verificări",
+     "firme.js|deschideVerificari|fereastra|deschide:Verificări",
+     "firme.js|ecranJurnal.deseneaza|fereastra|deschide:Verificări"
     ]
    }
   ]
@@ -6511,7 +6525,8 @@
      "firme.js/optiuni/acces"
     ],
     "surse_actiuni": [
-     "firme.js|meniuFirma|fereastra|deschide:Acces client"
+     "firme.js|meniuFirma|fereastra|deschide:Acces client",
+     "firme.js|randeazaSolicitariCabinet|fereastra|deschide:Acces client"
     ],
     "primire_ireversibila": "listă"
    },
@@ -8872,7 +8887,7 @@
   "firma": "F1",
   "pasi": [
    {
-    "click": "#zilnic-declaratii"
+    "click": "#fa-declaratii"
    }
   ],
   "grup": "firma",
@@ -9001,6 +9016,9 @@
     "cuvinte": [
      "D112",
      "Declarație privind obligațiile de plată a contribuțiilor sociale, impozitului pe venit și evidența nominală a persoanelor asigurate"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaAlegereD112|control|#dec-alegere-confirma"
     ]
    },
    {
@@ -9108,6 +9126,9 @@
     "cuvinte": [
      "D177",
      "Cerere privind redirecționarea impozitului pe profit către entități nonprofit"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularD177|control|#d177-propune"
     ]
    },
    {

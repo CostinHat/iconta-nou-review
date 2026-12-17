@@ -1,7 +1,7 @@
 // firme.js — lista de firme a cabinetului (parte din desktop, NU fereastră).
 // Click pe o firmă -> aceea se deschide central (fereastra firmei + "În lucru").
 
-import { tabelDS, insereazaFragmentUnic, semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica, semnalHtml, legaSemnale } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
+import { tabelDS, insereazaFragmentUnic, semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica, semnalHtml, legaSemnale, tabelDSHtml } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
 import { api, textScurt, dataRo, arataMesaj, aduInVedere, confirmaCaseta, deschideLupa, bani, esc, CULORI_CARD, pct, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, cereBlob, dataIso, numarCuSerie, cantitate, stocLaAlegere, pretUnitar, ALEGE, alegeDacaLipseste, selectDaNu, daNu, cereAlegerile, focusFaraSalt, cate, dupaNumar, refuzPeRand, stareNota, pasNota, refuzuriInterne, TEXT_NOTA_INTERNA, atributeInactiv, micsoreazaImaginea } from "../api.js?v=eba84d58c0";  /* msg_conventie_fe_v1 + generalizare_zi_v1 */
 import { htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul pe salariați și pe mijloace fixe
 import { dupaGenerare, butonGenerat, butonDeGenerat, noteGenerate } from "../api.js?v=eba84d58c0";  /* [8c] după generarea unei note — DS cap.6 v2.98 */
@@ -1796,6 +1796,14 @@ function dinCeSeCalculeaza(s) {
   const dn = (v) => (v === true ? "da" : (v === false ? "nu" : "necompletat"));
   const f = [
     ["Salariul de bază (contract)", s.salariu_baza ? `${bani(s.salariu_baza)} lei` : "lipsește"],
+    // [17.5-G1, AC688] brutul de încadrare și zilele active, cu brutul efectiv al lunii (aceeași frază ca rândul desfășurat din stat)
+    ["Brutul lunii față de contract", desfasurareBrut(s)],
+    // [17.5-G1, AC688] de unde vin reținerile din indemnizația CM (`cm_retineri_sursa`): sumele declarate în D112 sau, când D112 nu s-a putut
+    // genera, cele ale certificatului — o diferență de rotunjire de 1 leu între ele e posibilă
+    ...(Number(s.cm_zile) > 0 ? [["Reținerile din indemnizația CM", s.cm_retineri_sursa === "D112" ? "din D112 (sumele declarate pe salariat)"
+      : "din certificatul medical: D112 nu s-a putut genera pentru lună, deci reținerile declarate pot diferi cu rotunjirea"]] : []),
+    // [17.5-G1, AC688] deconturile din care vine excedentul de diurnă (`diurne`)
+    ...((s.diurne || []).length ? [["Diurna peste plafon, din deconturi", s.diurne.map((d) => `${d.descriere || "decont"}${d.referinta ? ` (${d.referinta})` : ""}: ${bani(d.suma)} lei`).join("; ")]] : []),
     ["Norma", s.tip_norma === "partiala" ? `parțială, ${cate(Number(s.ore_zi || 0), "oră", "ore")} pe zi` : "întreagă"],
     ["Angajat la", s.data_angajare ? dataRo(s.data_angajare) : "necompletat"],
     ["Funcția de bază", dn(s.functie_baza)],
@@ -1808,6 +1816,110 @@ function dinCeSeCalculeaza(s) {
   return `<table class="fd-tabel" id="ss-calcul"><tbody>${f.map(([e, v]) => `<tr><td>${esc(e)}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</tbody></table>`;
 }
 
+// [17.5-G1, AC688] brutul de încadrare (contractul, `brut_contractual`), zilele active ale contractului (`zile_active`) și brutul efectiv al
+// lunii, într-o frază: aceeași în statul de plată (rândul desfășurat) și în fereastra salariatului
+function desfasurareBrut(s) {
+  const z = s.zile_active != null && s.zile_lucratoare_luna ? `; zile active în contract: ${s.zile_active} din ${cate(s.zile_lucratoare_luna, "zi lucrătoare", "zile lucrătoare")}` : "";
+  return `Brut contractual (de încadrare): ${bani(s.brut_contractual || 0)} lei${z}; brutul lunii: ${bani(s.brut || 0)} lei`
+    + (Number(s.elemente_variabile) > 0 ? `, din care elemente variabile ${bani(s.elemente_variabile)} lei` : "")
+    + (Number(s.exces_diurna) > 0 ? `, din care excedentul de diurnă ${bani(s.exces_diurna)} lei` : "") + ".";
+}
+
+// [17.5-G1, AC672] Statul de plată ca DOCUMENT (Codul muncii art. 168): emiterea îngheață cifrele fiecărui salariat (exemplarul 1, cu amprentă),
+// o schimbare ulterioară a datelor de calcul apare ca diferență față de recalculul de acum, iar corecția — numai cu motiv scris — emite un
+// exemplar nou care îl referă pe cel inițial (primul rămâne neatins). Fereastra doar citește (`GET …/stat-plata/emis`); scriu numai „Emite
+// statul” și corecția. Contabilizarea notei de salarii („Contabilizează statul”) e alt act.
+async function ecranStatEmis(corp, nav, t, an, luna, stat) {
+  corp.innerHTML = `<p class="ecran-nota">Se citesc exemplarele emise…</p>`;
+  let r;
+  try { r = await api.get(`/tenants/${t.id}/stat-plata/emis?an=${an}&luna=${luna}`); }
+  catch (e) { corp.innerHTML = `<p class="ecran-nota">Nu s-au putut citi exemplarele emise. ${esc((e && (e.mesaj || e.message)) || "")}</p>`; return; }
+  const exemplare = (r && r.exemplare) || [];
+  const contradictii = (r && r.contradictii) || [];
+  const numeSal = (sid) => ((stat || []).find((x) => Number(x.id) === Number(sid)) || {}).nume || `salariatul ${sid}`;
+  const cuExemplar = new Set(exemplare.map((x) => Number(x.salariat_id)));
+  const faraExemplar = (stat || []).filter((x) => !cuExemplar.has(Number(x.id)));
+  const ultim = (sid) => exemplare.filter((x) => Number(x.salariat_id) === Number(sid)).reduce((a, x) => (!a || x.exemplar > a.exemplar ? x : a), null);
+  const diferenta = (sid) => contradictii.find((c) => Number(c.salariat_id) === Number(sid));
+  const stare = (sid) => {
+    const c = diferenta(sid);
+    if (!c) return { text: "identic cu recalculul", ton: "ok" };
+    if (c.asumata) return { text: "diferență asumată", ton: "avertisment", titlu: `Motiv: ${c.motiv || ""}` };
+    return { text: c.fel === "lipsa_din_recalcul" ? "lipsește din recalcul" : "diferă de recalculul de acum", ton: "eroare" };
+  };
+  const ids = [...new Set(exemplare.map((x) => Number(x.salariat_id)))];
+  const randuri = ids.map((sid) => {
+    const u = ultim(sid);
+    const c = diferenta(sid);
+    const ref = u.corectie_la ? ` (corecție la exemplarul ${(exemplare.find((x) => x.id === u.corectie_la) || {}).exemplar || u.corectie_la})` : "";
+    return { atribute: { "data-sid": sid }, stare: stare(sid),
+      celule: [numeSal(sid), `${u.exemplar}${ref}`, u.emis_la ? dataRo(u.emis_la, "cu_ora") : "", String(u.amprenta || "").slice(0, 12)],
+      // același buton pe fiecare rând; cel fără ce corecta stă inactiv, cu motivul (DS cap.1, 675)
+      actiuniHtml: `<button type="button" class="buton-secundar buton-xs" data-corectie="${sid}" data-fara-actiune="deschide corecția: motivul se scrie acolo, iar exemplarul nou îl emite butonul ferestrei"${
+        !c ? atributeInactiv("Exemplarul emis coincide cu recalculul de acum: nu e nimic de corectat.")
+          : (c.asumata ? atributeInactiv(`Diferența e deja asumată: ${c.motiv || ""}`)
+            : (c.fel !== "cifre_diferite" ? atributeInactiv("Salariatul nu mai apare în recalculul lunii: corecția de sume nu se aplică.") : ""))}>Corectează</button>` };
+  });
+  const motivEmite = !(stat || []).length ? "Statul lunii nu are salariați." : (!faraExemplar.length ? "Toți salariații au exemplar emis pe luna asta; o schimbare ulterioară se corectează pe rândul salariatului, cu motiv." : "");
+  corp.innerHTML = `
+    <h2 class="pf-titlu">Statul de plată emis · ${_lunaTxt(an, luna)}</h2>
+    <p class="pf-intro">Emiterea îngheață cifrele fiecărui salariat într-un exemplar cu amprentă. Contabilizarea notei de salarii („Contabilizează statul”) e un act separat. Dacă datele de calcul se schimbă după emitere, rândul arată diferența; corecția, cu motiv scris, emite un exemplar nou care îl referă pe cel inițial, iar primul rămâne neschimbat.</p>
+    ${rezumatHtml({ ton: contradictii.some((c) => !c.asumata) ? "eroare" : "info", intreg: true,
+      text: `${cate(ids.length, "salariat cu exemplar emis", "salariați cu exemplar emis")}; ${cate(faraExemplar.length, "salariat fără exemplar", "salariați fără exemplar")}; ${cate(contradictii.filter((c) => !c.asumata).length, "diferență nemotivată", "diferențe nemotivate")} față de recalculul de acum.` })}
+    <div id="se-tabel">${ids.length ? tabelDSHtml({ coloane: [{ titlu: "Salariat" }, { titlu: "Exemplar" }, { titlu: "Emis la" }, { titlu: "Amprentă" }, { titlu: "Stare", tip: "stare" }, { titlu: "Acțiuni", tip: "actiuni" }], randuri })
+      : `<p class="ds-tabel-gol">Niciun exemplar emis pe ${_lunaTxt(an, luna)}.</p>`}</div>
+    ${baraActiune(`<button class="buton-primar" id="se-emite" data-actiune="POST /tenants/{tenant_id}/stat-plata/emite"${motivEmite ? atributeInactiv(motivEmite) : ""}>Emite statul de plată (${cate(faraExemplar.length, "salariat", "salariați")})</button>`, "se-msg")}`;
+  corp.querySelector("#se-emite").addEventListener("click", async (ev) => {
+    const b = ev.currentTarget;
+    b.disabled = true;
+    try {
+      const rez = await api.post(`/tenants/${t.id}/stat-plata/emite`, { an, luna });
+      await ecranStatEmis(corp, nav, t, an, luna, stat);
+      arataMesaj(corp.querySelector("#se-msg"), `Statul de plată ${_lunaTxt(an, luna)} e emis: ${cate(rez.emise, "exemplar nou", "exemplare noi")}, ${cate(rez.total, "exemplar", "exemplare")} în total.`, "ok");
+    } catch (e) { b.disabled = false; arataMesaj(corp.querySelector("#se-msg"), (e && (e.mesaj || e.message)) || "Statul nu s-a putut emite.", "eroare"); }
+  });
+  corp.querySelectorAll("[data-corectie]").forEach((b) => b.addEventListener("click", () => {
+    const sid = Number(b.dataset.corectie);
+    nav.deschide("Corecția statului · " + numeSal(sid), (c2) => formularCorectieStat(c2, nav, t, an, luna, ultim(sid), numeSal(sid),
+      (mesaj) => { nav.inapoi(); ecranStatEmis(corp, nav, t, an, luna, stat).then(() => arataMesaj(corp.querySelector("#se-msg"), mesaj, "ok")); }), { lat: "tabel" });
+  }));
+}
+
+// [17.5-G1, AC672] Corecția unui exemplar emis: motivul e obligatoriu (fără el nu pleacă nicio cerere și serverul refuză), iar alegerea e
+// între exemplarul nou (corecția) și păstrarea celui emis, cu diferența asumată — amândouă scrise cu motivul, cine și când
+function formularCorectieStat(corp, nav, t, an, luna, ex, nume, dupa) {
+  corp.innerHTML = `
+    <h2 class="pf-titlu">Corecția statului de plată</h2>
+    <p class="pf-intro">${esc(nume)} · ${_lunaTxt(an, luna)}. Exemplarul ${ex.exemplar} (emis ${ex.emis_la ? dataRo(ex.emis_la, "cu_ora") : ""}, amprenta ${esc(String(ex.amprenta || "").slice(0, 12))}) diferă de recalculul de acum. Corecția emite exemplarul ${ex.exemplar + 1}, care îl referă pe acesta; exemplarul ${ex.exemplar} rămâne neschimbat.</p>
+    <label class="camp"><span class="camp-eticheta">Motivul corecției<span class="oblig">*</span></span>
+      <textarea id="sc-motiv" class="camp-input" rows="3" aria-label="Motivul corecției"></textarea></label>
+    <p><button class="buton-secundar" id="sc-asuma" data-actiune="POST /tenants/{tenant_id}/stat-plata/motiv">Păstrează exemplarul emis (asumă diferența)</button></p>
+    ${baraActiune(`<button class="buton-primar" id="sc-corecteaza" data-actiune="POST /tenants/{tenant_id}/stat-plata/corectie">Emite corecția (exemplarul ${ex.exemplar + 1})</button>`, "sc-msg")}`;
+  const motiv = () => corp.querySelector("#sc-motiv").value.trim();
+  const cere = () => {
+    curataEroriCamp(corp);
+    if (motiv()) return true;
+    eroareCamp(corp, "sc-motiv", "Scrie motivul: corecția unui document emis se face numai cu motiv.");
+    return false;
+  };
+  corp.querySelector("#sc-corecteaza").addEventListener("click", async (ev) => {
+    if (!cere()) return;
+    const b = ev.currentTarget; b.disabled = true;
+    try {
+      const rez = await api.post(`/tenants/${t.id}/stat-plata/corectie`, { salariat_id: ex.salariat_id, an, luna, motiv: motiv() });
+      dupa(`Exemplarul ${rez.exemplar} emis pentru ${nume}, cu referință la exemplarul ${ex.exemplar}, care rămâne neschimbat.`);
+    } catch (e) { b.disabled = false; arataMesaj(corp.querySelector("#sc-msg"), (e && (e.mesaj || e.message)) || "Corecția nu s-a emis.", "eroare"); }
+  });
+  corp.querySelector("#sc-asuma").addEventListener("click", async (ev) => {
+    if (!cere()) return;
+    const b = ev.currentTarget; b.disabled = true;
+    try {
+      await api.post(`/tenants/${t.id}/stat-plata/motiv`, { exemplar_id: ex.id, motiv: motiv() });
+      dupa(`Diferența pentru ${nume} e asumată, cu motivul scris; exemplarul ${ex.exemplar} rămâne documentul emis.`);
+    } catch (e) { b.disabled = false; arataMesaj(corp.querySelector("#sc-msg"), (e && (e.mesaj || e.message)) || "Motivul nu s-a salvat.", "eroare"); }
+  });
+}
+
 export async function ecranSalariati(corp, nav, t) {   // exportat: garda S2 în browser (ca ecranStocuri)
   const intentie = INTENTIE_SALARIATI[t.id];   // [17.5-A5, AC431 / AC453] intenția venită din căutare, citită o dată
   delete INTENTIE_SALARIATI[t.id];
@@ -1815,6 +1927,7 @@ export async function ecranSalariati(corp, nav, t) {   // exportat: garda S2 în
   const L = _lunaStat(t);
   const cerereNoua = ultimaCerere();   // [C103] luna schimbată în șir (← / →): numai statul lunii afișate ajunge pe ecran
   let filtru = "";
+  let desfasurat = false;   // [17.5-G1, AC688] „Desfășurarea brutului” rămâne deschisă la schimbarea lunii
   const deseneaza = async () => {
     const { an, luna } = L;
     corp.innerHTML = `<p class="ecran-nota">Se calculează...</p>`;
@@ -1834,6 +1947,11 @@ export async function ecranSalariati(corp, nav, t) {   // exportat: garda S2 în
     const cuDiurna = stat.some((s) => _bani100(s.exces_diurna) > 0);
     const brutSalarial = (s) => (cuDiurna ? (_bani100(s.brut) - _bani100(s.exces_diurna)) / 100 : s.brut);
     const semne = (s) => (s.semne || []).map((x) => `<span class="cf-pastila" title="${esc(x.titlu || "")}"${x.cod === "verifica" ? ' style="color:var(--rosu);font-weight:600"' : ""}>${esc(x.text)}</span>`).join(" ");
+    // [17.5-G1, AC688] „Desfășurarea brutului”: sub rândul fiecărui salariat, brutul de încadrare din contract (`brut_contractual`) lângă
+    // brutul efectiv al lunii și zilele active ale contractului (`zile_active`) — un rând pliat pe toată lățimea, deci antetele și ordinea
+    // coloanelor rămân aceleași în ambele variante ale tabelului (cu / fără excedentul de diurnă)
+    const nrColoane = cuDiurna ? 7 : 6;
+    const desfasurare = (s) => `<tr class="sp-desfasurare" data-sid="${s.id}" data-nume="${esc(s.nume)}" hidden><td colspan="${nrColoane}">${esc(desfasurareBrut(s))}</td></tr>`;
     const randuri = stat.map((s) => `<tr class="sp-rand" data-sid="${s.id}" data-nume="${esc(s.nume)}">
         <td><button class="btn-link sp-deschide" data-sal="${s.id}" data-fara-actiune="deschide fereastra salariatului">${esc(s.nume)}</button></td>
         <td class="fd-td-num">${s.zile_lucrate != null ? `${s.zile_lucrate} din ${s.zile_lucratoare_luna}` : ""}</td>
@@ -1841,7 +1959,7 @@ export async function ecranSalariati(corp, nav, t) {   // exportat: garda S2 în
         <td class="fd-td-num">${bani(_bani100(s.exces_diurna) / 100)}</td>` : ""}
         <td class="fd-td-num"><b>${bani(s.net_de_plata != null ? s.net_de_plata : s.net)}</b></td>
         <td class="fd-td-num">${bani(s.cost_total != null ? s.cost_total : s.cost)}</td>
-        <td>${semne(s)}</td></tr>`).join("");
+        <td>${semne(s)}</td></tr>${desfasurare(s)}`).join("");
     // [17.5-Q8, DS.2 / F080, F087, 730] «Contabilizează statul» e acțiunea principală a statului (cu salariați pe stat)
     // [lotul 10, 421/424] luna și acțiunile statului lipite sus (fereastra cu tabel: rezumatul fix sus, numai conținutul derulează);
     // [lotul 13, 673] fiecare acțiune a statului se deschide într-o fereastră nouă
@@ -1854,6 +1972,8 @@ export async function ecranSalariati(corp, nav, t) {   // exportat: garda S2 în
         <button class="buton-secundar" id="sp-next">luna →</button>
         <button class="buton-secundar" id="sp-salariat-nou" data-actiune="POST /tenants/{tenant_id}/salariati" style="margin-left:12px">+ Salariat nou</button>
         <button class="buton-secundar" id="sp-calculator-cm">Calculează indemnizația CM</button>
+        <button class="buton-secundar" id="sp-desfasurare" aria-expanded="${desfasurat}" data-fara-actiune="citire: brutul de încadrare și zilele active, sub fiecare salariat"${stat.length ? "" : atributeInactiv("Statul lunii nu are salariați.")}>${desfasurat ? "Ascunde desfășurarea brutului" : "Desfășurarea brutului"}</button>
+        <button class="buton-secundar" id="sp-emitere" data-fara-actiune="deschide exemplarele emise ale statului; emiterea și corecția au butoanele lor"${stat.length ? "" : atributeInactiv("Statul lunii nu are salariați.")}>Emiterea statului de plată</button>
         ${stat.length ? `<button class="buton-primar" id="sp-contare" data-actiune="POST /tenants/{tenant_id}/salarii-contare/propunere">Contabilizează statul</button>`
           : `<button class="buton-secundar" id="sp-contare" data-actiune="POST /tenants/{tenant_id}/salarii-contare/propunere">Contabilizează statul</button>`}
         <button data-actiune="POST /tenants/{tenant_id}/plata-salarii-fisier" class="buton-secundar" id="sp-plata-card"${areIban ? "" : " disabled"}>Fișier plată card (SEPA)</button>
@@ -1891,12 +2011,23 @@ export async function ecranSalariati(corp, nav, t) {   // exportat: garda S2 în
     const aplicaFiltru = () => {
       const q = filtru.trim().toLowerCase();
       corp.querySelectorAll("#sp-tabel tbody tr.sp-rand").forEach((tr) => { tr.hidden = !!q && !String(tr.dataset.nume || "").toLowerCase().includes(q); });
+      corp.querySelectorAll("#sp-tabel tbody tr.sp-desfasurare").forEach((tr) => { tr.hidden = !desfasurat || (!!q && !String(tr.dataset.nume || "").toLowerCase().includes(q)); });
     };
     const cauta = corp.querySelector("#sp-cauta");
     if (cauta) { cauta.addEventListener("input", () => { filtru = cauta.value; aplicaFiltru(); }); aplicaFiltru(); }
     corp.querySelector("#sp-prev").addEventListener("click", () => { L.luna--; if (L.luna < 1) { L.luna = 12; L.an--; } deseneaza(); });
     corp.querySelector("#sp-next").addEventListener("click", () => { L.luna++; if (L.luna > 12) { L.luna = 1; L.an++; } deseneaza(); });
     corp.querySelector("#sp-salariat-nou").addEventListener("click", () => nav.deschide("Salariat nou", (c2) => formularSalariatNou(c2, nav, t, null), { lat: "tabel" }));
+    const bDesf = corp.querySelector("#sp-desfasurare");
+    if (bDesf) bDesf.addEventListener("click", () => {
+      desfasurat = !desfasurat;
+      bDesf.setAttribute("aria-expanded", String(desfasurat));
+      bDesf.textContent = desfasurat ? "Ascunde desfășurarea brutului" : "Desfășurarea brutului";
+      aplicaFiltru();
+    });
+    // [17.5-G1, AC672] emiterea documentului (exemplarul înghețat, cu amprentă), distinctă de contabilizarea notei; deschiderea doar citește
+    const bEmit = corp.querySelector("#sp-emitere");
+    if (bEmit) bEmit.addEventListener("click", () => nav.deschide("Statul de plată emis · " + _lunaTxt(an, luna), (c2) => ecranStatEmis(c2, nav, t, an, luna, stat), { lat: "tabel" }));
     // [17.5-A5, AC639] calculatorul CM de sine stătător (F249): nu salvează certificat, nu schimbă statul
     corp.querySelector("#sp-calculator-cm").addEventListener("click", () => nav.deschide("Calculator concediu medical", (c2) => calculatorCM(c2, nav, t, stat, an, luna), { lat: "tabel" }));
     // [677] rândul deschide fereastra salariatului (numele e butonul; clicul oriunde pe rând face același lucru)
@@ -4564,6 +4695,12 @@ function ecranNirNou(corp, nav, t, ctx) {
   let liniiNir = ctx.liniiNir && ctx.liniiNir.length ? ctx.liniiNir : [{}];
   const linieNouaNir = () => ({ denumire: "", cantitate: "", pret_achizitie: "", pret_vanzare: "", cota_tva: "", articol_id: "", articol_nou: false });   // [R29] fără cotă implicită: serverul refuză lipsa (main.py:798), iar ecranul nu răspunde în locul contabilului
   const _vn = (x) => (x === "" || x == null) ? "" : esc(String(x));
+  // [17.5-G1, AC695] cotele TVA ale NIR-ului vin din registru, la DATA documentului (`facturi/numerotare?data=` → `cote_permise`, aceeași
+  // sursă ca la Operațiuni și la facturi); până sosesc, sau când serviciul nu răspunde, lista are numai „alege” — nicio cotă presupusă
+  let coteNir = null;
+  const faraCota = (v) => v === "" || v == null || Number.isNaN(v);
+  const optiuniCota = (v, eticheta = (c) => `${c}%`) => `<option value="" data-alege${faraCota(v) ? " selected" : ""}>alege</option>${
+    (coteNir || []).map((c) => `<option value="${c}"${!faraCota(v) && Number(v) === Number(c) ? " selected" : ""}>${eticheta(c)}</option>`).join("")}`;
   // randeaza O linie NIR DIN MODEL, id-uri pozitionale nir-l{i}-* (cap.24: id derivat din pozitie -> backendul
   // leaga eroarea de camp, cap.6); buton de stergere pe fiecare rand (regula 3).
   function randLinieNir(i) {
@@ -4581,7 +4718,7 @@ function ecranNirNou(corp, nav, t, ctx) {
       <input type="number" step="0.001" class="camp-input" id="nir-l${i}-cantitate" placeholder="cant." aria-label="Cantitate" value="${_vn(l.cantitate)}" style="width:90px">
       <input type="number" step="0.0001" class="camp-input" id="nir-l${i}-pret_achizitie" placeholder="preț achiziție" aria-label="Preț achiziție" value="${_vn(l.pret_achizitie)}" style="width:120px">
       ${laCost ? "" : `<input type="number" step="0.0001" class="camp-input" id="nir-l${i}-pret_vanzare" placeholder="preț raft (cu TVA)" aria-label="Preț raft cu TVA" value="${_vn(l.pret_vanzare)}" style="width:140px">`}
-      <select class="camp-input" id="nir-l${i}-cota_tva" data-butoane aria-label="Cota TVA" style="width:90px"><option value=""${!l.cota_tva ? " selected" : ""}>alege</option>${[21, 11].map((c) => `<option value="${c}"${String(l.cota_tva) === String(c) ? " selected" : ""}>${c}%</option>`).join("")}</select>
+      <select class="camp-input" id="nir-l${i}-cota_tva" data-butoane aria-label="Cota TVA" style="width:90px">${optiuniCota(l.cota_tva)}</select>
       <button type="button" class="buton-sters nir-l-sterge" data-idx="${i}" title="Șterge">×</button>
     </div>`;
   }
@@ -4609,11 +4746,12 @@ function ecranNirNou(corp, nav, t, ctx) {
         ${laCost ? `<div class="caseta-info" id="sn-spre-primite-loc" hidden><span class="ci-mesaj">Factura a sosit: la stocul la cost marfa intră în stoc din factura primită (Facturi primite → validare pe contul de stoc). Un NIR separat ar trece aceeași marfă a doua oară.</span>
           <button type="button" class="buton-secundar" id="sn-spre-primite" data-fara-actiune="deschide Facturi primite; validarea facturii de acolo poartă acțiunea">Deschide Facturi primite</button></div>` : ""}`}
         <div class="camp-eticheta">${laCost ? "Articole: articolul (din listă sau nou) \u00b7 cantitate \u00b7 pre\u021b achizi\u021bie \u00b7 cot\u0103 TVA — marfa intră la cost (stoc cantitativ-valoric, CMP)" : "Articole: denumire \u00b7 cantitate \u00b7 pre\u021b achizi\u021bie \u00b7 pre\u021b raft (cu TVA) \u00b7 cot\u0103 TVA — marfa intră la preț de vânzare (global-valoric)"}</div>
+        <div class="camp-ajutor" id="sn-cote-stare" role="status"></div>
         <div id="sn-linii">${liniiNir.map((_, i) => randLinieNir(i)).join("")}</div>
         <div class="camp-eticheta">Cost accesoriu — se repartizează proporțional în costul de achiziție. Contul de credit se confirmă de contabil. TVA transport 0%: fără TVA pe factura transportatorului.</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <input type="number" step="0.01" id="sn-transport" class="camp-input" placeholder="transport" aria-label="Transport" style="width:110px">
-          <select id="sn-transport-cota" class="camp-input" data-butoane aria-label="Cota TVA a transportului" style="width:130px">${ALEGE}${[21, 11, 0].map((c) => `<option value="${c}">TVA transport ${c}%</option>`).join("")}</select>
+          <select id="sn-transport-cota" class="camp-input" data-butoane aria-label="Cota TVA a transportului" style="width:130px">${optiuniCota("", (c) => `TVA transport ${c}%`)}</select>
           <input type="text" id="sn-cont-transport" class="camp-input" value="" placeholder="cont furnizor (401 / 408)" aria-label="Cont credit transport" style="width:170px">
           <input type="number" step="0.01" id="sn-taxe" class="camp-input" placeholder="taxe" aria-label="Taxe" style="width:110px">
           <input type="text" id="sn-cont-taxe" class="camp-input" placeholder="cont taxe (ex. 446)" aria-label="Cont credit taxe" style="width:150px">   <!-- [lotul 13, 504] gol: contul îl scrie contabilul, nu vine ales -->
@@ -4684,6 +4822,45 @@ function ecranNirNou(corp, nav, t, ctx) {
     corp.querySelector("#sn-spre-primite").addEventListener("click", () => nav.deschide("Facturi primite", (c2) => primiteSPV(c2, nav, t.id, {})));
   }
   corp.querySelector("#sn-plus").addEventListener("click", () => { liniiNir.push(linieNouaNir()); deseneazaLiniiNir(); });
+  // [17.5-G1, AC695] la deschidere și la fiecare schimbare a datei: lista datei vechi se golește imediat, cea nouă vine numai pentru data
+  // cerută ultima (`ultimaCerere`); o cotă aleasă care nu mai e legală la noua dată se scoate, cu articolul numit; serviciul indisponibil
+  // = motivul și „Reîncearcă”, fără listă
+  const cerereCote = ultimaCerere();
+  const stareCote = corp.querySelector("#sn-cote-stare");
+  const puneCote = () => {
+    liniiNir.forEach((l, i) => { const x = zonaL.querySelector(`#nir-l${i}-cota_tva`); if (x) x.innerHTML = optiuniCota(l.cota_tva); });
+    const tr = corp.querySelector("#sn-transport-cota");
+    const vt = tr.value === "" ? "" : Number(tr.value);
+    tr.innerHTML = optiuniCota(coteNir && coteNir.map(Number).includes(vt) ? vt : "", (c) => `TVA transport ${c}%`);
+    actualizeazaNir();
+  };
+  const incarcaCoteNir = async () => {
+    const actuala = cerereCote();
+    const data = corp.querySelector("#sn-data").value;
+    coteNir = null;
+    stareCote.textContent = data ? `Se încarcă cotele TVA legale la ${dataRo(data)}…` : "Alege data NIR-ului: cotele TVA legale se încarcă pentru data aleasă.";
+    puneCote();
+    if (!data) return;
+    let n = null, motiv = "";
+    try { n = await api.get(`/tenants/${t.id}/facturi/numerotare?data=${encodeURIComponent(data)}`); }
+    catch (e) { motiv = (e && e.message) || "serviciul nu a răspuns"; }
+    if (!actuala()) return;
+    if (!n || !Array.isArray(n.cote_permise)) {
+      stareCote.innerHTML = `Cotele TVA legale la ${esc(dataRo(data))} nu s-au putut încărca (${esc(motiv || "răspunsul nu conține cotele")}); nu se presupune nicio cotă. `
+        + `<button type="button" class="buton-secundar" id="sn-cote-reia" data-fara-actiune="citire: cotele legale la data NIR-ului">Reîncearcă</button>`;
+      stareCote.querySelector("#sn-cote-reia").addEventListener("click", incarcaCoteNir);
+      puneCote();
+      return;
+    }
+    coteNir = n.cote_permise.map(Number);
+    const scoase = [];
+    liniiNir.forEach((l, i) => { if (!faraCota(l.cota_tva) && !coteNir.includes(Number(l.cota_tva))) { scoase.push(`articolul ${i + 1} (${l.cota_tva}%)`); l.cota_tva = ""; } });
+    stareCote.textContent = `Cotele TVA legale la ${dataRo(data)}: ${coteNir.map((c) => c + "%").join(", ")}.`
+      + (scoase.length ? ` Cota aleasă la ${scoase.join(", ")} nu mai e legală la această dată: alege-o din nou.` : "");
+    puneCote();
+  };
+  corp.querySelector("#sn-data").addEventListener("change", incarcaCoteNir);
+  incarcaCoteNir();
   corp.querySelector("#sn-salveaza").addEventListener("click", async () => {
     curataEroriCamp(corp);
     // [FAPT_FISCAL_NECERUT] legat sau nu, se alege; [399] factura sosită sau nu și cota TVA a transportului: alese de om, nu presupuse
@@ -6065,6 +6242,17 @@ async function ecranScoateFirma(corp, nav, t) {
   const zona = corp.querySelector("#sf-corp");
   const cap = `<h3 style="margin:0 0 4px">${esc(p.nume || "")}</h3>
                <p class="ecran-nota" style="margin:0 0 16px">CUI ${esc(String(p.cui || "—"))}</p>`;
+  // [17.5-G1, AC690] înainte de confirmare: ce s-a VERIFICAT, nu numai ce s-a găsit (`verificari`, din `evidenta.detalii`) — cele cinci de
+  // bază cu numărul lor, și zero, apoi celelalte; o tabelă lipsă din evidență e „necunoscut”, nu zero (și firma nu se poate scoate); apoi ce
+  // se curăță odată cu firma (`curatare` = `tabele_curatate`, în cuvinte)
+  const numarVerificat = (v) => (v.numar == null ? "necunoscut (lipsește din evidența firmei)" : String(v.numar));
+  const randVerificari = (lista) => lista.map((v) => `${v.eticheta}: ${numarVerificat(v)}`).join(" · ");
+  const verificate = p.verificari || [];
+  // o listă (nu card-rezumat): rămâne la vedere lângă caseta firmei, fără să împingă celelalte explicații sub „Semnale (n)”
+  const verificariHtml = `<ul id="sf-verificari">
+    <li id="sf-verificari-baza">Verificat înainte de scoatere: ${esc(randVerificari(verificate.filter((v) => v.baza)))}.</li>
+    ${verificate.some((v) => !v.baza) ? `<li id="sf-verificari-rest">Verificate și: ${esc(randVerificari(verificate.filter((v) => !v.baza)))}.</li>` : ""}
+    ${(p.curatare || []).length ? `<li id="sf-curatare">La scoatere se curăță, odată cu firma: ${esc(p.curatare.join(", "))}.</li>` : ""}</ul>`;
 
   if (p.se_poate_sterge) {
     // [R50 (c)] Ce dispare, numărat înainte de apăsare. O ștergere care spune doar „se șterge
@@ -6097,6 +6285,7 @@ async function ecranScoateFirma(corp, nav, t) {
           plată. Se poate scoate cu totul. <strong>Ștergerea nu se poate întoarce</strong> — datele
           firmei dispar cu totul din aplicație, iar backupul off-site nu se poate șterge selectiv.</div>
       </div>
+      ${verificariHtml}
       ${ceDispare}
       ${ceCuClientii}
       ${ceCuAsistentii}
@@ -6174,6 +6363,7 @@ async function ecranScoateFirma(corp, nav, t) {
         <ul style="margin:8px 0 0 18px">${motive.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
       </div>
     </div>
+    ${verificariHtml}
     <p class="ecran-nota" style="margin:14px 0">O poți <strong>dezactiva</strong> — act
        <strong>reversibil</strong>: iese din portofoliul de lucru, documentele rămân neatinse, iar
        de sub „Firme dezactivate" o aduci înapoi oricând, în starea de dinainte.</p>

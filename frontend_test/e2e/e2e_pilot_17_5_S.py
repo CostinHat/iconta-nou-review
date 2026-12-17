@@ -239,6 +239,22 @@ def _stat(rele, pg, parcurs):
     for v in ("4.815,34", "885,00"):
         if v not in t:
             rele.append("S06 / e.6: rândul lui Ionescu nu conține %s (rând: %s)" % (v, t[:200]))
+    # [17.5-T] actualizat la AC688 (comanda_17_5_G1.txt, AC688; impact_17_5_G1.tsv, rândul e2e_pilot_17_5_S): în detaliul aceluiași salariat
+    # (fereastra lui, deschisă din rândul statului), pe aceeași lună, brutul contractual = valoarea serviciului `stat-plata` (`brut_contractual`)
+    from core.pdf_util import bani
+    st, corp = _api(pg, "/tenants")
+    tid = next((x["id"] for x in ((corp or {}).get("tenants") or []) if str(x.get("nume", "")).startswith(F5)), None)
+    st, corp = _api(pg, "/tenants/%s/stat-plata?an=2026&luna=10" % tid) if tid else (None, None)
+    martor = next((x for x in ((corp or {}).get("stat") or []) if "Ionescu" in x.get("nume", "")), None)
+    if martor is None or not rand.count():
+        rele.append("S06 / e.6: martorul brutului contractual lipsește (serviciul: %s)" % st)
+    else:
+        rand.locator(".sp-deschide").dispatch_event("click")   # antetul lipit și bara de jos acoperă rândul la 1366×768: clicul DOM pe butonul numelui
+        pg.wait_for_selector(TOP + "#ss-calcul", state="attached", timeout=40000)
+        detaliu = _text(pg, "#ss-calcul")
+        asteptat = "Brut contractual (de încadrare): %s lei" % bani(martor["brut_contractual"])
+        if asteptat not in detaliu:
+            rele.append("S06 / e.6: detaliul lui Ionescu nu arată «%s» (detaliu: %s)" % (asteptat, detaliu[:240]))
 
 
 def _control_f2(rele, pg, parcurs):

@@ -3321,24 +3321,22 @@ Un fișier XML D216 verificat, cu impozitul special datorat.
 Impozitul special pe bunurile de valoare mare este reglementat de Legea 296/2023. Termenul de depunere este cel din actul care aprobă modelul declarației.
 === F230
 ## Ce face
-Pregătește declarația D114, prin care se declară lunar contribuția asiguratorie pentru muncă (CAM) în situațiile care nu se declară prin D112, de exemplu pentru lucrătorii culturali. Completezi declarantul și contractele, iar aplicația calculează contribuția pe fiecare contract și generează fișierul XML verificat.
+Pregătește declarația D114 pentru plătitorul de venit care a încheiat contracte cu lucrători culturali profesioniști. Contribuția asiguratorie este 1% din valoarea fiecărui contract.
 ## Când se folosește
-Lunar, pentru plățile care generează CAM și nu intră în D112 (Codul fiscal, titlul V, capitolul IX).
+Semestrial, pentru contractele încheiate în semestrul de raportare.
 ## Ce trebuie pregătit înainte
-- Datele declarantului: codul fiscal, denumirea, adresa.
-- Contractele sau lucrătorii lunii, cu codul fiscal, numărul și data contractului și venitul.
+Datele de identificare ale plătitorului de venit și ale lucrătorilor, numărul, data și valoarea fiecărui contract.
 ## Pas cu pas
-1. Deschide Declarații, alege D114 și luna.
-2. Adaugă lucrătorii sau contractele cu venitul lor.
-3. Verifică contribuția calculată și numărul de evidență a plății.
-4. Generează fișierul XML, așteaptă rezultatul verificării și depune declarația în SPV.
+1. În Declarații alege D114 și semestrul. În formular luna 6 corespunde semestrului I, iar luna 12 semestrului II.
+2. Completează contractele și verifică suma pentru fiecare.
+3. Generează fișierul declarației și verifică rezultatul validării înainte de depunere.
 ## Ce iese la capăt
-Un fișier XML D114 verificat, cu contribuția asiguratorie pentru muncă datorată.
+Declarația cu lista nominală a lucrătorilor și contribuția datorată pentru contractele declarate.
 ## Greșeli frecvente
-- Se declară aici un salariat care apare deja în D112.
-- Lipsesc datele contractului unuia dintre lucrători.
+- Alegerea altei luni decât 6 sau 12.
+- Includerea unui contract din alt semestru sau completarea unei valori fără documentul justificativ.
 ## Reguli fiscale
-Contribuția asiguratorie pentru muncă este reglementată în Codul fiscal, titlul V, capitolul IX.
+Potrivit Ordinului comun nr. 2.006/1.193/4.680/2023, anexa 2, termenul este 25 inclusiv a lunii următoare semestrului în care s-au încheiat contractele.
 === F232
 ## Ce face
 Pregătește declarația D318, cererea de rambursare a TVA-ului plătit în alt stat membru UE de o firmă stabilită în România. Completezi perioada, contul de rambursare, statul de rambursare și facturile de achiziție sau import, iar aplicația generează fișierul XML verificat.
@@ -3582,7 +3580,7 @@ Notificările îți ajung pe canalul pe care îl citești cel mai des.
 Nu se aplică. Trimiterea pe WhatsApp cere acordul tău pentru mesaje.
 === F258
 ## Ce face
-Trimite emailurile de sistem: confirmarea contului, resetarea parolei și linkul de conectare. Pleacă printr-un serviciu specializat în emailuri de acest tip, iar până la configurarea lui printr-un serviciu provizoriu.
+Trimite emailurile de sistem: confirmarea contului, resetarea parolei și linkul de conectare. Mesajul pleacă prin Brevo. Dacă acesta refuză trimiterea, aplicația încearcă o dată prin Resend.
 ## Când se folosește
 Automat, când ceri confirmarea contului, resetarea parolei sau un link de conectare.
 ## Ce trebuie pregătit înainte
