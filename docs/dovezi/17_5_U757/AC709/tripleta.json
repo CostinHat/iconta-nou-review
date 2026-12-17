@@ -1,0 +1,150 @@
+{
+ "data": "2026-12-17T18:29:41",
+ "head": "c36404543b275cfabe3e28ec3529e976187bb249",
+ "cazuri": [
+  {
+   "caz": "D100",
+   "fisier": "core/d100.py",
+   "sha_original": "09927d452f4e2267d7c3517a0198c7d5897f0e00d981c395d2eefd016bcd0785",
+   "mutatie": [
+    "total_plata_a=total * 2)",
+    "total_plata_a=0)"
+   ],
+   "asteptat": 4800,
+   "camp": "totalPlata_A",
+   "nod": "core/test_mutant_zero_U757.py::test_d100_totalPlata_A_emis_4800",
+   "faze": [
+    {
+     "faza": "original",
+     "nod": "core/test_mutant_zero_U757.py::test_d100_totalPlata_A_emis_4800",
+     "rc": 0,
+     "ultimele": [
+      ".                                                                        [100%]",
+      "1 passed in 19.26s"
+     ]
+    },
+    {
+     "faza": "mutant",
+     "nod": "core/test_mutant_zero_U757.py::test_d100_totalPlata_A_emis_4800",
+     "rc": 1,
+     "ultimele": [
+      "E   AssertionError: totalPlata_A emis 0, așteptat 4800",
+      "    assert 0 == 4800",
+      "/home/costin/iconta_lot17_5u757/core/test_mutant_zero_U757.py:41: AssertionError: totalPlata_A emis 0, așteptat 4800",
+      "=========================== short test summary info ============================",
+      "FAILED core/test_mutant_zero_U757.py::test_d100_totalPlata_A_emis_4800 - Asse...",
+      "1 failed in 21.18s"
+     ]
+    },
+    {
+     "faza": "restaurat",
+     "nod": "core/test_mutant_zero_U757.py::test_d100_totalPlata_A_emis_4800",
+     "rc": 0,
+     "ultimele": [
+      ".                                                                        [100%]",
+      "1 passed in 6.91s"
+     ]
+    }
+   ],
+   "sha_mutant": "604f44ba1960525c6f4c1389234bdf54d1da7f8b1c8dc1f7b04c46aa6f11ffb1",
+   "sha_restaurat": "09927d452f4e2267d7c3517a0198c7d5897f0e00d981c395d2eefd016bcd0785",
+   "tripleta": true
+  },
+  {
+   "caz": "D101",
+   "fisier": "core/d101.py",
+   "sha_original": "736bc75986b7a9feabb48fe0be37905cceff85bd89e998a0558f0c02136ef727",
+   "mutatie": [
+    "a.append('%s=\"%d\"' % (k, res.P[k]))",
+    "a.append('%s=\"%d\"' % (k, 0 if k == \"P1\" else res.P[k]))"
+   ],
+   "asteptat": 1000,
+   "camp": "P1",
+   "nod": "core/test_mutant_zero_U757.py::test_d101_P1_emis_1000",
+   "faze": [
+    {
+     "faza": "original",
+     "nod": "core/test_mutant_zero_U757.py::test_d101_P1_emis_1000",
+     "rc": 0,
+     "ultimele": [
+      ".                                                                        [100%]",
+      "1 passed in 1.95s"
+     ]
+    },
+    {
+     "faza": "mutant",
+     "nod": "core/test_mutant_zero_U757.py::test_d101_P1_emis_1000",
+     "rc": 1,
+     "ultimele": [
+      "E   AssertionError: P1 emis 0, așteptat 1000",
+      "    assert 0 == 1000",
+      "/home/costin/iconta_lot17_5u757/core/test_mutant_zero_U757.py:41: AssertionError: P1 emis 0, așteptat 1000",
+      "=========================== short test summary info ============================",
+      "FAILED core/test_mutant_zero_U757.py::test_d101_P1_emis_1000 - AssertionError...",
+      "1 failed in 2.05s"
+     ]
+    },
+    {
+     "faza": "restaurat",
+     "nod": "core/test_mutant_zero_U757.py::test_d101_P1_emis_1000",
+     "rc": 0,
+     "ultimele": [
+      ".                                                                        [100%]",
+      "1 passed in 2.03s"
+     ]
+    }
+   ],
+   "sha_mutant": "e839d25da203fff8faee461c435dc9b569d8ca6f6f41e495fbfe7703c25ccfeb",
+   "sha_restaurat": "736bc75986b7a9feabb48fe0be37905cceff85bd89e998a0558f0c02136ef727",
+   "tripleta": true
+  },
+  {
+   "caz": "D300",
+   "fisier": "core/d300.py",
+   "sha_original": "723f5ee6b5d7b21a4e2e395e232ce2dea2a7a8188cc8aff564eeb912b82f5067",
+   "mutatie": [
+    "R[\"R12_2\"] = _tit",
+    "R[\"R12_2\"] = 0"
+   ],
+   "asteptat": 210,
+   "camp": "R12_2",
+   "nod": "core/test_mutant_zero_U757.py::test_d300_R12_2_emis_210",
+   "faze": [
+    {
+     "faza": "original",
+     "nod": "core/test_mutant_zero_U757.py::test_d300_R12_2_emis_210",
+     "rc": 0,
+     "ultimele": [
+      ".                                                                        [100%]",
+      "1 passed in 1.22s"
+     ]
+    },
+    {
+     "faza": "mutant",
+     "nod": "core/test_mutant_zero_U757.py::test_d300_R12_2_emis_210",
+     "rc": 1,
+     "ultimele": [
+      "E   AssertionError: R12_2 emis 0, așteptat 210",
+      "    assert 0 == 210",
+      "/home/costin/iconta_lot17_5u757/core/test_mutant_zero_U757.py:41: AssertionError: R12_2 emis 0, așteptat 210",
+      "=========================== short test summary info ============================",
+      "FAILED core/test_mutant_zero_U757.py::test_d300_R12_2_emis_210 - AssertionErr...",
+      "1 failed in 1.31s"
+     ]
+    },
+    {
+     "faza": "restaurat",
+     "nod": "core/test_mutant_zero_U757.py::test_d300_R12_2_emis_210",
+     "rc": 0,
+     "ultimele": [
+      ".                                                                        [100%]",
+      "1 passed in 2.15s"
+     ]
+    }
+   ],
+   "sha_mutant": "33d34aa0794cec80c38b4e7cef92d98ad711e46477e98b61c96dcd64d8a0e186",
+   "sha_restaurat": "723f5ee6b5d7b21a4e2e395e232ce2dea2a7a8188cc8aff564eeb912b82f5067",
+   "tripleta": true
+  }
+ ]
+}

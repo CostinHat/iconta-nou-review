@@ -1,0 +1,102 @@
+{
+ "data": "2026-12-17T18:35:47",
+ "head": "c36404543b275cfabe3e28ec3529e976187bb249",
+ "cazuri": [
+  {
+   "caz": "query: _tenant_client ignoră tenant_id cerut",
+   "fisier": "core/uc_comun.py",
+   "sha_original": "35ef0c17ce49ce06d9d10d09763b32fb3a2108f30720e5f2c2f54a59578bb6b0",
+   "mutatie": [
+    "    if tenant_id is not None:\n        t = next((x for x in tenants if x[\"id\"] == tenant_id), None)",
+    "    if False:\n        t = next((x for x in tenants if x[\"id\"] == tenant_id), None)"
+   ],
+   "asteptat": null,
+   "camp": null,
+   "nod": "core/test_contract_firma_U757.py::test_portal_firma_B_refuzata_fara_apel",
+   "faze": [
+    {
+     "faza": "original",
+     "nod": "core/test_contract_firma_U757.py::test_portal_firma_B_refuzata_fara_apel",
+     "rc": 0,
+     "ultimele": [
+      ".                                                                        [100%]",
+      "1 passed in 6.56s"
+     ]
+    },
+    {
+     "faza": "mutant",
+     "nod": "core/test_contract_firma_U757.py::test_portal_firma_B_refuzata_fara_apel",
+     "rc": 1,
+     "ultimele": [
+      "E   assert (200 == 404)",
+      "     +  where 200 = <Response [200 OK]>.status_code",
+      "/home/costin/iconta_lot17_5u757/core/test_contract_firma_U757.py:235: assert (200 == 404)",
+      "=========================== short test summary info ============================",
+      "FAILED core/test_contract_firma_U757.py::test_portal_firma_B_refuzata_fara_apel",
+      "1 failed in 19.16s"
+     ]
+    },
+    {
+     "faza": "restaurat",
+     "nod": "core/test_contract_firma_U757.py::test_portal_firma_B_refuzata_fara_apel",
+     "rc": 0,
+     "ultimele": [
+      ".                                                                        [100%]",
+      "1 passed in 7.36s"
+     ]
+    }
+   ],
+   "sha_mutant": "567dfad464b9c134ddd474555222d09c1b7b2c4e153d4412ffaedc495108aa0b",
+   "sha_restaurat": "35ef0c17ce49ce06d9d10d09763b32fb3a2108f30720e5f2c2f54a59578bb6b0",
+   "tripleta": true
+  },
+  {
+   "caz": "corp: _schema_sau_404 nu refuză",
+   "fisier": "core/uc_comun.py",
+   "sha_original": "35ef0c17ce49ce06d9d10d09763b32fb3a2108f30720e5f2c2f54a59578bb6b0",
+   "mutatie": [
+    "    \"\"\"Verifică accesul userului la tenant; întoarce schema sau ridică 404.\"\"\"\n    with db.get_conn() as conn:\n        schema = auth_api.schema_tenant(conn, ctx[\"uid\"], tenant_id)\n    if not schema:",
+    "    \"\"\"Verifică accesul userului la tenant; întoarce schema sau ridică 404.\"\"\"\n    with db.get_conn() as conn:\n        schema = auth_api.schema_tenant(conn, ctx[\"uid\"], tenant_id)\n    if False:"
+   ],
+   "asteptat": null,
+   "camp": null,
+   "nod": "core/test_contract_firma_U757.py::test_previzualizare_d216_B_refuzata_fara_calcul",
+   "faze": [
+    {
+     "faza": "original",
+     "nod": "core/test_contract_firma_U757.py::test_previzualizare_d216_B_refuzata_fara_calcul",
+     "rc": 0,
+     "ultimele": [
+      ".                                                                        [100%]",
+      "1 passed in 6.46s"
+     ]
+    },
+    {
+     "faza": "mutant",
+     "nod": "core/test_contract_firma_U757.py::test_previzualizare_d216_B_refuzata_fara_calcul",
+     "rc": 1,
+     "ultimele": [
+      "E   assert (200 == 404)",
+      "     +  where 200 = <Response [200 OK]>.status_code",
+      "/home/costin/iconta_lot17_5u757/core/test_contract_firma_U757.py:337: assert (200 == 404)",
+      "=========================== short test summary info ============================",
+      "FAILED core/test_contract_firma_U757.py::test_previzualizare_d216_B_refuzata_fara_calcul",
+      "1 failed in 33.27s"
+     ]
+    },
+    {
+     "faza": "restaurat",
+     "nod": "core/test_contract_firma_U757.py::test_previzualizare_d216_B_refuzata_fara_calcul",
+     "rc": 0,
+     "ultimele": [
+      ".                                                                        [100%]",
+      "1 passed in 10.42s"
+     ]
+    }
+   ],
+   "sha_mutant": "0b0ea5dc462f78ea9efd27b0368dcf9ff6c023fbf601afb8d30c99fad7c0491e",
+   "sha_restaurat": "35ef0c17ce49ce06d9d10d09763b32fb3a2108f30720e5f2c2f54a59578bb6b0",
+   "tripleta": true
+  }
+ ]
+}

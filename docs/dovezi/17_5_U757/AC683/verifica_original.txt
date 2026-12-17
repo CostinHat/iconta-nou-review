@@ -1,0 +1,2 @@
+{"sql": {"pontaj_delegatie": 1, "factura_t19": 1, "notificari_prag_7": 1, "partener": 1}, "json": {"pontaj_delegatie": 1, "factura_t19": 1, "notificari_prag_7": 1, "partener": 1}, "diferente": {}}
+original rc=0

@@ -1,0 +1,46 @@
+modul	clasa	tipuri_dispecer	adaptoare_in_core/declaratii_api.py	rezultat_numeric_totalPlata_A	stare_U757	camp_valoare	test
+core/d100.py	declarație	d100	_d100	da	NOU U757	totalPlata_A=4800	core/test_mutant_zero_U757.py::test_d100_totalPlata_A_emis_4800
+core/d101.py	declarație	d101	_d101	da	NOU U757	P1=1000	core/test_mutant_zero_U757.py::test_d101_P1_emis_1000
+core/d104.py	declarație	d104	_d104	da	rest (neprobat în U757)	-	-
+core/d107.py	declarație	d107	_d107	da	rest (neprobat în U757)	-	-
+core/d110.py	declarație	d110	_d110	da	rest (neprobat în U757)	-	-
+core/d112.py	declarație	d112	_d112	da	continuitate (în afara celor trei)	<asigurat prezent	core/test_mutant_zero.py::test_mutant_zero_d112_nu_inghite_salariatii
+core/d177.py	declarație	d177	_d177	da	rest (neprobat în U757)	-	-
+core/d205.py	declarație	d205	_d205	da	continuitate (în afara celor trei)	ValueError pe zero beneficiari	core/test_mutant_zero.py::test_mutant_zero_d205_ridica_pe_zero_beneficiari
+core/d207.py	declarație	d207	_d207	da	rest (neprobat în U757)	-	-
+core/d230.py	declarație	d230	_d230	da	rest (neprobat în U757)	-	-
+core/d300.py	declarație	d300	_d300	da	NOU U757	R12_2=210	core/test_mutant_zero_U757.py::test_d300_R12_2_emis_210
+core/d301.py	declarație	d301	_d301	da	rest (neprobat în U757)	-	-
+core/d307.py	declarație	d307	_d307	da	rest (neprobat în U757)	-	-
+core/d311.py	declarație	d311	_d311	da	rest (neprobat în U757)	-	-
+core/d390.py	declarație	d390	_d390	da	rest (neprobat în U757)	-	-
+core/d394.py	declarație	d394	_d394	da	rest (neprobat în U757)	-	-
+core/d406.py	declarație	d406	_d406	nu (gardă de conținut cerută)	rest (neprobat în U757)	-	-
+core/d710.py	declarație	d710	_d710	da	rest (neprobat în U757)	-	-
+core/d393.py	declarație	d393	_d393	da	rest (neprobat în U757)	-	-
+core/d395.py	declarație	d395	_d395	da	rest (neprobat în U757)	-	-
+core/d397.py	declarație	d397	_d397	da	rest (neprobat în U757)	-	-
+core/d204.py	declarație	d204	_d204	da	rest (neprobat în U757)	-	-
+core/d208.py	declarație	d208	_d208	da	rest (neprobat în U757)	-	-
+core/d216.py	declarație	d216	_d216	da	rest (neprobat în U757)	-	-
+core/d120.py	declarație	d120	_d120	da	rest (neprobat în U757)	-	-
+core/d106.py	declarație	d106	_d106	da	rest (neprobat în U757)	-	-
+core/d108.py	declarație	d108	_d108	da	rest (neprobat în U757)	-	-
+core/d114.py	declarație	d114	_d114	da	rest (neprobat în U757)	-	-
+core/d130.py	declarație	d130	_d130	da	rest (neprobat în U757)	-	-
+core/d318.py	declarație	d318	_d318	nu (gardă de conținut cerută)	rest (neprobat în U757)	-	-
+core/d603.py	declarație	d603	_d603	da	rest (neprobat în U757)	-	-
+core/d119.py	declarație	d119	_d119	da	rest (neprobat în U757)	-	-
+core/d169n.py	declarație	d169n	_d169n	nu (gardă de conținut cerută)	rest (neprobat în U757)	-	-
+core/d213.py	declarație	d213	_d213	da	rest (neprobat în U757)	-	-
+core/d214.py	declarație	d214	_d214	da	rest (neprobat în U757)	-	-
+core/d401.py	declarație	d401	_d401	da	rest (neprobat în U757)	-	-
+core/d402.py	declarație	d402	_d402	da	rest (neprobat în U757)	-	-
+core/d101g.py	declarație	d101g	_d101g	da	rest (neprobat în U757)	-	-
+core/d169.py	declarație	d169	_d169	nu (gardă de conținut cerută)	rest (neprobat în U757)	-	-
+core/d398.py	declarație	d398	_d398	da	rest (neprobat în U757)	-	-
+core/d399.py	declarație	d399	_d399	nu (gardă de conținut cerută)	rest (neprobat în U757)	-	-
+core/d403.py	declarație	d403	_d403	da	rest (neprobat în U757)	-	-
+core/d407.py	declarație	d407	_d407	da	rest (neprobat în U757)	-	-
+core/d212.py	declarație	d212	_d212	da	rest (neprobat în U757)	-	-
+core/bilant_api.py	modul comun (două ieșiri: S1005, S1003)	s1005,s1003	_s1005,_s1003	nu (gardă de conținut cerută)	rest (neprobat în U757)	-	-

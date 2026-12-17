@@ -14,6 +14,32 @@
 ROOT=$(git rev-parse --show-toplevel) || exit 1
 cd "$ROOT" || exit 1
 PY=./venv/bin/python; [ -x "$PY" ] || PY=python3
+# [17.5-U757, AC700 / R176] Verdictul final cere ambele destinații: HEAD-ul depozitului principal, origin/main și public/main, fiecare la SHA-ul candidatului.
+# Destinațiile se citesc din depozitele lor (git ls-remote), nu din copiile locale refs/remotes; pe fiecare: SHA așteptat, SHA citit, disponibilitatea.
+# O destinație în urmă, în față, absentă ori necitibilă (sau un HEAD nepotrivit) = „incomplet”, cu motivul în jurnal și în semnal; numai „publicat” iese 0.
+# `--verdict-final <lot> <id> <principal> <sha>` rulează exact acest pas (probele lui în depozite temporare, cu LOT_JURNAL și OPRIT_DIR proprii).
+verdict_final() {
+    _VL=$1; _VI=$2; _VP=$3; _VS=$4; _VM=""
+    _VH=$(git -C "$_VP" rev-parse HEAD 2>/dev/null) || _VH=necitibil
+    echo "[publica_lot] destinație HEAD: așteptat $_VS, citit $_VH"
+    [ "$_VH" = "$_VS" ] || _VM="HEAD la $_VH, nu la $_VS"
+    for _VR in origin public; do
+        _VC=$(git -C "$_VP" ls-remote --exit-code "$_VR" refs/heads/main 2>/dev/null | cut -f1); _VD=da
+        [ -n "$_VC" ] || { _VC=necitibil; _VD=nu; }
+        echo "[publica_lot] destinație $_VR/main: așteptat $_VS, citit $_VC, disponibilă $_VD"
+        if [ "$_VD" = nu ]; then _VM="${_VM:+$_VM; }$_VR/main absentă sau necitibilă"
+        elif [ "$_VC" != "$_VS" ]; then _VM="${_VM:+$_VM; }$_VR/main la $_VC, nu la $_VS"; fi
+    done
+    if [ -z "$_VM" ]; then _VV=publicat; else _VV=incomplet; fi
+    "$PY" scripts/jurnal_lot.py sfarsit "$_VL" publicare "$_VI" "$_VV" "$([ -n "$_VM" ] && echo "destinatii: $_VM")"
+    echo "[publica_lot] $_VV $_VS"
+    if [ "$_VV" = publicat ]; then sh scripts/incheie_lot.sh "$_VL" publicat "$_VS"; else echo "[publica_lot] destinații: $_VM"; sh scripts/incheie_lot.sh "$_VL" nepublicat - "publicare incompletă: $_VM"; fi
+    [ "$_VV" = publicat ]
+}
+if [ "${1:-}" = "--verdict-final" ]; then
+    [ "$#" -eq 5 ] || { echo "[publica_lot] utilizare: sh scripts/publica_lot.sh --verdict-final <lot> <id> <principal> <sha>"; exit 2; }
+    verdict_final "$2" "$3" "$4" "$5"; exit $?
+fi
 if [ "${1:-}" = "--confirma-migrare" ]; then
     [ "$#" -eq 3 ] || { echo "[publica_lot] utilizare: sh scripts/publica_lot.sh --confirma-migrare <lot> <E>"; exit 2; }
     exec "$PY" scripts/reguli_publicare_migrare.py confirma "$0" "$@"
@@ -64,8 +90,4 @@ fi
 "$PY" scripts/jurnal_lot.py sfarsit "$LOT" restart "$IDR" "$([ "$RS" = 0 ] && echo ok || echo esec)"
 [ "$RS" = 0 ] || { [ "$PLAN" = plan ] && "$PY" scripts/reguli_publicare_migrare.py incheie "$SHA" "$ID" "restartul productiei nu s-a facut"; true; }
 [ "$RS" = 0 ] || { "$PY" scripts/jurnal_lot.py sfarsit "$LOT" publicare "$ID" esec_restart; echo "[publica_lot] restartul producției nu s-a făcut (vezi mai sus)."; sh scripts/incheie_lot.sh "$LOT" nepublicat - "restartul producției nu s-a făcut"; exit 1; }
-if [ "$(git -C "$PRINCIPAL" rev-parse HEAD)" = "$SHA" ] && [ "$(git -C "$PRINCIPAL" rev-parse origin/main)" = "$SHA" ]; then R=publicat; else R=incomplet; fi
-"$PY" scripts/jurnal_lot.py sfarsit "$LOT" publicare "$ID" "$R"
-echo "[publica_lot] $R $SHA"
-if [ "$R" = publicat ]; then sh scripts/incheie_lot.sh "$LOT" publicat "$SHA"; else sh scripts/incheie_lot.sh "$LOT" nepublicat - "publicare incompletă"; fi
-[ "$R" = publicat ]
+verdict_final "$LOT" "$ID" "$PRINCIPAL" "$SHA"

@@ -1,0 +1,6 @@
+67:if [ "$(git -C "$PRINCIPAL" rev-parse HEAD)" = "$SHA" ] && [ "$(git -C "$PRINCIPAL" rev-parse origin/main)" = "$SHA" ]; then R=publicat; else R=incomplet; fi
+E: HEAD=b816069b245192acb0be711b88e1e012476bfaa2 origin/main=b816069b245192acb0be711b88e1e012476bfaa2 public/main=3e84a68083bcdeaed2ffd1fbcf133a5e666ff804 candidat=b816069b245192acb0be711b88e1e012476bfaa2
+[publica_lot] publicat b816069b245192acb0be711b88e1e012476bfaa2
+[incheie_lot] /tmp/tmp.c5a57zK86Z/OPRIT_99.9-U757E.txt: OPRIT — gata: 99.9-U757E publicat b816069b245192acb0be711b88e1e012476bfaa2 2026-12-17T18:39:10+02:00
+cod_E=0
+semnal_E: OPRIT — gata: 99.9-U757E publicat b816069b245192acb0be711b88e1e012476bfaa2 2026-12-17T18:39:10+02:00

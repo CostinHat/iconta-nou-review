@@ -1,0 +1,18 @@
+{
+ "vecin_neatribuit (POST /tenants/{tenant_id}/asociati-import/incarca)": "masurat pe ruta (17.5-U757, AC684): previzualizare, zero scrieri pe intrare valida — plafonul modulului NEATRIBUIT rutei (scris de functii vecine, neapelate): asociati, asociati_istoric, migrare_status",
+ "control_pozitiv (POST /tenants/{tenant_id}/asociati-import)": "poate atinge, prin modul (PLAFON, nemasurat pe ruta): asociati (DELETE/INSERT) · asociati_istoric (INSERT) · migrare_status (INSERT) — prin `asociati_import_api`, `migrare_api`",
+ "numaratoare_C": {
+  "total": 253,
+  "proprii": 73,
+  "doar_mostenite": 151,
+  "niciuna": 21,
+  "masurate": 8
+ },
+ "numaratoare_E_fara_masurate": {
+  "total": 253,
+  "proprii": 73,
+  "doar_mostenite": 159,
+  "niciuna": 21,
+  "masurate": 0
+ }
+}

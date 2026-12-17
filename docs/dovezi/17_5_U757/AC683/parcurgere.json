@@ -1,0 +1,34 @@
+{
+ "T16_ziua_15": [
+  {
+   "zi": "2026-06-15",
+   "zi_nr": 15,
+   "zi_saptamana": 0,
+   "lucratoare": true,
+   "in_activitate": true,
+   "stare": "delegatie",
+   "eticheta": "delegație",
+   "sursa": "pontaj",
+   "editabil": true,
+   "afirmatie": null
+  }
+ ],
+ "T16_rezumat": {
+  "prezent": 20,
+  "cfp": 0,
+  "suspendare": 0,
+  "cm_fara_certificat": 0,
+  "absent_motivat": 0,
+  "absent_nemotivat": 0,
+  "concediu_odihna": 0,
+  "concediu_medical": 0,
+  "invoire": 0,
+  "delegatie": 1
+ },
+ "T19_scadentar_contine_factura": true,
+ "T19_scadentar_total_restant": 1,
+ "martor_tenant_002": {
+  "pontaj": 0,
+  "notificari_scadenta": 0
+ }
+}

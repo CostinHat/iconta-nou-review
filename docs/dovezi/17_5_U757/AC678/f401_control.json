@@ -1,0 +1,54 @@
+{
+ "data": "2026-12-17T19:03:25",
+ "head": "c36404543b275cfabe3e28ec3529e976187bb249",
+ "cazuri": [
+  {
+   "caz": "F401: import de control adăugat",
+   "fisier": "core/test_mutant_zero_U757.py",
+   "sha_original": "002d773b92b2489221116ff44746f793c74ea1a52f15453002460fb48df8653d",
+   "mutatie": [
+    "import xml.etree.ElementTree as ET\n",
+    "import xml.etree.ElementTree as ET\nimport json\n"
+   ],
+   "asteptat": null,
+   "camp": null,
+   "nod": "core/test_importuri_nefolosite.py::test_clichetul_nu_creste",
+   "faze": [
+    {
+     "faza": "original",
+     "nod": "core/test_importuri_nefolosite.py::test_clichetul_nu_creste",
+     "rc": 0,
+     "ultimele": [
+      ".                                                                        [100%]",
+      "1 passed in 1.21s"
+     ]
+    },
+    {
+     "faza": "mutant",
+     "nod": "core/test_importuri_nefolosite.py::test_clichetul_nu_creste",
+     "rc": 1,
+     "ultimele": [
+      "      Remediu: scoate importul. Dacă e intenționat (re-export), pune-i `# noqa: F401` cu motivul — un import păstrat fără motiv scris e o urmă de intenție, nu o decizie (R23).",
+      "    assert not ['  core/test_mutant_zero_U757.py: 1 > 0']",
+      "/home/costin/iconta_lot17_5u757/core/test_importuri_nefolosite.py:177: AssertionError: importuri nefolosite în plus față de clichet:",
+      "=========================== short test summary info ============================",
+      "FAILED core/test_importuri_nefolosite.py::test_clichetul_nu_creste - Assertio...",
+      "1 failed in 0.90s"
+     ]
+    },
+    {
+     "faza": "restaurat",
+     "nod": "core/test_importuri_nefolosite.py::test_clichetul_nu_creste",
+     "rc": 0,
+     "ultimele": [
+      ".                                                                        [100%]",
+      "1 passed in 0.97s"
+     ]
+    }
+   ],
+   "sha_mutant": "00c9950bd686513bc3af9c687c706c727e038c093fbed581802b08218067d6b7",
+   "sha_restaurat": "002d773b92b2489221116ff44746f793c74ea1a52f15453002460fb48df8653d",
+   "tripleta": true
+  }
+ ]
+}

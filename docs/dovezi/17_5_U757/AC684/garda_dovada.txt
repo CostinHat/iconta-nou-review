@@ -1,0 +1,6 @@
+== dovada originala
+masurate pe ruta: 8, dovada concorda
+rc=0
+== dovada alterata (asociati scris la /asociati-import/incarca)
+POST /tenants/{tenant_id}/asociati-import/incarca: declarat previzualizare (zero scrieri), dovada schimba asociati
+rc=1

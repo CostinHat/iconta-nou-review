@@ -1,0 +1,41 @@
+sursa	metoda	cale	functie	camp	forma	dependente	transa_U757
+corp	POST	/admin/anunturi	admin_anunt_creeaza	AnuntIn.tenant_ids	listă	cere_rol	rest
+corp	POST	/coada	coada_adauga	CoadaIn.tenant_id	scalar	cere_drept	1 (probat)
+corp	POST	/declaratii/d216/previzualizare	previzualizare_d216	DeclaratieIn.tenant_id	scalar	cere_drept	1 (probat)
+corp	POST	/declaratii/{tip}	declaratie_genereaza	DeclaratieIn.tenant_id	scalar	cere_drept	rest
+corp	POST	/declaratii/{tip}/valideaza	declaratie_valideaza	DeclaratieIn.tenant_id	scalar	cere_drept	rest
+corp	POST	/portal/acces-cont/acces	portal_adauga_acces	AdaugaAccesIn.tenant_id	scalar	cere_client	rest
+corp	PUT	/portal/acces-cont/email	portal_schimba_email	SchimbaEmailIn.tenant_id	scalar	cere_client	rest
+corp_dinamic	POST	/asistenti/{uid}/permisiuni	asistenti_permisiuni	<class 'dict'>	dinamic	cere_drept	rest
+corp_dinamic	POST	/cabinet/api-chei	api_cheie_creeaza	<class 'dict'>	dinamic	cere_drept	rest
+corp_dinamic	POST	/cabinet/intocmitor	cabinet_intocmitor_salveaza	<class 'dict'>	dinamic	cere_drept	rest
+corp_dinamic	POST	/coada/{coada_id}/aproba	coada_aproba	<class 'dict'>	dinamic	cere_drept	rest
+corp_dinamic	POST	/migrare/fisier	migrare_fisier	<class 'fastapi.datastructures.UploadFile'>	dinamic	cere_drept	rest
+corp_dinamic	POST	/migrare/incarca	migrare_incarca	<class 'fastapi.datastructures.UploadFile'>	dinamic	cere_drept	rest
+corp_dinamic	POST	/portal/bon	portal_bon	list[fastapi.datastructures.UploadFile]	dinamic	cere_context	rest
+corp_dinamic	POST	/raportari/mesaj/{mid}/fisier	raportari_fisier	<class 'fastapi.datastructures.UploadFile'>	dinamic	cere_cabinet	rest
+corp_dinamic	POST	/raportari/mesaj/{mid}/imagine	raportari_imagine	<class 'fastapi.datastructures.UploadFile'>	dinamic	cere_cabinet	rest
+corp_dinamic	POST	/raportari/{rid}/acopera	raportari_acopera	<class 'dict'>	dinamic	cere_cabinet	rest
+query	DELETE	/portal/acces-cont/acces/{user_id}	portal_revoca_acces	tenant_id	scalar	cere_client	rest
+query	DELETE	/portal/bon/{bon_id}	portal_bon_sterge	tenant_id	scalar	cere_context	rest
+query	GET	/declaratii/tipuri	declaratii_tipuri	tenant_id	scalar	cere_cabinet	rest
+query	GET	/eu/cautare	eu_cautare	tenant_id	scalar	cere_cabinet	rest
+query	GET	/migrare/straturi	migrare_straturi_aplicabile	tenant_id	scalar	cere_cabinet	rest
+query	GET	/portal/acasa	portal_acasa	tenant_id	scalar	cere_client	rest
+query	GET	/portal/acces-cont	portal_acces_cont	tenant_id	scalar	cere_client	rest
+query	GET	/portal/bon/{bon_id}/imagine/{n}	portal_bon_imagine	tenant_id	scalar	cere_context	rest
+query	GET	/portal/cashflow	portal_cashflow	tenant_id	scalar	cere_client	1 (probat)
+query	GET	/portal/declaratii	portal_declaratii	tenant_id	scalar	cere_client	rest
+query	GET	/portal/documente/balanta	portal_documente_balanta	tenant_id	scalar	cere_client	rest
+query	GET	/portal/documente/luni	portal_documente_luni	tenant_id	scalar	cere_client	rest
+query	GET	/portal/facturi	portal_facturi	tenant_id	scalar	cere_client	1 (probat)
+query	GET	/portal/firma	portal_firma	tenant_id	scalar	cere_client	1 (probat)
+query	GET	/portal/kpi	portal_kpi	tenant_id	scalar	cere_client	1 (probat)
+query	GET	/portal/povesti	portal_povesti	tenant_id	scalar	cere_client	rest
+query	GET	/portal/recomanda/preview	portal_recomanda_preview	tenant_id	scalar	cere_client	rest
+query	GET	/portal/solicitari	portal_solicitari_lista	tenant_id	scalar	cere_client	rest
+query	GET	/portal/solicitari/contor	portal_solicitari_contor	tenant_id	scalar	cere_client	rest
+query	POST	/portal/bon	portal_bon	tenant_id	scalar	cere_context	rest
+query	POST	/portal/bon/{bon_id}/confirma	portal_bon_confirma	tenant_id	scalar	cere_context	rest
+query	POST	/portal/recomanda	portal_recomanda	tenant_id	scalar	cere_client	rest
+query	POST	/portal/solicitari	portal_solicitari_trimite	tenant_id	scalar	cere_client	rest

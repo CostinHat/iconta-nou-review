@@ -118,7 +118,7 @@ lipsa in `core/test_trasee.py`, nu suprascrie nimic.
 
 *garda `cere_cabinet` · **fara rol***
 
-*ce face: poate atinge, prin modul (PLAFON, nemasurat pe ruta): declaratii_depuse (DELETE/INSERT) · migrare_status (INSERT) — prin `istoric_declaratii_import_api`, `migrare_api`*
+*ce face: masurat pe ruta (17.5-U757, AC684): previzualizare, zero scrieri pe intrare valida — plafonul modulului NEATRIBUIT rutei (scris de functii vecine, neapelate): declaratii_depuse, migrare_status*
 
 - [x] fiecare declarație din fișier are un rând în `declaratii_depuse`, cu tip, perioadă și dată de depunere
 - numărul de rânduri scrise = numărul de declarații din fișier, minus cele respinse, iar respinsele sunt numite
@@ -1371,7 +1371,7 @@ faptica, pe baza listelor de inventariere.
 
 *garda `cere_cabinet` · **fara rol***
 
-*ce face: poate atinge, prin modul (PLAFON, nemasurat pe ruta): miscari_stoc (INSERT) · plan_conturi (INSERT) · solduri_initiale (DELETE/INSERT) — prin `articole_import_api`, `solduri_api`*
+*ce face: masurat pe ruta (17.5-U757, AC684): previzualizare, zero scrieri pe intrare valida — plafonul modulului NEATRIBUIT rutei (scris de functii vecine, neapelate): miscari_stoc, plan_conturi, solduri_initiale*
 
 - [x] **previzualizarea scrie în stoc?** Dacă `articole` și `miscari_stoc` se scriu la încărcare, nu e previzualizare — e import. Verifică și spune care e
 - articolele cu cod duplicat în fișier se semnalează, nu se suprascriu între ele
@@ -1388,7 +1388,7 @@ faptica, pe baza listelor de inventariere.
 
 *garda `cere_cabinet` · **fara rol***
 
-*ce face: poate atinge, prin modul (PLAFON, nemasurat pe ruta): asociati (DELETE/INSERT) · asociati_istoric (INSERT) · migrare_status (INSERT) — prin `asociati_import_api`, `migrare_api`*
+*ce face: masurat pe ruta (17.5-U757, AC684): previzualizare, zero scrieri pe intrare valida — plafonul modulului NEATRIBUIT rutei (scris de functii vecine, neapelate): asociati, asociati_istoric, migrare_status*
 
 - [x] previzualizarea nu salvează
 - suma procentelor de participare = 100, sau se semnalează
@@ -1407,7 +1407,7 @@ faptica, pe baza listelor de inventariere.
 
 *garda `cere_cabinet` · **fara rol***
 
-*ce face: poate atinge, prin modul (PLAFON, nemasurat pe ruta): migrare_status (INSERT) · mijloace_fixe (DELETE/INSERT) · plan_conturi (INSERT) · solduri_initiale (DELETE/INSERT) — prin `migrare_api`, `mijloace_fixe_import_api`, `solduri_api`*
+*ce face: masurat pe ruta (17.5-U757, AC684): previzualizare, zero scrieri pe intrare valida — plafonul modulului NEATRIBUIT rutei (scris de functii vecine, neapelate): migrare_status, mijloace_fixe, plan_conturi, solduri_initiale*
 
 - [x] **nu scrie nimic** — verificat structural, nu prin absența efectului
 - durata de amortizare a fiecărui mijloc fix e confruntată cu catalogul; cele din afara intervalului se numesc, cu rândul lor
@@ -1426,7 +1426,7 @@ faptica, pe baza listelor de inventariere.
 
 *garda `cere_cabinet` · **fara rol***
 
-*ce face: Parseaza fisierul de parteneri si intoarce preview + verificare coerenta vs balanta — poate atinge, prin modul (PLAFON, nemasurat pe ruta): facturi (DELETE/INSERT) · migrare_status (INSERT) · notificari_scadenta (DELETE) · solduri_parteneri (DELETE/INSERT) — prin `migrare_api`, `solduri_parteneri_api`*
+*ce face: Parseaza fisierul de parteneri si intoarce preview + verificare coerenta vs balanta — masurat pe ruta (17.5-U757, AC684): previzualizare, zero scrieri pe intrare valida — plafonul modulului NEATRIBUIT rutei (scris de functii vecine, neapelate): facturi, migrare_status, notificari_scadenta, solduri_parteneri*
 
 - [x] verificarea de coerență față de balanță: suma soldurilor partenerilor = soldul contului corespondent. Diferența se arată cu **ambele cifre**, nu ca „există o divergență"
 - un partener fără cod fiscal se semnalează la încărcare — nu intră în D394 și nu se corelează în VIES
@@ -1457,7 +1457,7 @@ faptica, pe baza listelor de inventariere.
 
 *garda `cere_rol` · rol:admin_firma*
 
-*ce face: Import registru incasari-plati la preluarea unui PFA — PREVIZUALIZAREA: fiecare rand citit, cu starea lui (ok / semnalat / respins) si motivul; nu scrie nimic [372, coman — poate atinge, prin modul (PLAFON, nemasurat pe ruta): rip_operatiuni (INSERT) — prin `rip_migrare_api`*
+*ce face: Import registru incasari-plati la preluarea unui PFA — PREVIZUALIZAREA: fiecare rand citit, cu starea lui (ok / semnalat / respins) si motivul; nu scrie nimic [372, coman — masurat pe ruta (17.5-U757, AC684): previzualizare, zero scrieri pe intrare valida — plafonul modulului NEATRIBUIT rutei (scris de functii vecine, neapelate): rip_operatiuni*
 
 - [x] **nu pot scrie verificarea fără să știu ce e RIP.** Registrul de inventar și producție? Registrul imobilizărilor? De completat din cod, ca la `retete-import`
 - **completat din cod (26.08.2026), cum ai cerut** — **RIP = Registrul de Încasări și Plăți** (partidă simplă, PFA). `core/rip_migrare_api.py`: partida simplă **nu are balanță de deschidere**; registrul e CRONOLOGIC, deci la preluare se importă operațiunile anului curent de la 1 ianuarie până la data preluării, iar soldul e implicit din sumă, nu un rând
@@ -1489,7 +1489,7 @@ faptica, pe baza listelor de inventariere.
 
 *garda `cere_cabinet` · **fara rol***
 
-*ce face: Parseaza exportul de salariati si intoarce preview cu validare CNP (nu salveaza). — poate atinge, prin modul (PLAFON, nemasurat pe ruta): migrare_status (INSERT) · salariati (INSERT) — prin `migrare_api`, `salariati_import_api`*
+*ce face: Parseaza exportul de salariati si intoarce preview cu validare CNP (nu salveaza). — masurat pe ruta (17.5-U757, AC684): previzualizare, zero scrieri pe intrare valida — plafonul modulului NEATRIBUIT rutei (scris de functii vecine, neapelate): migrare_status, salariati*
 
 - [x] **previzualizarea nu salvează** — aceeași verificare structurală ca la solduri
 - CNP-urile nevalide se numesc, cu rândul lor din fișier
@@ -1509,7 +1509,7 @@ faptica, pe baza listelor de inventariere.
 
 *garda `cere_cabinet` · **fara rol***
 
-*ce face: Parsează o balanță și întoarce preview (nu salvează). — poate atinge, prin modul (PLAFON, nemasurat pe ruta): firma_profil (UPDATE) · migrare_status (INSERT) · plan_conturi (INSERT) · solduri_initiale (DELETE/INSERT) — prin `metoda_stoc`, `migrare_api`, `solduri_api`*
+*ce face: Parsează o balanță și întoarce preview (nu salvează). — masurat pe ruta (17.5-U757, AC684): previzualizare, zero scrieri pe intrare valida — plafonul modulului NEATRIBUIT rutei (scris de functii vecine, neapelate): firma_profil, migrare_status, plan_conturi, solduri_initiale*
 
 - [x] **previzualizarea nu salvează** — ruta spune că întoarce preview; verifică structural că nu scrie în `solduri_initiale`
 - dacă totuși scrie (numele tabelelor sugerează că da), atunci previzualizarea nu e previzualizare, iar aia e o constatare

@@ -1,0 +1,36 @@
+{
+ "T16": {
+  "schema": "tenant_001",
+  "cui": "96653616",
+  "salariat_id": 49,
+  "zi": "2026-06-15",
+  "stare": "delegatie"
+ },
+ "T19": {
+  "schema": "tenant_003",
+  "cui": "95141537",
+  "client_id": 1,
+  "factura_id": 59,
+  "data_scadenta": "2026-10-27",
+  "data_fixa": "2026-11-03",
+  "prag": 7,
+  "emitere": {
+   "trimise": 1,
+   "fara_reply_to": 0,
+   "fara_email_client": 0,
+   "inactiv": false
+  },
+  "email_capturate": [
+   {
+    "catre": "partener.u757@example.invalid",
+    "subiect": "Factura U757-T19-1 — restantă de 7 zile"
+   }
+  ]
+ },
+ "cifre": {
+  "pontaj_delegatie": 1,
+  "factura_t19": 1,
+  "notificari_prag_7": 1,
+  "partener": 1
+ }
+}

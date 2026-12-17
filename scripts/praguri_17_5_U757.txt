@@ -1,0 +1,85 @@
+unelte
+lot: 17.5-U757
+fara praguri numerice pe durate in aceasta schema (lot de unelte; niciun rand `max <faza> <secunde>`: scripts/publica_lot.py compara numai randurile `max`); referintele de mai jos sunt cerinte de raport, cu cifra si cu sursa ei
+  hook ≤ 69 s (= 57 × 1,2; sursa: lotul 17.5-A5, rularea 2699541-1797407445373, 12 rulari complete)
+  poarta_verificator ≤ 51 s (= 42 × 1,2; sursa: lotul 17.5-G4, rularea 3756709-1797515484246, 6 rulari complete)
+  poarta_pytest ≤ 753 s (= 627 × 1,2; sursa: lotul 17.5-K61, rularea 719463-1797453430379, 6 rulari complete)
+  poarta_plasa ≤ 8829 s (= 7357 × 1,2; sursa: lotul 17.5-K61, rularea 719463-1797454057781, 7 rulari complete)
+runde_verificator_max: 0
+sursa pragurilor 17.5-U757: generate de scripts/praguri_automate.py la 2026-12-17T18:20:18+02:00 din .lot_jurnal.log; loturi folosite: 17.5-A5, 17.5-K61, 17.5-G4 (3)
+  hook: maxim 57 s (lotul 17.5-A5, rularea 2699541-1797407445373) din 12 rulari complete, 0 rulari «intrerupt» ignorate, prag 69 s
+  poarta_verificator: maxim 42 s (lotul 17.5-G4, rularea 3756709-1797515484246) din 6 rulari complete, 0 rulari «intrerupt» ignorate, prag 51 s
+  poarta_pytest: maxim 627 s (lotul 17.5-K61, rularea 719463-1797453430379) din 6 rulari complete, 0 rulari «intrerupt» ignorate, prag 753 s
+  poarta_plasa: maxim 7357 s (lotul 17.5-K61, rularea 719463-1797454057781) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 8829 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+fisiere_permise:
+  CONFORMITATE.md
+  DECIZII.md
+  DEFICIENTE.md
+  DESIGN_SYSTEM.md
+  GARZI.md
+  ISTORIC_TENANTI.md
+  METODA_VERIFICARE.md
+  PREDARE_LANT.md
+  TESTE.md
+  TRASEE.md
+  TRASEE_VERIFICARI.md
+  anaf_surse/INDEX.json
+  anaf_surse/gen_index.py
+  core/agenda.py
+  core/common.py
+  core/observare.py
+  core/test_acoperire_vizuala.py
+  core/test_adevar_registre_U757.py (nou)
+  core/test_baza_din_poarta.py (nou)
+  core/test_cache_declarat.py
+  core/test_cale_a_doua.py
+  core/test_calibrare_inversor_U757.py (nou)
+  core/test_camp_blocant.py
+  core/test_clasificare_nume_U757.py (nou)
+  core/test_conformitate.py
+  core/test_contract_firma_U757.py (nou)
+  core/test_corpus_continut.py
+  core/test_corpus_surse.py
+  core/test_d300_reconciliere.py
+  core/test_dependente_masurate.py
+  core/test_detector_taiat_17_2_B.py
+  core/test_docstring_implicit_U757.py (nou)
+  core/test_dovada_firme_test.py
+  core/test_ds_verificator.py
+  core/test_graf_clustere_proprietar.py
+  core/test_importuri_nefolosite.py
+  core/test_infra_vizuala.py
+  core/test_inventar_datat_U757.py (nou)
+  core/test_izolare_structurala.py
+  core/test_mutant_zero.py
+  core/test_mutant_zero_U757.py (nou)
+  core/test_poarta_lot.py
+  core/test_poarta_ordine.py
+  core/test_seed_coerenta_tva_U757.py (nou)
+  core/test_triaj_garzi_U757.py (nou)
+  core/test_verdict_publicare_U757.py (nou)
+  date_test/seed/transa2_coerenta_tva.py
+  date_test/seed/trasee_r48_U757.py (nou)
+  docs/dovezi/17_5_U757/ (nou)
+  frontend_test/vizual/acoperire_hash.py
+  frontend_test/vizual/acoperire_vizuala.json
+  frontend_test/vizual/axe_scan.py
+  frontend_test/vizual/incape_ecran.py
+  frontend_test/vizual/interactiune_scan.py
+  frontend_test/vizual/mobil_scan.py
+  frontend_test/vizual/nav_ecrane.py
+  scripts/baza_test_README.md
+  scripts/calibreaza_16_7.py
+  scripts/matrice_text_taiat.py
+  scripts/poarta_baza.py
+  scripts/poarta_lib.py
+  scripts/poarta_rulare.py
+  scripts/praguri_17_5_U757.txt (nou)
+  scripts/publica_lot.sh
+  scripts/scan_dependente.py
+  scripts/scan_ds_verificator.py
+  scripts/scan_proiectii_U757.py (nou)
+  scripts/scan_r97_livrat_tacut.py
+  scripts/scan_trasee.py
+  scripts/trasee_firme.json

@@ -1,0 +1,182 @@
+[
+ {
+  "metoda": "POST",
+  "cale": "/tenants/{tenant_id}/istoric-declaratii-import/incarca",
+  "functie_ruta": "istoric_import_incarca",
+  "tenant": "tenant_001",
+  "cod": 200,
+  "chei_raspuns": [
+   "avertisment_inlocuire",
+   "erori",
+   "existenta",
+   "firma_fisier",
+   "randuri",
+   "respinse",
+   "semnalate",
+   "total"
+  ],
+  "randuri_previzualizate": 8,
+  "tabele_comparate": 158,
+  "tabele_schimbate": [],
+  "detaliu": {}
+ },
+ {
+  "metoda": "POST",
+  "cale": "/tenants/{tenant_id}/solduri/incarca",
+  "functie_ruta": "solduri_incarca",
+  "tenant": "tenant_001",
+  "cod": 200,
+  "chei_raspuns": [
+   "analitice_117",
+   "avertisment_inlocuire",
+   "avertisment_rulaje",
+   "cere_analitic_117",
+   "cere_metoda_stoc",
+   "coloane",
+   "conturi_in_afara",
+   "data_antet",
+   "data_propusa",
+   "existenta",
+   "fara_sold",
+   "firma_fisier",
+   "forma_rulaje",
+   "ignorate",
+   "metode_stoc",
+   "motiv",
+   "note_dupa",
+   "perechi",
+   "randuri",
+   "rulaje"
+  ],
+  "randuri_previzualizate": 21,
+  "tabele_comparate": 158,
+  "tabele_schimbate": [],
+  "detaliu": {}
+ },
+ {
+  "metoda": "POST",
+  "cale": "/tenants/{tenant_id}/parteneri/incarca",
+  "functie_ruta": "parteneri_incarca",
+  "tenant": "tenant_001",
+  "cod": 200,
+  "chei_raspuns": [
+   "avertisment_inlocuire",
+   "coerenta",
+   "erori",
+   "existenta",
+   "firma_fisier",
+   "ignorate",
+   "randuri",
+   "refuz_tva_incasare",
+   "total_credit",
+   "total_debit"
+  ],
+  "randuri_previzualizate": 18,
+  "tabele_comparate": 158,
+  "tabele_schimbate": [],
+  "detaliu": {}
+ },
+ {
+  "metoda": "POST",
+  "cale": "/tenants/{tenant_id}/salariati-import/incarca",
+  "functie_ruta": "salariati_import_incarca",
+  "tenant": "tenant_001",
+  "cod": 200,
+  "chei_raspuns": [
+   "avertisment_inlocuire",
+   "erori",
+   "existenta",
+   "firma_fisier",
+   "invalizi",
+   "randuri",
+   "total",
+   "valizi"
+  ],
+  "randuri_previzualizate": 3,
+  "tabele_comparate": 158,
+  "tabele_schimbate": [],
+  "detaliu": {}
+ },
+ {
+  "metoda": "POST",
+  "cale": "/tenants/{tenant_id}/asociati-import/incarca",
+  "functie_ruta": "asociati_import_incarca",
+  "tenant": "tenant_001",
+  "cod": 200,
+  "chei_raspuns": [
+   "anaf_verificat",
+   "avertisment_inlocuire",
+   "coerenta",
+   "erori",
+   "existenta",
+   "firma_fisier",
+   "randuri",
+   "total"
+  ],
+  "randuri_previzualizate": 2,
+  "tabele_comparate": 158,
+  "tabele_schimbate": [],
+  "detaliu": {}
+ },
+ {
+  "metoda": "POST",
+  "cale": "/tenants/{tenant_id}/articole-import/incarca",
+  "functie_ruta": "articole_import_incarca",
+  "tenant": "tenant_001",
+  "cod": 200,
+  "chei_raspuns": [
+   "data_sold",
+   "erori",
+   "firma_fisier",
+   "randuri",
+   "reconciliere",
+   "rezumat"
+  ],
+  "randuri_previzualizate": 20,
+  "tabele_comparate": 158,
+  "tabele_schimbate": [],
+  "detaliu": {}
+ },
+ {
+  "metoda": "POST",
+  "cale": "/tenants/{tenant_id}/mijloace-fixe-import/incarca",
+  "functie_ruta": "mijloace_import_incarca",
+  "tenant": "tenant_001",
+  "cod": 200,
+  "chei_raspuns": [
+   "avertisment_inlocuire",
+   "data_preluare",
+   "erori",
+   "existenta",
+   "firma_fisier",
+   "inlocuire_refuzata",
+   "randuri",
+   "reconciliere",
+   "respinse",
+   "semnalate",
+   "total",
+   "total_valoare"
+  ],
+  "randuri_previzualizate": 12,
+  "tabele_comparate": 158,
+  "tabele_schimbate": [],
+  "detaliu": {}
+ },
+ {
+  "metoda": "POST",
+  "cale": "/tenants/{tenant_id}/rip-import/incarca",
+  "functie_ruta": "rip_import_incarca",
+  "tenant": "tenant_048",
+  "cod": 200,
+  "chei_raspuns": [
+   "erori",
+   "firma_fisier",
+   "randuri",
+   "total"
+  ],
+  "randuri_previzualizate": 20,
+  "tabele_comparate": 158,
+  "tabele_schimbate": [],
+  "detaliu": {}
+ }
+]

@@ -290,6 +290,48 @@ NEMARGINI = {
 CALE_TABELE = os.path.join(RAD, "scripts", "trasee_tabele.json")
 CALE_FIRME = os.path.join(RAD, "scripts", "trasee_firme.json")
 
+# [17.5-U757, AC684 / R53] PASI MASURATI PE RUTA. Plafonul modulului (`poate atinge, prin modul`) ramane pe toti pasii nemasurati; pasii
+# de aici au o dovada RULATA pe ruta proprie (intrare valida, fiecare tabela a firmei si cele din public, amprentate inainte / dupa):
+# `docs/dovezi/17_5_U757/AC684/proba_rute.json`. Felul: „previzualizare" = zero scrieri pe intrare valida (tabelele plafonului NU se
+# atribuie rutei: le scriu functii vecine, neapelate de ea). Grupa intai: cele opt incarcari. Garda: `verifica_masurate()` (CLI
+# `--verifica-masurate [dovada]`) refuza o intrare fara dovada, o dovada cu alt cod decat 200 sau cu tabele schimbate fata de felul declarat.
+DOVADA_MASURATE = os.path.join(RAD, "docs", "dovezi", "17_5_U757", "AC684", "proba_rute.json")
+MASURATE_PE_RUTA = {
+    ("POST", "/tenants/{tenant_id}/istoric-declaratii-import/incarca"): ("previzualizare", ()),
+    ("POST", "/tenants/{tenant_id}/solduri/incarca"): ("previzualizare", ()),
+    ("POST", "/tenants/{tenant_id}/parteneri/incarca"): ("previzualizare", ()),
+    ("POST", "/tenants/{tenant_id}/salariati-import/incarca"): ("previzualizare", ()),
+    ("POST", "/tenants/{tenant_id}/asociati-import/incarca"): ("previzualizare", ()),
+    ("POST", "/tenants/{tenant_id}/articole-import/incarca"): ("previzualizare", ()),
+    ("POST", "/tenants/{tenant_id}/mijloace-fixe-import/incarca"): ("previzualizare", ()),
+    ("POST", "/tenants/{tenant_id}/rip-import/incarca"): ("previzualizare", ()),
+}
+
+
+def verifica_masurate(cale=None):
+    """Refuzurile garzii AC684: fiecare pas din MASURATE_PE_RUTA are in dovada un rand cu cod 200 si exact tabelele declarate schimbate
+    (zero la o previzualizare); orice rand din dovada are intrare in tabel. Lista goala = dovada si tabelul spun acelasi lucru."""
+    try:
+        dov = json.load(open(cale or DOVADA_MASURATE, encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        return ["dovada masuratorilor pe ruta nu se citeste: %s" % e]
+    pe_cheie = {(x["metoda"], x["cale"]): x for x in dov}
+    rele = []
+    for cheie, (felul, scrise) in sorted(MASURATE_PE_RUTA.items()):
+        x = pe_cheie.get(cheie)
+        if x is None:
+            rele.append("%s %s: fara rand in dovada" % cheie)
+            continue
+        if x.get("cod") != 200:
+            rele.append("%s %s: dovada are codul %s, nu 200 (intrarea nu a fost valida)" % (cheie + (x.get("cod"),)))
+        schimbate = sorted(t.split(".", 1)[1] for t in x.get("tabele_schimbate", []))
+        if schimbate != sorted(scrise):
+            rele.append("%s %s: declarat %s (%s), dovada schimba %s" % (cheie + (felul, ", ".join(scrise) or "zero scrieri",
+                                                                                  ", ".join(schimbate) or "nimic")))
+    for cheie in sorted(set(pe_cheie) - set(MASURATE_PE_RUTA)):
+        rele.append("%s %s: in dovada, dar nedeclarat in MASURATE_PE_RUTA" % cheie)
+    return rele
+
 
 def tabele_cunoscute():
     """Lista tabelelor reale, regenerată din bază cu `--tabele`. Există ca fișier, nu ca
@@ -1213,6 +1255,14 @@ def main():
         nr = int(sys.argv[i + 1]) if len(sys.argv) > i + 1 else 1
         print(redare_lot(nr))
         return 0
+    if "--verifica-masurate" in sys.argv:
+        i = sys.argv.index("--verifica-masurate")
+        rele = verifica_masurate(sys.argv[i + 1] if len(sys.argv) > i + 1 else None)
+        print("\n".join(rele) if rele else "masurate pe ruta: %d, dovada concorda" % len(MASURATE_PE_RUTA))
+        return 1 if rele else 0
+    if "--numara-pasi" in sys.argv:
+        print(json.dumps(numara_pasi(), ensure_ascii=False))
+        return 0
     if "--verificari" in sys.argv:
         print(schelet_verificari())
         return 0
@@ -1413,6 +1463,17 @@ def pasii_ordonati():
             parti = []
             if r.get("doc"):
                 parti.append(r["doc"])
+            masurat = MASURATE_PE_RUTA.get((r["metoda"].upper(), r["cale"]))
+            if masurat:
+                # [17.5-U757, AC684] masurat pe ruta: plafonul modulului nu se mai atribuie pasului (tabelele lui raman numite, ca neatribuite)
+                felul, scrise = masurat
+                ce = ("scrie " + ", ".join(scrise)) if scrise else "zero scrieri pe intrare valida"
+                parti.append("masurat pe ruta (17.5-U757, AC684): %s, %s" % (felul, ce))
+                if mostenit:
+                    parti.append("plafonul modulului NEATRIBUIT rutei (scris de functii vecine, neapelate): " + ", ".join(sorted(mostenit)))
+                pasi.append((t["id"], dupa_id[t["id"]]["nume"], r["metoda"].upper(),
+                             r["cale"], " — ".join(parti), _garda_scrisa(r)))
+                continue
             if propriu:
                 parti.append("scrie " + _lista(propriu))
             if mostenit:
@@ -1426,6 +1487,23 @@ def pasii_ordonati():
             pasi.append((t["id"], dupa_id[t["id"]]["nume"], r["metoda"].upper(),
                          r["cale"], " — ".join(parti), _garda_scrisa(r)))
     return pasi
+
+
+def numara_pasi(pasi=None):
+    """[17.5-U757, AC684 / R53] Numaratoarea pasilor dupa felul descrierii, derivata din `pasii_ordonati` (nu scrisa de mana):
+    `proprii` = au SQL pe ruta; `doar_mostenite` = numai plafonul modulului (restul R53); `niciuna`; `masurate` = MASURATE_PE_RUTA."""
+    pasi = pasi if pasi is not None else pasii_ordonati()
+    n = {"total": len(pasi), "proprii": 0, "doar_mostenite": 0, "niciuna": 0, "masurate": 0}
+    for _t, _n, _m, _c, ce, _g in pasi:
+        if ce.startswith("masurat pe ruta") or " — masurat pe ruta (" in ce:
+            n["masurate"] += 1
+        elif ce.startswith("scrie ") or " — scrie " in ce:
+            n["proprii"] += 1
+        elif "poate atinge, prin modul" in ce:
+            n["doar_mostenite"] += 1
+        else:
+            n["niciuna"] += 1
+    return n
 
 
 def redare_lot(nr, marime=30):

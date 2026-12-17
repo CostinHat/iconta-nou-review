@@ -1,0 +1,14 @@
+{
+ "ruta": "POST /tenants/{tenant_id}/asociati-import",
+ "functie": "asociati_import_salveaza -> asociati_import_api.importa",
+ "cod": 200,
+ "raspuns": {
+  "importati": 2,
+  "arhivati": 0,
+  "inlocuit": null
+ },
+ "tabele_schimbate": [
+  "public.firma_sursa_versiune",
+  "tenant_001.asociati"
+ ]
+}
