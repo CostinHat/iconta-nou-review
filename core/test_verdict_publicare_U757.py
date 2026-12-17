@@ -66,6 +66,7 @@ def _cere_incomplet(r, sf, semnal, motiv):
     assert "[publica_lot] incomplet " in r.stdout and "[publica_lot] publicat" not in r.stdout
     assert len(sf) == 1 and sf[0][5] == "incomplet" and motiv in sf[0][8], sf
     assert semnal.startswith("OPRIT — gata: %s nepublicat - " % LOT), semnal
+    return True
 
 
 def test_ambele_destinatii_la_candidat_publicat(lume):
@@ -82,33 +83,33 @@ def test_ambele_destinatii_la_candidat_publicat(lume):
 def test_public_un_commit_in_urma_e_incomplet(lume):
     _git(lume["p"], "push", "-q", "-f", "public", "%s:refs/heads/main" % lume["c1"])
     r, sf, semnal = _ruleaza(lume)
-    _cere_incomplet(r, sf, semnal, "public/main la %s, nu la %s" % (lume["c1"], lume["c2"]))
+    assert _cere_incomplet(r, sf, semnal, "public/main la %s, nu la %s" % (lume["c1"], lume["c2"]))
     assert "origin/main" not in sf[0][8]
 
 
 def test_origin_un_commit_in_urma_e_incomplet(lume):
     _git(lume["p"], "push", "-q", "-f", "origin", "%s:refs/heads/main" % lume["c1"])
     r, sf, semnal = _ruleaza(lume)
-    _cere_incomplet(r, sf, semnal, "origin/main la %s, nu la %s" % (lume["c1"], lume["c2"]))
+    assert _cere_incomplet(r, sf, semnal, "origin/main la %s, nu la %s" % (lume["c1"], lume["c2"]))
 
 
 def test_referinta_eliminata_e_incomplet(lume):
     subprocess.run(["git", *FARA_HOOK, "update-ref", "-d", "refs/heads/main"], cwd=lume["tmp"] / "public.git", check=True)
     r, sf, semnal = _ruleaza(lume)
-    _cere_incomplet(r, sf, semnal, "public/main absentă sau necitibilă")
+    assert _cere_incomplet(r, sf, semnal, "public/main absentă sau necitibilă")
     assert "destinație public/main: așteptat %s, citit necitibil, disponibilă nu" % lume["c2"] in r.stdout
 
 
 def test_destinatie_necitibila_e_incomplet(lume):
     _git(lume["p"], "remote", "set-url", "origin", str(lume["tmp"] / "nu-exista.git"))
     r, sf, semnal = _ruleaza(lume)
-    _cere_incomplet(r, sf, semnal, "origin/main absentă sau necitibilă")
+    assert _cere_incomplet(r, sf, semnal, "origin/main absentă sau necitibilă")
 
 
 def test_head_nepotrivit_e_incomplet(lume):
     _git(lume["p"], "reset", "-q", "--hard", lume["c1"])
     r, sf, semnal = _ruleaza(lume)
-    _cere_incomplet(r, sf, semnal, "HEAD la %s, nu la %s" % (lume["c1"], lume["c2"]))
+    assert _cere_incomplet(r, sf, semnal, "HEAD la %s, nu la %s" % (lume["c1"], lume["c2"]))
 
 
 def test_copia_locala_nu_tine_loc_de_destinatie(lume):
@@ -117,7 +118,7 @@ def test_copia_locala_nu_tine_loc_de_destinatie(lume):
     _git(lume["p"], "update-ref", "refs/remotes/public/main", lume["c2"])
     assert _git(lume["p"], "rev-parse", "public/main") == lume["c2"]
     r, sf, semnal = _ruleaza(lume)
-    _cere_incomplet(r, sf, semnal, "public/main la %s" % lume["c1"])
+    assert _cere_incomplet(r, sf, semnal, "public/main la %s" % lume["c1"])
 
 
 def test_publicarea_reala_trece_prin_acelasi_verdict():
