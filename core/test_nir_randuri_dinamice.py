@@ -162,16 +162,34 @@ def _factura_nesosita(pg):
     if pg.query_selector("#sn-factura-sosita"):
         pg.select_option("#sn-factura-sosita", "false")
 
-def test_noop_lista_nefiltrata_si_hash(nir_env):
-    pg = nir_env["make_page"](); pg.click("#sn-plus")   # row0 (bootstrap) + row1
+def _pregateste_g2(env, n):
+    pg = env["make_page"]()
+    for _ in range(n - 1):
+        pg.click("#sn-plus")
     _fill_benef(pg)
-    _fill_linie(pg, 0, FILL[0]); _fill_linie(pg, 1, FILL[1])
-    _factura_nesosita(pg); pg.click("#sn-salveaza"); pg.wait_for_timeout(300)
-    payload = nir_env["posted"][-1]
-    assert len(payload["linii"]) == 2, "lista trimisa nu are 2 articole (filtrare?): %r" % payload["linii"]
-    assert payload["linii"] == CANONICAL_LINII, "liniile POST difera de canonical: %r" % payload["linii"]
-    assert _linii_hash(payload["linii"]) == _linii_hash(CANONICAL_LINII), "hash NIR difera (no-op spart)"
-    pg.close()
+    pg.fill("#sn-data", "2026-10-14")
+    _factura_nesosita(pg)
+    for i in range(n):
+        _fill_linie(pg, i, FILL[i % len(FILL)])
+        pg.select_option("#nir-l%d-cota_tva" % i, "21")
+    return pg
+
+
+def test_noop_lista_nefiltrata_si_hash(nir_env):
+    pg = _pregateste_g2(nir_env, 2)
+    try:
+        btn = pg.locator("#sn-salveaza")
+        assert btn.is_enabled()
+        debut = len(nir_env["posted"])
+        with pg.expect_response(lambda r: "/stocuri/nir" in r.url and r.request.method == "POST"):
+            btn.click()
+        payload, = nir_env["posted"][debut:]
+        asteptat = [dict(linie, cota_tva=21) for linie in CANONICAL_LINII]
+        assert len(payload["linii"]) == 2
+        assert payload["linii"] == asteptat
+        assert _linii_hash(payload["linii"]) == _linii_hash(asteptat)
+    finally:
+        pg.close()
 
 
 def test_rand_adaugat(nir_env):
@@ -195,43 +213,55 @@ def test_rand_sters_din_mijloc_pastreaza_valori_si_reindexeaza(nir_env):
 
 
 def test_doua_randuri_cu_erori_simultan(nir_env):
-    pg = nir_env["make_page"](); pg.click("#sn-plus")
-    _fill_benef(pg)
-    _fill_linie(pg, 0, FILL[0])
-    # l1: denumire GOALA + cantitate 0, dar pret_achizitie completat -> exact doua erori
-    pg.fill("#nir-l1-pret_achizitie", "5")
-    pg.fill("#nir-l1-cantitate", "0")
-    _factura_nesosita(pg); pg.click("#sn-salveaza"); pg.wait_for_timeout(300)
-    assert pg.locator('.msg-eroare[data-camp="nir-l1-denumire"]').count() == 1, "eroarea nu e langa nir-l1-denumire"
-    assert pg.locator('.msg-eroare[data-camp="nir-l1-cantitate"]').count() == 1, "eroarea nu e langa nir-l1-cantitate"
-    assert pg.locator('.fer-proba .msg-eroare[data-camp^="nir-l0-"]').count() == 0, "linia completa l0 are erori false"
-    pg.close()
+    pg = _pregateste_g2(nir_env, 2)
+    try:
+        debut = len(nir_env["posted"])
+        pg.fill("#nir-l0-denumire", "")
+        pg.fill("#nir-l1-cantitate", "0")
+        btn = pg.locator("#sn-salveaza")
+        assert btn.is_disabled()
+        motiv = btn.get_attribute("title")
+        assert "articolul 1: denumirea" in motiv and "articolul 2: cantitatea" in motiv
+        btn.press("Enter")
+        assert _randuri(pg) == 2 and len(nir_env["posted"]) == debut
+    finally:
+        pg.close()
 
 
 def test_revalidare_dupa_corectarea_unuia_singur(nir_env):
-    pg = nir_env["make_page"](); pg.click("#sn-plus")
-    _fill_benef(pg)
-    _fill_linie(pg, 0, FILL[0])
-    pg.fill("#nir-l1-pret_achizitie", "5"); pg.fill("#nir-l1-cantitate", "0")
-    _factura_nesosita(pg); pg.click("#sn-salveaza"); pg.wait_for_timeout(300)
-    assert pg.locator('.msg-eroare[data-camp="nir-l1-denumire"]').count() == 1
-    assert pg.locator('.msg-eroare[data-camp="nir-l1-cantitate"]').count() == 1
-    pg.fill("#nir-l1-denumire", "Zahar")   # corectez DOAR denumirea (cantitate ramane 0)
-    _factura_nesosita(pg); pg.click("#sn-salveaza"); pg.wait_for_timeout(300)
-    assert pg.locator('.msg-eroare[data-camp="nir-l1-denumire"]').count() == 0, "eroarea denumirii corectate nu a fost curatata"
-    assert pg.locator('.msg-eroare[data-camp="nir-l1-cantitate"]').count() == 1, "eroarea cantitatii inca 0 a disparut gresit"
-    pg.close()
+    pg = _pregateste_g2(nir_env, 2)
+    try:
+        debut = len(nir_env["posted"])
+        btn = pg.locator("#sn-salveaza")
+        pg.fill("#nir-l1-denumire", "")
+        pg.fill("#nir-l1-cantitate", "0")
+        assert btn.is_disabled() and "denumirea, cantitatea" in btn.get_attribute("title")
+        pg.fill("#nir-l1-denumire", "Zahar")
+        assert btn.is_disabled() and "articolul 2: cantitatea" in btn.get_attribute("title")
+        assert "denumirea" not in btn.get_attribute("title")
+        pg.fill("#nir-l1-cantitate", "2")
+        assert btn.is_enabled() and len(nir_env["posted"]) == debut
+    finally:
+        pg.close()
 
 
 def test_rand_incomplet_in_mijloc_nu_dispare(nir_env):
-    pg = nir_env["make_page"](); pg.click("#sn-plus"); pg.click("#sn-plus")   # l0,l1,l2
-    _fill_benef(pg)
-    _fill_linie(pg, 0, FILL[0]); _fill_linie(pg, 2, FILL[1])
-    # l1 = mijloc INCOMPLET: cantitate + pret completate, denumire GOALA -> doar denumirea lipseste
-    pg.fill("#nir-l1-cantitate", "2"); pg.fill("#nir-l1-pret_achizitie", "3")
-    _factura_nesosita(pg); pg.click("#sn-salveaza"); pg.wait_for_timeout(300)
-    payload = nir_env["posted"][-1]
-    assert len(payload["linii"]) == 3, "articolul incomplet din mijloc a disparut tacit (filtrare?): %r" % payload["linii"]
-    assert payload["linii"][1]["denumire"] == "", "articolul din mijloc nu mai e pe pozitia 1 (reordonare/filtrare?)"
-    assert pg.locator('.msg-eroare[data-camp="nir-l1-denumire"]').count() == 1, "eroarea nu e la articolul REAL din mijloc (nir-l1)"
-    pg.close()
+    pg = _pregateste_g2(nir_env, 3)
+    try:
+        debut = len(nir_env["posted"])
+        pg.fill("#nir-l0-denumire", "ALFA")
+        pg.fill("#nir-l1-denumire", "")
+        pg.fill("#nir-l2-denumire", "GAMA")
+        btn = pg.locator("#sn-salveaza")
+        assert btn.is_disabled() and "articolul 2: denumirea" in btn.get_attribute("title")
+        btn.press("Enter")
+        assert len(nir_env["posted"]) == debut and _randuri(pg) == 3
+        assert [pg.input_value(f"#nir-l{i}-denumire") for i in range(3)] == ["ALFA", "", "GAMA"]
+        pg.fill("#nir-l1-denumire", "BETA")
+        assert btn.is_enabled()
+        with pg.expect_response(lambda r: "/stocuri/nir" in r.url and r.request.method == "POST"):
+            btn.click()
+        payload, = nir_env["posted"][debut:]
+        assert [r["denumire"] for r in payload["linii"]] == ["ALFA", "BETA", "GAMA"]
+    finally:
+        pg.close()

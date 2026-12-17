@@ -1,0 +1,56 @@
+produs
+lot: 17.5-G4
+max hook 69
+max poarta_verificator 48
+max poarta_pytest 753
+max poarta_plasa 8829
+runde_verificator_max: 2
+sursa pragurilor 17.5-G4: generate de scripts/praguri_automate.py la 2026-12-17T13:00:51+02:00 din .lot_jurnal.log; loturi folosite: 17.5-K60, 17.5-A5, 17.5-K61 (3)
+  hook: maxim 57 s (lotul 17.5-A5, rularea 2699541-1797407445373) din 14 rulari complete, 0 rulari «intrerupt» ignorate, prag 69 s
+  poarta_verificator: maxim 40 s (lotul 17.5-K61, rularea 719463-1797453390420) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 48 s
+  poarta_pytest: maxim 627 s (lotul 17.5-K61, rularea 719463-1797453430379) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 753 s
+  poarta_plasa: maxim 7357 s (lotul 17.5-K61, rularea 719463-1797454057781) din 7 rulari complete, 0 rulari «intrerupt» ignorate, prag 8829 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_ajutor_17_5_R2.py frontend_test/e2e/e2e_pilot_17_5_S.py
+durata_istoric frontend_test/e2e/e2e_ajutor_17_5_R2.py 18 docs/dovezi/17_5_K61/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_S.py 64 docs/dovezi/17_5_K61/baza.json
+fisiere_permise:
+  DECIZII.md
+  DEFICIENTE.md
+  FUNCTIONALITATI.csv
+  PREDARE_LANT.md
+  core/catalog_ecrane.json
+  core/stat_plata_emis.py
+  core/taxare_inversa.py
+  core/tenant_stergere.py
+  core/test_nir_randuri_dinamice.py
+  core/test_regresii_17_5_G1.py (nou)
+  core/test_stat_plata_emis.py
+  core/test_valori_fiscale_js.py
+  core/uc_tenants.py
+  docs/dovezi/17_5_G1/baza.json (nou)
+  docs/dovezi/17_5_G1/dupa/code/capturi/17_5_G1_dupa_a.1_450afc34.png (nou)
+  docs/dovezi/17_5_G1/dupa/code/capturi/17_5_G1_dupa_a.2_450afc34.png (nou)
+  docs/dovezi/17_5_G1/haiku_1/haiku/capturi/17_5_G1_haiku_1_a.1_450afc34.png (nou)
+  docs/dovezi/17_5_G1/haiku_1/haiku/capturi/17_5_G1_haiku_1_a.2_450afc34.png (nou)
+  docs/dovezi/17_5_G1/inainte/code/capturi/17_5_G1_inainte_a.1_ef3c060d.png (nou)
+  docs/dovezi/17_5_G1/inainte/code/capturi/17_5_G1_inainte_a.2_ef3c060d.png (nou)
+  docs/dovezi/17_5_G1/jurnal_verificare.csv (nou)
+  docs/dovezi/17_5_G1/parcurs_17_5_G1.py (nou)
+  docs/dovezi/17_5_G1/pasi.json (nou)
+  docs/dovezi/17_5_G1/pasi.txt (nou)
+  docs/dovezi/17_5_G4/ (nou)
+  docs/dovezi/17_5_R2/referinta_randuri_17_5_R2.json
+  docs/dovezi/17_5_R2/texte_ajutor_revizuite_final_17_5_R2.txt
+  frontend_test/e2e/e2e_ajutor_17_5_R2.py
+  frontend_test/e2e/e2e_pilot_17_5_S.py
+  frontend_test/e2e/e2e_receptie_17_5_G1.py (nou; exclus din plasa: test de recepție al lotului G1, rulare separată E/C)
+  genereaza_grupe_functii.py
+  scripts/plasa_16_2.manifest (numai SHA-256 ale modulelor istorice; fara teste noi in plasa)
+  scripts/praguri_17_5_G1.txt (nou)
+  scripts/praguri_17_5_G4.txt (nou)
+  static/js/ecrane/firme.js
+  static/js/ecrane/login.js
+  static/js/ecrane/mijloace_ecran.js
+  static/js/ecrane/operatiuni_ecran.js
+  static/js/ecrane/rip_ecran.js

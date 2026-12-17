@@ -22,13 +22,37 @@ def test_AC642_exportul_si_limita_googlebot():
         assert all(not permis(rules, path) for path in INCHISE)
 
 def test_AC662_recipisa_si_raspuns_neasteptat():
-    from core import test_spv_poll as poll
-    poll.test_clasifica_ok_cu_id_descarcare()
-    poll.test_clasifica_gunoi_neasteptat_nu_verde()
+    from core.spv_poll import clasifica_stare
+    ok = '<header xmlns="mfp:anaf:dgti:efactura:stareMesajFactura:v1" stare="ok" id_descarcare="4001"/>'
+    assert clasifica_stare(ok, vechime_zile=0) == ("ok", "ok", "4001")
+    decizie, _, descarcare = clasifica_stare("<html><body>500</body></html>", vechime_zile=0)
+    assert decizie == "neasteptat" and not descarcare
 
-def test_AC672_al_doilea_exemplar_pastreaza_primul():
-    from core.test_stat_plata_emis import test_corectia_supracrie_vederea_dar_nu_exemplarul
-    test_corectia_supracrie_vederea_dar_nu_exemplarul()
+def test_AC672_al_doilea_exemplar_pastreaza_primul(monkeypatch):
+    from core import stat_plata_emis as stat
+    rand = {"id": 7, "nume": "Salariat sintetic", "brut": 5000, "net": 3000}
+    monkeypatch.setattr(stat, "_randuri", lambda *args: [dict(rand)])
+    db.init_pool()
+    with db.get_conn() as conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute("""CREATE TEMP TABLE state_plata (
+                    id serial PRIMARY KEY, salariat_id integer, luna date,
+                    venit_brut numeric, zile_lucrate integer) ON COMMIT DROP""")
+            stat.aplica(conn, "pg_temp")
+            args = (conn, "pg_temp", 2026, 10)
+            stat.emite(*args, de_cine="G4")
+            primul, = stat.citeste(*args)
+            rand["net"] += 100
+            assert stat.verifica(*args)[0]["exemplar_id"] == primul["id"]
+            stat.corectie(conn, "pg_temp", 7, 2026, 10, de_cine="G4")
+            vechi, nou = stat.citeste(*args)
+            assert vechi == primul
+            assert (nou["exemplar"], nou["corectie_la"]) == (2, primul["id"])
+            assert nou["date"]["net"] == 3100 and vechi["date"]["net"] == 3000
+            assert nou["amprenta"] != primul["amprenta"] and stat.verifica(*args) == []
+        finally:
+            conn.rollback()
 
 
 def test_AC688_calibrarea_detectorului():
@@ -36,9 +60,29 @@ def test_AC688_calibrarea_detectorului():
     probe=s.calibrare_sintetica()
     assert len(probe)>=7 and all(ok for _,ok in probe),probe
 
-def test_AC690_lipsa_evidentei_nu_devine_zero():
-    from core.test_tenant_stergere import test_o_tabela_lipsa_din_schema_NU_se_numara_ca_zero
-    test_o_tabela_lipsa_din_schema_NU_se_numara_ca_zero()
+def test_AC690_lipsa_evidentei_nu_devine_zero(monkeypatch):
+    from core import tenant_stergere as stergere
+    from psycopg2 import sql
+    from uuid import uuid4
+    schema = "g2_evidenta_" + uuid4().hex
+    db.init_pool()
+    with db.get_conn() as conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+                for tabel, _ in stergere.EVIDENTA_SCHEMA:
+                    cur.execute(sql.SQL("CREATE TABLE {} (id integer)").format(sql.Identifier(schema, tabel)))
+            monkeypatch.setattr(stergere, "_firma", lambda *a: {"schema_name": schema})
+            goala = stergere.evidenta(conn, -1, schema)
+            assert not goala["are"] and goala["detalii"]["facturi"] == 0
+            with conn.cursor() as cur:
+                cur.execute(sql.SQL("DROP TABLE {}").format(sql.Identifier(schema, "facturi")))
+            incompleta = stergere.evidenta(conn, -1, schema)
+            assert incompleta["are"] and "facturi" in incompleta["nedecis"]
+            assert incompleta["detalii"].get("facturi") is None
+            assert any("facturi" in motiv for motiv in incompleta["motive"])
+        finally:
+            conn.rollback()
 
 @pytest.mark.parametrize("data,cote", [(date(2025,7,1),[19,9,5,0]),(date(2026,10,14),[21,11,0])])
 def test_AC695_sursa_pe_data(data,cote):
