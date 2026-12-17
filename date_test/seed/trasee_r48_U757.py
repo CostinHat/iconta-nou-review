@@ -73,9 +73,12 @@ def t19_date(cur):
     r = cur.fetchone()
     if r is None:
         cur.execute("INSERT INTO %s.facturi (serie, numar, data_emitere, data_scadenta, total, tva, total_lei, tva_lei, directie, tip, "
-                    "status, client_id, tert_nume, moneda) VALUES (%%s, %%s, %%s, %%s, 1190, 190, 1190, 190, 'emisa', 'factura', 'emisa', "
+                    "status, client_id, tert_nume, moneda) VALUES (%%s, %%s, %%s, %%s, 1210, 210, 1210, 210, 'emisa', 'factura', 'emisa', "
                     "%%s, %%s, 'RON') RETURNING id" % sch, (SERIE, NUMAR, scad - datetime.timedelta(days=30), scad, cid, PARTENER))
         r = cur.fetchone()
+        # antetul din linie (R32): 1.000 lei × 21 % = 210 lei
+        cur.execute("INSERT INTO %s.factura_linii (factura_id, descriere, um, cantitate, pret_unitar, cota_tva) "
+                    "VALUES (%%s, 'probă AC683', 'buc', 1, 1000, 21)" % sch, (r[0],))
     cur.execute("UPDATE %s.firma_profil SET notificari_scadenta_activ = true WHERE id = 1" % sch)
     return {"schema": sch, "cui": T19_CUI, "client_id": cid, "factura_id": r[0], "data_scadenta": scad.isoformat(),
             "data_fixa": DATA_REF.isoformat(), "prag": PRAG}

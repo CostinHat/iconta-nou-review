@@ -1,0 +1,135 @@
+{
+ "muchii": 106,
+ "noduri": 77,
+ "reciproce_directe": [
+  [
+   "concedii medicale",
+   "facilitate salariu minim"
+  ],
+  [
+   "deducere personala",
+   "facilitate salariu minim"
+  ]
+ ],
+ "perechi": {
+  "concedii medicale <-> facilitate salariu minim": {
+   "concedii medicale -> facilitate salariu minim": [
+    {
+     "functie_detinuta_de_B": "common.py::_q",
+     "proprietari": [
+      "facilitate salariu minim"
+     ],
+     "lant": [
+      "salarizare.py::taxe_cm",
+      "salarizare.py::_taxe_cm_2018",
+      "common.py::_q"
+     ]
+    },
+    {
+     "functie_detinuta_de_B": "common.py::_dec",
+     "proprietari": [
+      "facilitate salariu minim"
+     ],
+     "lant": [
+      "salarizare.py::taxe_cm",
+      "salarizare.py::_taxe_cm_2018",
+      "common.py::_dec"
+     ]
+    }
+   ],
+   "facilitate salariu minim -> concedii medicale": [
+    {
+     "functie_detinuta_de_B": "salarizare.py::procent_cm",
+     "proprietari": [
+      "concedii medicale"
+     ],
+     "lant": [
+      "salarizare.py::calcul_salariu",
+      "salarizare.py::_calcul_salariu_2018",
+      "salarizare.py::deducere_personala",
+      "salarizare.py::_deducere_personala_2018",
+      "salarizare.py::procent_cm"
+     ]
+    }
+   ],
+   "in_graf": [
+    true,
+    true
+   ]
+  },
+  "deducere personala <-> facilitate salariu minim": {
+   "deducere personala -> facilitate salariu minim": [
+    {
+     "functie_detinuta_de_B": "common.py::_q",
+     "proprietari": [
+      "facilitate salariu minim"
+     ],
+     "lant": [
+      "salarizare.py::deducere_personala",
+      "salarizare.py::_deducere_personala_2018",
+      "common.py::_q"
+     ]
+    },
+    {
+     "functie_detinuta_de_B": "common.py::_dec",
+     "proprietari": [
+      "facilitate salariu minim"
+     ],
+     "lant": [
+      "salarizare.py::deducere_personala",
+      "salarizare.py::_deducere_personala_2018",
+      "common.py::_dec"
+     ]
+    },
+    {
+     "functie_detinuta_de_B": "numere.py::leu_aritmetic",
+     "proprietari": [
+      "facilitate salariu minim"
+     ],
+     "lant": [
+      "salarizare.py::deducere_personala",
+      "salarizare.py::_deducere_personala_2018",
+      "numere.py::leu_aritmetic"
+     ]
+    }
+   ],
+   "facilitate salariu minim -> deducere personala": [
+    {
+     "functie_detinuta_de_B": "salarizare.py::deducere_personala",
+     "proprietari": [
+      "deducere personala"
+     ],
+     "lant": [
+      "salarizare.py::calcul_salariu",
+      "salarizare.py::_calcul_salariu_2018",
+      "salarizare.py::deducere_personala"
+     ]
+    }
+   ],
+   "in_graf": [
+    true,
+    true
+   ]
+  },
+  "concedii medicale <-> deducere personala": {
+   "concedii medicale -> deducere personala": [],
+   "deducere personala -> concedii medicale": [
+    {
+     "functie_detinuta_de_B": "salarizare.py::procent_cm",
+     "proprietari": [
+      "concedii medicale"
+     ],
+     "lant": [
+      "salarizare.py::deducere_personala",
+      "salarizare.py::_deducere_personala_2018",
+      "salarizare.py::procent_cm"
+     ]
+    }
+   ],
+   "in_graf": [
+    false,
+    true
+   ]
+  }
+ }
+}

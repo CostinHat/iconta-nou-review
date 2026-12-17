@@ -553,6 +553,22 @@ class Temei(TextStructurat):
     """
     NIVELE_SURSA = ("MO", "REDARE", "INTERPRETARE_OFICIALA", "PRACTICA")
 
+    @property
+    def avertisment_forma(self):
+        """[17.5-U757, AC668 — R5] Marcajul sursei la punctul normal de citire: `cota()` întoarce acest Temei, iar consumatorul găsește aici
+        forma sursei (o formă la o dată) și nota de incompletitudine, citite leneș din corpus (`forma_sursei`); None fără marcaj."""
+        f = forma_sursei(self)
+        if not f:
+            return None
+        parti = []
+        if f.get("tip_forma") == "forma_la_data":
+            parti.append("sursa %s e forma actului la o dată (forma_la_data), nu o formă la zi" % f["fisier"])
+        if f.get("nota"):
+            parti.append("nota sursei %s: %s" % (f["fisier"], f["nota"]))
+        if f.get("anexe_lipsa"):
+            parti.append("act incomplet în corpus (%s)" % f["anexe_lipsa"])
+        return "; ".join(parti) or None
+
     def __new__(cls, tip=None, nr=None, an=None, art=None, alin=None, lit=None,
                 data_in=None, data_out=None, url=None, verificat_la=None, de_cine=None,
                 nivel_sursa=None, text_citat=None, lant_acte=None, text=None):
@@ -1205,6 +1221,109 @@ def cota(nume, la_data=None, strict=True):
     # la_data e inainte de PRIMA valoare cunoscuta (intrari sortate descrescator -> ultima = cea mai veche).
     # NU exceptie bruta: blocaj MOTIVAT (valoarea nu e verificata la sursa pentru perioade anterioare).
     raise PerioadaIndisponibila(nume, la_data, intrari[-1][0])
+
+
+# [17.5-U757, AC667 / AC668 — CONFORMITATE R4, R5] FORMA SURSEI LA FOLOSIRE. Fiecare Temei cu `url` spre corpus are o formă declarată
+# (`anaf_surse/gen_index.py::TIP_FORMA`: consolidat_la_zi / forma_la_data) și poate avea o notă de incompletitudine (`INDEX.json`: notele
+# scrise de om, actele cu anexe parțiale). `cota()` nu se schimbă (citirile istorice și curente de azi rămân). Două căi noi, opt-in:
+#   - `cota_curenta(nume, la_data)` = modul STRICT din R4: o valoare CURENTĂ (fără succesor la data cerută) dintr-o sursă marcată
+#     `forma_la_data` sau cu notă se REFUZĂ (`ValoareCurentaNeconfirmata`) — o formă la o dată nu dovedește că valoarea e la zi; o valoare
+#     ISTORICĂ (cu succesor) trece, fiindcă forma la data ei e chiar sursa potrivită;
+#   - `citire_cu_forma(nume, la_data)` = citirea admisă, cu AVERTISMENTUL la consumator: sursa, forma și data ei, limita efectivă.
+# Formele se citesc LENEȘ, o singură dată pe proces (`_forme_corpus`): importul modulului nu atinge discul.
+_FORME_CORPUS = None
+
+
+def _forme_corpus():
+    """{fișier: {"tip_forma", "nota", "anexe_lipsa"}} — TIP_FORMA (citit cu `ast` din gen_index.py, care la import ar regenera INDEX-ul)
+    și notele / anexele parțiale din INDEX.json. Cache pe proces; un fișier lipsă dă dicționar gol (fără formă declarată)."""
+    global _FORME_CORPUS
+    if _FORME_CORPUS is not None:
+        return _FORME_CORPUS
+    import ast
+    import json
+    rad = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "anaf_surse")
+    forme = {}
+    try:
+        arbore = ast.parse(open(os.path.join(rad, "gen_index.py"), encoding="utf-8").read())
+        for n in arbore.body:
+            if isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "TIP_FORMA" for t in n.targets):
+                for f, tip in ast.literal_eval(n.value).items():
+                    forme.setdefault(f, {})["tip_forma"] = tip
+    except (OSError, SyntaxError, ValueError):
+        pass
+    try:
+        idx = json.load(open(os.path.join(rad, "INDEX.json"), encoding="utf-8"))
+        for f, m in (idx.get("fisiere") or {}).items():
+            if m.get("nota"):
+                forme.setdefault(f, {})["nota"] = m["nota"]
+        for act, a in ((idx.get("anexe") or {}).get("acte") or {}).items():
+            if a.get("stare") != "complet":
+                for f in a.get("fisiere_actului", []):
+                    forme.setdefault(f, {})["anexe_lipsa"] = "%s: %s" % (act, ", ".join(a.get("lipsa", [])))
+    except (OSError, ValueError):
+        pass
+    _FORME_CORPUS = forme
+    return forme
+
+
+def forma_sursei(temei):
+    """{"fisier", "tip_forma", "nota", "anexe_lipsa"} pentru un Temei cu `url` în corpus; None fără url local."""
+    url = getattr(temei, "url", None) or ""
+    if not url.startswith("anaf_surse/"):
+        return None
+    f = url.split("/", 1)[1]
+    m = _forme_corpus().get(f, {})
+    return {"fisier": f, "tip_forma": m.get("tip_forma"), "nota": m.get("nota"), "anexe_lipsa": m.get("anexe_lipsa")}
+
+
+class ValoareCurentaNeconfirmata(ValueError):
+    """Modul strict R4: valoarea curentă a cotei vine dintr-o formă la o dată (sau dintr-o sursă cu notă), nu dintr-o formă la zi."""
+
+    def __init__(self, nume, la_data, forma):
+        self.nume, self.la_data, self.forma = nume, la_data, forma
+        motiv = ("sursa %s e o formă la o dată (forma_la_data)" % forma["fisier"] if forma.get("tip_forma") == "forma_la_data"
+                 else "sursa %s poartă nota: %s" % (forma["fisier"], forma.get("nota") or forma.get("anexe_lipsa")))
+        super().__init__("Valoarea curentă «%s» la %s nu e confirmată pe o formă la zi: %s. Se cere sursa valabilă la această dată "
+                         "(forma consolidată la zi sau actul care o stabilește pentru perioada cerută), adusă și declarată în corpus."
+                         % (nume, _data_ro(la_data), motiv))
+
+
+def _e_curenta(nume, la_data, din):
+    """True dacă intrarea care începe la `din` n-are succesor în registru: valoarea e CURENTĂ (intervalul ei nu e închis). O intrare cu
+    succesor are intervalul închis [din, succesor), iar forma actului la data lui e sursa potrivită pentru o citire în acel interval."""
+    return not any(d > din for d, _v, _t in COTE[nume])
+
+
+def cota_curenta(nume, la_data):
+    """Modul STRICT din R4: ca `cota(nume, la_data)`, dar valoarea curentă dintr-o formă la o dată / cu notă se refuză."""
+    valoare, temei = cota(nume, la_data, strict=True)
+    din = next(d for d, v, t in COTE[nume] if t is temei and v == valoare)
+    forma = forma_sursei(temei)
+    if forma and _e_curenta(nume, la_data, din) and (forma.get("tip_forma") == "forma_la_data" or forma.get("nota") or forma.get("anexe_lipsa")):
+        raise ValoareCurentaNeconfirmata(nume, la_data, forma)
+    return valoare, temei
+
+
+def citire_cu_forma(nume, la_data):
+    """Citirea admisă, cu avertismentul la consumator: (valoare, temei, avertisment | None). Avertismentul spune sursa, forma și data ei și
+    limita: o valoare curentă dintr-o formă la o dată e valabilă pentru perioada actului, nu confirmată la zi; nota / anexele lipsă se dau
+    întocmai. O formă la zi sau o valoare istorică din forma ei nu poartă avertisment."""
+    valoare, temei = cota(nume, la_data, strict=True)
+    din = next(d for d, v, t in COTE[nume] if t is temei and v == valoare)
+    forma = forma_sursei(temei)
+    if not forma:
+        return valoare, temei, None
+    parti = []
+    if forma.get("tip_forma") == "forma_la_data" and _e_curenta(nume, la_data, din):
+        parti.append("sursa %s e forma actului la data lui (în vigoare din %s); valoarea e valabilă de la %s, dar nu e confirmată "
+                     "pe o formă la zi la %s" % (forma["fisier"], getattr(temei, "data_in", None) or _data_ro(din), _data_ro(din),
+                                                 _data_ro(la_data)))
+    if forma.get("nota"):
+        parti.append("nota sursei %s: %s" % (forma["fisier"], forma["nota"]))
+    if forma.get("anexe_lipsa"):
+        parti.append("act incomplet în corpus (%s)" % forma["anexe_lipsa"])
+    return valoare, temei, ("; ".join(parti) or None)
 
 
 #: NUMEROTAREA SECVENȚIALĂ a documentelor financiar-contabile. Verificat la sursă 03.09.2026,

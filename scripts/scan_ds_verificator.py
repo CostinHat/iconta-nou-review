@@ -141,21 +141,67 @@ def _puncte(felie):
     return out
 
 
-def reguli():
-    text = io.open(DS, encoding="utf-8").read()
+# [17.5-U757, AC691 / CONFORMITATE R104] (1) O regulă se „ancorează” numai într-un artefact care EXISTĂ în cod: o ancoră care nu apare în
+# niciun fișier al aplicației (static/, templates/, core/, scripts/, main.py, verificatorul) e o denumire inventată și nu contează — regula
+# rămâne FĂRĂ ANCORĂ. (2) Capitolul al cărui titlu începe cu „Preferințe” ține propozițiile declarate ca preferințe: ele nu sunt reguli și
+# nu intră în măsurătoare; o propoziție normativă fără ancoră din ORICE alt capitol rămâne numărată. `preferinte()` le numără separat, ca
+# o regulă mutată să nu dispară din socoteală (total = reguli + preferințe).
+TITLU_PREFERINTE = "Preferințe"
+_COD_REPO = None
+
+
+def _cod_repo():
+    global _COD_REPO
+    if _COD_REPO is None:
+        parti = []
+        for d, ext in (("static", (".js", ".mjs", ".css", ".html")), ("templates", (".html",)), ("core", (".py",)), ("scripts", (".py", ".sh"))):
+            for r, _ds, fs in os.walk(os.path.join(RAD, d)):
+                for f in fs:
+                    if f.endswith(ext) and not f.startswith("test_"):   # testele nu sunt artefactele aplicației
+                        try:
+                            parti.append(io.open(os.path.join(r, f), encoding="utf-8", errors="replace").read())
+                        except OSError:
+                            pass
+        for f in ("main.py", "verificator_conformitate.py"):
+            parti.append(io.open(os.path.join(RAD, f), encoding="utf-8", errors="replace").read())
+        _COD_REPO = "\n".join(parti)
+    return _COD_REPO
+
+
+def ancora_reala(a, cod=None):
+    return a.strip(".#") in (cod if cod is not None else _cod_repo())
+
+
+def _extrage(text, preferinte):
     out = []
+    try:   # verificatorul măsurat e și el cod: o ancoră scrisă numai în el (inclusiv în calibrări, pe un verificator de probă) e reală
+        cod = _cod_repo() + "\n" + io.open(VERIF, encoding="utf-8").read()
+    except OSError:
+        cod = _cod_repo()
     for nr, titlu, a, b in _capitole(text):
+        if titlu.startswith(TITLU_PREFERINTE) != preferinte:
+            continue
         for p in _puncte(text[a:b]):
             low = p.lower()
             nume = RE_NUME.search(p)
             e_regula = bool(nume) or any(k in low for k in NORMATIVE)
             if not e_regula:
                 continue
-            ancore = sorted({a for x in RE_ANCORA.findall(p) for a in _ancore_din(x)})
+            brute = sorted({a for x in RE_ANCORA.findall(p) for a in _ancore_din(x)})
             out.append({"cap": nr, "titlu": titlu,
                         "nume": nume.group(1) if nume else p[:70].strip("-* "),
-                        "ancore": sorted(set(ancore)), "text": p})
+                        "ancore": [a for a in brute if ancora_reala(a, cod)],
+                        "ancore_inventate": [a for a in brute if not ancora_reala(a, cod)], "text": p})
     return out
+
+
+def reguli():
+    return _extrage(io.open(DS, encoding="utf-8").read(), preferinte=False)
+
+
+def preferinte():
+    """Propozițiile capitolului „Preferințe” — numărate separat, nu ca reguli."""
+    return _extrage(io.open(DS, encoding="utf-8").read(), preferinte=True)
 
 
 def _randuri_cod(sursa):

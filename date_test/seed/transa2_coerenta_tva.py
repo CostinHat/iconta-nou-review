@@ -14,6 +14,7 @@ Parametri 2026 (C-1): cotă TVA standard 21% (Legea 141/2025 art.291, valabil 01
 CUI-uri fictive verificate ANAF v9 05.08 (lot 95–96M, gasit=False) — C-2 secțiunea A.
 """
 import os
+from decimal import Decimal, ROUND_HALF_UP
 import sys
 sys.path.insert(0, ".")
 from core import db, auth_api, tenant_provisioning as tp
@@ -55,6 +56,24 @@ TRANZACTII = [
     ("T7", "P1",  "S4", "2026-03-20", 60000, 12600, 21, False, None,          True,  "materii prime/utilaje; S4 cumparator TVA deductibila"),
 ]
 SERIE = "COER"
+
+# [17.5-U757, AC696 / CONFORMITATE R32] ANTETUL SE DERIVĂ DIN LINII: TVA-ul de pe antet = Σ (net × cota liniei) / 100, rotunjit la leu, pe
+# fiecare latură. Excepția e DECLARATĂ, cu identitatea exactă (firma, seria, numărul, sensul) și motivul — divergența intenționată a
+# scenariului, nu o cifră scrisă pe lângă linii. Orice altă divergență antet ↔ linii în seria COER e un defect al datelor de test
+# (garda: core/test_seed_coerenta_tva_U757.py, care o confruntă cu baza și o numește).
+DIVERGENTE_INTENTIONATE = {
+    # (cheia tranzacției, sensul): (firma, antet, din linii, motivul)
+    ("T5", "emisa"): ("S3", 2000, 0, "agricultor forfetar: compensația de 8 % (art. 315^1 CF) stă pe antet, linia are cota 0 — excepția numită în D394"),
+    ("T5", "primita"): ("P1", 2000, 0, "aceeași factură la cumpărător: compensația forfetară pe antet, cota 0 pe linie"),
+    ("T6", "primita"): ("S1", 0, 8400, "taxare inversă (art. 331 lit. g): factura vine fără TVA, iar linia poartă cota bunului (21 %) pentru autolichidare"),
+}
+
+
+def tva_antet(k, sens, net, tva_scenariu, cota_linie):
+    """TVA-ul de pe antetul laturii: valoarea scenariului numai pentru o divergență declarată, altfel derivată din linia ei."""
+    if (k, sens) in DIVERGENTE_INTENTIONATE:
+        return tva_scenariu
+    return int((Decimal(net) * Decimal(cota_linie) / Decimal(100)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
 def _incarca_db_env():
@@ -161,13 +180,13 @@ def seed_coerenta(conn, fid, cuimap, numemap):
         # latura EMITENT (vanzare / emisa)
         if not _factura_exista(conn, em_schema, numar, "emisa", data):
             _insert_factura(conn, em_schema, numar=numar, serie=SERIE, data=data, directie="emisa",
-                            tert_cui=pr_cui, tert_nume=pr_nume, net=net, tva=tva, cota_linie=em_cota,
+                            tert_cui=pr_cui, tert_nume=pr_nume, net=net, tva=tva_antet(k, "emisa", net, tva, em_cota), cota_linie=em_cota,
                             taxare_inversa=ti, categ_331=categ, tert_platitor=True)
             actiuni.append("emisa@%s" % em)
         # latura PRIMITOR (cumparare / primita)
         if not _factura_exista(conn, pr_schema, numar, "primita", data):
             _insert_factura(conn, pr_schema, numar=numar, serie=SERIE, data=data, directie="primita",
-                            tert_cui=em_cui, tert_nume=em_nume, net=net, tva=tva, cota_linie=pr_cota,
+                            tert_cui=em_cui, tert_nume=em_nume, net=net, tva=tva_antet(k, "primita", net, tva, pr_cota), cota_linie=pr_cota,
                             taxare_inversa=ti, categ_331=categ, tert_platitor=em_plat)
             actiuni.append("primita@%s" % pr)
         rap.append((k, "%s->%s" % (em, pr), net + tva, ", ".join(actiuni) or "deja prezent"))

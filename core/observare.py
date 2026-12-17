@@ -173,10 +173,10 @@ def trimite_email_html(catre, subiect, html, attachments=None, reply_to=None,
 
     reply_to: adresa la care raspunde destinatarul (Reply-To). From-ul RAMANE
       ICONTA_SENDER_EMAIL (implicit contact@iconta.eu) - autorizat SPF/DKIM pe iconta.eu; NU se
-      trimite From pe alt domeniu (ar pica SPF/DMARC). Folosit de F131: emailul
-      pleaca in numele firmei (expeditor_nume='<Firma> prin iConta'), dar reply-to
+      trimite From pe alt domeniu (ar pica SPF/DMARC). Folosit de F131 (core/notificari_scadenta.py::emite_pentru_firma):
+      emailul pleaca in numele firmei (expeditor_nume='<Firma> prin iConta.eu'), dar reply-to
       = adresa firmei ca raspunsul clientului sa ajunga la ea, nu la iConta.
-    expeditor_nume: numele afisat al expeditorului (implicit 'iConta').
+    expeditor_nume: numele afisat al expeditorului (implicit 'iConta.eu').
     informativ: [268, comanda 4 a lotului 5] emailul e INFORMATIV sau de promovare (sinteza zilnică, recomandările) — singurele cu
       subsolul „Dezabonează-te” și antetele List-Unsubscribe, și singurele oprite la o adresă din registrul dezabonărilor (refuzul se
       scrie în jurnal, funcția întoarce False; registrul necitibil = refuz). Implicit (False): email TRANZACȚIONAL (confirmări,

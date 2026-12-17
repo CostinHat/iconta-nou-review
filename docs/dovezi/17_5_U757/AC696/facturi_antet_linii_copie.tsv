@@ -1,0 +1,102 @@
+schema	serie	numar	sens	antet	din_linii
+tenant_001	COER	COER-T7	primita	12600.00	12600
+tenant_002	COER	COER-T3	emisa	0.00	0
+tenant_003	COER	COER-T1	primita	10500.00	10500
+tenant_003	CMT	CMT148	emisa	385.00	385
+tenant_003	CMT	CMT149	emisa	504.00	504
+tenant_003	CMT	CMT150	emisa	210.00	210
+tenant_003	CMT	CMT151	emisa	22.00	22
+tenant_003		PROBA-E2-A-P1	primita	105.00	105
+tenant_004	COER	COER-T1	emisa	10500.00	10500
+tenant_004	COER	COER-T2	emisa	16800.00	16800
+tenant_004	COER	COER-T3	primita	0.00	0
+tenant_004	COER	COER-T4	primita	6300.00	6300
+tenant_004	COER	COER-T5	primita	2000.00	0
+tenant_004	COER	COER-T7	emisa	12600.00	12600
+tenant_004	COER	COER-ICB	primita	0.00	0
+tenant_004	B1	B1-AVANS	emisa	210.00	210
+tenant_004	B1	B1-FTI	primita	420.00	420
+tenant_004		S2-DERIVA-IC	primita	0.00	0
+tenant_004		S3-TAXARE-INVERSA	primita	0.00	0
+tenant_004		S4-EFACTURA	emisa	760.00	0
+tenant_005	COER	COER-T2	primita	16800.00	16800
+tenant_005	COER	COER-T6	emisa	0.00	0
+tenant_005		1	emisa	2100.00	2100
+tenant_005		Sold la 28.02.2025	emisa	0.00	0
+tenant_005		Sold la 28.02.2025	primita	0.00	0
+tenant_007	COER	COER-T6	primita	0.00	8400
+tenant_009	COER	COER-T5	emisa	2000.00	0
+tenant_010	COER	COER-T4	emisa	6300.00	6300
+tenant_013		ALFA-E-001	emisa	210.00	210
+tenant_013		FRO-7701	primita	105.00	105
+tenant_013		ALFA-E-002	emisa	0.00	0
+tenant_013		FR-AC-55	primita	0.00	0
+tenant_013		PF-01	primita	0.00	0
+tenant_013		1	emisa	63.00	63
+tenant_013		Sold la 28.02.2025	primita	0.00	0
+tenant_014		BETA-E-001	emisa	0.00	0
+tenant_014		FB-22	primita	0.00	0
+tenant_014		Sold la 28.02.2025	emisa	0.00	0
+tenant_014		Sold la 28.02.2025	primita	0.00	0
+tenant_015		Sold la 31.07.2026	emisa	0.00	0
+tenant_015		Sold la 31.07.2026	primita	0.00	0
+tenant_016		DELTA-E-001	emisa	210.00	210
+tenant_016		DELTA-E-002	emisa	190.00	190
+tenant_016		DELTA-E-003	emisa	0.00	0
+tenant_016		Sold la 31.05.2025	emisa	0.00	0
+tenant_017	FG	FG-MAR-1	emisa	0.00	0
+tenant_017	FG	FG-MAI-1	emisa	4200.00	4200
+tenant_017	FG	FG-ICB	primita	0.00	0
+tenant_017	FG	FG-ICL	emisa	0.00	0
+tenant_017	FG	FG-EXP	emisa	0.00	0
+tenant_017	FG	FG-AV	emisa	210.00	210
+tenant_017	FG	FG-REGAV	emisa	840.00	840
+tenant_017	FG	FG-FTI	primita	420.00	420
+tenant_017	FG	FG-SRVP	emisa	0.00	0
+tenant_017	FG	FG-SRVS	primita	0.00	0
+tenant_9049		1	emisa	210.00	210
+tenant_9049		FURN-2026-001	primita	210.00	210
+tenant_9049		2	emisa	1138.00	1138
+tenant_9049	F1A	F1A3	emisa	42.00	42
+tenant_9049	F1A	F1A4	emisa	42.00	42
+tenant_9049	F1A	F1A5	emisa	0.00	0
+tenant_9049	F1A	F1A6	emisa	0.00	0
+tenant_9049	F1A	F1A7	emisa	0.00	0
+tenant_9049		BA-1	primita	0.00	0
+tenant_9049	F1A	F1A8	emisa	21.00	21
+tenant_9049	F1A	F1A9	emisa	-21.00	-21
+tenant_9049		DNT-TEST-1019	primita	127.00	127
+tenant_9049	F1A	F1A10	emisa	21.00	21
+tenant_9049	F1A	F1A11	emisa	-21.00	-21
+tenant_9049		BA-2	primita	0.00	0
+tenant_9049	F1A	F1A12	emisa	2.10	2
+tenant_9049		BA-3	primita	0.00	0
+tenant_9049	F1A	F1A13	emisa	10.90	11
+tenant_9049	F1A	F1A14	emisa	10.50	11
+tenant_9049	F1A	F1A15	emisa	0.00	0
+tenant_9049		LIC-73	primita	210.00	210
+tenant_9049		LIC-73	primita	210.00	210
+tenant_9049		DNT-UBL-083	primita	23.85	24
+tenant_9049		Sold la 31.08.2026	emisa	0.00	0
+tenant_9049	F1A	F1A16	emisa	210.00	210
+tenant_9049	F1A	F1A17	emisa	21.00	21
+tenant_9049	F1A	F1A18	emisa	210.00	210
+tenant_9049	F1A	F1A19	emisa	210.00	210
+tenant_9050		1	emisa	1050.00	1050
+tenant_9050	F2T	F2T2	emisa	210.00	210
+tenant_9050		TI-1	primita	6300.00	6300
+tenant_9050		TI-1	primita	6300.00	6300
+tenant_9050	F2T	F2T3	emisa	0.00	0
+tenant_9050	F2T	F2T4	emisa	84.00	84
+tenant_9051		DE-A-001	primita	0.00	0
+tenant_9051		DE-B-001	primita	0.00	0
+tenant_9051		IE-100	primita	0.00	0
+tenant_9055	F6	F61	emisa	210.00	210
+tenant_9055	F6	F62	emisa	21.00	21
+tenant_9055		Sold la 30.09.2026	emisa	0.00	0
+tenant_9055		Sold la 30.09.2026	emisa	0.00	0
+tenant_9055		Sold la 30.09.2026	primita	0.00	0
+tenant_9055		Sold la 30.09.2026	primita	0.00	0
+tenant_9055	PROBA156	1	emisa	2.10	2
+tenant_9057		Sold la 30.09.2026	emisa	0.00	0
+tenant_9057		Sold la 30.09.2026	emisa	0.00	0

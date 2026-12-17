@@ -1,0 +1,69 @@
+{
+ "muchii": 91,
+ "noduri": 77,
+ "reciproce_directe": [],
+ "perechi": {
+  "concedii medicale <-> facilitate salariu minim": {
+   "concedii medicale -> facilitate salariu minim": [],
+   "facilitate salariu minim -> concedii medicale": [
+    {
+     "functie_detinuta_de_B": "salarizare.py::procent_cm",
+     "proprietari": [
+      "concedii medicale"
+     ],
+     "lant": [
+      "salarizare.py::calcul_salariu",
+      "salarizare.py::_calcul_salariu_2018",
+      "salarizare.py::deducere_personala",
+      "salarizare.py::_deducere_personala_2018",
+      "salarizare.py::procent_cm"
+     ]
+    }
+   ],
+   "in_graf": [
+    false,
+    true
+   ]
+  },
+  "deducere personala <-> facilitate salariu minim": {
+   "deducere personala -> facilitate salariu minim": [],
+   "facilitate salariu minim -> deducere personala": [
+    {
+     "functie_detinuta_de_B": "salarizare.py::deducere_personala",
+     "proprietari": [
+      "deducere personala"
+     ],
+     "lant": [
+      "salarizare.py::calcul_salariu",
+      "salarizare.py::_calcul_salariu_2018",
+      "salarizare.py::deducere_personala"
+     ]
+    }
+   ],
+   "in_graf": [
+    false,
+    true
+   ]
+  },
+  "concedii medicale <-> deducere personala": {
+   "concedii medicale -> deducere personala": [],
+   "deducere personala -> concedii medicale": [
+    {
+     "functie_detinuta_de_B": "salarizare.py::procent_cm",
+     "proprietari": [
+      "concedii medicale"
+     ],
+     "lant": [
+      "salarizare.py::deducere_personala",
+      "salarizare.py::_deducere_personala_2018",
+      "salarizare.py::procent_cm"
+     ]
+    }
+   ],
+   "in_graf": [
+    false,
+    true
+   ]
+  }
+ }
+}

@@ -7,6 +7,92 @@ from core.common import registru_complet
 # R1 (10.10.2026): registrul ÎNTREG, cu constantele ancorate (intră în COTE la importul modulului lor).
 COTE = registru_complet()
 
+
+# [17.5-U757, AC665 / CONFORMITATE R1] COMPLETITUDINEA ANEXELOR — regula din METODA_VERIFICARE.md («Un act cu anexe se aduce ÎNTREG, sau se
+# scrie ce lipsește»). Două populații: (1) actele corpusului propriu, declarate aici cu numărul anexelor CERUTE citit din textul actului
+# (sursa numărului e scrisă lângă el) și cu fișierele care conțin fiecare anexă (un fișier comun mai multor anexe se confruntă cu titlul
+# «ANEXA <n>» din text); (2) actele importului extern FiscalOS, din manifestul lui (`import_fiscalos/active/manifest.json`): anexele declarate
+# acolo, cu fiecare fișier de corp verificat pe disc. Manifest lipsă / necitibil = populația lui NEVERIFICATĂ (numărată), niciodată „complet”.
+# Rezultatul intră în INDEX.json la cheia „anexe” (`--doar-anexe` scrie numai cheia aceasta, fără restul generării).
+DATA_INVENTAR_ANEXE = "2026-12-17"
+MANIFEST_EXTERN = os.path.join("import_fiscalos", "active", "manifest.json")
+ANEXE_LOCALE = {
+    "OMFP 2634/2015": {"principal": "omfp_2634_2015.txt", "cerute": [1, 2, 3, 4],
+                       "sursa_numarului": "art. 7 din ordin: «Anexele nr. 1 - 4 fac parte integrantă din prezentul ordin»",
+                       "fisiere": {1: ["omfp_2634_2015_anexa1_norme_generale.txt"], 2: ["omfp_2634_2015_anexa2_norme_specifice.txt"],
+                                   3: ["omfp_2634_2015_anexa3_modele.txt"], 4: ["omfp_2634_2015.txt"]}},
+    "OPANAF 394/2017": {"principal": None, "cerute": [1, 2],
+                        "sursa_numarului": "minimul citit din anexa nr. 2 (instrucțiunile D390); ordinul lipsește, deci numărul total al anexelor "
+                                           "nu se poate citi din corpus",
+                        "fisiere": {2: ["opanaf_394_2017_d390_anexa2_instructiuni.txt"]}},
+}
+
+
+def _contine_anexa(cale, n):
+    import re as _re
+    try:
+        t = io.open(cale, encoding="utf-8", errors="replace").read()
+    except OSError:
+        return False
+    return _re.search(r"\bANEXA\s*(?:nr\.?\s*)?%d\b" % n, t, _re.I) is not None
+
+
+def inventar_anexe(surse=None, manifest=None, locale=None):
+    """{"acte": {act: {...}}, "rezumat": {...}} — completitudinea anexelor, pe cele două populații. PURĂ față de disc (doar citește)."""
+    surse = surse or "anaf_surse"
+    manifest = manifest or MANIFEST_EXTERN
+    locale = ANEXE_LOCALE if locale is None else locale
+    acte = {}
+    for act, d in sorted(locale.items()):
+        lipsa = []
+        if d["principal"] is None:
+            lipsa.append("ordinul (lipsește din corpus)")
+        elif not os.path.exists(os.path.join(surse, d["principal"])):
+            lipsa.append("ordinul (%s)" % d["principal"])
+        for n in d["cerute"]:
+            gasite = [f for f in d["fisiere"].get(n, []) if os.path.exists(os.path.join(surse, f))
+                      and (("anexa%d" % n) in f or _contine_anexa(os.path.join(surse, f), n))]
+            if not gasite:
+                lipsa.append("anexa %d" % n)
+        fis = sorted({f for x in d["fisiere"].values() for f in x} | ({d["principal"]} if d["principal"] else set()))
+        acte[act] = {"populatie": "corpus propriu", "anexe_cerute": d["cerute"], "sursa_numarului": d["sursa_numarului"], "fisiere_actului": fis,
+                     "lipsa": lipsa, "stare": "complet" if not lipsa else "parțial",
+                     "data_inventarului": DATA_INVENTAR_ANEXE, "sursa_inventarului": "anaf_surse/gen_index.py::ANEXE_LOCALE"}
+    neverificate = None
+    try:
+        m = json.load(io.open(manifest, encoding="utf-8"))
+        radacina = os.path.dirname(manifest)
+        for a in m["acts"]:
+            lipsa = []
+            for an in a.get("annexes", []):
+                for cale in an.get("FULL_BODY_PATHS", []):
+                    if not os.path.exists(os.path.join(radacina, cale.split("active/", 1)[-1])):
+                        lipsa.append("%s (%s)" % (an.get("HEADING") or an.get("SELECTOR"), cale))
+            if a.get("status") != "COMPLETE":
+                lipsa.append("statusul din manifest: %s" % a.get("status"))
+            acte["%s %s" % (a["ACT_ID"], a["identity"].get("opis_identity") or "")] = {
+                "populatie": "import extern FiscalOS", "anexe_cerute": len(a.get("annexes", [])),
+                "sursa_numarului": "manifestul importului (%s)" % manifest, "lipsa": lipsa,
+                "stare": "complet" if not lipsa else "parțial", "data_inventarului": DATA_INVENTAR_ANEXE,
+                "sursa_inventarului": "manifestul %s, fișierele de corp verificate pe disc" % manifest}
+    except (OSError, ValueError, KeyError) as e:
+        neverificate = {"fel": "neverificat", "motiv": "manifestul importului extern lipsește sau nu se citește (%s): populația lui e NEVERIFICATĂ" % type(e).__name__,
+                        "fisiere_de_anexa_in_corpus": sorted(f for f in os.listdir(surse) if "__anexa_" in f and not f.endswith(".sha256"))}
+    rez = {"numitor": len(acte), "complete": sum(1 for x in acte.values() if x["stare"] == "complet"),
+           "partiale": sorted(k for k, x in acte.items() if x["stare"] != "complet"),
+           "neverificate": neverificate, "data_inventarului": DATA_INVENTAR_ANEXE}
+    return {"acte": acte, "rezumat": rez}
+
+
+if __name__ == "__main__" and "--doar-anexe" in __import__("sys").argv:
+    _idx = os.path.join("anaf_surse", "INDEX.json")
+    _m = json.load(io.open(_idx, encoding="utf-8"))
+    _m["anexe"] = inventar_anexe()
+    io.open(_idx, "w", encoding="utf-8").write(json.dumps(_m, ensure_ascii=False, indent=2, sort_keys=False) + "\n")
+    print("INDEX.json: anexe pe %d acte, %d complete, parțiale: %s" % (
+        _m["anexe"]["rezumat"]["numitor"], _m["anexe"]["rezumat"]["complete"], ", ".join(_m["anexe"]["rezumat"]["partiale"]) or "niciunul"))
+    raise SystemExit(0)
+
 # tabela manuala: tipul formei fiecarui fisier-sursa local.
 #   consolidat_la_zi  = forma consolidata la zi -> contine DOAR valoarea in vigoare acum (garda 2 refuza
 #                       daca valoarea citata are un succesor mai nou -> forma la zi n-o mai contine).
@@ -221,6 +307,7 @@ manifest = {
     "fisiere_fara_tip_forma_declarat": sorted(
         f for f, m in fisiere.items() if m["acopera"] and m["tip_forma"] is None),
 }
+manifest["anexe"] = inventar_anexe()   # [17.5-U757, AC665] la sfârșit: aceeași ordine ca `--doar-anexe`
 io.open(os.path.join(SURSE, "INDEX.json"), "w", encoding="utf-8").write(
     json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=False) + "\n")
 print("INDEX.json scris: %d fisiere-sursa mapate, %d cu cote legate" % (

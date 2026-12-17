@@ -187,3 +187,35 @@ def test_rand_atins_manual_e_sarit_nu_alarma(conn_recon):
     rap = reconciliaza(conn_recon, per, res, manual={"R23_1": 99999, "R23_2": 12345})
     assert "R23_2" in rap["sarite"] and "R23_1" in rap["sarite"]
     assert rap["divergente"] == [], "randul manual nu trebuia sa produca divergenta: %s" % rap["divergente"]
+
+
+# ── [17.5-U757, AC675] predicatul independent prinde o abatere introdusă NUMAI în calea principală ────────────────────────────────────
+@pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
+def test_abaterea_numai_in_calea_principala_pe_taxare_inversa_e_prinsa(conn_recon, monkeypatch):
+    """F4 emisă cu taxare inversă (4.000 lei bază, fără TVA): calea principală o duce în rd.13 (bază, fără colectare), calea a doua o
+    exclude prin propriul predicat SQL — pe date corecte reconcilierea e curată. Abaterea pusă numai în calea principală (citirea facturilor
+    pierde marcajul taxare_inversa, deci factura ajunge colectată la 21 %) e prinsă de calea a doua: divergență pe rândul 9."""
+    from core import repo_d300
+    per = Perioada(2026, luna=6)
+    with conn_recon.cursor() as cur:
+        cur.execute("INSERT INTO facturi (numar, data_emitere, total, tva, directie, taxare_inversa) "
+                    "VALUES ('F4','2026-06-15',4000,0,'emisa',true) RETURNING id")
+        f4 = cur.fetchone()[0]
+        cur.execute("INSERT INTO factura_linii (factura_id, descriere, cantitate, pret_unitar, cota_tva) VALUES (%s,'cereale',1,4000,21)", (f4,))
+    _, res = _d300.genereaza(conn_recon, _SCHEMA, per)
+    assert res.R.get("R13_1") == 4000 and (res.R["R9_1"], res.R["R9_2"]) == (1000, 210)
+    assert reconciliaza(conn_recon, per, res)["divergente"] == []
+    orig = repo_d300.select_facturi_4
+
+    def fara_marcaj(cur, *a, **k):
+        r = orig(cur, *a, **k)
+        return [dict(x, taxare_inversa=False) if isinstance(x, dict) else x for x in r]
+
+    monkeypatch.setattr(repo_d300, "select_facturi_4", fara_marcaj)
+    from core.d300 import calcul_d300, pull
+    prof, facturi, *rest = pull(conn_recon, _SCHEMA, per)
+    res_ab = calcul_d300(prof, per, facturi)
+    assert res_ab.R.get("R9_1", 0) == 5000, res_ab.R
+    with pytest.raises(ReconciliereD300) as ei:
+        verifica_reconciliere(conn_recon, per, res_ab)
+    assert "rândul 9" in str(ei.value)

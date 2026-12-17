@@ -369,9 +369,11 @@ def calibrare_sintetica():
         # NEGATIV - ce NU are voie sa apara, altfel instrumentul inventeaza instante.
         ("NEGATIV  randat in chiar ecranul care-l cere -> nu e tacut",
          "afisat_aici" not in sigur and "afisat_aici" not in candidat),
-        ("NEGATIV  copil de container parcurs generic -> scos din clasa",
+        # [17.5-U757, AC692 / R100] cazurile INVERSOARE: antetul declară „randat e supra-numărat, deci clasa e plafon INFERIOR”;
+        # aceste două cazuri cad exact dacă direcția e inversă (un container parcurs generic numărat ca tăcut = clasa SUPRA-numărată).
+        ("INVERSOR NEGATIV  copil de container parcurs generic -> scos din clasa",
          "container.copil_nenumit" in container),
-        ("NEGATIV  copil de container -> nu se numara tacut",
+        ("INVERSOR NEGATIV  copil de container -> nu se numara tacut",
          "container.copil_nenumit" not in sigur and "container.copil_nenumit" not in candidat),
         # Cosul compozitiei, in amandoua directiile: nici scutire pe degeaba, nici numarat tacut.
         ("POZITIV  camp dus de o compozitie server -> cos propriu",

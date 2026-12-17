@@ -318,6 +318,14 @@ def functii_per_cluster(graf, rows):
     return cf
 
 
+#: [17.5-U757, AC679 / CONFORMITATE R24] UTILITARELE de aritmetică și rotunjire: fără nicio cotă proprie, ele primeau proprietar unic numai
+#: fiindcă testele unui singur cluster („facilitate salariu minim”) le cheamă DIRECT; tranzitiv le folosesc concediile medicale, deducerea
+#: personală și alții. Ca utilitare partajate în fapt, nu dețin regula niciunui cluster: nu primesc proprietar (aceeași regulă ca R19).
+#: Dovada pe muchii, înainte de reparație: docs/dovezi/17_5_U757/AC679/muchii_reciproce.json (cele două perechi reciproce directe veneau,
+#: într-o direcție, numai prin ele). Garda: core/test_graf_clustere_proprietar.py (fiecare utilitar de aici nu atinge nicio cotă).
+UTILITARE_FARA_PROPRIETAR = frozenset({"common.py::_q", "common.py::_dec", "numere.py::leu_aritmetic"})
+
+
 def proprietari_unici(cf):
     """{functie: {cluster}} pastrand DOAR functiile cu proprietar UNIC (R19, 23.08.2026).
 
@@ -336,7 +344,7 @@ def proprietari_unici(cf):
     for cl, fns in cf.items():
         for f in fns:
             owner.setdefault(f, set()).add(cl)
-    return dict((f, v) for f, v in owner.items() if len(v) == 1)
+    return dict((f, v) for f, v in owner.items() if len(v) == 1 and f not in UTILITARE_FARA_PROPRIETAR)
 
 
 def graf_clustere():

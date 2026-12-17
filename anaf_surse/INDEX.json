@@ -5712,5 +5712,695 @@
     }
   },
   "citate_dar_lipsa_pe_disc": [],
-  "fisiere_fara_tip_forma_declarat": []
+  "fisiere_fara_tip_forma_declarat": [],
+  "anexe": {
+    "acte": {
+      "OMFP 2634/2015": {
+        "populatie": "corpus propriu",
+        "anexe_cerute": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "sursa_numarului": "art. 7 din ordin: «Anexele nr. 1 - 4 fac parte integrantă din prezentul ordin»",
+        "fisiere_actului": [
+          "omfp_2634_2015.txt",
+          "omfp_2634_2015_anexa1_norme_generale.txt",
+          "omfp_2634_2015_anexa2_norme_specifice.txt",
+          "omfp_2634_2015_anexa3_modele.txt"
+        ],
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "anaf_surse/gen_index.py::ANEXE_LOCALE"
+      },
+      "OPANAF 394/2017": {
+        "populatie": "corpus propriu",
+        "anexe_cerute": [
+          1,
+          2
+        ],
+        "sursa_numarului": "minimul citit din anexa nr. 2 (instrucțiunile D390); ordinul lipsește, deci numărul total al anexelor nu se poate citi din corpus",
+        "fisiere_actului": [
+          "opanaf_394_2017_d390_anexa2_instructiuni.txt"
+        ],
+        "lipsa": [
+          "ordinul (lipsește din corpus)",
+          "anexa 1"
+        ],
+        "stare": "parțial",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "anaf_surse/gen_index.py::ANEXE_LOCALE"
+      },
+      "FISC-001 LEGE 227/2015": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 9,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-002 HG 1/2016": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 63,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-003 LEGE 207/2015": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 7,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-004 LEGE 241/2005": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 1,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-005 OUG 28/1999": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 0,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-006 HG 479/2003": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 13,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-007 LEGE 70/2015": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 0,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-008 OUG 193/2002": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 0,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-009 ORDIN 587/2016": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 7,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-010 ORDIN 206/2025": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 3,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-011 ORDIN 3391/2017": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 3,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-012 ORDIN 605/95/928/2314/2026": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 10,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-013 ORDIN 1022/2562/2016": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 10,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-014 ORDIN 2736/2025": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 4,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-015 ORDIN 216/2023": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 6,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-016 ORDIN 3738/2024": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 3,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-017 ORDIN 396/2025": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 3,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-018 ORDIN 3780/2017": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 11,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-019 ORDIN 174/2026": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 3,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-020 ORDIN 592/2016": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 3,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-021 ORDIN 793/2016": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 3,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-022 ORDIN 188/2018": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 3,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-023 ORDIN 1699/2021": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 16,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-024 ORDIN 2430/2025": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 9,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-025 ORDIN 63/2017": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 80,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-026 ORDIN 878/2022": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 7,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-027 ORDIN 90/2016": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 39,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-028 ORDIN 1767/2021": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 27,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-029 ORDIN 1757/2019": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 7,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-030 ORDIN 1517/2017": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 5,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-031 ORDIN 187/2018": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 4,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-032 ORDIN 2594/2015": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 4,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-033 ORDIN 2117/2018": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 42,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-034 ORDIN 3708/2015": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 3,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-035 ORDIN 3846/2015": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 16,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-036 ORDIN 3845/2015": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 10,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-037 ORDIN 3792/2024": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 6,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-038 ORDIN 3562/2024": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 7,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-039 ORDIN 2547/2019": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 12,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-040 ORDIN 1094/2016": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 2,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-041 ORDIN 3711/2015": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 30,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-042 ORDIN 5521/2024": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 19,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-043 ORDIN 4156/2017": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 14,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-044 ORDIN 435/2021": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 2,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-045 ORDIN 146/2018": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 3,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-046 ORDIN 3247/1179/2017": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 3,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-047 OUG 120/2021": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 0,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-048 ORDIN 1366/2021": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 1,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-049 OUG 41/2022": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 0,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-050 ORDIN 1337/1268/2024": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 1,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-051 ORDIN 802/2022": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 1,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-052 ORDIN 1659/1622/101/2025": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 1,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-053 OUG 70/2024": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 0,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-054 ORDIN 3775/2024": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 1,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-055 ORDIN 5/5/2024": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 4,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-056 ORDIN 1783/2021": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 5,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-057 ORDIN 1090/2022": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 4,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-058 ORDIN 382/2025": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 3,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-059 ORDIN 1029/2020": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 2,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-060 ORDIN 1946/2023": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 3,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-061 ORDIN 1996/2023": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 2,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-062 ORDIN 2026/2023": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 2,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-063 ORDIN 608/2026": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 3,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-064 ORDIN 352/2022": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 9,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-065 ORDIN 3357/2017": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 2,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-066 ORDIN 1760/2018": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 3,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-067 ORDIN 1099/2016": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 4,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-T01 OUG 89/2025": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 0,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-T02 OUG 68/2025": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 0,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-T03 ORDIN 161/2025": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 1,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      },
+      "FISC-T04 OUG 116/2023": {
+        "populatie": "import extern FiscalOS",
+        "anexe_cerute": 0,
+        "sursa_numarului": "manifestul importului (import_fiscalos/active/manifest.json)",
+        "lipsa": [],
+        "stare": "complet",
+        "data_inventarului": "2026-12-17",
+        "sursa_inventarului": "manifestul import_fiscalos/active/manifest.json, fișierele de corp verificate pe disc"
+      }
+    },
+    "rezumat": {
+      "numitor": 73,
+      "complete": 72,
+      "partiale": [
+        "OPANAF 394/2017"
+      ],
+      "neverificate": null,
+      "data_inventarului": "2026-12-17"
+    }
+  }
 }

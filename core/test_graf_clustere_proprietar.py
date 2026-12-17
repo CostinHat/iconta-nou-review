@@ -86,3 +86,50 @@ def test_muchiile_nu_cresc_peste_clichet_si_graful_nu_e_gol():
         "muchii=%d, clichet=%d. Peste clichet: regula proprietății s-a slăbit sau au apărut "
         "dependențe reale noi (coboară/ridică BASELINE_MUCHII conștient). Zero: graful e vid."
         % (n, BASELINE_MUCHII))
+
+
+# ── [17.5-U757, AC679 / R24] perechile reciproce din familia salarizării ───────────────────────────────────────────────────────────────
+# Pe E (17.12.2026): 106 muchii, două perechi reciproce directe — concedii medicale ↔ facilitate salariu minim și deducere personală ↔
+# facilitate salariu minim; a treia pereche istorică (concedii medicale ↔ deducere personală) nu mai era reciprocă (numai deducere → CM,
+# prin `salarizare.procent_cm`). În ambele perechi directe, direcția spre „facilitate” venea NUMAI prin utilitarele `common._q`,
+# `common._dec`, `numere.leu_aritmetic` (proprietar unic din întâmplare) — reciprocitate în graf, nu în fapt. Reparat prin proprietate
+# (`agenda.UTILITARE_FARA_PROPRIETAR`); direcțiile reale rămân: facilitate → deducere (calcul_salariu cheamă deducere_personala),
+# facilitate → CM și deducere → CM (procent_cm). Fișele: docs/dovezi/17_5_U757/AC679/.
+
+def test_utilitarele_fara_proprietar_nu_ating_nicio_cota():
+    from core import graf_temei as gt
+    graf = gt.construieste_graf()
+    for f in agenda.UTILITARE_FARA_PROPRIETAR:
+        assert f in graf, f
+        assert agenda._cote_transitive(f, graf) == set(), "%s atinge cote — nu e utilitar" % f
+
+
+def test_perechile_salarizarii_nu_mai_sunt_reciproce_iar_directiile_reale_raman():
+    e = agenda.graf_clustere()
+    rec = {tuple(sorted((a, b))) for a, v in e.items() for b in v if a in e.get(b, ())}
+    assert rec == set(), rec
+    fac, ded, cm = "facilitate salariu minim", "deducere personala", "concedii medicale"
+    assert ded in e[fac] and cm in e[fac] and cm in e[ded]          # direcțiile reale
+    assert fac not in e[cm] and fac not in e[ded] and ded not in e[cm]
+
+
+def test_utilitarul_nu_creeaza_singur_o_reciprocitate():
+    """Negativ pe caz sintetic: B atinge utilitarul `u` (chemat direct numai de testele lui A), iar A atinge funcția lui B. Cu `u` deținut,
+    graful ar arăta A ↔ B; cu `u` utilitar, rămâne numai A → B."""
+    cf = {"A": {"m.py::fa", "u.py::u"}, "B": {"m.py::fb"}}
+    cu_u = agenda.proprietari_unici(cf)
+    assert cu_u.get("u.py::u") == {"A"}
+    vechi = agenda.UTILITARE_FARA_PROPRIETAR
+    try:
+        agenda.UTILITARE_FARA_PROPRIETAR = frozenset({"u.py::u"})
+        fara_u = agenda.proprietari_unici(cf)
+    finally:
+        agenda.UTILITARE_FARA_PROPRIETAR = vechi
+    assert "u.py::u" not in fara_u and fara_u["m.py::fb"] == {"B"}
+
+
+def test_relatia_reala_in_ambele_sensuri_ramane_si_se_probeaza_impreuna():
+    """O dependență reală în ambele sensuri (funcții de regulă, nu utilitare) rămâne în proprietate pe ambele laturi: ciclul nu se ascunde."""
+    cf = {"A": {"a.py::regula_a"}, "B": {"b.py::regula_b"}}
+    own = agenda.proprietari_unici(cf)
+    assert own == {"a.py::regula_a": {"A"}, "b.py::regula_b": {"B"}}

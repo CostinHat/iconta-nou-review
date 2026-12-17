@@ -110,3 +110,71 @@ def test_reconcilierea_d112_chiar_e_independenta_de_d112():
             importate.update(a.name.split(".")[-1] for a in n.names)
     assert "d112" not in importate and "salarizare" not in importate, \
         "d112_reconciliere importă modulul pe care ar trebui să-l verifice independent: %s" % sorted(importate)
+
+
+# ── [17.5-U757, AC675 / CONFORMITATE R15] CONDIȚIILE, nu doar importurile ─────────────────────────────────────────────────────────────
+# Colțurile de mai sus prind importul modulului verificat și alinierea declarată. O condiție SQL scrisă identic pe ambele căi (același
+# predicat pe aceeași coloană) e tot o sursă comună: dacă e greșită, e greșită de două ori, iar reconcilierea confirmă. Fiecare predicat
+# comun unei perechi e deci CLASIFICAT: „sursă comună justificată” (aceeași regulă de lege, fără alternativă) sau „duplicare voită pentru
+# independență” (scrisă separat pe calea a doua, cu motivul) — cu referința. Un predicat comun neclasificat face garda roșie.
+# Numitorul: perechile din `_perechi()` (verificator `X_reconciliere` + repo-ul lui, față de `X` + repo-ul lui). Clasificată în U757: D300.
+
+_ATOM = re.compile(r"COALESCE\(\s*f\.\w+\s*,\s*[^)]*\)\s*(?:=|<>|IN)\s*[\w'(]+")
+
+
+def atomi_conditie(src):
+    return {re.sub(r"\s+", " ", m.group(0)) for m in _ATOM.finditer(src)}
+
+
+def _surse(rel):
+    out = ""
+    for f in (rel, rel.replace("core/", "core/repo_")):
+        p = os.path.join(_RAD, f)
+        if os.path.exists(p):
+            out += open(p, encoding="utf-8").read()
+    return out
+
+
+CONDITII_CLASIFICATE = {
+    ("core/d300_reconciliere.py", "core/d300.py"): {
+        "COALESCE(f.taxare_inversa, false) = false": (
+            "duplicare voită pentru independență",
+            "core/d300_reconciliere.py:94-97 («Scris aici, nu importat»: calea a doua își scrie propriul predicat, extins cu categoriile pe linii "
+            "de la 274b); în calea principală atomul e în repo_d300.py:39 (fereastra la încasare), iar rutarea rd.13 e în Python (calcul_d300); "
+            "probă: core/test_d300_reconciliere.py::test_abaterea_numai_in_calea_principala_pe_taxare_inversa_e_prinsa"),
+    },
+}
+
+
+def conditii_neclasificate(perechi, clasificate, surse=_surse):
+    rele = []
+    for ver, tinta in perechi:
+        comune = atomi_conditie(surse(ver)) & atomi_conditie(surse(tinta))
+        for a in sorted(comune):
+            if a not in clasificate.get((ver, tinta), {}):
+                rele.append("%s ~ %s: %s" % (ver, tinta, a))
+    return rele
+
+
+def test_perechea_d300_are_conditiile_comune_clasificate():
+    perechi = _perechi()
+    assert len(perechi) >= 9, "numitorul perechilor: %d" % len(perechi)
+    p = ("core/d300_reconciliere.py", "core/d300.py")
+    assert p in perechi
+    assert atomi_conditie(_surse(p[0])) & atomi_conditie(_surse(p[1])), "anti-vacuu: perechea D300 nu mai are niciun predicat comun"
+    assert conditii_neclasificate([p], CONDITII_CLASIFICATE) == []
+    for a, (clasa, ref) in CONDITII_CLASIFICATE[p].items():
+        assert clasa in ("sursă comună justificată", "duplicare voită pentru independență") and "test_" in ref, a
+
+
+def test_conditie_comuna_nejustificata_cade_chiar_cu_importuri_curate():
+    """Negativ pe fixtură: aceeași condiție, nejustificată, pe ambele căi — calea a doua nu importă modulul verificat (importuri curate),
+    dar garda de condiții e roșie; aceeași pereche fără condiția comună e verde."""
+    principal = 'cur.execute("SELECT f.id FROM facturi f WHERE COALESCE(f.storno_din_id, 0) = 0 AND f.directie = %s")'
+    verificare = 'import json\ncur.execute("SELECT sum(l.tva) FROM facturi f WHERE COALESCE(f.storno_din_id, 0) = 0")'
+    surse = {"core/zz_reconciliere.py": verificare, "core/zz.py": principal}.get
+    assert "import core.zz" not in verificare and "from core.zz" not in verificare
+    assert conditii_neclasificate([("core/zz_reconciliere.py", "core/zz.py")], {}, surse=surse) == [
+        "core/zz_reconciliere.py ~ core/zz.py: COALESCE(f.storno_din_id, 0) = 0"]
+    surse2 = {"core/zz_reconciliere.py": verificare.replace("storno_din_id, 0) = 0", "storno_din_id, -1) <> -1"), "core/zz.py": principal}.get
+    assert conditii_neclasificate([("core/zz_reconciliere.py", "core/zz.py")], {}, surse=surse2) == []

@@ -33,7 +33,7 @@ import scan_ds_verificator as scan  # noqa: E402
 
 # CLICHETE, măsurate pe `80cebd5` (30.08.2026). Fiecare e un PLAFON, nu o țintă.
 PLAFON_NEACOPERITE = 24
-PLAFON_FARA_ANCORA = 18
+PLAFON_FARA_ANCORA = 12   # [17.5-U757, AC691] 18 -> 12: șase reguli tratate nominal (patru ancorate, două mutate în «Preferințe»)
 PODEA_ACOPERITE = 5
 
 
@@ -120,8 +120,10 @@ def test_calibrare_o_ancora_absenta_iese_NEACOPERITA(tmp_path, monkeypatch):
     fabricată — cum a făcut prima lui formă, cu ancore generice — aici cade.
     """
     ds = tmp_path / "DESIGN_SYSTEM.md"
+    # [17.5-U757, AC691] ancora e REALĂ în aplicație (`ds-tabel-stiva`, static/stil.css), dar lipsește din verificatorul de probă: o
+    # denumire inventată (care nu există nicăieri în cod) nu mai e ancoră — ar ieși FĂRĂ ANCORĂ, nu NEACOPERITĂ (vezi testul de mai jos).
     ds.write_text("## 6. Proba\n\n- **Regula inventata (v9.9)**: obligatoriu prin "
-                  "`clasa-care-nu-exista-nicaieri`.\n", encoding="utf-8")
+                  "`ds-tabel-stiva`.\n", encoding="utf-8")
     verif = tmp_path / "verificator_conformitate.py"
     verif.write_text("# nimic despre regula aia\nX = 1\n", encoding="utf-8")
     monkeypatch.setattr(scan, "DS", str(ds))
@@ -168,3 +170,65 @@ def test_instrumentul_e_langa_garda():
     """Instrumentul trăiește în `scripts/`, garda în `core/`: dacă e mutat, aici se vede."""
     assert os.path.exists(os.path.join(_RAD, "scripts", "scan_ds_verificator.py"))
     assert io.open(os.path.join(_RAD, "DESIGN_SYSTEM.md"), encoding="utf-8").read().count("## ") > 20
+
+
+# ── [17.5-U757, AC691 / R104] cele 18 reguli fără ancoră, una câte una, înainte și după ─────────────────────────────────────────────────
+# (început-de-text, felul tratării în U757): „ancorată” = își numește acum artefactul real; „preferință” = mutată în cap. 29; „rămasă”.
+CELE_18 = [
+    ("Nicio clasă vizuală nouă", "rămasă"), ("Consecinta: in corpul panoului nu apare breadcrumb", "rămasă"),
+    ("**Plasarea erorii per-câmp (v2.30, G10)**", "rămasă"), ("3. **Când A vs când B.**", "rămasă"), ("5. **Domeniu.**", "rămasă"),
+    ("6. **Coexistență", "rămasă"), ("**Cota TVA la emitere (v2.11)**", "rămasă"), ("Mereu vertical, ordinea ROȘU", "rămasă"),
+    ("Culori canonice", "ancorată"), ("INTERZIS hex de card ad-hoc", "rămasă"), ("Margin/padding inline rămân valori literale", "preferință"),
+    ("Iconițele de card/UI folosesc EXCLUSIV", "ancorată"), ("Fiecare concept = o iconiță sugestivă distinctă", "preferință"),
+    ("Landing page (`pagina-*`, login)", "rămasă"), ("Orice casetă de conținut așezată direct", "ancorată"),
+    ("**Comentarii (`//`, `#`) și docstring-uri**", "rămasă"), ("**Orice listă care poate crește", "rămasă"),
+    ("Regulile 1-3 NU se cablează acum", "ancorată"),
+]
+
+
+def _gaseste(regs, inceput):
+    return [r for r in regs if r["text"].lstrip("-* ").startswith(inceput.lstrip("-* "))]
+
+
+def test_maparea_celor_18_inainte_si_dupa(masurat):
+    assert len(CELE_18) == 18
+    pref = scan.preferinte()
+    for inceput, fel in CELE_18:
+        gasite = _gaseste(masurat, inceput)
+        if fel == "preferință":
+            assert gasite == [] and len([p for p in pref if inceput in p["text"]]) == 1, inceput
+        elif fel == "ancorată":
+            assert len(gasite) == 1 and gasite[0]["stare"] != "FĂRĂ ANCORĂ" and gasite[0]["ancore"], (inceput, gasite)
+        else:
+            assert len(gasite) == 1 and gasite[0]["stare"] == "FĂRĂ ANCORĂ", (inceput, gasite)
+    assert sum(1 for _i, f in CELE_18 if f != "rămasă") == 6 == 18 - PLAFON_FARA_ANCORA
+    assert _cate(masurat, "FĂRĂ ANCORĂ") == PLAFON_FARA_ANCORA
+
+
+def test_nicio_regula_nu_dispare_din_socoteala(masurat):
+    """Celelalte categorii se numără și ele: totalul (reguli + preferințe) rămâne cel măsurat pe E (101)."""
+    assert len(masurat) + len(scan.preferinte()) == 101
+
+
+def test_regula_normativa_noua_fara_ancora_e_prinsa_iar_preferinta_numai_din_capitolul_ei(tmp_path, monkeypatch):
+    ds = tmp_path / "DESIGN_SYSTEM.md"
+    ds.write_text("## 6. Proba\n\n- Butonul de salvare trebuie să fie mereu albastru.\n\n"
+                  "## 29. Preferințe (nu norme)\n\n- Butonul de anulare trebuie să fie discret.\n", encoding="utf-8")
+    verif = tmp_path / "verificator_conformitate.py"
+    verif.write_text("X = 1\n", encoding="utf-8")
+    monkeypatch.setattr(scan, "DS", str(ds))
+    monkeypatch.setattr(scan, "VERIF", str(verif))
+    regs = scan.masoara()
+    assert [(r["cap"], r["stare"]) for r in regs] == [("6", "FĂRĂ ANCORĂ")]
+    assert [p["cap"] for p in scan.preferinte()] == ["29"]
+
+
+def test_o_denumire_inventata_nu_e_ancora(tmp_path, monkeypatch):
+    ds = tmp_path / "DESIGN_SYSTEM.md"
+    ds.write_text("## 6. Proba\n\n- Câmpul obligatoriu se marchează prin `marcaj-inventat-u757-xyz`.\n", encoding="utf-8")
+    verif = tmp_path / "verificator_conformitate.py"
+    verif.write_text("X = 1\n", encoding="utf-8")
+    monkeypatch.setattr(scan, "DS", str(ds))
+    monkeypatch.setattr(scan, "VERIF", str(verif))
+    (r,) = scan.masoara()
+    assert r["stare"] == "FĂRĂ ANCORĂ" and r["ancore"] == [] and r["ancore_inventate"] == ["marcaj-inventat-u757-xyz"]

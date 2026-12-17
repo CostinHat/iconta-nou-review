@@ -231,3 +231,69 @@ def test_CALIBRARE_articol_scos_e_ACUZAT_modificat_declarat_si_nota_adaugata_nu(
     nota.write_text(_html(("1", t1 + " (la 01-01-2026, Articolul 1 a fost completat)"), ("2", t2), ("3", t3)),
                     encoding="utf-8")
     assert not cc.pierderi_act(str(v), [str(nota)])
+
+
+# ── [17.5-U757, AC665 / CONFORMITATE R1] completitudinea anexelor, pe actele cu anexe ────────────────────────────────────────────────
+# Inventarul e scris de generator (`anaf_surse/gen_index.py::inventar_anexe`, cheia „anexe” din INDEX.json). Generatorul rulează la
+# import (scrie INDEX.json), deci aici se citesc cu `ast` numai constantele și funcțiile inventarului — ca TIP_FORMA în test_corpus_surse.
+def _inventar_din_generator():
+    import ast
+    src = io.open(os.path.join(CORPUS, "gen_index.py"), encoding="utf-8").read()
+    arbore = ast.parse(src)
+    pastrate = [n for n in arbore.body
+                if (isinstance(n, ast.FunctionDef) and n.name in ("_contine_anexa", "inventar_anexe"))
+                or (isinstance(n, ast.Assign) and any(getattr(t, "id", "") in ("DATA_INVENTAR_ANEXE", "MANIFEST_EXTERN", "ANEXE_LOCALE")
+                                                      for t in n.targets))]
+    assert len(pastrate) == 5, "inventarul anexelor nu se mai găsește în gen_index.py (%d noduri)" % len(pastrate)
+    ns = {"io": io, "json": json, "os": os}
+    exec(compile(ast.Module(body=pastrate, type_ignores=[]), "gen_index.py", "exec"), ns)
+    return ns
+
+
+def test_inventarul_anexelor_din_INDEX_e_cel_generat(monkeypatch):
+    monkeypatch.chdir(RAD)
+    ns = _inventar_din_generator()
+    idx = json.load(io.open(os.path.join(CORPUS, "INDEX.json"), encoding="utf-8"))
+    assert idx.get("anexe") == ns["inventar_anexe"](), "INDEX.json[anexe] diferă de generator: python anaf_surse/gen_index.py --doar-anexe"
+    rez = idx["anexe"]["rezumat"]
+    assert rez["numitor"] == len(idx["anexe"]["acte"]) and rez["numitor"] >= 70
+    assert rez["complete"] + len(rez["partiale"]) == rez["numitor"]
+
+
+def test_OMFP_2634_2015_cu_toate_cele_patru_anexe_e_complet(monkeypatch):
+    monkeypatch.chdir(RAD)
+    act = _inventar_din_generator()["inventar_anexe"]()["acte"]["OMFP 2634/2015"]
+    assert (act["stare"], act["anexe_cerute"], act["lipsa"]) == ("complet", [1, 2, 3, 4], [])
+    assert "Anexele nr. 1 - 4 fac parte integrantă" in act["sursa_numarului"]
+
+
+def test_OPANAF_394_2017_e_partial_cu_lipsurile_numite(monkeypatch):
+    monkeypatch.chdir(RAD)
+    act = _inventar_din_generator()["inventar_anexe"]()["acte"]["OPANAF 394/2017"]
+    assert act["stare"] == "parțial"
+    assert act["lipsa"] == ["ordinul (lipsește din corpus)", "anexa 1"]
+    assert act["data_inventarului"] and act["sursa_inventarului"]
+
+
+def test_anexa_retrasa_face_actul_partial(tmp_path, monkeypatch):
+    """Pe o copie a celor patru fișiere OMFP 2634/2015, fără anexa nr. 2 (ordinul rămâne): actul devine parțial, cu „anexa 2” lipsă."""
+    import shutil
+    monkeypatch.chdir(RAD)
+    ns = _inventar_din_generator()
+    for f in ("omfp_2634_2015.txt", "omfp_2634_2015_anexa1_norme_generale.txt", "omfp_2634_2015_anexa3_modele.txt"):
+        shutil.copy(os.path.join(CORPUS, f), tmp_path / f)
+    locale = {"OMFP 2634/2015": ns["ANEXE_LOCALE"]["OMFP 2634/2015"]}
+    rez = ns["inventar_anexe"](surse=str(tmp_path), manifest=str(tmp_path / "fara.json"), locale=locale)
+    act = rez["acte"]["OMFP 2634/2015"]
+    assert (act["stare"], act["lipsa"]) == ("parțial", ["anexa 2"])
+    shutil.copy(os.path.join(CORPUS, "omfp_2634_2015_anexa2_norme_specifice.txt"), tmp_path / "omfp_2634_2015_anexa2_norme_specifice.txt")
+    assert ns["inventar_anexe"](surse=str(tmp_path), manifest=str(tmp_path / "fara.json"), locale=locale)["acte"]["OMFP 2634/2015"]["stare"] == "complet"
+
+
+def test_manifest_indisponibil_nu_da_statut_complet(tmp_path, monkeypatch):
+    monkeypatch.chdir(RAD)
+    ns = _inventar_din_generator()
+    rez = ns["inventar_anexe"](manifest=str(tmp_path / "manifest_lipsa.json"))
+    assert not [k for k, a in rez["acte"].items() if a["populatie"] == "import extern FiscalOS"]
+    nev = rez["rezumat"]["neverificate"]
+    assert nev and "NEVERIFICATĂ" in nev["motiv"] and len(nev["fisiere_de_anexa_in_corpus"]) >= 30

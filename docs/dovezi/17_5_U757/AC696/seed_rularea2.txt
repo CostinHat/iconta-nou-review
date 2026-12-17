@@ -1,0 +1,25 @@
+cabinet firm_id=1968 user_id=1968
+  M1  cui=95138914 schema=tenant_002 (nou=False) regim=micro tva=False per=T ic=False
+  M2  cui=95141537 schema=tenant_003 (nou=False) regim=micro tva=True per=T ic=False
+  P1  cui=95275466 schema=tenant_004 (nou=False) regim=profit tva=True per=L ic=True
+  P2  cui=95363126 schema=tenant_005 (nou=False) regim=profit tva=True per=T ic=False
+  N1  cui=95451848 schema=tenant_006 (nou=False) regim=micro tva=False per=T ic=True
+  S1  cui=95687300 schema=tenant_007 (nou=False) regim=profit tva=True per=L ic=False
+  S2  cui=95775518 schema=tenant_008 (nou=False) regim=profit tva=True per=L ic=False
+  S3  cui=95873249 schema=tenant_009 (nou=False) regim=micro tva=False per=T ic=False
+  NR1 cui=95904434 schema=tenant_010 (nou=False) regim=profit tva=True per=L ic=False
+  T1  cui=96385785 schema=tenant_011 (nou=False) regim=micro tva=False per=T ic=False
+  T2  cui=96516171 schema=tenant_012 (nou=False) regim=micro tva=True per=T ic=False
+coerenta R3:
+  T1  P1->M2    total=60500    deja prezent
+  T2  P1->P2    total=96800    deja prezent
+  T3  M1->P1    total=8000     deja prezent
+  T4  NR1->P1   total=36300    deja prezent
+  T5  S3->P1    total=27000    deja prezent
+  T6  P2->S1    total=40000    deja prezent
+  T7  P1->S4    total=72600    deja prezent
+achizitii IC externe (D390):
+  P1  IC<-DE136695976  val=15000    deja prezent
+d301_operatiuni (D301):
+  N1  d301 INV-DE-77   val=10500    deja prezent
+OK.

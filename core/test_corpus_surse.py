@@ -168,3 +168,106 @@ def test_fisierele_de_evidenta_ale_corpusului_n_au_sursa():
     rele = {k: (v.get("sursa"), v.get("forma")) for k, v in m["fisiere"].items()
             if k.lower().endswith((".json", ".py", ".md", ".sha256")) and (v.get("sursa") or v.get("forma"))}
     assert not rele, "fișiere de evidență cu sursă/formă atribuite: %s" % rele
+
+
+# ── [17.5-U757, AC667 / AC668 — R4, R5] forma sursei la FOLOSIRE ─────────────────────────────────────────────────────────────────────
+# `core.common.cota_curenta` (modul strict R4) și `core.common.citire_cu_forma` (citirea admisă, cu avertismentul la consumator).
+# Consumatorul real al probei: `core/intrastat.py::prag_intrastat` citește `plafon_intrastat`, a cărui sursă e Ordinul INS 1604/2025,
+# forma lui la data publicării (TIP_FORMA: forma_la_data) — art. 1: 1.000.000 lei pe expedieri și 1.000.000 lei pe introduceri, anul 2026.
+import datetime as _dt
+import io
+
+import pytest
+
+RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def test_plafon_intrastat_curent_strict_la_15_12_2026_e_refuzat():
+    from core import common as c
+    with pytest.raises(c.ValoareCurentaNeconfirmata) as e:
+        c.cota_curenta("plafon_intrastat", _dt.date(2026, 12, 15))
+    assert "ordin_1604_2025_intrastat_mo.txt" in str(e.value) and "forma_la_data" in str(e.value)
+    assert e.value.forma["tip_forma"] == "forma_la_data"
+
+
+def test_plafon_intrastat_citirea_admisa_ajunge_la_consumator_cu_avertisment():
+    from decimal import Decimal
+    from core import common as c, intrastat
+    val, temei, avert = c.citire_cu_forma("plafon_intrastat", _dt.date(2026, 12, 15))
+    assert val == Decimal("1000000") and intrastat.prag_intrastat(_dt.date(2026, 12, 15)) == val   # același registru, aceeași valoare
+    assert "ordin_1604_2025_intrastat_mo.txt" in avert and "01.01.2026" in avert and "nu e confirmată pe o formă la zi" in avert
+
+
+def test_valoarea_istorica_din_forma_ei_trece_in_modul_strict():
+    """Citirea istorică legitimă rămâne: 10 % la 01.06.2025 vine din OUG 156/2024 (forma la data ei) și are succesor (16 % din 2026)."""
+    from decimal import Decimal
+    from core import common as c
+    val, _t = c.cota_curenta("impozit_dividend", _dt.date(2025, 6, 1))
+    assert val == Decimal("0.10")
+    assert c.citire_cu_forma("impozit_dividend", _dt.date(2025, 6, 1))[2] is None
+
+
+def test_forma_la_zi_nu_poarta_avertisment():
+    from core import common as c
+    assert c.forma_sursei(c.cota("tva_standard", _dt.date(2026, 12, 15))[1])["tip_forma"] == "consolidat_la_zi"
+    assert c.citire_cu_forma("tva_standard", _dt.date(2026, 12, 15))[2] is None
+
+
+def test_nota_sursei_ajunge_la_consumator_si_refuza_strict(monkeypatch):
+    """Al doilea tip de marcaj (nota de incompletitudine). Niciun Temei din cod nu arată azi spre unul dintre cele trei fișiere cu notă
+    (măsurat 17.12.2026), deci proba e pe consumatorul real al lui plafon_intrastat, cu nota pusă pe sursa lui în cache."""
+    from core import common as c
+    forme = dict(c._forme_corpus())
+    forme["ordin_1604_2025_intrastat_mo.txt"] = {"tip_forma": "consolidat_la_zi", "nota": "probă: act incomplet"}
+    monkeypatch.setattr(c, "_FORME_CORPUS", forme)
+    assert "nota sursei ordin_1604_2025_intrastat_mo.txt: probă: act incomplet" in c.citire_cu_forma("plafon_intrastat", _dt.date(2026, 12, 15))[2]
+    with pytest.raises(c.ValoareCurentaNeconfirmata, match="poartă nota"):
+        c.cota_curenta("plafon_intrastat", _dt.date(2026, 12, 15))
+
+
+def etichete_la_zi_fara_suport(forme, rad=RAD):
+    """Fișierele etichetate consolidat_la_zi fără niciun semn al consolidării (în nume sau în text)."""
+    rele = []
+    for f, m in sorted(forme.items()):
+        if m.get("tip_forma") != "consolidat_la_zi":
+            continue
+        p = os.path.join(rad, "anaf_surse", f)
+        t = io.open(p, encoding="utf-8", errors="replace").read().lower() if os.path.exists(p) else ""
+        if "consolidat" not in f and "consolidat" not in t and "actualizat" not in t:
+            rele.append(f)
+    return rele
+
+
+def test_eticheta_la_zi_are_suport_documentar():
+    from core import common as c
+    assert etichete_la_zi_fara_suport(c._forme_corpus()) == []
+
+
+def test_eticheta_schimbata_fara_suport_cade():
+    from core import common as c
+    forme = dict(c._forme_corpus())
+    forme["ordin_1604_2025_intrastat_mo.txt"] = {"tip_forma": "consolidat_la_zi"}
+    assert etichete_la_zi_fara_suport(forme) == ["ordin_1604_2025_intrastat_mo.txt"]
+
+
+def test_importul_registrului_nu_citeste_discul_iar_formele_se_citesc_o_data():
+    import subprocess
+    import sys
+    cod = ("import time, datetime as d; t=time.perf_counter(); import core.common as c; t1=time.perf_counter(); "
+           "print(c._FORME_CORPUS is None); c.citire_cu_forma('plafon_intrastat', d.date(2026,12,15)); t2=time.perf_counter(); "
+           "f=c._FORME_CORPUS; [c.citire_cu_forma('plafon_intrastat', d.date(2026,12,15)) for _ in range(1000)]; t3=time.perf_counter(); "
+           "print(c._FORME_CORPUS is f, round(t1-t, 4), round(t2-t1, 4), round((t3-t2)/1000, 6))")
+    r = subprocess.run([sys.executable, "-c", cod], cwd=RAD, capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=RAD))
+    linii = r.stdout.split()
+    assert linii[0] == "True", r.stdout + r.stderr          # nicio citire a formelor la import
+    assert linii[1] == "True"                                 # aceeași memorie după 1000 de citiri: discul nu se recitește
+    assert float(linii[4]) < 0.005, "o citire cu formă costă %s s" % linii[4]
+
+
+def test_marcajul_ajunge_la_punctul_normal_de_citire_al_consumatorului_real():
+    """`core/intrastat.py::prag_intrastat` citește `cota("plafon_intrastat", la_data=…)`: Temeiul întors poartă marcajul formei; o formă la
+    zi (`tva_standard`) nu poartă nimic. Consumatorii celorlalte șapte valori curente refuzate strict: docs/dovezi/17_5_U757/AC667/inventar_surse.tsv."""
+    from core import common as c
+    _v, t = c.cota("plafon_intrastat", la_data=_dt.date(2026, 12, 15))
+    assert "ordin_1604_2025_intrastat_mo.txt" in t.avertisment_forma and "forma_la_data" in t.avertisment_forma
+    assert c.cota("tva_standard", la_data=_dt.date(2026, 12, 15))[1].avertisment_forma is None
