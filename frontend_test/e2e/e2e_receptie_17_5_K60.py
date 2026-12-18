@@ -63,7 +63,9 @@ def test_AC831_previzualizare_pe_un_iban(scena):
     w=window(pg)
     w.locator('#bk-carduri [data-card="conturi"]').click()
     w.get_by_text("5121.01",exact=True).click()
-    btn=w.get_by_role("button",name=re.compile("Reatribuie notele",re.I))
+    # [17.5-T] actualizat la [17.5-K62, AC905] «Reatribuie notele» stă și la deschiderea ferestrei (static/js/ecrane/firme.js, #cb-reatribuie-intrare):
+    # previzualizarea AC831 pornește din butonul contului ales («Reatribuie notele contului …», #cb-reatribuie)
+    btn=w.get_by_role("button",name=re.compile("Reatribuie notele contului",re.I))
     expect(btn).to_be_visible(timeout=2000)
     btn.click()
     expect(w).to_contain_text("31,00")

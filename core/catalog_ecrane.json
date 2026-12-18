@@ -4733,14 +4733,14 @@
     "regim": "ambele",
     "grup": "rapoarte",
     "grup_titlu": "Rapoarte și consultanță",
-    "titlu": "Rapoarte",
-    "desc": "Balanță, fișa contului, jurnale, parteneri, scadențar, stocuri, salarii, mijloace fixe; Excel și PDF",
+    "titlu": "Rapoarte comerciale",
+    "desc": "Vânzări pe partener, încasări, fișă client; balanța, jurnalele, fișele, scadențarul, stocurile, salariile, mijloacele fixe, cu Excel și PDF",
     "cuvinte": [],
     "surse_ui": [
      "firme.js/optiuni/rapoarte"
     ],
     "surse_actiuni": [
-     "firme.js|meniuFirma|fereastra|deschide:Rapoarte",
+     "firme.js|meniuFirma|fereastra|deschide:Rapoarte comerciale",
      "rapoarte_firma.js|legaListaRapoarte|fereastra|deschide:r.titlu",
      "rapoarte_firma.js|ecranRaport|control|#rfm-aplica",
      "rapoarte_firma.js|ecranRaport|control|#rfm-excel",

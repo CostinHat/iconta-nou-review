@@ -16,7 +16,7 @@ frontend_test/e2e/e2e_butoane_la_loc_17_5_F.py	7e0c260ab9b03f7f015a1ac2db83e4110
 frontend_test/e2e/e2e_de_validat_17_5_G.py	6dcc78fe03a95e9039bc974e2d3ebf5362237f267eb7f89bdc0cbbc07fe15ca1	1	python -m pytest -q frontend_test/e2e/e2e_de_validat_17_5_G.py
 frontend_test/e2e/e2e_piese_17_5_H2.py	10f326f2fb8d19f113ea4d7ec200702b5cb3e46edda1065c5ba5f8128ac5bbcc	1	python -m pytest -q frontend_test/e2e/e2e_piese_17_5_H2.py
 frontend_test/e2e/e2e_bara_jos.py	54de6f675ac4c76fc682366244790c762b3d649a95580ce3a591711a8fb2e907	1	python -m pytest -q frontend_test/e2e/e2e_bara_jos.py
-frontend_test/e2e/e2e_ferestre_17_5_O.py	817f6838ea94bbc41aeb9c569381ca2d3f94fa568dd744857da305b8d8f843c7	1	python -m pytest -q frontend_test/e2e/e2e_ferestre_17_5_O.py
+frontend_test/e2e/e2e_ferestre_17_5_O.py	c9295b55cfb4be1ab2e336788494f119123ac41d80cd9519bcd79279ca7fa21b	1	python -m pytest -q frontend_test/e2e/e2e_ferestre_17_5_O.py
 frontend_test/e2e/e2e_d300_ciorne_17_5_W.py	1ba66348463db153c26c5dad3eace732f00ca9e5a35bbe49546bea4eda6be038	1	python -m pytest -q frontend_test/e2e/e2e_d300_ciorne_17_5_W.py
 frontend_test/e2e/e2e_pilot_17_5_S.py	1650d7af33117e79c595b546ecd6c3a6ebf7fec5484f32238ef3c9acc731fe11	1	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_S.py
 frontend_test/e2e/e2e_texte_17_5_I.py	15aeb13b2286b7022a00979e1d66f82a34dffbce069dfce0bd461e80c51a0060	1	python -m pytest -q frontend_test/e2e/e2e_texte_17_5_I.py

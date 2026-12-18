@@ -130,7 +130,7 @@
    "id": "a.23",
    "pas": "a",
    "operator": "egal",
-   "valoare": "Rapoarte,Hotărâri AGA,Consultanță fiscală",
+   "valoare": "Rapoarte comerciale,Hotărâri AGA,Consultanță fiscală",
    "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra #fgc-rapoarte .firme-optiune-titlu|text"
   },
   {
@@ -326,7 +326,7 @@
    "id": "e.14",
    "pas": "e",
    "operator": "egal",
-   "valoare": "Rapoarte",
+   "valoare": "Rapoarte comerciale",
    "cheie": "dom:.fereastra-overlay:not(.fundal) .fereastra #fgc-rapoarte .firme-optiune-titlu|text"
   },
   {

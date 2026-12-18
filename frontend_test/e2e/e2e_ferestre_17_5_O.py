@@ -254,16 +254,13 @@ def _stabilitate(rele, pg, parcurs):
     for nume in EXPORT_F1:
         parcurs.firma(pg, F1)
         pg.evaluate("() => document.querySelectorAll('.fereastra-overlay:not(.fundal) .firme-grup-btn[aria-expanded=false]').forEach(b => b.click())")
-        # [17.5-T] actualizat la [17.5-K62, AC609] vederea comercială se deschide din cardul «Rapoarte» (grupul „Rapoarte și consultanță”), cu
-        # «Rapoarte comerciale» din lista rapoartelor (static/js/ecrane/rapoarte_firma.js, #rfm-comerciale); celelalte ferestre, din cardul cu numele lor
-        card = "Rapoarte" if nume == "Rapoarte comerciale" else nume
-        sel = pg.evaluate("""(nume) => { const c = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) button[id^="fa-"]')].find(b => (b.innerText || '').trim().split('\\n')[0].trim() === nume); return c ? c.id : ''; }""", card)
+        # [17.5-T] actualizat la [17.5-K63, AC609] cardul «Rapoarte comerciale» (mutat în grupul „Rapoarte și consultanță”) deschide vederea
+        # comercială, cu lista celor 11 rapoarte deasupra (static/js/ecrane/firme.js, #fa-rapoarte): fereastra se deschide din cardul cu numele ei, ca la bază
+        sel = pg.evaluate("""(nume) => { const c = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) button[id^="fa-"]')].find(b => (b.innerText || '').trim().split('\\n')[0].trim() === nume); return c ? c.id : ''; }""", nume)
         if not sel:
             rele.append("AC183: cardul «%s» nu s-a găsit pe F1" % nume)
             continue
         pg.click(TOP + "#" + sel, timeout=10000)
-        if nume == "Rapoarte comerciale":
-            pg.click(TOP + "#rfm-comerciale", timeout=10000)
         pg.wait_for_timeout(3000)   # fereastra se așază: date încărcate, bara construită
         n = pg.evaluate(JS_MODIFICARI_BARA, 1500)
         if n != 0:

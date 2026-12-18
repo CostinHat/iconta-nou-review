@@ -8,8 +8,9 @@ import { api, esc, bani, dataRo, dataIso, semnAjutor, eroareCamp, curataEroriCam
 const LISTA = "/rapoarte-comerciale";
 
 // Fereastra «Rapoarte»: lista rapoartelor (un buton pe raport, cu titlul și descrierea) și intrarea în rapoartele comerciale.
-// [17.5-K63, AC609] Cardul «Rapoarte» din fereastra firmei deschide vederea comercială (ca înainte de AC609: totalurile ei rămân în vedere),
-// iar sus, sub titlu, stă lista celor 11 rapoarte ale contabilului; «Rapoarte comerciale» aduce în vedere secțiunea comercială de dedesubt.
+// [17.5-K63, AC609] Cardul «Rapoarte comerciale» din grupul „Rapoarte și consultanță” deschide vederea comercială (ca înainte de AC609: totalurile
+// și «Descarcă PDF» rămân ale ei), iar sus, sub titlu, stă lista celor 11 rapoarte ale contabilului; «Rapoarte comerciale» din listă aduce în
+// vedere secțiunea comercială de dedesubt.
 export function listaRapoarteHtml() {
   return `<nav class="rc-vederi rfm-lista" id="rfm-lista" aria-label="Rapoartele contabilului">${CATALOG.map((r) =>
     `<button type="button" class="buton-secundar" data-raport="${esc(r.cheie)}" title="${esc(r.desc)}" data-fara-actiune="navigare: deschide raportul">${esc(r.titlu)}</button>`).join(" ")}

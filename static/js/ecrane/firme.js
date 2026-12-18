@@ -96,7 +96,7 @@ import { ecranRip } from "./rip_ecran.js?v=ae8632505a";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza, legaturiNote } from "./coada_trimite.js?v=e98a682cd6";  /* [C11, 07.10.2026] bilanțul prin coadă */
 import { ecranOperatiuni } from "./operatiuni_ecran.js?v=b09b9a89b8";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F5, funcția 502]
-import { listaRapoarteHtml, legaListaRapoarte } from "./rapoarte_firma.js?v=db2a721e80";   // [17.5-K62, AC609] «Rapoarte» din fereastra firmei
+import { listaRapoarteHtml, legaListaRapoarte } from "./rapoarte_firma.js?v=76e6470f33";   // [17.5-K62, AC609] «Rapoarte» din fereastra firmei
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] șirul de carduri-rezumat de sub titlu
 import { ecranBorderou } from "./borderou_ecran.js?v=49b400e0ca";   /* [lotul 11, 450 / pct.23] borderoul de achiziție, lângă NIR */
 import { ecranEtransport } from "./etransport_ecran.js?v=20c93b6ac0";
@@ -731,8 +731,9 @@ function meniuFirma(corp, nav, t) {
     { cheie: "import", regim: "ambele", grup: "configurare", titlu: "Import date", desc: "Toate straturile de migrare, pentru aceast\u0103 firm\u0103",
       ...CULORI_CARD.albastru,
       icon: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>', activ: true },
-    // [17.5-K62, AC609] «Rapoarte»: rapoartele comerciale, cu lista celor 11 rapoarte ale contabilului deasupra (`rapoarte_firma.js`, 17.5-K63)
-    { cheie: "rapoarte", regim: "ambele", grup: "rapoarte", titlu: "Rapoarte", desc: "Balanță, fișa contului, jurnale, parteneri, scadențar, stocuri, salarii, mijloace fixe; Excel și PDF",  // rap_com_v1
+    // [17.5-K62, AC609] «Rapoarte comerciale», mutat în grupul „Rapoarte și consultanță”, cu lista celor 11 rapoarte ale contabilului (`rapoarte_firma.js`):
+    // [17.5-K63] titlul ferestrei rămâne «Rapoarte comerciale» (cadru.js::EXPORT_PDF, harta barei de jos: «Descarcă PDF» e acțiunea ferestrei)
+    { cheie: "rapoarte", regim: "ambele", grup: "rapoarte", titlu: "Rapoarte comerciale", desc: "Vânzări pe partener, încasări, fișă client; balanța, jurnalele, fișele, scadențarul, stocurile, salariile, mijloacele fixe, cu Excel și PDF",  // rap_com_v1
       ...CULORI_CARD.violet,
       icon: '<path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/>', activ: true },
     // [17.5-K62, AC609] «Hotărâri AGA» al firmei: distribuirea dividendelor din Decontări asociați (aceeași funcție ca lista cabinetului, F275)
@@ -923,9 +924,9 @@ function meniuFirma(corp, nav, t) {
   const bReg321 = corp.querySelector("#fa-registre321");  // [lista 3] cele doua registre din normele art. 321
   if (bReg321) bReg321.addEventListener("click", () => { nav.deschide("Registre art. 321", (c2) => ecranRegistre321(c2, nav, t), { lat: "larg" }); });
   const bRapoarte = corp.querySelector("#fa-rapoarte");  // rap_com_v1
-  // [17.5-K63, AC609] «Rapoarte» deschide rapoartele comerciale (intrarea mutată în grupul „Rapoarte și consultanță”), cu lista celor 11
+  // [17.5-K63, AC609] «Rapoarte comerciale» (intrarea mutată în grupul „Rapoarte și consultanță”) deschide vederea comercială, cu lista celor 11
   // rapoarte ale contabilului deasupra; fiecare raport se deschide din listă
-  if (bRapoarte) bRapoarte.addEventListener("click", () => { nav.deschide("Rapoarte", (c2) => ecranRapoarte(c2, nav, t), { lat: "larg" }); });
+  if (bRapoarte) bRapoarte.addEventListener("click", () => { nav.deschide("Rapoarte comerciale", (c2) => ecranRapoarte(c2, nav, t), { lat: "larg" }); });
   const bHotarari = corp.querySelector("#fa-hotarari");
   if (bHotarari) bHotarari.addEventListener("click", () => nav.deschide("Operațiuni speciale", (c2) => ecranOperatiuni(c2, nav, t, { op: "asociati", operatie: "dividend" })));
   const bRegistratura = corp.querySelector("#fa-registratura");  // registratura_v1
@@ -9092,9 +9093,8 @@ async function ecranRapoarte(corp, nav, t) {
     const optParteneri = (d.parteneri || []).map((p) =>
       `<option value="${esc(p.cui)}"${p.cui === fisaCui ? " selected" : ""}>${esc(p.nume)}</option>`).join("");
     corp.innerHTML = `
-      <h2 class="pf-titlu">Rapoarte ${semnAjutor("F145")}</h2>
+      <h2 class="pf-titlu">Rapoarte comerciale ${semnAjutor("F144")}</h2>
       ${listaRapoarteHtml()}
-      <h3 class="pf-subtitlu">Rapoarte comerciale ${semnAjutor("F144")}</h3>
       <div class="rezumat-fix"><p class="pf-intro">Anul ${an}
         <button class="buton-secundar" id="r-prev" style="margin-left:12px">← an</button>
         <button class="buton-secundar" id="r-next">an →</button></p></div>   <!-- [lotul 10, 421 / 424, DS cap.9 v2.97 pct.5] anul rămâne sus -->
