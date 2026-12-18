@@ -1221,7 +1221,7 @@ def test_AC886_avans_cu_document_justificativ(pagina,srl,document):
 
 
 def test_AC886_justificativ_ulterior_corectia_este_urmarita(pagina,srl):
-    from core import reconciliere_api, jurnal_api, facturi_api, contare_facturi, ajustari_fiscale
+    from core import reconciliere_api, jurnal_api, facturi_api, contare_facturi, ajustari_fiscale, repo_ajustari_fiscale
     schema, ctx=srl["schema"],operator_sintetic()
     with db.get_conn(schema) as cn, cn.cursor() as cur:
         profil(cur,"profit")
@@ -1259,8 +1259,20 @@ def test_AC886_justificativ_ulterior_corectia_este_urmarita(pagina,srl):
         legatura=cur.fetchone()[0]["corectie_justificata"]
         assert (legatura["original_id"],legatura["factura_id"],legatura["motiv"])==(nid,factura["factura_id"],motiv)
         sid, decont=legatura["storno_id"],legatura["decont_id"]
-        for ident in (sid,decont):
-            assert jurnal_api.valideaza(cn,schema,ident)["ok"]
+        def p33_net():
+            randuri = ajustari_fiscale.lista(cur,schema,2026)
+            lista = sum(Decimal(a["suma"]) for a in randuri if a["rand"] == "P33" and a["in_calcul"])
+            cumulat = dict(repo_ajustari_fiscale.cumulat(cur, schema, 2026, 4))
+            return lista, cumulat.get("P33", Decimal("0"))
+
+        cur.execute("SELECT id,status FROM inregistrari WHERE id=ANY(%s)",([sid,decont],))
+        assert dict(cur.fetchall()) == {sid:"ciorna", decont:"ciorna"}
+        assert p33_net() == (Decimal("65"), Decimal("65")), "Ciorna de storno a scos prematur 65 lei din P33"
+        assert jurnal_api.valideaza(cn,schema,sid)["ok"]
+        assert p33_net() == (0, 0), "Stornarea validată trebuie să neutralizeze exact cei 65 lei"
+        jurnal_api.valideaza(cn,schema,sid)
+        assert p33_net() == (0, 0), "Reluarea validării a aplicat corecția P33 a doua oară"
+        assert jurnal_api.valideaza(cn,schema,decont)["ok"]
         cur.execute("SELECT cont_debit,cont_credit,suma FROM inregistrari_linii WHERE inregistrare_id=ANY(%s) ORDER BY suma",([sid,decont],))
         assert cur.fetchall()==[("6588","542",-65),("401","542",65)]
         cur.execute("SELECT status FROM inregistrari WHERE id=%s",(nid,))

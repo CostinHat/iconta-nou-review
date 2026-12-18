@@ -789,7 +789,7 @@ def fara_document(conn, schema, tenant_id, linie_id, user_id, motiv):
 #  • factura adusă DUPĂ ce plata a fost trecută la «fără document justificativ» (6588 = 542, P33): «Document justificativ adus ulterior» pe
 #    rândul liniei din Bancă scrie, cu motiv, stornarea notei 6588 = 542 și decontul 401 = 542 pe furnizorul facturii, ciorne legate de linia
 #    extrasului și de nota inițială (`alocari.corectie_justificata`); nota inițială rămâne neschimbată, iar ajustarea P33 a ei iese din calcul o
-#    singură dată (cheltuiala are acum document — OMFP 2634/2015, anexa 1 pct.2; motivul nedeductibilității din CF art.25 alin.(1) a căzut).
+#    singură dată, la validarea stornării (cheltuiala are acum document — OMFP 2634/2015, anexa 1 pct.2; motivul nedeductibilității din CF art.25 alin.(1) a căzut).
 def _avans_deschis(cur, schema, l):
     """Nota 542 = 512x a liniei `l` (rând dict), dacă avansul e încă nedecontat; altfel None."""
     al = l.get("alocari") or {}
@@ -860,7 +860,8 @@ def documente_justificative(conn, schema):
 
 def corectie_documentata(conn, schema, tenant_id, linie_id, user_id, factura_id, motiv):
     """[17.5-K63, AC886] Factura adusă după «fără document justificativ»: stornarea notei 6588 = 542 și decontul 401 = 542 pe furnizor,
-    ciorne legate de linie și de nota inițială; ajustarea P33 a notei inițiale iese din calcul. -> {inregistrari, mesaj} sau {eroare}."""
+    ciorne legate de linie și de nota inițială; ajustarea P33 a notei inițiale iese din calcul la validarea stornării ([17.5-K64],
+    `repo_ajustari_fiscale._stornata_validat`). -> {inregistrari, mesaj} sau {eroare}."""
     from core import contare_facturi as _cf
     from core import pdf_util as _pu
     motiv = " ".join(str(motiv or "").split())
@@ -914,25 +915,26 @@ def corectie_documentata(conn, schema, tenant_id, linie_id, user_id, factura_id,
         did = cur.fetchone()["id"]
         cur.execute(f"""INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, partener_cui, partener_nume)
                         VALUES (%s,'401','542',%s,%s,%s)""", (did, suma, f["tert_cui"], f["tert_nume"]))
-        # ajustarea P33 a notei inițiale iese din calcul o singură dată: plata are acum document justificativ (fără ajustare negativă:
-        # `ajustari_fiscale.suma > 0`); rândul scos rămâne în legătura liniei și în audit
-        cur.execute(f"DELETE FROM {schema}.ajustari_fiscale WHERE inregistrare_id = %s AND rand = %s RETURNING id, suma",
+        # [17.5-K64, AC886] ajustarea P33 a notei inițiale rămâne în tabel, cu identitatea ei: iese din calcul (D100 / D101, registrul) o
+        # singură dată, numai când stornarea legată aici (`storno_id`) e validată — `repo_ajustari_fiscale._stornata_validat`; cât stornarea
+        # e ciornă, P33 păstrează suma (fără ajustare negativă: `ajustari_fiscale.suma > 0`)
+        cur.execute(f"SELECT id, suma FROM {schema}.ajustari_fiscale WHERE inregistrare_id = %s AND rand = %s ORDER BY id",
                     (orig["id"], RAND_FARA_DOCUMENT))
-        scoase = [dict(id=r["id"], suma=str(r["suma"])) for r in cur.fetchall()]
+        legate = [dict(id=r["id"], suma=str(r["suma"])) for r in cur.fetchall()]
         cur.execute(f"SELECT {schema}.eticheta_nota(%s) AS e", (sid,))
         et_s = cur.fetchone()["e"]
         cur.execute(f"SELECT {schema}.eticheta_nota(%s) AS e", (did,))
         et_d = cur.fetchone()["e"]
         al["corectie_justificata"] = {"original_id": orig["id"], "factura_id": f["id"], "factura": nr_f, "motiv": motiv, "storno_id": sid,
-                                      "decont_id": did, "etichete": "%s, %s" % (et_s, et_d), "ajustari_scoase": scoase, "suma": str(suma)}
+                                      "decont_id": did, "etichete": "%s, %s" % (et_s, et_d), "ajustari_legate": legate, "suma": str(suma)}
         cur.execute(f"UPDATE {schema}.extras_linii SET alocari = %s WHERE id = %s", (json.dumps(al, default=str), linie_id))
         cur.execute("INSERT INTO public.audit_log (user_id, tenant_id, actiune, entitate, entitate_id, detalii) VALUES (%s,%s,%s,%s,%s,%s)",
                     (user_id, tenant_id, "corectie_documentata_banca", "extras_linie", linie_id, json.dumps(dict(
-                        original=orig["id"], storno=sid, decont=did, factura=f["id"], motiv=motiv, suma=str(suma), ajustari_scoase=scoase),
+                        original=orig["id"], storno=sid, decont=did, factura=f["id"], motiv=motiv, suma=str(suma), ajustari_legate=legate),
                         ensure_ascii=False)))
     return {"inregistrari": [sid, did],
             "mesaj": ("S-au scris ciornele %s (stornarea notei %s) și %s (401 = 542, %s lei, factura %s). Nota %s rămâne neschimbată, iar "
-                      "plata nu mai e la cheltuielile nedeductibile (D101 rd.33). Validează cele două note în Registrul jurnal."
+                      "plata iese de la cheltuielile nedeductibile (D101 rd.33) când validezi stornarea. Validează cele două note în Registrul jurnal."
                       % (et_s, et_orig, et_d, _pu.bani(suma), nr_f, et_orig))}
 
 
