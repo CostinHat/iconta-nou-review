@@ -2,10 +2,12 @@ Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de l
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
 ## LOTUL 17.5-U757 — 27 de poziții de unelte și metodă, pe G4 publicat (c3640454)
-- STARE (17.12.2026, seara): pozițiile lucrate pe ramura `lucru/lot17-5u757`, worktree `~/iconta_lot17_5u757`; baza nativă U757 pe E; impactul pe E în `~/lant_U757/E` (Postgres privat 55432, copia f16f7faf); dovezile în `docs/dovezi/17_5_U757/` și `~/dovezi_17_5_U757/`.
+- STARE (18.12.2026, ~03:1x): poarta 2 VERDE pe C4 ef3092ae8a38d0649a531fcf6a9b7abfc92bb571 (3.070 de teste; regresie 0; 40 / 556 / 28 / 7.243 s); poarta 1 pe C3 833c71aa ROȘU numai «invalid» 3. Publicarea prin publicatorul de pe E (`sh ~/backup_17_5_U757/scripts/publica_lot.sh`), fără migrare.
+- Pozițiile lucrate pe ramura `lucru/lot17-5u757`, worktree `~/iconta_lot17_5u757`; baza nativă U757 pe E; impactul pe E în `~/lant_U757/E` (Postgres privat 55432, copia f16f7faf); dovezile în `docs/dovezi/17_5_U757/` și `~/dovezi_17_5_U757/`.
 - Rezolvate: AC700, AC669, AC679, AC696, AC820, AC821, AC822. Parțiale peste prag: AC709, AC710, AC683, AC684, AC670, AC678, AC665, AC667, AC668, AC673, AC675, AC676, AC689, AC691, AC692, AC701. Sub prag / neîncepute: AC819, AC699, AC823, AC887 (motivele la DEFICIENTE «Lotul 17.5-U757»).
 - Activări după publicare: AC700 (verdictul pe ambele destinații) e opozabil de la lotul următor; U757 însuși se publică prin publicatorul de pe E (`~/backup_17_5_U757/scripts/publica_lot.sh`).
-- Deschise: C416 (sub-invalidare supervizor_cache / firma_rezumat), C417, C418. Următorul C liber: C419.
+- Deschise: C416 (sub-invalidare supervizor_cache / firma_rezumat), C417, C418, C419 (inventarul de impact vs martorii XFAIL). Următorul C liber: C420.
+- Raport `~/lot_17_5_U757_raport.md`, ZIP `~/lot_17_5_U757.zip`, dosar `~/dovezi_17_5_U757/` (impact E / C, e2e nativ, ghid, scripturi).
 
 ## LOTUL 17.5-G4 — continuarea lui 17.5-G1 pe C2 4fb49689 (C414, C411), pe K61 publicat (ef3c060d)
 - STARE (17.12.2026, ~18:2x): poarta 1 pe C 7ebcf80de4ebb778f19dbb1d65e30c03d6214a1d ROȘU numai pe S8 b.8 (C415, nedeterminist, în afara deltei) → rezerva punctuală AC753: VERDE consolidat (2.893 de teste; 42 / 550 / 27 / 7.259 s). Proba de impact: E 7 roșii, C2 4, C 0 (17 noduri, aserțiuni proprii); recepția e2e G1 pe C 13 / 13; «dupa» a.1 / a.2 trec; haiku_1 a.1 / a.2 «corespunde». Fără migrare; publicarea prin `publica_lot.sh`.
