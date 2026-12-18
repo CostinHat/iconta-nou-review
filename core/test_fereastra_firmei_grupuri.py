@@ -50,7 +50,10 @@ def test_fereastra_firmei_are_titluri_cu_carduri_si_niciun_arbore(pg, regim):
     r = pg.evaluate("""async (regim) => {
       const m = await import('/static/js/ecrane/firme.js');
       document.body.innerHTML = '';
-      const nav = { setFirmaInLucru() {}, deschide(titlu, f) { const d = document.createElement('div'); d.id = 'fereastra'; document.body.appendChild(d); f(d); } };
+      // [17.5-T] actualizat la [17.5-K62, AC609] `deschideFirma` deschide fereastra firmei prin `nav.deschideLaFirma` (static/js/ecrane/firme.js,
+      // deschideFirma): navigatorul de probă are și metoda aceasta, cu același efect (fereastra în pagină)
+      const deschide = (titlu, f) => { const d = document.createElement('div'); d.id = 'fereastra'; document.body.appendChild(d); f(d); };
+      const nav = { setFirmaInLucru() {}, deschide, deschideLaFirma(t, titlu, f) { deschide(titlu, f); } };
       m.deschideFirma({ id: 1, nume: 'Firma', cui: '1', regim_contabil: regim }, nav);
       await new Promise((ok) => setTimeout(ok, 300));
       const g = [...document.querySelectorAll('#fereastra .firme-grup')];
@@ -59,7 +62,9 @@ def test_fereastra_firmei_are_titluri_cu_carduri_si_niciun_arbore(pg, regim):
                imbricate: document.querySelectorAll('.firme-grup .firme-grup').length,
                inAfaraGrupurilor: [...document.querySelectorAll('#fereastra .firme-optiune')].filter((b) => !b.closest('.firme-grup')).length };
     }""", regim)
-    assert [t.lower() for t in r["titluri"]] == ["zi de zi", "personal și stocuri", "contabilitate", "registre", "termene", "parteneri", "configurare"], r   # [15.1-E5, 733.1] titlul de grup e cu majuscule (CSS); [17.1] 7 grupuri
+    # [17.5-T] actualizat la [17.5-K62, AC609] grupul „Rapoarte și consultanță” (Rapoarte, Hotărâri AGA, Consultanță fiscală), după „Registre”
+    # (static/js/ecrane/firme.js, GRUPURI_FIRMA): 8 grupuri; la partida simplă grupul are numai «Rapoarte» (celelalte două sunt de partidă dublă)
+    assert [t.lower() for t in r["titluri"]] == ["zi de zi", "personal și stocuri", "contabilitate", "registre", "rapoarte și consultanță", "termene", "parteneri", "configurare"], r   # [15.1-E5, 733.1] titlul de grup e cu majuscule (CSS)
     assert all(n > 0 for n in r["carduri"]) and r["imbricate"] == 0 and r["inAfaraGrupurilor"] == 0, r
     # 33 de carduri: 23 „ambele”, 9 „dubla”, 1 „simpla” — [08.10.2026, decizia Costin U3] „Închidere lună” (ambele), în Zilnic;
     # [368, lotul 9] „Mijloace fixe” trece la „ambele” (decizia Costin 8.2: „Mijloace fixe rămâne vizibil și la PFA”)
@@ -67,4 +72,6 @@ def test_fereastra_firmei_are_titluri_cu_carduri_si_niciun_arbore(pg, regim):
     # de persoană afiliată, decizia Costin „Bifă pe client”) -> 24 „ambele”, 10 „dubla”, 1 „simpla”
     # [lotul 11] 36 / 26: + „Furnizori” (ambele, fișele furnizorilor cu localitatea / județul citite de D406 / D394, decizia Costin 10.3)
     # [lotul 12] 37 / 27: + „Parteneri” (ambele, grupul Firma: lista și fișa partenerilor firmei, deficiența 461, comanda Costin 12.1)
-    assert sum(r["carduri"]) == (37 if regim == "dubla" else 27), r   # [Retest 2 pct.13] + „Plan de conturi” (partida dublă)
+    # [17.5-T] actualizat la [17.5-K62, AC609] pe E (f5968792) fereastra are 38 / 27 de carduri (numărate din `meniuFirma`); AC609 adaugă
+    # «Hotărâri AGA» (partidă dublă, static/js/ecrane/firme.js, cheia «hotarari») -> 39 / 27; «Rapoarte» și «Consultanță fiscală» doar se mută
+    assert sum(r["carduri"]) == (39 if regim == "dubla" else 27), r   # [Retest 2 pct.13] + „Plan de conturi” (partida dublă)

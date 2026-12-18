@@ -608,8 +608,8 @@ export async function randeazaDateFirma(corp, nav, tenantId, opt = {}) {
     ${panou("evidenta", `<div ${GRILA}>
       <label class="camp" for="df-cont_venit">
         <span class="camp-eticheta">Cont venit implicit ${semnAjutor("F182")}</span>
-        <span class="camp-ajutor">Contul de venit folosit implicit la emiterea facturilor; se poate schimba pe fiecare factur\u0103. Clasa 70 (cifra de afaceri): 707 m\u0103rfuri, 704 servicii, 701 produse.</span>
-        <select class="camp-input" id="df-cont_venit">${Object.entries(d.conturi_venit || {}).map(([k, t]) =>
+        <span class="camp-ajutor">Contul de venit folosit implicit la emiterea facturilor; se poate schimba pe fiecare factur\u0103. Clasa 70 (cifra de afaceri): 707 m\u0103rfuri, 704 servicii, 701 produse. La o firm\u0103 nou\u0103 \u00eel alegi la prima factur\u0103 cu o linie f\u0103r\u0103 articol, sau aici.</span>
+        <select class="camp-input" id="df-cont_venit">${d.profil.cont_venit_implicit ? "" : `<option value="" selected>\u2014 alege \u2014</option>`}${Object.entries(d.conturi_venit || {}).map(([k, t]) =>
           `<option value="${esc(k)}"${String(k) === String(d.profil.cont_venit_implicit) ? " selected" : ""}>${esc(k)} \u2014 ${esc(t)}</option>`).join("")}</select>
       </label>
       ${_blocAmef(d)}${_blocChitante(d)}${_blocStoc(d)}${_blocInchidere121(d, pfa)}${_blocPreluare(d)}</div>`)}

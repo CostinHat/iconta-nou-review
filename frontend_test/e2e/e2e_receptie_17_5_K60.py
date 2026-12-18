@@ -84,6 +84,9 @@ def test_AC833_stornare_in_detaliul_notei_validate(scena):
     btn.click()
     expect(w).to_contain_text("900,00")
     expect(w).to_contain_text(re.compile("motiv",re.I))
+    # [17.5-T] stabilizat: după sincronizarea de mai sus, valorile se verifică direct (control_assert_diff_17_5_K63)
+    text=w.inner_text()
+    assert "900,00" in text and re.search("motiv",text,re.I),text
 
 
 @pytest.mark.parametrize("cont,partener,suma",[("401","KL Furnizor B","420,00"),("4551","KL Asociat B","200,00")])
@@ -95,6 +98,8 @@ def test_AC834_detaliu_balanta(scena,cont,partener,suma):
     row=w.get_by_role("row").filter(has_text=partener)
     expect(row).to_have_count(1,timeout=2000)
     expect(row).to_contain_text(suma)
+    # [17.5-T] stabilizat: după sincronizarea de mai sus, valorile se verifică direct (control_assert_diff_17_5_K63)
+    assert row.count()==1 and suma in row.inner_text(),row.inner_text()
 
 
 def test_AC837_preaviz_in_luna_blocata(scena):
@@ -128,10 +133,14 @@ def test_AC838_preia_numai_trei_campuri(scena):
     w=window(pg)
     w.locator("#sp-salariat-nou").click()
     expect(w.locator("#sn-salariu_brut")).to_have_value("")
+    # [17.5-T] actualizat la [17.5-K62, AC907] «Preia datele ultimului contract» preia și ocupația (codul COR ascuns «sn-cor» și denumirea
+    # vizibilă «sn-cor-cauta», static/js/ecrane/firme.js, «#sn-preia»; core/repo_salariati.py, ultimul_contract): se exceptează numai
+    # câmpurile autorizate, iar valorile lor se verifică direct, față de ultimul CIM citit din bază
     def restul():
         return w.locator('input[id^=sn-],select[id^=sn-],textarea[id^=sn-]').evaluate_all(
-            "bs=>Object.fromEntries(bs.filter(b=>!['sn-tip_norma','sn-ore_zi','sn-salariu_brut'].includes(b.id)).map(b=>[b.id,b.value]))")
+            "bs=>Object.fromEntries(bs.filter(b=>!['sn-tip_norma','sn-ore_zi','sn-salariu_brut','sn-cor','sn-cor-cauta'].includes(b.id)).map(b=>[b.id,b.value]))")
     rest=restul()
+    (cor,),=citeste(s,"SELECT coalesce(trim(cor),'') FROM salariati ORDER BY id DESC LIMIT 1")
     b=w.get_by_role("button",name="Preia datele ultimului contract")
     expect(b).to_be_visible(timeout=2000)
     b.click()
@@ -140,6 +149,7 @@ def test_AC838_preia_numai_trei_campuri(scena):
     val=w.locator("#sn-salariu_brut").input_value()
     brut=val.replace(".","").replace(",",".") if "," in val or re.fullmatch(r"\d{1,3}(\.\d{3})+",val) else val
     assert Decimal(brut)==4325 and restul()==rest
+    assert w.locator("#sn-cor").input_value()==cor and (not cor or w.locator("#sn-cor-cauta").input_value().startswith(cor+" — "))
     assert citeste(s,"SELECT count(*) FROM salariati")==[(6,)]
 
 
@@ -149,9 +159,12 @@ def test_AC838_martor_luna_817(scena):
     w=window(pg)
     expect(w.locator(".pf-intro").first).to_contain_text("11/2026")
     expect(w.locator("#sp-tabel .sp-rand")).to_have_count(6)
+    # [17.5-T] stabilizat: după fiecare sincronizare, luna și numărul de rânduri se verifică direct (control_assert_diff_17_5_K63)
+    assert "11/2026" in w.locator(".pf-intro").first.inner_text() and w.locator("#sp-tabel .sp-rand").count()==6
     w.locator("#sp-next").click()
     expect(w.locator(".pf-intro").first).to_contain_text("12/2026")
     expect(w.locator("#sp-tabel .sp-rand")).to_have_count(6)
+    assert "12/2026" in w.locator(".pf-intro").first.inner_text() and w.locator("#sp-tabel .sp-rand").count()==6
 
 
 def test_AC838_ultimul_contract_part_time_si_alt_brut(scena):

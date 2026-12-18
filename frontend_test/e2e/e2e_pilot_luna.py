@@ -1447,11 +1447,17 @@ def test_pilot_28_inchiderea_lunii(patron, firma_pilot):
     pg.wait_for_function("(id) => { const r = document.querySelector(`tbody.tn-nota[data-nota-id='${id}']`); "
                          "return r && !r.querySelector(\"[data-val]:not([aria-disabled='true'])\") && r.innerText.includes('Validată'); }", arg=str(nid), timeout=30000)
     patron.captura("regularizare")
+    # [17.5-T] actualizat la [17.5-K62, AC842] la micro, impozitul din D100 (698 = 4418) trebuie să fie în notele validate ale trimestrului
+    # înainte de blocarea ultimei luni (core/uc_comun.py, controale_inchidere: blocajul IMPOZIT_NECONTABILIZAT și la micro): nota impozitului
+    # micro pe T3/2026 (D100_IMPOZIT, 1% × 6.000 = 60,00 lei, CF art.51 alin.(1)) se scrie și se validează, apoi închiderea nu mai are nimic
+    _nota_impozit_micro(patron, f)
     _inchidere(patron, f)
     _la_luna(patron, "#il-prev", AN, LUNA)
     ctl = " ".join(pg.inner_text(_F + "#il-controale").split())
     patron.captura("controale")
     assert "Nimic nu oprește închiderea lunii." in ctl, ctl
+    assert sql('SELECT i.status, l.suma FROM "%s".inregistrari i JOIN "%s".inregistrari_linii l ON l.inregistrare_id = i.id '
+               "WHERE l.cont_debit = '698' AND l.cont_credit = '4418'" % (f["schema"], f["schema"])) == [("validata", D100_IMPOZIT)]
     pg.wait_for_function("() => { const b = document.querySelector('.fereastra:last-of-type #il-lock'); return b && !b.disabled; }", timeout=30000)
     pg.click(_F + "#il-lock")
     # [17.5-T] actualizat la AC804 (confirmarea explicită precedă blocarea: static/js/ecrane/firme.js, legaBlocareLuna): caseta se confirmă
@@ -1460,6 +1466,40 @@ def test_pilot_28_inchiderea_lunii(patron, firma_pilot):
                          ".startsWith('Luna e blocată')", timeout=30000)
     patron.captura("blocata")
     assert sql('SELECT count(*) FROM "%s".perioade_blocate WHERE an = %%s AND luna = %%s' % f["schema"], (AN, LUNA)) == [(1,)]
+
+
+def _nota_impozit_micro(patron, f):
+    """[17.5-K62, AC842] Închidere lună -> 09/2026: dacă D100 pe T3 se calculează, blocajul numește impozitul (698 = 4418, 60,00 lei);
+    apoi Registrul jurnal -> „+ Notă nouă”: 30.09.2026, 698 = 4418 D100_IMPOZIT (documentul: D100 T3/2026) -> „Salvează” -> „Validează”."""
+    pg = patron.pg
+    _inchidere(patron, f)
+    _la_luna(patron, "#il-prev", AN, LUNA)
+    ctl = " ".join(pg.inner_text(_F + "#il-controale").split())
+    patron.captura("controale_impozit")
+    assert "Nimic nu oprește închiderea lunii." not in ctl or "nu se poate calcula" in ctl, ctl
+    if "Nimic nu oprește închiderea lunii." not in ctl:
+        assert "698" in ctl and "4418" in ctl and _bani(D100_IMPOZIT) in ctl, ctl
+    _jurnal(patron, f, (AN, LUNA))
+    pg.click("#j-nota-noua")
+    pg.wait_for_selector("#je-desc", timeout=10000)
+    pg.fill("#je-data", zi(30).isoformat())
+    pg.fill("#je-desc", "Impozitul micro T3/2026")
+    pg.fill("#je-doc", "D100 T3/2026")
+    lin = pg.locator("#je-linii > div").nth(0)
+    lin.wait_for(timeout=10000)
+    lin.locator(".je-deb").fill("698")
+    lin.locator(".je-cre").fill("4418")
+    lin.locator(".je-sum").fill(str(D100_IMPOZIT))
+    with pg.expect_response(lambda r: r.url.split("?")[0].endswith("/jurnal") and r.request.method == "POST", timeout=30000) as rr:
+        pg.click("#je-salveaza")
+    assert rr.value.status < 400, rr.value.text()
+    (nid,) = [r[0] for r in sql('SELECT id FROM "%s".inregistrari WHERE descriere = %%s' % f["schema"], ("Impozitul micro T3/2026",))]
+    buton = "tbody.tn-nota[data-nota-id='%s'] [data-val='%s']" % (nid, nid)
+    pg.wait_for_selector(buton, timeout=20000)
+    pg.click(buton)
+    pg.wait_for_function("(id) => { const r = document.querySelector(`tbody.tn-nota[data-nota-id='${id}']`); "
+                         "return r && !r.querySelector(\"[data-val]:not([aria-disabled='true'])\") && r.innerText.includes('Validată'); }", arg=str(nid), timeout=30000)
+    patron.captura("impozit_micro")
 
 
 #: soldurile finale la 30.09.2026 (debitor, creditor) — din cifrele lunii (docstringul modulului)
@@ -1473,8 +1513,10 @@ SOLDURI_FINALE = {
     "5311": (SOLD_CASA, None),                                                       # 5.002
     "607": (CMP * DESCARCAT, None), "612": (CHIRIE, None), "627": (D("15"), None), "646": (D112_CAM, None),
     "704": (None, V704), "707": (None, V707),
+    # [17.5-T] actualizat la [17.5-K62, AC842] nota impozitului micro pe T3/2026 (pasul 28): 698 = 4418 60,00 (core/uc_comun.py, controale_inchidere)
+    "698": (D100_IMPOZIT, None), "4418": (None, D100_IMPOZIT),
 }
-#: totalul soldurilor finale: partida dublă — creditoarele (toate conturile cu sold creditor sunt mai sus) = debitoarele (33.653)
+#: totalul soldurilor finale: partida dublă — creditoarele (toate conturile cu sold creditor sunt mai sus) = debitoarele (33.713)
 TOTAL_SOLDURI = sum(c for _d, c in SOLDURI_FINALE.values() if c)
 
 
@@ -1482,7 +1524,8 @@ TOTAL_SOLDURI = sum(c for _d, c in SOLDURI_FINALE.values() if c)
 def test_pilot_29_balanta(patron, firma_pilot):
     """F061 (cartea mare). Pașii: Balanță -> 09/2026: soldurile finale ale conturilor lunii (5121 debitor 6.378,00; 5311 debitor 5.002,00; 371
     debitor 1.320,00; 1171 creditor 1.580,00; 4111 debitor 363,00; 4423 creditor 378,00; 421 creditor 8.658,00; 707 creditor 5.400,00 …); 401, 408, 4426, 4427,
-    4428.01, 581 închise (fără sold); totalul soldurilor finale debitoare = creditoare = 33.653,00."""
+    4428.01, 581 închise (fără sold); 698 debitor și 4418 creditor 60,00 (impozitul micro, pasul 28); totalul soldurilor finale debitoare =
+    creditoare = 33.713,00."""
     pg = patron.pg
     patron.firma(firma_pilot["nume"])
     pg.click("#fa-balanta")

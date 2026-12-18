@@ -415,13 +415,11 @@ def controale_inchidere(conn, schema, an, luna):
         semnale += [_ctl("DECLARATIE_NEDEPUSA", m, tip=t) for t, m in declaratii_nedepuse_cu_termen_in_luna(conn, schema, an, luna)]
     # [17.5-K60, AC842] ultima lună a trimestrului: impozitul din D100 (profit 691 = 4411, micro 698 = 4418) trebuie să fie în notele validate ale
     # trimestrului, altfel luna nu se blochează — diferența și remediul se spun înainte de blocare
-    # [17.5-K60, E] micro: semnal, nu blocaj — scenariul pilot fix al plasei (e2e_pilot_luna, F1 micro, 09/2026) închide trimestrul fără nota
-    # 698 = 4418 și cere «Nimic nu oprește închiderea lunii»; blocarea și pentru micro e a arhitectului (DEFICIENTE, K60)
+    # [17.5-K62, AC842] și la micro (698 = 4418, CF art. 56 alin. (1): impozitul se declară și se plătește trimestrial): blocaj, ca la profit;
+    # scenariul pilot (e2e_pilot_luna, F1 micro, 09/2026) scrie și validează nota impozitului înaintea blocării. O ciornă nu stinge blocajul.
     _imp = control_impozit_trimestru(conn, schema, an, luna)
-    if _imp and _imp.get("blocaj") and _imp.get("regim") == "profit":
+    if _imp and _imp.get("blocaj"):
         blocaje.append(_ctl("IMPOZIT_NECONTABILIZAT", _imp["mesaj"], nota_propusa=_imp["nota"]))
-    elif _imp and _imp.get("blocaj"):
-        semnale.append(_ctl("IMPOZIT_NECONTABILIZAT", _imp["mesaj"], nota_propusa=_imp["nota"]))
     elif _imp and _imp.get("semnal"):
         semnale.append(_ctl("IMPOZIT_NEVERIFICAT", _imp["mesaj"]))
     return {"blocaje": blocaje, "semnale": semnale}

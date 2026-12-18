@@ -4050,6 +4050,8 @@ table.ds-tabel-proba :is(th, td) { overflow-wrap: normal !important; word-break:
 .bc-decupaje { display: flex; flex-wrap: wrap; gap: 10px; }
 .bc-decupaj { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .bc-decupaj-img { max-width: 140px; max-height: 180px; border: 1px solid var(--gri); }
+/* [17.5-K62, AC906] tăietura nesigură, numită sub decupajul de verificat */
+.bc-atentie { max-width: 140px; font-weight: 600; }
 /* [17.5-K1, AC511] perioadele vectorului fiscal: rânduri (istoricul și previzualizarea de corectat), nu tabel în fereastră */
 .vf-per-rand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--linie); }
 .vf-per-rand .camp-input { flex: 0 1 auto; width: auto; }
@@ -4059,3 +4061,10 @@ table.ds-tabel-proba :is(th, td) { overflow-wrap: normal !important; word-break:
 .ja-filtre { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; margin: 0 0 8px; }
 .ja-filtre .camp { margin: 0; min-width: 150px; }
 .ja-bara { margin-top: 10px; }
+/* [17.5-K62, AC609] «Rapoarte»: reglajele pe un rând care se rupe, coloanele alese, cifra care deschide documentele sursă */
+.rfm-reglaje { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: flex-end; margin-bottom: 8px; }
+.rfm-reglaje .camp { margin: 0; min-width: 140px; }
+.rfm-reglaje .rfm-butoane { margin: 0; }
+.rfm-coloane { display: flex; flex-wrap: wrap; gap: 6px 14px; flex-basis: 100%; }
+.rfm-cifra { cursor: pointer; text-decoration: underline dotted; }
+.rfm-cifra:focus-visible { outline: 2px solid var(--albastru, #1d4ed8); outline-offset: -2px; }

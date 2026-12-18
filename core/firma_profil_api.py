@@ -34,6 +34,14 @@ from core import plan_omfp as _plan
 CONTURI_VENIT = {c: _plan.PLAN_OMFP[c] for c in sorted(_plan.PLAN_OMFP)
                  if _re.fullmatch(r"70[0-8]", c)}
 CONT_VENIT_IMPLICIT_DEFAULT = "707"
+#: [17.5-K62, AC844] alegerea contului de venit implicit la prima factură cu linie liberă (OMFP 1802/2014, planul de conturi: 701 produse
+#: finite, 704 servicii prestate, 707 mărfuri), cu denumirile din plan
+CONTURI_VENIT_ALEGERE = ("701", "704", "707")
+
+
+def optiuni_cont_venit_ales():
+    """[17.5-K62, AC844] [{cont, denumire}] — opțiunile alegerii de la prima factură cu linie liberă, cu denumirile din planul de conturi."""
+    return [{"cont": c, "denumire": CONTURI_VENIT[c]} for c in CONTURI_VENIT_ALEGERE]
 
 
 def cont_venit_valid(cont):
@@ -581,8 +589,9 @@ def citeste_date(conn):
         cur.execute("SELECT %s FROM firma_profil LIMIT 1" % ", ".join(coloane))
         r = cur.fetchone()
     prof = dict(r) if r else {}
-    if not str(prof.get("cont_venit_implicit") or "").strip():
-        prof["cont_venit_implicit"] = CONT_VENIT_IMPLICIT_DEFAULT  # coerent cu COALESCE-ul de la emitere
+    # [17.5-K62, AC844] contul de venit implicit neales rămâne gol pe ecran (nimic precompletat): îl alege contabilul la prima factură cu
+    # linie liberă sau aici, în Date firmă › Evidența firmei
+    prof["cont_venit_implicit"] = str(prof.get("cont_venit_implicit") or "").strip()
     for k in ("capital_subscris", "capital_varsat"):
         if prof.get(k) is not None:
             prof[k] = str(prof[k])
@@ -828,7 +837,9 @@ def salveaza_date(conn, date, tenant_id=None, user_id=None):
     # Refuz un cont invalid la sursa — altfel emiterea ar scrie o nota contabila pe un cont gresit.
     if "cont_venit_implicit" in (date or {}):
         cv = str(date.get("cont_venit_implicit") or "").strip()
-        if not cont_venit_valid(cv):
+        if not cv:
+            pass   # [17.5-K62, AC844] neales: nu se scrie nimic (contul se alege la prima factură cu linie liberă)
+        elif not cont_venit_valid(cv):
             er.camp("cont_venit_implicit", "Contul de venit implicit trebuie să fie un cont din clasa 70 (cifra de afaceri).")
         else:
             curat["cont_venit_implicit"] = cv

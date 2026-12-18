@@ -29,14 +29,17 @@ DOVEZI = os.path.join(RAD, "docs", "dovezi", "17_1")
 # parcursul și inventarul verdictelor folosesc aceeași copie F6, cu a.1 = 38 și a.14 = lista veche urmată de „,Consultanță fiscală”
 # [17.5-T] actualizat la comanda 17.5-A4 AC610 (static/js/ecrane/firme.js:689, 697): copia A4 a oracolului, cu a.12 / a.16 / e.7 / e.11 la
 # amplasarea nouă a cardurilor «Declarații» și «Închidere lună» (în «Zi de zi»); arhiva 17_5_F6 rămâne dovada publicării ei
-PASI_X06 = os.path.join(RAD, "docs", "dovezi", "17_5_A4", "x06_pasi.json")
+# [17.5-T] actualizat la [17.5-K62, AC609] grupul „Rapoarte și consultanță” (Rapoarte, Hotărâri AGA, Consultanță fiscală) după „Registre” (static/js/ecrane/firme.js, GRUPURI_FIRMA / meniuFirma): copia K62 a oracolului (docs/dovezi/17_5_K63/x06_pasi.json) — 8 grupuri, 39 de carduri la F1, grupul nou cu cardurile lui (a.23, e.14),
+# «Consultanță fiscală» ultimul din grupul nou; copia A4 rămâne dovada publicării ei
+PASI_X06 = os.path.join(RAD, "docs", "dovezi", "17_5_K63", "x06_pasi.json")
 ADMIN = "dovada.71507@sesiuneab.test"
 DEFICIENTE_PROBATE = ("788", "790")   # numerele dovedite de test (praguri_17_1.txt: „numere: 788, 790”); core/test_deficiente.py::plasa_e2e citește tuplul ca literal
 
 TOP = ".fereastra-overlay:not(.fundal) "
 ST = ".fereastra-overlay:not(.fundal) .fereastra "
-TITLURI = ["zi de zi", "personal și stocuri", "contabilitate", "registre", "termene", "parteneri", "configurare"]
-CHEI = ["zilnic", "personal", "contabilitate", "registre", "termene", "parteneri", "configurare"]
+# [17.5-T] actualizat la [17.5-K62, AC609] grupul „Rapoarte și consultanță” (Rapoarte, Hotărâri AGA, Consultanță fiscală) după „Registre” (static/js/ecrane/firme.js, GRUPURI_FIRMA / meniuFirma)
+TITLURI = ["zi de zi", "personal și stocuri", "contabilitate", "registre", "rapoarte și consultanță", "termene", "parteneri", "configurare"]
+CHEI = ["zilnic", "personal", "contabilitate", "registre", "rapoarte", "termene", "parteneri", "configurare"]
 
 # pasul -> (deficiențele dovedite, ce se vede)
 HARTA = {
@@ -97,13 +100,15 @@ JS_DERULARI = """() => {
 JS_CONSULTANTA = """() => {
   const F = document.querySelector('.fereastra-overlay:not(.fundal) .fereastra'); if (!F) return {fereastra: false};
   const toate = [...F.querySelectorAll('#fa-consultanta')];
-  const c = F.querySelector('#fgc-contabilitate');
+  // [17.5-T] actualizat la [17.5-K62, AC609] grupul „Rapoarte și consultanță” (Rapoarte, Hotărâri AGA, Consultanță fiscală) după „Registre” (static/js/ecrane/firme.js, GRUPURI_FIRMA / meniuFirma): locul cardului 502 se judecă în grupul lui nou; lista «Contabilitate» se citește separat
+  const c = F.querySelector('#fgc-rapoarte');
   const carduri = c ? [...c.querySelectorAll('button.firme-optiune')] : [];
+  const ct = F.querySelector('#fgc-contabilitate');
   const t = (e) => { const x = e.querySelector('.firme-optiune-titlu'); return x ? x.textContent.replace(/\\s+/g, ' ').trim() : null; };
   const g = toate.length ? toate[0].closest('section.firme-grup') : null;
   return {fereastra: true, firma: (F.getAttribute('aria-label') || ''), numar: toate.length, grup: g ? (g.querySelector('h3') || {}).id || null : null,
           ultimul: !!(toate.length && carduri.length && carduri[carduri.length - 1] === toate[0]), titlu: toate.length ? t(toate[0]) : null,
-          contabilitate: carduri.map((b) => b.id), toateIds: [...F.querySelectorAll('.firme-grup button.firme-optiune[id^="fa-"]')].map((b) => b.id)};
+          contabilitate: ct ? [...ct.querySelectorAll('button.firme-optiune')].map((b) => b.id) : [], rapoarte: carduri.map((b) => b.id), toateIds: [...F.querySelectorAll('.firme-grup button.firme-optiune[id^="fa-"]')].map((b) => b.id)};
 }"""
 # [17.5-T] actualizat la comanda 17.5-A4 AC610 (static/js/ecrane/firme.js:689, 697): distribuția cardurilor în «Zi de zi» și «Termene» (ids în ordine)
 JS_DISTRIBUTIE = """() => {
@@ -273,8 +278,9 @@ def test_pilot_X06(browser, monkeypatch):
             deschis = x["expandat"] == "true"
             if (deschis and not st.get("rotita")) or (not deschis and not st.get("faraRotire")):
                 rele.append("%s: săgeata rotită=%s, fără rotire=%s la aria-expanded=%s (rotită 90° numai când e deschis)" % (x["cheie"], st.get("rotita"), st.get("faraRotire"), x["expandat"]))
-        if sum(x["carduri"] for x in g) != 38:   # [17.5-T] actualizat la comanda 17.5-F6 pct.2 (firme.js:557): 37 istorice + cardul 502
-            rele.append("carduri în total: %s (așteptat 38)" % sum(x["carduri"] for x in g))
+        # [17.5-T] actualizat la [17.5-K62, AC609] grupul „Rapoarte și consultanță” (Rapoarte, Hotărâri AGA, Consultanță fiscală) după „Registre” (static/js/ecrane/firme.js, GRUPURI_FIRMA / meniuFirma): 38 (37 istorice + cardul 502) + «Hotărâri AGA»
+        if sum(x["carduri"] for x in g) != 39:   # [17.5-T] actualizat la comanda 17.5-F6 pct.2 (firme.js:557): 37 istorice + cardul 502
+            rele.append("carduri în total: %s (așteptat 39)" % sum(x["carduri"] for x in g))
     # [17.5-F6, pct.2] F1: un singur #fa-consultanta, ultimul card al grupului Contabilitate, titlul „Consultanță fiscală”, celelalte carduri în ordinea istorică;
     # F4 (PFA, partidă simplă; cardul are regim „dubla”): niciun #fa-consultanta, la ambele rezoluții
     for nume in [k for k in masuri if k.startswith("consultanta ")]:
@@ -285,13 +291,16 @@ def test_pilot_X06(browser, monkeypatch):
             if c["numar"] != 0:
                 rele.append("%s: %d carduri #fa-consultanta în meniul F4 PFA (așteptat 0: partidă simplă)" % (nume, c["numar"]))
         else:
-            if c["numar"] != 1 or c["grup"] != "fg-contabilitate" or not c["ultimul"] or c["titlu"] != "Consultanță fiscală":
-                rele.append("%s: #fa-consultanta de %d ori, grupul %s, ultimul=%s, titlul %r (așteptat o dată, ultimul din fg-contabilitate, „Consultanță fiscală”)"
+            # [17.5-T] actualizat la [17.5-K62, AC609] grupul „Rapoarte și consultanță” (Rapoarte, Hotărâri AGA, Consultanță fiscală) după „Registre” (static/js/ecrane/firme.js, GRUPURI_FIRMA / meniuFirma)
+            if c["numar"] != 1 or c["grup"] != "fg-rapoarte" or not c["ultimul"] or c["titlu"] != "Consultanță fiscală":
+                rele.append("%s: #fa-consultanta de %d ori, grupul %s, ultimul=%s, titlul %r (așteptat o dată, ultimul din fg-rapoarte, „Consultanță fiscală”)"
                             % (nume, c["numar"], c["grup"], c["ultimul"], c["titlu"]))
-            if c["contabilitate"][:-1] != ["fa-jurnal", "fa-fisacont", "fa-balanta", "fa-planconturi", "fa-centrecost", "fa-verificari"] and c["numar"] == 1:
-                rele.append("%s: cardurile istorice din Contabilitate sunt %s" % (nume, c["contabilitate"][:-1]))
-            if len(c["toateIds"]) != 38 or len(set(c["toateIds"])) != 38:
-                rele.append("%s: %d carduri, %d distincte (așteptat 38 distincte)" % (nume, len(c["toateIds"]), len(set(c["toateIds"]))))
+            if c["contabilitate"] != ["fa-jurnal", "fa-fisacont", "fa-balanta", "fa-planconturi", "fa-centrecost", "fa-verificari"] and c["numar"] == 1:
+                rele.append("%s: cardurile istorice din Contabilitate sunt %s" % (nume, c["contabilitate"]))
+            if c["rapoarte"] != ["fa-rapoarte", "fa-hotarari", "fa-consultanta"] and c["numar"] == 1:
+                rele.append("%s: cardurile grupului „Rapoarte și consultanță” sunt %s" % (nume, c["rapoarte"]))
+            if len(c["toateIds"]) != 39 or len(set(c["toateIds"])) != 39:
+                rele.append("%s: %d carduri, %d distincte (așteptat 39 distincte)" % (nume, len(c["toateIds"]), len(set(c["toateIds"]))))
     if masuri["enter"] != "true" or masuri["spatiu"] != "false":
         rele.append("tastatura: după Enter aria-expanded=%s (așteptat true), după Spațiu %s (așteptat false)" % (masuri["enter"], masuri["spatiu"]))
     if not masuri["card_in_grup_deschis"]:

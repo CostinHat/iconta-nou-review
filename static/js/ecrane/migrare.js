@@ -83,7 +83,7 @@ async function _existaPas(corp, firma, strat, nav = null) {
           an = z.getFullYear(); luna = z.getMonth() + 1;
         }
       } catch { /* fără dată citită: luna de lucru */ }
-      const { deschideBalanta } = await import("./firme.js?v=42a3d70a9a");
+      const { deschideBalanta } = await import("./firme.js?v=6ef0cba338");
       await deschideBalanta(nav, firma.tenant_id, an, luna);
     });
     el.append(" ", b);
@@ -2664,7 +2664,7 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
     // [17.5-K59, AC797] după solduri: Date firmă, cu lipsurile care opresc emiterea și declarațiile (capitalul propus din 1012, de confirmat)
     { titlu: "Date firmă", desc: "Forma juridică, capitalul, banca, declarantul — ce lipsește oprește facturile și declarațiile", strat: "date_firma", fn: async (c, n) => {
         c.innerHTML = `<p class="ecran-nota">Se încarcă Date firmă: forma juridică, capitalul social, contul bancar și declarantul…</p>`;
-        const { randeazaDateFirma } = await import("./date_firma.js?v=d37c299c2e");
+        const { randeazaDateFirma } = await import("./date_firma.js?v=6e84471a39");
         return randeazaDateFirma(c, n, firma.tenant_id, { inapoiLa: "Import date" });
       } },
     { titlu: "Solduri parteneri", desc: "4111/401 pe client \u0219i furnizor", strat: "solduri_parteneri", fn: (c, n) => importParteneriFirma(c, n, firma) },

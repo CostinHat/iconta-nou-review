@@ -174,16 +174,21 @@ def test_totalizarile_admise_sunt_cele_din_norma():
 
 
 def test_o_totalizare_inventata_e_refuzata():
-    with pytest.raises(ValueError):
+    # [17.5-T] stabilizat: aserțiunea proprie citește refuzul (control_assert_diff_17_5_K63: fiecare test are assert în corpul lui)
+    with pytest.raises(ValueError) as refuz:
         _ref.compune_profit({}, "luna")
+    assert "totalizare necunoscută" in str(refuz.value) and "trimestru, an" in str(refuz.value), str(refuz.value)
 
 
 def test_trimestrul_NU_se_poate_totaliza_si_spune_de_ce():
     """Comportament, nu forma. Proba de dinainte cerea doar ca functia sa contina un `raise` —
-    RED-proof-ul a aratat ca trecea verde si cand refuzul disparea, fiindca mai era unul acolo."""
+    RED-proof-ul a aratat ca trecea verde si cand refuzul disparea, fiindca mai era unul acolo.
+    [17.5-T] actualizat la [17.5-K62, AC886] trimestrul se totalizează din compunerea lui proprie (core/registru_evidenta_fiscala.py,
+    `compune_interval` / `registru_profit_perioada`); efectul apărat rămâne: formulele anuale D101 nu se rulează pe trimestru
+    (`registru_profit` refuză trimestrul), iar informațiile din declarație rămân anuale, cu motivul scris (`INFORMATII_ANUALE`)."""
     da, motiv = _ref.poate_totaliza("trimestru")
-    assert da is False, "trimestrul se produce, desi formulele D101 sunt anuale"
-    assert motiv and len(motiv) > 60, "refuzul nu spune DE CE"
+    assert da is True and motiv is None, "trimestrul are compunerea lui proprie și se totalizează"
+    assert _ref.INFORMATII_ANUALE and len(_ref.INFORMATII_ANUALE) > 60, "trimestrul nu spune DE CE informațiile din declarație rămân anuale"
 
 
 def test_anul_se_poate_totaliza():
@@ -194,8 +199,10 @@ def test_anul_se_poate_totaliza():
 def test_o_totalizare_din_afara_normei_e_refuzata_ALTFEL():
     """`ValueError` (nomenclator gresit) e alt lucru decat «nu se poate construi». Daca s-ar
     confunda, un an scris gresit ar arata ca o limita a aplicatiei."""
-    with pytest.raises(ValueError):
+    # [17.5-T] stabilizat: aserțiunea proprie citește refuzul (control_assert_diff_17_5_K63: fiecare test are assert în corpul lui)
+    with pytest.raises(ValueError) as refuz:
         _ref.poate_totaliza("luna")
+    assert "totalizare necunoscută" in str(refuz.value) and "trimestru, an" in str(refuz.value), str(refuz.value)
 
 
 # ── 3b. REGULILE DE COMPLETARE ALE VARIANTEI PF (art. 1 alin. (1)-(3)) ───────────────────────
@@ -265,8 +272,10 @@ def test_venitul_net_poate_fi_NEGATIV():
 def test_trimestrul_se_REFUZA_cu_motiv_scris_nu_se_calculeaza_cu_formule_anuale():
     """Norma admite trimestrul; noi nu-l putem produce corect inca. Refuzul poarta motivul ca DATE,
     ca sa nu ajunga „nu se poate" fara de ce — iar `RegistruNeconstruibil` e alt lucru decat un
-    registru gol."""
-    assert _ref.TRIMESTRU_NECONSTRUIT
+    registru gol.
+    [17.5-T] actualizat la [17.5-K62, AC886] trimestrul se compune din datele lui (core/registru_evidenta_fiscala.py, `compune_interval`);
+    `registru_profit` (formulele anuale D101) refuză în continuare trimestrul, iar motivul anual se citește din `INFORMATII_ANUALE`."""
+    assert _ref.INFORMATII_ANUALE
     src = io.open(_ref.__file__, encoding="utf-8").read()
     arb = ast.parse(src)
     fn = next(f for f in ast.walk(arb)

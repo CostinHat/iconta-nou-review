@@ -232,6 +232,31 @@ export function intrebarePleacaMarfa(zona, nrArticole, laRaspuns, ids) {
   aduInVedere(zona);
 }
 
+// [17.5-K62, AC844] Caseta-poartă a primei facturi cu linie liberă la firma fără cont de venit implicit (refuzul `ALEGE_CONT_VENIT`, nimic
+// scris): contabilul alege explicit 701 / 704 / 707 (denumirile din plan, fără preselecție); „Confirmă contul și emite” retrimite cu alegerea,
+// pe care serverul o scrie în profil odată cu factura; „Anulează alegerea” închide caseta fără nicio scriere.
+export function intrebareContVenit(zona, det, laConfirmare, laAnulare) {
+  zona.innerHTML = `
+    <div class="caseta-poarta" id="em-alege-cont">
+      <div class="cp-mesaj">${esc(det.mesaj || "Alege contul de venit al firmei.")}</div>
+      <label class="camp"><span class="camp-eticheta"><label for="em-cont-venit-ales">Cont de venit</label></span>
+        <select class="camp-input" id="em-cont-venit-ales"><option value="">— alege —</option>${(det.optiuni || []).map((o) =>
+          `<option value="${esc(o.cont)}">${esc(o.cont)} — ${esc(o.denumire)}</option>`).join("")}</select></label>
+      <div class="cp-butoane">
+        <button type="button" class="buton-secundar em-buton-sec" id="em-cont-confirma">Confirmă contul și emite</button>
+        <button type="button" class="buton-secundar em-buton-sec" id="em-cont-anuleaza">Anulează alegerea</button>
+      </div>
+    </div>`;
+  zona.querySelector("#em-cont-confirma").addEventListener("click", () => {
+    curataEroriCamp(zona);
+    const v = zona.querySelector("#em-cont-venit-ales").value;
+    if (!v) { eroareCamp(zona, "em-cont-venit-ales", "Alege contul de venit: 701, 704 sau 707."); return; }
+    laConfirmare(v);
+  });
+  zona.querySelector("#em-cont-anuleaza").addEventListener("click", laAnulare);
+  aduInVedere(zona);
+}
+
 // ---------- COTA ȘI CATEGORIA LINIEI ----------
 // [lotul 12, comanda 12.3 pct.9, cererea pachetului fe3] forma liniei — cota (lista cotelor în vigoare la plătitor, propunerea în titlu; cota
 // fixă la neplătitor, CF art.310 alin.(10) lit.b) și categoria cotei 0% — o singură sursă, pentru „Emite factură” și șablonul recurent
@@ -1409,6 +1434,8 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       data_scadenta: (corp.querySelector("#em-scadenta") || {}).value || null,
     };
     if (cursManual != null) payload.curs_manual = cursManual;
+    payload.din_ecran = true;   // [17.5-K63, AC844] emiterea din ecran: aici (și numai aici) se cere alegerea contului de venit al firmei
+    if (contVenitAles) payload.cont_venit_implicit_ales = contVenitAles;   // [17.5-K62, AC844] alegerea din caseta primei facturi
     if (pleacaMarfaCurent !== null) payload.pleaca_marfa = pleacaMarfaCurent;  // [punte_stoc_v1] raspuns poarta
     if (dovadaTransportCurent !== null) payload.dovada_transport = dovadaTransportCurent;   // [lotul 12, C84] răspunsul întrebării
 
@@ -1484,7 +1511,9 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       const cursIndisp = e && e.cod === 409 && det && typeof det === "object" && det.cod === "CURS_INDISPONIBIL";
       const serieLipsa = e && e.detaliu && e.detaliu.cod === "SERIE_LIPSA";
       const spreEcran = e && e.detaliu && typeof e.detaliu === "object" && e.detaliu.ecran && e.detaliu.ecran !== "numerotare";
-      if (e && e.detaliu && e.detaliu.cod === "INTREABA_PLEACA_MARFA") {
+      if (e && e.detaliu && e.detaliu.cod === "ALEGE_CONT_VENIT") {
+        intreabaContVenit(e.detaliu);   // [17.5-K62, AC844] prima factură cu linie liberă: contul de venit al firmei, ales explicit
+      } else if (e && e.detaliu && e.detaliu.cod === "INTREABA_PLEACA_MARFA") {
         intreabaPleacaMarfa();   // [304] liniile au trecut: abia acum întrebarea
       } else if (e && e.detaliu && e.detaliu.cod === "INTREABA_DOVADA_TRANSPORT") {
         intreabaDovada(e.detaliu.intrebare);   // [lotul 12, C84] după linii și după „Pleacă marfa acum?”
@@ -1616,6 +1645,14 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   const MOTIV_POARTA = "Răspunde întâi la întrebarea de deasupra: alegerea ta emite factura.";
   const asteaptaPoarta = () => { const b = corp.querySelector("#em-emite"); if (b) inactiv(b, MOTIV_POARTA); };
   const poartaRaspunsa = () => { const b = corp.querySelector("#em-emite"); if (b && b.getAttribute("data-motiv-inactiv") === MOTIV_POARTA) activ(b); };
+  let contVenitAles = null;   // [17.5-K62, AC844] contul de venit ales în caseta primei facturi (trimis numai cu retrimiterea ei)
+  function intreabaContVenit(det) {
+    const rez = corp.querySelector("#em-rezultat");
+    rez.className = "em-rezultat";
+    asteaptaPoarta();
+    intrebareContVenit(rez, det, (cont) => { poartaRaspunsa(); contVenitAles = cont; trimiteEmitere(null); },   // alegerea rămâne pentru întrebările următoare ale aceleiași emiteri
+      () => { contVenitAles = null; rez.innerHTML = ""; poartaRaspunsa(); });
+  }
   function intreabaDovada(intrebare) {
     const rez = corp.querySelector("#em-rezultat");
     rez.className = "em-rezultat";

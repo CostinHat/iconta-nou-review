@@ -10,7 +10,8 @@ restaurează și iconta_test:
       net 25.200/16.800; total 50.000/8.000/42.000), din contul 1171, cu hotărârea nr. 1 din 15.03.2026.
   e.2 în același formular, butoanele „Descarcă Word” și „Descarcă PDF”; ambele documente, recitite ca OOXML și ca PDF, au firma, hotărârea,
       rândul fiecărui asociat pe coloane și totalurile T1; descărcarea nu creează note.
-  e.3 F1 · fereastra firmei: firma, rolul admin_firma al contului de probă, accesul la F1, grupul „Contabilitate” deschis.
+  e.3 F1 · fereastra firmei: firma, rolul admin_firma al contului de probă, accesul la F1, grupul „Rapoarte și consultanță” deschis
+      ([17.5-T] actualizat la [17.5-K62, AC609]: până la K62, grupul „Contabilitate”).
   e.4 ultimul card al grupului este „Consultanță fiscală”; fereastra F1 arată M1–M5 cu stările prezise de date și de comandă;
       M4: 509.850,00 lei = 100.000 € × 5,0985, pentru 2026.
   e.5 F1 · Bancă: firma, titlul „Bancă”, martorul „Importă extras” și nivelul ferestrei în stiva navigatorului.
@@ -194,7 +195,8 @@ JS_VALORI = "(ids) => {" + SUS + """
   const out = {}; for (const i of ids) { const e = top ? top.querySelector('#' + i) : null; out[i] = e ? e.value : null; } return out; }"""
 JS_MENIU = "() => {" + SUS + TXT + VIZ + """
   if (!top) return null;
-  const g = top.querySelector('#fg-contabilitate'), c = top.querySelector('#fgc-contabilitate');
+  // [17.5-T] actualizat la [17.5-K62, AC609] cardul 502 «Consultanță fiscală» stă, ultimul, în grupul „Rapoarte și consultanță” (static/js/ecrane/firme.js, GRUPURI_FIRMA / meniuFirma)
+  const g = top.querySelector('#fg-rapoarte'), c = top.querySelector('#fgc-rapoarte');
   const b = g ? g.querySelector('button.firme-grup-btn') : null;
   return {antet: txt(top.querySelector('.fereastra-antet, header')), titlu: txt(top.querySelector('h2.pf-titlu')), grup: txt(g),
           deschis: b ? b.getAttribute('aria-expanded') : null, grup_vizibil: viz(c),
@@ -1047,7 +1049,8 @@ def analiza_meniu(m):
     if m["acces"] != 1 or not isinstance(dr, dict) or dr.get("stare_http") != 200 or dr.get("rol") != ROL_PROBA \
             or not isinstance(fc, dict) or fc.get("stare_http") != 200 or fc.get("f1") is not True:
         e3.append("rol")
-    if not (me.get("grup") or "").startswith("Contabilitate") or me.get("deschis") != "true" or not me.get("grup_vizibil") or not me["carduri"] \
+    # [17.5-T] actualizat la [17.5-K62, AC609] cardul 502 «Consultanță fiscală» stă, ultimul, în grupul „Rapoarte și consultanță” (static/js/ecrane/firme.js, GRUPURI_FIRMA / meniuFirma)
+    if not (me.get("grup") or "").startswith("Rapoarte și consultanță") or me.get("deschis") != "true" or not me.get("grup_vizibil") or not me["carduri"] \
             or not all(c.get("vizibil") for c in me["carduri"]):
         e3.append("grup_contabilitate")
     carduri = [c for c in me["carduri"] if c.get("titlu") == TITLU_502 or c.get("id") == CARD_502]
@@ -1478,11 +1481,12 @@ def test_fundatie_17_5_F6(browser, capsys):
         pg.locator("button.cab-card:has([data-cheie='firme'])").click()
         pg.locator(TOP + "#opt-existente").click()
         pg.locator(TOP + "#firme-lista button.firme-rand").filter(has=pg.get_by_text(F1, exact=True)).click()
-        pg.locator(TOP + "#fg-contabilitate").wait_for(state="attached")
-        b = pg.locator(TOP + "#fg-contabilitate button.firme-grup-btn")
+        # [17.5-T] actualizat la [17.5-K62, AC609] cardul 502 «Consultanță fiscală» stă, ultimul, în grupul „Rapoarte și consultanță” (static/js/ecrane/firme.js, GRUPURI_FIRMA / meniuFirma)
+        pg.locator(TOP + "#fg-rapoarte").wait_for(state="attached")
+        b = pg.locator(TOP + "#fg-rapoarte button.firme-grup-btn")
         if b.get_attribute("aria-expanded") != "true":
             b.click()
-        pg.locator(TOP + "#fgc-contabilitate").wait_for(state="visible")
+        pg.locator(TOP + "#fgc-rapoarte").wait_for(state="visible")
         stabil(pg)
         me = pg.evaluate(JS_MENIU)
         dr, tn = api(pg, "/eu/drepturi"), api(pg, "/tenants")

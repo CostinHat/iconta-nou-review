@@ -528,7 +528,7 @@ CREATE TABLE TENANT_PLACEHOLDER.firma_profil (
     -- pachetului si nicio cale de scriere. Vezi core/migrare_patron_email.py.
     logo text,
     tip_decont text,
-    cont_venit_implicit character varying(10) DEFAULT '707',
+    cont_venit_implicit character varying(10), -- [17.5-K62, AC844] firma nouă pornește fără cont de venit implicit: îl alege contabilul la prima factură cu linie liberă (firmele existente își păstrează valoarea)
     pro_rata numeric,
     regim_fiscal text,
     platitor_tva boolean,

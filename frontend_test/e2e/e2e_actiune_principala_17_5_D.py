@@ -79,7 +79,11 @@ def test_actiune_principala_17_5_D(browser):
         assert intrare.is_visible() and intrare.is_enabled(), "Intrare indisponibilă în bara de jos"
         asteptat.append(("Mișcări, fișe de magazie", _principal(pg), (1, "Intrare")))
         # Rapoarte comerciale
+        # [17.5-T] actualizat la [17.5-K62, AC609] cardul «Rapoarte» (#fa-rapoarte) deschide lista rapoartelor; vederea comercială se deschide explicit de acolo (static/js/ecrane/rapoarte_firma.js, #rfm-comerciale; firme.js, meniuFirma)
         _card(pg, parcurs, "#fa-rapoarte")
+        pg.click(TOP + "#rfm-comerciale", timeout=10000)
+        pg.wait_for_selector(TOP + "#r-vederi", state="attached", timeout=30000)
+        pg.wait_for_timeout(2000)
         asteptat.append(("Rapoarte comerciale", _principal(pg), (1, "Descarcă PDF")))
         # Import date (meniul) și Solduri inițiale
         _card(pg, parcurs, "#fa-import")

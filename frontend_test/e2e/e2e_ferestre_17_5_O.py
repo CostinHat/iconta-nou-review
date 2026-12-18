@@ -114,7 +114,11 @@ def _nir(rele, pg, parcurs):
 
 
 def _rapoarte(rele, pg, parcurs):
-    _card(pg, parcurs, F1, "#fa-rapoarte", "#r-var-salveaza")
+    # [17.5-T] actualizat la [17.5-K62, AC609] cardul «Rapoarte» (#fa-rapoarte) deschide lista rapoartelor; vederea comercială se deschide explicit de acolo (static/js/ecrane/rapoarte_firma.js, #rfm-comerciale; firme.js, meniuFirma)
+    _card(pg, parcurs, F1, "#fa-rapoarte", "#rfm-comerciale")
+    pg.click(TOP + "#rfm-comerciale", timeout=10000)
+    pg.wait_for_selector(TOP + "#r-var-salveaza", state="attached", timeout=30000)
+    pg.wait_for_timeout(2000)
     princ = pg.evaluate(JS_PRINCIPALE)
     if len(princ) != 1:
         rele.append("AC181 / e.2: Rapoarte comerciale F1 are %d butoane principale vizibile (așteptat 1: «Descarcă PDF»): %s" % (len(princ), princ))
@@ -250,11 +254,16 @@ def _stabilitate(rele, pg, parcurs):
     for nume in EXPORT_F1:
         parcurs.firma(pg, F1)
         pg.evaluate("() => document.querySelectorAll('.fereastra-overlay:not(.fundal) .firme-grup-btn[aria-expanded=false]').forEach(b => b.click())")
-        sel = pg.evaluate("""(nume) => { const c = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) button[id^="fa-"]')].find(b => (b.innerText || '').trim().split('\\n')[0].trim() === nume); return c ? c.id : ''; }""", nume)
+        # [17.5-T] actualizat la [17.5-K62, AC609] vederea comercială se deschide din cardul «Rapoarte» (grupul „Rapoarte și consultanță”), cu
+        # «Rapoarte comerciale» din lista rapoartelor (static/js/ecrane/rapoarte_firma.js, #rfm-comerciale); celelalte ferestre, din cardul cu numele lor
+        card = "Rapoarte" if nume == "Rapoarte comerciale" else nume
+        sel = pg.evaluate("""(nume) => { const c = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) button[id^="fa-"]')].find(b => (b.innerText || '').trim().split('\\n')[0].trim() === nume); return c ? c.id : ''; }""", card)
         if not sel:
             rele.append("AC183: cardul «%s» nu s-a găsit pe F1" % nume)
             continue
         pg.click(TOP + "#" + sel, timeout=10000)
+        if nume == "Rapoarte comerciale":
+            pg.click(TOP + "#rfm-comerciale", timeout=10000)
         pg.wait_for_timeout(3000)   # fereastra se așază: date încărcate, bara construită
         n = pg.evaluate(JS_MODIFICARI_BARA, 1500)
         if n != 0:

@@ -1376,7 +1376,9 @@ def furnizor_sterge(tenant_id, furnizor_id, ctx):
 
 def salariati_ultimul_contract(tenant_id, ctx):
     """[17.5-K60, AC838] Cele trei valori contractuale pe care «Preia datele ultimului contract» le propune în «Salariat nou» (tipul normei,
-    orele pe zi, salariul de bază brut din istoric), cu sursa lor. Numai citire: formularul le pune la cerere și omul salvează."""
+    orele pe zi, salariul de bază brut din istoric), cu sursa lor. Numai citire: formularul le pune la cerere și omul salvează.
+    [17.5-K62, AC907] și ocupația (codul COR cu denumirea din nomenclator): la mai mulți salariați cu același contract tocmai ea se repetă.
+    Datele persoanei (nume, CNP) și ale contractului (număr, dată) nu se preiau."""
     from core import repo_salariati as _rs
     with db.get_conn() as conn:
         schema = auth_api.schema_tenant_citire(conn, ctx["uid"], tenant_id)
@@ -1393,7 +1395,8 @@ def salariati_ultimul_contract(tenant_id, ctx):
     return {"sursa": {"nume": " ".join(x for x in (u["nume"], u["prenume"]) if x), "data_angajare": u["data_angajare"].isoformat()
                       if u["data_angajare"] else None, "salariu_din": u["salariu_din"].isoformat() if u["salariu_din"] else None},
             "tip_norma": "partiala" if u["part_time"] else "intreaga", "ore_zi": float(ore) if ore is not None else None,
-            "salariu_brut": float(u["salariu_brut"])}
+            "salariu_brut": float(u["salariu_brut"]),
+            "cor": {"cod": u["cor"].strip(), "denumire": u["cor_denumire"]} if u.get("cor") and u.get("cor_denumire") else None}
 
 
 def salariati_lista(tenant_id, activ, ctx):
@@ -1703,7 +1706,10 @@ def bonuri_de_verificat(tenant_id, ctx):
             stare, motiv = _btd.verdict(r[16], cui_f, r[4] or 0, cursuri[r[3]])
             primul = _btd.text(motiv, r[16], cui_f)
             b["tva_deductibil"], b["avertismente"] = stare, [primul] + [n for n in note if n != primul]
-    return {"bonuri": bonuri}
+        # [17.5-K63, AC886] plățile din extras contate pe avans (542), nedecontate: alegerile câmpului «Plata din extras»
+        from core import reconciliere_api as _rec
+        plati = _rec.plati_avans_deschise(conn, schema)
+    return {"bonuri": bonuri, "plati_avans": plati}
 
 
 #: [17.5-K54, AC542] motivele pentru care un bon iese din lista de lucru fără contare
@@ -1759,6 +1765,13 @@ def bon_aproba(tenant_id, bon_id, b, ctx):
             raise _erori.Conflict("Verifică înainte de contare: %s are aceeași dată și același total, iar furnizorul bonului nu e identificat. "
                                   "Dacă bonul e alt document, bifează «Am verificat: nu e o dublură»." % "; ".join(
                                       _fpd.text_dublura_bon(d) for d in ambigue))
+        # [17.5-K63, AC886] bonul plătit din avansul de trezorerie: contabilul a ales explicit plata din extras (nu suma); verificată sub blocare
+        din_avans = None
+        if getattr(b, "extras_linie_id", None):
+            from core import reconciliere_api as _rec
+            din_avans = _rec.decont_bon_din_avans(conn, schema, b.extras_linie_id, b.total)
+            if din_avans.get("eroare"):
+                raise _erori.Conflict(din_avans["eroare"])
         suma_linii = sum(l.valoare for l in b.linii)
         if abs(suma_linii - b.total) > 0.05:
             # [17.5-K54, AC543] aceeași explicație ca pe ecran, cu ambele sume și ce se corectează
@@ -1784,11 +1797,19 @@ def bon_aproba(tenant_id, bon_id, b, ctx):
                                                        _jurnal_api.eticheta_document("Bon fiscal", None, b.data, b.comerciant))[0]
             for l in b.linii:
                 # [280] valoarea fără TVA a liniei e o sumă nouă, intră în notă: rotunjire aritmetică (`common._q`), nu `round()` la par
-                repo_contabilitate.adauga_linie_credit_casa(cur, schema, iid, l.cont,
-                                                            float(_common._q(_common._dec(l.valoare) * _common._dec(factor))))
+                val = float(_common._q(_common._dec(l.valoare) * _common._dec(factor)))
+                if din_avans:   # [17.5-K63, AC886] creditul e avansul titularului (542), nu casa
+                    _rec.adauga_linie_avans(cur, schema, iid, l.cont, val, din_avans)
+                else:
+                    repo_contabilitate.adauga_linie_credit_casa(cur, schema, iid, l.cont, val)
             if tva_dedus:
-                repo_contabilitate.adauga_linie_tva_din_casa(cur, schema, iid, tva_dedus)
+                if din_avans:
+                    _rec.adauga_linie_avans(cur, schema, iid, "4426", tva_dedus, din_avans)
+                else:
+                    repo_contabilitate.adauga_linie_tva_din_casa(cur, schema, iid, tva_dedus)
             repo_casa.aproba_bonul(cur, schema, b.comerciant, b.data, b.total, iid, bon_id)
+            if din_avans:
+                _rec.leaga_decont_bon(cur, schema, tenant_id, b.extras_linie_id, bon_id, iid, ctx["uid"])
     return {"ok": True, "nota_id": iid, "tva_dedus": float(tva_dedus), "avertisment": avertisment}
 
 
@@ -2813,7 +2834,7 @@ def cabinet_balanta_parteneri(tenant_id, an, luna, cont, ctx):
     return {"cont": cont, "sintetic": sint, "randuri": randuri, "reconciliere": documente_api.reconciliere_parteneri(sint, randuri)}
 
 
-def registru_fiscal_citeste(tenant_id, an, varianta, totalizare, ctx):
+def registru_fiscal_citeste(tenant_id, an, varianta, totalizare, ctx, trim=None):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/registru-evidenta-fiscala`; docstringul ei a ramas in stratul HTTP."""
     _uc_comun._cere_perioada(an=an)
     from core import registru_evidenta_fiscala as _ref
@@ -2835,13 +2856,14 @@ def registru_fiscal_citeste(tenant_id, an, varianta, totalizare, ctx):
         regim = _regim_efectiv_firma(conn)
         try:
             try:
-                rez = _ref.registru_profit(conn, schema, an, totalizare)
-            except _ref.RegistruNeconstruibil:   # întâi: e și ea un ValueError
+                # [17.5-K62, AC886] trimestrul (compunerea proprie) sau anul; anul cu preluare incompletă = situația pe intervalul acoperit
+                rez = _ref.registru_profit_perioada(conn, schema, an, totalizare, trim)
+            except _ref.RegistruNeconstruibil as _rn:   # întâi: e și ea un ValueError
                 # 409, nu 400: cererea e legitimă, iar refuzul nu e al ei — e al nostru, și poartă de ce.
                 # Corpul e o AFIRMAȚIE tipată, nu un dicționar de proză (decizia din 21.08): e o
                 # afirmație despre datele firmei, iar `verificare_rupta` o ține să nu fie citită ca un
                 # verdict gri permanent — „nu se poate pe trimestru", nu „nu există pe trimestru".
-                raise _erori.Conflict(_ref.refuz_totalizare(an, totalizare))
+                raise _erori.Conflict(_ref.refuz_totalizare(an, totalizare, str(_rn)))
             except ValueError as e:   # [17.5-J, AC052] refuzul cu trimitere (`RefuzGenerare`) ajunge la ecran ca obiect, celelalte ca text (tiparul din declarații)
                 raise _erori.DateInvalide(e.detaliu() if isinstance(e, RefuzGenerare) else str(e))
         except _erori.EroareDeDomeniu as e:
@@ -3146,7 +3168,12 @@ def banca_rec_lista(tenant_id, status, ctx):
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
         from core import banca as _bk, conturi_bancare as _cb   # [17.5-K1, AC525 / AC527] sugestiile contului corespondent, conturile bancare
-        return {"linii": _rec.lista(conn, schema, status), "conturi_bancare": _cb.lista(conn, schema),
+        linii = _rec.lista(conn, schema, status)
+        # [17.5-K63, AC886] facturile primite care pot justifica ulterior o plată trecută la «fără document» (numai când există una)
+        doc = (_rec.documente_justificative(conn, schema)
+               if any((l.get("alocari") or {}).get("fara_document") and not (l.get("alocari") or {}).get("corectie_justificata") for l in linii)
+               else [])
+        return {"linii": linii, "conturi_bancare": _cb.lista(conn, schema), "documente_justificative": doc,
                 "sugestii_cont": [{"cont": c, "text": x, "sens": s} for c, x, s in _bk.SUGESTII_CONT], "cu_partener": list(_bk.CU_PARTENER)}
 
 
@@ -3212,14 +3239,45 @@ def rapoarte_comerciale_fisa(tenant_id, cui, de, pana, ctx):
         return _rc.fisa_partener(conn, schema, cui, de, pana)
 
 
-def rapoarte_salvate_lista(tenant_id, tip_raport, ctx):
-    """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/rapoarte-salvate`; docstringul ei a ramas in stratul HTTP."""
+def rapoarte_salvate_lista(tenant_id, tip_raport, ctx, raport=None):
+    """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/rapoarte-salvate`; docstringul ei a ramas in stratul HTTP.
+    [17.5-K62, AC609] cu `raport`: variantele unuia din cele 11 rapoarte (ale firmei și cele de cabinet ale cabinetului ei); fără, variantele
+    rapoartelor comerciale (cele fără raport numit)."""
     from core import rapoarte_comerciale_api as _rc
     with db.get_conn() as conn:
         schema = auth_api.schema_tenant_citire(conn, ctx["uid"], tenant_id)
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
-        return {"variante": _rc.variante(conn, schema, tip_raport)}
+        if raport:
+            from core import rapoarte_firma as _rf
+            if raport not in _rf.DUPA_CHEIE:
+                raise _erori.DateInvalide("Raport necunoscut: %r." % raport)
+            return {"variante": _rf.variante_raport(conn, schema, tenant_id, raport)}
+        return {"variante": [v for v in _rc.variante(conn, schema, tip_raport) if not (v.get("filtru") or {}).get("raport")]}
+
+
+def rapoarte_firma(tenant_id, raport, de, pana, filtru, grupare, coloane, format_, grup, coloana, ctx):
+    """[17.5-K62, AC609] Unul din cele 11 rapoarte din «Rapoarte»: tabelul (JSON), documentele sursă ale unei celule (`grup`), Excel sau PDF
+    (`format_` = xlsx / pdf -> (octeți, numele fișierului)), din același calcul (`rapoarte_firma.calculeaza`)."""
+    from core import rapoarte_firma as _rf, rapoarte_export as _rx
+    with db.get_conn() as conn:
+        schema = auth_api.schema_tenant_citire(conn, ctx["uid"], tenant_id)
+        if not schema:
+            raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+        try:
+            rez = _rf.calculeaza(conn, schema, raport, de, pana, filtru, grupare, coloane,
+                                 grup=grup if format_ == "json" else None, coloana=coloana)
+        except ValueError as e:
+            raise _erori.DateInvalide(str(e))
+        if format_ not in ("xlsx", "pdf"):
+            return rez
+        with conn.cursor() as cur:
+            cur.execute(f"SELECT nume, cui, platitor_tva FROM {schema}.firma_profil WHERE id = 1")
+            p = cur.fetchone() or (None, None, None)
+    nume = "%s_%s_%s.%s" % (raport, rez["de"], rez["pana"], format_)
+    if format_ == "xlsx":
+        return _rx.xlsx(rez, p[0] or "", p[1] or ""), nume
+    return _rx.pdf(rez, p[0] or "", p[1] or "", platitor_tva=p[2]), nume
 
 
 def rapoarte_salvate_creeaza(tenant_id, corp, ctx):
@@ -3229,6 +3287,16 @@ def rapoarte_salvate_creeaza(tenant_id, corp, ctx):
         schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+        if corp.get("raport"):
+            # [17.5-K62, AC609] varianta unuia din cele 11 rapoarte, pe firmă sau pe cabinet
+            from core import rapoarte_firma as _rf
+            if corp["raport"] not in _rf.DUPA_CHEIE:
+                raise _erori.DateInvalide("Raport necunoscut: %r." % corp["raport"])
+            rez = _rf.salveaza_varianta(conn, schema, tenant_id, corp["raport"], corp.get("nume"), corp.get("domeniu"),
+                                        corp.get("reglaje") or {}, ctx["uid"])
+            if not rez.get("ok"):
+                raise _erori.DateInvalide(rez["mesaj"])
+            return rez
         rez = _rc.salveaza_varianta(conn, schema, corp.get("tip_raport", "comercial"),
                                     corp.get("nume"), corp.get("filtru"), ctx["uid"])
     if not rez.get("ok"):
@@ -8680,6 +8748,42 @@ def facturi_previzualizare_lei(tenant_id, corp, ctx):
     return out
 
 
+#: [17.5-K62, AC844] refuzul structurat care cere alegerea contului de venit implicit la prima factură cu linie liberă (nimic scris)
+COD_ALEGE_CONT_VENIT = "ALEGE_CONT_VENIT"
+
+
+def _cont_venit_implicit_la_prima_factura(conn, date, linii):
+    """[17.5-K62, AC844, decizia din 17.12.2026 22:25] Firma nouă pornește fără cont de venit implicit. La prima factură (tipul «factură»,
+    operațiune normală) cu o linie liberă (fără articol din nomenclator) se cere alegerea contabilului între 701, 704 și 707, cu denumirile
+    din plan; fără alegere: refuzul structurat `ALEGE_CONT_VENIT`, nicio factură și nicio opțiune salvată. Alegerea venită cu cererea se
+    scrie în profil în ACEEAȘI tranzacție cu factura (o emitere refuzată nu lasă alegerea salvată); apoi se vede și se schimbă în Date
+    firmă › Evidența firmei. Contul liniei rămâne cel stabilit pe linie (articol, denumire, alegerea pe linie)."""
+    from core import firma_profil_api as _fp
+    if (date.tip or "factura") != "factura" or (date.tip_operatiune or "normal") != "normal" or all(l.get("articol_id") for l in linii):
+        return
+    # [17.5-K63, AC844] alegerea interactivă se cere numai la emiterea din ecran (`din_ecran`); o cerere fără marcaj (cale automată, API)
+    # nu întreabă și nu scrie opțiunea firmei: linia liberă cade pe rezerva canalului (`contare_facturi.cont_venit_linie`, 707)
+    if not getattr(date, "din_ecran", False):
+        return
+    with conn.cursor() as cur:
+        cur.execute("SELECT cont_venit_implicit FROM firma_profil WHERE id = 1")
+        r = cur.fetchone()
+    if str((r[0] if r else None) or "").strip():
+        return
+    ales = str(getattr(date, "cont_venit_implicit_ales", None) or "").strip()
+    if not ales:
+        raise _erori.DateInvalide({"ok": False, "cod": COD_ALEGE_CONT_VENIT, "optiuni": _fp.optiuni_cont_venit_ales(),
+                                   "mesaj": "Firma nu are încă un cont de venit implicit. Alege contul de venit al firmei (701 produse, "
+                                            "704 servicii sau 707 mărfuri), apoi confirmă emiterea; îl poți schimba oricând în Date firmă › "
+                                            "Evidența firmei."})
+    if ales not in _fp.CONTURI_VENIT_ALEGERE:
+        raise _erori.DateInvalide({"cod": COD_ALEGE_CONT_VENIT, "optiuni": _fp.optiuni_cont_venit_ales(),
+                                   "mesaj": "Contul de venit ales trebuie să fie 701, 704 sau 707.",
+                                   "erori_campuri": [{"camp": "em-cont-venit-ales", "mesaj": "Alege 701, 704 sau 707."}]})
+    with conn.cursor() as cur:
+        cur.execute("UPDATE firma_profil SET cont_venit_implicit = %s WHERE id = 1", (ales,))
+
+
 def facturi_emite(tenant_id, date, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/facturi/emite`; docstringul ei a ramas in stratul HTTP."""
     _uc_comun._preincalzeste_cursul(date.moneda, date.data_emitere)   # [P5 val 3] descărcarea BNR, înainte de tranzacție
@@ -8720,6 +8824,7 @@ def facturi_emite(tenant_id, date, ctx):
             for camp, mesaj in _um_lipsa:
                 er.camp(camp, mesaj)
             er.refuza()
+        _cont_venit_implicit_la_prima_factura(conn, date, linii)
         platitor = _uc_comun._platitor_tva_firma(conn)
         # [17.5-K56, AC793] «Regularizare avans» cu avansul încasat prin bancă: factura rămâne a serviciului / bunului (venit + TVA brută),
         # iar compensarea avansului e documentul ei, în aceeași tranzacție. Refuzurile (alt client, peste disponibil, a doua consumare) vin
@@ -9397,7 +9502,21 @@ def banca_reatribuire(tenant_id, cont_id, corp, ctx, confirma=False):
     """[17.5-K60, AC831] «Reatribuie notele» pentru un IBAN: previzualizarea (fără scriere) sau confirmarea liniilor alese
     (`reconciliere_api.reatribuie_iban`). Luna fiecărei note se judecă în funcție (închisă = blocat)."""
     from core import reconciliere_api as _rec
-    linii = (corp or {}).get("linii") or []
+    corp = corp or {}
+    if corp.get("fara_iban") or "atribuie" in corp or "atribuie_extras" in corp:
+        # [17.5-K62, AC905] liniile fără IBAN și fără cont: previzualizarea extraselor / liniilor și atribuirea lor contului ales
+        with db.get_conn() as conn:
+            schema = (auth_api.schema_tenant if confirma else auth_api.schema_tenant_citire)(conn, ctx["uid"], tenant_id)
+            if not schema:
+                raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+            if confirma:
+                r = _rec.atribuie_fara_iban(conn, schema, tenant_id, cont_id, corp.get("atribuie"), corp.get("atribuie_extras"), ctx["uid"])
+            else:
+                r = _rec.fara_iban(conn, schema, cont_id, corp.get("fisier"))
+        if r.get("eroare"):
+            raise _erori.CerereGresita(r["eroare"])
+        return r
+    linii = corp.get("linii") or []
     if confirma and not linii:
         raise _erori.DateInvalide("Bifează cel puțin o linie de mutat pe analitic.")
     with db.get_conn() as conn:
@@ -9429,8 +9548,15 @@ def banca_rec_corecteaza(tenant_id, linie_id, corp, ctx):
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
         p = corp.get("partener") or {}
-        r = _rec.corecteaza(conn, schema, tenant_id, linie_id, ctx["uid"], cont=corp.get("cont"),
-                            partener={"cui": p.get("cui"), "nume": p.get("nume")} if p else None)
+        if corp.get("fara_document"):
+            # [17.5-K62, AC886] corectarea avansului de trezorerie fără document justificativ: 6588 = 542, confirmată cu motiv
+            r = _rec.fara_document(conn, schema, tenant_id, linie_id, ctx["uid"], corp.get("motiv"))
+        elif corp.get("corectie_documentata"):
+            # [17.5-K63, AC886] documentul justificativ adus ulterior: stornarea notei 6588 = 542 și decontul 401 = 542, ciorne legate
+            r = _rec.corectie_documentata(conn, schema, tenant_id, linie_id, ctx["uid"], corp.get("factura_id"), corp.get("motiv"))
+        else:
+            r = _rec.corecteaza(conn, schema, tenant_id, linie_id, ctx["uid"], cont=corp.get("cont"),
+                                partener={"cui": p.get("cui"), "nume": p.get("nume")} if p else None)
         if r is None:
             raise _erori.Inexistent("Linia de extras nu există.")
         if r.get("eroare"):

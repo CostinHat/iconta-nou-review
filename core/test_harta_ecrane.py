@@ -48,6 +48,9 @@ _BASELINE = {
     # [17.5-F5, funcția 502, decizia Costin 26.11.2026 14:31] «Consultanță fiscală», ultimul card al grupului «Contabilitate»; probat de
     # proba REAL (e.4) și de e2e_tinte_17_5_F5.py — DATORIE de scanat vizual (nav_ecrane), ca celelalte din baseline
     "fa-consultanta",
+    # [17.5-T] actualizat la AC609 (static/js/ecrane/firme.js:929): «Hotărâri AGA», card al grupului nou «RAPOARTE ȘI CONSULTANȚĂ» din
+    # fereastra firmei (17.5-K63); deschide ecranul hotărârilor AGA existent, probat de e2e_receptie_17_5_K63.py — DATORIE de scanat vizual
+    "fa-hotarari",
 }
 
 

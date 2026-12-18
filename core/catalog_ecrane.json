@@ -349,8 +349,8 @@
     "fel": "card",
     "cheie": "consultanta",
     "regim": "dubla",
-    "grup": "contabilitate",
-    "grup_titlu": "Contabilitate",
+    "grup": "rapoarte",
+    "grup_titlu": "Rapoarte și consultanță",
     "titlu": "Consultanță fiscală",
     "desc": "Salariu sau dividende, beneficii, sponsorizări, plafon micro, profit reinvestit",
     "cuvinte": [],
@@ -421,13 +421,15 @@
      }
     ],
     "surse_ui": [
-     "cabinet.js/CARDURI_CONSULTANTA/hotarari_aga"
+     "cabinet.js/CARDURI_CONSULTANTA/hotarari_aga",
+     "firme.js/optiuni/hotarari"
     ],
     "titluri_destinatie": [
      "Hotărâri AGA"
     ],
     "surse_actiuni": [
-     "cabinet.js|randeazaListaConsultanta.intra|fereastra|deschideLaFirma:Operațiuni speciale"
+     "cabinet.js|randeazaListaConsultanta.intra|fereastra|deschideLaFirma:Operațiuni speciale",
+     "firme.js|meniuFirma|fereastra|deschide:Operațiuni speciale"
     ]
    },
    {
@@ -3740,7 +3742,9 @@
     "surse_actiuni": [
      "firme.js|meniuFirma|fereastra|deschide:Bancă",
      "firme.js|ecranConturiBancare.arataReatribuirea|control|#cb-reatribuie",
-     "firme.js|ecranConturiBancare.previzualizeaza|control|button buton-secundar POST /tenants/{tenant_id}/banca/conturi/{cont_id}/reatribuie Mută pe ${esc(l.cont_nou)}"
+     "firme.js|ecranConturiBancare.previzualizeaza|control|button buton-secundar POST /tenants/{tenant_id}/banca/conturi/{cont_id}/reatribuie Mută pe ${esc(l.cont_nou)}",
+     "firme.js|ecranConturiBancare.atribuieFaraIban|control|#cb-fi-confirma",
+     "firme.js|ecranConturiBancare.atribuieFaraIban|fereastra|deschide:Linii fără IBAN"
     ]
    },
    {
@@ -3822,7 +3826,9 @@
     "regim": "ambele",
     "actiune": "POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/corecteaza",
     "surse_actiuni": [
-     "firme.js|ecranBanca.editorCont|control|butonRand POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/corecteaza Corectează nota"
+     "firme.js|ecranBanca.editorCont|control|butonRand POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/corecteaza Corectează nota",
+     "firme.js|ecranBanca.clarificareAvans|control|butonRand POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/corecteaza Confirmă cheltuiala nedeductibilă",
+     "firme.js|ecranBanca.clarificareAvans|control|butonRand POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/corecteaza Confirmă corecția documentată"
     ]
    },
    {
@@ -4714,6 +4720,9 @@
   "pasi": [
    {
     "click": "#fa-rapoarte"
+   },
+   {
+    "click": "#rfm-comerciale"
    }
   ],
   "grup": "firma",
@@ -4722,16 +4731,21 @@
     "fel": "card",
     "cheie": "rapoarte",
     "regim": "ambele",
-    "grup": "configurare",
-    "grup_titlu": "Configurare",
-    "titlu": "Rapoarte comerciale",
-    "desc": "Vânzări pe partener, durata de încasare, fișă client",
+    "grup": "rapoarte",
+    "grup_titlu": "Rapoarte și consultanță",
+    "titlu": "Rapoarte",
+    "desc": "Balanță, fișa contului, jurnale, parteneri, scadențar, stocuri, salarii, mijloace fixe; Excel și PDF",
     "cuvinte": [],
     "surse_ui": [
      "firme.js/optiuni/rapoarte"
     ],
     "surse_actiuni": [
-     "firme.js|meniuFirma|fereastra|deschide:Rapoarte comerciale"
+     "firme.js|meniuFirma|fereastra|deschide:Rapoarte",
+     "rapoarte_firma.js|legaListaRapoarte|fereastra|deschide:r.titlu",
+     "rapoarte_firma.js|ecranRaport|control|#rfm-aplica",
+     "rapoarte_firma.js|ecranRaport|control|#rfm-excel",
+     "rapoarte_firma.js|ecranRaport|control|#rfm-pdf",
+     "rapoarte_firma.js|ecranRaport|control|#rfm-var-confirma"
     ],
     "primire_ireversibila": "listă"
    },

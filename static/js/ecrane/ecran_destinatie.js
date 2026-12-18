@@ -9,7 +9,7 @@
 // navigator; iar după salvare, ecranul de destinație oferă singur „Înapoi la <formular>” (`inapoiLa`).
 // Gard: `core/test_refuz_spre_ecran.py` (fiecare `ecran` emis de server are intrare aici, și fiecare ecran care afișează un
 // astfel de refuz trece prin `butonSpreEcran`).
-import { randeazaDateFirma } from "./date_firma.js?v=d37c299c2e";
+import { randeazaDateFirma } from "./date_firma.js?v=6e84471a39";
 import { panouConectareSPV } from "./setari.js?v=376902b925";
 import { randeazaProduse } from "./produse_ecran.js?v=f08d8dedff";
 import { ecranClienti, ecranFurnizori } from "./clienti_ecran.js?v=c3d5a5584b";   // [lotul 11, decizia 10.3] fișa partenerului
@@ -61,11 +61,11 @@ export const ECRANE = {
   salarii: {
     titlu: "Salariați",
     // [17.5-F8 pct. 4, AC232] `per` = luna constatării ({an, luna}): statul se deschide pe ea
-    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=42a3d70a9a"); await deschideSalariati(nav, tenantId, per); },
+    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=6ef0cba338"); await deschideSalariati(nav, tenantId, per); },
   },
   reconciliere_tva: {   // [17.5-K59, AC450] din D300: Verificări pe aceeași firmă și lună, cu reconcilierea TVA
     titlu: "Reconciliere TVA",
-    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideVerificari } = await import("./firme.js?v=42a3d70a9a"); await deschideVerificari(nav, tenantId, per); },
+    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideVerificari } = await import("./firme.js?v=6ef0cba338"); await deschideVerificari(nav, tenantId, per); },
   },
   conectare_spv: {
     titlu: "Conectare SPV",

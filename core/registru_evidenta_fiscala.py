@@ -399,18 +399,15 @@ def registru_pf(conn, schema, an):
         })
 
 
-#: DE CE totalizarea pe TRIMESTRU nu se construieste aici, desi norma o admite. Categoriile
-#: „informatii din declaratia fiscala" ies din formulele D101, care sunt ANUALE prin constructie:
-#: rezerva legala deductibila are plafon pe capital si pe rezerva existenta la inceput de an, iar
-#: pierderea reportata se scade din rezultatul anului. Aplicate pe un trimestru, ele n-ar da „acelasi
-#: lucru, mai des" — ar da o cifra GRESITA, intr-un registru al carui rost e sa justifice o
-#: declaratie. Un registru trimestrial se construieste cand exista o compunere trimestriala proprie,
-#: nu prin rularea formulelor anuale pe trei luni.
-TRIMESTRU_NECONSTRUIT = (
-    "totalizarea pe trimestru cere o compunere proprie: formulele D101 (rezerva legală deductibilă, "
-    "pierderea reportată) sunt anuale prin construcție, iar rulate pe un trimestru ar produce o "
-    "cifră greșită într-un document care există ca să justifice declarația")
-
+#: [17.5-K62, AC886] Totalizarea pe TRIMESTRU (HG 1/2016 pct. 8: „prin totalizarea acestora pe trimestru si/sau an fiscal”) se construieste
+#: dintr-o COMPUNERE TRIMESTRIALA PROPRIE, nu prin rularea formulelor anuale D101 pe trei luni: categoriile contabile din notele validate
+#: ale trimestrului (`d101.rulaje_fereastra`, aceeasi baza ca D101), iar ajustarile fiscale (nedeductibile, neimpozabile, deduceri, elemente
+#: similare) din registrul ajustarilor, pe trimestrul lor, fiecare cu descrierea ei (`ajustari_fiscale.lista`, numai cele in calcul).
+#: „Informatiile din declaratia fiscala” (rezerva legala, pierderea reportata, rezultatul fiscal) raman ANUALE: se stabilesc in D101 si
+#: nu se prezinta pe trimestru.
+TRIMESTRU_NECONSTRUIT = None
+INFORMATII_ANUALE = ("Rezerva legală deductibilă, pierderea fiscală reportată și rezultatul fiscal se stabilesc anual, în D101; pe un "
+                     "trimestru sau pe un interval nu se prezintă.")
 
 def poate_totaliza(totalizare):
     """`(da, motiv)` — se poate produce registrul pe totalizarea ceruta?
@@ -422,15 +419,14 @@ def poate_totaliza(totalizare):
     if totalizare not in TOTALIZARI:
         raise ValueError("totalizare necunoscută %r; norma admite: %s"
                          % (totalizare, ", ".join(TOTALIZARI)))
-    if totalizare == "trimestru":
-        return False, TRIMESTRU_NECONSTRUIT
     return True, None
 
 
-def refuz_totalizare(an, totalizare):
+def refuz_totalizare(an, totalizare, motiv=None):
     """Refuzul, ca AFIRMAtIE. `eroare` e obligatorie la `verificare_rupta` fiindca fara ea nimeni nu
     poate incepe s-o repare — aici spune exact ce lipseste: o compunere trimestriala proprie."""
-    _da, motiv = poate_totaliza(totalizare)
+    _da, motiv_nomenclator = poate_totaliza(totalizare)
+    motiv = motiv or motiv_nomenclator or "totalizarea cerută nu se poate întocmi pe datele firmei"
     return afirmatie(
         "verificare_rupta", tip="registru_evidenta_fiscala_profit",
         motiv="Registrul de evidență fiscală nu se poate întocmi pe totalizarea cerută",
@@ -450,10 +446,11 @@ def registru_profit(conn, schema, an, totalizare="an"):
     """
     from core import d101 as _d
     from core.common import Perioada
-    da, motiv = poate_totaliza(totalizare)
-    if not da:
-        raise RegistruNeconstruibil(motiv, motiv="trimestru_neconstruit",
-                                    temei=str(TEMEI_PROFIT))
+    poate_totaliza(totalizare)   # nomenclatorul închis (refuză totalizarea inventată)
+    if totalizare == "trimestru":
+        # [17.5-K62, AC886] trimestrul NU trece prin formulele anuale D101: are compunerea lui (`registru_profit_perioada`)
+        raise RegistruNeconstruibil("Pe trimestru, registrul se compune din datele trimestrului (registru_profit_perioada), nu din "
+                                    "formulele anuale ale D101.", motiv="trimestru_compunere_proprie", temei=str(TEMEI_PROFIT))
     _xml, rez = _d.genereaza(conn, schema, Perioada(an))
     P = rez.P
     corp = compune_profit(P, totalizare, perioada=str(an))
@@ -472,3 +469,112 @@ def registru_profit(conn, schema, an, totalizare="an"):
         "totalizari_admise": list(TOTALIZARI),
         "corp": corp,
         })
+
+
+#: [17.5-K62, AC886] grupa ajustărilor fiscale (`ajustari_fiscale.RANDURI`) -> categoria registrului
+GRUPA_CATEGORIE = {"neimpozabile": "venituri_neimpozabile", "deduceri": "deduceri_fiscale", "nedeductibile": "cheltuieli_nedeductibile"}
+
+
+def compune_interval(conn, schema, an, inceput, sfarsit, trimestre, eticheta):
+    """[17.5-K62, AC886] Registrul variantei PROFIT pe un trimestru sau pe un interval al anului [inceput, sfarsit] (inclusiv): aceleași opt
+    categorii, din notele validate ale intervalului și din ajustările fiscale ale trimestrelor lui (fiecare ajustare numită separat, cu
+    descrierea ei, o singură dată). -> {totalizare, perioada, de, pana, sectiuni, ajustari}."""
+    import datetime as _dt
+    import psycopg2.extras as _E
+    from core import ajustari_fiscale as _aj, d101 as _d101
+    with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
+        bc = _d101.rulaje_fereastra(cur, schema, inceput, sfarsit + _dt.timedelta(days=1))
+        ajustari = [a for a in _aj.lista(cur, schema, an) if a["in_calcul"] and a["trim"] in trimestre]
+    scrise = {a["rand"] for a in ajustari}
+    din_conturi = [{"rand": k, "eticheta": _aj.RANDURI[k][0], "descriere": "din " + _aj.DIN_CONTURI[k][1], "suma": str(v), "trim": None}
+                   for k, v in _aj.din_conturi(bc).items() if k not in scrise]
+    toate = ajustari + din_conturi
+    valori = {"venituri_contabile": [("P1", bc["ven_expl"]), ("P4", bc["ven_fin"])],
+              "cheltuieli_contabile": [("P2", bc["chelt_expl"]), ("P5", bc["chelt_fin"])]}
+    for cod, _e, _t, campuri in CATEGORII_PROFIT:
+        if cod in valori or cod == "informatii_din_declaratie":
+            continue
+        grupa = next((g for g, c in GRUPA_CATEGORIE.items() if c == cod), None)
+        rand_similar = {"elemente_similare_venituri": "P8", "elemente_similare_cheltuieli": "P9"}.get(cod)
+        valori[cod] = [(c, sum((Decimal(str(a["suma"])) for a in toate
+                                if a["rand"] == c and (_aj.RANDURI.get(a["rand"], ("", ""))[1] == grupa or a["rand"] == rand_similar)),
+                               Decimal(0))) for c in campuri]
+    sectiuni = []
+    for cod, eticheta_cat, temei, campuri in CATEGORII_PROFIT:
+        if cod == "informatii_din_declaratie":
+            sectiuni.append({"cod": cod, "eticheta": eticheta_cat, "temei": temei, "randuri": [], "total": None, "nota": INFORMATII_ANUALE})
+            continue
+        randuri = [{"camp": c, "valoare": float(v)} for c, v in valori[cod]]
+        sectiuni.append({"cod": cod, "eticheta": eticheta_cat, "temei": temei, "randuri": randuri,
+                         "total": float(sum((Decimal(str(r["valoare"])) for r in randuri), Decimal(0)))})
+    return {"totalizare": "trimestru" if len(trimestre) == 1 else "interval", "perioada": eticheta, "de": inceput.isoformat(),
+            "pana": sfarsit.isoformat(), "sectiuni": sectiuni,
+            "ajustari": [{"rand": a["rand"], "eticheta": a.get("eticheta") or _aj.RANDURI.get(a["rand"], (a["rand"],))[0],
+                          "descriere": a.get("descriere") or "", "suma": str(a["suma"]), "trim": a.get("trim")} for a in toate]}
+
+
+def acoperire_an(conn, schema, an):
+    """[17.5-K62, AC886] Anul acoperit de evidență: None când anul e întreg în iConta.eu (sau rulajele dinainte de preluare au fost
+    importate); altfel {"de", "pana"} intervalul acoperit (de după data preluării până la 31.12) și {"lipsa_de", "lipsa_pana"} — perioada
+    fără rulaje (de la 1 ianuarie sau de la înființare, până la data preluării)."""
+    import datetime as _dt
+    import psycopg2.extras as _E
+    from core import bilant_api as _ba, rulaje_preluate as _rp
+    with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
+        ref = _ba.data_soldurilor(cur, schema)
+        infiintare = _ba.data_infiintare(cur, schema)
+        if ref is None or ref.year != int(an) or _rp.are_rulaje(cur, schema, an):
+            return None
+    inceput = max(_dt.date(int(an), 1, 1), infiintare or _dt.date(int(an), 1, 1))
+    if ref < inceput:
+        return None
+    return {"de": ref + _dt.timedelta(days=1), "pana": _dt.date(int(an), 12, 31), "lipsa_de": inceput, "lipsa_pana": ref}
+
+
+def registru_profit_perioada(conn, schema, an, totalizare="an", trim=None):
+    """[17.5-K62, AC886] Registrul variantei PROFIT pe perioada aleasă: trimestrul `trim` (compunerea trimestrială proprie) sau anul.
+    Anul cu preluare incompletă (rulajele dinainte de preluare lipsesc) NU se prezintă ca an complet: se întoarce situația pe intervalul
+    acoperit, cu perioada lipsă numită (`incomplet`); D101 pe acel an rămâne refuzat de generatorul lui. Anul întreg -> `registru_profit`."""
+    import datetime as _dt
+    from core.pdf_util import data_ro
+    if totalizare not in TOTALIZARI:
+        raise ValueError("totalizare necunoscută %r; norma admite: %s" % (totalizare, ", ".join(TOTALIZARI)))
+    if totalizare == "trimestru":
+        if trim not in (1, 2, 3, 4):
+            raise ValueError("Alege trimestrul (1–4).")
+        inceput = _dt.date(int(an), 3 * trim - 2, 1)
+        sfarsit = (_dt.date(int(an) + (trim == 4), (3 * trim) % 12 + 1, 1) - _dt.timedelta(days=1))
+        acop = acoperire_an(conn, schema, an)
+        if acop and inceput <= acop["lipsa_pana"]:
+            raise RegistruNeconstruibil("Trimestrul %d/%d cuprinde zile dinaintea preluării (%s – %s), fără rulaje în evidență: alege un "
+                                        "trimestru de după preluare sau importă rulajele (Import date › Solduri inițiale)."
+                                        % (trim, an, data_ro(acop["lipsa_de"]), data_ro(acop["lipsa_pana"])), motiv="trimestru_inainte_de_preluare",
+                                        temei=str(TEMEI_PROFIT))
+        corp = compune_interval(conn, schema, int(an), inceput, sfarsit, (trim,), "T%d/%d" % (trim, an))
+        return afirmatie(
+            "fapt", tip="registru_evidenta_fiscala_profit",
+            motiv="Registrul de evidență fiscală (impozit pe profit), art. 19 alin. (7) din Codul fiscal, totalizat pe trimestru",
+            temei_completitudine=("trimestrul %d/%d (%s – %s): categoriile contabile din notele validate ale trimestrului și ajustările fiscale "
+                                  "ale trimestrului, fiecare numită; informațiile din declarație rămân anuale (D101)."
+                                  % (trim, an, data_ro(inceput), data_ro(sfarsit))),
+            an=an, luna=None, unde=Unde("registru", "evidenta_fiscala_profit"),
+            **{"varianta": "profit", "temei": str(TEMEI_PROFIT), "totalizari_admise": list(TOTALIZARI), "corp": corp, "trim": trim})
+    acop = acoperire_an(conn, schema, an)
+    if not acop:
+        return registru_profit(conn, schema, an, "an")
+    trimestre = tuple(q for q in (1, 2, 3, 4) if _dt.date(int(an), 3 * q, 1) >= _dt.date(acop["de"].year, acop["de"].month, 1))
+    corp = compune_interval(conn, schema, int(an), acop["de"], acop["pana"], trimestre,
+                            "%s – %s" % (data_ro(acop["de"]), data_ro(acop["pana"])))
+    return afirmatie(
+        "fapt", tip="registru_evidenta_fiscala_profit",
+        motiv="Registrul de evidență fiscală pe intervalul acoperit de evidență, nu pe anul întreg",
+        temei_completitudine=("anul %d e incomplet în evidență: rulajele de la %s până la %s lipsesc (preluare fără rulajele anului). Situația "
+                              "de mai jos cuprinde numai intervalul acoperit, %s – %s; nu e registrul anului și nu se confruntă cu D101."
+                              % (an, data_ro(acop["lipsa_de"]), data_ro(acop["lipsa_pana"]), data_ro(acop["de"]), data_ro(acop["pana"]))),
+        an=an, luna=None, unde=Unde("registru", "evidenta_fiscala_profit"),
+        **{"varianta": "profit", "temei": str(TEMEI_PROFIT), "totalizari_admise": list(TOTALIZARI), "corp": corp,
+           "incomplet": {"acoperit_de": acop["de"].isoformat(), "acoperit_pana": acop["pana"].isoformat(),
+                         "lipsa_de": acop["lipsa_de"].isoformat(), "lipsa_pana": acop["lipsa_pana"].isoformat(),
+                         # trimestrele (totalizarea normei): complete = întregi după preluare; incomplete = cu zile fără rulaje
+                         "trimestre_complete": [q for q in trimestre if _dt.date(int(an), 3 * q - 2, 1) >= acop["de"]],
+                         "trimestre_incomplete": [q for q in (1, 2, 3, 4) if _dt.date(int(an), 3 * q - 2, 1) < acop["de"]]}})

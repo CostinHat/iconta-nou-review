@@ -684,10 +684,11 @@ def corecteaza(conn, schema, tenant_id, linie_id, user_id, cont=None, partener=N
         if nou != vechi:
             dubla = _reclasificare_manuala(cur, schema, n["data"], vechi, nou, princ["suma"], tenant_id)
             if dubla:
+                from core import pdf_util as _pu   # [17.5-K62, AC908] suma în forma românească (1.234,50), ca peste tot în ecran
                 return {"eroare": "Nota manuală %s mută deja %s lei de pe %s pe %s: corectarea din Bancă ar dubla reclasificarea. Păstrează "
                                   "nota manuală sau stornează-o întâi din Registrul jurnal (detaliul notei › Stornează, apoi validează "
                                   "stornarea); dacă ai scris deja de mână nota inversă, confirm-o acolo ca stornare a notei."
-                                  % (dubla, princ["suma"], vechi, nou)}
+                                  % (dubla, _pu.bani(princ["suma"]), vechi, nou)}
         cd, cc = (np_["debit"], np_["credit"])
         if n["status"] != "validata":
             cur.execute(f"UPDATE {schema}.inregistrari_linii SET cont_debit = %s, cont_credit = %s, partener_cui = %s, partener_nume = %s "
@@ -719,6 +720,220 @@ def corecteaza(conn, schema, tenant_id, linie_id, user_id, cont=None, partener=N
     return {"inregistrari": create, "nota": "%s=%s" % (cd, cc),
             "mesaj": ("Nota a fost corectată pe %s = %s." % (cd, cc)) if fel == "nota_ciorna_modificata" else
             ("Nota validată a rămas neschimbată: s-au scris stornarea ei și nota corectă %s = %s, de validat." % (cd, cc))}
+
+
+# ── [17.5-K62, AC886] Plata cu cardul fără document justificativ ─────────────────────────────────────────────────────────────────────
+# Plata POS recunoscută se contează 542 = 5121 (avans de trezorerie, pe titular; OMFP 1802/2014, funcțiunea contului 542). Când titularul nu
+# aduce niciun document (bon, factură), clarificarea avansului are starea «fără document justificativ»: contabilul confirmă, cu motiv, nota
+# 6588 = 542 pe titular (ciornă, cu documentul extrasului), fără TVA deductibilă; cheltuiala intră O SINGURĂ DATĂ la nedeductibile (D101 rd.33,
+# CF art.25 alin.(1): cheltuiala nedovedită nu e efectuată în scopul activității — OMFP 2634/2015, documentul justificativ), printr-o
+# ajustare automată legată de notă: în calcul numai cu nota validată, ștearsă odată cu nota (`ajustari_fiscale.lista`). Contul 6588 nu se
+# reclasifică în bloc. Un document adus ulterior merge pe traseul justificat (bonul decontat pe 542), iar nota de aici se stornează din jurnal.
+CONT_FARA_DOCUMENT = "6588"
+RAND_FARA_DOCUMENT = "P33"
+
+
+def fara_document(conn, schema, tenant_id, linie_id, user_id, motiv):
+    """[17.5-K62, AC886] Linia contată 542 = 512x -> nota 6588 = 542 (ciornă) + ajustarea P33 legată de ea. -> {inregistrari, mesaj} sau {eroare}."""
+    from core import ajustari_fiscale as _aj, contare_facturi as _cf
+    from core import pdf_util as _pu
+    motiv = " ".join(str(motiv or "").split())
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        l = _linie_cu_cont(cur, schema, linie_id, blocheaza=True)
+        if not l:
+            return None
+        al = dict(l.get("alocari") or {})
+        ids = al.get("inregistrari_ids") or []
+        if al.get("fara_document"):
+            return {"eroare": "Plata e deja trecută la cheltuielile fără document justificativ (nota %s)." % al["fara_document"].get("eticheta", "")}
+        if l["status"] != "contat" or len(ids) != 1:
+            return {"eroare": "Se clarifică numai o plată cu cardul contată pe 542 (avans de trezorerie)."}
+        cur.execute(f"""SELECT i.id, i.data, i.status, i.document_ref, x.cont_debit, x.cont_credit, x.suma, x.partener_cui, x.partener_nume
+                        FROM {schema}.inregistrari i JOIN {schema}.inregistrari_linii x ON x.inregistrare_id = i.id
+                        WHERE i.id = %s AND x.cont_debit LIKE '542%%' AND x.cont_credit LIKE '512%%' ORDER BY x.id LIMIT 1""", (ids[0],))
+        n = cur.fetchone()
+        if not n:
+            return {"eroare": "Nota liniei nu e un avans de trezorerie (542 = 5121): plata nu se clarifică aici."}
+        if len(motiv) < 5:
+            return {"eroare": "Scrie motivul: de ce plata rămâne fără document justificativ (de exemplu «titularul nu a predat bonul»)."}
+        if _cf.luna_blocata(cur, schema, n["data"]):
+            return {"eroare": "Luna plății (%s) e închisă: redeschide-o, cu motiv, înainte de clarificare." % n["data"].strftime("%m/%Y")}
+        titular = n["partener_nume"] or ""
+        descriere = ("Plată cu cardul fără document justificativ%s: %s" % ((" — titular " + titular) if titular else "", motiv))[:240]
+        cur.execute(f"""INSERT INTO {schema}.inregistrari (data, descriere, sursa, status, document_ref)
+                        VALUES (%s,%s,'banca','ciorna',%s) RETURNING id""", (n["data"], descriere, n["document_ref"]))
+        iid = cur.fetchone()["id"]
+        cur.execute(f"""INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, partener_cui, partener_nume)
+                        VALUES (%s,%s,'542',%s,%s,%s)""", (iid, CONT_FARA_DOCUMENT, n["suma"], n["partener_cui"], n["partener_nume"]))
+        aid = _aj.adauga(cur, schema, n["data"].year, _aj.trimestrul(n["data"].isoformat()), RAND_FARA_DOCUMENT, n["suma"],
+                         ("Plată cu cardul fără document justificativ, %s lei%s, extrasul din %s: %s (CF art.25 alin.(1))"
+                          % (_pu.bani(n["suma"]), (", titular " + titular) if titular else "", _pu.data_ro(n["data"]), motiv))[:500],
+                         n["document_ref"], user_id, iid)
+        cur.execute(f"SELECT {schema}.eticheta_nota(%s) AS e", (iid,))
+        eticheta = cur.fetchone()["e"]
+        cur.execute("INSERT INTO public.audit_log (user_id, tenant_id, actiune, entitate, entitate_id, detalii) VALUES (%s,%s,%s,%s,%s,%s)",
+                    (user_id, tenant_id, "fara_document_banca", "extras_linie", linie_id, json.dumps(dict(
+                        nota=iid, nota_avans=n["id"], ajustare=aid, suma=str(n["suma"]), titular=titular, motiv=motiv), ensure_ascii=False)))
+        al["fara_document"] = {"nota": iid, "eticheta": eticheta, "ajustare": aid, "motiv": motiv, "suma": str(n["suma"])}
+        cur.execute(f"UPDATE {schema}.extras_linii SET alocari = %s WHERE id = %s", (json.dumps(al, default=str), linie_id))
+    return {"inregistrari": [iid], "nota": "%s=542" % CONT_FARA_DOCUMENT,
+            "mesaj": ("Nota %s, 6588 = 542 de %s lei, e scrisă ca ciornă, fără TVA deductibilă. După validarea ei în Registrul jurnal, "
+                      "suma intră o singură dată la cheltuielile nedeductibile (D101 rd.33) din registrul de evidență fiscală."
+                      % (eticheta, _pu.bani(n["suma"])))}
+
+
+# ── [17.5-K63, AC886] Documentul justificativ al avansului de trezorerie, legat explicit de linia plății ───────────────────────────────
+# Avansul (542 = 512x, pe titular) se stinge numai printr-o alegere a contabilului, niciodată prin simpla coincidență a sumei:
+#  • bonul adus de titular se contează din «Bonuri și chitanțe» cu «Plata din extras» = linia plății: nota bonului are creditul 542 (nu 5311),
+#    iar linia extrasului păstrează legătura (`alocari.decont_document`); bonul plătit din casă rămâne pe 5311;
+#  • factura adusă DUPĂ ce plata a fost trecută la «fără document justificativ» (6588 = 542, P33): «Document justificativ adus ulterior» pe
+#    rândul liniei din Bancă scrie, cu motiv, stornarea notei 6588 = 542 și decontul 401 = 542 pe furnizorul facturii, ciorne legate de linia
+#    extrasului și de nota inițială (`alocari.corectie_justificata`); nota inițială rămâne neschimbată, iar ajustarea P33 a ei iese din calcul o
+#    singură dată (cheltuiala are acum document — OMFP 2634/2015, anexa 1 pct.2; motivul nedeductibilității din CF art.25 alin.(1) a căzut).
+def _avans_deschis(cur, schema, l):
+    """Nota 542 = 512x a liniei `l` (rând dict), dacă avansul e încă nedecontat; altfel None."""
+    al = l.get("alocari") or {}
+    ids = al.get("inregistrari_ids") or []
+    if l["status"] != "contat" or l["tip"] != "plata" or len(ids) != 1 or al.get("fara_document") or al.get("decont_document"):
+        return None
+    cur.execute(f"""SELECT i.id, i.data, i.document_ref, x.suma, x.partener_cui, x.partener_nume FROM {schema}.inregistrari i
+                    JOIN {schema}.inregistrari_linii x ON x.inregistrare_id = i.id
+                    WHERE i.id = %s AND x.cont_debit LIKE '542%%' AND x.cont_credit LIKE '512%%' ORDER BY x.id LIMIT 1""", (ids[0],))
+    return cur.fetchone()
+
+
+def plati_avans_deschise(conn, schema):
+    """[17.5-K63, AC886] Plățile din extras contate pe avans (542), încă nedecontate: alegerile câmpului «Plata din extras» al bonului."""
+    rez = []
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(f"""SELECT * FROM {schema}.extras_linii WHERE status = 'contat' AND tip = 'plata'
+                          AND alocari->'nota_contata'->>'debit' LIKE '542%%' ORDER BY data DESC, id DESC""")
+        for l in cur.fetchall():
+            n = _avans_deschis(cur, schema, l)
+            if n:
+                rez.append({"linie_id": l["id"], "data": l["data"].isoformat(), "descriere": l["descriere"] or "",
+                            "suma": float(n["suma"]), "titular": n["partener_nume"] or ""})
+    return rez
+
+
+def decont_bon_din_avans(conn, schema, linie_id, total):
+    """[17.5-K63, AC886] Verifică, sub blocare, că linia aleasă e un avans nedecontat egal cu totalul bonului.
+    -> {titular_nume, titular_cui} sau {eroare}."""
+    from core import pdf_util as _pu
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        l = _linie_cu_cont(cur, schema, linie_id, blocheaza=True)
+        n = _avans_deschis(cur, schema, l) if l else None
+        if not n:
+            return {"eroare": "Plata aleasă din extras nu mai e un avans de trezorerie nedecontat (542): reia lista din «Plata din extras»."}
+        if Decimal(str(n["suma"])) != Decimal(str(total)).quantize(Decimal("0.01"), ROUND_HALF_UP):
+            return {"eroare": "Plata aleasă din extras are %s lei, iar bonul %s lei: bonul stinge avansul numai la aceeași sumă. Alege altă "
+                              "plată sau lasă bonul plătit din casă." % (_pu.bani(n["suma"]), _pu.bani(total))}
+        return {"titular_nume": n["partener_nume"], "titular_cui": n["partener_cui"]}
+
+
+def adauga_linie_avans(cur, schema, inregistrare_id, cont_debit, suma, titular):
+    """[17.5-K63, AC886] Linia notei bonului plătit din avans: <cont_debit> = 542, pe titularul avansului."""
+    cur.execute(f"""INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, partener_cui, partener_nume)
+                    VALUES (%s,%s,'542',%s,%s,%s)""", (inregistrare_id, cont_debit, suma, titular.get("titular_cui"), titular.get("titular_nume")))
+
+
+def leaga_decont_bon(cur, schema, tenant_id, linie_id, bon_id, nota_id, user_id):
+    """[17.5-K63, AC886] Linia extrasului păstrează bonul și nota care i-au decontat avansul."""
+    cur.execute(f"SELECT alocari FROM {schema}.extras_linii WHERE id = %s", (linie_id,))
+    al = dict(cur.fetchone()[0] or {})
+    al["decont_document"] = {"tip": "bon", "bon_id": bon_id, "nota": nota_id}
+    cur.execute(f"UPDATE {schema}.extras_linii SET alocari = %s WHERE id = %s", (json.dumps(al, default=str), linie_id))
+    cur.execute("INSERT INTO public.audit_log (user_id, tenant_id, actiune, entitate, entitate_id, detalii) VALUES (%s,%s,%s,%s,%s,%s)",
+                (user_id, tenant_id, "decont_avans_bon", "extras_linie", linie_id, json.dumps(dict(bon=bon_id, nota=nota_id), ensure_ascii=False)))
+
+
+def documente_justificative(conn, schema):
+    """[17.5-K63, AC886] Facturile primite, cu nota validată, care pot justifica ulterior o plată trecută la «fără document»."""
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(f"""SELECT f.id, f.serie, f.numar, f.data_emitere, f.tert_nume, coalesce(f.total_lei, f.total) AS total
+                        FROM {schema}.facturi f WHERE f.directie = 'primita' AND f.storno_din_id IS NULL
+                          AND EXISTS (SELECT 1 FROM {schema}.inregistrari i WHERE i.factura_id = f.id AND i.status = 'validata')
+                        ORDER BY f.data_emitere DESC, f.id DESC LIMIT 200""")
+        return [{"factura_id": r["id"], "numar": ((r["serie"] or "") + " " + r["numar"]).strip(), "data": r["data_emitere"].isoformat(),
+                 "furnizor": r["tert_nume"] or "", "total": float(r["total"])} for r in cur.fetchall()]
+
+
+def corectie_documentata(conn, schema, tenant_id, linie_id, user_id, factura_id, motiv):
+    """[17.5-K63, AC886] Factura adusă după «fără document justificativ»: stornarea notei 6588 = 542 și decontul 401 = 542 pe furnizor,
+    ciorne legate de linie și de nota inițială; ajustarea P33 a notei inițiale iese din calcul. -> {inregistrari, mesaj} sau {eroare}."""
+    from core import contare_facturi as _cf
+    from core import pdf_util as _pu
+    motiv = " ".join(str(motiv or "").split())
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        l = _linie_cu_cont(cur, schema, linie_id, blocheaza=True)
+        if not l:
+            return None
+        al = dict(l.get("alocari") or {})
+        fd = al.get("fara_document") or {}
+        if al.get("corectie_justificata"):
+            return {"eroare": "Corecția documentată a plății e deja scrisă (notele %s): nu se scrie a doua."
+                              % al["corectie_justificata"].get("etichete", "")}
+        if not fd.get("nota"):
+            return {"eroare": "Corecția documentată se face numai pe o plată trecută la «fără document justificativ»."}
+        cur.execute(f"SELECT id, data, status, document_ref FROM {schema}.inregistrari WHERE id = %s", (fd["nota"],))
+        orig = cur.fetchone()
+        if not orig or orig["status"] != "validata":
+            return {"eroare": "Nota pentru lipsa documentului nu e validată: valideaz-o sau șterge-o din Registrul jurnal înainte de corecție."}
+        if len(motiv) < 5:
+            return {"eroare": "Scrie motivul corecției: ce document a adus titularul și de ce justifică plata."}
+        try:
+            factura_id = int(factura_id)
+        except (TypeError, ValueError):
+            return {"eroare": "Alege documentul justificativ din listă."}
+        cur.execute(f"""SELECT f.id, f.serie, f.numar, f.tert_nume, f.tert_cui FROM {schema}.facturi f WHERE f.id = %s AND f.directie = 'primita'
+                          AND f.storno_din_id IS NULL
+                          AND EXISTS (SELECT 1 FROM {schema}.inregistrari i WHERE i.factura_id = f.id AND i.status = 'validata')""", (factura_id,))
+        f = cur.fetchone()
+        if not f:
+            return {"eroare": "Documentul ales nu e o factură primită a firmei, cu nota validată: contabilizeaz-o întâi din Facturi."}
+        if _cf.luna_blocata(cur, schema, orig["data"]):
+            return {"eroare": "Luna plății (%s) e închisă: redeschide-o, cu motiv, înainte de corecție." % orig["data"].strftime("%m/%Y")}
+        cur.execute(f"""SELECT cont_debit, cont_credit, suma, partener_cui, partener_nume FROM {schema}.inregistrari_linii
+                        WHERE inregistrare_id = %s ORDER BY id""", (orig["id"],))
+        linii = cur.fetchall()
+        suma = sum(Decimal(str(x["suma"])) for x in linii if x["cont_debit"] == CONT_FARA_DOCUMENT and x["cont_credit"] == "542")
+        cur.execute(f"SELECT {schema}.eticheta_nota(%s) AS e", (orig["id"],))
+        et_orig = cur.fetchone()["e"]
+        nr_f = ((f["serie"] or "") + " " + f["numar"]).strip()
+        cur.execute(f"""INSERT INTO {schema}.inregistrari (data, descriere, sursa, status, document_ref)
+                        VALUES (%s,%s,'banca','ciorna',%s) RETURNING id""",
+                    (orig["data"], ("Stornare %s: plata are documentul justificativ %s — %s" % (et_orig, nr_f, motiv))[:200], orig["document_ref"]))
+        sid = cur.fetchone()["id"]
+        for x in linii:
+            cur.execute(f"""INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, partener_cui, partener_nume)
+                            VALUES (%s,%s,%s,%s,%s,%s)""",
+                        (sid, x["cont_debit"], x["cont_credit"], -Decimal(str(x["suma"])), x["partener_cui"], x["partener_nume"]))
+        cur.execute(f"""INSERT INTO {schema}.inregistrari (data, descriere, sursa, status, document_ref)
+                        VALUES (%s,%s,'banca','ciorna',%s) RETURNING id""",
+                    (orig["data"], ("Decont avans de trezorerie cu factura %s, %s" % (nr_f, f["tert_nume"] or ""))[:200], nr_f))
+        did = cur.fetchone()["id"]
+        cur.execute(f"""INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, partener_cui, partener_nume)
+                        VALUES (%s,'401','542',%s,%s,%s)""", (did, suma, f["tert_cui"], f["tert_nume"]))
+        # ajustarea P33 a notei inițiale iese din calcul o singură dată: plata are acum document justificativ (fără ajustare negativă:
+        # `ajustari_fiscale.suma > 0`); rândul scos rămâne în legătura liniei și în audit
+        cur.execute(f"DELETE FROM {schema}.ajustari_fiscale WHERE inregistrare_id = %s AND rand = %s RETURNING id, suma",
+                    (orig["id"], RAND_FARA_DOCUMENT))
+        scoase = [dict(id=r["id"], suma=str(r["suma"])) for r in cur.fetchall()]
+        cur.execute(f"SELECT {schema}.eticheta_nota(%s) AS e", (sid,))
+        et_s = cur.fetchone()["e"]
+        cur.execute(f"SELECT {schema}.eticheta_nota(%s) AS e", (did,))
+        et_d = cur.fetchone()["e"]
+        al["corectie_justificata"] = {"original_id": orig["id"], "factura_id": f["id"], "factura": nr_f, "motiv": motiv, "storno_id": sid,
+                                      "decont_id": did, "etichete": "%s, %s" % (et_s, et_d), "ajustari_scoase": scoase, "suma": str(suma)}
+        cur.execute(f"UPDATE {schema}.extras_linii SET alocari = %s WHERE id = %s", (json.dumps(al, default=str), linie_id))
+        cur.execute("INSERT INTO public.audit_log (user_id, tenant_id, actiune, entitate, entitate_id, detalii) VALUES (%s,%s,%s,%s,%s,%s)",
+                    (user_id, tenant_id, "corectie_documentata_banca", "extras_linie", linie_id, json.dumps(dict(
+                        original=orig["id"], storno=sid, decont=did, factura=f["id"], motiv=motiv, suma=str(suma), ajustari_scoase=scoase),
+                        ensure_ascii=False)))
+    return {"inregistrari": [sid, did],
+            "mesaj": ("S-au scris ciornele %s (stornarea notei %s) și %s (401 = 542, %s lei, factura %s). Nota %s rămâne neschimbată, iar "
+                      "plata nu mai e la cheltuielile nedeductibile (D101 rd.33). Validează cele două note în Registrul jurnal."
+                      % (et_s, et_orig, et_d, _pu.bani(suma), nr_f, et_orig))}
 
 
 # ── [17.5-K60, AC831] Mutarea istoricului validat pe analiticul IBAN-ului ales ─────────────────────────────────────────────────────────────
@@ -846,6 +1061,99 @@ def reatribuie_iban(conn, schema, tenant_id, cont_bancar_id, linii_ids, user_id,
                 **({"mesaj": ("S-au scris %s, ciorne de validat: stornarea pe %s și nota pe %s, pentru fiecare linie aleasă." % (
                     _cate(len(scrise), "notă", "note"), sintetic, analitic)) if scrise else "Nimic de mutat: liniile alese sunt deja pe %s "
                     "sau nu sunt eligibile." % analitic} if confirma else {})}
+
+
+# ── [17.5-K62, AC905] Liniile fără IBAN și fără cont bancar, atribuite explicit unui cont al firmei ───────────────────────────────────────
+# Extrasele importate fără IBAN (CSV fără cont, fișiere vechi) au liniile fără `cont_bancar_id` și fără `cont_extras`: «Reatribuie notele»
+# nu le vedea. Contabilul alege contul firmei, apoi extrasul (fișierul) și liniile lui — un subset bifat sau extrasul întreg —, vede data,
+# suma, titularul și analiticul înainte de confirmare; confirmarea leagă liniile de cont (nimic altceva nu se scrie), iar mutarea notelor pe
+# analitic rămâne cea de la AC831 (`reatribuie_iban`, pe liniile alese). O linie atribuită între timp (repetare, concurență), din altă monedă
+# sau dintr-o lună închisă nu se atribuie; un cont din altă firmă nu e în lista conturilor acestei firme.
+ACT_ATRIBUIRE_FARA_IBAN = "atribuire_fara_iban"
+
+
+def _cont_atribuire(cur, schema, cont_bancar_id, blocheaza=False):
+    cur.execute(f"SELECT id, iban, cont_contabil, valuta, de_clarificat FROM {schema}.conturi_bancare WHERE id = %s"
+                + (" FOR UPDATE" if blocheaza else ""), (cont_bancar_id,))
+    return cur.fetchone()
+
+
+def _stare_fara_iban(cur, schema, l, cb):
+    """(stare, motiv) pentru atribuirea liniei fără IBAN la contul `cb`: de_atribuit / atribuita / refuzat / blocat."""
+    from core import contare_facturi as _cf
+    if l["cont_bancar_id"] is not None or (l.get("cont_extras") or "").strip():
+        return "atribuita", "Linia are deja contul ei bancar."
+    if bool(l["valuta"]) != (cb["valuta"] not in (None, "RON")):
+        return "refuzat", "Moneda liniei nu e a contului %s (%s)." % (_cb_mascat(cb["iban"]), cb["valuta"] or "RON")
+    if _cf.luna_blocata(cur, schema, l["data"]):
+        return "blocat", "Luna %s e închisă: redeschide-o din Închidere lună, cu motiv." % l["data"].strftime("%m/%Y")
+    return "de_atribuit", None
+
+
+def fara_iban(conn, schema, cont_bancar_id, fisier=None):
+    """[17.5-K62, AC905] Previzualizarea (nimic scris): extrasele cu linii fără IBAN și fără cont și, pentru `fisier`, liniile lui — data,
+    descrierea, suma, titularul (partenerul notei), analiticul țintă și starea. -> {cont_nou, iban, valuta, extrase, linii} sau {eroare}."""
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cb = _cont_atribuire(cur, schema, cont_bancar_id)
+        if not cb:
+            return {"eroare": "Contul bancar nu e în lista conturilor firmei."}
+        cur.execute(f"""SELECT coalesce(fisier_sursa, '') AS fisier, count(*) AS n FROM {schema}.extras_linii
+                        WHERE cont_bancar_id IS NULL AND coalesce(trim(cont_extras), '') = '' GROUP BY 1 ORDER BY 1""")
+        extrase = [{"fisier": r["fisier"], "linii": r["n"]} for r in cur.fetchall()]
+        linii = []
+        if fisier is not None:
+            cur.execute(f"""SELECT l.*, (SELECT x.partener_nume FROM {schema}.inregistrari_linii x
+                                         WHERE x.inregistrare_id = ((l.alocari->'inregistrari_ids')->>0)::int ORDER BY x.id LIMIT 1) AS titular
+                            FROM {schema}.extras_linii l WHERE coalesce(l.fisier_sursa, '') = %s AND l.cont_bancar_id IS NULL
+                              AND coalesce(trim(l.cont_extras), '') = '' ORDER BY l.data, l.id""", (fisier,))
+            for l in cur.fetchall():
+                st, motiv = _stare_fara_iban(cur, schema, l, cb)
+                linii.append({"linie_id": l["id"], "data": l["data"].isoformat(), "descriere": l["descriere"], "suma": float(l["suma"]),
+                              "tip": l["tip"], "titular": l["titular"] or "", "fisier": fisier, "cont_nou": cb["cont_contabil"],
+                              "stare": st, "motiv": motiv})
+    return {"iban": _cb_mascat(cb["iban"]), "cont_nou": cb["cont_contabil"], "valuta": cb["valuta"] or "RON", "extrase": extrase,
+            "fisier": fisier, "linii": linii}
+
+
+def atribuie_fara_iban(conn, schema, tenant_id, cont_bancar_id, linii_ids, extras_intreg, user_id):
+    """[17.5-K62, AC905] Confirmarea: liniile alese (sau toate liniile fără IBAN ale extrasului `extras_intreg`), verificate din nou sub
+    blocare, se leagă de contul `cont_bancar_id`. -> {atribuite, refuzate, cont_nou, mesaj} sau {eroare}."""
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cb = _cont_atribuire(cur, schema, cont_bancar_id, blocheaza=True)
+        if not cb:
+            return {"eroare": "Contul bancar nu e în lista conturilor firmei."}
+        if extras_intreg is not None:
+            cur.execute(f"""SELECT * FROM {schema}.extras_linii WHERE coalesce(fisier_sursa, '') = %s AND cont_bancar_id IS NULL
+                              AND coalesce(trim(cont_extras), '') = '' ORDER BY data, id FOR UPDATE""", (extras_intreg,))
+        else:
+            ids = sorted({int(x) for x in (linii_ids or [])})
+            if not ids:
+                return {"eroare": "Bifează cel puțin o linie sau «Întregul extras»."}
+            cur.execute(f"SELECT * FROM {schema}.extras_linii WHERE id = ANY(%s) ORDER BY data, id FOR UPDATE", (ids,))
+        randuri = cur.fetchall()
+        if extras_intreg is None and len(randuri) != len(ids):
+            return {"eroare": "Una dintre liniile alese nu mai e în extrasele firmei: reia lista."}
+        atribuite, refuzate = [], []
+        for l in randuri:
+            st, motiv = _stare_fara_iban(cur, schema, l, cb)
+            if st != "de_atribuit":
+                refuzate.append({"linie_id": l["id"], "descriere": l["descriere"], "motiv": motiv})
+                continue
+            cur.execute(f"UPDATE {schema}.extras_linii SET cont_bancar_id = %s WHERE id = %s AND cont_bancar_id IS NULL", (cb["id"], l["id"]))
+            if cur.rowcount != 1:
+                refuzate.append({"linie_id": l["id"], "descriere": l["descriere"], "motiv": "Linia a fost atribuită între timp."})
+                continue
+            atribuite.append(l["id"])
+            cur.execute("INSERT INTO public.audit_log (user_id, tenant_id, actiune, entitate, entitate_id, detalii) VALUES (%s,%s,%s,%s,%s,%s)",
+                        (user_id, tenant_id, ACT_ATRIBUIRE_FARA_IBAN, "extras_linie", l["id"], json.dumps(dict(
+                            schema=schema, iban=cb["iban"], cont=cb["cont_contabil"], fisier=l["fisier_sursa"], suma=str(l["suma"])),
+                            ensure_ascii=False)))
+    mesaj = ("%s pe contul %s (%s). Notele lor validate rămân pe %s: «Mută pe %s» le mută pe analitic." % (
+        _cate(len(atribuite), "linie atribuită", "linii atribuite"), _cb_mascat(cb["iban"]), cb["cont_contabil"],
+        cb["cont_contabil"].split(".")[0], cb["cont_contabil"])) if atribuite else "Nicio linie atribuită."
+    if refuzate:
+        mesaj += " Neatribuite: %s." % "; ".join("%s — %s" % (r["descriere"] or r["linie_id"], r["motiv"]) for r in refuzate)
+    return {"atribuite": atribuite, "refuzate": refuzate, "cont_nou": cb["cont_contabil"], "mesaj": mesaj}
 
 
 def _cb_mascat(iban):

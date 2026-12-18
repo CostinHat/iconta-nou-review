@@ -42,6 +42,8 @@ from core.common import _q
 
 # ── Conturile care fac o notă „de factură". Măsurate, nu presupuse — vezi BLOC BBB.
 CONTURI_TERT = ("4111", "401", "404")
+#: [17.5-K62, AC899] conturile de terț ale notei facturii care poartă partenerul pe linie: terții facturii și avansurile compensate
+CONTURI_LINIE_PARTENER = CONTURI_TERT + ("4091", "419")
 CONTURI_TVA = ("4426", "4427", "4428")
 #: [lotul 6, 278] avansul încasat de la client (OMFP 1802/2014, funcțiunea contului 419) — contul facturii de avans
 CONT_AVANS_CLIENT = "419"
@@ -971,10 +973,15 @@ def contabilizeaza(cur, schema, factura_id, automat, cont_cheltuiala=None,
                 (data_nota, factura_id, descriere))
     r = cur.fetchone()
     iid = r["id"] if isinstance(r, dict) else r[0]
+    tert_cui, tert_nume = (str(f.get("tert_cui") or "").strip() or None), (" ".join(str(f.get("tert_nume") or "").split()) or None)
     for n in note:   # [lotul 13, 536] centrul liniei facturii, pe rândul de venit / cheltuială
-        cur.execute("INSERT INTO %sinregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, centru_cost_id) "
-                    "VALUES (%%s,%%s,%%s,%%s,%%s)" % _p(schema),
-                    (iid, n["debit"], n["credit"], Decimal(str(n["suma"])), n.get("centru_cost_id")))
+        # [17.5-K62, AC899] linia de terț (401 / 404 / 4111, avansurile 4091 / 419) poartă partenerul facturii (OMFP 1802/2014 pct. 329
+        # alin. (1): evidența pe fiecare persoană), ca plata din extras: altfel balanța pe parteneri arată furnizorul plătit cu sold fals
+        e_tert = any(str(c or "").split(".")[0] in CONTURI_LINIE_PARTENER for c in (n["debit"], n["credit"]))
+        cur.execute("INSERT INTO %sinregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, centru_cost_id, partener_cui, partener_nume) "
+                    "VALUES (%%s,%%s,%%s,%%s,%%s,%%s,%%s)" % _p(schema),
+                    (iid, n["debit"], n["credit"], Decimal(str(n["suma"])), n.get("centru_cost_id"),
+                     tert_cui if e_tert else None, tert_nume if e_tert else None))
     stornare_nir = None
     if nir_ales and nir_ales.get("forma_noua"):
         from core import pdf_util as _pu

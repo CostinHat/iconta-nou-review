@@ -1568,6 +1568,11 @@ class EmitereIn(BaseModel):
     tert_pf: bool = False
     # [17.5-K56, AC793] «Regularizare avans»: avansul încasat prin bancă (linia de extras) și partea lui consumată de această factură
     avans_extras_id: Optional[int] = None
+    # [17.5-K62, AC844] alegerea contului de venit implicit la prima factură cu linie liberă (701 / 704 / 707), scrisă odată cu factura
+    cont_venit_implicit_ales: Optional[str] = None
+    # [17.5-K63, AC844] cererea vine din ecranul «Emite factură» (alegerea interactivă se cere numai acolo); căile automate și API-ul fără
+    # acest marcaj folosesc rezerva canalului (707) la implicitul gol, fără să schimbe opțiunea firmei
+    din_ecran: bool = False
     avans_baza: Optional[float] = None
     avans_tva: Optional[float] = None
 
@@ -4289,6 +4294,7 @@ class BonAproba(BaseModel):
     tva: float = 0
     linii: list[BonLinie]
     verificat_dublura: bool = False   # [17.5-K1, AC521] contabilul a verificat coincidența ambiguă: bonul nu e o dublură
+    extras_linie_id: int | None = None   # [17.5-K63, AC886] «Plata din extras»: bonul plătit din avansul de trezorerie (542) al liniei alese
 class BonScoate(BaseModel):
     motiv: str   # [17.5-K54, AC542] «dublura» sau «decupaj»
 @app.post("/tenants/{tenant_id}/bonuri/{bon_id}/scoate")
@@ -5077,7 +5083,7 @@ def cabinet_balanta_parteneri(tenant_id: int, an: int, luna: int, cont: str, ctx
 
 
 @app.get("/tenants/{tenant_id}/registru-evidenta-fiscala")
-def registru_fiscal_citeste(tenant_id: int, an: int, varianta: str = "profit",                             totalizare: str = "an", ctx=Depends(cere_cabinet)):
+def registru_fiscal_citeste(tenant_id: int, an: int, varianta: str = "profit",                             totalizare: str = "an", trim: int = None, ctx=Depends(cere_cabinet)):
     """[lista 3, 30.08.2026] Registrul de evidență fiscală. Sunt DOUĂ, nu unul.
 
     `profit` — CF art. 19 alin. (7) + HG 1/2016 pct. 8, derivat din aceleași câmpuri din care iese
@@ -5085,7 +5091,7 @@ def registru_fiscal_citeste(tenant_id: int, an: int, varianta: str = "profit",  
     fiecare categorie de venit.
     """
     try:
-        return _uc_tenants.registru_fiscal_citeste(tenant_id, an, varianta, totalizare, ctx)
+        return _uc_tenants.registru_fiscal_citeste(tenant_id, an, varianta, totalizare, ctx, trim=trim)   # [17.5-K62, AC886] trimestrul
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 
@@ -6143,11 +6149,12 @@ def banca_cont_salveaza(tenant_id: int, corp: dict = Body(default={}), ctx=Depen
 
 
 @app.get("/tenants/{tenant_id}/banca/conturi/{cont_id}/reatribuire")
-def banca_reatribuire_vezi(tenant_id: int, cont_id: int, ctx=Depends(cere_cabinet)):
+def banca_reatribuire_vezi(tenant_id: int, cont_id: int, fara_iban: int = 0, fisier: str = None, ctx=Depends(cere_cabinet)):
     """[17.5-K60, AC831] Previzualizarea mutării notelor validate ale IBAN-ului pe analiticul lui: ce e eligibil, deja mutat, fără notă,
     blocat. Numai citire."""
     try:
-        return _uc_tenants.banca_reatribuire(tenant_id, cont_id, {}, ctx, confirma=False)
+        # [17.5-K62, AC905] `fara_iban=1` (cu `fisier`): extrasele și liniile fără IBAN, de atribuit contului
+        return _uc_tenants.banca_reatribuire(tenant_id, cont_id, {"fara_iban": True, "fisier": fisier} if fara_iban else {}, ctx, confirma=False)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 
@@ -6163,7 +6170,9 @@ def banca_reatribuire_confirma(tenant_id: int, cont_id: int, corp: dict = Body(d
 
 @app.post("/tenants/{tenant_id}/banca/reconciliere/{linie_id}/corecteaza")
 def banca_rec_corecteaza(tenant_id: int, linie_id: int, corp: dict = Body(default={}), ctx=Depends(cere_drept(_drepturi.PREGATI))):
-    """[17.5-K1, AC525 / AC526] Corectează din Bancă nota unei linii contate (contul corespondent, partenerul), cu urmă de audit."""
+    """[17.5-K1, AC525 / AC526] Corectează din Bancă nota unei linii contate (contul corespondent, partenerul), cu urmă de audit.
+    [17.5-K62, AC886] `{"fara_document": true, "motiv": …}`: plata cu cardul (542) rămasă fără document justificativ -> 6588 = 542.
+    [17.5-K63, AC886] `{"corectie_documentata": true, "factura_id": …, "motiv": …}`: documentul adus ulterior -> stornarea și 401 = 542."""
     try:
         return _uc_tenants.banca_rec_corecteaza(tenant_id, linie_id, corp, ctx)
     except _erori.EroareDeDomeniu as e:
@@ -6202,8 +6211,18 @@ def _perioada_an(de, pana):
         raise _http_din(e)
 
 @app.get("/tenants/{tenant_id}/rapoarte-comerciale")
-def rapoarte_comerciale(tenant_id: int, de: str = None, pana: str = None, ctx=Depends(cere_cabinet)):
+def rapoarte_comerciale(tenant_id: int, de: str = None, pana: str = None, raport: str = None, filtru: str = None, grupare: str = None,
+                        coloane: str = None, format: str = "json", grup: str = None, coloana: str = None, ctx=Depends(cere_cabinet)):
+    """Rapoartele comerciale ale firmei; [17.5-K62, AC609] cu `raport`, unul din cele 11 rapoarte din «Rapoarte» (perioada, filtrul,
+    gruparea, coloanele), ca tabel, Excel sau PDF (`format`), ori documentele sursă ale celulei (`grup`, `coloana`)."""
     try:
+        if raport:
+            r = _uc_tenants.rapoarte_firma(tenant_id, raport, de, pana, filtru, grupare, coloane, format, grup, coloana, ctx)
+            if format in ("xlsx", "pdf"):
+                continut, nume = r
+                tip = "application/pdf" if format == "pdf" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                return Response(content=continut, media_type=tip, headers={"Content-Disposition": f'attachment; filename="{nume}"'})
+            return r
         return _uc_tenants.rapoarte_comerciale(tenant_id, de, pana, ctx)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
@@ -6218,9 +6237,9 @@ def rapoarte_comerciale_fisa(tenant_id: int, cui: str, de: str = None, pana: str
 
 # --- rapoarte salvate (F145: variante ale firmei, partajate) ---
 @app.get("/tenants/{tenant_id}/rapoarte-salvate")
-def rapoarte_salvate_lista(tenant_id: int, tip_raport: str = "comercial", ctx=Depends(cere_cabinet)):
+def rapoarte_salvate_lista(tenant_id: int, tip_raport: str = "comercial", raport: str = None, ctx=Depends(cere_cabinet)):
     try:
-        return _uc_tenants.rapoarte_salvate_lista(tenant_id, tip_raport, ctx)
+        return _uc_tenants.rapoarte_salvate_lista(tenant_id, tip_raport, ctx, raport=raport)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 

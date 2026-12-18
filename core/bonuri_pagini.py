@@ -141,11 +141,69 @@ def _uneste_blocuri(casete, W):
     return casete
 
 
+#: [17.5-K62, AC906] bonuri tipărite direct pe pagină, unul sub altul, fără contur: în coloana unui bon, rândurile de text sunt despărțite de
+#: golul obișnuit dintre rânduri; între două bonuri golul e mai mare. Se taie la un gol de cel puțin GOL_BON_RANDURI × pasul median al
+#: rândurilor (și cel puțin GOL_BON_ALB × golul median dintre rânduri), numai dacă fiecare parte are cel puțin RANDURI_BON rânduri de text
+#: (un antet de două rânduri nu e un bon); un gol sub GOL_SIGUR_RANDURI × pas e o tăietură nesigură, numită contabilului.
+GOL_BON_RANDURI = 1.35
+GOL_BON_ALB = 2.2
+RANDURI_BON = 4
+GOL_SIGUR_RANDURI = 3.0
+
+
+def _randuri_text(masca):
+    """[(y0, y1)] — benzile orizontale cu cerneală ale unei măști binare (rândurile de text), de sus în jos."""
+    proiectie = list(masca.getprojection()[1]) + [0]
+    benzi, y0 = [], None
+    for y, plin in enumerate(proiectie):
+        if plin and y0 is None:
+            y0 = y
+        elif not plin and y0 is not None:
+            benzi.append((y0, y))
+            y0 = None
+    return benzi
+
+
+def _taie_pe_verticala(caseta, cerneala):
+    """[17.5-K62, AC906] O casetă fără contur, cu bonuri așezate unul sub altul -> [(caseta, nesigura)]: tăiată la golurile mult mai mari
+    decât spațiul dintre rândurile aceluiași bon. `nesigura` = tăietura de deasupra casetei are un gol apropiat de cel al unui rând lăsat
+    liber pe bon (contabilul verifică)."""
+    import statistics
+    x0, y0, x1, y1 = caseta
+    benzi = _randuri_text(cerneala.crop((x0, y0, x1, y1)))
+    if len(benzi) < 2 * RANDURI_BON:
+        return [(caseta, False)]
+    pasi = [b[0] - a[0] for a, b in zip(benzi, benzi[1:])]
+    goluri = [b[0] - a[1] for a, b in zip(benzi, benzi[1:])]
+    pas, alb = statistics.median(pasi), max(1, statistics.median(goluri))
+    prag = max(GOL_BON_RANDURI * pas, GOL_BON_ALB * alb)
+    taieturi, ultim = [], 0
+    for i, g in enumerate(goluri):
+        if g >= prag and i + 1 - ultim >= RANDURI_BON and len(benzi) - (i + 1) >= RANDURI_BON:
+            taieturi.append((i + 1, g < GOL_SIGUR_RANDURI * pas))
+            ultim = i + 1
+    if not taieturi:
+        return [(caseta, False)]
+    out, start, nesigur = [], 0, False
+    for capat, incert in taieturi + [(len(benzi), False)]:
+        parte = benzi[start:capat]
+        out.append(((x0, y0 + parte[0][0], x1, y0 + parte[-1][1]), nesigur))
+        start, nesigur = capat, incert
+    return out
+
+
 def separa(imagine_png):
+    """Casetele bonurilor de pe o pagină (vezi `separa_cu_note`)."""
+    return separa_cu_note(imagine_png)[0]
+
+
+def separa_cu_note(imagine_png):
     """Casetele bonurilor de pe o pagină: [(x0, y0, x1, y1)] în pixelii paginii, de sus în jos și de la stânga la dreapta. Un singur grup ->
     o casetă (pagina întreagă, bonul e unic).
     [17.5-A4, AC520] Întâi contururile (ramele desenate și foile de hârtie): două sau mai multe = câte un bon fiecare, cu tot conținutul lor,
-    oricât de mic e golul dintre ele. Fără contururi, blocurile de text ale aceleiași coloane rămân un singur bon."""
+    oricât de mic e golul dintre ele. Fără contururi, blocurile de text ale aceleiași coloane rămân un singur bon.
+    [17.5-K62, AC906] … afară de bonurile așezate unul sub altul, despărțite de un gol mult mai mare decât cel dintre rânduri (`_taie_pe_verticala`).
+    -> (casete, nesigure): `nesigure` = indicii casetelor a căror tăietură de deasupra e apropiată de un rând lăsat liber pe un bon."""
     from PIL import Image
     im = Image.open(io.BytesIO(imagine_png)).convert("L")
     W, H = im.size
@@ -188,13 +246,22 @@ def separa(imagine_png):
                 casete[atinse[0]] = (min(c[0], g[0]), min(c[1], g[1]), max(c[2], g[2]), max(c[3], g[3]))
             elif not atinse:
                 casete.append(g)
+        nesigure = set()
     else:
-        casete = _uneste_blocuri(grupuri, W)
+        # [17.5-K62, AC906] fără contururi: coloana unui bon se taie apoi la golurile dintre bonuri așezate unul sub altul
+        cerneala_mare = im.point(lambda v: 255 if abs(v - fond) > PRAG_FOND else 0)
+        casete, nesigure = [], set()
+        for c in _uneste_blocuri(grupuri, W):
+            for parte, incert in _taie_pe_verticala(c, cerneala_mare):
+                if incert:
+                    nesigure.add(parte)
+                casete.append(parte)
     if len(casete) <= 1:
-        return [(0, 0, W, H)]
-    out = [(max(0, x0 - MARGINE), max(0, y0 - MARGINE), min(W, x1 + MARGINE), min(H, y1 + MARGINE)) for x0, y0, x1, y1 in casete]
-    out.sort(key=lambda c: (round(c[1] / (H / 6.0)), c[0]))   # pe rânduri (o șesime de pagină), apoi de la stânga
-    return out
+        return [(0, 0, W, H)], []
+    perechi = [((max(0, x0 - MARGINE), max(0, y0 - MARGINE), min(W, x1 + MARGINE), min(H, y1 + MARGINE)), (x0, y0, x1, y1) in nesigure)
+               for x0, y0, x1, y1 in casete]
+    perechi.sort(key=lambda p: (round(p[0][1] / (H / 6.0)), p[0][0]))   # pe rânduri (o șesime de pagină), apoi de la stânga
+    return [p[0] for p in perechi], [i for i, p in enumerate(perechi) if p[1]]
 
 
 def _jpeg(im, latura=1600):
@@ -221,10 +288,14 @@ def previzualizare(continut, nume_fisier=""):
     pagini = []
     for nr, png in enumerate(imagini, 1):
         im = Image.open(io.BytesIO(png))
-        casete = separa(png)
+        casete, nesigure = separa_cu_note(png)
         bonuri = []
         for i, c in enumerate(casete, 1):
             bonuri.append({"cheie": "p%db%d" % (nr, i), "caseta": list(c),
                            "imagine": "data:image/jpeg;base64," + base64.b64encode(_jpeg(im.crop(c))).decode()})
+            if i - 1 in nesigure:
+                # [17.5-K62, AC906] tăietura nesigură se numește pe decupajul de sub ea: contabilul știe unde să intervină
+                bonuri[-1]["atentie"] = ("Bonul %d e despărțit de bonul de deasupra lui printr-un spațiu mic: verifică dacă sunt două bonuri. "
+                                         "Dacă e un singur bon, alege «Pagina e un singur bon»." % i)
         pagini.append({"nr": nr, "bonuri": bonuri, "intreaga": "data:image/jpeg;base64," + base64.b64encode(_jpeg(im)).decode()})
     return {"pagini": pagini, "bonuri": sum(len(p["bonuri"]) for p in pagini)}

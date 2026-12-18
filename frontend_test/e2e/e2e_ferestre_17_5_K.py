@@ -176,9 +176,23 @@ def _card(pg, parcurs, firma, sel, asteapta=None):
     return True
 
 
+def _rapoarte_comerciale(pg, parcurs, firma, asteapta):
+    """[17.5-K62, AC609] «Rapoarte» din fereastra firmei, apoi «Rapoarte comerciale» din lista rapoartelor; așteptarea `asteapta`."""
+    if not _card(pg, parcurs, firma, "#fa-rapoarte", "#rfm-comerciale"):
+        return False
+    pg.click(TOP + "#rfm-comerciale", timeout=10000)
+    try:
+        pg.wait_for_selector(TOP + asteapta, state="attached", timeout=30000)
+    except Exception:   # noqa: BLE001 — vederea nu s-a deschis: se măsoară ce e desenat, rezultatul pică
+        return False
+    pg.wait_for_timeout(2000)
+    return True
+
+
 def _w_rapoarte(pg, parcurs):
     """Rapoarte comerciale F1, anul 2026 (ceasul înghețat), vederea «Vânzări» cu tabelul celor 4 parteneri."""
-    if not _card(pg, parcurs, F1, "#fa-rapoarte", "#r-vederi"):
+    # [17.5-T] actualizat la [17.5-K62, AC609] cardul «Rapoarte» (#fa-rapoarte) deschide lista rapoartelor; vederea comercială se deschide explicit de acolo (static/js/ecrane/rapoarte_firma.js, #rfm-comerciale; firme.js, meniuFirma)
+    if not _rapoarte_comerciale(pg, parcurs, F1, "#r-vederi"):
         return False
     try:
         pg.wait_for_selector(TOP + ".rc-vedere[data-vedere='vanzari'] tbody tr", state="attached", timeout=20000)

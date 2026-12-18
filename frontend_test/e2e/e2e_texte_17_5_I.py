@@ -249,7 +249,11 @@ def test_texte_17_5_I(browser):
               lipseste=["toate rândurile înscrise în registru", "un registru gol nu înseamnă"])
 
         # 2. Rapoarte comerciale F1: cardul poartă numele ferestrei
-        _card(pg, parcurs, F1, "#fa-rapoarte", "#r-carduri")
+        # [17.5-T] actualizat la [17.5-K62, AC609] cardul «Rapoarte» (#fa-rapoarte) deschide lista rapoartelor; vederea comercială se deschide explicit de acolo (static/js/ecrane/rapoarte_firma.js, #rfm-comerciale; firme.js, meniuFirma)
+        _card(pg, parcurs, F1, "#fa-rapoarte", "#rfm-comerciale")
+        pg.click(TOP + "#rfm-comerciale", timeout=10000)
+        pg.wait_for_selector(TOP + "#r-carduri", state="attached", timeout=30000)
+        pg.wait_for_timeout(2000)
         _cere(rele, "Rapoarte comerciale", _text(pg), contine=["Ce nu apare în aceste rapoarte"], lipseste=["nu apar aici"])
 
         # 2. Produse F1: justificarea pe rândul ei, introdusă

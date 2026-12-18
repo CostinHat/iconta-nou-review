@@ -130,7 +130,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
   function leagaAlegerea(zona) {
     const buton = zona.querySelector("button[data-schimba-firma]");
     if (buton) buton.addEventListener("click", async () => {
-      const m = await import("./ecrane/firme.js?v=42a3d70a9a");
+      const m = await import("./ecrane/firme.js?v=6ef0cba338");
       m.alegeFirmaDinBara(nav);
     });
   }
@@ -1102,7 +1102,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             if (!Number.isFinite(tid)) { console.warn("[clopot] link jurnal malformat:", n.link); return; }
             try {
               const { api } = await import("./api.js?v=eba84d58c0");
-              const { ecranJurnal } = await import("./ecrane/firme.js?v=42a3d70a9a");
+              const { ecranJurnal } = await import("./ecrane/firme.js?v=6ef0cba338");
               const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tid);
               if (!t) { console.warn("[clopot] firma notificării nu e în lista ta:", tid); return; }
               window._navGlobal.acasa();

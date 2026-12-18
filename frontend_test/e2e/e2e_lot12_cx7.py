@@ -294,7 +294,11 @@ def test_def_c181_fisa_partenerului_arata_seria_separat(patron, firma_e2e):
     asteptat = "%s nr. %s" % (serie, numar[len(serie):] if numar.startswith(serie) else numar)
     pg = patron.pg
     patron.firma(firma_e2e["nume"])
-    _card(patron, "rapoarte", "#r-vederi")
+    # [17.5-T] actualizat la [17.5-K62, AC609] cardul «Rapoarte» deschide lista rapoartelor; vederea comercială se deschide explicit de acolo
+    # (static/js/ecrane/rapoarte_firma.js, #rfm-comerciale)
+    _card(patron, "rapoarte", "#rfm-comerciale")
+    pg.click("#rfm-comerciale")
+    pg.wait_for_selector("#r-vederi", state="visible", timeout=25000)
     pg.click("[data-vedere-r='fisa']")   # [lotul 14, 687] raportul are vederi alăturate; fișa partenerului e una dintre ele
     pg.wait_for_selector("#r-fisa-sel", timeout=15000)
     pg.select_option("#r-fisa-sel", DANTE)

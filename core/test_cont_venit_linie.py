@@ -102,9 +102,13 @@ def test_factura_mixta_grupeaza_venit_704_si_707(conn_schema):
 
 @pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
 def test_linie_fara_cont_cade_pe_implicit(conn_schema):
-    """Linie fara cont_venit -> cade pe cont_venit_implicit al firmei (aici default 707)."""
+    """Linie fara cont_venit -> cade pe cont_venit_implicit al firmei (aici 707, ales explicit).
+    [17.5-T] actualizat la [17.5-K62, AC844] firma nouă pornește fără cont de venit implicit (tenant_template.sql, `firma_profil.cont_venit_implicit`
+    fără valoare implicită; alegerea la prima factură: core/uc_tenants.py, `_cont_venit_implicit_la_prima_factura`): firma configurată își are
+    alegerea 707 pregătită explicit, nu presupusă din șablon."""
     conn, fid = conn_schema
     with conn.cursor() as cur:
+        cur.execute("UPDATE firma_profil SET cont_venit_implicit = '707' WHERE id = 1")   # alegerea firmei deja configurate
         cur.execute("INSERT INTO factura_linii (factura_id,descriere,um,cantitate,pret_unitar,cota_tva) "
                     "VALUES (%s,'Fara cont','buc',1,100,21)", (fid,))
     note = _note_contabilizare(conn, _SCHEMA, fid)

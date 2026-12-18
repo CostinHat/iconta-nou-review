@@ -170,8 +170,17 @@ def balanta_parteneri(conn, schema, an, luna, cont):
 
     neid = ("neidentificat",)
     with conn.cursor() as cur:
-        cur.execute(f"""SELECT l.cont_debit = %s AS e_debit, l.partener_cui, l.partener_nume, l.suma, i.data
+        # [17.5-K62, AC899] linia fără partener a unei note legate de o factură a aceleiași firme (`inregistrari.factura_id`, în schema
+        # firmei) se atribuie terțului facturii, fără rescrierea notei validate; o linie fără partener și fără factură rămâne neidentificată
+        # (nicio potrivire pe sumă)
+        cur.execute(f"""SELECT l.cont_debit = %s AS e_debit,
+                               CASE WHEN coalesce(trim(l.partener_cui), '') = '' AND coalesce(trim(l.partener_nume), '') = ''
+                                    THEN f.tert_cui ELSE l.partener_cui END,
+                               CASE WHEN coalesce(trim(l.partener_cui), '') = '' AND coalesce(trim(l.partener_nume), '') = ''
+                                    THEN f.tert_nume ELSE l.partener_nume END,
+                               l.suma, i.data
                         FROM {schema}.inregistrari_linii l JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id
+                        LEFT JOIN {schema}.facturi f ON f.id = i.factura_id
                         WHERE i.status = 'validata' AND i.data < %s AND (l.cont_debit = %s OR l.cont_credit = %s)""",
                     (cont, sfarsit, cont, cont))
         linii = cur.fetchall()

@@ -1,0 +1,68 @@
+produs
+lot: 17.5-K63
+max hook 196
+max poarta_verificator 54
+max poarta_pytest 828
+max poarta_plasa 8903
+runde_verificator_max: 2
+sursa pragurilor 17.5-K63: generate de scripts/praguri_automate.py la 2026-12-18T10:36:52+02:00 din .lot_jurnal.log; loturi folosite: 17.5-K61, 17.5-G4, 17.5-U757 (3)
+  hook: maxim 163 s (lotul 17.5-U757, rularea 344100-1797531002574) din 14 rulari complete, 0 rulari «intrerupt» ignorate, prag 196 s
+  poarta_verificator: maxim 45 s (lotul 17.5-U757, rularea 665101-1797537312743) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 54 s
+  poarta_pytest: maxim 690 s (lotul 17.5-U757, rularea 665101-1797537357842) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 828 s
+  poarta_plasa: maxim 7419 s (lotul 17.5-U757, rularea 766544-1797540441284) din 5 rulari complete, 1 rulari «intrerupt» ignorate, prag 8903 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+fisiere_permise:
+  DECIZII.md
+  DEFICIENTE.md
+  FUNCTIONALITATI.csv
+  PREDARE_LANT.md
+  core/banca.py
+  core/bonuri_pagini.py
+  core/catalog_ecrane.json
+  core/consultanta_fiscala.py
+  core/conturi_bancare.py
+  core/contare_facturi.py
+  core/d100.py
+  core/documente_api.py
+  core/facturi_api.py
+  core/firma_profil_api.py
+  core/inchidere_luna.py
+  core/rapoarte_comerciale_api.py
+  core/rapoarte_export.py (nou)
+  core/rapoarte_firma.py (nou)
+  core/reconciliere_api.py
+  core/registru_evidenta_fiscala.py
+  core/registru_fiscal.py
+  core/repo_firma_profil.py
+  core/repo_registru_evidenta_fiscala.py
+  core/repo_salariati.py
+  core/tenant_provisioning.py
+  core/test_cont_venit_linie.py
+  core/test_fereastra_firmei_grupuri.py
+  core/test_harta_ecrane.py
+  core/test_registru_evidenta_fiscala.py
+  core/test_regresii_17_5_K63.py (nou)
+  core/uc_cabinet.py
+  core/uc_comun.py
+  core/uc_tenants.py
+  docs/dovezi/17_5_K63/ (nou)
+  frontend_test/e2e/e2e_actiune_principala_17_5_D.py
+  frontend_test/e2e/e2e_bloc_a.py
+  frontend_test/e2e/e2e_ferestre_17_5_K.py
+  frontend_test/e2e/e2e_ferestre_17_5_O.py
+  frontend_test/e2e/e2e_fundatie_17_5_F6.py
+  frontend_test/e2e/e2e_lot12_cx7.py
+  frontend_test/e2e/e2e_pilot_luna.py
+  frontend_test/e2e/e2e_pilot_x06.py
+  frontend_test/e2e/e2e_receptie_17_5_K60.py
+  frontend_test/e2e/e2e_receptie_17_5_K63.py (nou; exclus din plasa: test de recepție al lotului, rulare separată E/C)
+  frontend_test/e2e/e2e_selectie_17_5_S7.py
+  frontend_test/e2e/e2e_texte_17_5_I.py
+  frontend_test/vizual/acoperire_vizuala.json
+  frontend_test/vizual/nav_ecrane.py
+  main.py
+  scripts/plasa_16_2.manifest (numai SHA-256 ale modulelor istorice; fara teste noi in plasa)
+  scripts/praguri_17_5_K63.txt (nou)
+  scripts/scan_selecturi_ecrane.py
+  static/
+  tenant_template.sql
