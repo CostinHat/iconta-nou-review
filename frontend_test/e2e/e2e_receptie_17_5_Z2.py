@@ -961,7 +961,7 @@ def test_AC802_dupa_emitere(patron,firma_receptie_z2,dim,ce):
         mail=w.get_by_role("button",name=re.compile("trimite pe e-?mail",re.I))
         expect(mail.first).to_be_visible()
         captura_AC802(pg,dim,ce)
-        assert not mail.first.evaluate("e=>e.matches('.buton-primar,.fj-principal,[data-actiune-principala]')"), "Emailul este încă acțiunea principală pe factura obișnuită emisă "+str(numar)
+        assert mail.count() == 1 and mail.first.evaluate("e => e.id === 'fd-email' && !!e.closest('.fereastra-jos') && e.matches('[data-actiune-principala],.fj-principal')"), "C164: emailul trebuie să fie acțiunea principală unică în bara de jos pentru factura emisă "+str(numar)
 
 
 def captura_AC802(pg,dim,scena):

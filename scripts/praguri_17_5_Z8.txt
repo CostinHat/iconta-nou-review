@@ -1,0 +1,90 @@
+produs
+lot: 17.5-Z8
+max hook 196
+max poarta_verificator 54
+max poarta_pytest 828
+max poarta_plasa 8903
+runde_verificator_max: 2
+sursa pragurilor 17.5-Z8: generate de scripts/praguri_automate.py la 2026-12-20T00:12:39+02:00 din .lot_jurnal.log; loturi folosite: 17.5-G4, 17.5-U757, 17.5-K65 (3)
+  hook: maxim 163 s (lotul 17.5-U757, rularea 344100-1797531002574) din 12 rulari complete, 0 rulari «intrerupt» ignorate, prag 196 s
+  poarta_verificator: maxim 45 s (lotul 17.5-U757, rularea 665101-1797537312743) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 54 s
+  poarta_pytest: maxim 690 s (lotul 17.5-U757, rularea 665101-1797537357842) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 828 s
+  poarta_plasa: maxim 7419 s (lotul 17.5-U757, rularea 766544-1797540441284) din 5 rulari complete, 1 rulari «intrerupt» ignorate, prag 8903 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_declaratii_17_5_J.py frontend_test/e2e/e2e_piese_17_5_H2.py frontend_test/e2e/e2e_pilot_17_5_X.py frontend_test/e2e/e2e_pilot_x05.py frontend_test/e2e/e2e_pozitii_validate.py
+durata_istoric frontend_test/e2e/e2e_declaratii_17_5_J.py 138 docs/dovezi/17_5_K65/baza.json
+durata_istoric frontend_test/e2e/e2e_piese_17_5_H2.py 107 docs/dovezi/17_5_K65/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_X.py 107 docs/dovezi/17_5_K65/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_x05.py 182 docs/dovezi/17_5_K65/baza.json
+durata_istoric frontend_test/e2e/e2e_pozitii_validate.py 184 docs/dovezi/17_5_K65/baza.json
+fisiere_permise:
+  core/catalog_ecrane.json
+  DECIZII.md
+  DEFICIENTE.md
+  FUNCTIONALITATI.csv
+  PREDARE_LANT.md
+  core/articole_import_api.py
+  core/bilant_api.py
+  core/capital_social.py
+  core/compensari_api.py
+  core/contare_facturi.py
+  core/contracte_api.py
+  core/control_incrucisat.py
+  core/d104.py
+  core/d208.py
+  core/d318.py
+  core/d710.py
+  core/declaratii_api.py
+  core/declaratii_speciale.py
+  core/eticheta_nota.py
+  core/facturi_api.py
+  core/firma_profil_api.py
+  core/fisa_cont.py
+  core/motor.py
+  core/reconciliere_api.py
+  core/repo_banca.py
+  core/repo_contabilitate.py
+  core/repo_control_incrucisat.py
+  core/repo_d394.py
+  core/repo_declaratii.py
+  core/repo_facturi.py
+  core/repo_firma_profil.py
+  core/repo_mijloace_fixe.py
+  core/rip_api.py
+  core/stocuri_api.py
+  core/stocuri_cv_api.py
+  core/supervizor.py
+  core/test_lot14_stocuri_ecran.py
+  core/test_pozitii_pilot_17_5_S.py
+  core/test_r191_amortizare_confruntata.py
+  core/test_regresii_17_5_Z2.py (nou)
+  core/uc_compensari.py
+  core/uc_comun.py
+  core/uc_tenants.py
+  docs/dovezi/17_5_R2/texte_ajutor_revizuite_final_17_5_R2.txt
+  docs/dovezi/17_5_Z8/ (nou)
+  frontend_test/e2e/e2e_bloc_c.py
+  frontend_test/e2e/e2e_declaratii_17_5_J.py
+  frontend_test/e2e/e2e_facturi_17_5_K1.py
+  frontend_test/e2e/e2e_lot13_decl.py
+  frontend_test/e2e/e2e_lot6.py
+  frontend_test/e2e/e2e_piese_17_5_H2.py
+  frontend_test/e2e/e2e_pilot_17_5_X.py
+  frontend_test/e2e/e2e_pilot_x05.py
+  frontend_test/e2e/e2e_pozitii_validate.py
+  frontend_test/e2e/e2e_receptie_17_5_K54.py
+  frontend_test/e2e/e2e_receptie_17_5_K59.py
+  frontend_test/e2e/e2e_receptie_17_5_Z2.py (nou; exclus din plasa: test de recepție al lotului, rulare separată E/C)
+  main.py
+  scripts/plasa_16_2.manifest (numai SHA-256 ale modulelor istorice; fara teste noi in plasa)
+  scripts/praguri_17_5_Z8.txt (nou)
+  scripts/scan_selecturi_ecrane.py (numai cheia controlului poziției și motivul în CLASIFICARE, CASUTE sau INPUTURI, conform pct. 1)
+  static/
+  scripts/verificator_design.py (numai ID literal în FILTRE_DS pentru filtru de citire al poziției, conform pct. 1)
+  docs/dovezi/17_5_H/harta_bara_jos.txt (numai intrarea ferestrei poziției și starea măsurată conform pct. 1)
+  scripts/poarta_harta.txt (numai cale exactă a fluxului atins și modulele e2e care îl exercită, conform pct. 1)
+  docs/dovezi/17_5_Z2/ (nou; predare sigilată din 40668ea4, numai citire după preluare)
+  scripts/praguri_17_5_Z2.txt (nou; exemplar moștenit în 40668ea4)
+  core/uc_reevaluare.py (AC792; numai legătura notei deja scrise cu rezultatul operației)
+  docs/dovezi/17_5_Z7/ (nou; moștenit din predarea comisă Z7, păstrat ca dovadă)
+  scripts/praguri_17_5_Z7.txt (nou; pragurile semnate și comise în Z7, moștenite)

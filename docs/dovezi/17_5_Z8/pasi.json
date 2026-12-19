@@ -1,0 +1,18 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "moneda_nealeasa",
+      "operator": "text_vizibil",
+      "valoare": "alege moneda",
+      "cheie": "dom:#d318-msg + p.camp-ajutor|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "moneda_aleasa",
+      "operator": "text_vizibil",
+      "valoare": "0,00 EUR",
+      "cheie": "dom:#d318-msg + p.camp-ajutor|text"
+    }
+  ]
+}

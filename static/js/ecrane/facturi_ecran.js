@@ -1439,11 +1439,9 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
              refuză și el, efactura_trimitere.refuz_din_efactura), cu motivul în locul butonului — textul vine de la server -->
         ${(f.directie === "emisa" && f.tip === "factura" && f.din_efactura) ? `<span class="fd-stare" id="fd-spv-motiv">${esc(f.din_efactura)}</span>` : ""}
         ${spvFaraObiect ? "" : doarEmisa(`<button class="buton-secundar em-buton-sec" id="fd-spv" data-context-q7="stare-document" data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/trimite-spv"${inactivDaca(motiv.spv)}>Trimite în SPV</button>`)}
-        <!-- [17.5-F8 pct. 11, AC222] „Trimite pe email” e acțiunea principală a fișei facturii de stornare, marcată: bara de jos o reface identic după
-             închiderea notei, la orice schimbare de rezoluție (nu o mai alege din catalog, unde „Emite chitanță” se potrivește la fel).
-             [17.5-Z7, AC802, C444] pe factura obișnuită emisă trimiterea pe email rămâne în bara de jos, ca acțiune secundară (data-in-bara);
-             distincția e felul documentului (stornarea are storno_din_id), nu numărul sau firma -->
-        ${doarEmisa(`<button data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/email" ${f.storno_din_id ? "data-actiune-principala" : "data-in-bara"} class="buton-secundar em-buton-sec fd-email-btn" id="fd-email"${inactivDaca(motiv.trimiteEmail)}>Trimite pe email</button>`)}
+        <!-- [17.5-F8 pct. 11, AC222] „Trimite pe email” e acțiunea principală a fișei facturii emise, marcată: bara de jos o reface identic după
+             închiderea notei, la orice schimbare de rezoluție (nu o mai alege din catalog, unde „Emite chitanță” se potrivește la fel) -->
+        ${doarEmisa(`<button data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/email" data-actiune-principala class="buton-secundar em-buton-sec fd-email-btn" id="fd-email"${inactivDaca(motiv.trimiteEmail)}>Trimite pe email</button>`)}
         <!-- [lotul 13, 675] „transformată în …” e o STARE a documentului (ca „stornată”), cu legătura spre factura rezultată: apare numai când
              starea există; acțiunea e „Transformă în factură”, care stă mereu la locul ei -->
         ${f.transformat_in_id ? `<span class="fd-stare"><button class="btn-link" id="fd-vezi-transformata">transformat\u0103 \u00een ${esc(f.transformat_in_numar ? numarCuSerie(f.transformat_in_serie, f.transformat_in_numar) : "factur\u0103")}</button></span>` : ""}
