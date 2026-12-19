@@ -162,7 +162,7 @@ def test_AC829_rezumat_si_detaliu(pagina, marime,firma_receptie_z2):
     assert latimi[0] <= latimi[1], latimi
     card.click()
     for cont,suma in (("345","0,00"),("371","7.427,38")):
-        rand = w.get_by_role("row").filter(has=pagina.get_by_role("cell", name=cont, exact=True))
+        rand = w.get_by_role("row").filter(has=pagina.get_by_role("cell").filter(has_text=re.compile(r"^"+re.escape(cont)+r"$")))
         expect(rand).to_have_count(1)
         expect(rand.get_by_role("cell").nth(1)).to_have_text(suma)
         expect(rand.get_by_role("cell").nth(2)).to_have_text(suma)
@@ -284,21 +284,21 @@ def test_AC775_validare_refuzata_explica_rezultatul(pagina,firma_receptie_z2,dub
 
 
 def test_AC784_previzualizare_numai_citire(pagina,browser):
-    from urllib.parse import urljoin
     w=deschide(pagina,"acces")
-    pagina.evaluate("window.open=u=>{window.__previewUrl=u}")
-    w.locator("#ac-btn-preview").click()
-    pagina.wait_for_function("!!window.__previewUrl")
-    url=urljoin(pagina.url,pagina.evaluate("window.__previewUrl"))
-    assert urlsplit(url).hostname in ("localhost","127.0.0.1","::1")
-    with browser.new_context(service_workers="block") as c, c.new_page() as pg:
-        c.route("**/*",lambda r:r.continue_() if urlsplit(r.request.url).hostname in ("localhost","127.0.0.1","::1") else r.abort())
-        pg.goto(url)
-        pg.get_by_text("Facturi",exact=True).first.click()
-        pg.get_by_text(re.compile("Emite factur",re.I)).first.click()
-        camp=pg.locator("#em-nume")
-        camp.wait_for()
-        assert not camp.is_editable()
+    with pagina.expect_popup() as deschisa:
+        w.locator("#ac-btn-preview").click()
+    portal=deschisa.value
+    try:
+        # Deschiderea reală consumă jetonul în aplicație. În dovezi intră doar gazda.
+        portal.wait_for_load_state("domcontentloaded")
+        assert urlsplit(portal.url).hostname in ("localhost","127.0.0.1","::1")
+        portal.get_by_text("Facturi",exact=True).first.click()
+        portal.get_by_text(re.compile("Emite factur",re.I)).first.click()
+        camp=portal.locator("#em-nume")
+        expect(camp,"Numele clientului trebuie afișat în previzualizarea portalului").to_be_visible()
+        assert not camp.is_editable(), "În previzualizarea numai pentru citire, numele clientului este editabil"
+    finally:
+        portal.close()
 
 
 def test_AC797_pas_date_firma_cu_lipsuri_pe_lista(patron, firma_e2e):
@@ -445,6 +445,8 @@ def test_AC812_contractul_cere_partener_si_emite_pdf(pagina,firma_receptie_z2,tm
     from pypdf import PdfReader
     f=firma_receptie_z2
     with db.get_conn(f["schema"]) as cn,cn.cursor() as cur:
+        cur.execute("UPDATE firma_profil SET patron_nume=%s WHERE id=1 RETURNING patron_nume",("Administrator Sintetic Z2",))
+        assert cur.fetchone()==("Administrator Sintetic Z2",)
         cur.execute("INSERT INTO contracte_sabloane(nume,continut) VALUES('Z2 document','Contract cu {{partener_nume}}') RETURNING id")
         sid=cur.fetchone()[0]
         cur.execute("INSERT INTO clienti(nume,cui,adresa) VALUES(%s,%s,%s) RETURNING id",("Client Contract Z2","14399840","Strada Probe"))
@@ -766,6 +768,12 @@ def test_AC802_controale_reale_la_doua_dimensiuni(patron,firma_receptie_z2,dim,d
         expect(clickabil).to_have_count(1)
         expect(clickabil).to_be_visible()
         assert clickabil.count()==1 and clickabil.first.is_visible(),"Firma din subbară trebuie să poată fi redeschisă"
+        atins=clickabil.evaluate("""el => {
+            const r=el.getBoundingClientRect();
+            const top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+            return top===el || el.contains(top);
+        }""")
+        assert atins, "Numele firmei din «În lucru» este acoperit de fundal în mod de lucru"
         clickabil.click()
         expect(w.locator("h2").first).to_contain_text(f["nume"])
     elif drum=="destinatie":
@@ -847,8 +855,13 @@ def test_AC792_blocajul_curent_si_nota_scrisa(patron,firma_receptie_z2,moment):
         acces.first.click()
         expect(w).to_contain_text("0,80")
         with db.get_conn(s) as cn,cn.cursor() as c:
-            c.execute("SELECT l.suma FROM inregistrari_linii l JOIN reevaluari_valuta r ON r.inregistrare_id=l.inregistrare_id WHERE r.factura_id=%s AND l.cont_debit='401' AND l.cont_credit='765'",(fid,))
-            assert c.fetchall()==[(diff,)]
+            iid=nota.value.json()["inregistrare_id"]
+            c.execute("""SELECT r.partener,r.moneda,r.sold_valuta,r.diferenta,l.suma
+                         FROM reevaluari_valuta r JOIN inregistrari_linii l USING (inregistrare_id)
+                         WHERE r.inregistrare_id=%s AND r.data=%s AND r.cont='401'
+                           AND l.cont_debit='401' AND l.cont_credit='765'""",(iid,"2026-11-30"))
+            assert c.fetchall()==[("DE123456788","EUR",Decimal(1000),-diff,diff)], "Nota deschisă trebuie să reevalueze exact datoria în EUR a partenerului"
+
 
 
 @pytest.mark.parametrize("moment", ["renunta","confirma","actiuni"])
@@ -940,11 +953,15 @@ def test_AC802_dupa_emitere(patron,firma_receptie_z2,dim,ce):
     else:
         fid=rasp.value.json()["factura_id"]
         w=deschide(pg,"facturi",["#fac-istoric"],f["nume"])
-        w.locator(f"button[data-factura='{fid}'],button[data-fid='{fid}'],button[data-id='{fid}']").first.click()
+        with db.get_conn(f["schema"]) as cn,cn.cursor() as c:
+            c.execute("SELECT numar,storno_din_id FROM facturi WHERE id=%s",(fid,))
+            numar,stornata=c.fetchone()
+        assert stornata is None
+        w.locator(f".fac-frand-btn[data-id='{fid}']").click()
         mail=w.get_by_role("button",name=re.compile("trimite pe e-?mail",re.I))
         expect(mail.first).to_be_visible()
         captura_AC802(pg,dim,ce)
-        assert not mail.first.evaluate("e=>e.matches('.buton-primar,.fj-principal')"),"Emailul domină detaliul facturii emise"
+        assert not mail.first.evaluate("e=>e.matches('.buton-primar,.fj-principal,[data-actiune-principala]')"), "Emailul este încă acțiunea principală pe factura obișnuită emisă "+str(numar)
 
 
 def captura_AC802(pg,dim,scena):
@@ -1175,11 +1192,25 @@ def test_AC785_audit3_identitate_la_fiecare_pas(pagina,pas):
         if not opt.is_visible():
             group=opt.locator("xpath=ancestor::div[contains(@class,'firme-optiuni')][1]")
             w.locator('button[aria-controls="'+group.get_attribute("id")+'"]').click()
-        raspunsuri=[]
-        pagina.on("response", lambda r:raspunsuri.append(urlsplit(r.url).path) if r.request.method=="GET" and r.ok else None)
-        opt.click();expect(w.locator("#df-fila-firma")).to_be_visible()
-        firme={int(m.group(1)) for path in raspunsuri if (m:=re.search(r"/tenants/(\d+)/",path))}
-        assert firme=={tid},(nume,raspunsuri)
+        # Răspunsurile sosite târziu din fișa închisă nu sunt cereri inițiate de clicul de aici.
+        pagina.wait_for_load_state("networkidle")
+        cereri=[]
+        def citeste(r):
+            if r.method=="GET":
+                p=urlsplit(r.url).path
+                if re.search(r"/tenants/\d+(?:/|$)",p):
+                    cereri.append(p)
+        pagina.on("request",citeste)
+        try:
+            with pagina.expect_response(lambda r:r.request.method=="GET" and urlsplit(r.url).path.endswith("/firma-profil/date")) as profil:
+                opt.click()
+            assert profil.value.ok, "Date firmă trebuie să poată citi profilul firmei selectate"
+            expect(w.locator("#df-cui")).to_have_value(re.compile(r"^(?:RO)?"+re.escape(cui)+r"$",re.I))
+            expect(w.locator("#df-fila-firma")).to_be_visible()
+            firme={int(re.search(r"/tenants/(\d+)",p).group(1)) for p in cereri}
+            assert firme=={tid}, (nume,cereri)
+        finally:
+            pagina.remove_listener("request",citeste)
 
 
 @pytest.fixture(autouse=True)
