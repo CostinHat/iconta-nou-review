@@ -128,19 +128,21 @@ Lista asociaților firmei, cu cotele verificate, gata de folosit la D205.
 Cota de participare la distribuirea dividendelor se stabilește după Legea 31/1990, art. 67 alin. (6).
 === F008
 ## Ce face
-Este intrarea în aplicație: te conectezi cu emailul și parola, iar aplicația îți dă acces doar la ce ți se cuvine după rolul tău (administrator, angajat al cabinetului sau client). Aici îți poți actualiza și profilul.
+Este intrarea în aplicație: te conectezi cu emailul și parola, iar aplicația îți dă acces doar la ce ți se cuvine după rolul tău (administrator, angajat al cabinetului sau client). Aici îți poți actualiza și profilul și poți activa autentificarea în doi pași, care cere la conectare și un cod din aplicația de autentificare.
 ## Când se folosește
-La fiecare pornire a aplicației.
+La fiecare pornire a aplicației. Autentificarea în doi pași se configurează o singură dată, din Setări cont.
 ## Ce trebuie pregătit înainte
-Emailul și parola contului tău.
+Emailul și parola contului tău; pentru autentificarea în doi pași, o aplicație de autentificare instalată pe telefon.
 ## Pas cu pas
-1. Introdu emailul și parola.
-2. Alege firma cu care lucrezi, dacă ai acces la mai multe.
-3. Deconectează-te când termini, mai ales pe un calculator folosit și de alții.
+1. Ca să activezi autentificarea în doi pași, configurează factorul în Setări cont › Autentificare în doi pași: confirmă parola, scanează codul QR cu aplicația de autentificare și introdu codul de 6 cifre pe care ți-l arată.
+2. La conectare, introdu emailul și parola și, dacă verificarea e activă, codul din aplicație.
+3. Alege firma cu care lucrezi, dacă ai acces la mai multe.
+4. Deconectează-te când termini, mai ales pe un calculator folosit și de alții.
 ## Ce iese la capăt
 O sesiune de lucru cu drepturile potrivite rolului tău.
 ## Greșeli frecvente
 - Parola este scrisă greșit de mai multe ori la rând.
+- Codurile de recuperare nu sunt păstrate după activarea autentificării în doi pași, iar contul nu se mai poate deschide fără telefon.
 - Contul este folosit de mai multe persoane: fiecare om trebuie să aibă contul lui.
 ## Reguli fiscale
 Nu se aplică.
@@ -1854,17 +1856,19 @@ Facturile comenzilor din magazin, create în aplicație.
 Facturile create respectă regulile obișnuite de facturare.
 === F103
 ## Ce face
-Afișează utilizatorilor modificările legislative importante, pe un banner, la data hotărâtă de administratorul aplicației, împreună cu data intrării lor în vigoare. Utilizatorii află despre schimbare din aplicație, la momentul potrivit.
+Afișează utilizatorilor modificările legislative importante, pe un banner, la data hotărâtă de administratorul aplicației, împreună cu data intrării lor în vigoare. Administratorul scrie anunțul în Panou Admin › Anunțuri; utilizatorii află despre schimbare din aplicație, la momentul potrivit.
 ## Când se folosește
-Automat, când administratorul programează un anunț.
+Când administratorul are de anunțat o schimbare legislativă; utilizatorii văd anunțul automat, de la data aleasă.
 ## Ce trebuie pregătit înainte
-Nimic din partea utilizatorului.
+Pentru administrator: destinatarii, textul anunțului și actul oficial la care trimite. Utilizatorul nu pregătește nimic.
 ## Pas cu pas
-1. Citește anunțul afișat.
-2. Verifică în actul oficial ce se schimbă pentru firmele tale.
+1. Administratorul scrie mesajul anunțului în Anunțuri › Mesaj, după ce a ales destinatarii, alege data de la care se afișează (gol = imediat) și apasă «Trimite».
+2. Utilizatorul citește anunțul afișat.
+3. Verifică în actul oficial ce se schimbă pentru firmele tale.
 ## Ce iese la capăt
 Cunoști din timp schimbările legislative importante.
 ## Greșeli frecvente
+- Anunțul este trimis fără trimitere la actul oficial sau fără data intrării în vigoare.
 - Anunțul este închis fără citire, iar schimbarea este ratată.
 ## Reguli fiscale
 Anunțul rezumă o schimbare. Textul legii rămâne cel din actul oficial.

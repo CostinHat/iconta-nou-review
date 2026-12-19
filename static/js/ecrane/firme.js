@@ -550,10 +550,8 @@ export function alegeFirmaDinBara(nav, laAlegere) {
     // nu «Descarcă PDF» (exportul de rezervă al cadrului se ia numai când fereastra n-are acțiunea ei)
     corp.innerHTML = `<h2 class="pf-titlu">Alege firma ${semnAjutor("F269")}</h2><div data-alege-firma></div>
       <div class="bara-fixa"><p class="ja-bara"><button type="button" class="buton-primar" id="af-ramai" data-fara-actiune="închide fereastra fără să schimbe firma în lucru">Rămâi pe firma în lucru</button></p></div>`;
-    corp.querySelector("#af-ramai").addEventListener("click", () => {
-      const x = (corp.closest(".fereastra") || document).querySelector(".nav-x");
-      if (x) x.click(); else nav.inapoi();
-    });
+    // [17.5-Z2, AC802] «Rămâi pe firma în lucru» închide numai alegerea: revine în fereastra din care s-a deschis (fișa firmei), nu închide tot
+    corp.querySelector("#af-ramai").addEventListener("click", () => nav.inapoi());
     listaFirmelorMele(corp.querySelector("[data-alege-firma]"), nav, true, laAlegere);
   }, { nivel: "cabinet" });
 }
@@ -1133,10 +1131,14 @@ async function ecranVerificari(corp, nav, t, per = null) {   // [17.5-K59, AC450
       <div class="pf-lista vf-lista">
         ${r ? randEchilibru(r.echilibru) : ""}
         ${r ? rand("Trezorerie (f\u0103r\u0103 solduri creditoare)", r.trezorerie) : ""}
-        ${r && r.documente_pozate ? `<div class="pf-frand"><div class="pf-frand-text">
+        ${r && r.documente_pozate ? `<div class="pf-frand" id="vf-pozate"><div class="pf-frand-text">
           <div class="pf-frand-nume">Documente pozate de clien\u021bi</div>
-          <div class="pf-frand-sub">${r.documente_pozate.ok ? "\u00een regul\u0103" : [r.documente_pozate.bonuri_neverificate ? cate(r.documente_pozate.bonuri_neverificate, "document confirmat de client, necontat", "documente confirmate de client, necontate") + " de peste 3 zile" : "", r.documente_pozate.ciorne_casa ? cate(r.documente_pozate.ciorne_casa, "not\u0103 de cas\u0103 \u00een ciorn\u0103, nevalidat\u0103", "note de cas\u0103 \u00een ciorn\u0103, nevalidate") + " de peste 3 zile" : ""].filter(Boolean).join(" \u00b7 ")}</div>
-        </div><span class="cab-pct ${r.documente_pozate.ok ? 'pct-verde' : 'pct-rosu'}"></span></div>` : ""}
+          <div class="pf-frand-sub">${!r.documente_pozate.bonuri_neverificate ? "\u00een regul\u0103" : cate(r.documente_pozate.bonuri_neverificate, "document confirmat de client, necontat", "documente confirmate de client, necontate") + " de peste 3 zile"}</div>
+        </div><span class="cab-pct ${!r.documente_pozate.bonuri_neverificate ? 'pct-verde' : 'pct-rosu'}"></span></div>
+        <div class="pf-frand" id="vf-ciorne-casa"><div class="pf-frand-text">
+          <div class="pf-frand-nume">Note de cas\u0103 \u00een ciorn\u0103</div>
+          <div class="pf-frand-sub">${!r.documente_pozate.ciorne_casa ? "\u00een regul\u0103" : cate(r.documente_pozate.ciorne_casa, "not\u0103 de cas\u0103 \u00een ciorn\u0103, nevalidat\u0103", "note de cas\u0103 \u00een ciorn\u0103, nevalidate") + " de peste 3 zile (din Cas\u0103; le validezi din Registrul jurnal)"}</div>
+        </div><span class="cab-pct ${!r.documente_pozate.ciorne_casa ? 'pct-verde' : 'pct-rosu'}"></span></div>` : ""}   <!-- [17.5-Z2, AC575] titlul rândului urmează populația lui: documentele pozate de clienți, ciornele de casă și (mai jos) ciornele de stoc, fiecare pe rândul lui -->
         ${r ? `<div class="pf-frand"><div class="pf-frand-text"><div class="pf-frand-nume">TVA</div><div class="pf-frand-sub">${r.tva.rezultat === "de_plata" ? "de plat\u0103" : "de recuperat"}: ${bani(r.tva.suma)} lei (cont ${r.tva.cont}; sold cumulat la sfârșitul lunii, din note validate)</div></div><span class="cab-pct pct-info"></span></div>` : ""}
         ${r ? sectiuneReconciliereTva(r) : ""}
         ${vs ? `<div class="pf-frand"><div class="pf-frand-text">
@@ -2873,10 +2875,10 @@ function carduriStocuri(corp, nav, r, nirs, deschideNirii) {
     const tot = rec.reduce((s, x) => s + Number(x.valoare_validata || 0), 0);
     // [17.5-K59, AC770] la ultima zi a lunii alese; pe fiecare cont de stoc când sunt mai multe
     const laZi = rec[0].la_data ? ` la ${dataRo(rec[0].la_data)}` : "";
-    const peConturi = rec.length > 1 ? ` (${rec.map((x) => `${x.cont}: ${bani(x.valoare_validata)}`).join("; ")})` : "";
+    // [17.5-Z2, AC829] rezumatul cardului încape pe un rând (starea reconcilierii și data); sumele pe fiecare cont de stoc stau în fereastra cardului
     carduri.push({ id: "reconciliere", ton: dif.length ? "atentie" : "ok",
       text: dif.length ? `Stoc validat față de balanță${laZi}: ${dif.map((x) => `cont ${x.cont}, fișele cu ${bani(Math.abs(Number(x.diferenta)))} lei ${Number(x.diferenta) < 0 ? "mai mult" : "mai puțin"}`).join("; ")}`
-                       : `Stoc validat ${bani(tot)} lei${peConturi} = balanța ${rec.map((x) => x.cont).join(", ")} \u2713${laZi ? " ·" + laZi : ""}`,
+                       : `Stoc validat ${bani(tot)} lei = balanța ${rec.map((x) => x.cont).join(", ")} \u2713${laZi ? " ·" + laZi : ""}`,
       titlu: "Stoc validat față de balanță",
       deschide: (c) => {
         c.innerHTML = `<h2 class="pf-titlu">Stoc validat față de balanță</h2>
@@ -5860,8 +5862,9 @@ async function ecranBanca(corp, nav, t) {
         l.status === "contat" ? "Linia e contată: nu se mai pune deoparte." : null);
     // [17.5-S, 607.1] motivul fiecărui buton inactiv de pe rând se scrie și pe ecran, în celula lui (o dată pe celulă când cele două butoane au același motiv); title-ul rămâne
     const motive = [...new Set([motivCont, motivAlege].filter(Boolean))].map((m) => `<div class="tip-desc">${esc(m)}</div>`).join("");
-    // [17.5-K54, AC537] pe linia contată nu se mai oferă acțiunile liniei libere («Contează», «Alege facturile»): rămâne numai ce s-a contat
-    if (l.status === "contat") return { peRand: `<div class="tip-desc">${esc(motivAlege)}</div>`, inDetaliu: bIgn };
+    // [17.5-K54, AC537] pe rândul liniei contate nu se mai oferă acțiunile liniei libere: rămâne numai ce s-a contat.
+    // [17.5-Z2, AC779, regula 675] în detaliul liniei contate, «Contează» și «Alege facturile» rămân în setul de acțiuni al liniei, inactive, cu motivul
+    if (l.status === "contat") return { peRand: `<div class="tip-desc">${esc(motivAlege)}</div>`, inDetaliu: `${bCont} ${bAlege} ${bIgn}` };
     return { peRand: `${bCont} ${bAlege}${motive}`, inDetaliu: bIgn };
   }
   // [17.5-K1, AC525 / AC526 / AC509] contul corespondent ales de contabil, cu sugestii editabile, și partenerul; pe o linie contată, corectarea
@@ -5873,7 +5876,7 @@ async function ecranBanca(corp, nav, t) {
     const aloc = ((l.alocari || {}).alocari || []).length;
     if (l.status === "ignorat" || (l.status !== "contat" && aloc)) return "";
     const contata = l.status === "contat";
-    const nc = (l.alocari || {}).nota_contata || {};
+    const nc = Object.assign({}, (l.alocari || {}).nota_contata || {}, l.nota_activa || {});   // [17.5-Z2, AC779] contul notei active
     const val = contata ? corespondent(l, nc) : (np.sigur === false ? "" : corespondent(l, np));
     const pn = contata ? (nc.partener_nume || "") : (np.partener_nume || np.titular || ""), pc = contata ? (nc.partener_cui || "") : (np.partener_cui || "");
     return `<div class="bk-cont-cor"${contata ? "" : ' data-k1="cont-corespondent"'}>
@@ -5936,9 +5939,10 @@ async function ecranBanca(corp, nav, t) {
       `Descrierea din extras: ${esc(l.descriere || "fără descriere")}`,
       (l.alocari || {}).motiv ? `Potrivirea: ${esc((l.alocari || {}).motiv)}` : "",
       ...al.map((a) => { const f = a.factura || {}; return `Stinge ${esc(f.numar ? numarCuSerie(f.serie, f.numar) : "factură fără număr")} · ${esc(f.tert || "")} · ${bani(a.suma)} lei`; }),
-      // [17.5-K54, AC537] linia contată arată nota salvată (inclusiv după «Corectează nota»), nu propunerea de la import
+      // [17.5-K54, AC537] linia contată arată nota salvată (inclusiv după «Corectează nota»), nu propunerea de la import;
+      // [17.5-Z2, AC779] nota activă e cea citită din Registrul jurnal după legăturile corecturilor (`nota_activa`), nu cea scrisă la contare
       l.status === "contat" && (l.alocari || {}).nota_contata && l.alocari.nota_contata.debit
-        ? `Nota contată: ${esc(l.alocari.nota_contata.debit)} = ${esc(l.alocari.nota_contata.credit)}`
+        ? `Nota contată: ${esc((l.nota_activa || l.alocari.nota_contata).debit)} = ${esc((l.nota_activa || l.alocari.nota_contata).credit)}`
         : np && np.debit && np.credit && l.status !== "contat" ? `Nota propusă: ${esc(np.debit)} = ${esc(np.credit)}` : "",
       (l.alocari || {}).incredere ? `Încrederea potrivirii: ${esc({ sigur: "sigur", de_verificat: "de verificat" }[(l.alocari || {}).incredere] || "probabil")}` : "",
       l.cont_bancar ? `Contul bancar: ${esc(l.cont_bancar)}${l.cont_bancar_iban ? ` (${esc(l.cont_bancar_iban)})` : ""}` : "",
@@ -9380,7 +9384,7 @@ async function ecranContracte(corp, nav, t) {
       <p class="pf-intro">Șablon: ${esc(sablon.nume)}</p>
       <div class="camp" style="margin-bottom:8px">
         <label for="c-client" class="camp-eticheta">Partener (client)</label>
-        <select class="camp-input" id="c-client" style="max-width:360px">
+        <select class="camp-input" id="c-client" style="max-width:360px" required aria-required="true" data-fara-piesa>
           <option value="">— alege clientul —</option>
           ${clienti.map((c) => `<option value="${c.id}">${esc(c.nume)}${c.cui ? " · " + esc(c.cui) : ""}</option>`).join("")}
         </select>
@@ -9390,6 +9394,14 @@ async function ecranContracte(corp, nav, t) {
       <button class="btn-link" id="c-inapoi" style="margin-left:10px">Înapoi</button>
       <span class="msg-eroare" id="c-genmsg" style="margin-left:8px"></span>`;
     corp.querySelector("#c-inapoi").addEventListener("click", randeazaPrincipal);
+    // [17.5-Z2, AC812] fără partener ales, «Descarcă PDF» e inactiv cu motivul scris (serviciul refuză la fel, `contracte_api.partener_eligibil`);
+    // șablonul ales rămâne cel din titlu, iar clientul nu se alege singur, nici când firma are unul singur (`data-fara-piesa`: piesa „listă”
+    // ar transforma lista cu un singur client în text ales din oficiu — contractul nu se face cu un partener presupus)
+    const alegeClient = corp.querySelector("#c-client"), gen = corp.querySelector("#c-gen");
+    alegeClient.value = "";
+    const starePartener = () => (alegeClient.value ? activ(gen) : inactiv(gen, "Alege partenerul (clientul) contractului: fără el contractul nu se generează."));
+    alegeClient.addEventListener("change", starePartener);
+    starePartener();
     corp.querySelector("#c-gen").addEventListener("click", async () => {
       const msg = corp.querySelector("#c-genmsg"); msg.textContent = "";
       try {

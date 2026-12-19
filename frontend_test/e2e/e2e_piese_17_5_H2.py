@@ -282,6 +282,8 @@ def test_piese_17_5_H2(browser):
             pg.locator(TOP + "li.ds-lista-rand", has_text="D104").first.click(timeout=10000)
             pg.wait_for_selector(TOP + "#dec-continua", timeout=20000)
             pg.wait_for_timeout(800)
+            # [17.5-T] actualizat la AC446: pasul 2 al D104 se deschide numai după «Da» la întrebarea despre calitate (static/js/ecrane/declaratii.js:3946)
+            pg.locator(TOP + '#dec-sp-intrebare [data-valoare="true"]').first.click(timeout=20000)
             pg.click(TOP + "#dec-continua", timeout=10000)
             pg.wait_for_selector(TOP + "#d104-dnume", state="attached", timeout=20000)
         except Exception:   # noqa: BLE001

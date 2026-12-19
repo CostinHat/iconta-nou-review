@@ -38,7 +38,8 @@ def articole(conn, schema, la_data=None):
     stocul care se potrivește cu balanța, iar ciornele separat (aceeași regulă ca totalul Registrului jurnal, deficiența 176)."""
     from core import repo_stocuri
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
-        cur.execute(f"SELECT * FROM {schema}.articole ORDER BY denumire")
+        # [17.5-Z2, AC818] proiecție explicită: câmpurile articolului pe care lista le întoarce
+        cur.execute(f"SELECT id, denumire, um, cont_stoc, cont_cheltuiala, barcode, nivel_minim FROM {schema}.articole ORDER BY denumire")
         arts = cur.fetchall()
         clasa = repo_stocuri.clasa_miscarilor(cur, schema)
         locatii = repo_stocuri.locatii_cu_stoc(cur, schema)
@@ -239,7 +240,7 @@ def documente_fisa(cur, schema, linii):
 def fisa(conn, schema, articol_id):
     """Fișa de magazie a unui articol."""
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
-        cur.execute(f"SELECT * FROM {schema}.articole WHERE id=%s", (articol_id,))
+        cur.execute(f"SELECT id, denumire, um, cont_stoc, cont_cheltuiala FROM {schema}.articole WHERE id=%s", (articol_id,))   # [17.5-Z2, AC818] proiecție explicită
         a = cur.fetchone()
         if not a:
             return None
@@ -543,7 +544,8 @@ def _propunere_nota_miscare(cur, schema, nota_id):
     from core import documente_interne as _di
     # `r` = mișcarea notei; `o` = mișcarea pe care o stornează (numai la retur). `la_respingere`: stornarea la respingere a documentului
     # (452, `STORNARE_LA_RESPINGERE`) — aceea nu e o notă proprie, deci nu se regenerează aici
-    cur.execute(f"""SELECT r.*, a.denumire, a.um, a.cont_stoc, a.cont_cheltuiala, i.document_ref AS nota_document,
+    # [17.5-Z2, AC818] proiecție explicită: rândul complet al mișcării (îl citesc regenerarea notei și ajutoarele ei) și articolul
+    cur.execute(f"""SELECT r.id, r.articol_id, r.data, r.tip, r.cantitate, r.pret_unitar, r.valoare, r.document, r.inregistrare_id, r.locatie, r.creat_la, r.factura_id, r.nir_id, r.anuleaza_id, r.z_inregistrare_id, a.denumire, a.um, a.cont_stoc, a.cont_cheltuiala, i.document_ref AS nota_document,
                            (o.id IS NOT NULL AND {_sa.STORNARE_LA_RESPINGERE}) AS la_respingere
                     FROM {schema}.miscari_stoc r JOIN {schema}.articole a ON a.id = r.articol_id
                     JOIN {schema}.inregistrari i ON i.id = r.inregistrare_id
@@ -592,7 +594,8 @@ def reface_nota_miscare(conn, schema, nota_id):
         n = cur.fetchone()
         if not n or n["status"] != "ciorna":
             return None
-        cur.execute(f"""SELECT m.*, a.denumire, a.um, a.cont_stoc, a.cont_cheltuiala FROM {schema}.miscari_stoc m
+        # [17.5-Z2, AC818] proiecție explicită: rândul complet al mișcării (îl citește `scrie_nota_iesire`) și articolul
+        cur.execute(f"""SELECT m.id, m.articol_id, m.data, m.tip, m.cantitate, m.pret_unitar, m.valoare, m.document, m.inregistrare_id, m.locatie, m.creat_la, m.factura_id, m.nir_id, m.anuleaza_id, m.z_inregistrare_id, a.denumire, a.um, a.cont_stoc, a.cont_cheltuiala FROM {schema}.miscari_stoc m
                         JOIN {schema}.articole a ON a.id = m.articol_id WHERE m.id = %s""", (p["miscare_id"],))
         m = cur.fetchone()
         document = n["document_ref"] if p["document"] == BON_CONSUM_GENERAT else p["document"]
@@ -623,7 +626,7 @@ def iesire(conn, schema, corp, factura_id=None):
         # [06.10.2026, comanda Costin §6.3] ieșirea pe articol e a firmei CANTITATIV-VALORICE (o singură descărcare pe ieșire)
         from core import metoda_stoc as _ms
         _ms.cere(cur, schema, _ms.CV, "Ieșirea pe articol, la CMP")
-        cur.execute(f"SELECT * FROM {schema}.articole WHERE id=%s", (corp["articol_id"],))
+        cur.execute(f"SELECT id, denumire, um, cont_stoc, cont_cheltuiala FROM {schema}.articole WHERE id=%s", (corp["articol_id"],))   # [17.5-Z2, AC818] proiecție explicită
         a = cur.fetchone()
         if not a:
             return None
@@ -709,7 +712,8 @@ def iesiri_facturii(cur, schema, factura_id):
     if schema is None:
         cur.execute("SELECT current_schema() AS s")
         schema = cur.fetchone()["s"]
-    cur.execute(("SELECT m.*, a.denumire, a.um, a.cont_stoc, a.cont_cheltuiala FROM {s}.miscari_stoc m JOIN {s}.articole a ON a.id = m.articol_id "
+    # [17.5-Z2, AC818] proiecție explicită: rândul complet al ieșirii (îl citesc returul la stornare și apelanții) și articolul
+    cur.execute(("SELECT m.id, m.articol_id, m.data, m.tip, m.cantitate, m.pret_unitar, m.valoare, m.document, m.inregistrare_id, m.locatie, m.creat_la, m.factura_id, m.nir_id, m.anuleaza_id, m.z_inregistrare_id, a.denumire, a.um, a.cont_stoc, a.cont_cheltuiala FROM {s}.miscari_stoc m JOIN {s}.articole a ON a.id = m.articol_id "
                  "WHERE m.factura_id = %s AND m.tip = 'iesire' AND " + _sa._VII + " ORDER BY m.id").format(s=schema), (factura_id,))
     return [dict(r) for r in cur.fetchall()]
 
@@ -820,7 +824,7 @@ def inventar(conn, schema, corp):
             fv = l.get("faptic")
             if fv is None or (isinstance(fv, str) and fv.strip() == ""):
                 continue   # [cap.24] articol necontorizat (faptic gol) - nu se inregistreaza, NU e eroare
-            cur.execute(f"SELECT * FROM {schema}.articole WHERE id=%s", (l["articol_id"],))
+            cur.execute(f"SELECT id, denumire, um, cont_stoc, cont_cheltuiala FROM {schema}.articole WHERE id=%s", (l["articol_id"],))   # [17.5-Z2, AC818] proiecție explicită
             a = cur.fetchone()
             if not a:
                 rez.append({"articol_id": l["articol_id"], "camp": "cvi-a%s-faptic" % l["articol_id"], "eroare": "articol inexistent"})
@@ -1166,7 +1170,7 @@ def transfer(conn, schema, corp):
         if corp.get("articol_id") in (None, ""):
             er.camp("tr-art", "Alege articolul transferat.")
         else:
-            cur.execute(f"SELECT * FROM {schema}.articole WHERE id=%s", (corp["articol_id"],))
+            cur.execute(f"SELECT id, denumire, um, cont_stoc, cont_cheltuiala FROM {schema}.articole WHERE id=%s", (corp["articol_id"],))   # [17.5-Z2, AC818] proiecție explicită
             a = cur.fetchone()
             if not a:
                 return None
@@ -1228,7 +1232,7 @@ def reclasificare(conn, schema, corp):
     (debit cont_stoc_nou = credit cont_stoc_vechi). Cantitatea NU se atinge.
     Temei: OMFP 1802/2014, functiunea conturilor de stoc. F138 (jumatatea usoara)."""
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
-        cur.execute(f"SELECT * FROM {schema}.articole WHERE id=%s", (corp["articol_id"],))
+        cur.execute(f"SELECT id, denumire, um, cont_stoc, cont_cheltuiala FROM {schema}.articole WHERE id=%s", (corp["articol_id"],))   # [17.5-Z2, AC818] proiecție explicită
         a = cur.fetchone()
         if not a:
             return None

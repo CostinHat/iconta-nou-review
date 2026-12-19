@@ -352,10 +352,12 @@ def test_def_287_fara_validare_in_doi_pasul_urmator_e_depunerea(patron):
     """287. Declarații / roluri: D300 trimisă de administrator apărea „trimisă seniorului pentru validare”, deși validarea în doi e oprită.
     Pașii administratorului (cabinetul de test: validarea în doi oprită, are dreptul de depunere): D710 -> obligația -> „Trimite în coadă →”:
     „Trimisă în coadă … gata de depunere … o depui tu, din «De depus»”, nu „seniorului”."""
-    from e2e_bloc_c import _curata_coada, _declaratie_pas1, _trimite_si_asteapta
+    from e2e_bloc_c import _curata_coada, _declaratie_pas1, _trimite_si_asteapta, d100_depusa_pentru_d710
     tid = 4838
     peste = sql("SELECT COALESCE(max(id), 0) FROM public.declaratii_coada")[0][0]
     pg = patron.pg
+    # [17.5-T] actualizat la AC447: D710 numai peste o D100 depusă pe aceeași firmă și trimestru; martorul își pune precondiția (core/d710.py:398)
+    depusa = d100_depusa_pentru_d710(tid, 2026, 3)
     try:
         _declaratie_pas1(patron, "Comert Micro TVA", "d710", 2026, luna=9, trim=3)
         pg.wait_for_selector("#d710-cod", timeout=60000)
@@ -370,6 +372,7 @@ def test_def_287_fara_validare_in_doi_pasul_urmator_e_depunerea(patron):
         t = patron.fereastra()
     finally:
         _curata_coada(tid, peste)
+        sql("DELETE FROM public.declaratii_depuse WHERE recipisa = %s", (depusa,))
     assert "Trimisă în coadă" in t and "gata de depunere" in t and "o depui tu" in t, t[:1500]
     assert "seniorului" not in t and "Trimisă în coada de validare" not in t, t[:1500]
 
@@ -406,6 +409,8 @@ def test_def_286_contoarele_paginii_principale_urmeaza_scrierile(patron, firma_e
     pg.wait_for_function("(n) => { const t = document.querySelector('.cab-card-sinteza[data-cheie=validat]').innerText;"
                          " const m = t.match(/(\\d+) (?:notă a ta|note ale tale) în ciornă/); return (m ? +m[1] : 0) === n; }",
                          arg=inainte, timeout=15000)
+    # [17.5-T] actualizat la regula «assert propriu» a comenzii 17.5-Z2 pct. 32 (control_assert_diff_17_5_Z2.py): așteptarea de mai sus devine și aserțiunea testului
+    assert _ciorne_pe_card(pg) == inainte
 
 
 def test_def_283_declaratii_intai_ce_datoreaza_firma_cu_termenul(patron):
@@ -783,6 +788,8 @@ def test_def_291_bulina_suport_numai_pentru_vestile_de_la_iconta(patron):
             rap.seteaza_stare(c, rid, "inchisa")
         patron.acasa()
         asteapta_bulina(1)
+        # [17.5-T] actualizat la regula «assert propriu» a comenzii 17.5-Z2 pct. 32 (control_assert_diff_17_5_Z2.py): așteptarea de mai sus devine și aserțiunea testului
+        assert pg.locator(bulina).inner_text().strip() == "1"
     finally:
         sql("DELETE FROM public.raportari_mesaje WHERE raportare_id IN (SELECT id FROM public.raportari WHERE autor_id = %s AND id > %s)",
             (uid, peste))
@@ -799,9 +806,11 @@ def test_def_292_fereastra_cozii_poarta_titlul_cardului(asistent, patron):
         # Semnul de ajutor este un control separat în h2.
         return pagina.locator(".fereastra:last-of-type #val-titlu").evaluate(
             "e => [...e.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join('').trim()")
-    from e2e_bloc_c import _curata_coada, _declaratie_pas1, _trimite_si_asteapta
+    from e2e_bloc_c import _curata_coada, _declaratie_pas1, _trimite_si_asteapta, d100_depusa_pentru_d710
     tid = 4838
     peste = sql("SELECT COALESCE(max(id), 0) FROM public.declaratii_coada")[0][0]
+    # [17.5-T] actualizat la AC447: D710 numai peste o D100 depusă pe aceeași firmă și trimestru; martorul își pune precondiția (core/d710.py:398)
+    depusa = d100_depusa_pentru_d710(tid, 2026, 3)
     try:
         _declaratie_pas1(patron, "Comert Micro TVA", "d710", 2026, luna=9, trim=3)
         patron.pg.wait_for_selector("#d710-cod", timeout=60000)
@@ -830,6 +839,7 @@ def test_def_292_fereastra_cozii_poarta_titlul_cardului(asistent, patron):
         assert text_titlu(patron.pg) == card, card
     finally:
         _curata_coada(tid, peste)
+        sql("DELETE FROM public.declaratii_depuse WHERE recipisa = %s", (depusa,))
 
 
 def test_def_293_pe_declaratia_altcuiva_fara_depunere_numai_vizualizare(asistent, patron):
@@ -837,13 +847,15 @@ def test_def_293_pe_declaratia_altcuiva_fara_depunere_numai_vizualizare(asistent
     Pașii: administratorul pune o declarație în coadă (validarea în doi oprită) -> Ana deschide „De validat”: pe rândul declarației nu e
     „Renunță” (nicio acțiune, numai „Vezi declarația…”); cererea de renunțare trimisă direct e refuzată (403)."""
     from e2e_bloc_a import _api
-    from e2e_bloc_c import _curata_coada, _declaratie_pas1, _trimite_si_asteapta
+    from e2e_bloc_c import _curata_coada, _declaratie_pas1, _trimite_si_asteapta, d100_depusa_pentru_d710
     tid = 4838
     uid = sql("SELECT id FROM public.users WHERE email = 'asistent@prisma-cont.test'")[0][0]
     era = sql("SELECT poate_valida, poate_depune FROM public.users WHERE id = %s", (uid,))[0]
     sql("UPDATE public.users SET poate_valida = true, poate_depune = false WHERE id = %s", (uid,))
     sql("INSERT INTO public.user_tenants (user_id, tenant_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (uid, tid))
     peste = sql("SELECT COALESCE(max(id), 0) FROM public.declaratii_coada")[0][0]
+    # [17.5-T] actualizat la AC447: D710 numai peste o D100 depusă pe aceeași firmă și trimestru; martorul își pune precondiția (core/d710.py:398)
+    depusa = d100_depusa_pentru_d710(tid, 2026, 3)
     try:
         _declaratie_pas1(patron, "Comert Micro TVA", "d710", 2026, luna=9, trim=3)
         patron.pg.wait_for_selector("#d710-cod", timeout=60000)
@@ -869,6 +881,7 @@ def test_def_293_pe_declaratia_altcuiva_fara_depunere_numai_vizualizare(asistent
         assert r["status"] == 403 and "Tu o poți vedea" in str(r["json"]), r
     finally:
         _curata_coada(tid, peste)
+        sql("DELETE FROM public.declaratii_depuse WHERE recipisa = %s", (depusa,))
         sql("UPDATE public.users SET poate_valida = %s, poate_depune = %s WHERE id = %s", (era[0], era[1], uid))
 
 

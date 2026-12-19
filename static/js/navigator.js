@@ -214,9 +214,17 @@ export function creeazaNavigator(radacina, desktopRandator) {
         };
         window.addEventListener("iconta:schimbare", laSchimbareCabinet);
       } else {
+        // [17.5-Z2, AC802] firma în lucru din bară se poate redeschide: buton care deschide fereastra ei (cu id-ul știut), altfel textul ei
         subbara.innerHTML = firmaInLucru
-          ? `${icon}<span class="subbara-cheie">În lucru:</span> <span class="subbara-firma">${esc(firmaInLucru)}</span>`   /* [331] spațiul și în text, nu numai în `gap` */
+          ? `${icon}<span class="subbara-cheie">În lucru:</span> ${firmaInLucruId != null
+            ? `<button type="button" class="btn-link subbara-firma" data-redeschide-firma data-fara-actiune="deschide fereastra firmei în lucru" title="Deschide fereastra firmei ${esc(firmaInLucru)}">${esc(firmaInLucru)}</button>`
+            : `<span class="subbara-firma">${esc(firmaInLucru)}</span>`}`   /* [331] spațiul și în text, nu numai în `gap` */
           : `${icon}<span class="subbara-gol">Firmă activă: Nicio firmă selectată</span>`;
+        const redeschide = subbara.querySelector("[data-redeschide-firma]");
+        if (redeschide) redeschide.addEventListener("click", async () => {
+          const m = await import("./ecrane/firme.js?v=a0aa2a9e9d");
+          m.deschideFirma({ id: firmaInLucruId, nume: firmaInLucru, cui: firmaInLucruCui }, nav);
+        });
       }
       antet.appendChild(subbara);
       // [DS cap.25, 21.08.2026] Proprietarul isi DECLARA locul inchiriabil. Chiriasii (ecrane) cer
@@ -360,6 +368,9 @@ export function creeazaNavigator(radacina, desktopRandator) {
     const _fundal = _mica ? _suprapuse.find((o) => o.dataset.nivel === String(stiva.length - 2)) : null;
     _suprapuse.forEach((o) => { if (o !== _fundal) o.remove(); });
     if (_fundal) { _fundal.classList.add("fundal"); _fundal.setAttribute("inert", ""); _fundal.setAttribute("aria-hidden", "true"); }
+    // [17.5-Z2, AC802] cât e deschisă o fereastră de lucru, bara «În lucru» poartă numai firma (redeschiderea ei): îndemnurile paginii principale din
+    // bară (validarea în doi) stau pe pagina principală, unde se iau deciziile cabinetului
+    radacina.classList.toggle("cu-ferestre", stiva.length > 0);
     if (stiva.length === 0) return;
     const sus = stiva[stiva.length - 1];
     const pastrat = sus.pastrat && sus.pastrat.pentru === (sus.curent || sus.randator) ? sus.pastrat : null;
@@ -796,7 +807,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
       // [15.1-E2] firma ferestrei (bara de sus): cea pusă în lucru chiar înainte de deschidere, altfel a ferestrei din care se deschide aceasta;
       // fereastra de cabinet (deschisă fără firmă) n-o are și bara spune cabinetul, nu ultima firmă lucrată
       // [17.5-F11, AC240] sau firma cerută explicit (`deschideLaFirma`), și când era deja în lucru
-      const firma = optiuni?.nivel === "cabinet" ? null : firmaCeruta || (_firmaNoua && firmaInLucru ? { nume: firmaInLucru, cui: firmaInLucruCui } : (parinte && parinte.firma) || null);
+      const firma = optiuni?.nivel === "cabinet" ? null : firmaCeruta || (_firmaNoua && firmaInLucru ? { nume: firmaInLucru, cui: firmaInLucruCui, id: firmaInLucruId } : (parinte && parinte.firma) || null);
       _firmaNoua = false;
       const pasRestaurare = _pasApasat && Date.now() - _pasApasat.t < 3000 ? _pasApasat.sel : null;
       _pasApasat = null;
@@ -815,9 +826,37 @@ export function creeazaNavigator(radacina, desktopRandator) {
     lunaParinte() { const s = stiva[stiva.length - 1]; return s && s.lunaParinte ? { ...s.lunaParinte } : null; }, /* fereastra_optiuni_v1 + traseu_automat_v1 */
     // [445] următoarea `deschide` vine dintr-un buton „Deschide X” al unui refuz (`ecran_destinatie.butonSpreEcran`)
     dinRefuz() { _dinRefuz = Date.now(); },
+    // [17.5-Z2, AC816] ecranul care își află titlul abia după răspuns (coada: «De validat» / «De depus») îl schimbă și în bara ferestrei
+    // (traseul, numele dialogului), din aceeași stare: titlul pasului curent al ferestrei de sus, fără redesenare
+    redenumeste(titlu, corp) {
+      const sus = stiva[stiva.length - 1];
+      const t = String(titlu || "").trim();
+      const fer = corp && corp.closest ? corp.closest(".fereastra") : null;
+      const susDom = [...radacina.querySelectorAll(".fereastra-overlay:not(.fundal) .fereastra")].pop();
+      if (!sus || !t || (fer && fer !== susDom)) return;
+      const vechi = String(sus.titluCurent || sus.titlu || "");
+      if (sus.pasi && sus.pasi.length) sus.titluCurent = t; else sus.titlu = t;
+      if (!susDom) return;
+      susDom.setAttribute("aria-label", t);
+      const acum = susDom.querySelector(".fereastra-fir .fir-acum");
+      if (acum && !acum.querySelector(".fir-firma") && acum.textContent.trim() === vechi) acum.textContent = t;
+      const fir = susDom.querySelector(".fereastra-fir");
+      if (fir && fir.title) fir.title = fir.title.replace(new RegExp(vechi.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), t);
+    },
     // [445] titlul ferestrei de sus (pasul curent), ca destinația să spună „Înapoi la <titlu>”
     titluCurent() { const s = stiva[stiva.length - 1]; return s ? String(s.titluCurent || s.titlu || "") : ""; },
-    inapoi() { stiva.pop(); randeazaFerestre(); if (!stiva.length) { uitaFereastra(); _versiune.laAcasa(); } else _memoreazaDrum(); },   // [256] ultima fereastră închisă = acasă
+    inapoi() {
+      stiva.pop();
+      // [17.5-Z2, AC785] istoricul, fereastra și firma în lucru rămân pe aceeași firmă: întoarcerea într-o fereastră a altei firme (F1 → F6 → F7,
+      // apoi «←» de două ori: selectorul, apoi F6) pune firma acelei ferestre în lucru (bara «În lucru», interogările), nu lasă ultima aleasă.
+      // Selectorul și ferestrele de cabinet (fără firmă) nu schimbă firma în lucru.
+      const sus = stiva[stiva.length - 1];
+      if (sus && sus.firma && sus.firma.id != null && String(sus.firma.id) !== String(firmaInLucruId)) {
+        nav.setFirmaInLucru(sus.firma.nume, sus.firma.id, sus.firma.cui);
+        _firmaNoua = false;
+      } else randeazaFerestre();
+      if (!stiva.length) { uitaFereastra(); _versiune.laAcasa(); } else _memoreazaDrum();   // [256] ultima fereastră închisă = acasă
+    },
     inapoiPas() {  // faza_b_traseu_v1: un pas inapoi pe traseu, programatic (dupa o actiune reusita)
       if (!stiva.length) return;
       // [C140] după o acțiune reușită se iese din pas, nu se ia pasul intern al ecranului (`setInapoi`)
@@ -871,7 +910,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
     deschideLaFirma(t, titlu, randator, optiuni) {
       _declansatorCerut = document.activeElement;   // [17.5-K1, AC512] înainte ca bara firmei să redeseneze fereastra de dedesubt
       if (String(firmaInLucruId) !== String(t.id) || firmaInLucru !== t.nume || firmaInLucruCui !== String(t.cui || "")) nav.setFirmaInLucru(t.nume || "", t.id, t.cui || "");
-      _firmaFereastra = { nume: t.nume || "", cui: String(t.cui || "") };
+      _firmaFereastra = { nume: t.nume || "", cui: String(t.cui || ""), id: t.id != null ? t.id : null };   // [17.5-Z2, AC785] și id-ul firmei
       nav.deschide(titlu, randator, optiuni);
     },
     firmaInLucruId() { return firmaInLucruId; },

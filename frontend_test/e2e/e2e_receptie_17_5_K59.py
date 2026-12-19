@@ -105,11 +105,22 @@ def test_AC420_plata_datorie(patron,firma_valuta,reevaluata):
 
 
 def test_AC432_d318_moneda_statului_la_zero(ecran):
+    # [17.5-T] actualizat la AC825 (decizia 07.10 B; HG 1/2016 pct.73 alin.(6) lit.e–f; core/d318.py:191): statul ales nu alege moneda.
+    # Înainte de alegere totalul cere moneda; «0,00 EUR» apare numai după alegerea explicită a EUR, apoi urmează orice altă monedă aleasă.
+    # Un EUR pus din oficiu face proba roșie (moneda nealeasă trebuie să rămână goală).
     pg=declaratie(ecran,F1,"d318",2025)
     pg.locator("#d318-tara").select_option("DE",force=True)
     assert pg.locator("#d318-tara").input_value()=="DE"
-    text=pg.locator(TOP+".fereastra-corp").inner_text()
-    assert re.search(r"0,00\s+EUR\b",text), text
+    total=pg.locator(TOP+"p").filter(has_text="Total TVA deductibil cerut").last
+    expect(total).to_contain_text("alege moneda")
+    assert not pg.locator("#d318-cur").input_value(), "moneda nu se alege din oficiu din statul de rambursare"
+    assert "alege moneda" in total.inner_text() and not re.search(r"0,00\s+EUR\b",total.inner_text()), total.inner_text()
+    pg.locator("#d318-cur").select_option("EUR",force=True)
+    expect(total).to_contain_text(re.compile(r"0,00\s+EUR\b"))
+    assert re.search(r"0,00\s+EUR\b",total.inner_text()), total.inner_text()
+    pg.locator("#d318-cur").select_option("USD",force=True)
+    expect(total).to_contain_text(re.compile(r"0,00\s+USD\b"))
+    assert re.search(r"0,00\s+USD\b",total.inner_text()) and "EUR" not in total.inner_text(), total.inner_text()
 
 
 def test_AC444_d216_identitatea_cunoscuta(ecran):
@@ -327,3 +338,5 @@ def test_AC773_cele_11_noduri_originale(tmp_path):
 
 def test_AC774_nodul_istoric_distinct(tmp_path):
     ruleaza_istorice((NOD_AC774,),"AC774-istoric.xml",tmp_path)
+    # [17.5-T] actualizat la regula «assert propriu» a comenzii 17.5-Z2 pct. 32 (control_assert_diff_17_5_Z2.py): JUnit-ul nodului istoric există
+    assert (Path(os.environ.get("K59_JUNIT_DIR",tmp_path)).resolve()/"AC774-istoric.xml").is_file()

@@ -2712,6 +2712,8 @@ class ArticolImportIn(BaseModel):
     cont_stoc: str = ""
     cont_cheltuiala: str = ""
     cont_cheltuiala_dedus: bool = False
+    cota_tva: Optional[float] = None   # [17.5-Z2, AC802] cota TVA din fișier (opțională), pentru nomenclatorul Produse
+    cota_tva_brut: str = ""
     # [14.10.2026] `valid` / `motiv` nu se mai citesc din cerere: `articole_import_api.importa` revalidează fiecare rând
 class ArticoleImportIn(BaseModel):
     randuri: list[ArticolImportIn]

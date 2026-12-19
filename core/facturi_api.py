@@ -614,6 +614,12 @@ def creeaza_factura(conn, numar, data_emitere, directie, linii,
     return out
 
 
+#: [17.5-Z2, AC815] factura emisă care ține bonul: nu e un document de storno și nu e un original neutralizat de stornările lui
+#: (legătura documentată `storno_din_id`; stornarea parțială lasă originalul activ). Aceeași condiție la semnalul din formular
+#: (`lista_facturi(bon_nr=…)`) și la refuzul final (`_verifica_bon_unic`).
+_BON_ACTIV = ("storno_din_id IS NULL AND total + COALESCE((SELECT SUM(s.total) FROM facturi s WHERE s.storno_din_id = facturi.id), 0) > 0")
+
+
 def _verifica_bon_unic(conn, numar, data_bon, storno):
     """Serializăm emiterile firmei pentru ziua bonului, inclusiv înaintea primului Z."""
     with conn.cursor() as cur:
@@ -622,7 +628,7 @@ def _verifica_bon_unic(conn, numar, data_bon, storno):
             return
         cur.execute("""SELECT numar FROM facturi WHERE directie='emisa'
                        AND bon_fiscal_data=%s AND btrim(bon_fiscal_nr)=%s
-                       AND storno_din_id IS NULL ORDER BY id LIMIT 1""", (data_bon, numar))
+                       AND """ + _BON_ACTIV + " ORDER BY id LIMIT 1", (data_bon, numar))
         document = cur.fetchone()
         if document:
             raise ValueError(f"Bonul fiscal {numar} din {data_bon:%d.%m.%Y} are deja factura "
@@ -764,7 +770,7 @@ def lista_facturi(conn, an=None, luna=None, directie=None, limit=None, offset=0,
             _zi = _dt.date.fromisoformat(str(bon_data))
         except ValueError:
             raise ValueError("data bonului invalidă: %r (se așteaptă AAAA-LL-ZZ)" % (bon_data,))
-        cond.append("directie = 'emisa' AND bon_fiscal_data = %s AND btrim(bon_fiscal_nr) = %s AND storno_din_id IS NULL")
+        cond.append("directie = 'emisa' AND bon_fiscal_data = %s AND btrim(bon_fiscal_nr) = %s AND " + _BON_ACTIV)
         val += [_zi, str(bon_nr).strip()]
     if an is not None and luna is not None:
         inceput = "%04d-%02d-01" % (an, luna)

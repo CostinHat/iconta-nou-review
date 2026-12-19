@@ -1336,6 +1336,44 @@ export function alegereButoane(sel) {
 // rând, arată inactiv (aceeași regulă ca `:disabled`, cap.1), `aria-disabled="true"` (rămâne focusabil: motivul se citește și din
 // tastatură), motivul în `title` (trecerea cu mouse-ul) și pentru cititorul de ecran; clicul nu face nimic (oprit aici, în captură, înaintea
 // ascultătorului ecranului). `activ(buton)` îl readuce. Gard: verificator BUTON_ASCUNS_IN_LOC_DE_INACTIV + `core/test_lot13_ds_ferestre.py`.
+// ── [17.5-Z2, AC784] PREVIZUALIZAREA PORTALULUI E NUMAI CITIRE. Banda spune că orice câmp e dezactivat: câmpurile de scris (text, număr, dată,
+// zone de text) devin `readOnly` cu `aria-readonly`, listele, bifele și fișierele `disabled`, cât fereastra e în previzualizare — inclusiv cele
+// desenate ulterior (Emite factură); tastatura, lipirea și tragerea nu ajung în ele, deci nu pleacă nicio scriere. Navigarea (butoane, legături)
+// și închiderea rămân; câmpurile de căutare ale listelor (`type=search`, `role=searchbox`) rămân de scris (doar filtrează ce se vede).
+const _PREVIEW_MOTIV = "Previzualizare: doar vizualizare.";
+function _campDeScris(el) {
+  if (!(el instanceof Element) || !el.matches("input, textarea, select")) return false;
+  if (el.matches('[type=search], [role=searchbox], [type=button], [type=submit], [type=reset], [type=hidden], [type=image]')) return false;
+  return true;
+}
+function _numaiCitire(el) {
+  if (!_campDeScris(el)) return;
+  if (el.matches("select, [type=checkbox], [type=radio], [type=file], [type=color], [type=range]")) el.disabled = true;
+  else el.readOnly = true;
+  el.setAttribute("aria-readonly", "true");
+  if (!el.title) el.title = _PREVIEW_MOTIV;
+}
+let _observatorPreview = null;
+function _pornestePreview() {
+  if (typeof document === "undefined" || _observatorPreview || !sesiune.estePreview()) return;
+  const marcheaza = (rad) => { if (rad && rad.nodeType === 1) { _numaiCitire(rad); rad.querySelectorAll("input, textarea, select").forEach(_numaiCitire); } };
+  _observatorPreview = new MutationObserver((lista) => { for (const m of lista) for (const n of m.addedNodes) marcheaza(n); });
+  _observatorPreview.observe(document.documentElement, { childList: true, subtree: true });
+  marcheaza(document.documentElement);
+}
+if (typeof document !== "undefined") {
+  sesiune.laSchimbare(_pornestePreview);
+  _pornestePreview();
+  for (const ev of ["beforeinput", "paste", "drop", "cut"]) {
+    document.addEventListener(ev, (e) => {
+      if (!sesiune.estePreview() || !_campDeScris(e.target)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
+  }
+  document.addEventListener("focusin", (e) => { if (sesiune.estePreview()) { _pornestePreview(); _numaiCitire(e.target); } }, true);
+}
+
 export function atributeInactiv(motiv) {
   const m = esc(String(motiv || "").trim());
   return ` aria-disabled="true" data-motiv-inactiv="${m}" title="${m}"`;
@@ -1690,7 +1728,10 @@ export function dupaGenerare(zona, buton, opt = {}) {
     </div>`;
   const caseta = zona.firstElementChild;
   if (buton) {
-    butonGenerat(buton, opt.motiv || MOTIV_NOTA_GENERATA);
+    // [17.5-Z2, AC417.1] o operație fără notă (`note: []`, de exemplu comodatul pe 8038, în afara bilanțului) nu trimite în Registrul jurnal:
+    // motivul butonului spune efectul real, cu titlul confirmării
+    const faraNota = Array.isArray(opt.note) && !opt.note.length && !opt.note.necitite;
+    butonGenerat(buton, opt.motiv || (faraNota ? `${titlu}: operația e înregistrată, fără notă contabilă.` : MOTIV_NOTA_GENERATA));
     for (const el of opt.reactiveazaLa || []) {
       if (el) el.addEventListener("input", () => butonDeGenerat(buton), { once: true });
     }
@@ -1714,14 +1755,19 @@ export function dupaGenerare(zona, buton, opt = {}) {
  * id-urile notelor (descărcarea gestiunii, inventarul). [{eticheta, linii}]; o citire eșuată dă [] (confirmarea rămâne, fără rânduri). */
 export async function noteGenerate(tenantId, ids, dataNotei) {
   const vrute = new Set((ids || []).map(Number));
-  if (!vrute.size || !dataNotei) return [];
+  // [17.5-Z2, AC417.1] notele scrise dar necitite rămân note (`necitite`): `dupaGenerare` deosebește lista goală a unei operații fără notă de
+  // citirea eșuată a unor note care există
+  const necitite = () => Object.assign([], { necitite: true });
+  if (!vrute.size) return [];
+  if (!dataNotei) return necitite();
   const [an, luna] = String(dataNotei).slice(0, 7).split("-").map(Number);
   try {
     const j = await api.get(`/tenants/${tenantId}/jurnal?an=${an}&luna=${luna}`);
     const dupaId = new Map((j.note || []).filter((n) => vrute.has(Number(n.id))).map((n) => [Number(n.id), n]));
-    return [...vrute].filter((i) => dupaId.has(i)).map((i) => dupaId.get(i))   // în ordinea id-urilor primite (eticheta i ↔ nota i)
+    const citite = [...vrute].filter((i) => dupaId.has(i)).map((i) => dupaId.get(i))   // în ordinea id-urilor primite (eticheta i ↔ nota i)
       .map((n) => ({ eticheta: [n.numar, n.descriere].filter(Boolean).join(" · "), linii: n.linii || [] }));
-  } catch { return []; }
+    return citite.length ? citite : necitite();
+  } catch { return necitite(); }
 }
 
 

@@ -37,6 +37,24 @@ function _badgePas(p) {
   return p ? `<span class="mig-badge ${CLASA_PAS[p.stare] || "mig-b-curand"}" data-stare-pas="${esc(p.stare)}">${esc(p.eticheta)}</span>` : "";
 }
 function _titluStrat(cheie) { return (STRATURI.find((s) => s.cheie === cheie) || {}).titlu || cheie; }
+// [17.5-Z2, AC797] rândul «Date firmă» din pașii preluării spune direct ce lipsește și ce oprește fiecare lipsă (din `firma-profil/date`: `lipsuri`,
+// sursa panoului «Profil incomplet» și a refuzului de emitere); capitalul social se numește și când lipsește odată cu forma juridică (refuzul
+// emiterii o cere întâi pe aceasta). Complet = o spune. Nu se citește nimic din text: câmpul și declarațiile vin ca date.
+const ETICHETA_LIPSA_DF = { nume: "denumirea", cui: "CUI-ul", caen: "codul CAEN", adresa: "adresa", banca: "banca", oras: "localitatea", judet: "județul",
+  iban: "IBAN-ul", telefon: "telefonul", reg_com: "nr. de la registrul comerțului", declarant_prenume: "prenumele declarantului",
+  declarant_nume: "numele declarantului", declarant_functie: "funcția declarantului", mare_contribuabil: "mare contribuabil (Da / Nu)",
+  forma_proprietate: "forma de proprietate", interes_public: "entitate de interes public (Da / Nu)", forma_juridica: "forma juridică",
+  capital_subscris: "capitalul social", capital_varsat: "capitalul social vărsat" };
+function textLipsuriDateFirma(df) {
+  if (!df) return null;
+  const lipsuri = (df.lipsuri || []).slice();
+  const prof = df.profil || {};
+  if (lipsuri.some((l) => l.camp === "forma_juridica") && !lipsuri.some((l) => l.camp === "capital_subscris")
+      && (prof.capital_subscris === null || prof.capital_subscris === undefined || String(prof.capital_subscris).trim() === ""))
+    lipsuri.push({ camp: "capital_subscris", declaratii: ["emiterea facturilor"] });
+  if (!lipsuri.length) return "Complete: nicio lipsă nu oprește facturile sau declarațiile.";
+  return "Lipsesc: " + lipsuri.map((l) => `${ETICHETA_LIPSA_DF[l.camp] || l.camp} (oprește ${(l.declaratii || []).join(", ")})`).join("; ") + ".";
+}
 // [664] pașii obligatorii rămași, numiți cu motivul lor (ce cont, ce sumă)
 function _textUrmatori(st) {
   const u = (st && st.urmatori) || [];
@@ -1136,11 +1154,12 @@ const MODELE = {
               ["MF002", "Autoturism serviciu", "80000", "2023-06-01", "60", "liniara", "2133", "2813", "54666,67", "0"]] },
   istoric: { fisier: "model_istoric_declaratii.csv", coloane: ["tip", "an", "luna", "data depunere", "suma de plata"],
     randuri: [["D112", "2026", "1", "2026-02-25", ""], ["D300", "2026", "1", "2026-02-25", ""], ["D100", "2026", "3", "2026-04-24", "1200"]] },
-  articole: { fisier: "model_articole.csv", coloane: ["denumire", "um", "cantitate", "pret", "cont stoc", "cont cheltuiala"],
+  articole: { fisier: "model_articole.csv", coloane: ["denumire", "um", "cantitate", "pret", "cont stoc", "cont cheltuiala", "cota tva"],
     // [388] făina și uleiul sunt MATERII PRIME (HoReCa, producție): 301 / 601 (OMFP 1802/2014 pct.594: „301. Materii prime (A)”, „601.
     // Cheltuieli cu materiile prime”), nu marfă (371 / 607); al treilea rând e o marfă revândută ca atare
-    randuri: [["Făină albă tip 000", "kg", "100", "3,50", "301", "601"], ["Ulei floarea soarelui", "L", "50", "8,20", "301", "601"],
-              ["Apă minerală 0,5 L", "buc", "120", "1,90", "371", "607"]] },
+    // [17.5-Z2, AC802] cota TVA rămâne goală în model: o scrie contabilul din nomenclatorul firmei (cota se verifică la emiterea facturii)
+    randuri: [["Făină albă tip 000", "kg", "100", "3,50", "301", "601", ""], ["Ulei floarea soarelui", "L", "50", "8,20", "301", "601", ""],
+              ["Apă minerală 0,5 L", "buc", "120", "1,90", "371", "607", ""]] },
   retete: { fisier: "model_retete.csv", coloane: ["reteta", "pret vanzare", "ingredient", "cantitate"],
     // [388, clasa: modelele trec de propria verificare] ingredientele sunt articolele din modelul de articole (rețeta cere ingredientul
     // în stoc: `retete_import_api.verifica_randuri`), în UM-ul lor (kg, L)
@@ -2687,7 +2706,8 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
   // non-null aici (altfel am iesit mai sus cu stare-goala) -> filtram mereu, fara "arata tot".
   const pasiVizibili = PASI.filter((p) => aplicabile.includes(p.strat) || p.strat === "audit_preluare" || p.strat === "date_firma");
   // [lotul 13, 663 / 580 / 664] starea fiecărui pas al firmei (gata / obligatoriu / nu e cazul / dacă e cazul) și ce s-a adus deja
-  const stare = await _starePreluare(firma.tenant_id);
+  const [stare, dateFirma] = await Promise.all([_starePreluare(firma.tenant_id),
+    firma.tenant_id ? api.get(`/tenants/${encodeURIComponent(firma.tenant_id)}/firma-profil/date`).catch(() => null) : null]);   // [17.5-Z2, AC797]
   const pasi = (stare && stare.pasi) || {};
   const urm = (stare && stare.urmatori) || [];
   corp.innerHTML = `
@@ -2713,7 +2733,8 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
     rand.innerHTML = `
       <div class="mig-frand-text">
         <div class="mig-frand-nume">${p.titlu}</div>
-        <div class="mig-frand-sub">${ps ? esc(ps.stare === "gata" && ps.exista ? ps.exista : ps.detaliu) : p.desc}</div>
+        <div class="mig-frand-sub">${p.strat === "date_firma" && textLipsuriDateFirma(dateFirma) ? esc(textLipsuriDateFirma(dateFirma))
+          : ps ? esc(ps.stare === "gata" && ps.exista ? ps.exista : ps.detaliu) : p.desc}</div>
         ${sursa ? `<div class="mig-frand-sub" data-sursa-preluare="${sursa.cheie}">${esc(sursa.text)}</div>` : ""}
       </div>
       ${_badgePas(ps)}
@@ -2846,7 +2867,8 @@ function importArticoleFirma(corp, nav, firma) {
   _inchidereImport(corp, nav);
   corp.innerHTML = `
     <h2 class="pf-titlu">${esc(nav.titluCurent ? nav.titluCurent() : "")} ${semnAjutor("F151")}</h2>
-    <p class="mig-intro"><b>${esc(firma.nume)}</b><br>\u00cencarc\u0103 nomenclatorul de articole cu stocul ini\u021bial (denumire \u00b7 UM \u00b7 cantitate \u00b7 pre\u021b unitar \u00b7 cont stoc \u00b7 op\u021bional cont cheltuial\u0103, dedus altfel din contul de stoc).</p>
+    <p class="mig-intro">Firma: <b>${esc(firma.nume)}</b></p>   <!-- [17.5-Z2, AC802] numele firmei pe rândul lui, nu lipit de instrucțiune -->
+    <p class="mig-intro">\u00cencarc\u0103 nomenclatorul de articole cu stocul ini\u021bial (denumire \u00b7 UM \u00b7 cantitate \u00b7 pre\u021b unitar \u00b7 cont stoc \u00b7 cota TVA \u00b7 op\u021bional cont cheltuial\u0103, dedus altfel din contul de stoc). Cota TVA a fiecărui articol intră în nomenclatorul Produse, ca prima factură s-o propună; fără ea, cota se alege pe factură.</p>
     <button type="button" class="buton-secundar mig-model" id="mig-model">Descarcă model (CSV)</button>
     <label class="mig-drop" id="mig-drop">
       <input type="file" id="mig-file" data-actiune="POST /tenants/{tenant_id}/articole-import/incarca" accept=".csv,.txt,.tsv,.xlsx,.xls" hidden>
@@ -2913,6 +2935,7 @@ function previzualizeazaArticole(corp, nav, firma, date) {
       { titlu: "Valoare", num: true, celula: (r) => (r.valoare != null ? `${bani(r.valoare)} lei` : "—") },
       { titlu: "Cont stoc", celula: (r) => esc(r.cont_stoc || "—") },
       { titlu: "Cont cheltuială", celula: (r) => esc(r.cont_cheltuiala || "—") },
+      { titlu: "Cota TVA", num: true, celula: (r) => (r.cota_tva == null ? esc(r.cota_tva_brut || "—") : `${esc(String(r.cota_tva))}%`) },   // [17.5-Z2, AC802]
     ], randuri),
     `<div class="mig-eroare" id="mig-eroare-art"></div>
     <button class="buton-primar mig-buton" id="mig-importa" data-actiune="POST /tenants/{tenant_id}/articole-import">Importă articolele</button>`);

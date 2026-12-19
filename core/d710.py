@@ -393,9 +393,11 @@ def poarta_initiala(conn, schema, perioada, manual):
     with conn.cursor() as cur:
         initiale = obligatii_initiale(_rd.d100_depuse_trimestru(cur, schema, perioada.an, luna))
     if initiale is None:
-        # [17.5-K59, C374] refuzul D710 fără D100 depusă (AC447) cere adaptarea testului fix F019 (e2e_pozitii_validate.py), al cărui rând din
-        # manifestul plasei nu e în perimetrul lotului: până la ea, fără depunere înregistrată, suma inițială rămâne cea scrisă de contabil
-        return {}
+        # [17.5-Z2, AC447] fără D100 depusă pe aceeași firmă și același trimestru (din iConta.eu sau din afara lui, înregistrată în Istoric
+        # declarații), D710 nu are ce rectifica: refuz motivat, fără XML și fără coadă (o D100 numai generată sau pusă în coadă nu contează)
+        raise ValueError("D710 nu se poate genera: pe %s nu există o D100 depusă pentru această firmă. D710 rectifică numai obligații "
+                         "declarate într-o D100 depusă (OPANAF 587/2016, anexa 5). Dacă D100 a fost depusă în afara iConta.eu, înregistreaz-o "
+                         "în Istoric declarații cu recipisa și obligațiile ei, apoi generează rectificarea." % per)
     if None in initiale:
         raise ValueError("D710 nu se poate genera: D100 depusă pe %s nu are conținutul păstrat în iConta.eu, deci suma inițială nu se "
                          "poate citi. Încarcă declarația depusă în Istoric declarații, apoi corectează." % per)

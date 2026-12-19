@@ -2703,13 +2703,16 @@ LIMITA_D406_ASSETS = ("Constatarea numește CONTUL, nu activul: amortizarea se �
 GRUPA_AMORTIZARI = "28"
 
 
-def _amortizare_declarata(conn, schema, an):
+def _amortizare_declarata(conn, schema, an, la_data=None):
     """({cont: cumulat_declarat}, [active refuzate], {toate conturile 28xx din registru}).
 
     Stânga perechii: registrul de imobilizări, trecut prin chiar motorul care emite secțiunea
     Assets. Un activ pe care motorul îl refuză (metodă nepermisă pe categorie, date invalide) NU se
     sare: se întoarce, fiindcă atunci suma din stânga e INCOMPLETĂ, iar o comparație pe o sumă
     incompletă ar acuza evidența pentru o lipsă a registrului.
+
+    [17.5-Z2, AC597] `la_data` (sfârșitul lunii evaluate): cumulul la aceeași dată ca soldul din dreapta (`d406_active.amortizat_la_data`,
+    același motor — la 31.12 coincide cu `calc_asset(...)["accum_depr"]`); fără ea, cumulul la 31.12.<an>, ca până acum.
     """
     from core import d406_active as _d406
     from core import repo_mijloace_fixe as _rmf
@@ -2728,32 +2731,35 @@ def _amortizare_declarata(conn, schema, an):
         # adica felul de tacere care arata ca un raspuns.
         conturi.add(cont)
         try:
-            v = _d406.calc_asset(mf, an)
+            v = _d406.amortizat_la_data(mf, la_data)["amortizat"] if la_data else _d406.calc_asset(mf, an)["accum_depr"]
         except ValueError as e:
             refuzate.append("%s (%s)" % (mf.get("cod") or mf.get("id"), str(e)[:80]))
             continue
-        cumulat[cont] = cumulat.get(cont, Decimal("0")) + _d(v["accum_depr"])
+        cumulat[cont] = cumulat.get(cont, Decimal("0")) + _d(v)
     return cumulat, refuzate, conturi
 
 
-def _amortizare_inregistrata(conn, schema, an, conturi):
+def _amortizare_inregistrata(conn, schema, an, conturi, la_data=None):
     """{cont: sold_creditor} la 31.12.<an>, din evidența VALIDATĂ.
 
     Dreapta perechii. Se cere de la `rulaje_interval` — **sursa unică de rulaje pe cont** din repo
     —, nu dintr-un SQL scris încă o dată aici: o a doua definiție a aceleiași citiri e începutul
     unei divergențe tăcute. Soldul e `credit - debit`, iar debitele contează: ele sunt chiar
     ELIMINĂRILE de la reevaluare și ieșirile din evidență.
+
+    [17.5-Z2, AC597] `la_data`: soldul la sfârșitul lunii evaluate (rulajele până în ziua de după ea), aceeași dată ca stânga.
     """
     if not conturi:
         return {}
-    r = rulaje_interval(conn, schema, "1900-01-01", "%d-01-01" % (an + 1), sorted(conturi))
+    import datetime as _dt
+    dupa = (la_data + _dt.timedelta(days=1)) if la_data else _dt.date(an + 1, 1, 1)
+    r = rulaje_interval(conn, schema, "1900-01-01", dupa.isoformat(), sorted(conturi))
     # [lotul 10, deficiența 425 — generalizarea pe clasă] plus soldul PRELUAT al contului (balanța de deschidere,
     # `rulaje_preluate.sold_preluat`): la o firmă preluată, amortizarea cumulată de dinainte de preluare e în soldul de deschidere, nu
     # în note — fără el, perechea ieșea „roșie, divergență certă” pe o evidență corectă
-    import datetime as _dt
     from core import rulaje_preluate as _rp
     with conn.cursor() as cur:
-        prel = {c: _rp.sold_preluat(cur, schema, c, _dt.date(an + 1, 1, 1)) for c in r}
+        prel = {c: _rp.sold_preluat(cur, schema, c, dupa) for c in r}
     return {c: _d(v.get("credit")) - _d(v.get("debit")) + prel[c][1] - prel[c][0] for c, v in r.items()}
 
 
@@ -2764,7 +2770,7 @@ def _cu_motiv(motiv, constatare):
     return constatare
 
 
-def _pereche_amortizare(conn, schema, an):
+def _pereche_amortizare(conn, schema, an, luna=None):
     """Amortizarea cumulată DECLARATĂ (registrul de imobilizări) ↔ soldul conturilor 28xx (evidența).
 
     **IDENTITATEA:** `AccumulatedDepreciation` al unui activ e amortizarea lui cumulată la sfârșitul
@@ -2776,18 +2782,24 @@ def _pereche_amortizare(conn, schema, an):
     amortizare — e închisă în cod: cât timp există, perechea spune GRI și numește motivul, în loc să
     afirme o eroare. La fel dacă motorul refuză vreun activ: atunci stânga e incompletă, și se spune.
     """
-    declarat, refuzate, conturi = _amortizare_declarata(conn, schema, an)
+    # [17.5-Z2, AC597] cu luna evaluată, ambele părți se iau la sfârșitul ei (în noiembrie fără rata din decembrie, în decembrie cu ea),
+    # iar perioada e scrisă în eticheta constatării; fără lună, la 31.12.<an>, ca până acum
+    import calendar as _cal
+    import datetime as _dt
+    from core.pdf_util import data_ro as _data_ro
+    la_data = _dt.date(an, luna, _cal.monthrange(an, luna)[1]) if luna else None
+    declarat, refuzate, conturi = _amortizare_declarata(conn, schema, an, la_data)
     if not conturi:
         return []                                   # firmă fără imobilizări amortizabile: fără subiect
-    inregistrat = _amortizare_inregistrata(conn, schema, an, conturi)
+    inregistrat = _amortizare_inregistrata(conn, schema, an, conturi, la_data)
     out = []
     for cont in sorted(conturi | set(inregistrat)):
-        eticheta = "Amortizare declarată vs cont %s — %d" % (cont, an)
+        eticheta = ("Amortizare declarată vs cont %s — %02d/%d" % (cont, luna, an)) if luna else ("Amortizare declarată vs cont %s — %d" % (cont, an))
         temei = ("Amortizarea cumulată a activelor din registrul de imobilizări (secțiunea Assets a "
                  "D406/SAF-T, amortizarea cumulată) față de soldul creditor al contului %s din "
-                 "evidența contabilă validată, la 31.12.%d (OMFP 1802/2014, grupa 28 — «Amortizări "
+                 "evidența contabilă validată, la %s (OMFP 1802/2014, grupa 28 — «Amortizări "
                  "privind imobilizările»). Registrul față de evidență — surse independente."
-                 % (cont, an))
+                 % (cont, _data_ro(la_data) if la_data else "31.12.%d" % an))
         d = _d(declarat.get(cont))
         i = _d(inregistrat.get(cont))
         if refuzate:
@@ -2840,6 +2852,6 @@ def _pereche_amortizare(conn, schema, an):
     return out
 
 
-def orizontal_d406_amortizare(conn, schema, an):
-    """ÎNVELIȘ: o singură ieșire, ștampilată o dată — tiparul din `orizontal_d390_vs_d300`."""
-    return _stampileaza(_pereche_amortizare(conn, schema, an), TIP_D406_ASSETS_VS_28X)
+def orizontal_d406_amortizare(conn, schema, an, luna=None):
+    """ÎNVELIȘ: o singură ieșire, ștampilată o dată — tiparul din `orizontal_d390_vs_d300`. [17.5-Z2, AC597] `luna`: perioada evaluată."""
+    return _stampileaza(_pereche_amortizare(conn, schema, an, luna), TIP_D406_ASSETS_VS_28X)

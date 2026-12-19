@@ -310,7 +310,8 @@ def _culege_firma(conn, schema, an, luna):
     # perechile D101 — `AccumulatedDepreciation` e o cifra de sfarsit de an —, deci primeste `an`,
     # nu fereastra TVA. Singura pereche in care stanga NU e o declaratie depusa, ci un REGISTRU;
     # temeiul ei o spune, ca verdele sa nu fie citit mai tare decat e.
-    brute = brute + _ci.orizontal_d406_amortizare(conn, schema, an)
+    # [17.5-Z2, AC597] ... și se compară la sfârșitul LUNII evaluate: registrul și contul la aceeași dată (în noiembrie fără rata din decembrie)
+    brute = brute + _ci.orizontal_d406_amortizare(conn, schema, an, luna)
 
     out = []
     for c in brute:

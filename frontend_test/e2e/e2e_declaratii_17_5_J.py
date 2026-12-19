@@ -125,6 +125,15 @@ def _rand(pg, text, timp=1000):
     return True
 
 
+def _calitate_da(pg):
+    """[17.5-Z2, AC446] Răspunsul «Da» la întrebarea despre calitate (D104 / D208), cerut înaintea pasului 2."""
+    try:
+        pg.locator(TOP + '#dec-sp-intrebare [data-valoare="true"]').first.click(timeout=20000)
+    except Exception:   # noqa: BLE001
+        return False
+    return True
+
+
 def _la_pasul_2(pg, asteapta, timp=1800):
     try:
         pg.click(TOP + "#dec-continua", timeout=10000)
@@ -324,6 +333,8 @@ def test_declaratii_17_5_J(browser):
             rele.append("Căutare «D104» F1: trimestrul propus e %r (așteptat «T3 (iul-sep)»)" % p["trim_text"])
         if pg.locator(TOP + "#dec-trim").count():
             alege_perioada(pg, 2026, trim=2, zona=TOP)   # contabilul alege T2/2026
+            # [17.5-T] actualizat la AC446: pasul 2 al D104 se deschide numai după «Da» la întrebarea despre calitate (static/js/ecrane/declaratii.js:3946)
+            pg.locator(TOP + '#dec-sp-intrebare [data-valoare="true"]').first.click(timeout=20000)
             if _la_pasul_2(pg, "#d104-dnume"):
                 try:
                     pg.click(TOP + ".nav-inapoi", timeout=10000)
@@ -368,7 +379,8 @@ def test_declaratii_17_5_J(browser):
             rele.append("D398 F1: Declarațiile sau rândul D398 nu s-au deschis")
 
         # 8. AC130 — F1, D104 pasul 2: nota deasupra formularului declarantului
-        if _declaratii(pg, parcurs, F1) and _rand(pg, "D104") and _la_pasul_2(pg, "#d104-dnume"):
+        # [17.5-T] actualizat la AC446: «Da» la întrebarea despre calitate înainte de «Continuă» (static/js/ecrane/declaratii.js:3946)
+        if _declaratii(pg, parcurs, F1) and _rand(pg, "D104") and _calitate_da(pg) and _la_pasul_2(pg, "#d104-dnume"):
             t = _text(pg)
             _cere(rele, "D104 pasul 2 F1", t, contine=[NOTA_D104, "Declarantul (reprezentantul asocierii)"])
             if NOTA_D104 in t and "Declarantul (reprezentantul asocierii)" in t and t.index(NOTA_D104) > t.index("Declarantul (reprezentantul asocierii)"):

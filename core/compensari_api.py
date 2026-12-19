@@ -190,10 +190,37 @@ def propunere(conn, schema):
     for p in sorted(pe.values(), key=lambda x: (x["partener"] or "", x["cui"])):
         if not (p["emise"] and p["primite"]):
             continue
-        p["perechi"] = perechi_propuse([f for f in p["emise"] if not f["afirmatie"]], [f for f in p["primite"] if not f["afirmatie"]])
+        conflict = conflict_identitate(p["emise"] + p["primite"])
+        if conflict:
+            # [17.5-Z2, AC581] același CUI cu denumiri incompatibile: nicio pereche propusă până la clarificarea partenerului
+            p["conflict_identitate"] = conflict
+            p["partener"] = " / ".join(conflict["denumiri"])
+            p["perechi"] = []
+        else:
+            p["perechi"] = perechi_propuse([f for f in p["emise"] if not f["afirmatie"]], [f for f in p["primite"] if not f["afirmatie"]])
         p["total"] = str(sum((Decimal(x["suma"]) for x in p["perechi"]), Decimal(0)).quantize(_BAN, rounding=ROUND_HALF_UP))
         out.append(p)
     return {"parteneri": out}
+
+
+def conflict_identitate(facturi):
+    """[17.5-Z2, AC581] Facturile aceluiași cod fiscal care poartă denumiri incompatibile (identificarea existentă a titularului,
+    `uc_tenants._acelasi_titular`: variația tipografică, diacriticele și forma juridică nu despart). None = o singură identitate; altfel
+    {denumiri, documente, motiv}: documentele fiecărei denumiri și ce are de făcut contabilul înaintea compensării."""
+    from core.uc_tenants import _acelasi_titular
+    denumiri = []
+    for f in facturi:
+        nume = (f.get("partener") or "").strip()
+        if nume and not any(_acelasi_titular(nume, d) or nume == d for d in denumiri):
+            denumiri.append(nume)
+    if len(denumiri) < 2:
+        return None
+    documente = [{"id": f["id"], "document": f["document"], "directie": f["directie"], "partener": f.get("partener"),
+                  "data": f.get("data")} for f in facturi]
+    motiv = ("Codul fiscal %s apare pe facturi cu denumiri diferite (%s): nu se propune nicio compensare până nu clarifici partenerul. "
+             "Verifică pe documente codul fiscal și denumirea și corectează factura greșită; compensarea stinge numai datoriile reciproce "
+             "cu același partener (Codul civil art.1616)." % (facturi[0].get("cui") or "", ", ".join(denumiri)))
+    return {"denumiri": denumiri, "documente": documente, "motiv": motiv}
 
 
 # ══════════════════════════════════════════════════════════════════ VERIFICAREA ȘI SCRIEREA
@@ -211,6 +238,10 @@ def _suma(v):
     if s <= 0 or s != s.quantize(_BAN, rounding=ROUND_HALF_UP):
         raise RefuzCompensare(COD_DATE, "Suma de compensat trebuie să fie mai mare decât zero, în lei și bani (cel mult două zecimale).")
     return s
+
+
+def _identitate_compatibila(e, f):
+    return conflict_identitate([e, f]) is None
 
 
 def verifica(conn, schema, data, perechi):
@@ -241,6 +272,12 @@ def verifica(conn, schema, data, perechi):
             raise RefuzCompensare(COD_STARE, "Facturile %s și %s au parteneri diferiți: se compensează numai datoriile reciproce cu "
                                              "același partener (Codul civil art.1616)." % (e["document"], f["document"]),
                                   {"facturi": [e["id"], f["id"]], "parteneri": [e["cui"], f["cui"]]})
+        if not _identitate_compatibila(e, f):
+            # [17.5-Z2, AC581] aceeași gardă pe cerere: perechea cu același CUI și denumiri incompatibile nu se compensează
+            raise RefuzCompensare(COD_STARE, "Facturile %s (%s) și %s (%s) au același cod fiscal, dar denumiri diferite: clarifică "
+                                             "partenerul înainte de compensare (Codul civil art.1616)." % (
+                                                 e["document"], e.get("partener") or "", f["document"], f.get("partener") or ""),
+                                  {"facturi": [e["id"], f["id"]], "denumiri": [e.get("partener"), f.get("partener")]})
         if partener and e["cui"] != partener:
             raise RefuzCompensare(COD_DATE, "Un ordin de compensare privește un singur partener: generează câte unul pentru fiecare.")
         partener = e["cui"]

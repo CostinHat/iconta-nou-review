@@ -105,7 +105,10 @@ def lista(conn, schema, an, luna=None, status=None):
     if status:
         where.append("status=%s"); params.append(status)
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
-        cur.execute(f"""SELECT * FROM {schema}.rip_operatiuni
+        # [17.5-Z2, AC818] proiecție explicită: rândul operațiunii pe care îl întoarce lista (îl citește ecranul RIP)
+        cur.execute(f"""SELECT id, data_operatiune, tip, document_tip, document_numar, document_data, explicatie, suma, valuta, suma_valuta,
+                               curs_valutar, metoda, banca_linie_id, casa_operatiune_id, categorie, deductibilitate, status, creat_de,
+                               validat_de, created_at, updated_at FROM {schema}.rip_operatiuni
                         WHERE {' AND '.join(where)} ORDER BY data_operatiune, id""", params)
         rows = cur.fetchall()
     ti = sum(Decimal(str(r["suma"])) for r in rows if r["tip"] == "incasare")

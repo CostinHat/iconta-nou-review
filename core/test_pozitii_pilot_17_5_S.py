@@ -268,7 +268,9 @@ def test_mesajul_lipsurilor_numeste_capitalul_regimul_si_operatiunile():
     propozitie = "La salvarea în Date firmă se cer și: regimul fiscal (micro sau profit), operațiunile intracomunitare (Da sau Nu)."
     assert cs.propozitie_la_salvare(la_salvare) == propozitie
     deschidere = cs.mesaj_la_deschidere(lipsuri, None, None, la_salvare)
-    assert "în Date firmă lipsește capitalul social, iar fără ea factura nu se poate emite" in deschidere
+    # [17.5-T] actualizat la AC826 / AC789 subcazul 4, lotul 17.5-Z2: «fără ea» era dezacordul fixat ca rezultat așteptat (core/capital_social.py:151)
+    assert "în Date firmă lipsește capitalul social, iar până la completare factura nu se poate emite" in deschidere
+    assert "fără ea" not in deschidere, deschidere
     assert "pe factura unei societăți se menționează capitalul social). " + propozitie in deschidere, deschidere
     refuz = cs.mesaj_refuz(lipsuri, la_salvare)
     assert "Legea 31/1990 art. 74 alin. (3)). " + propozitie + " Completează-l în Date firmă" in refuz, refuz

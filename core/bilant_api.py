@@ -520,7 +520,9 @@ def cere_an_incheiat(an, tip):
 
 def _profil_pentru_generare(cur, schema):
     from core.control_fiscal_api import neaplicabile_forma
-    cur.execute(f"SELECT * FROM {schema}.firma_profil WHERE id = 1")
+    # [17.5-Z2, AC818] proiecție explicită: câmpurile citite de `profil_bilant` (antetul S1005 / S1003) și de `neaplicabile_forma`
+    cur.execute(f"""SELECT nume, cui, reg_com, adresa, judet, caen, mare_contribuabil, forma_proprietate, declarant_nume, declarant_prenume,
+                           interes_public, tip_firma FROM {schema}.firma_profil WHERE id = 1""")
     cere_coloane_cursor(cur, _COLOANE_PROFIL, "firma_profil")   # [garda 27.07.2026]
     p = dict(cur.fetchone() or {})
     motiv = neaplicabile_forma(p.get("tip_firma")).get("bilant")

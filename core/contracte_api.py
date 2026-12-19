@@ -119,6 +119,25 @@ def _date_partener(conn, schema, client_id, manual):
     return d
 
 
+def partener_eligibil(conn, schema, client_id, manual=None):
+    """[17.5-Z2, AC812] Contractul se generează numai pentru un partener: un client al firmei (`client_id` din lista ei de clienți) sau
+    un partener scris de mână, cu denumire. Altfel refuz motivat (ValueError -> 422), înaintea PDF-ului: un contract fără partener nu e
+    un document de dat clientului."""
+    if client_id not in (None, ""):
+        try:
+            cid = int(client_id)
+        except (TypeError, ValueError):
+            raise ValueError("Partenerul ales nu e un client al firmei: alege-l din lista clienților.")
+        with conn.cursor() as cur:
+            cur.execute(f"SELECT 1 FROM {schema}.clienti WHERE id = %s", (cid,))
+            if not cur.fetchone():
+                raise ValueError("Partenerul ales nu e în lista clienților firmei: alege-l din listă sau adaugă-l în Clienți.")
+        return
+    if str((manual or {}).get("partener_nume") or "").strip():
+        return
+    raise ValueError("Alege partenerul (clientul) contractului: fără el contractul nu se generează.")
+
+
 def _completeaza(text, date_dict):
     return _MARCAJ_RX.sub(lambda m: str(date_dict.get(m.group(1), m.group(0))), text)
 
@@ -132,6 +151,7 @@ def genereaza_pdf(conn, schema, sablon_id, corp):
     if not row:
         return None
     _nume, continut = row
+    partener_eligibil(conn, schema, corp.get("client_id"), corp.get("partener"))
     date_dict = {}
     date_dict.update(_date_firma(conn, schema))
     date_dict.update(_date_partener(conn, schema, corp.get("client_id"), corp.get("partener")))

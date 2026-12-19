@@ -177,14 +177,15 @@ export async function ecranReevaluareValuta(corp, nav, t, an, luna, opt = {}) {
         if (!r.inregistrare_id) { arataMesaj(z, r.mesaj || "Nicio diferență de curs de înregistrat în luna aceasta.", "ok"); return; }
         // [279, clasa] starea reală a notei (ciornă / trimisă la validare / notă internă) și pasul următor, nu „ciornă” scris de mână
         // [8c] confirmarea verde prin helperul unic: titlul, conturile notei (din Registrul jurnal), butonul inactiv cu motivul
-        dupaGenerare(z, corp.querySelector("#rv-genereaza"), {
+        const caseta = dupaGenerare(z, corp.querySelector("#rv-genereaza"), {
           titlu: `Nota de reevaluare ${r.nota_eticheta || ""} (${stareNota(r)})${r.inlocuita ? ", în locul notei nevalidate de dinainte" : ""}`,
           note: await noteGenerate(t.id, [r.inregistrare_id], dataIso(new Date(an, luna, 0))),
           detalii: [`Venituri: ${bani(r.venit)} lei, cheltuieli: ${bani(r.cheltuiala)} lei. După validare reevaluarea nu mai oprește închiderea lunii.`],
           pas: pasNota(r),
         });
         if (opt.jurnal) {
-          insereazaFragmentUnic(z, "afterend", `<p><button class="buton-secundar" id="rv-jurnal" data-actiune="GET /tenants/{tenant_id}/jurnal">Vezi nota în Registrul jurnal →</button></p>`);
+          // [17.5-Z2, AC792] accesul la nota scrisă stă în confirmarea ei (aceeași casetă), nu după zona mesajului
+          insereazaFragmentUnic(caseta || z, "beforeend", `<p><button class="buton-secundar" id="rv-jurnal" data-actiune="GET /tenants/{tenant_id}/jurnal">Vezi nota în Registrul jurnal →</button></p>`);
           corp.querySelector("#rv-jurnal").addEventListener("click", () => opt.jurnal({ an, luna, evidentiaza: [r.inregistrare_id] }));
         }
       } catch (e) {

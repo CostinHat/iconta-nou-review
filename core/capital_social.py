@@ -142,14 +142,24 @@ def mesaj_la_deschidere(lipsuri, forma_propusa=None, sursa=None, la_salvare=()):
     Date firmă și de ce blochează emiterea; cu forma propusă, dacă se poate propune neechivoc."""
     if not lipsuri:
         return None
-    ce = ", ".join(lipsuri)
     temei = "Legea 31/1990 art. 74 alin. (3): pe factura unei societăți se menționează capitalul social"
     prop = ""
     if forma_propusa:
         prop = " Forma propusă: %s (din %s) — confirm-o în Date firmă." % (forma_propusa, "ANAF" if sursa == "ANAF" else "denumirea firmei")
-    return ("Înainte de a emite: în Date firmă lipsește %s, iar fără ea factura nu se poate emite (%s).%s%s "
+    # [17.5-Z2, AC789 subcazul 4 / AC826] fără pronume care să se acorde cu lipsa («fără ea» la «capitalul social» era dezacord):
+    # verbul se acordă cu numărul lipsurilor, iar urmarea se spune neutru, «până la completare».
+    return ("Înainte de a emite: în Date firmă %s %s, iar până la completare factura nu se poate emite (%s).%s%s "
             "Poți completa factura acum — ce scrii rămâne pe ecran cât completezi Date firmă."
-            % (ce, temei, (" " + propozitie_la_salvare(la_salvare)) if la_salvare else "", prop))
+            % (_verb_lipsa(lipsuri), _enumera(lipsuri), temei, (" " + propozitie_la_salvare(la_salvare)) if la_salvare else "", prop))
+
+
+def _verb_lipsa(lipsuri):
+    return "lipsește" if len(lipsuri) == 1 else "lipsesc"
+
+
+def _enumera(lipsuri):
+    lipsuri = list(lipsuri)
+    return lipsuri[0] if len(lipsuri) == 1 else ", ".join(lipsuri[:-1]) + " și " + lipsuri[-1]
 
 
 def mesaj_refuz(lipsuri, la_salvare=()):
@@ -159,6 +169,10 @@ def mesaj_refuz(lipsuri, la_salvare=()):
                 "trebuie trecut pe factură (Legea 31/1990 art. 74 alin. (3): la SRL capitalul social, la SA și SCA "
                 "capitalul subscris și cel vărsat).%s Completează forma și capitalul în Date firmă și apasă din nou "
                 "«Emite» — factura rămâne așa cum ai scris-o." % plus)
+    if len(lipsuri) > 1:   # [17.5-Z2, AC826] mai multe lipsuri: verbul și pronumele la plural
+        return ("Factura nu s-a emis: în Date firmă lipsesc %s, pe care legea cere să le treci pe factură (Legea 31/1990 "
+                "art. 74 alin. (3)).%s Completează-le în Date firmă și apasă din nou «Emite» — factura rămâne așa cum ai "
+                "scris-o." % (_enumera(lipsuri), plus))
     return ("Factura nu s-a emis: în Date firmă lipsește %s, pe care legea cere să-l treci pe factură (Legea 31/1990 "
             "art. 74 alin. (3)).%s Completează-l în Date firmă și apasă din nou «Emite» — factura rămâne așa cum ai "
             "scris-o." % (" și ".join(lipsuri), plus))

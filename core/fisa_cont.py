@@ -57,7 +57,7 @@ class RandFisa:
     credit: Decimal
     sold: Decimal
     sens_sold: str                      # "D" | "C" | "0"
-    document: Optional[str] = None      # numarul notei
+    document: Optional[str] = None      # [17.5-Z2, AC576] documentul-sursă al notei (`documente_note`), sau FARA_DOCUMENT
     explicatie: Optional[str] = None
     jurnal: Optional[str] = None        # jurnalul de origine (`inregistrari.sursa`)
 
@@ -110,6 +110,51 @@ def sold_initial_preluat(conn, schema, cont, an, luna=None):
     return _q(sd - sc + note), rulaj
 
 
+
+#: [17.5-Z2, AC576] nota fără document-sursă: se spune, nu se inventează un număr din explicație
+FARA_DOCUMENT = "fără document"
+
+
+def documente_note(cur, schema, ids):
+    """[17.5-Z2, AC576] {nota_id: documentul-sursă} pentru coloana «Document» a Cărții mari, din legăturile reale ale notei, nu din textul
+    explicației: referința documentului scrisă pe notă (`document_ref`); factura notei de contare (felul și numărul cu seria: «Factură
+    F1A nr. 14», «Borderou de achiziție BA-1»); linia extrasului bancar (fișierul și data); chitanța; operațiunea de casă; factura plătită
+    sau încasată; numărul notei scris de om. O notă fără niciuna lipsește din rezultat (apelantul scrie FARA_DOCUMENT)."""
+    if not ids:
+        return {}
+    from core import pdf_util as _pu
+    cur.execute(f"""
+        SELECT i.id, i.sursa, NULLIF(btrim(i.numar), '') AS numar, NULLIF(btrim(i.document_ref), '') AS document_ref,
+               f.tip AS f_tip, f.serie AS f_serie, f.numar AS f_numar,
+               (SELECT e.fisier_sursa FROM {schema}.extras_linii e WHERE e.alocari->'inregistrari_ids' @> to_jsonb(i.id) ORDER BY e.id LIMIT 1) AS extras,
+               (SELECT e.data FROM {schema}.extras_linii e WHERE e.alocari->'inregistrari_ids' @> to_jsonb(i.id) ORDER BY e.id LIMIT 1) AS extras_data,
+               (SELECT concat_ws(' nr. ', NULLIF(btrim(c.serie), ''), c.numar::text) FROM {schema}.chitante c
+                 WHERE c.inregistrare_id = i.id ORDER BY c.id LIMIT 1) AS chitanta,
+               (SELECT NULLIF(btrim(o.document), '') FROM {schema}.casa_operatiuni o WHERE o.inregistrare_id = i.id ORDER BY o.id LIMIT 1) AS casa
+          FROM {schema}.inregistrari i LEFT JOIN {schema}.facturi f ON f.id = i.factura_id
+         WHERE i.id = ANY(%s)""", (list(ids),))
+    out = {}
+    for r in cur.fetchall():
+        fel = "Borderou de achiziție" if r.get("f_tip") == "borderou" else "Factură"
+        factura = ("%s %s" % (fel, _pu.serie_nr(r.get("f_serie"), r.get("f_numar")))) if r.get("f_numar") else None
+        if r.get("document_ref"):
+            doc = r.get("document_ref")
+        elif factura and r.get("sursa") == "facturi":
+            doc = factura
+        elif r.get("extras") or r.get("extras_data"):
+            doc = "Extras bancar %s" % " din ".join(x for x in (r.get("extras"), _pu.data_ro(r.get("extras_data")) if r.get("extras_data") else None) if x)
+        elif r.get("chitanta"):
+            doc = "Chitanță %s" % r.get("chitanta")
+        elif r.get("casa"):
+            doc = r.get("casa")
+        elif factura:
+            doc = factura
+        else:
+            doc = r.get("numar")
+        if doc:
+            out[r.get("id")] = doc
+    return out
+
 def fisa_cont(conn, schema, cont, an, luna=None, sold_initial=None, rulaj_preluat=None):
     """Fisa de cont pentru operatiuni diverse, pe un cont sintetic sau analitic.
 
@@ -153,6 +198,7 @@ def fisa_cont(conn, schema, cont, an, luna=None, sold_initial=None, rulaj_prelua
         # pct.69); explicația o arată cu seria separat, ca Registrul jurnal
         from core import jurnal_api as _j
         afisat = _j.note_fara_serie_lipita(cur, schema, sorted({r["id"] for r in brut}))
+        documente = documente_note(cur, schema, sorted({r["id"] for r in brut}))
 
     sold = _q(sold_initial if sold_initial is not None else 0)
     randuri = []
@@ -165,14 +211,18 @@ def fisa_cont(conn, schema, cont, an, luna=None, sold_initial=None, rulaj_prelua
         sold = _q(sold + rd - rc)
         td += rd
         tc += rc
-        randuri.append(RandFisa(data=ref, document=None, jurnal="preluare", cont_corespondent="",
+        randuri.append(RandFisa(data=ref, document="balanța de deschidere", jurnal="preluare", cont_corespondent="",
                                 explicatie="Rulajele preluate din balanța de deschidere, %s – %s" % (data_ro("%d-01-01" % ref.year), data_ro(ref)),
                                 debit=rd, credit=rc, sold=abs(sold), sens_sold="D" if sold > 0 else ("C" if sold < 0 else "0")))
     for r in brut:
         suma = _q(r["suma"])
         pe_debit = r["cont_debit"] == cont
+        # [17.5-Z2, AC576] o linie cu sumă negativă (stornarea «în roșu» a unei note) se arată pe coloana opusă, cu suma pozitivă: efectul asupra
+        # soldului e același (credit −x = debit +x), iar soldul progresiv se reface rând cu rând din coloanele afișate (debit − credit)
         # Contul CORESPONDENT e celalalt capat al aceleiasi linii - exact ce pierde balanta.
         corespondent = r["cont_credit"] if pe_debit else r["cont_debit"]
+        if suma < 0:
+            suma, pe_debit = -suma, not pe_debit
         debit = suma if pe_debit else Decimal("0.00")
         credit = Decimal("0.00") if pe_debit else suma
         sold = _q(sold + debit - credit)
@@ -180,7 +230,7 @@ def fisa_cont(conn, schema, cont, an, luna=None, sold_initial=None, rulaj_prelua
         tc += credit
         randuri.append(RandFisa(
             data=r["data"],
-            document=(r["numar"] or "").strip() or None,
+            document=documente.get(r["id"]) or FARA_DOCUMENT,
             explicatie=((afisat.get(r["id"]) or {}).get("descriere") or r["descriere"] or "").strip() or None,
             jurnal=(r["sursa"] or "").strip() or None,
             cont_corespondent=corespondent,

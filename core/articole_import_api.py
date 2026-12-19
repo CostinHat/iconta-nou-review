@@ -24,6 +24,7 @@ CAMPURI = {
     "pret": ("pret unitar", "pret*", "cmp", "cost*"),
     "cont_stoc": ("cont stoc",),
     "cont_cheltuiala": ("cont cheltuiala",),
+    "cota_tva": ("cota tva", "cota de tva", "=cota"),   # [17.5-Z2, AC802] opțională: cota articolului, pentru nomenclatorul Produse
 }
 #: [lotul 11] numele câmpului în refuzul coloanelor ambigue (`import_tabel.coloana`), în limba contabilului — nu cheia internă
 #: (garda: core/test_lot11_import_etichete_camp.py)
@@ -34,6 +35,7 @@ ETICHETE_CAMP = {
     "pret": "prețul unitar",
     "cont_stoc": "contul de stoc",
     "cont_cheltuiala": "contul de cheltuială",
+    "cota_tva": "cota TVA",
 }
 
 
@@ -91,6 +93,7 @@ def extrage(continut, nume_fisier=""):
     i_pret = col("pret", (i_den,))
     i_cont = col("cont_stoc")
     i_ch = col("cont_cheltuiala")
+    i_cota = col("cota_tva")
     randuri = randuri[start - 1:]
     rez = []
     for nr, r in enumerate(randuri[1:], start=start + 1):
@@ -109,8 +112,19 @@ def extrage(continut, nume_fisier=""):
             "cont_stoc": cont[:10],
             "cont_cheltuiala": (ch or cont_cheltuiala_dedus(cont))[:10],
             "cont_cheltuiala_dedus": not ch and bool(cont_cheltuiala_dedus(cont)),
+            # [17.5-Z2, AC802] cota TVA din fișier (procent, «21» sau «21%»); goală = necunoscută, nu presupusă
+            "cota_tva": _cota_sau_none(_it.celula(r, i_cota)) if i_cota >= 0 else None,
+            "cota_tva_brut": _it.celula(r, i_cota) if i_cota >= 0 else "",
         })
     return rez
+
+
+def _cota_sau_none(brut):
+    t = str(brut or "").strip().rstrip("%").strip()
+    if not t:
+        return None
+    v = _numar_sau_none(t)
+    return v
 
 
 def _cheie_denumire(den):
@@ -171,6 +185,9 @@ def verifica_randuri(randuri, solduri=None):
         elif not str(a.get("cont_cheltuiala") or "").strip():
             er.append(respinge("articol", i, "cont_cheltuiala_lipsa",
                                "%s: contul de cheltuială lipsește și nu se poate deduce din contul de stoc %s" % (et, cont)))
+        # [17.5-Z2, AC802] cota scrisă în fișier e un procent între 0 și 100 (cota în vigoare o judecă emiterea facturii, la data ei)
+        if str(a.get("cota_tva_brut") or "").strip() and (a.get("cota_tva") is None or not 0 <= float(a["cota_tva"]) <= 100):
+            er.append(respinge("articol", i, "tip_necunoscut", "%s: cota TVA «%s» nu e un procent valid (scrie cota din nomenclatorul firmei, fără alt text)" % (et, a.get("cota_tva_brut"))))
     if solduri:
         er += respinse_balanta(randuri, solduri, {e["rand"] for e in er})
     return er
@@ -314,6 +331,8 @@ def importa(conn, schema, articole, data_sold=None):
                 continue
             from core import stocuri_cv_api as _cv   # [lotul 12, 475] singurul loc care scrie un articol nou
             aid = _cv.articol_pentru_intrare(cur, schema, a["denumire"], a["um"], a["cont_stoc"], a["cont_cheltuiala"])
+            if a.get("cota_tva") is not None:   # [17.5-Z2, AC802] cota din import intră în nomenclatorul Produse (prima factură o propune)
+                _pa.asigura_din_document(cur, schema, a["denumire"], a["um"], a["cota_tva"], "importul de articole")
             if (a["cantitate"] or 0) > 0:
                 cur.execute(f"""INSERT INTO {schema}.miscari_stoc (articol_id, data, tip, cantitate, pret_unitar, valoare, document)
                                 VALUES (%s,%s,'intrare',%s,%s,%s,'sold initial (import)')""",

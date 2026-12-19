@@ -2780,6 +2780,74 @@ function _d318Manual() {
   return m;
 }
 
+// [17.5-K59 / 17.5-Z2, AC432 / AC825] totalul își spune moneda și la zero; fără monedă aleasă, spune că e moneda statului de rambursare, de ales
+function _d318TotalDed(d) { return ((d && d.facturi) || []).reduce((s, f) => s + (_n(f.deductible_vat) || 0), 0); }
+function _d318TextTotal(totalDed, moneda) {
+  // o singură frază (un singur element în rândul de ajutor): suma și moneda se citesc împreună, «0,00 EUR», nu pe rânduri separate
+  return "<span>Total TVA deductibil cerut la rambursare: <b>" + esc(bani(totalDed)) + "</b> " + (moneda ? esc(moneda) : "în moneda statului de rambursare (alege moneda)") +
+    ". Pragul minim al cererii: 400 euro pe o perioadă mai scurtă de un an, 50 euro pe un an sau pe restul anului (HG 1/2016 pct.73 alin.(13)–(14)). Codul bunului / serviciului (1–10) e clasificarea statului de rambursare.</span>";
+}
+// [17.5-Z2, AC432] preluarea la cerere: facturile primite ale firmei (lista Istoric facturi, aceeași sursă) din statul de rambursare și din perioada
+// cererii, cu TVA; contabilul bifează ce intră și scrie TVA-ul deductibil cerut (nimic precompletat); o factură deja în cerere nu se mai adaugă
+function _d318Preluare(zona, corp, nav) {
+  const d = S.d318 || {};
+  const loc = zona.querySelector("#d318-preluare");
+  if (!loc) return;
+  const tara = String(d.refunding_country || "").toUpperCase(), an = parseInt(d.an, 10);
+  const li = d.annual ? 1 : parseInt(d.luna_inceput, 10), ls = d.annual ? 12 : parseInt(d.luna_sfarsit, 10);
+  if (!tara || !an || !(li >= 1 && li <= 12) || !(ls >= li && ls <= 12)) {
+    loc.innerHTML = '<div class="caseta-atentie"><div class="ca-mesaj">Alege statul de rambursare și perioada cererii (anul și lunile, sau cererea anuală), apoi preia facturile.</div></div>';
+    return;
+  }
+  loc.innerHTML = '<p class="ecran-nota">Se citesc facturile primite…</p>';
+  api.get(`/tenants/${S.tenant_id}/facturi?an=${an}&directie=primita`).then((r) => {
+    if (!loc.isConnected) return;
+    const din = (x) => String(x || "").slice(0, 7);
+    const eligibile = ((r && r.facturi) || []).filter((f) => {
+      const t = String(f.tert_tara || String(f.tert_cui || "").slice(0, 2)).toUpperCase();
+      const luna = parseInt(din(f.data_emitere).slice(5, 7), 10);
+      return t === tara && luna >= li && luna <= ls && (f.tip || "factura") === "factura" && !f.storno_din_id && Number(f.tva) > 0;
+    });
+    const lunaCererii = (l) => dataRo(new Date(an, l - 1, 1), "luna_an_numeric");
+    const per = li === ls ? lunaCererii(li) : `${lunaCererii(li)} – ${lunaCererii(ls)}`;
+    const sursa = `Sursa: facturile primite ale firmei (Istoric facturi) din ${tara}, ${per}, cu TVA.`;
+    if (!eligibile.length) { loc.innerHTML = `<div class="stare-goala stare-goala--inline">Nicio factură primită din ${esc(tara)} în ${esc(per)}. ${esc(sursa)}</div>`; return; }
+    const inCerere = (f) => (d.facturi || []).some((x) => (x.sursa_factura_id && String(x.sursa_factura_id) === String(f.id))
+      || (String(x.reference_number || "") === String(f.numar || "") && String(x.fz_vat || "") === String(f.tert_cui || "")));
+    const altaMoneda = (f) => d.currency && String(f.moneda || "").toUpperCase() !== String(d.currency).toUpperCase();
+    // lista de alegere stă în formular (rânduri ca facturile cererii, nu un tabel al ferestrei); acțiunea și mesajul ei, deasupra rândurilor
+    loc.innerHTML = `<p class="pf-frand-sub" id="d318-preluare-sursa">${esc(sursa)} Bifează facturile care intră în cerere și scrie TVA-ul deductibil cerut.</p>
+      <p><button type="button" class="buton-secundar" id="d318-preia-adauga" data-fara-actiune="rânduri în formularul declarației (în memorie); generarea poartă acțiunea">Adaugă selecția în cerere</button></p>
+      <div id="d318-preluare-msg"></div>
+      <div class="d318-preluare-lista" role="table" aria-label="Facturi primite eligibile pentru cererea D318">
+        <div class="d318-preluare-rand d318-preluare-cap" role="row"><span role="columnheader">Alege</span><span role="columnheader">Factură · data · furnizor</span><span role="columnheader">Bază · TVA</span><span role="columnheader">TVA deductibil cerut</span></div>
+        ${eligibile.map((f) => { const deja = inCerere(f), alta = altaMoneda(f), motiv = deja ? "Factura e deja în cerere." : alta ? `Factura e în ${f.moneda}, nu în moneda cererii (${d.currency}).` : "";
+        return `<div class="d318-preluare-rand" role="row" data-d318-fid="${esc(String(f.id))}"><span role="cell"><input type="checkbox" class="d318-preia-bifa" aria-label="Alege factura ${esc(f.numar || "")}"${motiv ? ` disabled title="${esc(motiv)}"` : ""}></span>
+          <span role="cell" class="dec-recl-desc">${esc(f.numar || "")} · ${esc(dataRo(String(f.data_emitere).slice(0, 10)))} · ${esc(f.tert_nume || "")}${deja ? " · deja în cerere" : ""}${motiv && !deja ? " · " + esc(motiv) : ""}</span>
+          <span role="cell">bază ${esc(bani(Number(f.total) - Number(f.tva)))} · TVA ${esc(bani(f.tva))} ${esc(f.moneda || "")}</span>
+          <span role="cell"><input type="number" step="0.01" min="0" role="spinbutton" aria-valuemin="0" class="camp-input d318-preia-ded" aria-label="TVA deductibil cerut, factura ${esc(f.numar || "")}"${motiv ? " disabled" : ""}></span></div>`; }).join("")}
+      </div>`;
+    loc.querySelector("#d318-preia-adauga").addEventListener("click", () => {
+      curataEroriCamp(loc);
+      const alese = [...loc.querySelectorAll("[data-d318-fid]")].filter((tr) => tr.querySelector(".d318-preia-bifa").checked);
+      const msg = loc.querySelector("#d318-preluare-msg");
+      if (!alese.length) { arataMesaj(msg, "Bifează cel puțin o factură.", "eroare"); return; }
+      const lipsa = alese.filter((tr) => !(_n(tr.querySelector(".d318-preia-ded").value) > 0));
+      if (lipsa.length) { arataMesaj(msg, "Scrie TVA-ul deductibil cerut pe fiecare factură bifată.", "eroare"); return; }
+      d.facturi = d.facturi || [];
+      alese.forEach((tr) => {
+        const f = eligibile.find((x) => String(x.id) === tr.dataset.d318Fid);
+        if (!f || inCerere(f)) return;
+        const zi = String(f.data_emitere).slice(0, 10).split("-");
+        d.facturi.push({ fel: "achizitie", reference_number: String(f.numar || ""), issuing_date: `${zi[2]}.${zi[1]}.${zi[0]}`,
+          taxable_amount: Number(f.total) - Number(f.tva), vat_amount: Number(f.tva), deductible_vat: _n(tr.querySelector(".d318-preia-ded").value),
+          fz_denumire: f.tert_nume || "", fz_strada: f.tert_adresa || "", fz_tara: tara, fz_vat: String(f.tert_cui || ""), cod_bun: "", sursa_factura_id: f.id });
+      });
+      randeazaFormularD318(corp, nav);
+    });
+  }).catch((e) => { if (loc.isConnected) arataMesaj(loc, "Facturile primite nu s-au putut citi" + (e && e.mesaj ? ": " + e.mesaj : "") + ".", "eroare"); });
+}
+
 function randeazaFormularD318(corp, nav) {
   const zona = corp.querySelector("#dec-d318-form");
   if (!zona) return;
@@ -2849,6 +2917,9 @@ function randeazaFormularD318(corp, nav) {
       inp("d318-actdesc", "Descriere activitate", d.act_desc, "260px") +
     "</div>" +
     '<div class="camp-eticheta" style="margin:8px 0 4px">Facturi (achiziții / importuri din statul de rambursare)</div>' +
+    // [17.5-Z2, AC432] la cerere: facturile primite ale firmei din statul și perioada cererii, alese și ajustate explicit (introducerea de mână rămâne)
+    '<p style="margin:4px 0 6px"><button type="button" class="buton-secundar" id="d318-preia" data-actiune="GET /tenants/{tenant_id}/facturi">Preia facturile primite din statul cererii</button></p>' +
+    '<div id="d318-preluare"></div>' +
     grila +
     '<div class="dec-man-form" data-rand-adaugare style="flex-wrap:wrap;align-items:flex-start;gap:8px;margin-top:6px">' +
       '<label class="camp" style="width:130px"><span class="camp-eticheta">Fel</span><select id="d318-fel" class="camp-input" data-butoane="">' + ALEGE + '<option value="achizitie">achiziție</option><option value="import">import</option></select></label>' +
@@ -2859,15 +2930,16 @@ function randeazaFormularD318(corp, nav) {
       '<label class="camp" style="width:130px"><span class="camp-eticheta">TVA deductibil</span><input id="d318-fded" type="number" step="0.01" class="camp-input"></label>' +
       '<label class="camp" style="width:180px"><span class="camp-eticheta">Furnizor</span><input id="d318-ffz" type="text" class="camp-input"></label>' +
       '<label class="camp" style="width:200px"><span class="camp-eticheta">Adresă furnizor</span><input id="d318-ffzstr" type="text" class="camp-input"></label>' +
-      '<label class="camp" style="width:110px"><span class="camp-eticheta">Țară furnizor</span><select id="d318-ffztara" class="camp-input">' + ALEGE + optTara(null) + "</select></label>" +
+      // [17.5-Z2, AC432] țara furnizorului pornește pe statul de rambursare ales (dedusă: facturile cererii sunt din statul ei), vizibilă și schimbabilă;
+      // fără stat ales rămâne «— alege —» și adăugarea o cere
+      '<label class="camp" style="width:110px"><span class="camp-eticheta">Țară furnizor</span><select id="d318-ffztara" class="camp-input">' + ALEGE + optTara(d.refunding_country) + "</select></label>" +
       '<label class="camp" style="width:150px"><span class="camp-eticheta">Cod TVA furnizor</span><input id="d318-ffzvat" type="text" class="camp-input"></label>' +
       '<label class="camp" style="width:120px"><span class="camp-eticheta">Cod bun/serv.</span><input id="d318-fcod" type="text" class="camp-input" placeholder="1–10"></label>' +
       '<button class="buton-secundar" id="d318-add" data-fara-actiune="rând în formularul declarației (în memorie); generarea și trimiterea poartă acțiunea">+ factură</button>' +
     "</div>" +
     '<div id="d318-msg"></div>' +
     // [17.5-K59, AC432] totalul își spune moneda și la zero; fără monedă aleasă, spune că e moneda statului de rambursare, de ales (nu se deduce)
-    '<p class="camp-ajutor" style="margin-top:8px">Total TVA deductibil cerut la rambursare: <b>' + esc(bani(totalDed)) + "</b> " + (d.currency ? esc(d.currency) : "în moneda statului de rambursare (alege moneda)") +
-      ". Pragul minim al cererii: 400 euro pe o perioadă mai scurtă de un an, 50 euro pe un an sau pe restul anului (HG 1/2016 pct.73 alin.(13)–(14)). Codul bunului / serviciului (1–10) e clasificarea statului de rambursare.</p>" +
+    '<p class="camp-ajutor" id="d318-total" style="margin-top:8px">' + _d318TextTotal(totalDed, d.currency) + "</p>" +
     '<p style="margin-top:8px"><button class="buton-secundar" id="d318-regen">' + _etRegen() + '</button>' +
       '<span class="ecran-nota" style="margin-left:8px">După modificări, regenerează pentru a revalida.</span></p>' +
   "</details>";
@@ -2902,6 +2974,11 @@ function randeazaFormularD318(corp, nav) {
   ["#d318-an", "#d318-tara", "#d318-cui", "#d318-iban", "#d318-bic", "#d318-owner", "#d318-ownt", "#d318-cur",
    "#d318-soldenumire", "#d318-solstrada", "#d318-solemail", "#d318-solcod", "#d318-declarant", "#d318-functie",
    "#d318-nace", "#d318-actdesc"].forEach((id) => { const el = gv(id); if (el) el.addEventListener("change", salveaza); });
+  // [17.5-Z2, AC432 / AC825] moneda aleasă (numai explicit) se vede imediat în total; statul singur nu alege moneda
+  gv("#d318-cur").addEventListener("change", () => { salveaza(); const t = gv("#d318-total"); if (t) t.innerHTML = _d318TextTotal(_d318TotalDed(d), d.currency); });
+  gv("#d318-preia").addEventListener("click", () => { salveaza(); _d318Preluare(zona, corp, nav); });
+  // [17.5-Z2, AC432] statul ales devine țara propusă a furnizorului pe rândul de adăugare, cât acolo nu s-a ales alta (moneda nu se deduce)
+  gv("#d318-tara").addEventListener("change", () => { const t = gv("#d318-ffztara"); if (t && !t.value) t.value = gv("#d318-tara").value; });
   ["#d318-li", "#d318-ls", "#d318-ref"].forEach((id) => { const el = gv(id); if (el) el.addEventListener("change", salveaza); });
   zona.querySelectorAll(".dec-d318-del").forEach((b) => b.addEventListener("click", () => { d.facturi.splice(parseInt(b.dataset.idx), 1); randeazaFormularD318(corp, nav); }));
   gv("#d318-add").addEventListener("click", () => {
@@ -3941,13 +4018,15 @@ async function intrebareSpeciala(corp, cont) {
     ${r.raspuns && r.perioada && r.perioada !== cheie ? `<p class="ecran-nota" id="dec-sp-alta-perioada">Ai răspuns «${r.raspuns === "da" ? "Da" : "Nu"}» pentru altă perioadă; confirmă răspunsul pentru ${esc(_spEtPerioada())}.</p>` : ""}
     <div id="dec-sp-rezultat" role="status">${raspuns === "nu" ? `<div class="caseta-atentie"><div class="ca-mesaj">${esc(f.motiv_nu)}.</div></div>` : ""}</div>`}`;
   const activ = !inactiv && raspuns === "da";
-  // [17.5-K59, AC446 / AC451] la declarațiile de calitate (`CALITATE`) întrebarea nu oprește «Continuă» (formularul se poate pregăti): fără «Da», generarea
-  // e refuzată de server, cu motivul; declarațiile speciale își păstrează regula lor (pasul 2 numai după «Da»)
-  if (S.spec[S.tip]) {
+  // [17.5-Z2, AC446] la declarațiile de calitate (`CALITATE`: D104, D208), ca la declarațiile speciale, pasul 2 se deschide numai după «Da» la
+  // întrebarea despre calitate: fără răspuns sau la «Nu», «Continuă» e inactiv, cu motivul scris (calitatea cerută); serverul refuză la fel
+  if (S.spec[S.tip] || CALITATE[S.tip]) {
     cont.disabled = !activ;
-    cont.title = activ ? "" : (inactiv ? inactiv : "Răspunde la întrebarea de mai sus");
-  } else if (!activ && raspuns !== "nu") {
-    zona.querySelector("#dec-sp-rezultat").innerHTML = `<p class="ecran-nota" id="dec-sp-calitate">Răspunde înainte de generare: fără «Da», ${esc(S.tip.toUpperCase())} nu se generează.</p>`;
+    cont.title = activ ? "" : (inactiv ? inactiv : raspuns === "nu" ? f.motiv_nu + "."
+      : CALITATE[S.tip] ? `Răspunde «Da» la întrebarea de mai sus: ${S.tip.toUpperCase()} o depune numai ${f.pentru_cine}` : "Răspunde la întrebarea de mai sus");
+  }
+  if (CALITATE[S.tip] && !activ && raspuns !== "nu" && !inactiv) {
+    zona.querySelector("#dec-sp-rezultat").innerHTML = `<p class="ecran-nota" id="dec-sp-calitate">Răspunde înainte de a continua: fără «Da», ${esc(S.tip.toUpperCase())} nu se completează și nu se generează.</p>`;
   }
   if (inactiv) return;
   const alege = (val) => {

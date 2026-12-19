@@ -28,11 +28,17 @@ function butonInapoi(zona, nav) {
   zona.appendChild(b);
 }
 
+// [17.5-Z2, AC452] felul documentului cu numele întreg, ca în Registrul jurnal (`jurnal_api.eticheta_factura`) și în fișa de magazie: borderoul de
+// achiziție se numește «Borderou de achiziție BA-n» în lista Istoric facturi și în detaliu; o factură obișnuită rămâne «Factură».
+const FEL_DOCUMENT = { borderou: "Borderou de achiziție" };
+function felDocument(f) { return FEL_DOCUMENT[f && f.tip] || "Factură"; }
+
 // [lotul 13, deficiența 543 — „La lipsa seriei de chitanțe, aplicația trimite în Date firmă, iar la factură seria se cere pe loc”] Refuzul
 // `SERIE_CHITANTA_LIPSA` (serverul: `uc_tenants.chitanta_serie_sau_refuz`) se rezolvă pe loc, ca seria facturii (`emitere_ecran.arataSerieLipsa`):
 // câmpul seriei sub butonul apăsat, salvat în Date firmă (`POST /firma-profil/date`, numai `serie_chitanta` — salvarea parțială, jurnalizată),
 // apoi aceeași acțiune se reia (`reia`). Folosit de chitanța din detaliul facturii și de Casă (chitanța fără factură, încasarea facturii).
 // Întoarce true dacă refuzul a fost al seriei (și l-a preluat), altfel false (apelantul îl arată ca de obicei).
+
 export function cereSeriaChitanteiPeLoc(zona, tenantId, e, reia) {
   const det = e && e.detaliu;
   if (!zona || !det || det.cod !== "SERIE_CHITANTA_LIPSA") return false;
@@ -346,14 +352,24 @@ function primitaDetaliu(corp, nav, tenantId, p, opt, categorii331 = []) {
         // [lotul 13, deficiența 634 (b) — „După validare: «Cheltuiala creată» deși contul e 371 (marfă), fără legătură spre notă”] mesajul
         // spune ce s-a scris, pe contul ales (marfă / materiale / cheltuială), cu nota (conturile ei) și butonul spre ea în Registrul jurnal
         // [17.5-K54, AC536] factura validată nu se mai validează a doua oară din aceeași fereastră: acțiunile ei devin inactive, cu motivul
-        inactiv(corp.querySelector("#pr-valideaza"), "Factura e validată: nota s-a scris o singură dată.");
-        inactiv(corp.querySelector("#pr-respinge"), "Factura e validată: nu se mai respinge.");
         const ct = (r && r.contare) || {};
-        const cont = corp.querySelector("#pr-cont").value.trim();
-        const fel = /^(371|30[1-3])/.test(cont) ? "marfa / materialele intră în stoc" : (/^2/.test(cont) ? "imobilizarea intră în evidență" : "cheltuiala intră în evidență");
+        // [17.5-Z2, AC775] mesajul spune ce s-a întâmplat efectiv, din răspuns: nota scrisă (conturile ei) sau refuzul contării (motivul, o
+        // singură dată, și pasul de corecție) și mișcarea de stoc reală (`r.stoc`), nu felul dedus din contul antetului; garda contra
+        // repetării rămâne, cu motivul potrivit rezultatului
+        inactiv(corp.querySelector("#pr-valideaza"), ct.inregistrare_id ? "Factura e validată: nota s-a scris o singură dată."
+          : "Factura e validată; nota contabilă n-a fost scrisă automat: o legi sau o scrii din Registrul jurnal.");
+        inactiv(corp.querySelector("#pr-respinge"), "Factura e validată: nu se mai respinge.");
         const conturi = (ct.linii || []).map((l) => `${l.debit} = ${l.credit} ${bani(l.suma)}`).join("; ");
-        arataMesaj(zona, `Validată: factura ${p.numar || "fără număr"}${p.data ? " din " + dataRo(p.data) : ""} — ${fel} (contul ${cont || "sugerat"}).`
-          + (ct.inregistrare_id ? ` Nota ciornă, de validat: ${conturi}.` : (ct.stare === "refuzata" ? " Nota n-a putut fi scrisă automat: o scrii din Registrul jurnal." : ""))
+        const motivRefuz = ct.motiv || (ct.afirmatie && ct.afirmatie.motiv) || "";
+        const st = r && r.stoc;
+        const stoc = !st ? (ct.stare === "refuzata" ? " În stoc nu s-a încărcat nimic." : "")
+          : st.stare === "intrat" ? ` Marfa / materialele au intrat în stoc (${cate(st.linii, "linie", "linii")} în fișa de magazie).`
+          : st.stare === "intrat_prin_nir" ? " Stocul era deja intrat prin NIR." : st.stare === "deja_intrat" ? " Stocul era deja intrat." : "";
+        const nota = ct.inregistrare_id ? ` Nota ciornă, de validat: ${conturi}.`
+          : ct.stare === "refuzata" ? ` Nota contabilă nu s-a scris automat${motivRefuz ? ": " + motivRefuz.replace(/\.?\s*$/, ".") : "."} Verifică nota existentă în Registrul jurnal: leagă factura de ea sau contează factura manual.`
+          : "";
+        const cont = corp.querySelector("#pr-cont").value.trim();
+        arataMesaj(zona, `Validată: factura ${p.numar || "fără număr"}${p.data ? " din " + dataRo(p.data) : ""}${cont ? ` — contul ${cont} al facturii` : ""}.` + nota + stoc
           + textMijloace(r), "ok");   // [258] factura cum o arată lista, nu id-ul ei
         butonNota(zona, nav, tenantId, ct, p.data, "pr-vezi-nota");
         anuntaCursulValidat(zona, r);   // [lotul 12, cursul vechi la validare (a)]
@@ -488,7 +504,7 @@ function primitaManuala(corp, nav, tenantId, opt) {
           <option value="CHF">CHF</option><option value="HUF">HUF</option><option value="PLN">PLN</option></select></label>
     </div>
     <div style="margin-top:12px"><div class="camp-eticheta">Liniile facturii</div>
-      <span class="camp-ajutor">Unitatea de măsură, prețul unitar fără TVA și cota de pe factură (cotele în vigoare la data facturii). Contul liniei: gol = contul facturii de mai jos; numai liniile pe un cont de stoc (371 / 301–303) intră în stoc. Destinația TVA: <b>taxabilă</b> (deducere integrală), <b>scutită</b> (fără deducere), <b>mixtă</b> (intră în pro-rata, art. 300 alin. (5)).</span>
+      <span class="camp-ajutor">Unitatea de măsură, prețul unitar fără TVA și cota de pe factură (cotele în vigoare la data facturii). Contul liniei: gol = contul facturii de mai jos; numai liniile pe un cont de stoc (371 / 301–303) intră în stoc.</span>   <!-- [17.5-Z2, AC777] explicația destinației TVA o dată, cea comună cu cele patru opțiuni (mai jos) -->
       <span class="camp-ajutor" id="pm-dest-ajutor">${TEXT_DESTINATIE_TVA}</span>
       <div class="caseta-info" id="pm-avert-carburant" role="note" hidden><div class="ci-mesaj"></div></div>
       <div id="pm-linii"></div>
@@ -732,8 +748,10 @@ function primitaManuala(corp, nav, tenantId, opt) {
         // [17.5-K57, AC787] nota efectivă (conturile ei) și drumul la ea, ca la factura din XML
         const ctm = (r && r.contare) || {};
         const notaM = (ctm.linii || []).map((l) => `${l.debit} = ${l.credit} ${bani(l.suma)}`).join("; ");
+        // [17.5-Z2, AC775, aceeași regulă ca la factura din XML] refuzul contării cu motivul lui și pasul de corecție, nu o afirmație generală
+        const motivM = ctm.motiv || (ctm.afirmatie && ctm.afirmatie.motiv) || "";
         arataMesaj(zona, `Validată. Cheltuiala creată din factura ${numarCuSerie(c.serie, c.numar)} din ${dataRo(c.data_emitere)}.`
-          + (ctm.inregistrare_id ? ` Nota ciornă, de validat: ${notaM}.` : (ctm.stare === "refuzata" ? " Nota n-a putut fi scrisă automat: o scrii din Registrul jurnal." : ""))
+          + (ctm.inregistrare_id ? ` Nota ciornă, de validat: ${notaM}.` : (ctm.stare === "refuzata" ? ` Nota contabilă nu s-a scris automat${motivM ? ": " + motivM.replace(/\.?\s*$/, ".") : "."} Verifică nota existentă în Registrul jurnal: leagă factura de ea sau contează factura manual.` : ""))
           + textMijloace(r), "ok");
         butonNota(zona, nav, tenantId, ctm, c.data_emitere, "pm-vezi-nota");
         anuntaCursulValidat(zona, r);
@@ -850,13 +868,13 @@ async function istoricFacturi(corp, nav, tenantId, opt) {
           const suma = f.total != null ? baniSemn(f.total_de_plata != null ? f.total_de_plata : f.total) + " " + (f.moneda || "lei") : "";
           const dir = dirEticheta(f.directie);
           const storno = f.storno_din_id ? ' \u00b7 <span class="fac-storno-tag">storno</span>' : "";
-          const tipTag = f.tip && f.tip !== "factura" ? ` \u00b7 <span class="fac-storno-tag">${f.tip}</span>` : "";
+          const tipTag = f.tip && f.tip !== "factura" && !FEL_DOCUMENT[f.tip] ? ` \u00b7 <span class="fac-storno-tag">${f.tip}</span>` : "";
           const stareInc = f.stare_incasare ? ` \u00b7 <span class="fac-stare">${esc(etichetaIncasare(f))}</span>` : "";   // [retest 08.10, completarea pct.1]
           const spv = f.stare_spv ? ` \u00b7 <span class="${f.stare_spv.depasit || f.stare_spv.stare === "respinsa" ? "msg-avert" : ""}">${esc(etichetaSpv(f))}</span>` : "";   // [275b]
           return `
         <button class="buton-secundar pf-frand fac-frand-btn" data-id="${f.id}" data-doc="${esc(f.numar || "")}">
           <div class="pf-frand-text">
-            <div class="pf-frand-nume">${f.numar ? esc(numarCuSerie(f.serie, f.numar)) : "\u2014"}${f.tert_nume ? " \u00b7 " + esc(f.tert_nume) : ""}</div>
+            <div class="pf-frand-nume">${FEL_DOCUMENT[f.tip] ? esc(FEL_DOCUMENT[f.tip]) + " " : ""}${f.numar ? esc(numarCuSerie(f.serie, f.numar)) : "\u2014"}${f.tert_nume ? " \u00b7 " + esc(f.tert_nume) : ""}</div>
             <div class="pf-frand-sub">${dataRo(f.data_emitere)}${dir ? " \u00b7 " + dir : ""}${storno}${tipTag}${stareInc}${spv}</div>
           </div>
           <span class="pf-frand-suma">${suma}</span>
@@ -1397,7 +1415,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
     </div>
     <div class="fd-antet rezumat-fix">
       <div class="fd-antet-sus">
-        <h2 class="pf-titlu">Factur\u0103 ${f.numar ? esc(numarCuSerie(f.serie, f.numar)) : "\u2014"}</h2><span class="semne-ajutor">${semnAjutorGrup(["F045", "F046"], "Factură")}</span>
+        <h2 class="pf-titlu">${esc(felDocument(f))} ${f.numar ? esc(numarCuSerie(f.serie, f.numar)) : "\u2014"}</h2><span class="semne-ajutor">${semnAjutorGrup(["F045", "F046"], "Factură")}</span>
         ${statusTxt ? `<span class="fd-stare">${esc(statusTxt)}</span>` : ""}
         ${opt.client || (dinBon && !nc) ? "" : `<button class="btn-link" id="fd-vezi-nota" data-context-q7="tip-document"${nc ? "" : atributeInactiv("Factura n-are încă notă contabilă: nota se propune la contare.")}>${nc ? "nota " + esc(nc.eticheta || "") : "nota contabilă"}</button>`}
         <button class="buton-secundar em-buton-sec fd-pdf-btn" id="fd-pdf"${emisa ? "" : " data-actiune-principala"}>${emisa ? "PDF factură" : "Descarcă PDF factură"}</button>

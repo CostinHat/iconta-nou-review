@@ -26,7 +26,7 @@ from conftest import alege_perioada, alege_tipul, perioada_incheiata, sql
 from e2e_bloc_a import (CLIENT, T_COMERT, _api, _card, _deschide_emiterea, _deschide_factura, _deschide_firme, _ok, _pdf_ok, _pdf_text,
                         _scoate_cont, cont_asistent, ecran_cont, emite_api, pregateste_firma, PRODUS)
 from e2e_bloc_b import _cnp
-from e2e_bloc_c import _declaratie_pas1, _trimite_si_asteapta
+from e2e_bloc_c import _declaratie_pas1, _trimite_si_asteapta, d100_depusa_pentru_d710
 from e2e_bloc_d import LUNA_TRECUTA, _control_firma, _coada, _genereaza, _rand_salariat, firma_sal  # noqa: F401 — firma_sal: fixtura
 from e2e_bloc_d import _stat as _stat_luna
 from e2e_lot5_migrare import PNG, fire_curate  # noqa: F401 — fire_curate: fixtura (firele de Suport ale testului se scot la final)
@@ -297,6 +297,8 @@ def test_pozitie_f019_validarea_in_doi_pregatitorul_nu_aproba_altul_aproba_si_de
     edu_era = sql("SELECT educatie_4ochi_la_nr FROM public.accounting_firms WHERE id = %s", (firma_poz["cabinet_id"],))[0][0]
     peste = sql("SELECT COALESCE(max(id), 0) FROM public.declaratii_coada")[0][0]
     p = perioada_incheiata("trimestrial")
+    # [17.5-T] actualizat la AC447: D710 numai peste o D100 depusă pe aceeași firmă și trimestru; martorul își pune precondiția (core/d710.py:398)
+    depusa = d100_depusa_pentru_d710(tid, p.an, p.trim)
     try:
         _ok(_api(patron, "POST", "/eu/patru-ochi", {"activ": True}), "pornirea validării în doi")
         assert _ok(_api(patron, "GET", "/eu/patru-ochi"), "starea")["efectiv"], "validarea în doi nu e efectivă (sub doi validatori)"
@@ -353,6 +355,7 @@ def test_pozitie_f019_validarea_in_doi_pregatitorul_nu_aproba_altul_aproba_si_de
         patron.captura("depusa")
         assert sql("SELECT stare, spv_index FROM public.declaratii_coada WHERE id = %s", (cid,)) == [("depusa", "F019-SPV-1")]
     finally:
+        sql("DELETE FROM public.declaratii_depuse WHERE recipisa = %s", (depusa,))
         _api(patron, "POST", "/eu/patru-ochi", {"activ": bool(era)})
         sql("UPDATE public.accounting_firms SET educatie_4ochi_la_nr = %s WHERE id = %s",   # date-de-pornire: starea cabinetului de dinainte
             (edu_era, firma_poz["cabinet_id"]))

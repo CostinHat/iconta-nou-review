@@ -1167,9 +1167,12 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     let r;
     try { r = await api.get(`/tenants/${tenantId}/facturi?bon_nr=${encodeURIComponent(numar)}&bon_data=${encodeURIComponent(data)}`); } catch { return; }
     if (!actuala() || nr.value.trim() !== numar || zi.value !== data) return;
-    const f = ((r && r.facturi) || [])[0];
-    if (!f) return;
-    eroareCamp(corp, "em-bon-nr", `Bonul fiscal ${numar} din ${dataRo(data)} are deja factura ${f.numar}. Nu se poate emite o a doua factură pentru același bon.`);
+    // [17.5-Z2, AC815] serviciul întoarce numai facturile active pe bon (fără stornări și fără originalele neutralizate de ele):
+    // toate se numesc, în ordinea emiterii, nu doar prima găsită
+    const active = ((r && r.facturi) || []).slice().sort((a, b) => a.id - b.id).map((x) => x.numar);
+    if (!active.length) return;
+    const ce = active.length === 1 ? `factura ${active[0]}` : `facturile ${active.slice(0, -1).join(", ")} și ${active[active.length - 1]}`;
+    eroareCamp(corp, "em-bon-nr", `Bonul fiscal ${numar} din ${dataRo(data)} are deja ${ce}. Nu se poate emite o a doua factură pentru același bon.`);
     const sp = corp.querySelector('.msg-eroare[data-camp="em-bon-nr"]');
     if (sp) sp.dataset.bonDublura = "1";
   };
@@ -1455,6 +1458,22 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       // [lotul 12, 443.1] „Factura F62 emisă” / „Factura F1A14 emisă”: seria și numărul separat, ca în Istoric („F1A nr. 14”)
       rez2.innerHTML = `✓ Factura <b>${esc(numarCuSerie(r.serie, r.numar))}</b> emisă · total ${baniSemn(r.total)} ${monedaSel}${notaStoc}${notaTvai}.${sesiune.rol() === "client" ? " A fost trimisă către contabil." : ""}`;
       rez2.className = "em-rezultat em-bun em-emisa";
+      // [17.5-Z2, AC802] după emitere formularul nu rămâne plin cu clientul, liniile și stocul de dinainte: «Factură nouă» redeschide
+      // formularul gol, cu stocul recitit (cel scăzut de factura emisă); confirmarea rămâne până la apăsare
+      {
+        const bn = document.createElement("button");
+        bn.type = "button"; bn.className = "buton-secundar"; bn.id = "em-factura-noua"; bn.style.marginTop = "8px"; bn.style.marginRight = "8px";
+        bn.dataset.faraActiune = "golește formularul pentru factura următoare; emiterea ei poartă acțiunea";
+        bn.textContent = "Factură nouă";
+        bn.addEventListener("click", () => {
+          // ciorna facturii emise (și scrierea ei amânată) se șterge întâi: ștergerea intră în coada transportului, înaintea citirii pe care
+          // o face formularul redeschis, deci acesta pornește gol (cu stocul recitit)
+          _transport(tenantId).sterge(true);
+          _ciorne[tenantId] = null;
+          if (nav && nav.reiaPasul) nav.reiaPasul();
+        });
+        rez2.appendChild(bn);   // în același pas cu confirmarea: butonul există de cum apare «emisă»
+      }
       arataAvertismenteEmitere(rez2, r.avertismente);   // [lotul 12, C157 / C84] emisă, cu ce trebuie știut
       if (r.vies_de_reverificat) reverificaVies(rez2, r.vies_de_reverificat);   // [lotul 13, C199 / 550] VIES n-a răspuns: reîncercarea
       // [17.5-Q3, F252] factura e emisă: butonul rămâne inactiv cu motivul lui (cadrul îl scrie în bară), nu cu „Completează datele cerute…” al unui formular necompletat

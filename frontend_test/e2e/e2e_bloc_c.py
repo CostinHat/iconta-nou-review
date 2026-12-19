@@ -1251,6 +1251,16 @@ def _curata_coada(tenant_id, peste_id):
     sql("DELETE FROM public.declaratii_coada WHERE tenant_id = %s AND id > %s", (tenant_id, peste_id))
 
 
+def d100_depusa_pentru_d710(tenant_id, an, trim, suma_121=100):
+    """[17.5-Z2, AC447] Precondiția D710: o D100 depusă pe aceeași firmă și același trimestru (aici înregistrată ca depunere din afara
+    iConta.eu, cu obligația 121 și suma ei inițială). Întoarce recipisa unică a rândului, pentru curățenia testului."""
+    import uuid
+    recipisa = "PROBA-D710-" + uuid.uuid4().hex[:12]
+    sql("INSERT INTO public.declaratii_depuse (tenant_id, an, luna, tip, sursa, recipisa, randuri) VALUES (%s, %s, %s, 'd100', 'extern', %s, %s::jsonb)",
+        (tenant_id, an, trim * 3, recipisa, json.dumps({"obligatii": [{"cod_oblig": "121", "suma_dat": suma_121}]})))
+    return recipisa
+
+
 def _declaratie_pas1(ecran, firma, tip, an, luna=None, trim=None):
     pg = ecran.pg
     _deschide(ecran, firma, "declaratii", "#dec-tip")
@@ -1316,6 +1326,8 @@ def test_def_74_declaratia_cu_formular_manual_intra_in_coada(patron):
     tid = 4838
     peste = sql("SELECT COALESCE(max(id), 0) FROM public.declaratii_coada")[0][0]
     pg = patron.pg
+    # [17.5-T] actualizat la AC447: D710 numai peste o D100 depusă pe aceeași firmă și trimestru; martorul își pune precondiția (core/d710.py:398)
+    depusa = d100_depusa_pentru_d710(tid, 2026, 3)
     try:
         _declaratie_pas1(patron, "Comert Micro TVA", "d710", 2026, luna=9, trim=3)
         pg.wait_for_selector("#d710-cod", timeout=60000)
@@ -1333,6 +1345,7 @@ def test_def_74_declaratia_cu_formular_manual_intra_in_coada(patron):
         assert len(r) == 1 and "150" in (r[0][0] or ""), r
     finally:
         _curata_coada(tid, peste)
+        sql("DELETE FROM public.declaratii_depuse WHERE recipisa = %s", (depusa,))
 
 
 def test_def_190_eroarea_primei_generari_nu_ramane_dupa_trimitere(patron):
@@ -1345,6 +1358,8 @@ def test_def_190_eroarea_primei_generari_nu_ramane_dupa_trimitere(patron):
     tid = 4838
     peste = sql("SELECT COALESCE(max(id), 0) FROM public.declaratii_coada")[0][0]
     pg = patron.pg
+    # [17.5-T] actualizat la AC447: D710 numai peste o D100 depusă pe aceeași firmă și trimestru; martorul își pune precondiția (core/d710.py:398)
+    depusa = d100_depusa_pentru_d710(tid, 2026, 3)
     try:
         _declaratie_pas1(patron, "Comert Micro TVA", "d710", 2026, luna=9, trim=3)
         pg.wait_for_selector("#d710-cod", timeout=60000)
@@ -1362,6 +1377,7 @@ def test_def_190_eroarea_primei_generari_nu_ramane_dupa_trimitere(patron):
         dupa = pg.inner_text("body")
     finally:
         _curata_coada(tid, peste)
+        sql("DELETE FROM public.declaratii_depuse WHERE recipisa = %s", (depusa,))
     assert "cel puțin o obligație corectată" in inainte, "anti-vacuu: prima generare n-a spus eroarea"
     assert "Trimisă în coad" in dupa and "cel puțin o obligație corectată" not in dupa, dupa[-1500:]
 

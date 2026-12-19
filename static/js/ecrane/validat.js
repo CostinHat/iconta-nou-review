@@ -281,7 +281,11 @@ export async function randeazaValidat(corp, nav, opt = {}) {   // [lotul 07.10 p
                              admin: perm.rol === "admin_firma" || perm.rol === "superadmin",
                              patruOchi, politica: patruOchiPolitica, note: noteDeValidat.length });
   // [08.10.2026, decizia Costin U4] titlul spune ce conține; [292] urmează cardul din care a fost deschisă; [313]
-  if (corp.dataset.titluCard && corp.dataset.titluFix !== "1") corp.dataset.titluCard = titluCardCoada({ patruOchi, note: noteDeValidat.length });
+  if (corp.dataset.titluCard && corp.dataset.titluFix !== "1") {
+    corp.dataset.titluCard = titluCardCoada({ patruOchi, note: noteDeValidat.length });
+    // [17.5-Z2, AC816] titlul ferestrei (traseul) urmează aceeași stare ca titlul din corp, și când fereastra s-a deschis înaintea răspunsului
+    if (nav && nav.redenumeste) nav.redenumeste(corp.dataset.titluCard, corp);
+  }
   const titlu = corp.dataset.titluCard || titluCoada({ note: noteDeValidat.length, deValidat: patruOchi ? laSenior.length : 0,
                              deDepus: patruOchi ? aprobate.length : declaratii.filter((c) => c.stare === "la_senior" || c.stare === "aprobata").length,
                              poateDepune: !!perm.poate_depune });

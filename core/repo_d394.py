@@ -13,7 +13,11 @@ redeschide aici.*
 """
 
 def select_firma_profil(cur):
-    cur.execute("SELECT * FROM firma_profil WHERE id = 1")
+    """[17.5-Z2, AC818] Proiecție explicită: câmpurile profilului citite de D394 (`d394.pull`, `calcul_d394`, `build_xml`, `erori_generare` /
+    `firma_profil_api.erori_declarant`, `common.perioada_tva_tip`). O coloană nouă a profilului pe care D394 o citește (de exemplu
+    `are_operatiuni_afiliate`, odată creată) se adaugă aici; `scripts/audit_cod_schema.py` confruntă lista cu schema."""
+    cur.execute("SELECT nume, cui, adresa, oras, judet, telefon, caen, declarant_nume, declarant_prenume, declarant_functie, tip_decont, "
+                "platitor_tva, tva_la_incasare, activitate_exceptata_amef FROM firma_profil WHERE id = 1")
 
 
 from core.nomenclator_status_factura import clauza_tip_document as _doc_fiscal

@@ -83,6 +83,8 @@ export async function ecranCompensari(corp, nav, t, opt = {}) {
         <p id="cz-total"><b>De compensat:</b> ${bani(total)} lei${x ? ` · <b>de încasat de la partener:</b> ${bani(x.emise.reduce((s, f) => s + Number(f.rest), 0))} lei · <b>de plătit partenerului:</b> ${bani(x.primite.reduce((s, f) => s + Number(f.rest), 0))} lei` : ""}</p>` : ""}
       ${!parteneri.length ? `<div class="stare-goala" id="cz-gol">Niciun partener cu facturi emise neîncasate și facturi primite neplătite în același timp.</div>`
         : !ales ? `<div class="stare-goala" id="cz-alege">Alege partenerul: compensarea stinge facturile lui emise cu cele primite.</div>`
+        : x && x.conflict_identitate ? `<div class="caseta-atentie" id="cz-conflict" role="alert"><div class="ca-mesaj">${esc(x.conflict_identitate.motiv)}
+          <ul class="cz-conflict-doc">${x.conflict_identitate.documente.map((f) => `<li>${doc(f)} · ${f.directie === "emisa" ? "emisă" : "primită"} · ${esc(f.partener || "")}</li>`).join("")}</ul></div></div>`
         : perechi.length ? `<table class="fd-tabel" id="cz-tabel"><thead><tr><th>Factura emisă (creanța)</th><th class="fd-td-num">Rest de încasat</th>
           <th>Factura primită (datoria)</th><th class="fd-td-num">Rest de plătit</th><th class="fd-td-num">Suma compensată (lei)</th></tr></thead>
           <tbody>${perechi.map(rand).join("")}</tbody></table>`
@@ -92,7 +94,7 @@ export async function ecranCompensari(corp, nav, t, opt = {}) {
       <div class="bara-fixa">
         <div id="cz-mesaj"></div>
         <p class="dec-bara"><button class="buton-primar" id="cz-genereaza" data-genereaza-nota data-actiune="POST /tenants/{tenant_id}/compensari"
-          ${perechi.length ? "" : "disabled"}>Generează compensarea</button></p>
+          ${perechi.length ? "" : "disabled"}${x && x.conflict_identitate ? ` title="Clarifică partenerul: același cod fiscal are denumiri diferite."` : ""}>Generează compensarea</button></p>
       </div></div>`;
     const sel = corp.querySelector("#cz-partener");
     const deschide = corp.querySelector('[data-selectie="cz"]');

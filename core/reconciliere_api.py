@@ -396,7 +396,10 @@ def stare_note_linie(ids, stari, coada):
 def lista(conn, schema, status=None):
     """Liniile de extras cu detaliile facturilor alocate (pentru UI)."""
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
-        q = (f"SELECT l.*, c.cont_contabil AS cont_bancar, c.iban AS cont_bancar_iban FROM {schema}.extras_linii l "
+        # [17.5-Z2, AC818] proiecție explicită: rândul liniei pe care îl citește ecranul Bancă (toate câmpurile extrasului), plus contul băncii
+        q = (f"SELECT l.id, l.data, l.descriere, l.suma, l.valuta, l.tip, l.cui_detectat, l.status, l.alocari, l.nota_propusa, "
+             f"l.fisier_sursa, l.creat_la, l.cont_extras, l.referinta, l.cont_bancar_id, "
+             f"c.cont_contabil AS cont_bancar, c.iban AS cont_bancar_iban FROM {schema}.extras_linii l "
              f"LEFT JOIN {schema}.conturi_bancare c ON c.id = l.cont_bancar_id")   # [17.5-K1, AC527] analiticul contului bancar al liniei
         # [05.10.2026, comanda Costin pct.8] liniile noi ale extrasului apar primele, nu sub cele vechi
         ordine = " ORDER BY l.data DESC, l.creat_la DESC, l.id DESC"
@@ -429,8 +432,22 @@ def lista(conn, schema, status=None):
             cur.execute("SELECT id FROM public.tenants WHERE schema_name = %s", (str(schema).strip('"'),))
             t = cur.fetchone()
             coada = _coada.stari_note(conn, t["id"], list(note_ids)) if t else {}
+        # [17.5-Z2, AC779] nota ACTIVĂ a liniei contate cu o singură notă, citită din Registrul jurnal după legătura liniei (`inregistrari_ids`,
+        # mutată de corecturi pe nota corectă): rândul băncii al notei. O corectură veche care n-a adus la zi `nota_contata` (scrisă înainte de
+        # K55) se vede așa corect, fără rescrierea datelor
+        unice = {ids[0] for ids in (((l.get("alocari") or {}).get("inregistrari_ids") or []) for l in linii if l["status"] == "contat")
+                 if len(ids) == 1}
+        activa = {}
+        if unice:
+            cur.execute(f"SELECT inregistrare_id, cont_debit, cont_credit FROM {schema}.inregistrari_linii WHERE inregistrare_id = ANY(%s) "
+                        "ORDER BY id", (sorted(unice),))
+            for r in cur.fetchall():
+                if r["inregistrare_id"] not in activa and (str(r["cont_debit"]).startswith("512") or str(r["cont_credit"]).startswith("512")):
+                    activa[r["inregistrare_id"]] = {"debit": r["cont_debit"], "credit": r["cont_credit"]}
         from core import conturi_bancare as _cbk
         for l in linii:
+            _ids = (l.get("alocari") or {}).get("inregistrari_ids") or []
+            l["nota_activa"] = activa.get(_ids[0]) if l["status"] == "contat" and len(_ids) == 1 else None
             l["suma"] = str(l["suma"])
             l["data"] = str(l["data"])
             l["creat_la"] = str(l["creat_la"])
@@ -498,7 +515,10 @@ def nota_aleasa(conn, schema, l, cont=None, partener=None):
 
 
 def _linie_cu_cont(cur, schema, linie_id, blocheaza=False):
-    cur.execute(f"""SELECT l.*, c.cont_contabil AS cont_bancar FROM {schema}.extras_linii l
+    # [17.5-Z2, AC818] proiecție explicită: rândul complet al liniei (îl citesc conteaza / corecteaza și ajutoarele lor), plus contul băncii
+    cur.execute(f"""SELECT l.id, l.data, l.descriere, l.suma, l.valuta, l.tip, l.cui_detectat, l.status, l.alocari, l.nota_propusa,
+                           l.fisier_sursa, l.creat_la, l.cont_extras, l.referinta, l.cont_bancar_id, c.cont_contabil AS cont_bancar
+                    FROM {schema}.extras_linii l
                     LEFT JOIN {schema}.conturi_bancare c ON c.id = l.cont_bancar_id WHERE l.id = %s{" FOR UPDATE OF l" if blocheaza else ""}""",
                 (linie_id,))
     return cur.fetchone()
@@ -806,7 +826,8 @@ def plati_avans_deschise(conn, schema):
     """[17.5-K63, AC886] Plățile din extras contate pe avans (542), încă nedecontate: alegerile câmpului «Plata din extras» al bonului."""
     rez = []
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
-        cur.execute(f"""SELECT * FROM {schema}.extras_linii WHERE status = 'contat' AND tip = 'plata'
+        # [17.5-Z2, AC818] coloanele citite aici și de `_avans_deschis` (status, tip, alocari)
+        cur.execute(f"""SELECT id, data, descriere, status, tip, alocari FROM {schema}.extras_linii WHERE status = 'contat' AND tip = 'plata'
                           AND alocari->'nota_contata'->>'debit' LIKE '542%%' ORDER BY data DESC, id DESC""")
         for l in cur.fetchall():
             n = _avans_deschis(cur, schema, l)
@@ -1002,7 +1023,8 @@ def reatribuie_iban(conn, schema, tenant_id, cont_bancar_id, linii_ids, user_id,
         if cb["de_clarificat"] or analitic == sintetic:
             return {"eroare": "Alege întâi analiticul contului %s (de exemplu %s.01): notele se mută numai pe un analitic." % (
                 _cb_mascat(cb["iban"]), sintetic)}
-        cur.execute(f"""SELECT * FROM {schema}.extras_linii WHERE (cont_bancar_id = %s
+        # [17.5-Z2, AC818] coloanele citite aici și de `_stare_reatribuire` (status, tip, suma, alocari)
+        cur.execute(f"""SELECT id, data, descriere, suma, valuta, tip, status, alocari FROM {schema}.extras_linii WHERE (cont_bancar_id = %s
                           OR upper(regexp_replace(coalesce(cont_extras, ''), '\\s+', '', 'g')) = %s)
                           {"AND id = ANY(%s)" if confirma or linii_ids else ""} ORDER BY data, id{" FOR UPDATE" if confirma else ""}""",
                     (cb["id"], cb["iban"], *([[int(x) for x in linii_ids]] if confirma or linii_ids else [])))
@@ -1104,7 +1126,9 @@ def fara_iban(conn, schema, cont_bancar_id, fisier=None):
         extrase = [{"fisier": r["fisier"], "linii": r["n"]} for r in cur.fetchall()]
         linii = []
         if fisier is not None:
-            cur.execute(f"""SELECT l.*, (SELECT x.partener_nume FROM {schema}.inregistrari_linii x
+            # [17.5-Z2, AC818] coloanele citite aici și de `_stare_fara_iban` (data, valuta, cont_bancar_id, cont_extras)
+            cur.execute(f"""SELECT l.id, l.data, l.descriere, l.suma, l.tip, l.valuta, l.cont_bancar_id, l.cont_extras,
+                                   (SELECT x.partener_nume FROM {schema}.inregistrari_linii x
                                          WHERE x.inregistrare_id = ((l.alocari->'inregistrari_ids')->>0)::int ORDER BY x.id LIMIT 1) AS titular
                             FROM {schema}.extras_linii l WHERE coalesce(l.fisier_sursa, '') = %s AND l.cont_bancar_id IS NULL
                               AND coalesce(trim(l.cont_extras), '') = '' ORDER BY l.data, l.id""", (fisier,))
@@ -1125,13 +1149,16 @@ def atribuie_fara_iban(conn, schema, tenant_id, cont_bancar_id, linii_ids, extra
         if not cb:
             return {"eroare": "Contul bancar nu e în lista conturilor firmei."}
         if extras_intreg is not None:
-            cur.execute(f"""SELECT * FROM {schema}.extras_linii WHERE coalesce(fisier_sursa, '') = %s AND cont_bancar_id IS NULL
+            # [17.5-Z2, AC818] coloanele citite aici și de `_stare_fara_iban` (data, valuta, cont_bancar_id, cont_extras)
+            cur.execute(f"""SELECT id, data, descriere, suma, valuta, fisier_sursa, cont_bancar_id, cont_extras FROM {schema}.extras_linii
+                              WHERE coalesce(fisier_sursa, '') = %s AND cont_bancar_id IS NULL
                               AND coalesce(trim(cont_extras), '') = '' ORDER BY data, id FOR UPDATE""", (extras_intreg,))
         else:
             ids = sorted({int(x) for x in (linii_ids or [])})
             if not ids:
                 return {"eroare": "Bifează cel puțin o linie sau «Întregul extras»."}
-            cur.execute(f"SELECT * FROM {schema}.extras_linii WHERE id = ANY(%s) ORDER BY data, id FOR UPDATE", (ids,))
+            cur.execute(f"SELECT id, data, descriere, suma, valuta, fisier_sursa, cont_bancar_id, cont_extras FROM {schema}.extras_linii "
+                        "WHERE id = ANY(%s) ORDER BY data, id FOR UPDATE", (ids,))
         randuri = cur.fetchall()
         if extras_intreg is None and len(randuri) != len(ids):
             return {"eroare": "Una dintre liniile alese nu mai e în extrasele firmei: reia lista."}

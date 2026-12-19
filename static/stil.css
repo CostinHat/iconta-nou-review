@@ -411,6 +411,15 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
 .cab-benzi { display: flex; gap: 12px; flex-wrap: wrap; }
 .cab-banda { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; min-height: 44px; }
 .cab-banda .cab-card-titlu { font-size: var(--text); }
+/* [17.5-Z2, AC432] lista facturilor preluate la cerere în D318: rânduri în formular (alegere, factura, sume, TVA deductibil cerut) */
+.d318-preluare-lista { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; }
+.d318-preluare-rand { display: grid; grid-template-columns: 3em minmax(0, 1fr) auto 9em; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid #e6e9ef; }
+.d318-preluare-cap { font-weight: 600; font-size: var(--text-mic); }
+.d318-preia-ded { width: 8em; }
+/* [17.5-Z2, AC802] cu o fereastră de lucru deschisă, îndemnul din bara de stare (validarea în doi) nu se arată: rămâne pe pagina principală */
+.cu-ferestre .subbara-edu { display: none; }
+/* [17.5-Z2, AC828] pe bandă (Suport), insigna necititelor stă în rând, după titlu: nu se mai suprapune peste cuvânt, la nicio lățime */
+.cab-banda .cab-card-badge { position: static; flex: 0 0 auto; margin-left: 2px; }
 .cab-salut-nume { font-size: var(--text-titlu); font-weight: 600; color: #163a5a; margin: 0; }   /* [11.10.2026] h1 al paginii principale (axe page-has-heading-one), același aspect */
 .cab-salut-data { font-size: var(--text-mic); color: var(--gri); }
 
@@ -3536,6 +3545,11 @@ select.alegere-sursa { position: absolute !important; width: 1px !important; hei
 .ds-lista-titlu { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; text-align: left; font-size: 16px; box-sizing: border-box; }
 .ds-lista-ales { min-width: 0; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .ds-lista-panou { margin-top: 4px; border: 1px solid var(--linie); border-radius: 12px; background: var(--alb); padding: 8px; box-sizing: border-box; }
+/* [17.5-Z2, AC802] lista cu căutare dintr-o bară fixă de jos (salvarea unui import: «Rezultatul reportat se preia pe») se deschide în sus, peste
+   conținut: deschisă în jos, rândurile cădeau sub bara ferestrei și nu se puteau apăsa (603×590) */
+.bara-fixa .ds-lista:not(.ds-lista-permanenta) .ds-lista-panou, .fereastra-jos .ds-lista:not(.ds-lista-permanenta) .ds-lista-panou {
+  position: absolute; left: 0; right: 0; bottom: 100%; margin: 0 0 4px; z-index: 20; box-shadow: 0 -4px 16px rgba(0, 0, 0, .12); }
+.bara-fixa .ds-lista:not(.ds-lista-permanenta) .ds-lista-randuri, .fereastra-jos .ds-lista:not(.ds-lista-permanenta) .ds-lista-randuri { max-height: min(264px, 40vh); }
 .ds-lista-cauta { width: 100%; height: 44px; box-sizing: border-box; }
 .ds-lista-randuri { list-style: none; margin: 8px 0 0; padding: 0; max-height: 264px; overflow-y: auto; }
 .ds-lista-rand { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 12px; box-sizing: border-box; cursor: pointer; border-radius: 8px; font-size: 16px; }
