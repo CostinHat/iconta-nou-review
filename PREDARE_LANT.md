@@ -1,6 +1,14 @@
 Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de lucru: §3 lotul, §4 deficiențele, §5 testarea, §6 publicarea, §7 datele cabinetului real, §8 raportul), apoi acest PREDARE_LANT.md, înainte de a începe.
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
+## LOTUL 17.5-K64 — nouă poziții de produs (continuarea lui 17.5-K63), pe U757 publicat (f5968792)
+- STARE (19.12.2026, ~12:1x): poarta 1 VERDE pe C3 2a86dd0f345a511a951fb11d60f04d96102f5630 (2.899 de teste; regresie 0, invalid 0, infra 0, noi verzi 55; 43 / 553 / 27 / 7.281 s); recepția pe C3 rc 0; publicarea prin publica_lot.sh, fără migrare.
+- E = f5968792bc135fb75f27f044c1b29204874b284e (17.5-U757 publicat). Ramura `lucru/lot17-5k64` (C 75d6f226 → C2 1c1d402a → C3 2a86dd0f + registrele), worktree `~/iconta_lot17_5k64`; lanțul `~/lant_K64/{E_curat,E_receptie,E_inainte,C,RC,V,R12}`; Postgres privat 55433 (copia de lucru, recepția, core).
+- Baza K64 = baza nativă K63 (`docs/dovezi/17_5_K64/baza.json`, 04b90fbb…, 2.844 / 0, copia f16f7faf). «inainte» pe E: a.1 trece, a.2 pică; «dupa» și haiku pe C3.
+- Proba țintită: E 1.825 noduri, 90 roșii (`~/dovezi_17_5_K64/ghid_K64_C437/rosii_E_17_5_K64.txt`); C seria 1: regresie F12 h.15 (C436, nedeterministă); C2: regresie c182 (C440); C3 incremental: «fără regresii pe C» (37 roșii, toate și pe E). Recepția pe C3 rc 0 (D `~/dovezi_17_5_K64/receptie/receptie-2a86dd0f…-TJrJRi08`). R12 pe C3: 1 / 0 / 0 (Stocuri F1 603×590, C381), DS cap. 2 TRECE 327 / 327, calibrarea 18 ATINS.
+- Deschise: C424, C430, C436, C437, C438. Următorul C liber: C441.
+- Raport `~/lot_17_5_K64_raport.md`, ZIP `~/lot_17_5_K64.zip`, dosar `~/dovezi_17_5_K64/`.
+
 ## LOTUL 17.5-K63 — nouă poziții de produs (continuarea lui 17.5-K62), pe U757 publicat (f5968792)
 - STARE (18.12.2026, ~19:4x): OPRIT NEPUBLICAT după proba țintită pe C 5cf85995ce8580c6fbfe4a9ba482c67fe4e5f356: 7 regresii (C432–C436); C432 (`FILTRE_DS` pentru `rf-perioada`) și C435 (`harta_bara_jos.txt` pentru «Hotărâri AGA») cer fișiere în afara listei permise. Recepția pe C: core 22 / 22, ecran 55 / 55, `verifica_receptie_completa.py` rc 0. Verificatorul independent și poarta nu s-au pornit. Fără migrare.
 - E = f5968792bc135fb75f27f044c1b29204874b284e (17.5-U757 publicat). Ramura `lucru/lot17-5k63` (C 5cf85995 + commitul reparațiilor C433 / C434 și al registrelor), worktree `~/iconta_lot17_5k63`; lanțul `~/lant_K63/{E,C,R12,baza-K63.*}`; Postgres privat 55432 / 55433.
