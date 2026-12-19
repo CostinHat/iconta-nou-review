@@ -1,6 +1,15 @@
 Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de lucru: §3 lotul, §4 deficiențele, §5 testarea, §6 publicarea, §7 datele cabinetului real, §8 raportul), apoi acest PREDARE_LANT.md, înainte de a începe.
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
+## LOTUL 17.5-K65 — continuarea lui 17.5-K64 (nouă poziții de produs), pe U757 publicat (f5968792)
+- STARE (19.12.2026): poarta VERDE pe C 304682492af4add1a4d626a3c5be4df382ea0720 (2.899 de teste; regresie 0; 42 / 558 / 28 / 7.271 s), o singură rulare; recepția pe C rc 0 (9 / 9) înaintea porții; «dupa» a.1 / a.2 trec, haiku_1 a.1 «corespunde», a.2 «nejudecabil». Publicarea prin `sh scripts/publica_lot.sh`, fără migrare; rezultatul efectiv în faza «publicare» a jurnalului.
+- E = f5968792bc135fb75f27f044c1b29204874b284e (17.5-U757 publicat). Ramura `lucru/lot17-5k65` (fast-forward la predarea K64 fbccf0bf, apoi C 304682492af4add1a4d626a3c5be4df382ea0720 + registrele), worktree `~/iconta_lot17_5k65`; lanțul `~/lant_K65/{E_inainte,RC,V}`; Postgres privat 55433 pentru recepție.
+- Baza K65 = baza nativă K64 / K63 preluată (`docs/dovezi/17_5_K65/baza.json`, 04b90fbb…, 2.844 / 0, copia f16f7faf). «inainte» pe E: a.1 trece, a.2 pică; «dupa» și haiku_1 pe C.
+- Recepția pe C rc 0 (D `~/dovezi_17_5_K65/receptie/receptie-304682492af4add1a4d626a3c5be4df382ea0720-TR9JKOD5`): 22 / 22, 55 / 55, 9 / 9.
+- Deschise: C424, C430, C436, C437, C438. Următorul C liber: C442.
+- Raport `~/lot_17_5_K65_raport.md`, ZIP `~/lot_17_5_K65.zip`, dosar `~/dovezi_17_5_K65/`.
+
+
 ## LOTUL 17.5-K64 — nouă poziții de produs (continuarea lui 17.5-K63), pe U757 publicat (f5968792)
 - STARE (19.12.2026, 12:18): OPRIT NEPUBLICAT la publicare — `publica_lot.py` STOP «pragurile s-au modificat după pornire» (C441: rândul «pornire» are pragurile pachetului fără `plasa_modificabile`, pe care poarta le cere în ramură); nimic împins, main / producția la f5968792. Înainte: poarta 1 VERDE pe C3 2a86dd0f345a511a951fb11d60f04d96102f5630 (2.899 de teste; regresie 0, invalid 0, infra 0, noi verzi 55; 43 / 553 / 27 / 7.281 s); recepția pe C3 rc 0; de reluat: o nouă pornire cu pragurile montate (`scripts/praguri_17_5_K64.txt` de pe ramură), apoi poarta pe același produs și publicarea; fără migrare.
 - E = f5968792bc135fb75f27f044c1b29204874b284e (17.5-U757 publicat). Ramura `lucru/lot17-5k64` (C 75d6f226 → C2 1c1d402a → C3 2a86dd0f + registrele), worktree `~/iconta_lot17_5k64`; lanțul `~/lant_K64/{E_curat,E_receptie,E_inainte,C,RC,V,R12}`; Postgres privat 55433 (copia de lucru, recepția, core).
