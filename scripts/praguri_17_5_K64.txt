@@ -11,6 +11,15 @@ sursa pragurilor 17.5-K64: generate de scripts/praguri_automate.py la 2026-12-18
   poarta_pytest: maxim 690 s (lotul 17.5-U757, rularea 665101-1797537357842) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 828 s
   poarta_plasa: maxim 7419 s (lotul 17.5-U757, rularea 766544-1797540441284) din 5 rulari complete, 1 rulari «intrerupt» ignorate, prag 8903 s
 limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_actiune_principala_17_5_D.py frontend_test/e2e/e2e_ferestre_17_5_K.py frontend_test/e2e/e2e_ferestre_17_5_O.py frontend_test/e2e/e2e_fundatie_17_5_F6.py frontend_test/e2e/e2e_pilot_luna.py frontend_test/e2e/e2e_pilot_x06.py frontend_test/e2e/e2e_selectie_17_5_S7.py frontend_test/e2e/e2e_texte_17_5_I.py
+durata_istoric frontend_test/e2e/e2e_actiune_principala_17_5_D.py 23 docs/dovezi/17_5_U757/baza.json
+durata_istoric frontend_test/e2e/e2e_ferestre_17_5_K.py 227 docs/dovezi/17_5_U757/baza.json
+durata_istoric frontend_test/e2e/e2e_ferestre_17_5_O.py 80 docs/dovezi/17_5_U757/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F6.py 57 docs/dovezi/17_5_U757/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_luna.py 327 docs/dovezi/17_5_U757/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_x06.py 137 docs/dovezi/17_5_U757/baza.json
+durata_istoric frontend_test/e2e/e2e_selectie_17_5_S7.py 110 docs/dovezi/17_5_U757/baza.json
+durata_istoric frontend_test/e2e/e2e_texte_17_5_I.py 131 docs/dovezi/17_5_U757/baza.json
 fisiere_permise:
   DECIZII.md
   DEFICIENTE.md
