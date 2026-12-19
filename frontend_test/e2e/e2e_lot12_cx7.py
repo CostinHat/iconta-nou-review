@@ -368,6 +368,14 @@ def test_def_c182_validarea_notei_fara_document_arata_liniile_si_le_tine_la_rede
         pg.click("#caseta-atentie-activa #ca-ok")
     pg.wait_for_function("() => ((document.querySelector('#val-confirmare') || {}).textContent || '').startsWith('Ai validat')", timeout=30000)
     pg.wait_for_timeout(500)
+    # [17.5-T] stabilizat: proba țintită 17.5-K64 pe C2 1c1d402a (grupul e2e) a citit detaliul la 500 ms după «Ai validat», cu liniile încă în
+    # încărcare (`.tn-linii-loc`); izolat, pe același commit, nodul a trecut o dată din două, iar pe C 75d6f226 (produs identic) și pe E a trecut
+    # (redesenarea «De validat» și `GET /coada/{id}/continut` neatinse de lot). Măsura așteaptă întâi liniile redesenate ale notei (cel mult 20 s);
+    # dacă nu apar (detaliul închis sau liniile neîncărcate), aserțiunea de mai jos le numește lipsă, ca înainte.
+    try:
+        pg.wait_for_function(_LINII_INCARCATE, arg=fara, timeout=20000)
+    except Exception:   # noqa: BLE001 — lipsa rămâne măsurată de aserțiunea de mai jos
+        pass
     dupa = pg.evaluate(_DETALIU, fara)
     patron.captura("dupa_redesenare")
     assert inchis is False
