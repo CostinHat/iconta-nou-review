@@ -253,6 +253,10 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
 .subbara-icon { width: 17px; height: 17px; color: #2b3a4f; flex-shrink: 0; }
 .subbara-cheie { font-size: var(--text-mic); color: #2b3a4f; }
 .subbara-firma { font-size: var(--text-mic); font-weight: 600; color: #1a2535; }
+/* [17.5-Z7, AC802, C445] peste fereastra de lucru (cât ecranul), numai numele firmei în lucru urcă peste stratul ferestrei (`.fereastra-overlay`, z-index 100),
+   ca „Versiune nouă” (191): rămâne apăsabil, cu mouse-ul și de la tastatură (navigator.js). Antetul și fundalul rămân sub fereastră; dialogurile
+   (fereastra mică, nota, confirmarea) nu primesc clasa `firma-peste-fereastra`, deci firma nu trece peste ele. */
+.firma-peste-fereastra .subbara-firma[data-redeschide-firma] { position: relative; z-index: 101; }
 .subbara-gol { font-size: var(--text-mic); color: #2b3a4f; font-style: italic; }
 
 .desktop-continut { padding: 32px 24px; max-width: 1200px; margin: 0 auto; width: 100%; }

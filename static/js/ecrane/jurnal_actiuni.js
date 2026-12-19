@@ -2,7 +2,7 @@
 // (serverul le aplică: `core/uc_jurnal_actiuni.py`). Filtrele (perioada, operatorul, felul acțiunii, firma — în limitele contextului) se
 // combină; lista vine pe pagini („Arată mai multe”), iar PDF-ul descarcă aceeași selecție. Operatorul apare prin codul permanent
 // (OP-000001), cu numele valabil la data evenimentului; „sistem” pentru lucrările programate.
-import { api, esc, dataRo, descarca, arataMesaj, cate } from "../api.js?v=eba84d58c0";
+import { api, esc, dataRo, descarca, arataMesaj, cate } from "../api.js?v=4333feadfe";
 import { tabelDS } from "../ds_piese.js?v=f5e2a31cdf";
 
 const autor = (r) => r.autor === "sistem" ? "sistem"

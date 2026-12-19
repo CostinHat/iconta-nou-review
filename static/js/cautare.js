@@ -15,7 +15,7 @@
 // singur); fiecare rezultat e un buton (DS cap.2a, 674); alegerea (clic / Enter) deschide fereastra potrivită PESTE ce e deschis — ce s-a
 // tastat într-o fereastră de dedesubt se păstrează (DS cap.3, `nav` păstrează corpul ferestrei). Operațiunile refuzate rolului nu apar (`permis`).
 // Gard: `core/test_lot13_ds_cautare.py` (server + structură) + e2e `frontend_test/e2e/e2e_lot13_ds.py::test_def_681_*`.
-import { api, esc, ultimaCerere } from "./api.js?v=eba84d58c0";
+import { api, esc, ultimaCerere } from "./api.js?v=4333feadfe";
 import { permis } from "./drepturi.js?v=34d0fb0afd";
 import { sesiune } from "./sesiune.js?v=6c87afbac5";   // [17.5-F8, AC235] rolul, pentru destinațiile numai ale administratorului
 
@@ -42,7 +42,9 @@ function _asteapta(sel, ms = 20000) {
   });
 }
 
-async function _firmaInLucru(nav) {
+// [17.5-Z7, AC802] înregistrarea întreagă a firmei în lucru (cu regimul contabil cerut de fereastra firmei), din lista firmelor contului;
+// folosită și de bara «În lucru» (navigator.js) la redeschiderea firmei
+export async function firmaInLucruDinLista(nav) {
   const tid = nav.firmaInLucruId && nav.firmaInLucruId();
   if (!tid) return null;
   const r = await api.get("/tenants");
@@ -53,7 +55,7 @@ async function _firmaInLucru(nav) {
 async function _fereastraFirmei(nav, t) {
   const sus = _fereastraSus();
   if (sus && sus.querySelector('[id^="fa-"]') && String(sus.getAttribute("aria-label") || "").startsWith(String(t.nume || ""))) return;
-  const { deschideFirma } = await import("./ecrane/firme.js?v=a0aa2a9e9d");
+  const { deschideFirma } = await import("./ecrane/firme.js?v=da13992482");
   deschideFirma(t, nav);
   await _asteapta('[id^="fa-"]');
 }
@@ -112,7 +114,7 @@ async function _pasiiEcranului(pasi) {
 export async function deschideRezultatul(x, nav) {
   if (x.fel === "functie" && !x.firma) return deschideRezultatul(x.deschidere, nav);
   if (x.destinatie === "alege_firma") {
-    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=a0aa2a9e9d");
+    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=da13992482");
     alegeFirmaDinBara(nav);
     return;
   }
@@ -126,9 +128,9 @@ export async function deschideRezultatul(x, nav) {
     e.deschide(nav, (nav.firmaInLucruId && nav.firmaInLucruId()) || null, null, null, null);
     return;
   }
-  const t = await _firmaInLucru(nav);
+  const t = await firmaInLucruDinLista(nav);
   if (!t) {
-    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=a0aa2a9e9d");
+    const { alegeFirmaDinBara } = await import("./ecrane/firme.js?v=da13992482");
     alegeFirmaDinBara(nav, async (firma) => {
       try {
         const raspuns = await api.get("/eu/cautare?q=" + encodeURIComponent(x.titlu) + "&tenant_id=" + encodeURIComponent(firma.id));
@@ -151,7 +153,7 @@ async function _deschideLaFirma(x, nav, t) {
   if (x.fel === "functie") {
     // [17.5-A5, AC431 / AC453] funcția cu intenție (adeverința / fluturașul) deschide Salariați cu intenția păstrată: alegerea salariatului
     // duce direct la documentul cerut (`firme.js::intentieSalariati`)
-    if (x.intentie) (await import("./ecrane/firme.js?v=a0aa2a9e9d")).intentieSalariati(t.id, x.intentie);
+    if (x.intentie) (await import("./ecrane/firme.js?v=da13992482")).intentieSalariati(t.id, x.intentie);
     return _deschideLaFirma(x.deschidere, nav, t);
   }
   if (x.fel === "bilant") {
@@ -170,7 +172,7 @@ async function _deschideLaFirma(x, nav, t) {
   }
   if (x.fel === "declaratie") {
     await _fereastraFirmei(nav, t);
-    const { randeazaDeclaratii } = await import("./ecrane/declaratii.js?v=e8c28f0c8f");
+    const { randeazaDeclaratii } = await import("./ecrane/declaratii.js?v=13486ab8e2");
     nav.deschide("Declarații", (c2) => randeazaDeclaratii(c2, nav, { tenant_id: t.id, nume: t.nume }, { tenant_id: t.id, tip: x.tip }),
       { lat: "tabel" });
     return;
