@@ -10007,6 +10007,9 @@
     "text": "D104"
    },
    {
+    "click": "#dec-sp-intrebare [data-valoare=\"true\"]"
+   },
+   {
     "click": "#dec-continua"
    }
   ]
