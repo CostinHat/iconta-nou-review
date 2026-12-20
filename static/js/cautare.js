@@ -172,7 +172,7 @@ async function _deschideLaFirma(x, nav, t) {
   }
   if (x.fel === "declaratie") {
     await _fereastraFirmei(nav, t);
-    const { randeazaDeclaratii } = await import("./ecrane/declaratii.js?v=9d6046dcdd");
+    const { randeazaDeclaratii } = await import("./ecrane/declaratii.js?v=1449e409b5");
     nav.deschide("Declarații", (c2) => randeazaDeclaratii(c2, nav, { tenant_id: t.id, nume: t.nume }, { tenant_id: t.id, tip: x.tip }),
       { lat: "tabel" });
     return;

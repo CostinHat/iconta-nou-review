@@ -543,7 +543,8 @@ function _stareFormularGol(corp) {
   const gol = !!f && f[0]() && !_completateNeadaugate(corp).length;
   // [17.5-Z1, AC776] formularul comun al declarațiilor speciale: același arbitru al butonului (`_spLipsuri`), cu motivul contabil în bara de jos
   const sp = S.spec[S.tip] && corp.querySelector(`#dec-${S.tip}-form .dec-man-form`) ? _spLipsuri(S.spec[S.tip], _spValoriInitiale(S.spec[S.tip])) : [];
-  const motiv = gol ? f[1] : sp.length ? "Completează: " + sp.join(", ") + "." : "";
+  const confirmare = corp.querySelector("#dec-sp-confirm");
+  const motiv = gol ? f[1] : confirmare && !confirmare.checked ? "Confirmă datele preluate din Date firmă." : sp.length ? "Completează: " + sp.join(", ") + "." : "";
   if (motiv) { b.setAttribute("aria-disabled", "true"); b.dataset.motivInactiv = motiv; b.title = motiv; }
   else if (b.dataset.motivInactiv) { b.removeAttribute("aria-disabled"); delete b.dataset.motivInactiv; b.title = ""; }
 }
@@ -4111,6 +4112,7 @@ function randeazaFormularSpecial(corp, nav) {
   const T = f.cod.toUpperCase();
   zona.innerHTML = `<div class="caseta-info" id="dec-sp-cine" role="note"><div class="ci-mesaj"><b>Pentru cine este:</b> ${esc(f.pentru_cine)} Temei: ${esc(f.temei)}.</div></div>
     <p class="ecran-nota">Câmpurile marcate „din Date firmă” sunt preluate din profilul firmei alese; verifică-le și completează ce lipsește din documentele firmei.</p>
+    ${["d101g", "d108", "d120"].includes(f.cod) ? '<label class="camp"><span><input id="dec-sp-confirm" type="checkbox"> Confirm datele preluate</span></label>' : ""}
     <div class="dec-man-form" id="dec-sp-campuri">${f.campuri.map((c) => _spCamp(c, m[c.cheie], `dec-sp-${c.cheie}`, f)).join("")}</div>
     ${f.liste.map((l) => _spLista(l, m[l.cheie], l.cheie, f)).join("")}
     <div class="dec-bara"><button type="button" class="buton-primar" id="dec-${f.cod}-regen" data-actiune-principala data-actiune="POST /declaratii/${f.cod}/valideaza">${esc(_etRegen())}</button></div>`;
@@ -4119,7 +4121,10 @@ function randeazaFormularSpecial(corp, nav) {
   // listelor cerute de generator (`declaratii_speciale.LISTE_CERUTE`: `minim`, `cand`); motivul numește câmpul sau felul rândului, în limba ecranului.
   // Starea o ține arbitrul unic al butonului (`_stareFormularGol`)
   const stareGenereaza = () => _stareFormularGol(corp);
+  const confirmare = zona.querySelector("#dec-sp-confirm");
+  if (confirmare) confirmare.addEventListener("change", stareGenereaza);
   const scrie = (el) => {
+    if (confirmare) confirmare.checked = false;
     const randEl = el.closest("[data-sp-rand]");
     const tinta = randEl ? _spLa(m, randEl.dataset.spRand) : m;
     if (tinta) tinta[el.dataset.sp] = el.value;

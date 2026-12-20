@@ -903,6 +903,9 @@ def test_pozitie_f254_factura_pe_bon_nu_se_numara_a_doua_oara(patron, firma_proa
     pg.wait_for_function("() => document.querySelector('#em-l0-cota').value === '21'", timeout=20000)
     pg.fill("#em-l0-cantitate", "1")
     pg.fill("#em-l0-pret_unitar", "100")
+    pg.click('button[data-fila="tva"]')
+    pg.select_option("#em-judet", "B")
+    pg.click('button[data-fila="factura"]')
     pg.fill("#em-bon-nr", "0002")
     pg.fill("#em-bon-data", zi.isoformat())
     with pg.expect_response(lambda r: r.url.endswith("/facturi/emite"), timeout=60000) as rr:

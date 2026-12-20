@@ -11,8 +11,12 @@ sursa pragurilor 17.5-Z1: generate de scripts/praguri_automate.py la 2026-12-20T
   poarta_pytest: maxim 690 s (lotul 17.5-U757, rularea 665101-1797537357842) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 828 s
   poarta_plasa: maxim 7419 s (lotul 17.5-U757, rularea 766544-1797540441284) din 4 rulari complete, 1 rulari «intrerupt» ignorate, prag 8903 s
 limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
-plasa_modificabile frontend_test/e2e/e2e_ferestre_firma_17_5_N.py
+plasa_modificabile frontend_test/e2e/e2e_ajutor_17_5_R2.py frontend_test/e2e/e2e_ferestre_firma_17_5_N.py frontend_test/e2e/e2e_fundatie_17_5_F7.py frontend_test/e2e/e2e_lot72_facturi.py frontend_test/e2e/e2e_pozitii_validate.py
+durata_istoric frontend_test/e2e/e2e_ajutor_17_5_R2.py 19 docs/dovezi/17_5_Z9/baza.json
 durata_istoric frontend_test/e2e/e2e_ferestre_firma_17_5_N.py 140 docs/dovezi/17_5_Z9/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F7.py 52 docs/dovezi/17_5_Z9/baza.json
+durata_istoric frontend_test/e2e/e2e_lot72_facturi.py 54 docs/dovezi/17_5_Z9/baza.json
+durata_istoric frontend_test/e2e/e2e_pozitii_validate.py 125 docs/dovezi/17_5_Z9/baza.json
 fisiere_permise:
   DECIZII.md
   DEFICIENTE.md
@@ -33,6 +37,10 @@ fisiere_permise:
   docs/dovezi/17_5_R2/texte_ajutor_revizuite_final_17_5_R2.txt
   docs/dovezi/17_5_Z1/ (nou)
   frontend_test/e2e/e2e_ferestre_firma_17_5_N.py
+  frontend_test/e2e/e2e_ajutor_17_5_R2.py
+  frontend_test/e2e/e2e_fundatie_17_5_F7.py
+  frontend_test/e2e/e2e_lot72_facturi.py
+  frontend_test/e2e/e2e_pozitii_validate.py
   frontend_test/e2e/e2e_lot11_w2.py
   frontend_test/e2e/e2e_lot12_emit.py
   frontend_test/e2e/e2e_lot12_fe3.py

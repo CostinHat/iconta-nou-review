@@ -2716,7 +2716,7 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
     { titlu: "Re\u021bete (HoReCa)", desc: "Re\u021betar: ingrediente \u0219i cantit\u0103\u021bi pe por\u021bie", strat: "retete", fn: (c, n) => importReteteFirma(c, n, firma) },
     // [15.1-E4] „Audit de preluare” (coerența internă a pachetului preluat) stă în Control fiscal al firmei; catalogul căutării îl pune în Import date, deci și aici există intrarea
     { titlu: "Audit de preluare", desc: "Coerența internă a pachetului preluat", strat: "audit_preluare", fn: async (corp, nav) => {
-        const { ecranAuditPreluare } = await import("./control_verdict.js?v=bc5e358fc2");
+        const { ecranAuditPreluare } = await import("./control_verdict.js?v=f12d5e8db3");
         ecranAuditPreluare(corp, nav, firma);
       } },
   ];

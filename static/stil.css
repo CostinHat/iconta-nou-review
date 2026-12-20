@@ -2624,6 +2624,13 @@ select.camp-invalid, textarea.camp-invalid { border-color: #a3231c !important; }
 /* [DS cap.6 v2.95, deficiența 410] „NU s-a salvat” lângă butonul apăsat, cu lista câmpurilor (fiecare cu trimitere) — api.refuzSalvare */
 .refuz-salvare { margin: 6px 0; padding: 8px 12px; border: 1px solid var(--rosu); border-radius: 6px; background: var(--rosu-fundal);
   color: #a3231c; font-size: var(--text-mic); line-height: 1.45; }
+/* În fereastra de emitere, refuzul și butonul lui rămân alăturate și pe ecranul lat. */
+.fereastra:has(#em-emite) .refuz-salvare {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline-start: auto;
+  box-sizing: border-box;
+}
 .refuz-salvare-lista { margin: 4px 0 0; padding-left: 18px; font-weight: 400; }
 .refuz-salvare-lista .btn-link { font-weight: 600; color: #a3231c; text-decoration: underline; padding: 0; }
 /* [lotul 13, 515] motivul refuzului de lângă buton stă chiar în casetă, ca text (o propoziție), nu ca trimitere; pe rândurile lui */

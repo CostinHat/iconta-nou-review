@@ -340,6 +340,9 @@ def _fill(pg, data, scadenta):
     except BrowserTimeout:
         pg.locator(TOP + '.em-linie').first.get_by_role('radio', name='21%', exact=True).click()
         pg.wait_for_function("s=>document.querySelector(s)?.value==='21'", arg=cot, timeout=8000)
+    pg.locator(TOP + 'button[data-fila="tva"]').click()
+    pg.select_option(TOP + "#em-judet", "B")
+    pg.locator(TOP + 'button[data-fila="factura"]').click()
     pg.locator(TOP+"#em-scadenta").fill(scadenta)
     _frame(pg)
 

@@ -59,11 +59,15 @@ def test_def_304_refuzul_clientului_vechi_dispare_si_vine_inaintea_intrebarii(pa
     pg = patron.pg
     pg.fill("#em-cui", "14399840")
     pg.fill("#em-nume", "DANTE INTERNATIONAL SA")
+    pg.fill("#em-adresa", "Șos. Virtuții 148, București")
     pg.select_option("#em-l0-articol", label=pg.locator("#em-l0-articol option", has_text=firma_cv["marfa"]).first.inner_text())
     pg.fill("#em-l0-cantitate", "1")
     pg.fill("#em-l0-pret_unitar", "10")
     pg.select_option("#em-l0-cota", "0")
     pg.wait_for_selector("#em-l0-categorie", state="visible", timeout=10000)
+    pg.click('button[data-fila="tva"]')
+    pg.select_option("#em-judet", "B")
+    pg.click('button[data-fila="factura"]')
     pg.select_option("#em-l0-categorie", "livrare_ic")
     pg.click("#em-emite")
     pg.wait_for_function("() => [...document.querySelectorAll('.msg-eroare')].some((m) => m.innerText.includes('țara clientului: RO'))",

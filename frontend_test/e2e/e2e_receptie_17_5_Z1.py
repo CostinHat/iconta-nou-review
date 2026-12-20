@@ -71,7 +71,7 @@ def test_formular_gol_arata_motivul(pagina,card,pasi,selector):
     b=w.locator(selector)
     b.wait_for()
     assert inactiv(b), (card,b.inner_text())
-    assert "completeaz" in w.inner_text().casefold(), w.inner_text()
+    expect(w).to_contain_text(re.compile("completeaz", re.I))
     if card in ("centrecost","registratura","planconturi"):
         cerute={"centrecost":[("#cc-nume","Centru sintetic")],
                 "registratura":[("#rg-desc","Document sintetic")],
@@ -155,7 +155,7 @@ def test_AC814_ajutor_client(pagina,complet):
 
 
 def formular_special(pagina,tip):
-    an={"D130":2015,"D393":2022,"D399":2020}.get(tip,2026)
+    an={"D101G":2025,"D108":2025,"D120":2025,"D130":2015,"D393":2022,"D399":2020}.get(tip,2026)
     w=declaratie(pagina,tip.lower(),an)
     alegere=w.locator("#dec-sp-rasp")
     if alegere.input_value()!="true":
@@ -328,6 +328,7 @@ def test_AC813_renunta_dimensiune_secundara(pagina,dim):
     pagina.set_viewport_size(dict(width=dim[0],height=dim[1]))
     w=deschide(pagina,"acces",["#ac-btn-invita"],"F3 Intracomunitar SRL")
     b=w.locator("#ac-renunta")
+    expect(b).to_have_accessible_name("Renunță la invitație")
     expect(b).to_be_visible()
     pagina.evaluate("() => new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)))")
     latime,zona=b.evaluate("e=>[e.getBoundingClientRect().width,e.closest('.fereastra-corp').getBoundingClientRect().width]")
@@ -473,7 +474,7 @@ def test_AC601_recipisa_si_data_pe_rand_independent(pagina,stare):
     if stare in ("data","ambele"):data.fill("2026-09-10")
     if stare in ("recipisa","ambele"):rec.fill("R-2026-08-test")
     marcaje=[(x.get_attribute("id"),x.get_attribute("aria-label") or x.evaluate("e=>Array.from(e.labels||[],l=>l.textContent).join(' ')")) for x in (data,rec)]
-    assert inactiv(btn)==(stare!="ambele"),(cheie,stare,btn.inner_text())
+    assert inactiv(btn)==(stare not in ("data","ambele")),(cheie,stare,btn.inner_text())
     assert inactiv(deschide_rand.nth(alt).locator("xpath=ancestor::tr[1]").locator(".cf-extern-salveaza"))
     assert all(i and w.locator('[id="'+i+'"]').count()==1 and cheie[0].lower() in et.lower() and cheie[1] in et for i,et in marcaje),marcaje
     assert "data" in marcaje[0][1].lower() and "recipis" in marcaje[1][1].lower()
@@ -580,7 +581,7 @@ def test_AC592_randuri_si_modificare_pe_alta_fila(pagina,stare):
 
 
 @pytest.mark.parametrize("cod",("D101G","D106","D108","D119","D120","D130","D169","D169N","D213","D214","D393","D395","D397","D399","D401","D402","D403","D407"))
-def test_AC776_motiv_contabil_si_activare_din_date(pagina,cod):
+def test_AC776_motiv_contabil_si_activare_din_date(pagina,cod,record_property):
     from core import declaratii_speciale as sp
     from core.test_declaratii_speciale_17_5_K5 import _cazuri,_din_formular
     f=sp.SPECIALE[cod.lower()]
@@ -601,6 +602,30 @@ def test_AC776_motiv_contabil_si_activare_din_date(pagina,cod):
                 if x.evaluate("e=>e.tagName")=="SELECT":alege(w,"#"+x.get_attribute("id"),str(val))
                 else:x.fill(str(val))
     completeaza(date)
+    if cod in ("D101G", "D108", "D120"):
+        confirmare=w.get_by_role("checkbox",name="Confirm datele preluate")
+        assert initial_inactiv and "confirm" in motiv and "date" in motiv, (cod,motiv)
+        assert not confirmare.is_checked() and inactiv(b)
+        confirmare.check()
+        assert not inactiv(b), (cod,bara_motiv(w))
+        confirmare.uncheck()
+        assert inactiv(b) and "confirm" in bara_motiv(w).lower()
+        confirmare.check()
+        with pagina.expect_response(lambda r:r.request.method=="POST" and urlsplit(r.url).path.endswith("/declaratii/"+cod.lower()+"/valideaza"), timeout=150000) as cerere:
+            b.click()
+        raspuns=cerere.value
+        assert raspuns.ok,(cod,raspuns.status,raspuns.text()[:400])
+        rez=raspuns.json()
+        assert rez["stare"]=="valid" and rez["xml_b64"],(cod,rez.get("stare"),rez.get("erori"),rez.get("temei"))
+        import base64, hashlib
+        from xml.etree import ElementTree
+        xml=base64.b64decode(rez["xml_b64"], validate=True)
+        assert ElementTree.fromstring(xml).tag and not rez["erori"], rez
+        assert hashlib.sha256(xml).hexdigest()==rez["amprenta_xml"]
+        assert "DUKIntegrator" in rez["temei"], rez["temei"]
+        record_property("validator", rez["temei"])
+        record_property("xml_sha256", rez["amprenta_xml"])
+        return
     assert not inactiv(b),(cod,date,bara_motiv(w))
     # Mesajul contabil numește un câmp lipsă ori felul rândului, în limba interfeței.
     etichete=[c["eticheta"] for c in f["campuri"]]+[l["singular"] for l in f["liste"]]

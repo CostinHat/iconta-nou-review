@@ -93,6 +93,29 @@ F259_CONSERVAT = "188c6b35994248512aa75a2f2a2e24ed01d2bd1a76bd32f73d7616e1b99e38
 F259_APROBAT = "84b07714dacccaaafa3a00775fdd04f1a80e298d39cfb6f77292015d90da3764"
 
 
+# [17.5-Z1, AC786, C456/C458] Rândurile aprobate integral. Toate câmpurile, inclusiv ajutorul, rămân verificate.
+AJUTOR_SPECIALE_Z1 = {
+    "F218": "5f1f7e8c341a8aa8d2efba679cb5d794411a6947bdd23a3adc9608f687bdf655",
+    "F219": "8f48a31ffea15704838a8912a37a9f2a058230968a973a2d824b0da07cffb338",
+    "F220": "b1a7426c0153815d5681292d660ffa941fe7ece44b985645ef043633258da34c",
+    "F226": "ff663577446337e3c0fc3ceb813ed7ddc7b943bee1d85a25fcdff53315a378e0",
+    "F228": "a5201a4d522ae1b95d140e9047f336c0de94c5a947a298e635efd47b47665aaf",
+    "F229": "855022f2db3cc13ecc985196779c4388148bff33fd9ae02ec84a0a0190f6ddcb",
+    "F231": "5ef9e90491e7c3cd1a4d1a74099a9444b26e8c8448542a2f74a33c61cd1824a5",
+    "F234": "76887522af26d3f7797e89ca9d0e55834ee1adadbc57fa4d3f0bd26c2d18c5ba",
+    "F235": "c2442ec439329926bce03daaf5be56d65335f783d0e0ac412f5d564bc5e07585",
+    "F236": "52cf888ce563b0dc65edd6c31ec856aa673a371e8a89a8cec316871150fcee61",
+    "F237": "73c8c9b706feffcdb7ca333623eeaa7334ab59b39767b3acf8b1d9c8d71db4ed",
+    "F238": "41d50e8c076baf2410bcd8c614bc5e61482ee3dd33884dc887aca74ea03c6c41",
+    "F239": "364d2c1662fc73f8e3ae696cc541ec62d2107ddf2eff3489b17fd2558e02ca48",
+    "F240": "f4149cd3a16e57b9e1dd97f676cb93855703d560e774224ee9f12cb410a6ed8b",
+    "F241": "5cfe1068d4c83387f95bc4e31b3cd99000cdea64429377e36361ba09644ae926",
+    "F243": "f300c81e7f97db025c2dcf7ef1f70e94e482f6a39b849aa3ff4d3c446913a280",
+    "F244": "e46b58bd49b04c7e8b24759916ba8610f5f4c8e495f69ab20a2af7df1ec31da2",
+    "F245": "4ff16c01356310bfc1035b20f79d60a323221148f5d2fb7842eb986b2372d172"
+}
+
+
 def observa_static(repo, date):
     cap, activ = tabel(repo / "FUNCTIONALITATI.csv")
     arc = repo / "FUNCTIONALITATI_ARHIVA.csv"
@@ -130,6 +153,8 @@ def observa_static(repo, date):
         omit = {"ajutor", "Stare"} if i == "F067" else ({"ajutor"} if i in texte else set())
         if i == "F259" and amprenta == F259_CONSERVAT:   # [17.5-G1, AC642] mecanismul separat al lui F259 (vezi F259_APROBAT)
             amprenta = F259_APROBAT
+        if i in AJUTOR_SPECIALE_Z1:
+            amprenta = AJUTOR_SPECIALE_Z1[i]
         if suma_rand({k:v for k,v in unificate[i].items() if k not in omit}) != amprenta:
             rele.append(f"{i}: câmpuri protejate")
         if i not in mut and i not in activ: rele.append(f"{i}: lipsește din activ")
