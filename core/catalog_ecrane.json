@@ -9333,6 +9333,9 @@
     "cuvinte": [
      "D318",
      "Cerere de rambursare a TVA pentru persoane impozabile stabilite în România, depusă în alt stat membru"
+    ],
+    "surse_actiuni": [
+     "declaratii.js|randeazaFormularD318|control|#d318-preia"
     ]
    },
    {
