@@ -1,0 +1,7 @@
+{
+  "lot": "17.5-Z10",
+  "fisier": "core/migrare_17_5_z1.py",
+  "digest": "6b328f975e091817a137d3abdc2ee4442c66698d71598424fa720dd4838c1173",
+  "tabel": "facturi",
+  "coloana": "status"
+}

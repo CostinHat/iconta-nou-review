@@ -34,6 +34,14 @@ acum ascunde asta.* **Verificat în tot repo-ul — răspunsul e mai fin decât 
 
   - **TRANZIȚIE nu există.** Niciun `UPDATE ... SET status='emisa'` pe `facturi`, nicăieri — nici în
     UI, nici în import, nici în e-Factura (`spv_receive` scrie doar `descarcata` / `ciorna`).
+    **[RECTIFICAT — observat 15.12.2026, consemnat 21.12.2026, 17.5-Z10 · AC674]** Afirmația de mai sus, păstrată
+    ca citat istoric, nu mai e exactă: `core/repo_facturi.py::marcheaza_emisa` (`UPDATE … SET status='emisa'`) are un
+    apelant executabil, `core/uc_tenants.py::factura_recunoaste` (ruta POST `/tenants/{id}/facturi/{id}/recunoaste`,
+    dreptul PREGATI): numai o factură emisă importată în starea `de_recunoscut`, după `contabilizeaza(automat=True)`,
+    trece în `emisa`, în aceeași tranzacție cu nota. Facturile `de_preluat` nu intră pe această ramură. Din 17.5-Z10
+    toate căile de emitere scriu `emisa` (decizia R14 din 23.08.2026: supraviețuiește `emisa`), iar facturile vechi
+    `de_preluat` din perioade deschise se convertesc o singură dată prin migrarea declarată `core/migrare_17_5_z1.py`;
+    cele din luni blocate rămân `de_preluat` și declarabile (decizia de mai jos rămâne în vigoare pentru ele).
   - **DAR `emisa` se produce la CREARE, în cealaltă funcție:** `facturi_api.creeaza_factura` are
     `status="emisa"` implicit (7 apelanți), iar modelul `FacturaIn` (`main.py:811`) la fel;
     `emite_factura` are `de_preluat` (6 apelanți).
