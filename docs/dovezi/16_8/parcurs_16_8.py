@@ -84,6 +84,7 @@ def ruleaza(pagina, ctx):
     firma(pg)
     pg.click("#fa-declaratii")
     pg.locator("li.ds-lista-rand", has_text="D104").first.click()
+    pg.locator('#dec-sp-intrebare [data-valoare="true"]').click()
     pg.click("#dec-continua")
     pg.wait_for_selector("#d104-regen", state="attached", timeout=30000)
     pas("i")

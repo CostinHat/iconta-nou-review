@@ -977,7 +977,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     const idsCiorna = opCurenta.campuri.map((c) => `op-${c.nume}`);
     let pastrare = null;
     incarcaCote().then(() => {
-      pastrare = ciornaFormular(corp, "iconta_ciorna_op_" + opCurenta.cheie, idsCiorna, { tenantId: t.id, formular: "op_" + opCurenta.cheie });
+      pastrare = ciornaFormular(formularCiorna, "iconta_ciorna_op_" + opCurenta.cheie, idsCiorna, { tenantId: t.id, formular: "op_" + opCurenta.cheie });
       if (pastrare.refacuta) dupaRefacere();
       pastrare.gata.then((r) => { if (r) dupaRefacere(); });
     });
@@ -1119,12 +1119,29 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     });
     // [lotul 13, 508 / 511] listele din datele firmei: obiectele de inventar (după operație), facturile emise neîncasate
     const listeDate = [...corp.querySelectorAll(".op-lista-date")];
-    const cerereListe = ultimaCerere();   // [lotul 13] o încărcare veche nu se scrie peste una nouă
     // [17.5-F14, AC247 (i)] beneficiarul și contul creanței ale acordării: lista goală nu se ascunde cu motivul într-o opțiune nevăzută (cadru.js pune lista
     // fără variante în `alegere-sursa`); motivul ei se citește în locul câmpului, în același `.camp` (`stare-goala stare-goala--inline`), iar selectul se
     // ascunde. Cu variante, motivul dispare și alegerea se face prin piesa DS a aceluiași select (grup de butoane; lista cu căutare la texte lungi), fără
     // nicio variantă aleasă dinainte, nici când e una singură (cadru ar fi pus-o singur, `alegereText`); selectul își păstrează id-ul și valoarea goală.
     const LISTE_CU_MOTIV = new Set(["asociat_la_data", "cont_creanta"]);
+    // Ciorna poate sosi înaintea opțiunilor. Un select HTML pierde valoarea setată
+    // dacă opțiunea încă nu există. Păstrăm cheia până o confirmă lista curentă.
+    const selectiiInAsteptare = new Map();
+    const formularCiorna = opCurenta.cheie !== "asociati" ? corp : {
+      addEventListener: (...args) => corp.addEventListener(...args),
+      querySelector(selector) {
+        const el = corp.querySelector(selector);
+        if (!el || !LISTE_CU_MOTIV.has(el.dataset.ce)) return el;
+        return {
+          get value() { return el.value || selectiiInAsteptare.get(el) || ""; },
+          set value(v) {
+            selectiiInAsteptare.set(el, v);
+            el.value = v;
+          },
+        };
+      },
+    };
+    const cereriListe = new Map();
     const puneListaCuMotiv = (sel, html, motiv) => {
       const camp = sel.closest(".camp");
       let m = camp && camp.querySelector(":scope > .stare-goala[data-lista-goala]");
@@ -1156,8 +1173,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
       if (text) { text.textContent = motiv; text.hidden = !motiv; }
     };
     const incarcaListe = async () => {
-      const actuala = cerereListe();
-      for (const sel of listeDate) {
+      await Promise.all(listeDate.map(async (sel) => {
         const op = (corp.querySelector("#op-operatie") || {}).value || "";
         let url = null, gol = "", eticheta = null;
         if (sel.dataset.ce === "cont_trezorerie") {
@@ -1166,7 +1182,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           eticheta = (c) => `${esc(c.cont)} ${esc(c.denumire || "")}`;
         } else if (sel.dataset.ce === "obiect") {
           const stare = op === "dare_folosinta" ? "magazie" : op === "scoatere" ? "folosinta" : "";
-          if (!stare) { arataMotivLista(sel, ""); sel.innerHTML = `<option value="">— alege întâi operația —</option>`; continue; }
+          if (!stare) { ultimaCerere(sel)(); cereriListe.delete(sel); arataMotivLista(sel, ""); sel.innerHTML = `<option value="">— alege întâi operația —</option>`; return; }
           url = `/tenants/${t.id}/operatiuni-date?ce=obiecte&tip=${stare}`;
           gol = stare === "magazie" ? "Niciun obiect intrat și nedat în folosință (intrarea cu nota validată)" : "Niciun obiect dat în folosință (nota validată) și nescos";
           eticheta = (o) => `${esc(o.denumire)} · ${bani(o.valoare)} lei · intrat ${esc(o.data)}`;
@@ -1177,7 +1193,12 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           eticheta = (a) => `${esc(a.nume)} · ${esc(String(a.cota))}%`;
         } else if (sel.dataset.ce === "cont_creanta") {   // [17.5-F12, 501.4] conturile potrivite relației, termenului și dobânzii documentate
           const v = (id) => (corp.querySelector(id) || {}).value || "";
-          if ((corp.querySelector("#op-fel") || {}).value !== "acordare") { sel.innerHTML = `<option value="">— alege întâi sensul —</option>`; continue; }
+          if ((corp.querySelector("#op-fel") || {}).value !== "acordare") {
+            ultimaCerere(sel)();
+            cereriListe.delete(sel);
+            puneListaCuMotiv(sel, '<option value=""></option>', "Alege întâi sensul");
+            return;
+          }
           url = `/tenants/${t.id}/operatiuni-date?ce=conturi_creanta&data=${encodeURIComponent(v("#op-data") || dataIso())}&relatie=${encodeURIComponent(v("#op-relatie"))}`
             + `&dobanda=${encodeURIComponent(v("#op-dobanda_contract"))}&scadenta=${encodeURIComponent(v("#op-scadenta"))}`;
           gol = "Alege relația, dobânda și scadența: contul potrivit apare după ele";
@@ -1187,12 +1208,33 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           gol = "Nicio factură emisă neîncasată";
           eticheta = (f) => `${esc(f.document)} · ${esc(f.partener || "")} · sold ${bani(f.sold)} lei${f.zile == null ? " · fără scadență" : f.zile > 0 ? ` · ${cate(f.zile, "zi", "zile")} de la scadență` : f.zile < 0 ? ` · scadentă peste ${cate(-f.zile, "zi", "zile")}` : " · scadentă azi"}`;
         }
+        // Fiecare listă depinde de alte câmpuri. Un răspuns vechi nu poate
+        // actualiza nici opțiunile, nici motivul de refuz al unei cereri noi.
+        const cuMotiv = LISTE_CU_MOTIV.has(sel.dataset.ce);
+        if (cuMotiv && cereriListe.get(sel)?.url === url) {
+          const dorita = selectiiInAsteptare.get(sel);
+          if (dorita && cereriListe.get(sel).incarcata) {
+            if ([...sel.options].some(o => o.value === dorita)) sel.value = dorita;
+            selectiiInAsteptare.delete(sel);
+          }
+          return;
+        }
+        const cerere = { url, incarcata: false };
+        cereriListe.set(sel, cerere);
+        const actuala = ultimaCerere(sel)();
+        if (cuMotiv) {
+          if (sel.value) selectiiInAsteptare.set(sel, sel.value);
+          puneListaCuMotiv(sel, '<option value=""></option>', "Se încarcă…");
+        }
         try {
           const r = await api.get(url);
           if (!actuala()) return;
+          if (!sel.isConnected) return;
           const xs = (r && (r.obiecte || r.facturi || r.conturi || r.asociati)) || [];
           // [lotul 13] alegerea omului rămâne aleasă când lista se reîncarcă (data sau operația schimbată) și elementul e tot acolo
-          const ales = sel.value;
+          cerere.incarcata = true;
+          const ales = selectiiInAsteptare.get(sel) || sel.value;
+          selectiiInAsteptare.delete(sel);
           const optiuni = `<option value="" data-alege>— alege —</option>` + xs.map((x) => `<option value="${esc(x.id)}">${eticheta(x)}</option>`).join("");
           if (LISTE_CU_MOTIV.has(sel.dataset.ce)) puneListaCuMotiv(sel, xs.length ? optiuni : `<option value=""></option>`, xs.length ? "" : gol);
           else {
@@ -1202,13 +1244,15 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           if (ales && [...sel.options].some((o) => o.value === ales)) sel.value = ales;
         } catch {
           if (!actuala()) return;
+          if (!sel.isConnected) return;
+          cereriListe.delete(sel);
           if (LISTE_CU_MOTIV.has(sel.dataset.ce)) puneListaCuMotiv(sel, `<option value=""></option>`, "Lista nu s-a putut încărca — reîncearcă");
           else {
             sel.innerHTML = '<option value="" data-alege></option>';
             arataMotivLista(sel, "Lista nu s-a putut încărca — reîncearcă");
           }
         }
-      }
+      }));
     };
     if (listeDate.length) {
       ["#op-operatie", "#op-data", "#op-fel", "#op-relatie", "#op-dobanda_contract", "#op-scadenta"].forEach((id) => { const el = corp.querySelector(id); if (el) el.addEventListener("change", incarcaListe); });

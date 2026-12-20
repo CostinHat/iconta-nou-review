@@ -185,7 +185,7 @@ def test_AC446_audit3_garda_serviciului_la_generare(firma,tip,rol,alegere):
             assert rol in str(refuz.value).casefold() and tip.upper() in str(refuz.value)
 
 
-def test_AC818_audit3_numar_pe_traseu_id_si_coloana_inexistenta(firma):
+def test_AC818_audit3_numar_pe_traseu_id_si_coloana_inexistenta(firma, tmp_path):
     import json
     from pathlib import Path
     from scripts.audit_cod_schema import audit,judeca,TRASEE
@@ -194,7 +194,8 @@ def test_AC818_audit3_numar_pe_traseu_id_si_coloana_inexistenta(firma):
         motiv=judeca(c,"SELECT coloana_inexistenta_ac818 FROM facturi")
         assert motiv and "coloana_inexistenta_ac818" in motiv,motiv
         rezultat=audit(cn,TRASEE,firma[1])
-    out=Path(os.environ["PROBE"]);out.mkdir(parents=True,exist_ok=True)
+    out = Path(os.environ.get("PROBE") or tmp_path)
+    out.mkdir(parents=True, exist_ok=True)
     (out/"AC818_trasee.json").write_text(json.dumps(rezultat,ensure_ascii=False,indent=2))
     assert {t["nume"] for t in rezultat["trasee"]}==set(TRASEE)
     for t in rezultat["trasee"]:

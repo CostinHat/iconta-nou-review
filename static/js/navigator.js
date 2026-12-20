@@ -361,22 +361,6 @@ export function creeazaNavigator(radacina, desktopRandator) {
     e.preventDefault();
     _inchideActiva();
   });
-  // [17.5-Z7, AC802, C445] firma în lucru din bară se apasă și de la tastatură cât e deschisă o fereastră de lucru: Tab-ul ferestrei (api.js, cercul
-  // închis al dialogului) întoarce focusul de la ultimul control la primul (Shift+Tab: invers); în acel loc, între cele două capete, stă numele firmei.
-  // De pe firmă, Tab / Shift+Tab duc înapoi în fereastră (tot cercul din api.js). Un dialog de deasupra ferestrei (confirmarea) rămâne singur în cerc.
-  let _tabDin = null;
-  document.addEventListener("keydown", (e) => { if (e.key === "Tab") _tabDin = document.activeElement; }, true);
-  document.addEventListener("keydown", (e) => {
-    const din = _tabDin;
-    _tabDin = null;
-    if (e.key !== "Tab" || !e.defaultPrevented || !din || !radacina.classList.contains("firma-peste-fereastra")) return;
-    const firma = radacina.querySelector(".subbara [data-redeschide-firma]");
-    const ov = [...radacina.querySelectorAll(".fereastra-overlay:not(.fundal)")].pop();
-    const acum = document.activeElement;
-    if (!firma || !ov || acum === din || !ov.contains(din) || !ov.contains(acum)) return;
-    const urmeaza = Boolean(din.compareDocumentPosition(acum) & Node.DOCUMENT_POSITION_FOLLOWING);
-    if (urmeaza === e.shiftKey) firma.focus({ preventScroll: true });   // a trecut de la un capăt la celălalt (Tab: înapoi la primul; Shift+Tab: la ultimul)
-  });
   function randeazaFerestre() {
     // [15.1, 673.2 / 446.2] o fereastră mică (nota, confirmarea) stă PESTE fereastra de dedesubt, care rămâne vizibilă și inertă: nu apare ecranul
     // cabinetului în spatele ei. Fereastra de dedesubt e overlay-ul ei deja desenat (nu se redesenează: nicio cerere, niciun efect)
