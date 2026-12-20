@@ -2,7 +2,7 @@
 // grupurile formularului (Document, Furnizor / Client, Sume, Descriere), lățimea câmpului după rol (XS 9, S 16, M 38, L jumătate, XL
 // toată lățimea) și cardul-rezumat de un rând cu detaliile pliate. Dimensiunile sunt în stil.css (`.ds-*`); aici stă numai alegerea
 // clasei, ca ecranele să nu mai aleagă singure lățimi și grupuri.
-import { esc, focusFaraSalt, cate, minusReal } from "./api.js?v=4333feadfe";
+import { esc, focusFaraSalt, cate, minusReal, inactiv, activ } from "./api.js?v=c840d2e2af";
 
 // AC336. Conversia în tabel și învelirea lui într-o zonă derulabilă păstrează elementul activ.
 export function mutaPastrandFocusul(parinte, element) {
@@ -697,6 +697,9 @@ export function carduriDSAplica(corp) {
     }
     const sp = el.querySelector(":scope > .ds-rezumat-text");
     if (!sp) continue;
+    // [17.5-Z1, AC577] ruptura de rând (`<br>`) din textul cardului desparte propoziții și temeiuri: pe linia unică a cardului (unde nu se poate
+    // rupe) și în „detalii” devine un spațiu, nu lipire („…a proceselor-verbale. Lege 82/1991 art.20 OMFP 2634/2015”); pentru toate cardurile
+    for (const br of sp.querySelectorAll("br")) br.replaceWith(" ");
     // textul de pe linia vizibilă: întreg dacă încape în 90 de caractere; altfel tăiat cu „…” (CSS), întreg sub „▾ detalii”
     const intreg = _txt(sp.textContent);
     sp.title = intreg;
@@ -866,4 +869,22 @@ export function insereazaFragmentUnic(tinta, pozitie, html) {
   else if (pozitie === "afterbegin") tinta.prepend(frag);
   else if (pozitie === "beforebegin") tinta.before(frag);
   else tinta.append(frag);
+}
+
+// [17.5-Z1, AC578 / AC579 / AC582–AC585 / AC595 / AC600 / AC604, mutată din firme.js] PIESA „garda formularului”, una pentru toate ecranele.
+// [17.5-F154, AC322] Butonul de salvare al unui formular de creare (Raport Z, NIR nou, Salariat nou) urmează aceleași condiții ca salvarea, la
+// deschidere, la orice `input` / `change` și la refacerea ciornei (`actualizeaza` întors): inactiv pe formularul incomplet, cu motivul
+// „Completează: …” care numește câmpurile (mecanismul unic `inactiv()`: clicul pe el nu trimite nimic), activ când formularul e valid.
+// `lipsuri()` -> denumirile câmpurilor lipsă, în ordinea din ecran. Handlerul salvării rămâne plasa (serverul, autoritar).
+export function urmaresteCompletarea(corp, buton, lipsuri) {
+  const actualizeaza = () => {
+    if (!buton.isConnected) return;
+    const l = lipsuri();
+    if (l && l.motiv) inactiv(buton, l.motiv);   // [17.5-L2, AC571] o cale închisă (nu un câmp de completat): motivul ei, întreg
+    else if (l.length) inactiv(buton, "Completează: " + l.join(", "));
+    else activ(buton);
+  };
+  ["input", "change"].forEach((ev) => corp.addEventListener(ev, actualizeaza));
+  actualizeaza();
+  return actualizeaza;
 }

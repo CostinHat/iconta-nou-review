@@ -1,7 +1,7 @@
 // tari_partener.js — [lotul 12, C160] Țara partenerului unei facturi emise, spusă la fel pe ecranele care o cer („Emite factură”, șablonul
 // facturii recurente): lista țărilor (grupul UE OGLINDEȘTE core/d390.TARI_UE, ca încadrarea să coincidă cu backendul; codurile sunt cele
 // de TVA / VIES — Grecia = EL) și deducerea țării din codul fiscal (DS cap.17: dedusă, vizibilă și modificabilă). O singură sursă.
-import { esc } from "../api.js?v=4333feadfe";
+import { esc } from "../api.js?v=c840d2e2af";
 
 export const TARI_UE_JS = { AT:"Austria", BE:"Belgia", BG:"Bulgaria", CY:"Cipru", CZ:"Cehia",
   DE:"Germania", DK:"Danemarca", EE:"Estonia", EL:"Grecia", ES:"Spania", FI:"Finlanda",
@@ -37,6 +37,37 @@ function cuiNumericValid(c) {
   let s = 0;
   for (let i = 0; i < 9; i++) s += Number(corp[i]) * cheie[i];
   return ((s * 10) % 11) % 10 === Number(c.slice(-1));
+}
+
+/** [17.5-Z1, AC579 / AC424] CNP: 13 cifre și cifra de control (a 13-a; restul 10 -> 1), oglinda `core/identitate.valideaza_cnp`. O singură
+ *  definiție pentru fișa partenerului și pentru salariat (`firme.js::cnpValid` o folosește). */
+export function cnpCorect(c) {
+  if (!/^\d{13}$/.test(c)) return false;
+  const ponderi = [2, 7, 9, 1, 4, 6, 3, 5, 8, 2, 7, 9];
+  let suma = 0;
+  for (let i = 0; i < ponderi.length; i++) suma += Number(c[i]) * ponderi[i];
+  const rest = suma % 11;
+  return (rest === ponderi.length - 2 ? 1 : rest) === Number(c[12]);
+}
+
+/** [17.5-Z1, AC579 / AC424] Refuzul unui cod fiscal ROMÂNESC scris în fișa partenerului, înainte de salvare, cu textul serverului
+ *  (`core/identitate.motiv_cod_romanesc`, sursa unică): CUI cu sau fără „RO” (cifra de control, ultima), CNP (13 cifre, a 13-a). Golul
+ *  (persoana fizică fără cod) și codul cu prefixul altui stat nu se judecă aici. null = bun. */
+export function motivCodRomanesc(cod) {
+  const c = String(cod || "").replace(/\s+/g, "").toUpperCase();
+  if (!c) return null;
+  let cifre = c;
+  if (c.startsWith("RO")) {
+    cifre = c.slice(2);
+    if (!/^\d+$/.test(cifre)) return `Codul fiscal ${c} nu e un CUI românesc: după „RO” urmează numai cifre.`;
+  } else if (/^\d+$/.test(c)) {
+    if (c.length === 13 && c[0] !== "0") {
+      return cnpCorect(c) ? null : `CNP-ul ${c} nu e valid: cifra de control (a 13-a) nu se potrivește cu celelalte cifre. Verifică CNP-ul în actul de identitate.`;
+    }
+  } else return null;
+  if (cuiNumericValid(cifre)) return null;
+  if (/^\d{2,10}$/.test(cifre)) return `CUI-ul ${c} nu e valid: cifra de control (ultima cifră) nu se potrivește cu celelalte cifre. Verifică CUI-ul în certificatul de înregistrare al firmei.`;
+  return `CUI-ul ${c} nu e valid: un CUI are 2–10 cifre (are ${cifre.length}).`;
 }
 
 /** [712, 14.2] Motivul când țara aleasă nu e a codului fiscal (același verdict ca `core/tara_cod_fiscal.py`, care oprește emiterea):

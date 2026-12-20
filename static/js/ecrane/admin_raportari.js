@@ -7,7 +7,7 @@
 // [270d / C36, 15.10.2026] Cererile de import din alta aplicatie apar in „De la utilizatori”, cu aplicatia in titlu; fisierele
 // firului (capturi si exporturi) se arata si se descarca prin ruta autentificata, nu din /static.
 
-import { api, semnAjutor, esc, refuzPeRand, cate, arataMesaj, ALEGE } from "../api.js?v=4333feadfe";
+import { api, semnAjutor, esc, refuzPeRand, cate, arataMesaj, ALEGE } from "../api.js?v=c840d2e2af";
 import { fisiereHTML, legaFisiere } from "./raporteaza.js?v=d17e3dd06e";
 
 const LUNI = ["ian.","feb.","mar.","apr.","mai","iun.",

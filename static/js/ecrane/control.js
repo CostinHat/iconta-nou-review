@@ -2,11 +2,11 @@
 // Nivel 1: lista firmelor cu pastila colorata (verde/galben/rosu).
 // Nivel 2: click pe firma -> corpul verdictului, randat de control_verdict.js (renderer UNIC, DS cap.20).
 
-import { tabelDS } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1-D] lista firmelor pe tabelul DS
+import { tabelDS } from "../ds_piese.js?v=fb29c24463";   // [15.1-D] lista firmelor pe tabelul DS
 import { VERDICT_POZITIV } from "./verdict.js?v=fb322c8d48";  // [P13c] punctul unic de verdict
-import { api, esc, cate, semnAjutor } from "../api.js?v=4333feadfe";  /* esc_nc27 */
+import { api, esc, cate, semnAjutor } from "../api.js?v=c840d2e2af";  /* esc_nc27 */
 import { semaforPatruLumini, publicaSumarControl } from "./semafor.js?v=5f072d24c2";  // [125 + 224] aceleași patru lumini ca ale cardului
-import { CULORI, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=c3f17eae78";  // renderer unic al verdictului (DS cap.20)
+import { CULORI, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=bc5e358fc2";  // renderer unic al verdictului (DS cap.20)
 
 
 export async function randeazaControl(corp, nav, tidAuto) {

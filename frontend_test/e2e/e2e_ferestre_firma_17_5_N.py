@@ -107,9 +107,9 @@ JS_ET = r"""() => {
             neighbors.every(e => gap(rect(t),rect(m)) <= gap(rect(e),rect(m))+1),
       separat:!!t && !!m && !!primary && !overlap(rect(t),rect(m)) &&
                !overlap(rect(t),rect(primary)) && !overlap(rect(m),rect(primary)),
-      xml_activ:!!primary && primary===g && !primary.matches(':disabled,[aria-disabled="true"]') &&
+      xml_garda:!!primary && primary===g && primary.getAttribute('aria-disabled')==='true' &&
                 text(primary)==='Doar generează XML (manual)' && !!g &&
-                !g.matches(':disabled,[aria-disabled="true"]'),
+                !!f.querySelector('.fereastra-jos .fj-motiv #et-motiv-xml') && /^Completează pentru XML: /.test(text(f.querySelector('#et-motiv-xml'))),
       pozitii:{trimite:rect(t), motiv:rect(m), xml:rect(primary), bara:rect(foot)}
     }
   };
@@ -521,7 +521,9 @@ def _et_fara_drept(rele, s, unde):
     if not t or not g:
         rele.append("a.7 AC041 (%s): butoanele #et-trimite / #et-genereaza lipsesc" % unde)
         return
-    for key in ("aceeasi", "trimite_vizibil", "motiv_vizibil", "xml_vizibil", "vecin", "separat", "xml_activ"):
+    # [17.5-T] actualizat la AC586 (comanda 17.5-Z1 pct. 11; static/js/ecrane/etransport_ecran.js::stareXml): cu formularul gol, «Doar generează XML
+    # (manual)» rămâne singurul principal, dar e inactiv, cu motivul lui în bara de jos (`#et-motiv-xml`), lângă motivul SPV
+    for key in ("aceeasi", "trimite_vizibil", "motiv_vizibil", "xml_vizibil", "vecin", "separat", "xml_garda"):
         if not s["bara"][key]:
             rele.append(f"a.7 AC041 ({unde}): {key} — {s['bara']['pozitii']}")
     if t["text"] != "Trimite UIT în SPV" or g["text"] != "Doar generează XML (manual)":
@@ -603,11 +605,13 @@ def _etransport(rele, pg, parcurs, rezultate):
     if [c for c in cereri if c[0] == "POST"]:
         rele.append("a.7 AC041: clicul pe «Trimite UIT în SPV» inactiv a inițiat o cerere POST, interceptată și anulată: %s" % cereri)
     cereri.clear()
+    # [17.5-T] actualizat la AC586 (static/js/ecrane/etransport_ecran.js::stareXml): cu formularul gol, clicul pe «Doar generează XML (manual)» nu trimite
+    # nimic (zero cereri înainte de completare); motivul din bară numește ce lipsește
     gen = pg.locator(TOP + "#et-genereaza")
-    gen.click(timeout=10000)
+    gen.click(timeout=10000, force=True)
     pg.wait_for_timeout(2500)
-    if not [c for c in cereri if c[0] == "POST" and "etransport-xml" in c[1]]:
-        rele.append("a.7 AC041: «Doar generează XML (manual)» nu mai trimite cererea etransport-xml")
+    if [c for c in cereri if c[0] == "POST" and "etransport-xml" in c[1]]:
+        rele.append("a.7 AC586: «Doar generează XML (manual)» a trimis cererea etransport-xml cu formularul gol")
     # celelalte acoperiri ale stării SPV, pe răspunsuri simulate
     stari = [
         ("neacoperit", {"acoperire": "neacoperit", "conectat": True, "cui": "RO1", "mesaj": "Certificatul cabinetului nu are drept pe acest CUI."}, True),
@@ -721,6 +725,7 @@ def test_ferestre_firma_17_5_N(browser, capsys):
         _sectiune(rele, "Scadențar F1 (AC077)", _scadentar, pg, parcurs, rezultate)
         with capsys.disabled():
             _sectiune(rele, "Cartea mare F1 (AC050)", _cartea_mare, pg, parcurs, rezultate)
+        # [17.5-T] actualizat la AC586 (static/js/ecrane/etransport_ecran.js::stareXml): a.7 cere XML-ul manual inactiv, cu motiv, pe formularul gol
         _sectiune(rele, "e-Transport F1 (AC041)", _etransport, pg, parcurs, rezultate)
         _sectiune(rele, "Import salariați F5 (AC117, AC118)", _salariati, pg, parcurs)
     finally:

@@ -6,8 +6,10 @@
 // DS: cap.6 (asterisc pe obligatorii + ghidaj camp-ajutor + validari preventive cu
 // mesaj explicativ), cap.9 (.grila-doc), cap.3 (nav.setInapoi).
 // Apelare: randeazaDateFirma(corp, nav, tenantId, { inapoi })
-import { api, semnAjutor, arataMesaj, esc, eroareCamp, curataEroriCamp, dataRo, alegeDacaLipseste, focusFaraSalt, cate, confirmaCaseta, refuzPeRand, bani, arataRefuzul, numarCuSerie, atributeInactiv, numarRo, selectDaNu, cereAlegerile } from "../api.js?v=4333feadfe";
+import { api, semnAjutor, arataMesaj, esc, eroareCamp, curataEroriCamp, dataRo, alegeDacaLipseste, focusFaraSalt, cate, confirmaCaseta, refuzPeRand, bani, arataRefuzul, numarCuSerie, atributeInactiv, numarRo, selectDaNu, cereAlegerile } from "../api.js?v=c840d2e2af";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
+import { urmaresteCompletarea } from "../ds_piese.js?v=fb29c24463";   // [17.5-Z1] garda salvării, piesa comună
+import { motivCodRomanesc } from "./tari_partener.js?v=e18eadcd15";   // [17.5-Z1, AC592] CNP / CUI-ul asociatului, regula serverului
 
 // camp -> {eticheta, obligatoriu, ajutor}. Obligatoriile vin din validatoarele
 // declaratiilor (core/firma_profil_api.OBLIGATORII) - o singura sursa de adevar.
@@ -658,6 +660,20 @@ export async function randeazaDateFirma(corp, nav, tenantId, opt = {}) {
   _tvaToggle();
   _legaTvaIncasare(corp, nav, tenantId, opt);
   const asoc = _legaAsociati(corp, a);
+  // [17.5-Z1, AC602] Codul CAEN are 4 cifre: la ieșirea din câmp, codul scurt își spune motivul lângă câmp (legat de el, `aria-describedby`) și
+  // «Salvează» stă inactiv până la corectare; serverul refuză la fel (`firma_profil_api.salveaza_date`). Golul nu oprește salvarea (427).
+  const caen = corp.querySelector("#df-caen");
+  const motivCaen = () => { const s = caen ? caen.value.trim() : ""; return s && !/^\d{4}$/.test(s) ? `Codul CAEN are 4 cifre, din certificatul constatator (ai scris ${s}).` : ""; };
+  if (caen) caen.addEventListener("change", () => { const m = motivCaen(); if (m) eroareCamp(corp, "df-caen", m); });
+  // [17.5-Z1, AC592 / AC602] «Salvează» e inactiv, cu motivul în bara de jos, cât formularul are o valoare care nu se poate scrie: codul CAEN
+  // scurt sau un rând de asociat început și incomplet (numele, CNP-ul / CUI-ul, cota). Rândul neînceput (adăugat și lăsat gol) nu e un asociat
+  // și nu oprește salvarea altei file; serverul rămâne autoritar (suma 100%, dublurile)
+  urmaresteCompletarea(corp, corp.querySelector("#df-salveaza"), () => {
+    const l = [];
+    if (motivCaen()) l.push("Codul CAEN (4 cifre)");
+    if (asoc) l.push(...asoc.lipsuri());
+    return l.length ? { motiv: "Corectează înainte de salvare: " + l.join("; ") + "." } : [];
+  });
   // [lotul 12, 169] „Luna preluării” golită revine, la ieșirea din câmp, la propunere — nu rămâne „---------- ----” (luna goală în Chromium)
   const _lpIn = corp.querySelector("#df-luna_preluare");
   _lpIn.addEventListener("blur", () => { if (!_lpIn.value && _lpIn.dataset.propunere) _lpIn.value = _lpIn.dataset.propunere; });
@@ -957,11 +973,29 @@ function _legaAsociati(corp, a) {
       citeste(); model.splice(Number(b.dataset.asSterge), 1); randeaza();
     }));
     total();
+    tb.dispatchEvent(new Event("input", { bubbles: true }));   // [17.5-Z1] rândul adăugat / scos schimbă starea salvării (garda ascultă `input`)
   };
   tb.addEventListener("input", () => { citeste(); total(); });
   corp.querySelector("#as-adauga").addEventListener("click", () => { citeste(); model.push({ nume: "", cnp: "", cota: "", cota_beneficii: "" }); randeaza(); });
   randeaza();
   return {
+    // [17.5-Z1, AC592] ce lipsește rândurilor începute (cel neînceput, complet gol, nu e asociat): numele, CNP-ul / CUI-ul (corect, cu cifra de
+    // control), cota de capital (peste 0, cel mult 100%) și cota la beneficii scrisă (între 0 și 100%)
+    lipsuri() {
+      citeste();
+      const out = [];
+      model.forEach((r, i) => {
+        if (!(r.nume || r.cnp || r.cota || r.cota_beneficii)) return;
+        const l = [];
+        if (!r.nume) l.push("numele");
+        if (!r.cnp) l.push("CNP-ul / CUI-ul"); else if (motivCodRomanesc(r.cnp)) l.push("un CNP / CUI corect");
+        const c = numarRo(r.cota).valoare;
+        if (!r.cota || !(c > 0 && c <= 100)) l.push("cota de capital (peste 0, cel mult 100%)");
+        if (r.cota_beneficii) { const b = numarRo(r.cota_beneficii).valoare; if (!(b >= 0 && b <= 100)) l.push("cota la beneficii (între 0 și 100%)"); }
+        if (l.length) out.push(`asociatul de pe rândul ${i + 1} — ${l.join(", ")}`);
+      });
+      return out;
+    },
     dinFormular() {
       citeste();
       // un rând complet gol (cel pus din oficiu la o firmă fără asociați) nu e un asociat început: nu se trimite

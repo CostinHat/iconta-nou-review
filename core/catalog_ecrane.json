@@ -9116,13 +9116,14 @@
    {
     "fel": "declaratie",
     "tip": "d169n",
-    "titlu": "D169N — Declarație privind neconcordanțele dintre informațiile privind beneficiarii reali",
+    "titlu": "D169N — Neconcordanțe privind beneficiarul real al fiduciei",
     "unde": "Declarații › Declarații speciale",
     "acces": "declarații speciale",
     "modul": "core/d169n.py",
     "ruta_api": "POST /declaratii/d169n",
     "cuvinte": [
      "D169N",
+     "Neconcordanțe privind beneficiarul real al fiduciei",
      "Declarație privind neconcordanțele dintre informațiile privind beneficiarii reali"
     ],
     "surse_actiuni": [

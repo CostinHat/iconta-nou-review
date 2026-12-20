@@ -1,8 +1,8 @@
 // [operatiuni] Ecran generic "Operatiuni speciale" - condus de configuratie.
 // O operatiune noua = o intrare in REGISTRU (titlu, ruta, campuri), zero cod nou de ecran.
-import { api, ultimaCerere, activ, inactiv, dataRo, cate, cantitate, esc, bani, arataMesaj, semnAjutor, descarca, dataIso, stareNota, pasNota, eroareCamp, curataEroriCamp, dupaGenerare, noteGenerate, alegereButoane } from "../api.js?v=4333feadfe";
+import { api, ultimaCerere, activ, inactiv, dataRo, cate, cantitate, esc, bani, arataMesaj, semnAjutor, descarca, dataIso, stareNota, pasNota, eroareCamp, curataEroriCamp, dupaGenerare, noteGenerate, alegereButoane } from "../api.js?v=c840d2e2af";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
-import { formularGrupat, actualizeazaGrupe, cardRezumat, latimeCamp, listaCuCautare } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1] piesele formularului grupat
+import { formularGrupat, actualizeazaGrupe, cardRezumat, latimeCamp, listaCuCautare } from "../ds_piese.js?v=fb29c24463";   // [15.1] piesele formularului grupat
 import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748";   // [15.1, 725] F5 readuce fereastra
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";   // [15.1, 721] ciorna formularului, pe server
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */
@@ -664,7 +664,9 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         // [lotul 13, 631 / 670 b] moneda din lista facturii (`MONEDE`), nu scrisă de mână
         input = `<select id="op-${c.nume}" class="camp-input" aria-label="${esc(c.eticheta)}"><option value="" selected>— alege moneda —</option>${(c.cuRon ? ["RON"] : []).concat(MONEDE).map((m) => `<option value="${m}">${m === "RON" ? "RON (lei)" : m}</option>`).join("")}</select>`;
       } else if (c.tip === "data") {
-        input = `<input type="date" id="op-${c.nume}" class="camp-input" aria-label="${esc(c.eticheta)}">`;
+        // [17.5-Z1, AC589] data documentului se propune ca la Casă și Notă nouă: ziua de lucru (azi), modificabilă; celelalte date (hotărârea,
+        // faptul generator, scadența) sunt fapte de scris de om și pornesc goale. Garda lunii blocate rămâne a serverului și a refuzului de mai jos.
+        input = `<input type="date" id="op-${c.nume}" class="camp-input" aria-label="${esc(c.eticheta)}"${c.nume === "data" ? ` value="${ziAzi}"` : ""}>`;
       } else if (c.tip === "numar") {
         input = `<input type="number" step="0.01" id="op-${c.nume}" class="camp-input" aria-label="${esc(c.eticheta)}">`;
       } else {
@@ -807,7 +809,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=da13992482");
+      const { ecranJurnal } = await import("./firme.js?v=79a603e9d4");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -873,7 +875,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     };
     const btnSpre = corp.querySelector("#op-spre-emitere-buton");
     if (btnSpre) btnSpre.addEventListener("click", async () => {   // [C84] peste formular: „←” readuce operațiunea
-      const { randeazaEmitere } = await import("./emitere_ecran.js?v=56c43cb8b0");
+      const { randeazaEmitere } = await import("./emitere_ecran.js?v=fb748a8c2a");
       nav.deschide("Emite factură", (c2) => randeazaEmitere(c2, nav, t.id, { inapoi: () => nav.inapoi() }));
     });
     opCurenta.campuri.filter((c) => c.tip === "select").forEach((c) =>
@@ -881,6 +883,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     actualizeazaCond();
     // [15.1, 722 / 676.1] cota TVA: grup de alegere cu cotele legale la DATA documentului; o cotă inexistentă la data aceea nu se poate alege
     const selCota = [...corp.querySelectorAll(".op-cota-tva")];
+    let categoriiTi = null;
     const cerereCote = ultimaCerere();
     const incarcaCote = async () => {
       if (!selCota.length) return;
@@ -890,6 +893,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
       try {
         const n = await api.get(`/tenants/${t.id}/facturi/numerotare?data=${encodeURIComponent(data)}`);
         if (!actuala()) return;
+        categoriiTi = (n && n.taxare_inversa_categorii) || null;   // [17.5-Z1, AC424] pragurile art. 331, din aceeași citire
         const cote = (n && n.cote_permise) || [];
         selCota.forEach((x, i) => {
           const camp = x.closest(".camp");
@@ -930,13 +934,14 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         try {
           const r = await api.get(`/tenants/${t.id}/operatiuni-date?ce=aplicabilitate&op=${opCurenta.cheie}`);
           if (!actuala()) return;
-          if (!r || !r.motiv) { curat(); return; }
+          if (!r || !r.motiv) { curat(); verificaPrag(); return; }
           zonaRefuz.innerHTML = "";
           zonaRefuz.appendChild(cardRezumat({ text: titluRefuz, ton: "eroare", detalii: r.motiv }));
           // [AC424] cauza se spune o singură dată (în cardul de sus); lângă buton numai trimiterea la ea
           inactiv(btn, "Nota nu se poate genera: motivul e explicat în caseta de sus.");
           if (motivEl) motivEl.textContent = "Nota nu se poate genera: motivul e explicat în caseta de sus.";
         } catch { if (!actuala()) return; curat(); }
+        verificaPrag();
         return;
       }
       if (opCurenta.cheie !== "chirie" || !fel || !data) { curat(); return; }
@@ -947,13 +952,39 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         zonaRefuz.innerHTML = "";
         zonaRefuz.appendChild(cardRezumat({ text: "Firma aplică TVA la încasare: factura furnizorului se înregistrează în Facturi primite.", ton: "eroare",
           detalii: r.refuz, actiune: { eticheta: "Deschide Facturi primite", laClic: async () => {
-            const { primiteSPV } = await import("./facturi_ecran.js?v=c816aedc36");
+            const { primiteSPV } = await import("./facturi_ecran.js?v=c4b491e2a0");
             nav.deschide("Facturi primite", (c2) => primiteSPV(c2, nav, t.id, {}));
           } } }));
         inactiv(btn, "Nota nu se poate genera: factura se înregistrează în Facturi primite.");
         if (motivEl) motivEl.textContent = "Nota nu se poate genera: factura se înregistrează în Facturi primite.";
       } catch { if (!actuala()) return; curat(); }
     };
+    // [17.5-Z1, AC424] taxarea inversă internă sub pragul categoriei (sau după termenul ei) nu se aplică: refuzul se spune o singură dată, lângă
+    // «Valoare» (câmpul care îl corectează), înaintea oricărei cereri, iar «Generează nota» stă inactiv cu trimiterea la el (fără să repete
+    // fraza); pragul și termenul vin de la server (`facturi_api.taxare_inversa_categorii`, sursa `core/taxare_inversa.CATEGORII`)
+    const MOTIV_PRAG = "Taxarea inversă nu se aplică acestei facturi: motivul e scris la «Valoare».";
+    function verificaPrag() {
+      if (opCurenta.cheie !== "taxare_inversa" || !categoriiTi) return;
+      const cat = categoriiTi[(corp.querySelector("#op-categorie") || {}).value || ""];
+      const inp = corp.querySelector("#op-valoare");
+      const data = (corp.querySelector("#op-data") || {}).value || "";
+      const val = inp && inp.value !== "" ? Number(inp.value) : NaN;
+      let m = "";
+      if (cat && cat.expira && data && data > cat.expira) {
+        m = `Taxarea inversă pentru art. 331 alin. (2) lit. ${cat.lit}) s-a aplicat până la ${dataRo(cat.expira)}: factura se înregistrează în regim normal, cu TVA.`;
+      } else if (cat && cat.prag && Number.isFinite(val) && val < Number(cat.prag)) {
+        m = `Valoarea e sub pragul de ${bani(cat.prag)} lei/factură (art. 331 alin. (2) lit. ${cat.lit})): taxarea inversă nu se aplică, factura se înregistrează în regim normal, cu TVA.`;
+      }
+      const eroare = corp.querySelector('.msg-eroare[data-camp="op-valoare"]');
+      if (m) {
+        if (!eroare || eroare.textContent !== m) eroareCamp(corp, "op-valoare", m);
+        inactiv(btn, MOTIV_PRAG);
+      } else {
+        if (eroare && /pragul de|s-a aplicat până la/.test(eroare.textContent)) curataEroriCamp(inp.closest(".camp") || inp.parentElement);
+        if (btn.getAttribute("data-motiv-inactiv") === MOTIV_PRAG) activ(btn);
+      }
+    }
+    ["#op-categorie", "#op-valoare"].forEach((id) => { const e = corp.querySelector(id); if (e) e.addEventListener("change", verificaPrag); });
     const dataEl = corp.querySelector("#op-data");
     if (dataEl) dataEl.addEventListener("change", () => { incarcaCote(); verificaRefuz(); });
     const felEl = corp.querySelector("#op-fel");
@@ -1402,8 +1433,11 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         }
       } catch (e) {
         // [410] refuzul serverului care își numește câmpurile: fiecare lângă câmpul lui; restul, în zona formularului
-        const peCamp = ((e && e.erori_campuri) || []).filter((x) => eroareCamp(corp, x.camp, x.mesaj)).length;
-        arataMesaj(zona, (peCamp ? "Nota nu s-a generat: " : "") + (e.mesaj || e.message || "Nu s-a putut genera nota — verifică datele introduse și reîncearcă."), "eroare");
+        const ec = (e && e.erori_campuri) || [];
+        const peCamp = ec.filter((x) => eroareCamp(corp, x.camp, x.mesaj, { inRezumat: false })).length;
+        // [17.5-Z1, AC424] refuzul pus lângă câmpul lui nu se mai repetă în zona formularului: zona spune numai că nota nu s-a generat
+        const toatePeCamp = peCamp > 0 && peCamp === ec.length;
+        arataMesaj(zona, toatePeCamp ? "Nota nu s-a generat: corectează câmpul marcat." : (peCamp ? "Nota nu s-a generat: " : "") + (e.mesaj || e.message || "Nu s-a putut genera nota — verifică datele introduse și reîncearcă."), "eroare");
         // [lotul 13, 551 / 548] refuzul numește ecranul unde se repară (metoda de stoc -> Date firmă): butonul stă după caseta „NU s-a salvat”, nu în
         // zona ascunsă a mesajului (unde l-ar pune `api.js`) — ca la „Trimite în coadă” (`coada_trimite.actiuniRefuz`)
         const det = (e && e.detaliu && typeof e.detaliu === "object") ? e.detaliu : {};

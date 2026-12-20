@@ -7,13 +7,13 @@
 // [cap.24 batch 3b] randuri dinamice: model pozitional cu valori + re-randare integrala + stergere/rand (splice);
 // validarea per-linie o face BACKENDUL (facturi_api.linii_campuri_lipsa -> 422.campuri {camp,eticheta}); frontendul
 // NU mai filtreaza randuri si plaseaza erorile langa campul lor prin eroareCamp (cap.6 mecanism A).
-import { cardRezumat, rezumatHtml } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1, F-A.1] caseta SPV de după emitere
-import { api, ultimaCerere, pastreazaCampulActiv, arataMesaj, cate, bani, baniSemn, cursValutar, dataRo, esc, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, dataIso, cantitate, stocLaAlegere, confirmaCaseta, focusFaraSalt, aduInVedere, numarCuSerie, arataRefuzul, cereCompletate } from "../api.js?v=4333feadfe";
-import { inactiv, activ } from "../api.js?v=4333feadfe";   // [17.5-Q3, F172 / F252] starea butonului de emitere, cu motivul scris în bară de cadru
+import { cardRezumat, rezumatHtml } from "../ds_piese.js?v=fb29c24463";   // [15.1, F-A.1] caseta SPV de după emitere
+import { api, ultimaCerere, pastreazaCampulActiv, arataMesaj, cate, bani, baniSemn, cursValutar, dataRo, esc, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, dataIso, cantitate, stocLaAlegere, confirmaCaseta, focusFaraSalt, aduInVedere, numarCuSerie, arataRefuzul, cereCompletate } from "../api.js?v=c840d2e2af";
+import { inactiv, activ } from "../api.js?v=c840d2e2af";   // [17.5-Q3, F172 / F252] starea butonului de emitere, cu motivul scris în bară de cadru
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 import { textStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6, 275c] */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
-import { optiuniTara as _optiuniTara, taraDinCui, nepotrivireTara } from "./tari_partener.js?v=47a26608a6";   // [lotul 12, C160] sursa unică
+import { optiuniTara as _optiuniTara, taraDinCui, nepotrivireTara } from "./tari_partener.js?v=e18eadcd15";   // [lotul 12, C160] sursa unică
 import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";  // [lotul 07.10 pct.2] refuzul care trimite în alt ecran are buton spre el
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444] numele ANAF vs fișa clientului
 import { ciornaPeServer } from "../ciorna_formular.js?v=22572f14c3";   // [495] ciorna facturii pe server (transportul comun al ciornelor)
@@ -701,7 +701,10 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   inScad.addEventListener("input", () => { scadentaScrisa = true; });
   inScad.addEventListener("change", () => { scadentaScrisa = true; });
   corp.querySelector("#em-data").addEventListener("change", propuneScadenta);
-  corp.querySelector("#em-data").addEventListener("change", () => recalc());   // [lotul 10, 7g] altă dată a facturii, alt curs BNR
+  corp.querySelector("#em-data").addEventListener("change", () => recalc());
+  // [17.5-Z1, AC782] județul, țara și bifa persoanei fizice schimbă starea emiterii (modelul întreg, `recalc`)
+  ["#em-judet", "#em-tara", "#em-pf"].forEach((id) => { const e = corp.querySelector(id); if (e) e.addEventListener("change", () => recalc()); });
+  ["#em-cui", "#em-nume", "#em-adresa"].forEach((id) => { const e = corp.querySelector(id); if (e) e.addEventListener("input", () => recalc()); });   // [lotul 10, 7g] altă dată a facturii, alt curs BNR
   propuneScadenta();
   // [comanda Costin 05.10.2026 pct.4] seria se vede și se poate stabili: configurarea numerotării, într-o fereastră PESTE factură
   corp.querySelector("#em-schimba-serie").addEventListener("click", () =>
@@ -971,11 +974,31 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     const faraPret = monedaSel && monedaSel !== "RON" ? linii.findIndex(l => l.articol_id && (l.pret_unitar === "" || l.pret_unitar == null)) : -1;
     const motivPret = "Completează prețul în ";
     const motivCategorie = "Completează categoria «Fără TVA» la linia ";
+    // [17.5-Z1, AC782] starea «Emite factură» se calculează din întregul model, oricare filă e deschisă: câmpurile cerute ale formularului (și cele
+    // de pe fila ascunsă), moneda, prețul fiecărei linii și județul clientului român identificat prin cod (e-Factura și D394 îl cer; câmpul stă pe
+    // fila «Clasificare TVA și bon fiscal») — același motiv pe ambele file, în forma piesei („Completează: …”, cadru.js `_lipsuri`)
+    const motivModel = "Completează: ";
+    const clientRo = (corp.querySelector("#em-tara") || {}).value === "RO" && !((corp.querySelector("#em-pf") || {}).checked);
+    const lipsaModel = [];
+    for (const c of corp.querySelectorAll("#em-fila-factura [required], #em-fila-tva [required]")) {
+      if (c.disabled || String(c.value || "").trim()) continue;
+      const et = c.id && corp.querySelector(`label[for="${c.id}"]`);
+      lipsaModel.push(String(et ? et.textContent : c.getAttribute("aria-label") || "câmp obligatoriu").replace(/\*/g, "").replace(/\s+/g, " ").trim());
+    }
+    if (!monedaSel) lipsaModel.push("Moneda");
+    // linia începută (denumire sau articol) fără preț; o factură fără nicio linie începută cere linia; rândul gol lângă linii începute nu e încă
+    // o linie (îl judecă serverul, la emitere, ca înainte)
+    const incepute = linii.map((l, i) => [l, i]).filter(([l]) => l && (String(l.descriere || "").trim() || l.articol_id));
+    if (!incepute.length) lipsaModel.push("cel puțin o linie (denumirea și prețul)");
+    incepute.forEach(([l, i]) => { if (l.pret_unitar === "" || l.pret_unitar == null) lipsaModel.push(`prețul la linia ${i + 1}`); });
+    if (clientRo && !String((corp.querySelector("#em-judet") || {}).value || "").trim()) lipsaModel.push("județul clientului (fila «Clasificare TVA și bon fiscal»)");
     if (faraCategorie >= 0) {
       inactiv(btnEmite, motivCategorie + (faraCategorie + 1) + ".");
     } else if (faraPret >= 0) {
       inactiv(btnEmite, motivPret + monedaSel + " la linia " + (faraPret + 1) + ".");
-    } else if ([motivCategorie, motivPret].some(prefix => (btnEmite.dataset.motivInactiv || "").startsWith(prefix))) {
+    } else if (lipsaModel.length) {
+      inactiv(btnEmite, motivModel + lipsaModel.join(", ") + ".");
+    } else if ([motivCategorie, motivPret, motivModel].some(prefix => (btnEmite.dataset.motivInactiv || "").startsWith(prefix))) {
       activ(btnEmite);
     }
     let baza = 0, tva = 0, faraCota = 0;

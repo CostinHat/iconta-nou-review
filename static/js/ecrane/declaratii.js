@@ -6,8 +6,8 @@
 // pana la 15.07.2026 spunea "declaratia pare in regula" fara sa fi validat nimic,
 // iar asistentul trimitea in coada un XML nevalidat. Trei stari: valid/erori/gri.
 
-import { listaCuCautare, cardRezumat, tabelDS, semnalHtml, legaSemnale } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1, 722] lista cu căutare
-import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul, numarRo } from "../api.js?v=4333feadfe";
+import { listaCuCautare, cardRezumat, tabelDS, semnalHtml, legaSemnale } from "../ds_piese.js?v=fb29c24463";   // [15.1, 722] lista cu căutare
+import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul, numarRo, inactiv, activ } from "../api.js?v=c840d2e2af";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, deschideInCoada, legaturiNote } from "./coada_trimite.js?v=e98a682cd6";
 import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";   // [lotul 10, 431] refuzul care trimite la ce lipsește
 import { ciornaPeServer } from "../ciorna_formular.js?v=22572f14c3";   // [17.5-K5, AC436] răspunsul «Da»/«Nu», perioada și formularul declarației speciale, pe ciornă
@@ -15,7 +15,11 @@ import { sesiune } from "../sesiune.js?v=6c87afbac5";
 // [lotul 11, 440] numele câmpurilor din refuzul serverului -> id-ul de pe ecran (`pre` + nume), pentru `arataRefuzul` (toate erorile deodată)
 const _campuriCu = (e, pre) => Object.fromEntries(((e && e.erori_campuri) || []).map((c) => [c.camp, pre + c.camp]));
 // [ajutor_contextual] mapare tip declaratie -> ID functionalitate pentru semnul "?" dinamic
-const _DECL_AJUTOR = { d100:"F026", d101:"F027", d112:"F028", d205:"F029", d300:"F031",
+// [17.5-Z1, AC786] și declarațiile speciale, fiecare cu funcția ei (pasul 1 și titlul pasului 2): D101G F240, D106 F228, D108 F229, D119 F234, D120 F226,
+// D130 F231, D169 F241, D169N F235, D213 F236, D214 F237, D393 F218, D395 F219, D397 F220, D399 F243, D401 F238, D402 F239, D403 F244, D407 F245
+const _DECL_AJUTOR = { d101g:"F240", d106:"F228", d108:"F229", d119:"F234", d120:"F226", d130:"F231", d169:"F241", d169n:"F235", d213:"F236", d214:"F237",
+  d393:"F218", d395:"F219", d397:"F220", d399:"F243", d401:"F238", d402:"F239", d403:"F244", d407:"F245",
+  d100:"F026", d101:"F027", d112:"F028", d205:"F029", d300:"F031",
   d301:"F032", d390:"F033", d394:"F034", d406:["F035", "F036", "F037"], d710:"F192", d311:"F207", d307:"F217", d107:"F211", d177:"F210", d207:"F209", d212:["F030", "F246"], d230:"F208", d204:"F223", d216:"F225", d208:"F224", d603:"F233", d104:"F212", d114:"F230", d110:"F216", d398:"F242", d318:"F232" };
 
 const LUNI = ["ianuarie","februarie","martie","aprilie","mai","iunie",
@@ -537,7 +541,10 @@ function _stareFormularGol(corp) {
     || (fc.closest(".fereastra") || fc).querySelector('button[id$="-regen"]');
   if (!b) return;
   const gol = !!f && f[0]() && !_completateNeadaugate(corp).length;
-  if (gol) { b.setAttribute("aria-disabled", "true"); b.dataset.motivInactiv = f[1]; b.title = f[1]; }
+  // [17.5-Z1, AC776] formularul comun al declarațiilor speciale: același arbitru al butonului (`_spLipsuri`), cu motivul contabil în bara de jos
+  const sp = S.spec[S.tip] && corp.querySelector(`#dec-${S.tip}-form .dec-man-form`) ? _spLipsuri(S.spec[S.tip], _spValoriInitiale(S.spec[S.tip])) : [];
+  const motiv = gol ? f[1] : sp.length ? "Completează: " + sp.join(", ") + "." : "";
+  if (motiv) { b.setAttribute("aria-disabled", "true"); b.dataset.motivInactiv = motiv; b.title = motiv; }
   else if (b.dataset.motivInactiv) { b.removeAttribute("aria-disabled"); delete b.dataset.motivInactiv; b.title = ""; }
 }
 
@@ -924,7 +931,7 @@ function legaturiFacturi(zona, nav, tenantId, documente) {
   zona.appendChild(lista);
   lista.querySelectorAll("[data-factura]").forEach((b) => b.addEventListener("click", async () => {
     const d = documente[parseInt(b.dataset.factura, 10)];
-    const { deschideFactura } = await import("./facturi_ecran.js?v=c816aedc36");
+    const { deschideFactura } = await import("./facturi_ecran.js?v=c4b491e2a0");
     deschideFactura(nav, tenantId, d.factura_id);
   }));
 }
@@ -4106,12 +4113,18 @@ function randeazaFormularSpecial(corp, nav) {
     <p class="ecran-nota">Câmpurile marcate „din Date firmă” sunt preluate din profilul firmei alese; verifică-le și completează ce lipsește din documentele firmei.</p>
     <div class="dec-man-form" id="dec-sp-campuri">${f.campuri.map((c) => _spCamp(c, m[c.cheie], `dec-sp-${c.cheie}`, f)).join("")}</div>
     ${f.liste.map((l) => _spLista(l, m[l.cheie], l.cheie, f)).join("")}
-    <div class="dec-bara"><button type="button" class="buton-primar" id="dec-${f.cod}-regen" data-actiune="POST /declaratii/${f.cod}/valideaza">${esc(_etRegen())}</button></div>`;
+    <div class="dec-bara"><button type="button" class="buton-primar" id="dec-${f.cod}-regen" data-actiune-principala data-actiune="POST /declaratii/${f.cod}/valideaza">${esc(_etRegen())}</button></div>`;
+  // [17.5-Z1, AC776] «Generează» e singura acțiune principală a pasului 2 (în bara de jos; «+ Adaugă …» rămân acțiunile listelor, în formular) și
+  // e inactiv cât lipsesc datele fără de care declarația nu se poate genera: câmpurile obligatorii (din formular și din fiecare rând) și rândurile
+  // listelor cerute de generator (`declaratii_speciale.LISTE_CERUTE`: `minim`, `cand`); motivul numește câmpul sau felul rândului, în limba ecranului.
+  // Starea o ține arbitrul unic al butonului (`_stareFormularGol`)
+  const stareGenereaza = () => _stareFormularGol(corp);
   const scrie = (el) => {
     const randEl = el.closest("[data-sp-rand]");
     const tinta = randEl ? _spLa(m, randEl.dataset.spRand) : m;
     if (tinta) tinta[el.dataset.sp] = el.value;
     _spSalveaza(f.cod);
+    stareGenereaza();
   };
   zona.querySelectorAll("[data-sp]").forEach((el) => {
     el.addEventListener("input", () => scrie(el));
@@ -4142,6 +4155,27 @@ function randeazaFormularSpecial(corp, nav) {
     randeazaFormularSpecial(corp, nav);
   }));
   zona.querySelector(`#dec-${f.cod}-regen`).addEventListener("click", () => regenereaza(corp, nav));
+  stareGenereaza();
+}
+
+// [17.5-Z1, AC776] ce lipsește formularului special: câmpurile obligatorii goale (eticheta lor; în rânduri, cu felul și numărul rândului) și
+// listele cerute fără niciun rând („cel puțin un acționar”)
+function _spLipsuri(f, m) {
+  const out = [];
+  const gol = (o, c) => c.obligatoriu && !String((o || {})[c.cheie] == null ? "" : o[c.cheie]).trim();
+  const curata = (e) => String(e || "").replace(/\s*\(ZZ\.LL\.AAAA\)\s*/g, "").trim();
+  f.campuri.filter((c) => gol(m, c)).forEach((c) => out.push(curata(c.eticheta)));
+  const randuri = (l, rows) => (rows || []).forEach((r, i) => {
+    l.campuri.filter((c) => gol(r, c)).forEach((c) => out.push(`${curata(c.eticheta).toLowerCase()} (${l.singular} ${i + 1})`));
+    (l.subliste || []).forEach((sl) => randuri(sl, r[sl.cheie]));
+  });
+  f.liste.forEach((l) => {
+    const rows = m[l.cheie] || [];
+    const cere = l.minim && (!l.cand || String(m[l.cand.camp] == null ? "" : m[l.cand.camp]) === String(l.cand.valoare));
+    if (cere && rows.length < l.minim) out.push(`cel puțin un ${l.singular}`);
+    randuri(l, rows);
+  });
+  return out;
 }
 
 // corpul `manual` trimis generatorului: câmpurile completate (fără cele goale), listele cu rândurile lor

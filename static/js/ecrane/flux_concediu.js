@@ -1,7 +1,9 @@
 // [cm_flux_v1] Concediu medical — introducere certificat + calcul + lista.
 // Design System: cap.2 (form la buton), cap.4 (casete date), cap.1 (butoane), cap.5 (confirmaCaseta), cap.6 (mesaj succes).
 // Modul ES de sine statator. nav/t/sal vin ca parametri.
-import { api, semnAjutor, ultimaCerere, cate, esc, confirmaCaseta, dataRo, bani, baniCamp, pct, eroareCamp, curataEroriCamp, numarCuSerie, ALEGE, cereAlegerile, daNu, refuzPeRand, arataRefuzul, arataMesaj, selectDaNu, MESAJ_NUMAR_RO } from "../api.js?v=4333feadfe";
+import { api, semnAjutor, ultimaCerere, cate, esc, confirmaCaseta, dataRo, bani, baniCamp, pct, eroareCamp, curataEroriCamp, numarCuSerie, ALEGE, cereAlegerile, daNu, refuzPeRand, arataRefuzul, arataMesaj, selectDaNu, MESAJ_NUMAR_RO } from "../api.js?v=c840d2e2af";
+// [17.5-Z1, AC424] refuzul perioadei inverse a certificatului: un singur text, spus o singură dată
+const MESAJ_ORDINE_CM = "Data de sfârșit nu poate fi înaintea datei de început.";
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";  // [267, clasa] ciorna formularelor lungi de creare
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  // [lotul 13, 655] suma scrisă de om, prin `numarRo`
 // [lotul 11, 440] numele câmpurilor din refuzul serverului (`salariati_api.salveaza_concediu`, corpul cererii) -> id-ul de pe ecran
@@ -209,6 +211,18 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
     };
     zona.querySelector("#cm-inceput").addEventListener("change", recalcZile);
     zona.querySelector("#cm-sfarsit").addEventListener("change", recalcZile);
+    // [17.5-Z1, AC424] perioada inversată (sfârșitul înaintea începutului) se spune o singură dată, lângă «Data sfârșit» (câmpul care o corectează),
+    // la ieșirea din câmp și la apăsare (fără copie în caseta de lângă buton); corectată oricare dintre date, motivul pleacă
+    const verificaOrdinea = () => {
+      const di = zona.querySelector("#cm-inceput").value, ds = zona.querySelector("#cm-sfarsit").value;
+      const campSf = zona.querySelector("#cm-sfarsit");
+      const eroare = zona.querySelector('.msg-eroare[data-camp="cm-sfarsit"]');
+      if (di && ds && ds < di) {
+        if (!eroare || eroare.textContent !== MESAJ_ORDINE_CM) eroareCamp(zona, "cm-sfarsit", MESAJ_ORDINE_CM, { inRezumat: false });
+      } else if (eroare && eroare.textContent === MESAJ_ORDINE_CM) curataEroriCamp(campSf.closest("label") || campSf.parentElement);
+    };
+    zona.querySelector("#cm-inceput").addEventListener("change", verificaOrdinea);
+    zona.querySelector("#cm-sfarsit").addEventListener("change", verificaOrdinea);
     inpZile.addEventListener("input", avertizeazaZile);
     inpZile.addEventListener("blur", () => { if (!(inpZile.value || "").trim()) recalcZile(); });
     // ciorna refăcută cu date, dar fără zile: propunerea vine din intervalul ei (cifra din ciornă, dacă e, rămâne a omului)
@@ -270,7 +284,7 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
       const eC = [];
       if (!inceput) eC.push(["cm-inceput", "Completează data de început a concediului."]);
       if (!sfarsit) eC.push(["cm-sfarsit", "Completează data de sfârșit a concediului."]);
-      else if (inceput && sfarsit < inceput) eC.push(["cm-sfarsit", "Data de sfârșit nu poate fi înaintea datei de început."]);
+      else if (inceput && sfarsit < inceput) eC.push(["cm-sfarsit", MESAJ_ORDINE_CM]);
       if (!zile || zile < 1) eC.push(["cm-zile", "Zilele lucrătoare CM trebuie să fie cel puțin 1."]);
       if (Number.isNaN(ven6)) eC.push(["cm-ven6", MESAJ_NUMAR_RO]);
       else if (!ven6 || ven6 <= 0) eC.push(["cm-ven6", "Completează veniturile brute pe 6 luni (baza de calcul)."]);
@@ -287,7 +301,8 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
         if (!(zona.querySelector("#cm-serie-ini").value || "").trim()) eC.push(["cm-serie-ini", "Completează seria certificatului inițial al episodului (de pe certificatul de continuare)."]);
         if (!(zona.querySelector("#cm-numar-ini").value || "").trim()) eC.push(["cm-numar-ini", "Completează numărul certificatului inițial al episodului."]);
       }
-      if (eC.length || faraAlegere) { eC.forEach(([camp, mesaj]) => eroareCamp(zona, camp, mesaj)); return; }
+      // [17.5-Z1, AC424] perioada inversată stă numai lângă câmpul ei (o singură apariție); celelalte lipsuri intră și în caseta de lângă buton
+      if (eC.length || faraAlegere) { eC.forEach(([camp, mesaj]) => eroareCamp(zona, camp, mesaj, { inRezumat: mesaj !== MESAJ_ORDINE_CM })); return; }
 
       const inc = new Date(inceput);
       const payload = {

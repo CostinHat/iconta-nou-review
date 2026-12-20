@@ -17,9 +17,9 @@
 // însemna că n-a fost ce compara, sau că verificarea n-a rulat deloc. Ecranul le ține despărțite,
 // fiindcă exact aici se naște cifra validă și falsă.
 
-import { api, esc, dupaNumar, dataRo, semnAjutor } from "../api.js?v=4333feadfe";
-import { randA as randConstatare } from "./control_verdict.js?v=c3f17eae78";
-import { semnalHtml, legaSemnale } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1-E3] semnale pe rând
+import { api, esc, dupaNumar, dataRo, semnAjutor } from "../api.js?v=c840d2e2af";
+import { randA as randConstatare } from "./control_verdict.js?v=bc5e358fc2";
+import { semnalHtml, legaSemnale } from "../ds_piese.js?v=fb29c24463";   // [15.1-E3] semnale pe rând
 
 function perioada(r) {
   return dataRo(new Date(r.an, r.luna - 1, 1), "luna_an_numeric");   // DS cap.4: „10/2026”, din formatorul unic

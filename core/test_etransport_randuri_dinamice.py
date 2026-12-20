@@ -62,6 +62,8 @@ MOUNT = """async ([modUrl]) => {
   const m = await import(modUrl);
   document.body.innerHTML = '<div class="fereastra"><div id="mount"></div></div>';   /* [lotul 14, 687] filele își caută fereastra */
   const corp = document.getElementById('mount');
+  const { baraDeJos } = await import("/static/js/cadru.js");
+  baraDeJos(corp.parentElement, corp, { renunta(){} });
   await m.ecranEtransport(corp, { deschide(){}, inapoiPas(){} }, { id: 1 });
   return true;
 }"""
@@ -141,6 +143,7 @@ def et_env():
         pg.route("**/tenants/**", _handler(posted))
         pg.goto("http://127.0.0.1:%d/static/" % port)
         pg.evaluate(MOUNT, ["/static/js/ecrane/etransport_ecran.js"])
+        pg.locator('[data-selectie="et"]').click()
         return pg
 
     try:
@@ -207,45 +210,68 @@ def test_rand_sters_din_mijloc_pastreaza_valori_si_reindexeaza(et_env):
     pg.close()
 
 
+# [17.5-T] actualizat la AC586 (comanda 17.5-Z1 pct. 11; static/js/ecrane/etransport_ecran.js::stareXml): «Doar generează XML (manual)» e
+# legat de fiecare bun și de câmpurile obligatorii ale notificării — un bun incomplet ține butonul inactiv, cu motivul lui în bara de jos a
+# cadrului real, și nicio cerere nu pleacă până la completare; după completare, lista trimisă e cea randată (nefiltrată, în ordine)
+def _motiv_bara(pg):
+    return pg.evaluate("() => (document.querySelector('.fereastra-jos .fj-motiv') || {}).innerText || ''")
+
+
+def _inactiv(pg, sel):
+    return pg.evaluate("(s) => { const e = document.querySelector(s); return !!e && (e.disabled || e.getAttribute('aria-disabled') === 'true'); }", sel)
+
+
 def test_doua_randuri_cu_erori_simultan(et_env):
+    """[17.5-T] actualizat la AC586 (static/js/ecrane/etransport_ecran.js::stareXml): cele două câmpuri lipsă ale bunului 2 sunt numite deodată,
+    în bara de jos, înaintea oricărei cereri."""
     pg = et_env["make_page"](); pg.click("#et-plus-bun")
     _fill_rand(pg, 0, FILL["bunuri"][0]); _fill_restul(pg, FILL)
     # b1: cod_tarifar + denumire GOALE, restul completat
     pg.select_option("#b1-cod_scop", "201"); pg.fill("#b1-cantitate", "2"); pg.fill("#b1-um", "KGM")
     pg.fill("#b1-greutate_neta", "3"); pg.fill("#b1-greutate_bruta", "4"); pg.fill("#b1-valoare_fara_tva", "50")
-    pg.click("#et-genereaza"); pg.wait_for_timeout(400)
-    assert pg.locator('.msg-eroare[data-camp="b1-cod_tarifar"]').count() == 1, "eroarea nu e langa b1-cod_tarifar"
-    assert pg.locator('.msg-eroare[data-camp="b1-denumire"]').count() == 1, "eroarea nu e langa b1-denumire"
-    assert pg.locator('#mount .msg-eroare[data-camp^="b0-"]').count() == 0, "rand complet b0 are erori false"
+    inainte = len(et_env["posted"])
+    pg.click("#et-genereaza", force=True); pg.wait_for_timeout(400)
+    motiv = _motiv_bara(pg)
+    assert _inactiv(pg, "#et-genereaza"), "XML-ul se poate genera cu bunul 2 incomplet"
+    assert "bunul 2" in motiv and "codul tarifar" in motiv, "motivul din bară nu numește codul tarifar al bunului 2: %r" % motiv
+    assert "denumirea" in motiv.split("bunul 2", 1)[1], "motivul din bară nu numește, deodată, și denumirea bunului 2: %r" % motiv
+    assert "bunul 1" not in motiv, "rândul complet b0 apare în motiv: %r" % motiv
+    assert len(et_env["posted"]) == inainte, "a plecat o cerere cu bunul 2 incomplet"
     pg.close()
 
 
 def test_revalidare_dupa_corectarea_unuia_singur(et_env):
+    """[17.5-T] actualizat la AC586 (static/js/ecrane/etransport_ecran.js::stareXml): motivul din bară se reface la fiecare corectare."""
     pg = et_env["make_page"](); pg.click("#et-plus-bun")
     _fill_rand(pg, 0, FILL["bunuri"][0]); _fill_restul(pg, FILL)
     pg.select_option("#b1-cod_scop", "201"); pg.fill("#b1-cantitate", "2"); pg.fill("#b1-um", "KGM")
     pg.fill("#b1-greutate_neta", "3"); pg.fill("#b1-greutate_bruta", "4"); pg.fill("#b1-valoare_fara_tva", "50")
-    pg.click("#et-genereaza"); pg.wait_for_timeout(400)
-    assert pg.locator('.msg-eroare[data-camp="b1-cod_tarifar"]').count() == 1
-    assert pg.locator('.msg-eroare[data-camp="b1-denumire"]').count() == 1
+    assert "codul tarifar" in _motiv_bara(pg)
+    assert "denumirea" in _motiv_bara(pg).split("bunul 2", 1)[1]
     pg.fill("#b1-cod_tarifar", "55554444")   # corectez DOAR cod_tarifar
-    pg.click("#et-genereaza"); pg.wait_for_timeout(400)
-    assert pg.locator('.msg-eroare[data-camp="b1-cod_tarifar"]').count() == 0, "eroarea campului corectat nu a fost curatata"
-    assert pg.locator('.msg-eroare[data-camp="b1-denumire"]').count() == 1, "eroarea campului inca lipsa a disparut gresit"
+    motiv = _motiv_bara(pg)
+    assert "codul tarifar" not in motiv, "câmpul corectat a rămas în motiv: %r" % motiv
+    assert "bunul 2" in motiv and "denumirea" in motiv.split("bunul 2", 1)[1], "câmpul încă lipsă a dispărut greșit din motiv: %r" % motiv
+    assert _inactiv(pg, "#et-genereaza"), "XML-ul se poate genera cu denumirea bunului 2 lipsă"
     pg.close()
 
 
 def test_rand_incomplet_in_mijloc_nu_dispare(et_env):
-    """DEFECTUL reparat la 3a: rand incomplet in mijloc NU se filtreaza tacit; se trimit toate randurile si eroarea
-    apare la randul REAL. Mutatie: reintroducerea filtrarii in construiesteCorp face aceasta asertie ROSIE."""
+    """DEFECTUL reparat la 3a: rand incomplet in mijloc NU se filtreaza tacit. [17.5-T] actualizat la AC586 (static/js/ecrane/etransport_ecran.js::stareXml): randul incomplet din mijloc
+    ține generarea pe loc (motivul îl numește), iar după completare se trimit toate randurile, în ordine. Mutatie: reintroducerea filtrarii
+    in construiesteCorp face asertiile pe corp ROSII."""
     pg = et_env["make_page"](); pg.click("#et-plus-bun"); pg.click("#et-plus-bun")   # b0,b1,b2
     _fill_rand(pg, 0, FILL["bunuri"][0]); _fill_rand(pg, 2, FILL["bunuri"][1]); _fill_restul(pg, FILL)
     # b1 = mijloc INCOMPLET: cod_tarifar SI denumire goale (exact randul pe care filtrul vechi il arunca tacit)
     pg.select_option("#b1-cod_scop", "301"); pg.fill("#b1-cantitate", "1")
     pg.fill("#b1-um", "H87"); pg.fill("#b1-greutate_neta", "1"); pg.fill("#b1-greutate_bruta", "1"); pg.fill("#b1-valoare_fara_tva", "1")
+    inainte = len(et_env["posted"])
+    assert _inactiv(pg, "#et-genereaza") and "bunul 2" in _motiv_bara(pg), "randul incomplet din mijloc nu oprește generarea"
+    assert len(et_env["posted"]) == inainte
+    pg.fill("#b1-cod_tarifar", "11112222"); pg.fill("#b1-denumire", "Marfa M")
     pg.click("#et-genereaza"); pg.wait_for_timeout(400)
     corp = et_env["posted"][-1]
-    assert len(corp["bunuri"]) == 3, "randul incomplet din mijloc a disparut tacit (filtrare reintrodusa?): %r" % corp["bunuri"]
-    assert corp["bunuri"][1]["denumire"] == "" and corp["bunuri"][1]["cod_tarifar"] == "", "randul din mijloc nu mai e pe pozitia 1 (reordonare/filtrare?)"
-    assert pg.locator('.msg-eroare[data-camp="b1-denumire"]').count() == 1, "eroarea nu e la randul REAL din mijloc (b1)"
+    assert len(corp["bunuri"]) == 3, "randul din mijloc a disparut tacit (filtrare reintrodusa?): %r" % corp["bunuri"]
+    assert corp["bunuri"][1]["denumire"] == "Marfa M" and corp["bunuri"][1]["cod_tarifar"] == "11112222", "randul din mijloc nu mai e pe pozitia 1 (reordonare/filtrare?)"
+    assert [b["denumire"] for b in corp["bunuri"]] == ["Marfa A", "Marfa M", "Marfa B"], "ordinea randurilor trimise difera de cea randata"
     pg.close()

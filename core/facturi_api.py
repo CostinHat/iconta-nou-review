@@ -1381,7 +1381,18 @@ def pregatire_emitere(conn, tenant_id, la_data):
             "cote_permise": sorted({int(c) if int(c) == c else float(c) for c in permise}, reverse=True) if permise else None,
             # [274b] categoriile de TVA ale unei linii cu 0% (core/categorii_tva; goală la neplătitor: „O” e automat) și, pentru
             # taxarea inversă, categoriile produsului (codurile D394, aceeași listă ca la facturile primite, 273c)
-            "categorii_tva": _categorii_formular(conn), "categorii_331": _categorii_331()}
+            "categorii_tva": _categorii_formular(conn), "categorii_331": _categorii_331(),
+            "taxare_inversa_categorii": taxare_inversa_categorii()}
+
+
+def taxare_inversa_categorii():
+    """[17.5-Z1, AC424] Pragul și termenul fiecărei categorii a taxării inverse interne (CF art. 331 alin. (2)), din sursa unică
+    `core/taxare_inversa.CATEGORII`, pentru formularul operațiunii: refuzul de sub prag se spune lângă valoare, înaintea oricărei cereri
+    (serverul aplică aceeași regulă, `taxare_inversa.se_aplica`). Nicio valoare fiscală scrisă în ecran."""
+    from core import taxare_inversa as _ti
+    return {k: {"lit": c["lit"], "prag": None if c["prag"] is None else str(c["prag"]),
+                "expira": c["expira"].isoformat() if c["expira"] else None, "eticheta": c["eticheta"]}
+            for k, c in _ti.CATEGORII.items()}
 
 
 def _categorii_formular(conn):
@@ -1741,9 +1752,19 @@ MESAJ_ADRESA_BENEFICIAR = ("Scrie adresa beneficiarului: Codul fiscal (art. 319 
                            "„Verifică” o aduce de la ANAF, iar pentru un client din listă o iei din fișa lui.")
 
 
+def stare_la_emitere(tip, status=None):
+    """[17.5-Z1, AC674 — decizia R14 a lui Costin, 23.08.2026: „E starea care descrie faptul: factura a fost emisă. «de_preluat» descrie o intenție
+    de proces care nu s-a întâmplat niciodată — nimic n-o consumă.”] Starea scrisă la emiterea unui document: factura emisă din aplicație (emiterea
+    din ecran, API-ul cu cheie — și clientul vechi care trimite explicit „de_preluat” —, stornarea, transformarea proformei) e „emisa”; celelalte
+    tipuri (proforma, avizul) și stările legitime cerute explicit (ex. „ciorna”) rămân cum sunt, iar documentul sursă rămâne „de_preluat”."""
+    if (tip or "factura") == "factura" and status in (None, "", "de_preluat"):
+        return "emisa"
+    return status or "de_preluat"
+
+
 def emite_factura(conn, linii, client_id=None, intreaba_marfa=False, tert_nume=None, tert_cui=None, tert_adresa=None,
                   data_emitere=None, data_scadenta=None, moneda="RON",
-                  platitor_tva=True, status="de_preluat", curs_manual=None, tip="factura",
+                  platitor_tva=True, status=None, curs_manual=None, tip="factura",
                   tert_tara="RO", tip_operatiune="normal", tert_pf=False,
                   data_curs_manual=None, curs_manual_de=None, axa_ic=None,
                   bon_fiscal_nr=None, bon_fiscal_data=None, tert_platitor_tva=None, pleaca_marfa=None,
@@ -1894,7 +1915,7 @@ def emite_factura(conn, linii, client_id=None, intreaba_marfa=False, tert_nume=N
 
     r = creeaza_factura(conn, numar, data_emitere, "emisa", linii, tert_platitor_tva=tert_platitor_tva,   # [05.10.2026 pct.5]
                         client_id=client_id, tert_nume=tert_nume, tert_cui=tert_cui, tert_adresa=tert_adresa,
-                        data_scadenta=data_scadenta, moneda=moneda, status=status,
+                        data_scadenta=data_scadenta, moneda=moneda, status=stare_la_emitere(tip, status),
                         tert_tara=tert_tara, tip_operatiune=tip_operatiune, tip=tip,
                         axa_ic=axa_ic,   # [R186] axa, INGHETATA pe document
                         categorie_331=categorie_331,   # [274b] categoria produsului la taxarea inversă (D394)
@@ -2120,7 +2141,7 @@ def storneaza(conn, factura_id, retur=None, data=None, linii=None, cerere=None):
                         tert_nume=orig.get("tert_nume"), tert_cui=orig.get("tert_cui"), tert_adresa=orig.get("tert_adresa"),
                         # [417, prins pe validatorul FACT1] orașul și județul clientului: fără ele stornarea ieșea cu BR-RO-110 (BT-54)
                         tert_oras=orig.get("tert_oras"), tert_judet=orig.get("tert_judet"),
-                        moneda=_mon_orig, status="de_preluat",
+                        moneda=_mon_orig, status=stare_la_emitere("factura"),   # [17.5-Z1, AC674] stornarea e o factură emisă
                         curs=(None if str(_mon_orig).upper() == "RON" else _curs_orig),
                         data_curs=orig.get("data_curs"), curs_sursa=orig.get("curs_sursa"),
                         tert_tara=(orig.get("tert_tara") or "RO"),

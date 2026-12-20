@@ -125,7 +125,7 @@ def apiv1_factura_emite(tenant_id, corp, actx):
                 data_scadenta=corp.get("data_scadenta"),
                 moneda=corp.get("moneda", "RON"),
                 platitor_tva=_uc_comun._platitor_tva_firma(conn),
-                status=corp.get("status", "de_preluat"),
+                status=corp.get("status"),   # [17.5-Z1, AC674] starea o hotărăște `facturi_api.stare_la_emitere` (factura emisă = „emisa”)
                 curs_manual=corp.get("curs_manual"),
                 data_curs_manual=corp.get("data_curs_manual"),   # [R130] data cursului manual
                 categorie_331=corp.get("categorie_331"),   # [274b] categoria produsului la taxarea inversă (linii „taxare_inversa”)

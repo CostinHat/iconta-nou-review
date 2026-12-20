@@ -6,8 +6,8 @@
 // Regula DS cap.20: sectiunile pot diferi intre ecrane, cheile dintr-o sectiune randata NU. Garda
 // VERDICT_PARITATE (verificator) impune paritatea prin inventarul declarat VC_RANDATE de mai jos.
 import { VERDICT_POZITIV } from "./verdict.js?v=fb322c8d48";  // [P13c] punctul unic de verdict
-import { api, semnAjutor, semnAjutorGrup, ultimaCerere, pastreazaCampulActiv, cate, esc, dataRo, confirmaCaseta, arataMesaj, bani, focusFaraSalt, refuzPeRand, atributeInactiv, minusReal, baniSemn } from "../api.js?v=4333feadfe";
-import { semnalHtml, rezumatHtml, tabelDSHtml, legaSemnale } from "../ds_piese.js?v=f5e2a31cdf";   // [15.1-E3] semnale pe rând, card-rezumat, tabel DS
+import { api, semnAjutor, semnAjutorGrup, ultimaCerere, pastreazaCampulActiv, cate, esc, dataRo, confirmaCaseta, arataMesaj, bani, focusFaraSalt, refuzPeRand, atributeInactiv, minusReal, baniSemn, motivLangaControl } from "../api.js?v=c840d2e2af";
+import { semnalHtml, rezumatHtml, tabelDSHtml, legaSemnale } from "../ds_piese.js?v=fb29c24463";   // [15.1-E3] semnale pe rând, card-rezumat, tabel DS
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { ECRANE as ECRANE_DESTINATIE } from "./ecran_destinatie.js?v=b3d45000bd";   // [D2, 14.3] butonul „de lămurit” spre Date firmă
 // [17.5-F8 pct. 12 a, AC221] textele gata formatate de server (constatări, cauze, remedii): suma negativă cu minusul tipografic, apoi scăpate pentru HTML
@@ -533,7 +533,7 @@ export function legaVerdict(corp, nav, firma) {
   // [D2, 14.3] o necunoaștere cu `ecran` (D398 „de lămurit”) are buton direct spre ecranul unde se lămurește (aceeași tabelă ca refuzurile)
   // [694.1 b, 14.3] „Regularizează TVA-ul perioadei”: Închidere lună, pe luna de sfârșit a perioadei fiscale
   corp.querySelectorAll("button.cf-regulariza-tva").forEach((b) => b.addEventListener("click", async () => {
-    const { deschideInchidereLuna } = await import("./firme.js?v=da13992482");
+    const { deschideInchidereLuna } = await import("./firme.js?v=79a603e9d4");
     deschideInchidereLuna(nav, firma.tenant_id, Number(b.dataset.an), Number(b.dataset.luna));
   }));
   // [17.5-Q12, F183] ascultarea e delegată pe corp: secțiunea „Audit de preluare” își desenează divergențele (cu butoanele lor spre import) DUPĂ
@@ -549,7 +549,7 @@ export function legaVerdict(corp, nav, firma) {
       // nu mai redeschide același pas — altfel contabilul nu se putea întoarce la auditul de preluare ca să-l ruleze din nou
       let pasCerut = b.dataset.pas || null;
       nav.deschide("Import date", async (c2) => {
-        const { meniuMigrarePerFirma } = await import("./migrare.js?v=09ce7413ba");
+        const { meniuMigrarePerFirma } = await import("./migrare.js?v=666638f094");
         const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === firma.tenant_id);
         if (!t) { c2.innerHTML = `<p class="ecran-nota">Firma nu a fost găsită sau nu mai ai acces la ea.</p>`; return; }
         const pas = pasCerut;
@@ -574,7 +574,7 @@ export function legaVerdict(corp, nav, firma) {
     focusFaraSalt(lista.querySelector("button"));
   }));
   corp.querySelectorAll("button.cf-nota").forEach((b) => b.addEventListener("click", async () => {
-    const { ecranJurnal } = await import("./firme.js?v=da13992482");
+    const { ecranJurnal } = await import("./firme.js?v=79a603e9d4");
     const an = Number(b.dataset.an) || undefined, luna = Number(b.dataset.luna) || undefined;
     nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: firma.tenant_id }, { an, luna, evidentiaza: Number(b.dataset.nota) }), { lat: "tabel" });
   }));
@@ -601,22 +601,32 @@ export function legaVerdict(corp, nav, firma) {
     const item = b.closest(".cf-decl-item");   // rândul tabelului; formularul stă într-un rând propriu, sub el
     if (item.querySelector(".cf-extern-form")) return;
     const per = perioadaButonului(b);
+    // [17.5-Z1, AC601] fiecare rând are câmpuri cu identificatori stabili (declarația și perioada în id: aceiași la redeschidere) și nume accesibile
+    // care spun declarația și perioada; «Salvează» al rândului cere data depunerii și numărul recipisei (dovada depunerii externe, CPF art. 103
+    // alin. (1)) înainte de clic: inactiv, cu motivul lângă el, iar formularul altui rând își ține starea lui
+    const cheie = `cf-extern-${String(b.dataset.tip).replace(/[^\w-]/g, "")}-${Number(b.dataset.an)}-${Number(b.dataset.luna)}`;
     const f = document.createElement("div");
     f.className = "cf-extern-form";
     f.innerHTML = `
-      <input type="date" class="camp-input cf-extern-data" aria-label="Data depunerii ${esc(b.dataset.tip.toUpperCase())} ${per}" required>
-      <input type="text" class="camp-input cf-extern-recipisa" maxlength="100" placeholder="nr. recipisă (opțional)" aria-label="Număr recipisă ${esc(b.dataset.tip.toUpperCase())} ${per}">
-      <button class="buton-primar cf-extern-salveaza" data-actiune="POST /control-fiscal/{tenant_id}/depusa-extern">Salvează</button>
+      <input type="date" class="camp-input cf-extern-data" id="${cheie}-data" aria-label="Data depunerii ${esc(b.dataset.tip.toUpperCase())} ${per}" required>
+      <input type="text" class="camp-input cf-extern-recipisa" id="${cheie}-recipisa" maxlength="100" placeholder="nr. recipisă" aria-label="Număr recipisă ${esc(b.dataset.tip.toUpperCase())} ${per}" required>
+      <button class="buton-primar cf-extern-salveaza" id="${cheie}-salveaza" data-actiune="POST /control-fiscal/{tenant_id}/depusa-extern">Salvează</button>
       <button class="buton-secundar cf-extern-renunta" type="button">Renunță</button>`;
     item.cells[item.cells.length - 1].appendChild(f);   // formularul stă în celula de acțiuni a rândului (rândul crește cât e deschis)
     const data = f.querySelector("input[type=date]"), rec = f.querySelector("input[type=text]");
     const ok = f.querySelector(".cf-extern-salveaza"), nu = f.querySelector(".cf-extern-renunta");
+    const stare = () => {
+      const l = [!data.value ? "data depunerii" : "", !rec.value.trim() ? "numărul recipisei" : ""].filter(Boolean);
+      motivLangaControl(ok, l.length ? "Completează: " + l.join(", ") + "." : "");
+    };
+    data.addEventListener("input", stare); data.addEventListener("change", stare); rec.addEventListener("input", stare);
+    stare();
     focusFaraSalt(data);
     nu.addEventListener("click", () => f.remove());
     // [retest 08.10 pct.10] mesajul „Scrie data” dispare odată ce data e scrisă (rămânea după completare)
     data.addEventListener("input", () => { const m = f.querySelector(".msg-in-formular"); if (m && data.value) m.remove(); });
     ok.addEventListener("click", async () => {
-      if (!data.value) { arataMesaj(f, "Scrie data depunerii, de pe recipisă.", "avert"); focusFaraSalt(data); return; }
+      if (!data.value || !rec.value.trim()) { stare(); focusFaraSalt(!data.value ? data : rec); return; }
       try {
         await api.post(`/control-fiscal/${firma.tenant_id}/depusa-extern`,
           { tip: b.dataset.tip, an: Number(b.dataset.an), luna: Number(b.dataset.luna), data_depunere: data.value, recipisa: rec.value.trim() || null });

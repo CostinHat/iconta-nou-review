@@ -362,6 +362,39 @@ def _decizie_k56(ev, plan):
     return "asteapta_migrare", ""
 
 
+def _plan_z1(plan):
+    """[17.5-Z1, AC674] Planul conversiei de date „de_preluat” -> „emisa” (facturi.status): nu e o schimbare de structură, deci criteriul generic
+    al coloanei (`criteriu_coloana`: tip text, nullable, fără valoare implicită) nu o poate confirma; decizia citește evaluarea inventarului."""
+    return plan is not None and (plan.lot, plan.fisier, plan.tabel, plan.coloana) == ("17.5-Z1", "core/migrare_17_5_z1.py", "facturi", "status")
+
+
+def _decizie_z1(ev, plan):
+    """[17.5-Z1, AC674] PURĂ. Decizia canalului Z1 din evaluare și câmpul `z1` = {etapa: «inainte» | «dupa», inventar_verificat: bool}, calculat de
+    adaptor prin comparația obiect cu obiect a inventarului fixat (scheme, ID-uri, stări, amprente, martori) cu baza: «asteapta_migrare» numai
+    înainte, cu inventarul complet verificat, perechea declarată singura restantă, niciun rând de registru pentru fișier și deriva zero;
+    «pregatit» numai după, cu inventarul verificat în starea țintă, zero restanțe și zero derivă și un singur rând exact (fișier, digest, rulata, E).
+    Orice câmp lipsă sau altă stare = «refuz», cu motivul."""
+    z1 = ev.get("z1")
+    if not isinstance(z1, dict) or z1.get("etapa") not in ("inainte", "dupa") or not isinstance(z1.get("inventar_verificat"), bool):
+        return "refuz", "Z1: evaluarea inventarului operației lipsește sau e incompletă (etapa, inventarul verificat)"
+    if not z1["inventar_verificat"]:
+        return "refuz", "Z1: inventarul bazei diferă de cel fixat al operației (scheme, facturi, stări, amprente sau martori)"
+    if ev["drift"]:
+        return "refuz", "Z1: derivă de schemă: %s" % ", ".join(sorted(ev["drift"]))
+    randuri = list(ev["randuri"] or [])
+    if z1["etapa"] == "inainte":
+        if list(ev["lipsa"]) != [(plan.fisier, plan.digest)]:
+            return "refuz", "Z1: restanța nu e exact migrarea declarată: %s" % (ev["lipsa"],)
+        if randuri:
+            return "refuz", "Z1: registrul are deja un rând pentru fișierul declarat: %s" % (randuri,)
+        return "asteapta_migrare", ""
+    if ev["lipsa"]:
+        return "refuz", "Z1: după rulare rămân migrări nerulate: %s" % (ev["lipsa"],)
+    if randuri != [(plan.fisier, plan.digest, "rulata", plan.e)]:
+        return "refuz", "Z1: registrul nu are exact rândul (fișier, digest, rulata, E): %s" % (randuri or "niciun rând")
+    return "pregatit", ""
+
+
 def _plan_l2(plan):
     """[17.5-L2, J1] Planul migrării jurnalului acțiunilor (tabele publice, fără coloane în schemele firmelor)."""
     return (plan.fisier, plan.tabel, plan.coloana) == ("core/migrare_17_5_l2.py", "jurnal_actiuni", "id")
@@ -633,6 +666,8 @@ def decizie_plan(ev, plan):
         return "necunoscut", ev.get("motiv") or "stare necunoscută"
     if _plan_k56(plan):
         return _decizie_k56(ev, plan)
+    if _plan_z1(plan):
+        return _decizie_z1(ev, plan)
     if not ev["lipsa"] and ev["drift"]:
         # după rulare, schema tot nu e la șablon (tip, nulabilitate, alte lipsuri): refuz, cu deriva numită pe chei
         return "refuz", "deriva schemei după migrare: %s" % "; ".join(

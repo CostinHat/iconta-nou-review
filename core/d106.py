@@ -115,26 +115,27 @@ def erori_generare(prof, manual):
             er.append("Lipsă %s (declarant obligatoriu)." % c)
     actionari = manual.get("actionari") or []
     if not actionari:
-        er.append("D106 cere cel puțin un acționar (acționari[]).")
+        # [17.5-Z1, AC776] mesajele spun contabilului ce lipsește, în limba ecranului, fără numele tehnice ale câmpurilor XML
+        er.append("Adaugă cel puțin un acționar: D106 declară dividendele cuvenite acționarilor.")
     vazute = set()
     for i, a in enumerate(actionari, 1):
         cif = _cif(a.get("cif"))
         if not (2 <= len(cif) <= 13):
-            er.append("Acționar %d: CIF (cif) invalid." % i)
+            er.append("Acționarul %d: codul fiscal (CIF) lipsește sau nu e valid." % i)
         elif cif in vazute:
-            er.append("Acționar %d: CIF %s repetat (acționarii trebuie să fie unici)." % (i, cif))
+            er.append("Acționarul %d: codul fiscal %s e deja la alt acționar (fiecare acționar apare o singură dată)." % (i, cif))
         else:
             vazute.add(cif)
         if not str(a.get("denumire") or "").strip():
-            er.append("Acționar %d: lipsă denumire (denAct)." % i)
+            er.append("Acționarul %d: lipsește denumirea." % i)
         try:
             cota = float(str(a.get("cota")).replace(",", ".")) if a.get("cota") not in (None, "") else 0.0
         except ValueError:
             cota = -1
         if not (0 <= cota <= 100):
-            er.append("Acționar %d: cota de participare (cota) trebuie în 0..100." % i)
+            er.append("Acționarul %d: cota de participare trebuie să fie între 0 și 100%%." % i)
         if _i(a.get("dividend")) <= 0:
-            er.append("Acționar %d: dividend distribuit (dividend) trebuie > 0." % i)
+            er.append("Acționarul %d: dividendul distribuit trebuie să fie mai mare decât zero." % i)
     return er
 
 

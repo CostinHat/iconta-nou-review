@@ -26,7 +26,7 @@ frontend_test/e2e/e2e_declaratii_17_5_J.py	bacea4cb492d9baeaca682b95e3ef87de44ea
 frontend_test/e2e/e2e_ferestre_17_5_K.py	bf4f1a9bf746b365867d2f089ca4356ac5952434aff3c3c72130b165a0bc8c59	1	python -m pytest -q frontend_test/e2e/e2e_ferestre_17_5_K.py
 frontend_test/e2e/e2e_portal_17_5_L.py	8b673745f4f41085807f5d95db70bc69f80dcef6bf29c340c93cb93518b6c366	1	python -m pytest -q frontend_test/e2e/e2e_portal_17_5_L.py
 frontend_test/e2e/e2e_cabinet_17_5_M.py	8aafc8ed32dafd5a8b816e281429e6673cd86471dff815aec6ae7fa6a1d87798	1	python -m pytest -q frontend_test/e2e/e2e_cabinet_17_5_M.py
-frontend_test/e2e/e2e_ferestre_firma_17_5_N.py	6475efbe43cc44f840c19c0e57c9067e26e4ac476327dbc39f69e189bd671f0d	1	python -m pytest -q frontend_test/e2e/e2e_ferestre_firma_17_5_N.py
+frontend_test/e2e/e2e_ferestre_firma_17_5_N.py	62b9fadb4ac0665b60a8b5c07e9193916459bdba225b49fc6629fc973f980364	1	python -m pytest -q frontend_test/e2e/e2e_ferestre_firma_17_5_N.py
 frontend_test/e2e/e2e_bon_cui_17_5_P2.py	18997a54d893d542b62244777ec56e9908b9f33ff59d2e9e4f5553d716263bcd	1	python -m pytest -q frontend_test/e2e/e2e_bon_cui_17_5_P2.py
 frontend_test/e2e/e2e_ferestre_17_5_Q2.py	21faa2a07cc196fee957675b80250235fd5bd5960b0918a6fc6f00a5766c67b1	3	python -m pytest -q frontend_test/e2e/e2e_ferestre_17_5_Q2.py
 frontend_test/e2e/e2e_ferestre_17_5_Q5.py	e026b1249b13a192496486ce8db598dd04faed9546d870c3e6896d12129fe777	1	python -m pytest -q frontend_test/e2e/e2e_ferestre_17_5_Q5.py

@@ -634,7 +634,7 @@ export function arataMesaj(el, txt, tip = "info") {
 
 // [G10 cap.6 v2.30] eroare de camp: <span class="msg-eroare" data-camp> imediat dupa inputul #idCamp.
 // Intoarce false daca #idCamp nu exista -> apelantul cade la B (zona generica). Fallback OBLIGATORIU.
-export function eroareCamp(root, idCamp, txt) {
+export function eroareCamp(root, idCamp, txt, { inRezumat = true } = {}) {
   // un nume de câmp din refuzul serverului poate fi oricum (`linii[0].cantitate`, de la validarea corpului): selectorul se scapă, iar un
   // nume fără câmp pe ecran cade la zona generică, nu aruncă
   const inp = idCamp ? (root || document).querySelector("#" + CSS.escape(String(idCamp))) : null;
@@ -663,7 +663,9 @@ export function eroareCamp(root, idCamp, txt) {
   const descr = (inp.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
   if (!descr.includes(sp.id)) inp.setAttribute("aria-describedby", descr.concat(sp.id).join(" "));
   aduInVedere(inp);   // [lotul 07.10 pct.3] câmpul vinovat (cel mai de sus, dacă sunt mai multe) intră în vedere
-  refuzSalvare({ camp: inp, txt });   // [410] și în lista „NU s-a salvat” de lângă butonul apăsat
+  // [410] și în lista „NU s-a salvat” de lângă butonul apăsat; [17.5-Z1, AC424] `inRezumat: false` = refuzul stă o singură dată, la câmpul care îl
+  // corectează (formularele care spun separat, lângă buton, că nu s-a salvat — Operațiuni speciale)
+  if (inRezumat) refuzSalvare({ camp: inp, txt });
   return true;
 }
 
@@ -766,6 +768,10 @@ function _puneLangaButon(rand, box) {
 function _langaButon(zona, b) {
   const rand = _randButon(b);
   if (rand.contains(zona)) return true;
+  // [17.5-Z1, AC424] zona de mesaje a barei fixe a formularului din care cadrul a mutat butonul în bara de jos (urma lui, `__origine`) e tot a
+  // butonului: refuzul stă o singură dată, în caseta de lângă el (Operațiuni speciale: «Generează nota» și `#op-mesaj`)
+  const urma = b.__origine, fixa = urma && urma.isConnected && urma.parentElement && urma.parentElement.closest(".bara-fixa");
+  if (fixa && fixa.contains(zona)) return true;
   if (rand.matches(".fereastra-jos")) { const z = rand.previousElementSibling; return !!z && z.matches(".bara-fixa") && z.contains(zona); }   // [15.1-E2] zona de mesaje de deasupra barei
   // vecinul imediat al rândului butonului (sus sau jos; caseta însăși și elementele goale nu se numără) ține zona
   const vecin = (el, dir) => {

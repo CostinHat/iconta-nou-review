@@ -1,4 +1,4 @@
-import { insereazaFragmentUnic } from "../ds_piese.js?v=f5e2a31cdf";
+import { insereazaFragmentUnic } from "../ds_piese.js?v=fb29c24463";
 // raporteaza.js — cardul Raporteaza (perspectiva utilizatorului care proceseaza).
 // Trimite o observatie catre Admin iConta; vede firul cu raspunsuri; bec rosu = raspunsuri necitite.
 // Strat 2 (text + fir). Imagini: strat 3.
@@ -6,7 +6,7 @@ import { insereazaFragmentUnic } from "../ds_piese.js?v=f5e2a31cdf";
 // exporturi (CSV, XLS/XLSX, ZIP). [C36] Fisierele firului stau in depozitul privat: se arata si se descarca numai prin ruta
 // autentificata `/raportari/fisiere/{id}` (echipa iConta si autorul), iar autorul le poate sterge.
 
-import { api, semnAjutor, ultimaCerere, dataRo, arataMesaj, esc, cereBlob, descarca, deschideLupa, confirmaCaseta, eroareCamp, curataEroriCamp, cate, refuzPeRand, atributeInactiv } from "../api.js?v=4333feadfe";
+import { api, semnAjutor, ultimaCerere, dataRo, arataMesaj, esc, cereBlob, descarca, deschideLupa, confirmaCaseta, eroareCamp, curataEroriCamp, cate, refuzPeRand, atributeInactiv } from "../api.js?v=c840d2e2af";
 
 function dataScurta(iso) {
   return dataRo(iso, "cu_ora");

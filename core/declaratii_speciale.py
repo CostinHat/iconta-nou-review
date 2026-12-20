@@ -70,7 +70,7 @@ SPECIALE = {
         "motiv_nu": "firma nu este în sfera OG 64/2001 (societate privată)",
         "exclus_pfa": True,
         "temei": "OG 64/2001; OPANAF 1292/2014, anexa 2",
-        "campuri": [_c("data_hotarare", "Data hotărârii de repartizare (ZZ.LL.AAAA)", "data")],
+        "campuri": [_c("data_hotarare", "Data hotărârii de repartizare (ZZ.LL.AAAA)", "data", oblig=False)],
         "liste": [_l("actionari", "Acționarii din hotărâre și din registrul acționarilor",
                      [_c("denumire", "Acționar"), _c("cif", "CIF acționar"), _c("cota", "Cotă de participare (%)", "numar"),
                       _c("dividend", "Dividend cuvenit (lei)", "numar")], singular="acționar")],
@@ -87,8 +87,10 @@ SPECIALE = {
                     _c("nume", "Nume reprezentant legal", din="declarant_nume"),
                     _c("prenume", "Prenume reprezentant legal", din="declarant_prenume"),
                     _c("functie", "Funcția", din="declarant_functie"),
+                    # [17.5-Z1, AC776] situația decide numai termenul (`termen_eveniment`); necompletată, termenul e al activității pe tot anul
                     _c("tip", "Situația", "alegere", optiuni=(("anual", "activitate tot anul"), ("infiintare", "înființare în cursul anului"),
-                                                              ("desfiintare", "desființare în cursul anului"))),
+                                                              ("desfiintare", "desființare în cursul anului")), oblig=False,
+                       ajutor="Necompletată: activitate tot anul (termenul anual)."),
                     _c("datai", "Data înființării (ZZ.LL.AAAA)", "data", oblig=False),
                     _c("dataincetarii", "Data desființării (ZZ.LL.AAAA)", "data", oblig=False)],
         "liste": [],
@@ -197,9 +199,9 @@ SPECIALE = {
                     _c("adresa_c", "Adresă", din="adresa_completa"), _c("nume_d", "Nume semnatar", din="declarant_complet"),
                     _c("functie_d", "Funcția semnatarului", din="declarant_functie"),
                     _c("act_instrainare", "Actul de înstrăinare"), _c("data_act", "Data actului (ZZ.LL.AAAA)", "data"),
-                    _c("procent_pachet", "Procentul cesionat (%)", "numar"),
-                    _c("procent_terenuri", "Ponderea terenurilor eligibile în active (%)", "numar"),
-                    _c("data_dobandire", "Data dobândirii terenurilor (ZZ.LL.AAAA)", "data")],
+                    _c("procent_pachet", "Procentul cesionat (%)", "numar", oblig=False),
+                    _c("procent_terenuri", "Ponderea terenurilor eligibile în active (%)", "numar", oblig=False),
+                    _c("data_dobandire", "Data dobândirii terenurilor (ZZ.LL.AAAA)", "data", oblig=False)],
         "liste": [_l("terenuri", "Diferențele pe UAT (din studiile aplicabile)",
                      [_c("judet", "Cod județ", "numar"), _c("cif_uat", "CIF UAT"), _c("uat", "Cod UAT", "numar"),
                       _c("valoare", "Diferența valorii (lei)", "numar")], singular="UAT")],
@@ -216,8 +218,8 @@ SPECIALE = {
                     _c("optiuneInstrainare", "Obiectul transferului", "alegere",
                        optiuni=(("1", "teren agricol din extravilan"), ("2", "pachet de control"))),
                     _c("actInstrainare", "Numărul hotărârii"), _c("dataAct", "Data hotărârii definitive (ZZ.LL.AAAA)", "data"),
-                    _c("data_primire", "Data primirii documentației de organul competent (ZZ.LL.AAAA)", "data"),
-                    _c("data_cerere", "Data cererii (ZZ.LL.AAAA)", "data"),
+                    _c("data_primire", "Data primirii documentației de organul competent (ZZ.LL.AAAA)", "data", oblig=False),
+                    _c("data_cerere", "Data cererii (ZZ.LL.AAAA)", "data", oblig=False),
                     _c("numeD", "Nume semnatar", din="declarant_complet"), _c("functieD", "Calitatea semnatarului", din="declarant_functie")],
         "liste": [],
     },
@@ -394,6 +396,28 @@ SPECIALE = {
 }
 
 CODURI = tuple(SPECIALE)
+
+#: [17.5-Z1, AC776] Listele fără de care generatorul nu produce declarația (măsurat pe martorii DUK ai celor 18 fișe, golind pe rând fiecare
+#: listă: generatorul refuză „cel puțin un …”); `cand` = lista se cere numai la valoarea dată a unui câmp (D407: persoanele, la tipDoc 2).
+#: Formularul (`declaratii.js::randeazaFormularSpecial`) ține «Generează» inactiv cât lipsește un rând, cu motivul în limba contabilului.
+LISTE_CERUTE = {
+    "d106": {"actionari": None},
+    "d169": {"fiduciari": None, "constituitori": None, "beneficiari": None, "beneficiari_reali": None},
+    "d169n": {"beneficiari": None},
+    "d213": {"terenuri": None},
+    "d395": {"trimiteri": None},
+    "d397": {"operatori": None},
+    "d401": {"detinatori": None},
+    "d402": {"beneficiari": None},
+    "d403": {"polite": None},
+    "d407": {"persoane": ("tip_doc", "2")},
+}
+for _cod, _liste in LISTE_CERUTE.items():
+    for _l in SPECIALE[_cod]["liste"]:
+        if _l["cheie"] in _liste:
+            _l["minim"] = 1
+            if _liste[_l["cheie"]]:
+                _l["cand"] = {"camp": _liste[_l["cheie"]][0], "valoare": _liste[_l["cheie"]][1]}
 
 
 def periodicitate(cod):

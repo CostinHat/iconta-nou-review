@@ -714,6 +714,13 @@ def salveaza_date(conn, date, tenant_id=None, user_id=None):
             er.camp("serie_chitanta", "Seria chitanțelor: litere și cifre, cel mult 10 (ex. CH, CA).")
         else:
             _val["serie_chitanta"] = _sc
+    # [17.5-Z1, AC602] Codul CAEN are 4 cifre (din certificatul constatator), ca în ajutorul câmpului; codul scurt se refuză lângă câmp și nu se
+    # scrie. Gol = lipsă, nu refuz (rămâne în «Profil incomplet», regula deficienței 427). Valoarea deja salvată, retrimisă neschimbată odată cu
+    # alt câmp, nu oprește salvarea celorlalte.
+    if "caen" in (date or {}):
+        _ca = str(date.get("caen") or "").strip()
+        if _ca and _ca != str(inainte.get("caen") or "").strip() and not _re.fullmatch(r"\d{4}", _ca):
+            er.camp("caen", "Codul CAEN are 4 cifre, din certificatul constatator (ai scris %s)." % _ca)
     # [08.10.2026, decizia Costin §6 pct.4] „Luna preluării: editabilă în Date firmă, cu valoarea dedusă ca propunere, dar niciodată
     # după luna primei note.” Gol = propunerea (`luna_preluare.efectiva`).
     if "luna_preluare" in (date or {}):

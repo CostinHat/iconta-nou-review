@@ -1,9 +1,9 @@
-import { insereazaFragmentUnic } from "../ds_piese.js?v=f5e2a31cdf";
+import { insereazaFragmentUnic } from "../ds_piese.js?v=fb29c24463";
 // migrare.js  // [p127_mig_loading] — Migrare cabinet  // [p86_fara_intro]  // [p85_fix]: meniu de operațiuni (straturi) + wizard per strat.
 // Strat 1 (Firme) e funcțional: import ANAF -> decizie de finalizare (gata / mai am + notă).
 // Restul straturilor: placeholder până le construim. Starea fiecăruia vine din /migrare/status.
 
-import { api, semnAjutor, semnAjutorGrup, ultimaCerere, esc, dataRo, bani, CULORI_CARD, baniRotund, arataMesaj, confirmaCaseta, cantitate, focusFaraSalt, eroareCamp, curataEroriCamp, ALEGE, dataIso, cate, dupaNumar, selectDaNu, daNu, cereAlegerile, alegeDacaLipseste } from "../api.js?v=4333feadfe";
+import { api, semnAjutor, semnAjutorGrup, ultimaCerere, esc, dataRo, bani, CULORI_CARD, baniRotund, arataMesaj, confirmaCaseta, cantitate, focusFaraSalt, eroareCamp, curataEroriCamp, ALEGE, dataIso, cate, dupaNumar, selectDaNu, daNu, cereAlegerile, alegeDacaLipseste, inactiv, activ } from "../api.js?v=c840d2e2af";
 
 // C2 (audit tenant_003): mesaj de succes care supravietuieste nav.inapoiPas() (tiparul _bonuriMesaj din
 // firme.js). Setat de handlerele de salvare INAINTE de inapoiPas; consumat la re-randarea ecranului la care
@@ -101,7 +101,7 @@ async function _existaPas(corp, firma, strat, nav = null) {
           an = z.getFullYear(); luna = z.getMonth() + 1;
         }
       } catch { /* fără dată citită: luna de lucru */ }
-      const { deschideBalanta } = await import("./firme.js?v=da13992482");
+      const { deschideBalanta } = await import("./firme.js?v=79a603e9d4");
       await deschideBalanta(nav, firma.tenant_id, an, luna);
     });
     el.append(" ", b);
@@ -466,7 +466,7 @@ async function meniuMigrare(corp, nav) {
         // [663, 668] firma în lucru: pasul se deschide direct pe ea, cu „Altă firmă” spre lista cabinetului
         if (pasFirma && !pasFirma.strain) {
           const f = { tenant_id: stareFirma.tenant_id, nume: stareFirma.nume };
-          nav.deschide(st.titlu + " \u00b7 " + (f.nume || ""), (cc, nn) => _pasPeFirma(cc, nn, st, f));
+          nav.deschide(_titluPasFirma(st.cheie, f), (cc, nn) => _pasPeFirma(cc, nn, st, f));
           return;
         }
         if (st.cheie === "firme") nav.deschide("Firme", (cc, nn) => wizardFirme(cc, nn));
@@ -485,6 +485,10 @@ async function meniuMigrare(corp, nav) {
   });
   _consumaMigMesaj(corp);   // [423 a] confirmarea deciziei „gata / mai am” a unui pas (randeazaDecizie)
 }
+
+// [17.5-Z1, AC780] titlul ferestrei unui pas de import pe o firmă: numele pasului și firma aleasă («Asociați · F1 Comert Stoc SRL»), la fel din
+// Migrare cabinet (firma în lucru) și din lista firmelor pasului; după «Altă firmă», titlul și datele sunt ale firmei alese
+const _titluPasFirma = (cheie, f) => ((STRATURI.find((x) => x.cheie === cheie) || {}).titlu || "Import") + " \u00b7 " + ((f && f.nume) || "");
 
 // [lotul 13, 663 / 668] pasul deschis direct pe firma în lucru (ecranul de import al firmei), cu „Altă firmă” — lista cabinetului a
 // pasului, cu starea fiecărei firme și decizia „gata / mai am” a cabinetului
@@ -954,7 +958,7 @@ async function formularVectorFirma(corp, nav, f) {
   // [17.5-K57, AC800] fără decizie (nici vector, nici ANAF) nicio opțiune nu e aleasă: contabilul spune Da sau Nu (obligatoriu)
   const tva = tvaInit === true, tvaAles = tvaInit === true || tvaInit === false;
   corp.innerHTML = `
-    <h2 class="mig-form-titlu">Verificare fiscal\u0103</h2>
+    <h2 class="mig-form-titlu">Vector fiscal</h2>
     <p class="mig-form-cui">${esc(f.nume)} \u00b7 CUI ${esc(f.cui)}</p>
     <div class="vf-form">
       ${partidaSimpla ? "" : `<div class="vf-grup">
@@ -1024,23 +1028,36 @@ async function formularVectorFirma(corp, nav, f) {
     const on = z.querySelector(".vf-on");
     return () => (z.querySelector(".vf-on") || {}).dataset?.v;
   }
-  const getRegim = partidaSimpla ? (() => null) : grup("#vf-regim");   // partida simpla: nu trimite regim_fiscal
+  // [17.5-Z1, AC599] «Salvează vectorul» urmează răspunsurile cerute (regimul fiscal, plătitor de TVA, periodicitatea decontului la plătitor,
+  // operațiunile intracomunitare): inactiv cu motivul în bara de jos cât lipsește unul, la deschidere și după fiecare alegere; clicul nu scrie
+  const lipsaVector = () => {
+    const l = [];
+    if (!partidaSimpla && !getRegim()) l.push(["vf-regim", "regimul fiscal"]);
+    if (getTva() !== "da" && getTva() !== "nu") l.push(["vf-tva", "dacă e plătitoare de TVA (Da/Nu)"]);
+    if (getTva() === "da" && !getDecont()) l.push(["vf-decont", "periodicitatea decontului de TVA"]);
+    if (getIc() !== "da" && getIc() !== "nu") l.push(["vf-ic", "operațiunile intracomunitare (Da/Nu)"]);
+    return l;
+  };
+  const stareSalvare = () => {
+    const btn = corp.querySelector("#vf-salveaza"), l = lipsaVector();
+    if (l.length) inactiv(btn, "Completează: " + l.map((x) => x[1]).join(", ") + ".");
+    else activ(btn);
+  };
+  const getRegim = partidaSimpla ? (() => null) : grup("#vf-regim", stareSalvare);   // partida simpla: nu trimite regim_fiscal
   const getTva = grup("#vf-tva", (v) => {
     corp.querySelector("#vf-decont-grup").style.display = (v === "da") ? "" : "none";
+    stareSalvare();
   });
-  const getDecont = grup("#vf-decont");
-  const getIc = grup("#vf-ic");
+  const getDecont = grup("#vf-decont", stareSalvare);
+  const getIc = grup("#vf-ic", stareSalvare);
+  stareSalvare();
   corp.querySelector("#vf-salveaza").addEventListener("click", async () => {
     const er = corp.querySelector("#vf-eroare");
     er.textContent = "";
     corp.querySelectorAll("#vf-regim, #vf-tva, #vf-decont, #vf-ic").forEach((z) => { z.classList.remove("camp-invalid"); z.removeAttribute("aria-invalid"); });
     const platitor = getTva() === "da";
     // DS cap.6 pct.4: COLECTEAZA toate campurile obligatorii lipsa si le marcheaza pe toate odata (fail-fast INTERZIS)
-    const _lipsa = [];
-    if (!partidaSimpla && !getRegim()) _lipsa.push(["vf-regim", "regimul fiscal"]);
-    if (getTva() !== "da" && getTva() !== "nu") _lipsa.push(["vf-tva", "dacă e plătitoare de TVA (Da/Nu)"]);
-    if (platitor && !getDecont()) _lipsa.push(["vf-decont", "periodicitatea decontului de TVA"]);
-    if (getIc() !== "da" && getIc() !== "nu") _lipsa.push(["vf-ic", "operațiunile intracomunitare (Da/Nu)"]);
+    const _lipsa = lipsaVector();
     if (_lipsa.length) {
       _lipsa.forEach(([id]) => { const g = corp.querySelector("#" + id); if (g) { g.classList.add("camp-invalid"); g.setAttribute("aria-invalid", "true"); } });
       const _prima = corp.querySelector("#" + _lipsa[0][0]); if (_prima) _prima.scrollIntoView({ block: "center" });
@@ -1103,7 +1120,7 @@ async function wizardSolduri(corp, nav) {
       </div>
       <span class="mig-stare ${seStie(f) ? (f.are_solduri ? "mig-ok" : "mig-gri") : prosClasa(f)}">${seStie(f) ? (f.are_solduri ? "✓ gata" : "de încărcat") : prosScurt(f)}</span>
     `;
-    rand.addEventListener("click", (ev) => { if (activare(ev)) nav.deschide("Import \u00b7 " + (f.nume || ""), (c, n) => importSolduriFirma(c, n, f, _aplicatie)); });  // faza_b3_migrare_v1
+    rand.addEventListener("click", (ev) => { if (activare(ev)) nav.deschide(_titluPasFirma("solduri", f), (c, n) => importSolduriFirma(c, n, f, _aplicatie)); });  // faza_b3_migrare_v1
     lista.appendChild(rand);
   });
 
@@ -1459,7 +1476,7 @@ async function wizardParteneri(corp, nav) {
       </div>
       <span class="mig-stare ${seStie(f) ? eticheta[0] : prosClasa(f)}">${seStie(f) ? eticheta[1] : prosScurt(f)}</span>
     `;
-    rand.addEventListener("click", () => nav.deschide("Import \u00b7 " + (f.nume || ""), (c, n) => importParteneriFirma(c, n, f, _aplicatie)));  // faza_b3_migrare_v1
+    rand.addEventListener("click", () => nav.deschide(_titluPasFirma("solduri_parteneri", f), (c, n) => importParteneriFirma(c, n, f, _aplicatie)));  // faza_b3_migrare_v1
     lista.appendChild(rand);
   });
 
@@ -1840,7 +1857,7 @@ async function wizardSalariati(corp, nav) {
       </div>
       <span class="mig-stare ${seStie(f) ? (f.are_salariati ? "mig-ok" : "mig-gri") : prosClasa(f)}">${seStie(f) ? (f.are_salariati ? "✓ gata" + (f.de_verificat ? ` · ${f.de_verificat} de verificat` : "") : "de încărcat") : prosScurt(f)}</span>
     `;
-    rand.addEventListener("click", () => nav.deschide("Import \u00b7 " + (f.nume || ""), (c, n) => importSalariatiFirma(c, n, f, _aplicatie)));  // faza_b3_migrare_v1
+    rand.addEventListener("click", () => nav.deschide(_titluPasFirma("salariati", f), (c, n) => importSalariatiFirma(c, n, f, _aplicatie)));  // faza_b3_migrare_v1
     lista.appendChild(rand);
   });
 
@@ -2039,7 +2056,9 @@ async function wizardAsociati(corp, nav) {
   } catch {}
 
   const cuAsoc = firme.filter((f) => seStie(f) && f.are_asociati).length;
+  // [17.5-Z1, AC786] lista firmelor pasului are titlul ei cu ajutorul funcției (F007, importul asociaților), ca formularul de import al firmei
   corp.innerHTML = `
+    <h2 class="pf-titlu">${esc(nav.titluCurent ? nav.titluCurent() : "Asociați")} ${semnAjutor("F007")}</h2>
     <p class="mig-intro">Importă asociații firmei (nume, CNP/CUI, cotă %). Cotele se verifică automat — ar trebui să dea 100%.</p>
     <div class="mig-progres">${sumarStrat(firme, cuAsoc, "au asociați")}</div>
     <div class="mig-lista" id="mig-firme"></div>
@@ -2060,7 +2079,7 @@ async function wizardAsociati(corp, nav) {
       </div>
       <span class="mig-stare ${seStie(f) ? (f.are_asociati ? "mig-ok" : "mig-gri") : prosClasa(f)}">${seStie(f) ? (f.are_asociati ? "✓ gata" : "de încărcat") : prosScurt(f)}</span>
     `;
-    rand.addEventListener("click", () => nav.deschide("Import \u00b7 " + (f.nume || ""), (c, n) => importAsociatiFirma(c, n, f)));  // faza_b3_migrare_v1
+    rand.addEventListener("click", () => nav.deschide(_titluPasFirma("asociati", f), (c, n) => importAsociatiFirma(c, n, f)));  // faza_b3_migrare_v1
     lista.appendChild(rand);
   });
 
@@ -2078,7 +2097,7 @@ function importAsociatiFirma(corp, nav, firma) {
   _inchidereImport(corp, nav);
   corp.innerHTML = `
     <h2 class="pf-titlu">${esc(nav.titluCurent ? nav.titluCurent() : "")} ${semnAjutor("F007")}</h2>
-    <p class="mig-intro"><b>${esc(firma.nume)}</b><br>Încarcă asociații (nume · CNP/CUI · cotă %).</p>
+    <p class="mig-intro"><b>${esc(firma.nume)}</b> · Încarcă asociații (nume · CNP/CUI · cotă %).</p>
     <button type="button" class="buton-secundar mig-model" id="mig-model">Descarcă model (CSV)</button>
     <label class="mig-drop" id="mig-drop">
       <input type="file" id="mig-file" data-actiune="POST /tenants/{tenant_id}/asociati-import/incarca" accept=".csv,.txt,.tsv,.xlsx,.xls" hidden>
@@ -2212,7 +2231,7 @@ async function wizardMijloace(corp, nav) {
       </div>
       <span class="mig-stare ${seStie(f) ? (f.are_mijloace ? "mig-ok" : "mig-gri") : prosClasa(f)}">${seStie(f) ? (f.are_mijloace ? "✓ gata" : "de încărcat") : prosScurt(f)}</span>
     `;
-    rand.addEventListener("click", () => nav.deschide("Import \u00b7 " + (f.nume || ""), (c, n) => importMijloaceFirma(c, n, f, _aplicatie)));  // faza_b3_migrare_v1
+    rand.addEventListener("click", () => nav.deschide(_titluPasFirma("mijloace_fixe", f), (c, n) => importMijloaceFirma(c, n, f, _aplicatie)));  // faza_b3_migrare_v1
     lista.appendChild(rand);
   });
 
@@ -2230,7 +2249,7 @@ function importMijloaceFirma(corp, nav, firma, app = null) {
   _inchidereImport(corp, nav);
   corp.innerHTML = `
     <h2 class="pf-titlu">${esc(nav.titluCurent ? nav.titluCurent() : "")} ${semnAjutor("F059")}</h2>
-    <p class="mig-intro"><b>${esc(firma.nume)}</b><br>Încarcă registrul de mijloace fixe (cod · denumire · valoare de intrare · durată · PIF · metodă · cont imobilizare · cont amortizare · amortizarea cumulată · valoarea reziduală la sfârșitul duratei, de obicei 0 — nu valoarea rămasă). Un bun sub plafonul de mijloc fix la data intrării e obiect de inventar și nu intră.</p>
+    <p class="mig-intro"><b>${esc(firma.nume)}</b> · Încarcă registrul de mijloace fixe (cod · denumire · valoare de intrare · durată · PIF · metodă · cont imobilizare · cont amortizare · amortizarea cumulată · valoarea reziduală la sfârșitul duratei, de obicei 0 — nu valoarea rămasă). Un bun sub plafonul de mijloc fix la data intrării e obiect de inventar și nu intră.</p>
     ${_exportHTML(app, "mijloace_fixe") || `<button type="button" class="buton-secundar mig-model" id="mig-model">Descarcă model (CSV)</button>`}
     <label class="mig-drop" id="mig-drop">
       <input type="file" id="mig-file" data-actiune="POST /tenants/{tenant_id}/mijloace-fixe-import/incarca" accept=".csv,.txt,.tsv,.xlsx,.xls" hidden>
@@ -2384,7 +2403,7 @@ async function wizardIstoric(corp, nav) {
       </div>
       <span class="mig-stare ${f.are_istoric ? "mig-ok" : "mig-gri"}">${f.are_istoric ? "✓ gata" : "de încărcat"}</span>
     `;
-    rand.addEventListener("click", () => nav.deschide("Import \u00b7 " + (f.nume || ""), (c, n) => importIstoricFirma(c, n, f)));  // faza_b3_migrare_v1
+    rand.addEventListener("click", () => nav.deschide(_titluPasFirma("istoric_declaratii", f), (c, n) => importIstoricFirma(c, n, f)));  // faza_b3_migrare_v1
     lista.appendChild(rand);
   });
 
@@ -2402,7 +2421,7 @@ function importIstoricFirma(corp, nav, firma) {
   _inchidereImport(corp, nav);
   corp.innerHTML = `
     <h2 class="pf-titlu">${esc(nav.titluCurent ? nav.titluCurent() : "")} ${semnAjutor("F053")}</h2>
-    <p class="mig-intro"><b>${esc(firma.nume)}</b><br>Încarcă declarațiile depuse (tip · an · lună · data depunerii · suma de plată). La o declarație trimestrială, luna e ultima a trimestrului (03 = T1). Suma de plată se cere la D100 pe impozitul pe profit: D100 de pe trimestrele următoare scade impozitul deja declarat.</p>
+    <p class="mig-intro"><b>${esc(firma.nume)}</b> · Încarcă declarațiile depuse (tip · an · lună · data depunerii · suma de plată). La o declarație trimestrială, luna e ultima a trimestrului (03 = T1). Suma de plată se cere la D100 pe impozitul pe profit: D100 de pe trimestrele următoare scade impozitul deja declarat.</p>
     <button type="button" class="buton-secundar mig-model" id="mig-model">Descarcă model (CSV)</button>
     <label class="mig-drop" id="mig-drop">
       <input type="file" id="mig-file" data-actiune="POST /tenants/{tenant_id}/istoric-declaratii-import/incarca" accept=".csv,.txt,.tsv,.xlsx,.xls" hidden>
@@ -2534,7 +2553,7 @@ async function wizardPlanConturi(corp, nav) {
 function importPlanConturiFirma(corp, nav, firma) {
   _inchidereImport(corp, nav);
   corp.innerHTML = `
-    <p class="mig-intro"><b>${esc(firma.nume)}</b><br>Caut\u0103 \u00een planul existent sau adaug\u0103 un cont nou.</p>
+    <p class="mig-intro"><b>${esc(firma.nume)}</b> · Caut\u0103 \u00een planul existent sau adaug\u0103 un cont nou.</p>
     <input type="text" class="camp-input" id="pc-cauta" aria-label="Caut\u0103 \u00een plan" placeholder="Caut\u0103 dup\u0103 simbol sau denumire\u2026" style="width:100%;margin-bottom:10px">
     <div class="mig-lista" id="pc-rezultate"></div>
     <button type="button" class="buton-secundar ds-selectie" data-fara-zona data-selectie="cont-import" aria-expanded="false" aria-controls="zona-cont-import" data-fara-actiune="arată formularul la cerere">Adaugă cont nou</button>
@@ -2683,7 +2702,7 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
     // [17.5-K59, AC797] după solduri: Date firmă, cu lipsurile care opresc emiterea și declarațiile (capitalul propus din 1012, de confirmat)
     { titlu: "Date firmă", desc: "Forma juridică, capitalul, banca, declarantul — ce lipsește oprește facturile și declarațiile", strat: "date_firma", fn: async (c, n) => {
         c.innerHTML = `<p class="ecran-nota">Se încarcă Date firmă: forma juridică, capitalul social, contul bancar și declarantul…</p>`;
-        const { randeazaDateFirma } = await import("./date_firma.js?v=6e84471a39");
+        const { randeazaDateFirma } = await import("./date_firma.js?v=0b1d6f1fd4");
         return randeazaDateFirma(c, n, firma.tenant_id, { inapoiLa: "Import date" });
       } },
     { titlu: "Solduri parteneri", desc: "4111/401 pe client \u0219i furnizor", strat: "solduri_parteneri", fn: (c, n) => importParteneriFirma(c, n, firma) },
@@ -2697,7 +2716,7 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
     { titlu: "Re\u021bete (HoReCa)", desc: "Re\u021betar: ingrediente \u0219i cantit\u0103\u021bi pe por\u021bie", strat: "retete", fn: (c, n) => importReteteFirma(c, n, firma) },
     // [15.1-E4] „Audit de preluare” (coerența internă a pachetului preluat) stă în Control fiscal al firmei; catalogul căutării îl pune în Import date, deci și aici există intrarea
     { titlu: "Audit de preluare", desc: "Coerența internă a pachetului preluat", strat: "audit_preluare", fn: async (corp, nav) => {
-        const { ecranAuditPreluare } = await import("./control_verdict.js?v=c3f17eae78");
+        const { ecranAuditPreluare } = await import("./control_verdict.js?v=bc5e358fc2");
         ecranAuditPreluare(corp, nav, firma);
       } },
   ];
@@ -2767,7 +2786,7 @@ function importReteteFirma(corp, nav, firma) {
   _inchidereImport(corp, nav);
   corp.innerHTML = `
     <h2 class="pf-titlu">${esc(nav.titluCurent ? nav.titluCurent() : "")} ${semnAjutor("F150")}</h2>
-    <p class="mig-intro"><b>${esc(firma.nume)}</b><br>\u00cencarc\u0103 re\u021betarul: un r\u00e2nd per ingredient (re\u021bet\u0103 \u00b7 pre\u021b v\u00e2nzare \u00b7 ingredient \u00b7 cantitate/por\u021bie). Ingredientele se potrivesc pe articolele din stoc dup\u0103 denumire, deci <b>articolele se import\u0103 \u00eenaintea re\u021betelor</b> (pasul \u201eArticole \u0219i stoc ini\u021bial\u201d). Cantitatea pe por\u021bie e \u00een UM-ul articolului.</p>
+    <p class="mig-intro"><b>${esc(firma.nume)}</b> · \u00cencarc\u0103 re\u021betarul: un r\u00e2nd per ingredient (re\u021bet\u0103 \u00b7 pre\u021b v\u00e2nzare \u00b7 ingredient \u00b7 cantitate/por\u021bie). Ingredientele se potrivesc pe articolele din stoc dup\u0103 denumire, deci <b>articolele se import\u0103 \u00eenaintea re\u021betelor</b> (pasul \u201eArticole \u0219i stoc ini\u021bial\u201d). Cantitatea pe por\u021bie e \u00een UM-ul articolului.</p>
     <button type="button" class="buton-secundar mig-model" id="mig-model">Descarcă model (CSV)</button>
     <label class="mig-drop" id="mig-drop">
       <input type="file" id="mig-file" data-actiune="POST /tenants/{tenant_id}/retete-import/incarca" accept=".csv,.txt,.tsv,.xlsx,.xls" hidden>
@@ -2863,6 +2882,8 @@ function _notaDeduse(randuri) {
 }
 
 // [F151] Import articole + stoc initial CV (pasul 10)
+// [17.5-Z1, AC596] antetul pașilor de import: numele firmei și instrucțiunea pe același rând, despărțite de „ · ”, ca la Salariați și Solduri
+// inițiale (înainte, „<br>”-ul ascuns de cardul-rezumat le lipea: „F7 Preluare Test SRLÎncarcă …”)
 function importArticoleFirma(corp, nav, firma) {
   _inchidereImport(corp, nav);
   corp.innerHTML = `
@@ -2966,7 +2987,7 @@ function importRipFirma(corp, nav, firma) {
   _inchidereImport(corp, nav);
   corp.innerHTML = `
     <h2 class="pf-titlu">${esc(nav.titluCurent ? nav.titluCurent() : "")} ${semnAjutor("F190")}</h2>
-    <p class="mig-intro"><b>${esc(firma.nume)}</b><br>\u00cencarc\u0103 registrul de \u00eencas\u0103ri-pl\u0103\u021bi (istoric cronologic: dat\u0103 \u00b7 tip \u00b7 explica\u021bie \u00b7 sum\u0103 \u00b7 categorie \u00b7 metod\u0103). Partida simpl\u0103 nu are balan\u021b\u0103 de deschidere \u2014 soldul rezult\u0103 din opera\u021biuni.</p>
+    <p class="mig-intro"><b>${esc(firma.nume)}</b> · \u00cencarc\u0103 registrul de \u00eencas\u0103ri-pl\u0103\u021bi (istoric cronologic: dat\u0103 \u00b7 tip \u00b7 explica\u021bie \u00b7 sum\u0103 \u00b7 categorie \u00b7 metod\u0103). Partida simpl\u0103 nu are balan\u021b\u0103 de deschidere \u2014 soldul rezult\u0103 din opera\u021biuni.</p>
     <button type="button" class="buton-secundar mig-model" id="mig-model">Descarcă model (CSV)</button>
     <label class="mig-drop" id="mig-drop">
       <input type="file" id="mig-file" data-actiune="POST /tenants/{tenant_id}/rip-import/incarca" accept=".csv,.txt,.tsv,.xlsx,.xls" hidden>

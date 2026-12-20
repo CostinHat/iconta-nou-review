@@ -1,4 +1,4 @@
-import { insereazaFragmentUnic } from "../ds_piese.js?v=f5e2a31cdf";
+import { insereazaFragmentUnic, urmaresteCompletarea } from "../ds_piese.js?v=fb29c24463";
 // [lotul 10, deficiența 428, decizia Costin 20.10.2026 „Construiesc acum”] Compensarea creanțelor și datoriilor reciproce cu același
 // partener: „tabelă de compensări (factura emisă ↔ factura primită, suma, data) și ecran; fiecare compensare stinge cele două facturi și
 // mută TVA-ul prin același punct ca banca și casa.” Temeiul: Codul civil art.1616 (până la concurența celei mai mici datorii), HG 685/1999
@@ -6,7 +6,7 @@ import { insereazaFragmentUnic } from "../ds_piese.js?v=f5e2a31cdf";
 // CF art.282 alin.(3), (8) — `core/compensari_api.py`.
 // DS: fereastra cu tabel (cap.9 v2.96): rezumatul lipit sus `.rezumat-fix` (partenerul, ordinul, totalul), tabelul `.fd-tabel` cu cifrele
 // în `.fd-td-num`, acțiunea și mesajul ei lipite jos `.bara-fixa`; confirmarea numește notele și trimite la ele (cap.27).
-import { api, semnAjutor, ultimaCerere, arataMesaj, bani, curataEroriCamp, dataIso, dataRo, dupaGenerare, esc, eroareCamp, noteGenerate, ALEGE } from "../api.js?v=4333feadfe";
+import { api, semnAjutor, ultimaCerere, arataMesaj, bani, curataEroriCamp, dataIso, dataRo, dupaGenerare, esc, eroareCamp, noteGenerate, ALEGE } from "../api.js?v=c840d2e2af";
 
 /** „CZ1 din 10.10.2026 · rest 1.210,00” — factura cum o citește omul. */
 function doc(f) {
@@ -125,6 +125,14 @@ export async function ecranCompensari(corp, nav, t, opt = {}) {
       }
     }
     const b = corp.querySelector("#cz-genereaza");
+    // [17.5-Z1, AC580] cu perechi propuse, «Generează compensarea» cere data și numărul ordinului de compensare (documentul justificativ al notelor)
+    // înaintea clicului: inactiv cu motivul în bara de jos, chiar dacă perechile și data sunt deja completate; sumele propuse rămân neatinse
+    if (perechi.length && !(x && x.conflict_identitate)) urmaresteCompletarea(corp.querySelector("#zona-cz"), b, () => {
+      const l = [];
+      if (!(corp.querySelector("#cz-data") || {}).value) l.push("Data ordinului de compensare");
+      if (!String((corp.querySelector("#cz-numar") || {}).value || "").trim()) l.push("Numărul ordinului de compensare");
+      return l;
+    });
     b.addEventListener("click", async () => {
       const zm = corp.querySelector("#cz-mesaj");
       curataEroriCamp(corp);

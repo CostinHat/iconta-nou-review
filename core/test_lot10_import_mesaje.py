@@ -114,7 +114,9 @@ def test_421_424_toate_previzualizarile_au_rezumatul_sus_si_actiunea_jos():
     assert len(prev) == 9, prev
     fara = [n for n in prev if "_cadruPrev(" not in F[n]]
     assert not fara, fara
-    assert elemente_html(functia(ARB_MIG, "_cadruPrev")) == [("div", {"class": "rezumat-fix"}), ("div", {"class": "bara-fixa"})]
+    # [17.5-T] actualizat la decizia AC512 (DECIZII.md:25380; static/js/ecrane/migrare.js:120): rezumatul previzualizării poartă marcajul
+    # `data-prev-import` (previzualizarea nesalvată cere confirmarea la închidere); rezumatul sus și bara jos rămân aceleași, cerute exact
+    assert elemente_html(functia(ARB_MIG, "_cadruPrev")) == [("div", {"class": "rezumat-fix", "data-prev-import": None}), ("div", {"class": "bara-fixa"})]
 
 
 def test_420_propunerile_sunt_campuri_editabile_cu_eticheta():

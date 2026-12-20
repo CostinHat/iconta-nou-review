@@ -1,7 +1,7 @@
 // [etransport] Notificare e-Transport - formular dedicat (structura imbricata), genereaza XML pt SPV
 // [cap.24 batch 3a] randuri dinamice: model pozitional cu valori + re-randare integrala + stergere/rand +
 // validarea per-camp o face BACKENDUL (autoritatea); frontendul consuma 422.campuri si plaseaza prin eroareCamp.
-import { api, semnAjutor, semnAjutorGrup, cate, esc, arataMesaj, confirmaCaseta, dataRo, eroareCamp, curataEroriCamp, dataIso, alegeDacaLipseste, cereAlegerile, arataRefuzul, inactiv } from "../api.js?v=4333feadfe";
+import { api, semnAjutor, semnAjutorGrup, cate, esc, arataMesaj, confirmaCaseta, dataRo, eroareCamp, curataEroriCamp, dataIso, alegeDacaLipseste, cereAlegerile, arataRefuzul, inactiv, activ } from "../api.js?v=c840d2e2af";
 import { textStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [17.5-N, AC041] acoperirea SPV a firmei, cu regula implicită a textului de stare */
 const JUDETE = ["AB","AR","AG","BC","BH","BN","BT","BV","BR","B","BZ","CS","CL","CJ","CT","CV","DB","DJ","GL","GR","GJ","HR","HD","IL","IS","IF","MM","MH","MS","NT","OT","PH","SM","SJ","SB","SV","TR","TM","TL","VS","VL","VN"];
 
@@ -89,7 +89,46 @@ export async function ecranEtransport(corp, nav, t) {
     if (!cont) return;
     cont.innerHTML = bunuri.map((_, i) => randBun(i)).join("");
     bunuri.forEach((_, i) => legaRand(i));
+    stareXml();
   };
+
+  // [17.5-Z1, AC586] «Doar generează XML (manual)» e legat de câmpurile obligatorii ale notificării (operațiunea, partenerul, transportul, cele două
+  // locuri) și de fiecare bun, cu toate cele opt câmpuri (scopul, codul tarifar, denumirea, cantitatea, UM-ul, cele două greutăți, valoarea): inactiv
+  // cât lipsește ceva, cu motivul în bara de jos (al ecranului, `#et-motiv-xml`, alături de motivul SPV), care numește bunul incomplet; un bun
+  // incomplet între două complete oprește XML-ul. Generarea manuală nu trimite nimic în SPV; serverul rămâne autoritar.
+  const ETICHETE_BUN = { cod_scop: "scopul", cod_tarifar: "codul tarifar", denumire: "denumirea", cantitate: "cantitatea", um: "unitatea de măsură",
+    greutate_neta: "greutatea netă", greutate_bruta: "greutatea brută", valoare_fara_tva: "valoarea fără TVA" };
+  const lipsuriXml = () => {
+    const l = [];
+    if (!v("et-tip")) l.push("tipul operațiunii");
+    [["p-cod_tara", "țara partenerului"], ["p-denumire", "denumirea partenerului"], ["t-nr_vehicul", "numărul vehiculului de transport"],
+      ["t-cod_tara_org", "țara transportatorului"], ["t-cod_org", "CUI-ul transportatorului"], ["t-denumire_org", "denumirea transportatorului"],
+      ["t-data", "data transportului"]].forEach(([id, e]) => { if (!v(id).trim()) l.push(e); });
+    for (const [p, loc] of [["s", "locul de pornire"], ["f", "locul de sosire"]]) {
+      const m = [["judet", "județul"], ["localitate", "localitatea"], ["strada", "strada"]].filter(([k]) => !v(p + "-" + k).trim()).map(([, e]) => e);
+      if (m.length) l.push(`${loc} (${m.join(", ")})`);
+    }
+    bunuri.forEach((b, i) => {
+      const m = Object.keys(ETICHETE_BUN).filter((k) => !String(b[k] == null ? "" : b[k]).trim()).map((k) => ETICHETE_BUN[k]);
+      if (m.length) l.push(`bunul ${i + 1} (${m.join(", ")})`);
+    });
+    return l;
+  };
+  function stareXml() {
+    const g = corp.querySelector("#et-genereaza");
+    if (!g) return;
+    const l = lipsuriXml();
+    const txt = l.length ? "Completează pentru XML: " + l.join(", ") + "." : "";
+    const rad = corp.closest(".fereastra-overlay") || corp;
+    let m = rad.querySelector("#et-motiv-xml");
+    if (!txt) { activ(g); if (m) m.remove(); return; }
+    inactiv(g, txt);
+    if (!m) {
+      m = document.createElement("span"); m.className = "ds-motiv-inactiv"; m.id = "et-motiv-xml";
+      (corp.querySelector(".bara-fixa") || corp).appendChild(m);
+    }
+    if (m.textContent !== txt) m.textContent = txt;
+  }
 
   // inputurile scriu in MODEL (nu re-randeaza -> fara pierdere de focus la tastare); stergerea splice + re-randare.
   const legaRand = (i) => {
@@ -165,7 +204,7 @@ export async function ecranEtransport(corp, nav, t) {
   };
 
   const deseneaza = () => {
-    for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#et-motiv-spv")) vechi.remove();
+    for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#et-motiv-spv, #et-motiv-xml")) vechi.remove();
     corp.innerHTML = `
       <h2 class="pf-titlu">e-Transport <span class="semne-ajutor">${semnAjutorGrup(["F044", "F121"], "e-Transport")}</span></h2>
       <p class="pf-intro">Generează XML-ul notificării (v2) pentru încărcare manuală în SPV. UIT-ul vine de la ANAF după upload.</p>
@@ -265,6 +304,9 @@ export async function ecranEtransport(corp, nav, t) {
     corp.querySelector("#t-data").addEventListener("change", updateFereastra);
     updateFereastra();
     aplicaStareaSpv();
+    corp.querySelector("#zona-et").addEventListener("input", stareXml);
+    corp.querySelector("#zona-et").addEventListener("change", stareXml);
+    stareXml();
 
     corp.querySelector("#et-genereaza").addEventListener("click", async () => {
       const zona = corp.querySelector("#et-mesaj");

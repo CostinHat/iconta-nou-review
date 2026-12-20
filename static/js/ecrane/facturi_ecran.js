@@ -3,18 +3,19 @@
 //   meniu (Istoric / Emite / Model factura) + istoric + emitere.
 //   Detalii / Storno / Model se adauga in pasii urmatori.
 // Apelare: randeazaFacturi(corp, nav, tenantId, { inapoi, titluInapoi })
+import { urmaresteCompletarea } from "../ds_piese.js?v=fb29c24463";   // [17.5-Z1] garda formularului, piesa comună
 import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748";   // [15.1, 725.1]
-import { inactiv, activ, noteGenerate, liniiNotaHtml, api, ultimaCerere, cate, cursValutar, dataRo, arataMesaj, confirmaCaseta, esc, bani, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, dataIso, cantitate, selectDaNu, daNu, cereAlegerile, focusFaraSalt, refuzPeRand, stareNota, numarCuSerie, arataRefuzul, cereCompletate, ALEGE, pastreazaCampulActiv, atributeInactiv, baniSemn, scadentaRelativa, minusReal, numarRo } from "../api.js?v=4333feadfe";  /* esc_nc27 */
+import { inactiv, activ, noteGenerate, liniiNotaHtml, api, ultimaCerere, cate, cursValutar, dataRo, arataMesaj, confirmaCaseta, esc, bani, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, dataIso, cantitate, selectDaNu, daNu, cereAlegerile, focusFaraSalt, refuzPeRand, stareNota, numarCuSerie, arataRefuzul, cereCompletate, ALEGE, pastreazaCampulActiv, atributeInactiv, baniSemn, scadentaRelativa, minusReal, numarRo } from "../api.js?v=c840d2e2af";  /* esc_nc27 */
 import { centreActive, htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul de cost al liniei
 import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275] */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
-import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=56c43cb8b0";
+import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=fb748a8c2a";
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444]
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 12, 459.1] datele aduse de la ANAF țin de CUI-ul lor
-import { optiuniTara, taraDinCui, TARI_UE_JS } from "./tari_partener.js?v=47a26608a6";
+import { optiuniTara, taraDinCui, TARI_UE_JS, motivCodRomanesc } from "./tari_partener.js?v=e18eadcd15";
 import { campuriMf, pornesteMf } from "./mf_din_factura.js?v=de15131629";   // [lotul 13, 601] mijlocul fix de pe linia de imobilizare   // [lotul 12, C160] țara clientului pe șablonul facturii recurente
 
 // [deficiența 418c, clasa 410, DS cap.27] după un act reușit, confirmarea rămâne pe ecran și drumul înapoi e un buton — nu o navigare
@@ -268,7 +269,7 @@ function primitaDetaliu(corp, nav, tenantId, p, opt, categorii331 = []) {
   const st = p.statut_furnizor || {};
   const afla = (v, sursa, eticheta) => `<input class="camp-input" readonly aria-readonly="true" aria-label="${esc(eticheta)}" value="${v ? "Da" : "Nu"}"><span class="camp-ajutor">Aflat din ${esc(sursa)}.</span>`;
   corp.innerHTML = `
-    <h2 class="pf-titlu">Factură primită · ${esc(p.numar || "—")}</h2>
+    <h2 class="pf-titlu">Factură primită · ${esc(p.numar || "—")} ${semnAjutor("F043")}</h2>   <!-- [17.5-Z1, AC786] validarea facturii primite din e-Factura: ajutorul importului ei -->
     ${!p.parsabila ? `<div class="caseta-atentie" style="margin:0 0 12px"><div class="ca-mesaj">XML neparsabil — verifică XML-ul brut înainte de validare.</div></div>` : ""}
     ${p.neconcordanta_tva ? `<div class="caseta-atentie" id="pr-neconcordanta" style="margin:0 0 12px"><div class="ca-mesaj">${esc(p.neconcordanta_tva)}</div></div>` : ""}
     <div class="grila-doc" style="grid-template-columns:2fr 1fr 1fr 1fr">
@@ -517,7 +518,7 @@ function primitaManuala(corp, nav, tenantId, opt) {
     </div>
     <div class="grila-doc" id="pm-statut" style="grid-template-columns:2fr 2fr;margin-top:8px" hidden></div>
     <div style="margin-top:14px">
-      <button class="buton-verde" id="pm-valideaza" data-actiune="POST /tenants/{tenant_id}/facturi-primite/manual">Validează (scrie nota pe contul ales)</button>
+      <button class="buton-verde" id="pm-valideaza" data-actiune-principala data-actiune="POST /tenants/{tenant_id}/facturi-primite/manual">Validează (scrie nota pe contul ales)</button>
     </div>
     <div id="pr-zona" style="margin-top:10px"></div>`;
   const zona = corp.querySelector("#pr-zona");
@@ -624,6 +625,8 @@ function primitaManuala(corp, nav, tenantId, opt) {
     mfPm.reimprospateaza();
     stareValideaza();
   };
+  // [17.5-Z1, AC600] acțiunea principală a fluxului e validarea (`data-actiune-principala`: în bara de jos, cu motivul lipsurilor lângă ea, sincronizat
+  // la editare); «Verifică la ANAF» rămâne acțiunea secundară de lângă codul fiscal, care nu scrie nimic
   // [17.5-K57, b.104 / AC787] «Validează» e inactiv cât lipsește ceva obligatoriu, cu motivul în bară („Completează: …”): formularul gol nu
   // cere confirmarea validării; contul lipsește numai când nici contul facturii, nici contul fiecărei linii nu e scris
   function stareValideaza() {
@@ -771,7 +774,7 @@ function butonNota(zona, nav, tenantId, ct, data, id) {
   const bn = document.createElement("button");
   bn.type = "button"; bn.className = "buton-secundar"; bn.id = id; bn.textContent = "Vezi nota în Registrul jurnal";
   bn.addEventListener("click", async () => {
-    const { ecranJurnal } = await import("./firme.js?v=da13992482");   // dinamic, ca „nota …” din detaliul facturii
+    const { ecranJurnal } = await import("./firme.js?v=79a603e9d4");   // dinamic, ca „nota …” din detaliul facturii
     const [an, luna] = String(data || dataIso()).slice(0, 10).split("-").map(Number);
     nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: tenantId }, { an, luna, evidentiaza: ct.inregistrare_id }), { lat: "tabel" });
   });
@@ -1718,11 +1721,23 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         </div>`;
       const inp = c2.querySelector("#fd-email-input");
       focusFaraSalt(inp);
+      // [17.5-Z1, AC817] «Trimite» e activ numai pentru o adresă validă: gol sau greșit, inactiv cu motivul în bara de jos înaintea clicului (aceeași
+      // regulă din detaliul facturii, din Istoric și din Scadențar: aceeași fereastră); adresa golită după una bună reface garda
+      const emailValid = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+      const stareTrimite = () => {
+        const v = (inp.value || "").trim(), send = c2.querySelector("#fd-email-send");
+        if (!v) inactiv(send, "Completează: adresa de email a clientului.");
+        else if (!emailValid(v)) inactiv(send, "Adresa de email nu e validă: scrie-o întreagă, de forma nume@firma.ro.");
+        else activ(send);
+      };
+      inp.addEventListener("input", stareTrimite);
+      inp.addEventListener("change", stareTrimite);
+      stareTrimite();
       c2.querySelector("#fd-email-send").addEventListener("click", async () => {
         const rez = c2.querySelector("#fd-email-rez");
         const send = c2.querySelector("#fd-email-send");
         const email = (inp.value || "").trim();
-        if (!email || email.indexOf("@") < 1 || email.indexOf(".") < 0) {
+        if (!emailValid(email)) {
           rez.textContent = "Introdu o adres\u0103 valid\u0103."; rez.className = "em-rezultat em-rau"; focusFaraSalt(inp); return;
         }
         send.disabled = true; send.textContent = "Se trimite\u2026";
@@ -1751,7 +1766,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         <div id="fd-nota-linii" class="fd-nota-linii">${nota && nota.linii.length ? liniiNotaHtml(nota.linii) : "Nota n-are rânduri de afișat."}</div>
         <p style="margin-top:12px"><button type="button" class="buton-secundar" id="fd-nota-jurnal" data-fara-actiune="navigare la Registrul jurnal; validarea de acolo poartă acțiunea">Deschide în Registrul jurnal</button></p>`;
       c2.querySelector("#fd-nota-jurnal").addEventListener("click", async () => {
-        const { ecranJurnal } = await import("./firme.js?v=da13992482");   // dinamic: firme.js importă deja ecranul facturilor
+        const { ecranJurnal } = await import("./firme.js?v=79a603e9d4");   // dinamic: firme.js importă deja ecranul facturilor
         const [an, luna] = String(nc.data).split("-").map(Number);
         nav.deschide("Registru jurnal", (c3) => ecranJurnal(c3, nav, { id: tenantId }, { an, luna, evidentiaza: nc.id }), { lat: "tabel" });   // [394] [470] pe nota facturii
       });
@@ -2276,12 +2291,13 @@ export async function formSablon(corp, nav, tenantId, opt) {
     </div>
 
     <div class="em-actiuni">
-      <button class="buton-primar" id="fr-salveaza" data-actiune="POST /tenants/{tenant_id}/facturi-recurente">Salvează șablonul</button>
+      <button class="buton-primar" id="fr-salveaza" data-actiune-principala data-actiune="POST /tenants/{tenant_id}/facturi-recurente">Salvează șablonul</button>
     </div>
     <div class="em-rezultat" id="fr-rezultat"></div>`;
 
   const zonaLinii = corp.querySelector("#fr-linii");
   const linii = [];
+  let gardaFr = () => {};   // [17.5-Z1, AC595] starea «Salvează șablonul», legată mai jos
   const _val = (x) => (x === "" || x == null) ? "" : esc(String(x));
   // [comanda Costin 06.10.2026 pct.1b, clasa] rândul nou NU poartă un preț (era 0): „un preț pe care nu l-a ales nimeni nu se propune”
   // [lotul 13, 680] la neplătitor cota e 0 prin lege (CF art.310 alin.(10) lit.b) și se arată de la început („0%”, nu „—”)
@@ -2328,6 +2344,7 @@ export async function formSablon(corp, nav, tenantId, opt) {
       if (l.cota_tva !== 0) { sc.value = ""; l.categorie_tva = null; } else sc.value = l.categorie_tva || "";
     }
     actualizeazaC331();
+    gardaFr();
   }
 
   // inputurile scriu in MODEL (fara re-randare la tastare -> fara pierdere de focus). Fetch-ul cotei capteaza
@@ -2411,6 +2428,31 @@ export async function formSablon(corp, nav, tenantId, opt) {
   legaAlegere("fr-pana", (v) => { corp.querySelector("#fr-sfarsit").hidden = v !== "data"; });
   legaAlegere("fr-mod", (v) => { corp.querySelector("#fr-spv-camp").hidden = v !== "automata"; });
   legaAlegere("fr-spv");
+  // [17.5-Z1, AC595] «Salvează șablonul» urmează datele fără de care șablonul nu poate emite factura lunii: beneficiarul (denumirea; CUI-ul scris
+  // trebuie să fie corect), fiecare linie (denumirea, cantitatea — propusă 1, nu goală —, UM-ul, prețul și cota, după regimul firmei: la
+  // neplătitor cota e 0 prin lege) și întrebările emiterii. Inactiv cu motivul în bara de jos înaintea clicului; serverul rămâne autoritar.
+  gardaFr = urmaresteCompletarea(corp, corp.querySelector("#fr-salveaza"), () => {
+    const v = (id) => (corp.querySelector("#" + id).value || "").trim();
+    const l = [];
+    if (!v("fr-nume")) l.push("Denumire beneficiar");
+    if (motivCodRomanesc(v("fr-cui"))) l.push("un CUI corect al beneficiarului");
+    if (!linii.length) l.push("o linie a facturii");
+    linii.forEach((x, i) => {
+      const n = linii.length > 1 ? ` (linia ${i + 1})` : "";
+      if (!x.descriere) l.push("denumirea articolului" + n);
+      if (!(Number(x.cantitate) > 0)) l.push("cantitatea" + n);
+      if (!(x.um || "").trim()) l.push("UM" + n);
+      if (x.pret_unitar === "" || x.pret_unitar == null) l.push("prețul unitar" + n);
+      if (x.cota_tva == null) l.push("cota TVA" + n);
+    });
+    if (!v("fr-zi")) l.push("ziua emiterii");
+    if (!v("fr-scadenta")) l.push("termenul de plată");
+    if (!v("fr-inceput")) l.push("Valabil de la");
+    if (!alegeri["fr-pana"]) l.push("până când e valabil"); else if (alegeri["fr-pana"] === "data" && !v("fr-sfarsit")) l.push("data de sfârșit");
+    if (!alegeri["fr-mod"]) l.push("cum se emite factura lunii"); else if (alegeri["fr-mod"] === "automata" && !alegeri["fr-spv"]) l.push("trimiterea în SPV");
+    return l;
+  });
+  corp.addEventListener("click", (ev) => { if (ev.target.closest(".em-optiuni button, .em-l-sterge, #fr-add-linie")) gardaFr(); });
   // beneficiarul ales din clienți (căutare deasupra listei, ca articolul pe linia facturii) sau verificat la ANAF (ca la „Emite factură”)
   const selCl = corp.querySelector("#fr-client"), cautaCl = corp.querySelector("#fr-client-cauta");
   cautaCl.addEventListener("input", () => {

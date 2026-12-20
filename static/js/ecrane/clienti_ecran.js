@@ -18,10 +18,10 @@
 // parteneri_firmei`), cu căutare după nume sau cod fiscal; fișa partenerului (`ecranFisaPartener`): datele (verificarea la ANAF, ruta
 // existentă `verifica-cui`, cu propunerea numelui de la ANAF — 444), documentele lui și soldul din contabilitate, cu aceeași regulă ca balanța
 // (`clienti_api.sold_partener`: soldul de preluare + notele validate; ciornele separat). Nimic nu se recalculează în ecran.
-import { meniuActiuni, tiparesteTabel } from "../ds_piese.js?v=f5e2a31cdf";
-import { api, semnAjutor, arataMesaj, esc, selectDaNu, daNu, eroareCamp, curataEroriCamp, focusFaraSalt, bani, dataRo, cate, confirmaCaseta, cereAlegerile, atributeInactiv, inactiv, activ } from "../api.js?v=4333feadfe";
+import { meniuActiuni, tiparesteTabel, urmaresteCompletarea } from "../ds_piese.js?v=fb29c24463";
+import { api, semnAjutor, arataMesaj, esc, selectDaNu, daNu, eroareCamp, curataEroriCamp, focusFaraSalt, bani, dataRo, cate, confirmaCaseta, cereAlegerile, atributeInactiv, inactiv, activ, numarCuSerie } from "../api.js?v=c840d2e2af";
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 13, 640] datele aduse de la ANAF țin de CUI-ul lor
-import { optiuniTara, taraDinCui, nepotrivireTara } from "./tari_partener.js?v=47a26608a6";   // [17.5-F155, AC326] aceeași listă și același motiv ca la emitere
+import { optiuniTara, taraDinCui, nepotrivireTara, motivCodRomanesc } from "./tari_partener.js?v=e18eadcd15";   // [17.5-F155, AC326] aceeași listă și același motiv ca la emitere
 
 const FEL = {
   clienti: {
@@ -29,7 +29,7 @@ const FEL = {
     // căile API scrise întregi (garda rutelor fără apelant le caută literal)
     url: (tid) => `/tenants/${tid}/clienti`, urlUna: (tid, id) => `/tenants/${tid}/clienti/${id}`,
     act: "PUT /tenants/{tenant_id}/clienti/{client_id}", actNou: "POST /tenants/{tenant_id}/clienti", actSterge: "DELETE /tenants/{tenant_id}/clienti/{client_id}",
-    pereche: "furnizor", nou: "+ Client nou",
+    pereche: "furnizor", nou: "+ Client nou", ajutorNou: "F263",   // [17.5-Z1, AC814] fișa clientului și persoana afiliată
     intro: `Fișele clienților: numele, localitatea și județul — D406 și D394 le iau de aici când factura nu le are (persoanele fizice și
       firmele fără cod de TVA). Bifează clienții care sunt persoane afiliate firmei (Cod fiscal art.7 pct.26): pentru ei, chiar dacă firma
       aplică TVA la încasare, factura ia regulile generale — TVA-ul e exigibil la emitere, pe 4427 (Cod fiscal art.282 alin.(6) lit.d). Bifa
@@ -40,7 +40,7 @@ const FEL = {
     titlu: "Furnizori", pre: "fz", cheieLista: "furnizori", eticheta: "Furnizor", deFacturi: "primite",
     url: (tid) => `/tenants/${tid}/furnizori`, urlUna: (tid, id) => `/tenants/${tid}/furnizori/${id}`,
     act: "PUT /tenants/{tenant_id}/furnizori/{furnizor_id}", actNou: "POST /tenants/{tenant_id}/furnizori", actSterge: "DELETE /tenants/{tenant_id}/furnizori/{furnizor_id}",
-    pereche: "client", nou: "+ Furnizor nou",
+    pereche: "client", nou: "+ Furnizor nou", ajutorNou: "F018",   // [17.5-Z1, AC786] partenerii firmei, clienți și furnizori
     intro: `Fișele furnizorilor: numele, localitatea și județul — D406 și D394 le iau de aici când factura sau borderoul de achiziție nu le
       are (persoanele fizice și firmele fără cod de TVA).`,
     gol: "Niciun furnizor încă: furnizorii apar aici din facturile primite și din borderourile de achiziție.",
@@ -331,7 +331,7 @@ function fisaNoua(corp, nav, t, fel, judete, dupa) {
   const F = FEL[fel], P = F.pre + "n";
   const optJud = `<option value="">— alege —</option>` + judete.map(([c, n]) => `<option value="${esc(c)}">${esc(n)}</option>`).join("");
   corp.innerHTML = `
-    <h2 class="pf-titlu">${esc(F.nou.replace("+ ", ""))}</h2>
+    <h2 class="pf-titlu">${esc(F.nou.replace("+ ", ""))} ${semnAjutor(F.ajutorNou)}</h2>
     <div class="grila-doc" style="grid-template-columns:1fr auto">
       <label class="camp"><span class="camp-eticheta">Cod fiscal (gol la persoana fizică fără cod)</span>
         <input class="camp-input" id="${P}-cui" autocomplete="off"></label>
@@ -341,13 +341,33 @@ function fisaNoua(corp, nav, t, fel, judete, dupa) {
     <div class="grila-doc" style="grid-template-columns:2fr 1fr 1fr">
       <label class="camp"><span class="camp-eticheta">Denumirea / numele<span class="oblig">*</span></span><input class="camp-input" id="${P}-nume" autocomplete="off"></label>
       <label class="camp"><span class="camp-eticheta">Localitatea</span><input class="camp-input" id="${P}-oras" autocomplete="off"></label>
-      <label class="camp"><span class="camp-eticheta">Județul</span><select class="camp-input" id="${P}-judet">${optJud}</select></label>
+      <label class="camp"><span class="camp-eticheta">Județul<span class="oblig">*</span></span><select class="camp-input" id="${P}-judet">${optJud}</select></label>
     </div>
     ${fel === "clienti" ? `<label class="camp"><span class="camp-eticheta">Persoană afiliată (Cod fiscal art.7 pct.26)<span class="oblig">*</span></span>
       ${selectDaNu(`id="${P}-afiliat"`, null, "Persoană afiliată")}</label>` : ""}
-    <p><button type="button" class="buton-primar" id="${P}-salveaza" data-actiune="${F.actNou}">Salvează fișa</button></p>
+    <p><button type="button" class="buton-primar" id="${P}-salveaza" data-actiune-principala data-actiune="${F.actNou}">Salvează fișa</button></p>
     <div id="${P}-mesaj"></div>`;
   const q = (id) => corp.querySelector(`#${P}-${id}`);
+  // [17.5-Z1, AC578 / AC579] «Salvează fișa» e acțiunea principală a fișei noi (o singură dată pe ecran; «Verifică la ANAF» rămâne acțiunea
+  // secundară, care nu salvează) și e inactivă cât lipsește ce cere fișa, cu motivul în bara de jos, înaintea oricărui clic: denumirea, județul
+  // (la partenerul românesc: D406 și D394 îl iau de aici; la codul altui stat nu se cere), alegerea «Persoană afiliată» la client și un cod
+  // fiscal românesc corect, dacă e scris (cifra de control a CUI-ului sau a CNP-ului, regula serverului `core/identitate.motiv_cod_romanesc`).
+  // Codul greșit își spune motivul o singură dată, lângă câmp, la ieșirea din el; corectat, motivul pleacă. Serverul rămâne autoritar.
+  const motivCod = () => motivCodRomanesc(q("cui").value);
+  const strain = () => { const tara = taraDinCui(q("cui").value); return !!tara && tara !== "RO"; };
+  urmaresteCompletarea(corp, q("salveaza"), () => {
+    const l = [];
+    if (!q("nume").value.trim()) l.push("Denumirea / numele");
+    if (motivCod()) l.push("un cod fiscal corect");
+    if (!q("judet").value && !strain()) l.push("Județul");
+    if (fel === "clienti" && daNu(q("afiliat")) === null) l.push("Persoană afiliată");
+    return l;
+  });
+  q("cui").addEventListener("change", () => {
+    curataEroriCamp(q("cui").closest("label"));
+    const m = motivCod();
+    if (m) eroareCamp(corp, `${P}-cui`, m);
+  });
   const anaf = legaDateAnaf(q("cui"), [q("nume"), q("oras"), q("judet")], q("anaf-stare"));
   q("anaf").addEventListener("click", async () => {
     const cui = q("cui").value.trim();
@@ -374,8 +394,9 @@ function fisaNoua(corp, nav, t, fel, judete, dupa) {
       await dupa(`${nume}: fișa a fost creată${corpC.oras ? ", cu localitatea și județul" : ""}.`);
     } catch (e) {
       const ec = (e && e.erori_campuri) || [];
-      ec.forEach((c) => eroareCamp(corp, `${P}-${c.camp}`, c.mesaj));
-      arataMesaj(q("mesaj"), (e && e.mesaj) || "Fișa nu s-a salvat.", "eroare");
+      const puse = ec.filter((c) => eroareCamp(corp, `${P}-${c.camp}`, c.mesaj));
+      // [17.5-Z1, AC424] refuzul pus lângă câmpul lui nu se mai scrie a doua oară în caseta ferestrei
+      arataMesaj(q("mesaj"), puse.length && puse.length === ec.length ? "Fișa nu s-a salvat: corectează câmpul marcat." : (e && e.mesaj) || "Fișa nu s-a salvat.", "eroare");
     }
   });
 }
@@ -539,7 +560,13 @@ export async function ecranFisaPartener(corp, nav, t, cheie, opt = {}) {
   };
   const randSold = (c) => `<tr><td>${esc(c.cont)}</td><td>${esc(c.denumire || "")}</td>
       <td class="fd-td-num">${c.debitor ? bani(c.debitor) : ""}</td><td class="fd-td-num">${c.creditor ? bani(c.creditor) : ""}</td></tr>`;
-  const randDoc = (d) => `<tr><td>${dataRo(d.data)}</td><td>${esc(d.fel)}</td><td>${esc(d.document || "—")}</td>
+  // [17.5-Z1, AC781] numărul facturii se scrie o singură dată cu seria, ca în Scadențar și Casă („F1A nr. 17”, `numarCuSerie`): serverul dă
+  // „seria numărul”, iar numărul unei facturi emise poartă deja seria („F1A F1A17”); celelalte documente (casă, bancă, note) rămân cum sunt
+  const numarDoc = (d) => {
+    const m = /^(Factur|Proform|Borderou|Aviz)/i.test(d.fel || "") && /^(\S+) (\S+)$/.exec(d.document || "");
+    return m ? numarCuSerie(m[1], m[2]) : d.document;
+  };
+  const randDoc = (d) => `<tr><td>${dataRo(d.data)}</td><td>${esc(d.fel)}</td><td>${esc(numarDoc(d) || "—")}</td>
       <td class="fd-td-num">${bani(d.suma)} ${d.moneda === "RON" ? "lei" : esc(d.moneda)}${d.suma_valuta != null ? ` <div class="tip-desc">${bani(d.suma_valuta)} ${esc(d.moneda)}</div>` : ""}</td>
       <td>${esc(d.stare || "")}</td></tr>`;
   corp.innerHTML = `

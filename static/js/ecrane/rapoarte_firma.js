@@ -3,7 +3,7 @@
 // — și, tot de aici, rapoartele comerciale. Fiecare raport are aceleași patru reglaje (perioada, filtrul, coloanele, gruparea), variante
 // numite pe firmă sau pe cabinet, Excel și PDF cu aceleași cifre ca ecranul și, din orice cifră, documentele sursă care o compun
 // (`core/rapoarte_firma.py`, un singur calcul pentru tabel, exporturi și documente).
-import { api, esc, bani, dataRo, dataIso, semnAjutor, eroareCamp, curataEroriCamp, arataMesaj, descarca, focusFaraSalt, ALEGE } from "../api.js?v=4333feadfe";
+import { api, esc, bani, dataRo, dataIso, semnAjutor, eroareCamp, curataEroriCamp, arataMesaj, descarca, focusFaraSalt, ALEGE } from "../api.js?v=c840d2e2af";
 
 const LISTA = "/rapoarte-comerciale";
 
