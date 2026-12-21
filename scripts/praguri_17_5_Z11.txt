@@ -1,0 +1,80 @@
+produs
+lot: 17.5-Z11
+max hook 196
+max poarta_verificator 54
+max poarta_pytest 828
+max poarta_plasa 8903
+runde_verificator_max: 2
+sursa pragurilor 17.5-Z11: generate de scripts/praguri_automate.py la 2026-12-21T07:30:38+02:00 din .lot_jurnal.log; loturi folosite: 17.5-U757, 17.5-K65, 17.5-Z9 (3)
+  hook: maxim 163 s (lotul 17.5-U757, rularea 344100-1797531002574) din 13 rulari complete, 0 rulari «intrerupt» ignorate, prag 196 s
+  poarta_verificator: maxim 45 s (lotul 17.5-U757, rularea 665101-1797537312743) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 54 s
+  poarta_pytest: maxim 690 s (lotul 17.5-U757, rularea 665101-1797537357842) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 828 s
+  poarta_plasa: maxim 7419 s (lotul 17.5-U757, rularea 766544-1797540441284) din 4 rulari complete, 1 rulari «intrerupt» ignorate, prag 8903 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_ajutor_17_5_R2.py frontend_test/e2e/e2e_ferestre_firma_17_5_N.py frontend_test/e2e/e2e_fundatie_17_5_F7.py frontend_test/e2e/e2e_lot72_facturi.py frontend_test/e2e/e2e_pozitii_validate.py
+durata_istoric frontend_test/e2e/e2e_ajutor_17_5_R2.py 19 docs/dovezi/17_5_Z9/baza.json
+durata_istoric frontend_test/e2e/e2e_ferestre_firma_17_5_N.py 140 docs/dovezi/17_5_Z9/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F7.py 52 docs/dovezi/17_5_Z9/baza.json
+durata_istoric frontend_test/e2e/e2e_lot72_facturi.py 54 docs/dovezi/17_5_Z9/baza.json
+durata_istoric frontend_test/e2e/e2e_pozitii_validate.py 125 docs/dovezi/17_5_Z9/baza.json
+fisiere_permise:
+  DECIZII.md
+  DEFICIENTE.md
+  FUNCTIONALITATI.csv (reluare C456/C458: numai coloana ajutor pentru F218, F219, F220, F226, F228, F229, F231, F234, F235, F236, F237, F238, F239, F240, F241, F243, F244, F245)
+  PREDARE_LANT.md
+  core/catalog_ecrane.json
+  core/d106.py
+  core/declaratii_speciale.py
+  core/facturi_api.py
+  core/firma_profil_api.py
+  core/repo_firma_profil.py
+  core/test_etransport_randuri_dinamice.py
+  core/test_facturi_recurente_randuri_dinamice.py
+  core/test_lot10_import_mesaje.py
+  core/test_lot12_fe3_ecrane.py
+  core/test_regresii_17_5_Z1.py (nou)
+  core/vector_fiscal_api.py
+  docs/dovezi/17_5_R2/texte_ajutor_revizuite_final_17_5_R2.txt
+  docs/dovezi/17_5_Z1/ (nou pe E; dovezile istorice preluate, numai citire)
+  docs/dovezi/17_5_Z11/ (nou)
+  frontend_test/e2e/e2e_ferestre_firma_17_5_N.py
+  frontend_test/e2e/e2e_ajutor_17_5_R2.py
+  frontend_test/e2e/e2e_fundatie_17_5_F7.py
+  frontend_test/e2e/e2e_lot72_facturi.py
+  frontend_test/e2e/e2e_pozitii_validate.py
+  frontend_test/e2e/e2e_lot11_w2.py
+  frontend_test/e2e/e2e_lot12_emit.py
+  frontend_test/e2e/e2e_lot12_fe3.py
+  frontend_test/e2e/e2e_lot12_texte.py
+  frontend_test/e2e/e2e_lot13_fact.py
+  frontend_test/e2e/e2e_receptie_17_5_Z1.py (nou) (exclus din plasa: test de recepție al lotului, rulare separată E/C)
+  scripts/plasa_16_2.manifest (numai SHA-256 ale modulelor istorice; fara teste noi in plasa)
+  scripts/praguri_17_5_Z1.txt (nou pe E; istoric preluat, numai citire)
+  scripts/praguri_17_5_Z11.txt (nou)
+  static/
+  CONFORMITATE.md
+  core/uc_api.py
+  core/nomenclator_status_factura.py
+  core/migrari_registru.py
+  core/migrare_17_5_z1.py (nou)
+  core/test_regresii_AC674_17_5_Z1.py (nou)
+  core/test_canal_17_5_z10.py (nou)
+  frontend_test/e2e/e2e_receptie_AC674_17_5_Z1.py (nou) (exclus din plasa: test de recepție al lotului, rulare separată E/C)
+  scripts/verificator_design.py (numai ID literal în FILTRE_DS pentru filtru de citire al poziției, conform pct. 1)
+  docs/dovezi/17_5_H/harta_bara_jos.txt (numai intrarea ferestrei poziției și starea măsurată conform pct. 1)
+  scripts/poarta_harta.txt (numai cale exactă a fluxului atins și modulele e2e care îl exercită, conform pct. 1)
+  scripts/scan_selecturi_ecrane.py (numai cheia controlului poziției și motivul în CLASIFICARE, CASUTE sau INPUTURI, conform pct. 1)
+  frontend_test/e2e/e2e_bloc_a.py (C459, fixtură istorică pentru AC782, aceleași noduri și aserțiuni)
+  frontend_test/e2e/e2e_bloc_b.py (C459, fixtură istorică pentru AC782, aceleași noduri și aserțiuni)
+  frontend_test/e2e/e2e_lot10b_facturi.py (C459, fixtură istorică pentru AC782, aceleași noduri și aserțiuni)
+  frontend_test/e2e/e2e_lot11_c88.py (C459, fixtură istorică pentru AC782, aceleași noduri și aserțiuni)
+  frontend_test/e2e/e2e_lot12_coada.py (C459, fixtură istorică pentru AC782, aceleași noduri și aserțiuni)
+  frontend_test/e2e/e2e_lot12_cx7.py (C459, fixtură istorică pentru AC782, aceleași noduri și aserțiuni)
+  frontend_test/e2e/e2e_lot12_fact2.py (C459, fixtură istorică pentru AC782, aceleași noduri și aserțiuni)
+  frontend_test/e2e/e2e_lot13_comp.py (C459, fixtură istorică pentru AC782, aceleași noduri și aserțiuni)
+  frontend_test/e2e/e2e_lot13_firme2.py (C459, fixtură istorică pentru AC584, aceleași noduri și aserțiuni)
+  frontend_test/e2e/e2e_lot15_1.py (C459, fixtură istorică pentru AC782, aceleași noduri și aserțiuni)
+  frontend_test/e2e/e2e_lot81.py (C459, fixtură istorică pentru AC782, aceleași noduri și aserțiuni)
+  frontend_test/e2e/e2e_lot91.py (C459, fixtură istorică pentru AC782, aceleași noduri și aserțiuni)
+  docs/dovezi/17_5_Z10/ (nou pe E; predarea istorică Z10, numai citire)
+  scripts/praguri_17_5_Z10.txt (nou pe E; praguri istorice Z10, numai citire)

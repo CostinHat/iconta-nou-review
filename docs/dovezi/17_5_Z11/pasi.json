@@ -1,0 +1,32 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "formular",
+      "operator": "text_vizibil",
+      "valoare": "Client nou",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) h2|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "lipsuri",
+      "operator": "text_vizibil",
+      "valoare": "Completează",
+      "cheie": "dom:.fereastra-overlay:not(.fundal)|text"
+    },
+    {
+      "id": "b.1",
+      "pas": "document",
+      "operator": "text_vizibil",
+      "valoare": "M1-AC674",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .fd-antet-sus h2.pf-titlu|text"
+    },
+    {
+      "id": "b.2",
+      "pas": "stare",
+      "operator": "text_vizibil",
+      "valoare": "emisă",
+      "cheie": "dom:.fereastra-overlay:not(.fundal) .fd-antet-sus > h2 + .semne-ajutor + .fd-stare|text"
+    }
+  ]
+}
