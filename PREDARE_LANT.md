@@ -15,6 +15,14 @@ Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de l
 - Deschise: C456, C457, C458; din loturile anterioare C424, C430, C437, C438, C455. Următorul C liber: C459.
 - Raport `~/lot_17_5_Z1_raport.md`, ZIP `~/lot_17_5_Z1.zip`.
 
+## LOTUL 17.5-Z11 — reluarea Z10 din c605761c și candidatul 61d8b61d (30 de poziții: 29 de ecran și migrarea AC674), pe Z9 publicat (ade1a3ec)
+- STARE (21.12.2026): OPRIT NEPUBLICAT înaintea recepției integrale, a R12, a verificatorului independent și a porții — C465: patru teste istorice din `frontend_test/e2e/e2e_lot13_ops.py` (în afara listei permise; def_544, def_524 ×2, def_541), verzi pe E, pică pe C prin decizia AC424 (refuzul serverului lângă câmp, zona formularului spune numai «corectează câmpul marcat»). Fără migrare; nimic împins.
+- E = ade1a3ec532c79369523c712680ce9f7c97826f2. Ramura `lucru/lot17-5z11` (dc3109bd preluarea: baza 2.844 / 0, pragurile, pașii, «inainte» → C a930396d: C463 + C464 → registrele opririi), worktree `~/iconta_lot17_5z11`; lanțul `~/lant_Z11/{E_inainte,C0,R12,V}`.
+- Proba țintită pe C a930396d: 0 regresii în cele 416 (după trei remăsurări de mediu, C466); AC674 pe copie: PostgreSQL 15 / 15, canal 13 / 13, conversie 31 / 28 scheme, revenire identică, registre 11 / 11.
+- De reluat după decizia pe C465 (autorizarea lui `e2e_lot13_ops.py` pentru cele patru teste, refuzul citit la câmpul lui): commit corectiv, proba celor patru plus a cititorilor diferenței, recepția integrală pe imaginea migrată, R12, verificatorul independent, poarta, publicarea la 75. Baza Z11 rămâne valabilă pe același E.
+- Deschise: C465, C466, C463 (reparată, neconfirmată), C456–C458, AC674; din loturile anterioare C424, C430, C437, C438, C455. Următorul C liber: C467.
+- Raport `~/lot_17_5_Z11_raport.md`, ZIP `~/lot_17_5_Z11.zip`, dosar `~/dovezi_17_5_Z11/`.
+
 ## LOTUL 17.5-Z9 — 28 de poziții (cele 27 ale predării C3 Z8 și AC931), pe K65 publicat (1e14da99)
 - STARE (20.12.2026): poarta 1 VERDE pe C 49e36ed808ceb9e94ece54ab7dfaeebddc040eae (2.886 de teste; regresie 0; 43 / 571 / 28 / 7.293 s), o singură rulare; recepția pe C rc 0 (28 / 28; 27 + 78 + 6 noduri) înaintea porții și reconfirmată înaintea publicării; «dupa» a.1 / a.2 trec, haiku_1 a.1 / a.2 «corespunde»; R12 0 / 0 / 0. Publicarea prin `sh scripts/publica_lot.sh`, fără migrare; rezultatul efectiv în faza «publicare» a jurnalului.
 - E = 1e14da99e1a7cc4b2f51e7c8e0aab430eceaef22. Ramura `lucru/lot17-5z9` (ff la C3 3f8c1da8 → C 49e36ed8: corecțiile C452–C454 și AC931 + praguri, bază, pași, «inainte» → registrele), worktree `~/iconta_lot17_5z9`; lanțul `~/lant_Z9/{E,E_curat,E_inainte,V,R12}`.
