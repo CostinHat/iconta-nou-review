@@ -38,6 +38,7 @@ import pytest
 import time as _t
 
 from conftest import BAZA, Ecran, ai_pregateste, firma_noua, sql
+from e2e_bloc_a import completeaza_judet_client
 from e2e_bloc_a import AZI, _api, _card, _deschide_emiterea, _ok, emite_api, pregateste_firma
 from e2e_bloc_b import _card_nota, _coada_nota, _de_validat, _nota_prin_ecran, ana, ana_cont  # noqa: F401 — fixture (ana, ana_cont)
 from e2e_bloc_c import pregateste_cv   # C186: firma cu articolul de stoc
@@ -443,6 +444,7 @@ def test_def_c186_refuzul_numai_pe_campuri_nu_mai_vine_si_in_fereastra(patron, f
     pg.fill("#em-cui", DANTE)
     pg.fill("#em-nume", DANTE_NUME)
     pg.fill("#em-adresa", "Strada Exemplu 10")
+    completeaza_judet_client(pg)  # [17.5-T] AC782
     pg.select_option("#em-l0-articol", label=pg.locator("#em-l0-articol option", has_text=firma_cv["marfa"]).first.inner_text())
     pg.fill("#em-l0-cantitate", "1")
     pg.fill("#em-l0-pret_unitar", "10")

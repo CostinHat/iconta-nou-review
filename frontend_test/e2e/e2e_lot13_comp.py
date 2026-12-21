@@ -11,6 +11,7 @@ mijlocul fix din registru. Mutațiile care îl fac ROȘU: `mut_lot13_comp.json`.
 import pytest
 
 from conftest import firma_noua, sql
+from e2e_bloc_a import completeaza_judet_client
 from e2e_bloc_a import AZI, ARTICOL, CLIENT, PRODUS, _api, _card, _deschide_emiterea, _ok, articol_in_stoc, pregateste_firma
 
 _F = ".fereastra:last-of-type "
@@ -81,6 +82,7 @@ def test_def_536_centrul_pe_factura_salariat_si_mijloc_fix_ajunge_in_raport(patr
     _deschide_emiterea(patron, f["nume"])
     for sel, v in CLIENT.items():
         pg.fill(sel, v)
+    completeaza_judet_client(pg)  # [17.5-T] AC782
     pg.fill("#em-l0-descriere", PRODUS)
     pg.wait_for_function("() => document.querySelector('#em-l0-pret_unitar').value !== ''", timeout=20000)
     pg.fill("#em-l0-cantitate", "1")

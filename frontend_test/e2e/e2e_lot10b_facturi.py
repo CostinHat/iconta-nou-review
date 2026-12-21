@@ -15,6 +15,7 @@ from decimal import ROUND_HALF_UP, Decimal
 import pytest
 
 from conftest import firma_noua, sql
+from e2e_bloc_a import completeaza_judet_client
 from e2e_bloc_a import AZI, ARTICOL, CLIENT, PRODUS, _api, _deschide_emiterea, _deschide_factura, _ok, articol_in_stoc, emite_api
 
 ZI_VALUTA = _dt.date(2026, 9, 4)
@@ -146,6 +147,7 @@ def test_def_valuta_cursul_bnr_si_tva_in_lei_se_vad_inainte_de_emitere(patron, f
     pg.dispatch_event("#em-data", "change")
     for sel, v in CLIENT.items():
         pg.fill(sel, v)
+    completeaza_judet_client(pg)  # [17.5-T] AC782
     pg.fill("#em-l0-descriere", PRODUS)
     pg.wait_for_function("() => document.querySelector('#em-l0-cota').value === '21'", timeout=20000)
     pg.fill("#em-l0-pret_unitar", "150")

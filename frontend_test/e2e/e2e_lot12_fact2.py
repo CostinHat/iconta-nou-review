@@ -26,6 +26,7 @@ import os
 import pytest
 
 from conftest import firma_noua, sql
+from e2e_bloc_a import completeaza_judet_client
 from e2e_bloc_a import AZI, PRODUS, SERIE, _deschide_emiterea, _deschide_factura, pregateste_firma
 from e2e_bloc_c import firma_cv  # noqa: F401 — fixture (304: articol de stoc)
 
@@ -197,6 +198,8 @@ def test_def_304_refuzul_clientului_roman_dispare_la_tastarea_altui_cui(patron, 
     pg = patron.pg
     pg.fill("#em-cui", CUI_DANTE)
     pg.fill("#em-nume", "DANTE INTERNATIONAL SA")
+    pg.fill("#em-adresa", "Șos. Virtuții 148, București")
+    completeaza_judet_client(pg)  # [17.5-T] AC782
     pg.select_option("#em-l0-articol", label=pg.locator("#em-l0-articol option", has_text=firma_cv["marfa"]).first.inner_text())
     pg.fill("#em-l0-cantitate", "1")
     pg.fill("#em-l0-pret_unitar", "10")

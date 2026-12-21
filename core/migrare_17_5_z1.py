@@ -6,7 +6,7 @@ from contextlib import closing
 from psycopg2 import sql
 from core.audit_schema import _schemele_tenant
 
-LOT = "17.5-Z10"
+LOT = "17.5-Z11"
 VECHI = "de_preluat"
 NOU = "emisa"
 

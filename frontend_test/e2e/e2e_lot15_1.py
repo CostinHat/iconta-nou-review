@@ -363,8 +363,10 @@ def test_def_712_2_mesajul_tarii_o_singura_data(patron, firma_b):
     _deschide_emiterea(patron, firma_b["nume"])
     pg.fill("#em-cui", "14399840")
     pg.fill("#em-nume", "DANTE INTERNATIONAL SA")
+    pg.fill("#em-adresa", "Șos. Virtuții 148, București")  # [17.5-T] AC782: cazul sondează țara DE.
     pg.dispatch_event("#em-nume", "input")
     pg.click(".rap-tab[data-fila='tva']")
+    pg.select_option("#em-judet", "B")  # [17.5-T] client român; schimbarea manuală a țării rămâne obiectul probei.
     pg.select_option("#em-tara", "DE")
     pg.dispatch_event("#em-tara", "change")
     pg.click(".rap-tab[data-fila='factura']")

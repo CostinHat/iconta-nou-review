@@ -371,8 +371,9 @@ def test_def_589_sinteticul_refuzat_inainte_de_salvare_si_contul_nelegal_se_ster
     pg.wait_for_selector(_F + "#pcf-avert", timeout=5000)
     assert _txt(pg, _F + "#pcf-avert").startswith("Contul 731 e sintetic"), _txt(pg, _F + "#pcf-avert")
     pg.fill(_F + "#pcf-denumire", "Test cont nelegal")
-    pg.click(_F + "#pcf-adauga")
-    pg.wait_for_selector('.msg-eroare[data-camp="pcf-simbol"]', timeout=10000)
+    # [17.5-T] AC584: refuzul sinteticului e în bara formularului.
+    assert pg.is_disabled(_F + "#pcf-adauga")
+    assert "Contul 731 e sintetic" in _txt(pg, _F + ".fj-motiv")
     patron.captura("refuzat_inainte")
     assert sql('SELECT count(*) FROM "%s".plan_conturi WHERE simbol = \'731\'' % s) == [(0,)]
     r = _api(patron, "POST", "/tenants/%d/plan-conturi" % f["tenant_id"], {"simbol": "731", "denumire": "Test cont nelegal"})

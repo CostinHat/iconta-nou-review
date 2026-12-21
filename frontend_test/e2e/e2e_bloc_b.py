@@ -172,6 +172,8 @@ def _client(pg):
     pg.fill("#em-cui", cui_cu_control(30000017))   # CUI cu cifra de control verificată (conftest)
     pg.fill("#em-nume", "Client Probă E2E SRL")
     pg.fill("#em-adresa", "Str. Clientului 2, București")
+    from e2e_bloc_a import completeaza_judet_client
+    completeaza_judet_client(pg)  # [17.5-T] AC782
 
 
 def _linie(pg, i, descriere, cant, pret, articol_id=None):

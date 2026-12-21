@@ -110,13 +110,11 @@ def test_def_440_plan_de_conturi_simbolul_si_denumirea_lipsa_se_vad(patron, firm
     pg = patron.pg
     patron.firma(firma_e2e["nume"])
     _card(patron, "planconturi", "#pcf-adauga")
-    pg.click("#pcf-adauga")
-    pg.wait_for_selector(".refuz-salvare", timeout=10000)
+    # [17.5-T] AC584: ambele lipsuri trebuie comunicate împreună înaintea clicului.
+    assert pg.is_disabled("#pcf-adauga")
+    motiv = pg.locator(".fereastra:last-of-type .fj-motiv").inner_text()
+    assert "Simbolul contului (ex. 4111.01)" in motiv and "Denumirea contului" in motiv, motiv
     patron.captura()
-    assert _invalide(pg, ["pcf-simbol", "pcf-denumire"]) == {"pcf-simbol": "true", "pcf-denumire": "true"}
-    assert _langa(pg, "pcf-simbol") == "Completează simbolul contului (ex. 4111.01)."
-    assert _langa(pg, "pcf-denumire") == "Completează denumirea contului."
-    assert len(_caseta(pg)) == 2, _caseta(pg)
 
 
 # ── 441 — Registratură: data opțională se golește din „×” ─────────────────────────────────────────────────────────────────

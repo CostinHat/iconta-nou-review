@@ -1172,9 +1172,17 @@ def test_def_33_povestea_nu_afirma_ce_era_de_depus(patron, firma_e2e):
 
 
 # ── 05.10 — factura F1 ──────────────────────────────────────────────────────────────────────────────────────────────────────
+def completeaza_judet_client(pg):
+    """[17.5-T] Adresa fiscală a clientului român de probă este în București (AC782)."""
+    pg.click('button[data-fila="tva"]')
+    pg.select_option("#em-judet", "B")
+    pg.click('button[data-fila="factura"]')
+
+
 def _completeaza_factura(pg, cantitate="2"):
     for sel, v in CLIENT.items():
         pg.fill(sel, v)
+    completeaza_judet_client(pg)
     pg.fill("#em-l0-descriere", PRODUS)
     pg.wait_for_function("() => document.querySelector('#em-l0-pret_unitar').value !== ''", timeout=20000)
     pg.fill("#em-l0-cantitate", cantitate)

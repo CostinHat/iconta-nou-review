@@ -631,16 +631,24 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   corp.addEventListener("change", () => setTimeout(marcheazaFile, 0));
   const zonaPreg = corp.querySelector("#em-pregatire");
   const btnEmite = corp.querySelector("#em-emite");
+  let motivDateFirma = "";
   function aratăPregatirea(n) {
     const lipsuri = (n && n.lipsuri_firma) || [];
-    if (!lipsuri.length) { zonaPreg.innerHTML = ""; btnEmite.disabled = false; btnEmite.title = ""; return; }
+    if (!lipsuri.length) {
+      zonaPreg.innerHTML = "";
+      if (motivDateFirma && btnEmite.dataset.motivInactiv === motivDateFirma) activ(btnEmite);
+      motivDateFirma = "";
+      btnEmite.disabled = false;
+      return;
+    }
     // [lotul 14, 687] lipsurile din Date firmă = un card de un rând (textul întreg în fereastra lui), cu butonul „Deschide Date firmă” alături
     zonaPreg.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><div id="em-pregatire-card"></div><div class="ca-actiuni" id="em-pregatire-actiuni"></div></div>`;
     siraCarduri(zonaPreg.querySelector("#em-pregatire-card"), [{ id: "lipsuri", ton: "eroare", titlu: "Înainte de a emite",
       text: `Înainte de a emite lipsește din Date firmă: ${lipsuri.join(", ")}.${n.mesaj_la_salvare ? " " + n.mesaj_la_salvare : ""}`,   // [17.5-S, 11] și ce va cere salvarea: tot ce lipsește, într-un singur loc
       deschide: (c) => { c.innerHTML = `<h2 class="pf-titlu">Înainte de a emite ${semnAjutor("F286")}</h2><div class="caseta-atentie"><div class="ca-mesaj pe-randuri">${esc(n.mesaj_lipsuri || "")}</div></div>`; } }], nav);
     btnEmite.disabled = true;
-    btnEmite.title = "Completează întâi în Date firmă: " + lipsuri.join(", ");
+    motivDateFirma = "Completează întâi în Date firmă: " + lipsuri.join(", ");
+    inactiv(btnEmite, motivDateFirma);
     butonSpreEcran(zonaPreg.querySelector("#em-pregatire-actiuni"), "date_firma", nav, tenantId,
       { id: "em-date-firma-sus", clasa: "buton-secundar", inapoiLa: "factură", camp: n.camp_ecran || null, marcheaza: n.campuri_lipsa || [] });
   }
@@ -669,6 +677,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       const n = await api.get(`/tenants/${tenantId}/facturi/numerotare?data=${encodeURIComponent(data)}`);
       if (!actuala()) return;
       aratăPregatirea(n); aratăNumarul(n); aratăRegimulTva(n);
+      recalc();
       const cote = (n.cote_permise && n.cote_permise.length) ? n.cote_permise : [];
       // altă perioadă de cote -> lista pe fiecare linie; [C103] cantitatea / prețul scrise între timp pe o linie nu se pierd
       if (cote.join(",") !== COTE.join(",")) {
@@ -992,7 +1001,9 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     if (!incepute.length) lipsaModel.push("cel puțin o linie (denumirea și prețul)");
     incepute.forEach(([l, i]) => { if (l.pret_unitar === "" || l.pret_unitar == null) lipsaModel.push(`prețul la linia ${i + 1}`); });
     if (clientRo && !String((corp.querySelector("#em-judet") || {}).value || "").trim()) lipsaModel.push("județul clientului (fila «Clasificare TVA și bon fiscal»)");
-    if (faraCategorie >= 0) {
+    if (motivDateFirma) {
+      inactiv(btnEmite, motivDateFirma);
+    } else if (faraCategorie >= 0) {
       inactiv(btnEmite, motivCategorie + (faraCategorie + 1) + ".");
     } else if (faraPret >= 0) {
       inactiv(btnEmite, motivPret + monedaSel + " la linia " + (faraPret + 1) + ".");

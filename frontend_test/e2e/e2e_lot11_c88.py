@@ -20,6 +20,7 @@ from decimal import Decimal
 import pytest
 
 from conftest import firma_noua, sql
+from e2e_bloc_a import completeaza_judet_client
 from e2e_bloc_a import CLIENT, PRODUS, _card, _deschide_emiterea, pregateste_firma
 
 ZI = "2026-07-02"
@@ -54,6 +55,7 @@ def test_def_c88_factura_in_huf_are_cursul_cu_precizia_bnr(patron, firma_c88):
     pg.dispatch_event("#em-data", "change")
     for sel, v in CLIENT.items():
         pg.fill(sel, v)
+    completeaza_judet_client(pg)  # [17.5-T] AC782
     pg.fill("#em-l0-descriere", PRODUS)
     pg.wait_for_function("() => document.querySelector('#em-l0-cota').value === '21'", timeout=20000)
     pg.fill("#em-l0-pret_unitar", "100000")

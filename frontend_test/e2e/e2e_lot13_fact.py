@@ -449,11 +449,15 @@ def test_def_535_trimiterea_cu_formularul_gol_arata_toate_campurile_lipsa(patron
     patron.firma(firma_fact["nume"])
     pg = patron.pg
     _card(patron, "etransport", "#et-trimite")
-    pg.click("#et-genereaza")
-    pg.wait_for_selector("#b0-denumire[aria-invalid='true']", timeout=20000)
+    # [17.5-T] AC586: fiecare câmp din scenariu are nume în mesajul vizibil al generării manuale.
+    assert pg.is_disabled("#et-genereaza")
+    motiv = pg.locator(".fereastra:last-of-type .fj-motiv #et-motiv-xml")
+    motiv.wait_for(state="visible")
+    text = motiv.inner_text()
+    for eticheta in ("tipul operațiunii", "bunul 1", "scopul", "denumirea", "cantitatea",
+                     "numărul vehiculului", "CUI-ul transportatorului", "localitatea", "strada"):
+        assert eticheta in text, (eticheta, text)
     patron.captura()
-    for camp in ("et-tip", "b0-cod_scop", "b0-denumire", "b0-cantitate", "t-nr_vehicul", "t-cod_org", "s-localitate", "f-strada"):
-        assert pg.get_attribute("#" + camp, "aria-invalid") == "true", camp
 
 
 # ================================================================ 680 — șablonul facturii recurente
@@ -491,8 +495,9 @@ def test_def_680_sablonul_are_intrebarile_emiterii_iar_ciorna_se_emite_din_lista
     pg.fill("#fr-scadenta", "15")
     pg.fill("#fr-inceput", "2026-01-01")
     pg.click("#fr-pana button[data-val='oprire']")
-    pg.click("#fr-salveaza")
-    pg.wait_for_selector("#fr-mod[aria-invalid='true'], .msg-eroare[data-camp='fr-mod']", timeout=20000)
+    # [17.5-T] AC595: alegerea modului este cerută înaintea salvării.
+    assert pg.is_disabled("#fr-salveaza")
+    assert "cum se emite factura lunii" in pg.locator(".fereastra:last-of-type .fj-motiv").inner_text()
     patron.captura("fara_mod")
     pg.click("#fr-mod button[data-val='ciorna']")
     assert not pg.is_visible("#fr-spv-camp")

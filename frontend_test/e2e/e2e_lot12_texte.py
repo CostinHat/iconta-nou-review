@@ -242,7 +242,7 @@ def factura_e2e(patron, firma_e2e):
 def test_def_45_refuzul_emailului_facturii_vine_in_vedere(patron, factura_e2e):
     """45, a doua zonă: zona de rezultat scrisă direct (`rez.textContent = …; rez.className = "em-rezultat em-rau"`), fără `arataMesaj`.
     Pașii: fereastra browserului de 1280 × 520 -> Facturi -> „Istoric facturi” -> factura -> „Trimite pe email” -> adresa ștearsă ->
-    „Trimite”: „Introdu o adresă validă.” e în zona vizibilă, lângă „Trimite”, în bara lipită jos a ferestrei.
+    „Trimite”: „Completează: adresa de email a clientului.” e în zona vizibilă, lângă „Trimite”, în bara lipită jos a ferestrei.
     [lotul 12, C164 — comanda Costin 12.3 pct.4, verbatim: „pe ecranele scunde, antetul detaliului facturii se strânge pe un rând (număr,
     client, total, stare SPV); acțiunea principală rămâne fixă jos (clasa 285).”] Până la C164 (aici un `xfail(strict=True)`), zona
     e-mailului stătea în antetul lipit sus, care pe un ecran mai scund decât el nu se derula: un refuz scris mai jos de marginea ecranului
@@ -258,14 +258,15 @@ def test_def_45_refuzul_emailului_facturii_vine_in_vedere(patron, factura_e2e):
     pg.wait_for_selector(_F + "#fd-email-send", timeout=20000)
     pg.fill(_F + "#fd-email-input", "")
     pg.evaluate("() => { const c = document.querySelector('.fereastra:last-of-type .fereastra-corp'); c.scrollTop = c.scrollHeight; }")
-    pg.click(_F + "#fd-email-send")
-    pg.wait_for_function("() => (document.querySelector('.fereastra:last-of-type #fd-email-rez') || {}).innerText", timeout=20000)
+    # [17.5-T] AC817: motivul trimiterii apare înaintea clicului.
+    assert pg.is_disabled(_F + "#fd-email-send")
+    pg.locator(_F + ".fj-motiv .fj-text").wait_for(state="visible")
     pg.wait_for_timeout(1200)   # derularea lină a lui `aduInVedere`, dacă ar fi fost nevoie de ea
     patron.captura("email_factura_in_vedere")
-    assert pg.inner_text(_F + "#fd-email-rez").strip() == "Introdu o adresă validă."
-    v = _in_vedere(pg, "#fd-email-rez")
+    assert pg.inner_text(_F + ".fj-motiv .fj-text").strip() == "Completează: adresa de email a clientului."
+    v = _in_vedere(pg, ".fj-motiv .fj-text")
     assert v["ok"], v
-    assert pg.eval_on_selector(_F + "#fd-email-rez", "z => !z.closest('.fereastra').querySelector('#fd-pdf')"), \
+    assert pg.eval_on_selector(_F + ".fj-motiv .fj-text", "z => !z.closest('.fereastra').querySelector('#fd-pdf')"), \
         "formularul de email nu e în fereastra lui (673), ci în detaliul facturii"
 
 
