@@ -395,98 +395,98 @@ def _decizie_z1(ev, plan):
     return "pregatit", ""
 
 
-# ---------- [17.5-Z11, AC674] canalul nominal al conversiei facturi.status „de_preluat” -> „emisa” (CANAL_SI_REVENIRE_17_5_Z11.md) ----------
-# Identitatea operației: un singur fișier (core/migrare_17_5_z1.py, cu LOT = «17.5-Z11»), declarația docs/dovezi/17_5_Z11/migrare_asteptata.json
+# ---------- [17.5-Z12, AC674] canalul nominal al conversiei facturi.status „de_preluat” -> „emisa” (CANAL_SI_REVENIRE_17_5_Z12.md) ----------
+# Identitatea operației: un singur fișier (core/migrare_17_5_z1.py, cu LOT = «17.5-Z12»), declarația docs/dovezi/17_5_Z12/migrare_asteptata.json
 # și directorul privat al operației (<git-common-dir>/operatii-migrare/<E>/<operație>/). Inventarul fixat se leagă de operație o singură dată
 # (inventar.json, stadiul «inventar_legat» cu amprenta), după comparația cu amprenta aprobată la fixare; RETURNING-ul DML-ului se salvează
 # (intentie.json) înaintea commitului, iar chitanța (chitanta.json) se scrie numai după confirmarea din altă conexiune, cu rândul registrului.
-Z11 = ("17.5-Z11", "core/migrare_17_5_z1.py", "facturi", "status")
+Z12 = ("17.5-Z12", "core/migrare_17_5_z1.py", "facturi", "status")
 _RE_SCHEMA = re.compile(r"^tenant_[0-9]+$")
 
 
-def _plan_z11(plan):
-    """[17.5-Z11, AC674] Potrivirea exactă a planului Z11 (același fișier, tabel și coloană ca Z1; lotul Z11)."""
-    return plan is not None and (plan.lot, plan.fisier, plan.tabel, plan.coloana) == Z11
+def _plan_z12(plan):
+    """[17.5-Z12, AC674] Potrivirea exactă a planului Z12 (același fișier, tabel și coloană ca Z1; lotul Z12)."""
+    return plan is not None and (plan.lot, plan.fisier, plan.tabel, plan.coloana) == Z12
 
 
-def _conexiune_z11():
-    """Conexiunea tranzacțională a DML-ului Z11 (baza din DATABASE_URL, pusă de `_env_productie` sau de mediul de test)."""
+def _conexiune_z12():
+    """Conexiunea tranzacțională a DML-ului Z12 (baza din DATABASE_URL, pusă de `_env_productie` sau de mediul de test)."""
     import psycopg2
     return psycopg2.connect(os.environ["DATABASE_URL"])
 
 
-def _modul_z11(plan):
+def _modul_z12(plan):
     """Modulul migrării, executat din octeții fișierului verificați față de digestul planului (fără blocul __main__)."""
     import types
     cale = os.path.join(RAD, plan.fisier)
     with open(cale, "rb") as f:
         raw = f.read()
     if hashlib.sha256(raw).hexdigest() != plan.digest:
-        raise ValueError("Z11: fișierul migrării diferă de digestul planului")
-    mod = types.ModuleType("migrare_z11_plan")
+        raise ValueError("Z12: fișierul migrării diferă de digestul planului")
+    mod = types.ModuleType("migrare_z12_plan")
     mod.__file__ = cale
     exec(compile(raw, cale, "exec"), mod.__dict__)
     if getattr(mod, "LOT", None) != plan.lot:
-        raise ValueError("Z11: identitatea migrării (LOT=%r) diferă de lotul planului" % getattr(mod, "LOT", None))
+        raise ValueError("Z12: identitatea migrării (LOT=%r) diferă de lotul planului" % getattr(mod, "LOT", None))
     return mod
 
 
-def _valideaza_inventar_z11(inv):
+def _valideaza_inventar_z12(inv):
     """Forma inventarului `citeste` (toate schemele, fiecare cu facturi și amprenta martorilor); totalurile (scheme, facturi, blocate)."""
     if not isinstance(inv, dict) or not inv:
-        raise ValueError("Z11: inventarul nu are scheme (un set gol nu e dovadă)")
+        raise ValueError("Z12: inventarul nu are scheme (un set gol nu e dovadă)")
     nf = nb = 0
     for schema, grup in inv.items():
         if not _RE_SCHEMA.match(schema) or not isinstance(grup, dict) or set(grup) != {"facturi", "martori_sha256"}:
-            raise ValueError("Z11: inventar incomplet sau străin la schema %s" % schema)
+            raise ValueError("Z12: inventar incomplet sau străin la schema %s" % schema)
         if not re.fullmatch(r"[0-9a-f]{64}", str(grup["martori_sha256"])) or not isinstance(grup["facturi"], dict):
-            raise ValueError("Z11: inventar incomplet la schema %s" % schema)
+            raise ValueError("Z12: inventar incomplet la schema %s" % schema)
         for ident, f in grup["facturi"].items():
             if (not re.fullmatch(r"[0-9]+", ident) or not isinstance(f, dict) or set(f) != {"data", "blocat", "status", "sha256"}
                     or f["status"] != "de_preluat" or not isinstance(f["blocat"], bool)):
-                raise ValueError("Z11: factura %s/%s nu are forma inventarului inițial" % (schema, ident))
+                raise ValueError("Z12: factura %s/%s nu are forma inventarului inițial" % (schema, ident))
             nf += 1
             nb += f["blocat"]
     return len(inv), nf, nb
 
 
-def _schimbari_z11(inv):
+def _schimbari_z12(inv):
     """{schemă: [id]} — conversiile așteptate: facturile inventarului din perioade deschise (cele blocate rămân «de_preluat»)."""
     return {s: sorted(int(i) for i, f in g["facturi"].items() if not f["blocat"]) for s, g in inv.items()}
 
 
-def _inventar_z11(d):
-    """(inventar, sha256) legat de operație. La prima citire leagă exemplarul fixării (Z11_INVENTAR) numai dacă amprenta lui e cea aprobată
-    (Z11_INVENTAR_SHA256); apoi citește numai copia legată și o compară cu amprenta stadiului «inventar_legat»."""
+def _inventar_z12(d):
+    """(inventar, sha256) legat de operație. La prima citire leagă exemplarul fixării (Z12_INVENTAR) numai dacă amprenta lui e cea aprobată
+    (Z12_INVENTAR_SHA256); apoi citește numai copia legată și o compară cu amprenta stadiului «inventar_legat»."""
     from pathlib import Path
     r = _reguli()
     d = Path(d)
     cale = d / "inventar.json"
     if not cale.exists():
-        src, asteptat = os.environ.get("Z11_INVENTAR", ""), os.environ.get("Z11_INVENTAR_SHA256", "")
+        src, asteptat = os.environ.get("Z12_INVENTAR", ""), os.environ.get("Z12_INVENTAR_SHA256", "")
         if not src or not re.fullmatch(r"[0-9a-f]{64}", asteptat):
-            raise ValueError("Z11: lipsește inventarul fixat al operației (Z11_INVENTAR și Z11_INVENTAR_SHA256)")
+            raise ValueError("Z12: lipsește inventarul fixat al operației (Z12_INVENTAR și Z12_INVENTAR_SHA256)")
         with open(src, "rb") as f:
             raw = f.read()
         if hashlib.sha256(raw).hexdigest() != asteptat:
-            raise ValueError("Z11: inventarul fixat diferă de amprenta aprobată la fixare")
+            raise ValueError("Z12: inventarul fixat diferă de amprenta aprobată la fixare")
         obj = r.json_strict(raw)
         if raw != r.canon(obj):
-            raise ValueError("Z11: inventarul fixat nu e în forma canonică")
-        scheme, nf, nb = _valideaza_inventar_z11(obj)
+            raise ValueError("Z12: inventarul fixat nu e în forma canonică")
+        scheme, nf, nb = _valideaza_inventar_z12(obj)
         if r.scrie_exclusiv(cale, raw):
             r.adauga_stadiu(d, "inventar_legat", sha256=asteptat, scheme=scheme, facturi=nf, blocate=nb)
     raw = cale.read_bytes()
     sha = hashlib.sha256(raw).hexdigest()
     legat = [s for s in r.stadii(d) if s.get("stadiu") == "inventar_legat"]
     if len(legat) != 1 or legat[0].get("sha256") != sha:
-        raise ValueError("Z11: inventarul operației diferă de cel legat la deschidere")
+        raise ValueError("Z12: inventarul operației diferă de cel legat la deschidere")
     obj = r.json_strict(raw)
-    _valideaza_inventar_z11(obj)
+    _valideaza_inventar_z12(obj)
     return obj, sha
 
 
-def _intentie_z11(d, inv, sha_inv, plan):
+def _intentie_z12(d, inv, sha_inv, plan):
     """RETURNING-ul salvat al operației (None = nesalvat), verificat față de inventar, E și selecția aprobată."""
     from pathlib import Path
     r = _reguli()
@@ -495,75 +495,75 @@ def _intentie_z11(d, inv, sha_inv, plan):
         return None
     obj = r.json_strict(cale.read_bytes())
     if (obj.get("lot"), obj.get("e"), obj.get("inventar_sha256")) != (plan.lot, plan.e, sha_inv):
-        raise ValueError("Z11: intenția salvată e a altei operații sau a altui inventar")
-    if obj.get("returning") != _schimbari_z11(inv):
-        raise ValueError("Z11: RETURNING-ul salvat diferă de selecția aprobată")
+        raise ValueError("Z12: intenția salvată e a altei operații sau a altui inventar")
+    if obj.get("returning") != _schimbari_z12(inv):
+        raise ValueError("Z12: RETURNING-ul salvat diferă de selecția aprobată")
     return obj["returning"]
 
 
-def _evaluare_z11(cur, plan, d, lipsa):
+def _evaluare_z12(cur, plan, d, lipsa):
     """Câmpul `z1` al evaluării, pe aceeași imagine tranzacțională: etapa («inainte» cu perechea restantă, altfel «dupa») și comparația
     obiect cu obiect a bazei cu inventarul legat (înainte) sau cu ținta lui și RETURNING-ul salvat (după). O eroare = refuz cu motiv."""
     from core import audit_schema as au
     r = _reguli()
     try:
         if d is None:
-            raise ValueError("Z11: evaluarea cere directorul operației deschise")
-        mod = _modul_z11(plan)
-        inv, sha_inv = _inventar_z11(d)
+            raise ValueError("Z12: evaluarea cere directorul operației deschise")
+        mod = _modul_z12(plan)
+        inv, sha_inv = _inventar_z12(d)
         scheme = au._schemele_tenant(cur)
         if not scheme:
-            raise ValueError("Z11: nicio schemă de firmă în bază (un set gol nu e dovadă)")
+            raise ValueError("Z12: nicio schemă de firmă în bază (un set gol nu e dovadă)")
         if sorted(inv) != sorted(scheme):
-            raise ValueError("Z11: schemele bazei diferă de inventarul operației")
+            raise ValueError("Z12: schemele bazei diferă de inventarul operației")
         etapa = "inainte" if (plan.fisier, plan.digest) in {tuple(x) for x in lipsa} else "dupa"
         actual = mod.citeste(cur, inv)
         if etapa == "inainte":
-            ok, motiv = actual == inv, "Z11: baza diferă de inventarul inițial al operației"
+            ok, motiv = actual == inv, "Z12: baza diferă de inventarul inițial al operației"
         else:
-            ok = actual == mod.tinta(inv) and _intentie_z11(d, inv, sha_inv, plan) == _schimbari_z11(inv)
-            motiv = "Z11: baza sau RETURNING-ul operației diferă de ținta inventarului"
+            ok = actual == mod.tinta(inv) and _intentie_z12(d, inv, sha_inv, plan) == _schimbari_z12(inv)
+            motiv = "Z12: baza sau RETURNING-ul operației diferă de ținta inventarului"
         return dict(etapa=etapa, inventar_verificat=bool(ok), inventar_sha256=sha_inv, motiv=None if ok else motiv)
     except (ValueError, OSError, r.Refuz) as ex:
         return dict(etapa=None, inventar_verificat=False, inventar_sha256=None, motiv=str(ex))
 
 
-def _decizie_z11(ev, plan):
-    """PURĂ. Decizia Z11: motivul adaptorului, dacă evaluarea a eșuat; altfel aceeași decizie pură ca Z1 (`_decizie_z1`)."""
+def _decizie_z12(ev, plan):
+    """PURĂ. Decizia Z12: motivul adaptorului, dacă evaluarea a eșuat; altfel aceeași decizie pură ca Z1 (`_decizie_z1`)."""
     z1 = ev.get("z1")
     if isinstance(z1, dict) and z1.get("motiv") and not z1.get("inventar_verificat"):
         return "refuz", z1["motiv"]
     return _decizie_z1(ev, plan)
 
 
-def _context_z11(plan, o, d):
+def _context_z12(plan, o, d):
     """Contextul conectorului (`context_z1` al migrării): lotul, inventarul legat, conexiunea operației și salvarea intenției (RETURNING)."""
     from pathlib import Path
     r = _reguli()
     if (o.get("lot"), o.get("c"), o.get("e"), o.get("fisier"), o.get("digest")) != (plan.lot, plan.c, plan.e, plan.fisier, plan.digest):
-        raise ValueError("Z11: operația durabilă nu e a planului (lot, C, E, fișier, digest)")
-    _modul_z11(plan)
-    inv, sha_inv = _inventar_z11(d)
+        raise ValueError("Z12: operația durabilă nu e a planului (lot, C, E, fișier, digest)")
+    _modul_z12(plan)
+    inv, sha_inv = _inventar_z12(d)
 
     def salveaza_intentie(rezultat):
         rez = {s: sorted(int(i) for i in ids) for s, ids in rezultat.items()}
-        if rez != _schimbari_z11(inv):
-            raise ValueError("Z11: RETURNING diferă de selecția aprobată")
+        if rez != _schimbari_z12(inv):
+            raise ValueError("Z12: RETURNING diferă de selecția aprobată")
         date = r.canon(dict(versiune=1, lot=plan.lot, c=plan.c, e=plan.e, operatie=o["operatie"], inventar_sha256=sha_inv, returning=rez))
         if not r.scrie_exclusiv(Path(d) / "intentie.json", date):
-            raise ValueError("Z11: intenția operației există deja: conversia nu se repetă")
+            raise ValueError("Z12: intenția operației există deja: conversia nu se repetă")
         r.adauga_stadiu(d, "intentie_salvata", facturi=sum(map(len, rez.values())))
-    return dict(lot=plan.lot, inventar=inv, conexiune=_conexiune_z11, salveaza_intentie=salveaza_intentie)
+    return dict(lot=plan.lot, inventar=inv, conexiune=_conexiune_z12, salveaza_intentie=salveaza_intentie)
 
 
-def _chitanta_z11(plan, o, d):
+def _chitanta_z12(plan, o, d):
     """Confirmă din altă conexiune datele comise (ținta inventarului), RETURNING-ul salvat și rândul exact al registrului; scrie chitanța."""
     from pathlib import Path
     from contextlib import closing
     r = _reguli()
-    inv, sha_inv = _inventar_z11(d)
-    mod = _modul_z11(plan)
-    with closing(_conexiune_z11()) as conn:
+    inv, sha_inv = _inventar_z12(d)
+    mod = _modul_z12(plan)
+    with closing(_conexiune_z12()) as conn:
         try:
             with conn.cursor() as cur:
                 stare = mod.citeste(cur, inv)
@@ -571,34 +571,34 @@ def _chitanta_z11(plan, o, d):
                 randuri = [tuple(x) for x in cur.fetchall() if x[1] == plan.digest]
         finally:
             conn.rollback()
-    ret = _intentie_z11(d, inv, sha_inv, plan)
-    if stare != mod.tinta(inv) or ret != _schimbari_z11(inv) or randuri != [(plan.fisier, plan.digest, "rulata", plan.e)]:
-        raise ValueError("Z11: chitanța nu se confirmă din altă conexiune (date, RETURNING sau registru)")
+    ret = _intentie_z12(d, inv, sha_inv, plan)
+    if stare != mod.tinta(inv) or ret != _schimbari_z12(inv) or randuri != [(plan.fisier, plan.digest, "rulata", plan.e)]:
+        raise ValueError("Z12: chitanța nu se confirmă din altă conexiune (date, RETURNING sau registru)")
     r.scrie_exclusiv(Path(d) / "chitanta.json", r.canon(dict(versiune=1, lot=plan.lot, e=plan.e, operatie=o["operatie"],
                                                             inventar_sha256=sha_inv, returning=ret, registru=list(randuri[0]))))
     return ret
 
 
-def revenire_z11(d, plan, conexiune=None):
+def revenire_z12(d, plan, conexiune=None):
     """Revenirea operației din chitanța ei: inversează numai ID-urile RETURNING confirmate, dacă sunt încă în starea și luna așteptate
     (altfel refuz, nimic scris). Decizia operatorului; sub lacătul publicării. -> {schemă: [id]} inversate."""
     from pathlib import Path
     from contextlib import closing
     r = _reguli()
-    inv, sha_inv = _inventar_z11(d)
+    inv, sha_inv = _inventar_z12(d)
     ch = r.json_strict((Path(d) / "chitanta.json").read_bytes())
     if (ch.get("lot"), ch.get("e"), ch.get("inventar_sha256")) != (plan.lot, plan.e, sha_inv):
-        raise ValueError("Z11: chitanța e a altei operații")
-    mod = _modul_z11(plan)
+        raise ValueError("Z12: chitanța e a altei operații")
+    mod = _modul_z12(plan)
     with r.lacat(r.comun(RAD), "revenire %s" % plan.fisier):
-        with closing((conexiune or _conexiune_z11)()) as conn, conn, conn.cursor() as cur:
+        with closing((conexiune or _conexiune_z12)()) as conn, conn, conn.cursor() as cur:
             inv_rez = mod.aplica(cur, inv, revenire=True, atinse=ch["returning"])
     r.adauga_stadiu(d, "revenire", facturi=sum(map(len, inv_rez.values())))
     return inv_rez
 
 
-def proba_z11(actiune, director):
-    """[17.5-Z11] Rularea nativă pe copia de test (iconta_test, profilul R12): același modul, același context și aceeași chitanță ca pe
+def proba_z12(actiune, director):
+    """[17.5-Z12] Rularea nativă pe copia de test (iconta_test, profilul R12): același modul, același context și aceeași chitanță ca pe
     producție, cu conexiunea de test și un director de test distinct. `aplica` = inventar + DML + registru + chitanță; `revino` = inversa."""
     from pathlib import Path
     from contextlib import closing
@@ -608,50 +608,50 @@ def proba_z11(actiune, director):
     d = Path(director).resolve()
     if str(d).startswith(str(r.comun(RAD))):
         raise SystemExit("REFUZ: directorul probei e în directorul Git comun (al operațiilor reale)")
-    decl = r.declaratie(RAD, "HEAD", Z11[0])
-    if decl is None or (decl["fisier"], decl["tabel"], decl["coloana"]) != Z11[1:]:
-        raise SystemExit("REFUZ: HEAD nu declară migrarea Z11")
+    decl = r.declaratie(RAD, "HEAD", Z12[0])
+    if decl is None or (decl["fisier"], decl["tabel"], decl["coloana"]) != Z12[1:]:
+        raise SystemExit("REFUZ: HEAD nu declară migrarea Z12")
     head = _git("rev-parse", "HEAD").strip()
-    plan = r.Plan(Z11[0], head, head, decl["fisier"], decl["digest"], decl["tabel"], decl["coloana"])
-    mod = _modul_z11(plan)
-    with closing(_conexiune_z11()) as conn:
+    plan = r.Plan(Z12[0], head, head, decl["fisier"], decl["digest"], decl["tabel"], decl["coloana"])
+    mod = _modul_z12(plan)
+    with closing(_conexiune_z12()) as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT current_database()")
             baza = cur.fetchone()[0]
         conn.rollback()
     if baza == _m.PRODUCTIE_DBNAME or not baza.startswith("iconta_test"):
-        raise SystemExit("REFUZ: proba Z11 rulează numai pe copia de test (baza %s)" % baza)
+        raise SystemExit("REFUZ: proba Z12 rulează numai pe copia de test (baza %s)" % baza)
     if actiune == "aplica":
         d.mkdir(mode=0o700, parents=True, exist_ok=False)
         o = dict(versiune=1, lot=plan.lot, c=plan.c, e=plan.e, fisier=plan.fisier, digest=plan.digest, operatie="proba-%d" % os.getpid())
-        with closing(_conexiune_z11()) as conn:
+        with closing(_conexiune_z12()) as conn:
             conn.set_session(isolation_level="REPEATABLE READ", readonly=True)
             with conn.cursor() as cur:
                 raw = r.canon(mod.citeste(cur))
             conn.rollback()
         r.scrie_exclusiv(d / "operatie.json", r.canon(o))
         r.scrie_exclusiv(d / "inventar_fixare.json", raw)
-        os.environ["Z11_INVENTAR"], os.environ["Z11_INVENTAR_SHA256"] = str(d / "inventar_fixare.json"), hashlib.sha256(raw).hexdigest()
-        _inventar_z11(d)
+        os.environ["Z12_INVENTAR"], os.environ["Z12_INVENTAR_SHA256"] = str(d / "inventar_fixare.json"), hashlib.sha256(raw).hexdigest()
+        _inventar_z12(d)
         r.adauga_stadiu(d, "ddl_inceput")
-        mod.executa(_context_z11(plan, o, d))
-        with closing(_conexiune_z11()) as conn, conn, conn.cursor() as cur:
+        mod.executa(_context_z12(plan, o, d))
+        with closing(_conexiune_z12()) as conn, conn, conn.cursor() as cur:
             inregistreaza(cur, plan.fisier, plan.digest, "rulata", plan.e)
-        ret = _chitanta_z11(plan, o, d)
+        ret = _chitanta_z12(plan, o, d)
         r.adauga_stadiu(d, "rulata")
-        print("[proba Z11] %s: %d facturi convertite în %d scheme; chitanța %s" % (baza, sum(map(len, ret.values())), len(ret),
+        print("[proba Z12] %s: %d facturi convertite în %d scheme; chitanța %s" % (baza, sum(map(len, ret.values())), len(ret),
                                                                                  d / "chitanta.json"))
         return 0
     if actiune == "revino":
         o = r.json_strict((d / "operatie.json").read_bytes())
         plan = r.Plan(o["lot"], o["c"], o["e"], o["fisier"], o["digest"], plan.tabel, plan.coloana)
-        rez = revenire_z11(d, plan)
-        with closing(_conexiune_z11()) as conn, conn, conn.cursor() as cur:
+        rez = revenire_z12(d, plan)
+        with closing(_conexiune_z12()) as conn, conn, conn.cursor() as cur:
             cur.execute("DELETE FROM public.migrari_rulate WHERE fisier = %s AND amprenta = %s AND commit = %s",
                         (plan.fisier, plan.digest, plan.e))
-        print("[proba Z11] revenire pe %s: %d facturi" % (baza, sum(map(len, rez.values()))))
+        print("[proba Z12] revenire pe %s: %d facturi" % (baza, sum(map(len, rez.values()))))
         return 0
-    raise SystemExit("utilizare: python -m core.migrari_registru proba-z11 aplica|revino <director nou>")
+    raise SystemExit("utilizare: python -m core.migrari_registru proba-z12 aplica|revino <director nou>")
 
 
 def _plan_l2(plan):
@@ -847,7 +847,7 @@ def evalueaza(sha, conn=None, plan=None, operatie_dir=None):
         conn, motiv = _conexiune_productie()
         if conn is None:
             return dict(lipsa=None, drift=None, randuri=None, schema=None, motiv=motiv)
-        if _plan_z11(plan):   # [17.5-Z11] inventarul, registrul și deriva pe aceeași imagine tranzacțională
+        if _plan_z12(plan):   # [17.5-Z12] inventarul, registrul și deriva pe aceeași imagine tranzacțională
             conn.set_session(isolation_level="REPEATABLE READ")
     z1 = None
     try:
@@ -880,9 +880,9 @@ def evalueaza(sha, conn=None, plan=None, operatie_dir=None):
                     schema = _schema_acces(cur)
                 elif _plan_l2(plan):
                     schema = _schema_l2(cur)
-                elif _plan_z11(plan):   # [17.5-Z11] conversie de date: structura rămâne; dovada e inventarul (câmpul z1)
+                elif _plan_z12(plan):   # [17.5-Z12] conversie de date: structura rămâne; dovada e inventarul (câmpul z1)
                     schema = []
-                    z1 = _evaluare_z11(cur, plan, operatie_dir, lipsa)
+                    z1 = _evaluare_z12(cur, plan, operatie_dir, lipsa)
                 else:
                     schema = criteriu_coloana(cur, au._schemele_tenant(cur), plan.tabel, plan.coloana)
         drift = drift_schema(conn, _git("show", "%s:tenant_template.sql" % sha))
@@ -936,8 +936,8 @@ def decizie_plan(ev, plan):
         return _decizie_k56(ev, plan)
     if _plan_z1(plan):
         return _decizie_z1(ev, plan)
-    if _plan_z11(plan):
-        return _decizie_z11(ev, plan)
+    if _plan_z12(plan):
+        return _decizie_z12(ev, plan)
     if not ev["lipsa"] and ev["drift"]:
         # după rulare, schema tot nu e la șablon (tip, nulabilitate, alte lipsuri): refuz, cu deriva numită pe chei
         return "refuz", "deriva schemei după migrare: %s" % "; ".join(
@@ -1364,9 +1364,9 @@ def ruleaza_declarata(cale):
         if inainte:
             raise SystemExit("REFUZ: %s se rulează după %s, nerulată încă" % (cale, ", ".join(inainte)))
         init = None
-        if _plan_z11(plan):   # [17.5-Z11] conectorul: contextul verificat se injectează numai după gărzile de mai sus
+        if _plan_z12(plan):   # [17.5-Z12] conectorul: contextul verificat se injectează numai după gărzile de mai sus
             try:
-                init = {"context_z1": _context_z11(plan, o, d)}
+                init = {"context_z1": _context_z12(plan, o, d)}
             except (ValueError, OSError, r.Refuz) as ex:
                 r.adauga_stadiu(d, "refuz_rulator", motiv=str(ex))
                 raise SystemExit("REFUZ: %s" % ex)
@@ -1379,8 +1379,8 @@ def ruleaza_declarata(cale):
         _cu_registrul(lambda cur: inregistreaza(cur, cale, plan.digest, "rulata", plan.e))
         _ev("registru", operatie=op, fisier=cale, amprenta=plan.digest, fel="rulata", commit=plan.e)
         r.punct_proba("dupa_registru")
-        if _plan_z11(plan):
-            ret = _chitanta_z11(plan, o, d)
+        if _plan_z12(plan):
+            ret = _chitanta_z12(plan, o, d)
             _ev("chitanta", operatie=op, facturi=sum(map(len, ret.values())), scheme=len(ret))
         r.adauga_stadiu(d, "rulata")
         print("[migrari] registrul migrărilor: %s rulată (amprenta %s, E %s). Restartul îl face numai: sh scripts/publica_lot.sh "
@@ -1395,8 +1395,8 @@ def main(argv):
     cmd, rest = argv[0], argv[1:]
     productie = "--productie" in rest
     rest = [x for x in rest if x != "--productie"]
-    if cmd == "proba-z11" and len(rest) == 2 and not productie:
-        return proba_z11(rest[0], rest[1])
+    if cmd == "proba-z12" and len(rest) == 2 and not productie:
+        return proba_z12(rest[0], rest[1])
     if cmd == "verifica":
         if len(rest) >= 2 and rest[1] in ("--publicare", "--confirmare"):
             cod, linii, date = verifica_plan(rest[0], rest[1], rest[2] if len(rest) > 2 else None)

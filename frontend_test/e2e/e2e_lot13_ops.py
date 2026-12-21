@@ -76,6 +76,20 @@ def _genereaza(pg):
     return _text(pg, "#op-mesaj")
 
 
+def _refuz_la_camp(pg, camp):
+    """[17.5-T] AC424: refuzul unic este atașat câmpului indicat, după încercarea de generare."""
+    with pg.expect_response(lambda r: r.request.method == "POST" and "/tenants/" in r.url) as cerere:
+        pg.click("#op-trimite")
+    assert not cerere.value.ok, cerere.value.status
+    eroare = pg.locator(f'.msg-eroare[data-camp="{camp}"]')
+    eroare.wait_for(state="visible")
+    motiv = " ".join(eroare.inner_text().split())
+    assert motiv and pg.locator("#" + camp).get_attribute("aria-invalid") == "true", camp
+    vizibil = " ".join(pg.locator(".fereastra-overlay:not(.fundal)").inner_text().split())
+    assert vizibil.count(motiv) == 1, (camp, motiv)
+    return motiv
+
+
 def _ultima(f):
     return sql('SELECT coalesce(max(id), 0) FROM "%s".inregistrari' % f["schema"])[0][0]
 
@@ -196,7 +210,7 @@ def test_def_524_plata_ratei_cu_creditul_numai_in_ciorna_se_refuza(patron, firma
     assert pg.locator("#op-dobanda_angajata").count() == 0
     _completeaza(pg, [("data", D), ("operatie", "plata"), ("tip", "lung"), ("rata", "5000"), ("dobanda", "0"), ("comision", "0")])
     ultima = _ultima(f)
-    m = _genereaza(pg)
+    m = _refuz_la_camp(pg, "op-rata")
     patron.captura("refuz")
     assert "contul 1621" in m and "sold creditor 0,00 lei" in m and "valideaz-o întâi" in m, m
     assert _note_noi(f, ultima) == []
@@ -233,7 +247,7 @@ def test_def_524_decontarea_in_valuta_pe_factura_de_origine(patron, firma_ops):
     eticheta = pg.eval_on_selector("#op-factura_id", "(s, id) => [...s.options].find((o) => o.value === String(id)).textContent", fid)
     assert "rămas 5.000,00 EUR" in eticheta and "curs de evidență 4,95" in eticheta, eticheta
     _completeaza(pg, [("factura_id", fid), ("valoare_valuta", "6000"), ("cont_banca", "5124")])
-    m = _genereaza(pg)
+    m = _refuz_la_camp(pg, "op-valoare_valuta")
     assert "depășește soldul rămas" in m, m
     ultima = _ultima(f)
     _completeaza(pg, [("valoare_valuta", "2000")])
@@ -526,7 +540,7 @@ def test_def_544_taxarea_inversa_cere_furnizorul_platitor_la_anaf(patron, firma_
     _completeaza(pg, [("data", D), ("furnizor_cui", "31654471"), ("furnizor_nume", "Deseuri Proba SRL"), ("numar", "TI-1"),
                       ("categorie", "deseuri"), ("valoare", "30000"), ("cont_destinatie", "371"), ("cota", "21")])
     ultima = _ultima(f)
-    m = _genereaza(pg)
+    m = _refuz_la_camp(pg, "op-furnizor_cui")
     patron.captura("refuz_anaf")
     assert "nu e găsit la ANAF" in m, m
     assert _note_noi(f, ultima) == []
@@ -1085,7 +1099,7 @@ def test_def_541_nota_tva_la_incasare_nu_exigibilizeaza_peste_4428(patron, firma
     _completeaza(pg, [("data", D), ("sens", "incasare"), ("suma_incasata", "1210"), ("data_fapt_generator", D), ("ramura_291_5", "fapt_generator"),
                       ("cota", "21")])
     ultima = _ultima(f)
-    m = _genereaza(pg)
+    m = _refuz_la_camp(pg, "op-suma_incasata")
     patron.captura("refuz_4428")
     assert "4428 cu sold invers" in m, m
     assert _note_noi(f, ultima) == []

@@ -493,6 +493,8 @@ def test_def_725_1_f5_din_istoric_facturi_readuce_istoricul(patron, firma_b):
     pg.wait_for_function("() => /Istoric/i.test(document.querySelector('.fereastra-overlay:not(.fundal) .fereastra-antet').innerText)", timeout=30000)
     pg.reload(wait_until="domcontentloaded")
     pg.wait_for_function("() => { const a = document.querySelector('.fereastra-overlay:not(.fundal) .fereastra-antet'); return !!a && /Istoric/i.test(a.innerText); }", timeout=60000)
+    antet = pg.locator(".fereastra-overlay:not(.fundal) .fereastra-antet")
+    assert antet.is_visible() and "istoric" in antet.inner_text().casefold()  # [17.5-T] titlul după reîncărcare
 
 
 def test_def_726_declaratiile_datorate_sunt_primele_din_lista(patron, firma_b):

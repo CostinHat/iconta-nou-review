@@ -1,5 +1,5 @@
-"""[17.5-Z11, AC674] Canalul nominal al conversiei facturi.status «de_preluat» -> «emisa»: cele 13 cazuri ale adaptorului
-(PROBA_TINTITA_17_5_Z11.md, «Adaptorul pe candidat»). Fiecare caz trece prin rulatorul și CLI-ul oficial din core/migrari_registru.py
+"""[17.5-Z12, AC674] Canalul nominal al conversiei facturi.status «de_preluat» -> «emisa»: cele 13 cazuri ale adaptorului
+(PROBA_TINTITA_17_5_Z12.md, «Adaptorul pe candidat»). Fiecare caz trece prin rulatorul și CLI-ul oficial din core/migrari_registru.py
 (`main`: verifica --publicare / --confirmare, ruleaza --productie), într-un depozit Git temporar (B -> C -> E, PASS, operația deschisă de
 `reguli_publicare_migrare.deschide`, acordul semnat cu ssh-keygen pe o cheie de probă) și pe o bază izolată: scheme `tenant_<n>` create în
 tranzacția testului pe iconta_test, cu fiecare „conexiune” a rulatorului ca SAVEPOINT al aceleiași tranzacții, anulată la sfârșit.
@@ -21,7 +21,7 @@ from core import audit_schema, db
 from core import migrari_registru as mr
 
 RAD_REAL = Path(__file__).resolve().parents[1]
-LOT = "17.5-Z11"
+LOT = "17.5-Z12"
 FISIER = "core/migrare_17_5_z1.py"
 NS = "iconta-publicare-migrare-v1"
 
@@ -36,7 +36,7 @@ class _Legatura:
 
     def __init__(self, c):
         _Legatura.n += 1
-        self.c, self.sp, self.activ, self.autocommit = c, "sp_z11_%d" % _Legatura.n, True, False
+        self.c, self.sp, self.activ, self.autocommit = c, "sp_z12_%d" % _Legatura.n, True, False
         with c.cursor() as cur:
             cur.execute("SAVEPOINT " + self.sp)
 
@@ -82,7 +82,7 @@ def _cheie(d, nume):
 
 
 class Canal:
-    """Un depozit Git izolat cu o operație Z11 deschisă pe E și inventarul ei fixat; aceeași bază (tranzacția testului)."""
+    """Un depozit Git izolat cu o operație Z12 deschisă pe E și inventarul ei fixat; aceeași bază (tranzacția testului)."""
 
     def __init__(self, t, conn, scheme, monkeypatch, cheie_costin, alta_migrare=False):
         self.t, self.conn, self.scheme, self.mp = t, conn, scheme, monkeypatch
@@ -101,13 +101,13 @@ class Canal:
         _git(repo, "add", ".")
         _git(repo, "commit", "-qm", "B")
         self.b = _git(repo, "rev-parse", "HEAD")
-        _git(repo, "checkout", "-qb", "lucru/lot17-5z11")
+        _git(repo, "checkout", "-qb", "lucru/lot17-5z12")
         (repo / "core").mkdir()
         shutil.copy2(RAD_REAL / FISIER, repo / FISIER)
         if alta_migrare:
-            (repo / "core/migrare_alta_z11.py").write_text("if __name__ == '__main__':\n    pass\n")
+            (repo / "core/migrare_alta_z12.py").write_text("if __name__ == '__main__':\n    pass\n")
         self.digest = hashlib.sha256((repo / FISIER).read_bytes()).hexdigest()
-        decl = repo / "docs/dovezi/17_5_Z11/migrare_asteptata.json"
+        decl = repo / "docs/dovezi/17_5_Z12/migrare_asteptata.json"
         decl.parent.mkdir(parents=True)
         decl.write_text(json.dumps(dict(lot=LOT, fisier=FISIER, digest=self.digest, tabel="facturi", coloana="status"), indent=2) + "\n")
         _git(repo, "add", ".")
@@ -128,11 +128,11 @@ class Canal:
         finally:
             os.chdir(cwd)
         _git(repo, "checkout", "-q", "main")
-        _git(repo, "merge", "-q", "--ff-only", "lucru/lot17-5z11")
+        _git(repo, "merge", "-q", "--ff-only", "lucru/lot17-5z12")
         _git(repo, "update-ref", "refs/remotes/origin/main", self.e)
         self.plan, self.o, self.d = r.operatie_curenta(repo, self.e)
         self.drift = {}
-        for nume, fn in (("_conexiune_productie", lambda: (_Legatura(conn), None)), ("_conexiune_z11", lambda: _Legatura(conn)),
+        for nume, fn in (("_conexiune_productie", lambda: (_Legatura(conn), None)), ("_conexiune_z12", lambda: _Legatura(conn)),
                          ("_cu_registrul", self._registru), ("_env_productie", lambda: None),
                          ("drift_schema", lambda _c, _t: dict(self.drift)), ("backup_confirmat", self._backup),
                          ("_reporneste_daca_e_cazul", self._fara_restart)):
@@ -142,8 +142,8 @@ class Canal:
         raw = r.canon(self.inventar)
         self.cale_inv = t / "inventar_fixare.json"
         self.cale_inv.write_bytes(raw)
-        monkeypatch.setenv("Z11_INVENTAR", str(self.cale_inv))
-        monkeypatch.setenv("Z11_INVENTAR_SHA256", hashlib.sha256(raw).hexdigest())
+        monkeypatch.setenv("Z12_INVENTAR", str(self.cale_inv))
+        monkeypatch.setenv("Z12_INVENTAR_SHA256", hashlib.sha256(raw).hexdigest())
 
     # --- dublurile mediului: registrul și backupul ---
     def _registru(self, scrie):
@@ -162,7 +162,7 @@ class Canal:
 
     # --- baza și CLI ---
     def modul(self):
-        return mr._modul_z11(self.plan)
+        return mr._modul_z12(self.plan)
 
     def citeste(self, ref=None):
         with self.conn.cursor() as cur:
@@ -254,7 +254,7 @@ def baza(monkeypatch):
 
 @pytest.fixture
 def chei(tmp_path_factory):
-    d = tmp_path_factory.mktemp("chei_z11")
+    d = tmp_path_factory.mktemp("chei_z12")
     return _cheie(d, "costin"), _cheie(d, "strain")
 
 
@@ -280,7 +280,7 @@ def test_z1_plan(canal):
     x = canal()
     plan = x.r.plan_din_git(x.repo, LOT, x.c, x.e, x.b)
     assert (plan.lot, plan.fisier, plan.digest, plan.tabel, plan.coloana) == (LOT, FISIER, x.digest, "facturi", "status")
-    assert mr._plan_z11(plan) and not mr._plan_z1(plan)
+    assert mr._plan_z12(plan) and not mr._plan_z1(plan)
     (x.repo / FISIER).write_text((x.repo / FISIER).read_text() + "# schimbat după poartă\n")
     _git(x.repo, "commit", "-qam", "E2")
     e2 = _git(x.repo, "rev-parse", "HEAD")
@@ -301,7 +301,7 @@ def test_z1_pauza(canal):
 
 def test_z1_inventar(canal, monkeypatch):
     x = canal()
-    monkeypatch.delenv("Z11_INVENTAR")
+    monkeypatch.delenv("Z12_INVENTAR")
     assert x.publicare() == 1
     _neschimbat(x)
     y = canal()   # incomplet: o schemă lipsă, cu amprenta „aprobată” a exemplarului incomplet
@@ -309,7 +309,7 @@ def test_z1_inventar(canal, monkeypatch):
     inv.pop(y.scheme[-1])
     raw = y.r.canon(inv)
     y.cale_inv.write_bytes(raw)
-    monkeypatch.setenv("Z11_INVENTAR_SHA256", hashlib.sha256(raw).hexdigest())
+    monkeypatch.setenv("Z12_INVENTAR_SHA256", hashlib.sha256(raw).hexdigest())
     assert y.publicare() == 1
     y.r.adauga_stadiu(y.d, "asteapta_migrare")
     y.acord(y.cheie)
@@ -356,7 +356,7 @@ def test_z1_acord(canal):
     x.acord(x.cheie, e="f" * 40)   # pentru alt E
     assert x.ruleaza() not in (0, None)
     _neschimbat(x)
-    x.acord(x.cheie, lot="17.5-Z10")   # acordul identității Z1 pentru operația Z11
+    x.acord(x.cheie, lot="17.5-Z11")   # acordul identității Z1 pentru operația Z12
     assert x.ruleaza() not in (0, None)
     _neschimbat(x)
     assert "acord_verificat" not in x.stadii() and "ddl_inceput" not in x.stadii()
@@ -457,15 +457,15 @@ def test_z1_revenire(canal):
     with x.conn.cursor() as cur:
         cur.execute("UPDATE %s.factura_linii SET descriere = 'alt serviciu' WHERE id = 1" % s)
     with pytest.raises(ValueError):
-        mr.revenire_z11(x.d, x.plan, conexiune=lambda: _Legatura(x.conn))
+        mr.revenire_z12(x.d, x.plan, conexiune=lambda: _Legatura(x.conn))
     with x.conn.cursor() as cur:
         cur.execute("UPDATE %s.factura_linii SET descriere = 'serviciu' WHERE id = 1" % s)
         cur.execute("INSERT INTO %s.perioade_blocate VALUES (2026, 11)" % s)
     with pytest.raises(ValueError):
-        mr.revenire_z11(x.d, x.plan, conexiune=lambda: _Legatura(x.conn))
+        mr.revenire_z12(x.d, x.plan, conexiune=lambda: _Legatura(x.conn))
     assert all(g["facturi"]["1"]["status"] == "emisa" for g in x.citeste(x.inventar).values() if "1" in g["facturi"])   # nimic inversat
     with x.conn.cursor() as cur:
         cur.execute("DELETE FROM %s.perioade_blocate WHERE an = 2026 AND luna = 11" % s)
-    assert mr.revenire_z11(x.d, x.plan, conexiune=lambda: _Legatura(x.conn)) == x.asteptat()
+    assert mr.revenire_z12(x.d, x.plan, conexiune=lambda: _Legatura(x.conn)) == x.asteptat()
     assert x.citeste() == x.inventar
     assert "revenire" in x.stadii()
