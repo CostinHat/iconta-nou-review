@@ -21,7 +21,7 @@ from core import audit_schema, db
 from core import migrari_registru as mr
 
 RAD_REAL = Path(__file__).resolve().parents[1]
-LOT = "17.5-Z12"
+LOT = "17.5-Z13"
 FISIER = "core/migrare_17_5_z1.py"
 NS = "iconta-publicare-migrare-v1"
 
@@ -107,7 +107,7 @@ class Canal:
         if alta_migrare:
             (repo / "core/migrare_alta_z12.py").write_text("if __name__ == '__main__':\n    pass\n")
         self.digest = hashlib.sha256((repo / FISIER).read_bytes()).hexdigest()
-        decl = repo / "docs/dovezi/17_5_Z12/migrare_asteptata.json"
+        decl = repo / "docs/dovezi/17_5_Z13/migrare_asteptata.json"
         decl.parent.mkdir(parents=True)
         decl.write_text(json.dumps(dict(lot=LOT, fisier=FISIER, digest=self.digest, tabel="facturi", coloana="status"), indent=2) + "\n")
         _git(repo, "add", ".")
@@ -356,7 +356,7 @@ def test_z1_acord(canal):
     x.acord(x.cheie, e="f" * 40)   # pentru alt E
     assert x.ruleaza() not in (0, None)
     _neschimbat(x)
-    x.acord(x.cheie, lot="17.5-Z11")   # acordul identității Z1 pentru operația Z12
+    x.acord(x.cheie, lot="17.5-Z12")   # acordul identității Z1 pentru operația Z12
     assert x.ruleaza() not in (0, None)
     _neschimbat(x)
     assert "acord_verificat" not in x.stadii() and "ddl_inceput" not in x.stadii()

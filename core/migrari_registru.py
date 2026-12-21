@@ -400,7 +400,7 @@ def _decizie_z1(ev, plan):
 # și directorul privat al operației (<git-common-dir>/operatii-migrare/<E>/<operație>/). Inventarul fixat se leagă de operație o singură dată
 # (inventar.json, stadiul «inventar_legat» cu amprenta), după comparația cu amprenta aprobată la fixare; RETURNING-ul DML-ului se salvează
 # (intentie.json) înaintea commitului, iar chitanța (chitanta.json) se scrie numai după confirmarea din altă conexiune, cu rândul registrului.
-Z12 = ("17.5-Z12", "core/migrare_17_5_z1.py", "facturi", "status")
+Z12 = ("17.5-Z13", "core/migrare_17_5_z1.py", "facturi", "status")
 _RE_SCHEMA = re.compile(r"^tenant_[0-9]+$")
 
 
