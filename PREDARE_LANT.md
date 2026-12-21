@@ -1,6 +1,13 @@
 Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de lucru: §3 lotul, §4 deficiențele, §5 testarea, §6 publicarea, §7 datele cabinetului real, §8 raportul), apoi acest PREDARE_LANT.md, înainte de a începe.
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
+## LOTUL 17.5-Z12 — reluarea Z11 din e4a34749 și candidatul ba7e117b (30 de poziții: 29 de ecran și migrarea AC674), pe Z9 publicat (ade1a3ec)
+- STARE (21.12.2026): poarta 1 VERDE pe C 741a62126a44bc802fc317de21e17fb826eca99a (2.889 de teste; regresie 0; 42 / 574 / 27 / 7.334 s), o singură rulare; recepția pe C rc 0 (30 / 30; core 5 + 12, ecran 226 + 2) pe imaginea migrată înaintea porții; R12 migrat 0 / 0 / 0; «dupa» a.1 / a.2 / b.1 / b.2 trec, haiku_1 a.1 / a.2 / b.1 «corespunde», b.2 «nejudecabil». Publicarea în doi timpi prin `sh scripts/publica_lot.sh` (75, acord semnat de Costin, backup nou, `--confirma-migrare 17.5-Z12 <E>` de operator); rezultatul efectiv în faza «publicare» a jurnalului.
+- E = ade1a3ec532c79369523c712680ce9f7c97826f2. Ramura `lucru/lot17-5z12` (ff la e4a34749 → ba7e117b → C 741a6212: baza 2.844 / 0, pragurile 86384a98…, pașii, «inainte» → registrele), worktree `~/iconta_lot17_5z12`; lanțul `~/lant_Z12/{E_inainte,R12,V}`; probele din checkout-uri exclusive în `/tmp/z12_proba`.
+- AC674 pe copie (C): PostgreSQL 15 / 15, canal 13 / 13, conversie 31 de facturi în 28 de scheme, revenire identică cu inițialul, registre 11 / 11; inventarul de producție al operatorului: `~/.iconta/z12_inventar.env` (necitit în Git / raport / ZIP).
+- Deschise: AC674 (conversia de producție la operator); din loturile anterioare C424, C430, C437, C438, C455. Următorul C liber: C467.
+- Raport `~/lot_17_5_Z12_raport.md`, ZIP `~/lot_17_5_Z12.zip`, dosar `~/dovezi_17_5_Z12/`.
+
 ## LOTUL 17.5-Z10 — reluarea Z1 din dc520aec (30 de poziții: 29 de ecran și migrarea AC674), pe Z9 publicat (ade1a3ec)
 - STARE (21.12.2026): OPRIT NEPUBLICAT înaintea porții — proba țintită pe C e8f08d97: 22 de regresii, toate prin deciziile lotului; C459 (17 noduri în 12 fișiere e2e din afara listei permise: fixturi fără județul clientului / butoane acum inactive), C460 (regresie de produs: motivul «Emite factură» la firma fără formă juridică), C461 (5 noduri în fișiere permise, de actualizat), C462 (noduri nefolosibile pe E). Recepția, R12, verificatorul independent și poarta nu s-au pornit. Nicio scriere pe producție.
 - E = ade1a3ec532c79369523c712680ce9f7c97826f2. Ramura `lucru/lot17-5z10` (169445bf: preluarea 962bd3a8, baza 2.844 / 0, pragurile, pașii, «inainte» → e8f08d97: canalul AC674 → registrele opririi), worktree `~/iconta_lot17_5z10`; lanțul `~/lant_Z10/{E,E_curat,E_inainte,R12}`; dovezile în `~/dovezi_17_5_Z10/` (proba țintită: `proba/`, scripturile: `scripturi/`).
@@ -1270,9 +1277,9 @@ raportează fals), `systemctl show iconta-nou -p ExecMainStartTimestamp` după d
 
 | cod | acum | ce se numără | instrument |
 |---|---|---|---|
-| **77** | **191** | refuzuri fără temei în module care citează legea | `scripts/scan_refuzuri.datorie()` |
-| **77u** | **1408** | UMBRA: refuzuri în module care nu citează legea (nedeplafonat) | `scripts/scan_refuzuri.umbra()` |
-| **50** | **1343** | aserțiuni ancorate pe text, nu pe structură | `core/scan_garzi_pe_text.pe_fel()` |
+| **77** | **224** | refuzuri fără temei în module care citează legea | `scripts/scan_refuzuri.datorie()` |
+| **77u** | **1597** | UMBRA: refuzuri în module care nu citează legea (nedeplafonat) | `scripts/scan_refuzuri.umbra()` |
+| **50** | **1845** | aserțiuni ancorate pe text, nu pe structură | `core/scan_garzi_pe_text.pe_fel()` |
 | **R80** | **11** | rute despre care detectorul de apelanți nu poate afirma nimic | `scripts/scan_ancore_rute.verdicte()` |
 
 <!-- CLICHETE-VII:STOP -->
