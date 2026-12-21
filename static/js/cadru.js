@@ -466,8 +466,12 @@ export function baraDeJos(fer, corp, { renunta }) {
   // [17.5-X, 763] schimbarea STĂRII butonului principal care stă el însuși în bară (fără proxy: `disabled`, `aria-disabled`, motivul) reface bara; schimbările din bară scrise de
   // `sincronizeaza` cu aceeași valoare nu o reprogramează (`oldValue` diferit de cel de acum): textul «Se citesc controalele lunii…» nu mai rămâne după încărcare
   const STARE_PRINCIPAL = ["disabled", "aria-disabled", "data-motiv-inactiv"];
-  new MutationObserver((muts) => { if (muts.some((m) => !bara.contains(m.target) || m.target === bara || m.target === loc
-      || (m.type === "attributes" && m.target === principal && STARE_PRINCIPAL.includes(m.attributeName) && m.oldValue !== m.target.getAttribute(m.attributeName)))) programeaza(); })
+  // [17.5-Z11, C463] starea butonului principal (inactiv / activ, motivul lui) și textul din bară se schimbă în același moment: observatorul rulează
+  // imediat după handlerul ecranului, deci bara se reface aici, nu la cadrul următor (contabilul nu vede butonul cenușiu fără motiv)
+  const starePrincipal = (m) => m.type === "attributes" && !!principal && (m.target === principal || m.target === principal.__sursa) && STARE_PRINCIPAL.includes(m.attributeName) && m.oldValue !== m.target.getAttribute(m.attributeName);
+  new MutationObserver((muts) => {
+    if (muts.some(starePrincipal)) { if (plan) cancelAnimationFrame(plan); plan = 0; sincronizeaza(); return; }
+    if (muts.some((m) => !bara.contains(m.target) || m.target === bara || m.target === loc)) programeaza(); })
     .observe(corp, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["disabled", "hidden", "class", "style", "open", "aria-disabled", "data-motiv-inactiv"] });
   const geometrie = new ResizeObserver(() => {
     if (!corp.isConnected) { geometrie.disconnect(); return; }

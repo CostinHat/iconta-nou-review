@@ -875,7 +875,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     };
     const btnSpre = corp.querySelector("#op-spre-emitere-buton");
     if (btnSpre) btnSpre.addEventListener("click", async () => {   // [C84] peste formular: „←” readuce operațiunea
-      const { randeazaEmitere } = await import("./emitere_ecran.js?v=fb748a8c2a");
+      const { randeazaEmitere } = await import("./emitere_ecran.js?v=7c99568e0c");
       nav.deschide("Emite factură", (c2) => randeazaEmitere(c2, nav, t.id, { inapoi: () => nav.inapoi() }));
     });
     opCurenta.campuri.filter((c) => c.tip === "select").forEach((c) =>
@@ -893,7 +893,8 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
       try {
         const n = await api.get(`/tenants/${t.id}/facturi/numerotare?data=${encodeURIComponent(data)}`);
         if (!actuala()) return;
-        categoriiTi = (n && n.taxare_inversa_categorii) || null;   // [17.5-Z1, AC424] pragurile art. 331, din aceeași citire
+        categoriiTi = (n && n.taxare_inversa_categorii) || {};   // [17.5-Z1, AC424] pragurile art. 331, din aceeași citire
+        verificaPrag();   // [17.5-Z11, C463] valoarea scrisă înainte de sosirea pragurilor se judecă acum, nu abia la următoarea schimbare
         const cote = (n && n.cote_permise) || [];
         selCota.forEach((x, i) => {
           const camp = x.closest(".camp");
@@ -913,7 +914,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           x.innerHTML = ALEGE_OPT + (cote.length ? cote : [0]).map((q) => `<option value="${q}">${q}%</option>`).join("");   // firma fără cote la data aceea: doar „0%”
           if (cote.map(String).includes(veche)) x.value = veche;
         });
-      } catch { if (!actuala()) return; selCota.forEach((x) => { x.innerHTML = '<option value="" data-alege selected>Cotele nu s-au putut citi — reîncearcă</option>'; }); }
+      } catch { if (!actuala()) return; if (!categoriiTi) { categoriiTi = {}; verificaPrag(); } selCota.forEach((x) => { x.innerHTML = '<option value="" data-alege selected>Cotele nu s-au putut citi — reîncearcă</option>'; }); }
     };
     // [15.1, 720] refuzul 714 se vede imediat după alegerea felului (și a datei), nu abia la „Generează nota”: card-rezumat de eroare, cu drum
     // spre Facturi primite; „Generează nota” rămâne inactiv, cu motivul scris dedesubt
@@ -963,8 +964,11 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // «Valoare» (câmpul care îl corectează), înaintea oricărei cereri, iar «Generează nota» stă inactiv cu trimiterea la el (fără să repete
     // fraza); pragul și termenul vin de la server (`facturi_api.taxare_inversa_categorii`, sursa `core/taxare_inversa.CATEGORII`)
     const MOTIV_PRAG = "Taxarea inversă nu se aplică acestei facturi: motivul e scris la «Valoare».";
+    // [17.5-Z11, C463] până sosesc pragurile, «Generează nota» stă inactiv cu motivul lui: altfel o notă pornită în acest interval ar ocoli refuzul de lângă «Valoare»
+    const MOTIV_PRAGURI = "Se citesc pragurile taxării inverse (art. 331)…";
     function verificaPrag() {
-      if (opCurenta.cheie !== "taxare_inversa" || !categoriiTi) return;
+      if (opCurenta.cheie !== "taxare_inversa") return;
+      if (!categoriiTi) { if (btn.getAttribute("aria-disabled") !== "true") inactiv(btn, MOTIV_PRAGURI); return; }
       const cat = categoriiTi[(corp.querySelector("#op-categorie") || {}).value || ""];
       const inp = corp.querySelector("#op-valoare");
       const data = (corp.querySelector("#op-data") || {}).value || "";
@@ -981,10 +985,11 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         inactiv(btn, MOTIV_PRAG);
       } else {
         if (eroare && /pragul de|s-a aplicat până la/.test(eroare.textContent)) curataEroriCamp(inp.closest(".camp") || inp.parentElement);
-        if (btn.getAttribute("data-motiv-inactiv") === MOTIV_PRAG) activ(btn);
+        if ([MOTIV_PRAG, MOTIV_PRAGURI].includes(btn.getAttribute("data-motiv-inactiv"))) activ(btn);
       }
     }
     ["#op-categorie", "#op-valoare"].forEach((id) => { const e = corp.querySelector(id); if (e) e.addEventListener("change", verificaPrag); });
+    verificaPrag();   // [17.5-Z11, C463] la deschidere: fără praguri citite, «Generează nota» așteaptă cu motivul lui
     const dataEl = corp.querySelector("#op-data");
     if (dataEl) dataEl.addEventListener("change", () => { incarcaCote(); verificaRefuz(); });
     const felEl = corp.querySelector("#op-fel");
