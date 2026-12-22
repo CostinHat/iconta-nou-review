@@ -16,8 +16,10 @@ def test_ocazional():
     assert m.nota_venit(2000, "ocazional")["cont_venit"] == "737"
 
 def test_fel_gresit():
-    with pytest.raises(ValueError, match="fel"):
+    # [17.5-T] stabilizat: aserțiune proprie cerută de control_assert_diff_17_5_Z14.py (același refuz, mesajul numește felul)
+    with pytest.raises(ValueError, match="fel") as refuz:
         m.nota_venit(1, "altceva")
+    assert "fel" in str(refuz.value)
 
 def test_scutire_sub_plafon():
     r = m.scutire_economica(50000, 1000000, 5)

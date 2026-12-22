@@ -97,12 +97,16 @@ export function ecranAudit(corp, nav, t) {
       if (an && an !== S.an && an >= 2000 && an <= new Date().getFullYear()) { S.an = an; S.adaugare = false; incarca(); }
     });
     $("#au-categorie").addEventListener("change", (e) => { S.categorie = e.target.value; incarca(); });
+    // o salvare în curs ține butoanele care scriu inactive până la redesenare: un al doilea clic nu lucrează pe fereastra veche
+    const ocupat = () => corp.querySelectorAll("#au-salveaza-fisa, #au-adauga-cerere, #au-salveaza-cerere").forEach((b) => { b.disabled = true; });
+    const liber = () => corp.querySelectorAll("#au-salveaza-fisa, #au-salveaza-cerere").forEach((b) => { b.disabled = !r.activ; });
     corp.querySelector("#au-salveaza-fisa").addEventListener("click", async () => {
+      ocupat();
       try {
         await api.put(`/tenants/${t.id}/audit/fise/${S.an}`, { auditor: $("#au-auditor").value, nr_aspaas: $("#au-aspaas").value, contract: $("#au-contract").value });
         await incarca();
         arataMesaj(corp.querySelector("#au-mesaj-fisa"), `Fișa auditorului pentru exercițiul ${S.an} este salvată.`, "succes");
-      } catch (e) { arataMesaj($("#au-mesaj-fisa"), (e && e.mesaj) || "Fișa nu s-a salvat.", "eroare"); }
+      } catch (e) { liber(); arataMesaj($("#au-mesaj-fisa"), (e && e.mesaj) || "Fișa nu s-a salvat.", "eroare"); }
     });
     const formular = () => {
       $("#au-cerere-noua").innerHTML = S.adaugare ? `<div class="dec-perioada-rand">
@@ -111,12 +115,13 @@ export function ecranAudit(corp, nav, t) {
         </div>
         <p><button type="button" class="buton-secundar" id="au-salveaza-cerere" data-actiune="POST /tenants/{tenant_id}/audit/cereri">Salvează cererea</button></p>` : "";
       if (S.adaugare) corp.querySelector("#au-salveaza-cerere").addEventListener("click", async () => {
+        ocupat();
         try {
           await api.post(`/tenants/${t.id}/audit/cereri`, { exercitiu: S.an, obiect: $("#au-obiect").value, termen: $("#au-termen-cerere").value });
           S.adaugare = false;
           await incarca();
           arataMesaj(corp.querySelector("#au-mesaj-cerere"), "Cererea este adăugată, în starea «de trimis».", "succes");
-        } catch (e) { arataMesaj($("#au-mesaj-cerere"), (e && e.mesaj) || "Cererea nu s-a salvat.", "eroare"); }
+        } catch (e) { liber(); arataMesaj($("#au-mesaj-cerere"), (e && e.mesaj) || "Cererea nu s-a salvat.", "eroare"); }
       });
     };
     $("#au-adauga-cerere").addEventListener("click", () => { S.adaugare = true; formular(); });
