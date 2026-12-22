@@ -584,7 +584,8 @@ def citeste_date(conn):
                + list(CAMPURI_AMEF) + ["metoda_stoc", "serie_chitanta", "data_infiintare"] + list(CAMPURI_C69)  # [F182]; [lot 19 d12]; [D394 Î2]; [06.10.2026 §6.3]; [decizii 07.10 pct.5]
                + list(CAMPURI_BILANT)   # [lotul 11, decizia 10.3] interesul public (bilanțul)
                + list(CAMPURI_OSS)   # [lotul 13, 595] înregistrarea în regimul special OSS (D398)
-               + ["inchidere_lunara_121"])   # [17.5-K1, AC530] închiderea lunară a claselor 6 / 7 în 121
+               + ["inchidere_lunara_121"]   # [17.5-K1, AC530] închiderea lunară a claselor 6 / 7 în 121
+               + ["baza_contabila"])   # [AC859] norma contabilă (ONG = OMFP 3103/2017), arătată în Date firmă
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
         cur.execute("SELECT %s FROM firma_profil LIMIT 1" % ", ".join(coloane))
         r = cur.fetchone()

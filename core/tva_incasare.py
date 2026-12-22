@@ -434,6 +434,9 @@ def neexigibile_la(cur, schema, data, clauza_status, doar_validate=False):
         out.append({"factura_id": f["id"], "directie": f["directie"], "serie": f.get("serie"), "numar": f.get("numar"),
                     "data_emitere": str(f["data_emitere"])[:10], "total": str(total), "tva": str(tva), "exigibil": str(deja + anulat),
                     "rest_neexigibil": str(rest),
-                    "baza_ramasa": str(((total - tva) * rest / tva).quantize(_BAN, rounding=ROUND_HALF_UP)),
+                    # [AC846] baza rămasă = brutul rămas al documentului (totalul − ce s-a încasat / plătit și stornat, din carte) minus TVA
+                    # rămasă, la ban — suma afișată (baza + TVA rămasă) reface brutul rămas (2.025,00 = 1.673,55 + 351,45)
+                    "baza_ramasa": str((total - _rp.decontat_brut(cur, schema, f["id"], f["directie"], data)).quantize(
+                        _BAN, rounding=ROUND_HALF_UP) - rest),
                     "ce_se_intampla": CE_SE_INTAMPLA_EMISA if f["directie"] == "emisa" else CE_SE_INTAMPLA_PRIMITA})
     return out

@@ -274,6 +274,17 @@ def fisa(conn, schema, articol_id):
                       for l in linii]}
 
 
+#: [AC864] contul de consum propus după tipul stocului (OMFP 1802/2014, funcțiunea conturilor de stoc și a celor de cheltuieli): materiile prime
+#: se consumă pe 601, materialele consumabile pe 602, obiectele de inventar pe 603, mărfurile se descarcă pe 607, ambalajele pe 608.
+#: Setarea explicită a articolului (contul de cheltuială trimis) rămâne neatinsă.
+CHELTUIALA_PENTRU_STOC = {"301": "601", "302": "602", "303": "603", "371": "607", "381": "608"}
+
+
+def cheltuiala_pentru_stoc(cont_stoc):
+    """[AC864] Contul de cheltuială propus pentru un articol nou pe contul de stoc dat; 607 când tipul stocului nu e în tabel."""
+    return CHELTUIALA_PENTRU_STOC.get(str(cont_stoc or "").strip().split(".")[0][:3], "607")
+
+
 def articol_pentru_intrare(cur, schema, denumire, um=None, cont_stoc=None, cont_cheltuiala=None):
     """[lotul 12, 475] SINGURUL loc care scrie un articol nou în nomenclatorul de stoc. Întoarce id-ul articolului cu aceeași cheie de
     denumire (`produse_api.cheie_denumire`: fără deosebire de majuscule, spații și diacritice — „grau” = „Grâu”), iar numai dacă nu există
@@ -285,10 +296,11 @@ def articol_pentru_intrare(cur, schema, denumire, um=None, cont_stoc=None, cont_
     _ex = _pa.articol_dupa_denumire(cur, schema, denumire)
     if _ex:
         return _ex[0]
+    stoc = str(cont_stoc or "").strip() or "371"
     cur.execute(f"""INSERT INTO {schema}.articole (denumire, um, cont_stoc, cont_cheltuiala)
                     VALUES (%s,%s,%s,%s) RETURNING id""",
                 (" ".join(str(denumire).split()), (str(um or "").strip() or "buc"),
-                 (str(cont_stoc or "").strip() or "371"), (str(cont_cheltuiala or "").strip() or "607")))
+                 stoc, (str(cont_cheltuiala or "").strip() or cheltuiala_pentru_stoc(stoc))))
     r = cur.fetchone()
     return r["id"] if isinstance(r, dict) else r[0]
 
@@ -448,7 +460,37 @@ def intrare_din_factura(conn, schema, factura_id, cont_stoc, data, cont_cheltuia
                                "cont_cheltuiala": cont_cheltuiala, "data": str(data),
                                "document": document}, factura_id=factura_id)
         n += 1
-    return {"stare": "intrat", "factura_id": factura_id, "linii": n}
+    nir_id = _nir_din_factura(conn, schema, factura_id) if n else None
+    return {"stare": "intrat", "factura_id": factura_id, "linii": n, **({"nir_id": nir_id} if nir_id else {})}
+
+
+def _nir_din_factura(conn, schema, factura_id):
+    """[AC869] Recepția din factură are documentul ei de recepție: NIR-ul legat de factură (`nir.factura_id`, unic pe factură), cu valoarea
+    intrărilor, iar mișcările de intrare ale facturii îl poartă (`miscari_stoc.nir_id`) — fără o a doua mișcare și fără note noi (notele sunt
+    ale facturii). Se regăsește în NIR-urile lunii, după factură. Idempotent: un NIR existent pe factură rămâne cel folosit."""
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(f"SELECT id FROM {schema}.nir WHERE factura_id = %s LIMIT 1", (factura_id,))
+        r = cur.fetchone()
+        if r:
+            nid = r["id"]
+        else:
+            cur.execute(f"""SELECT f.serie, f.numar, f.data_emitere, f.tert_nume, f.tert_cui,
+                                   (SELECT COALESCE(SUM(m.valoare), 0) FROM {schema}.miscari_stoc m
+                                     WHERE m.factura_id = f.id AND m.tip = 'intrare' AND m.anuleaza_id IS NULL) AS valoare,
+                                   (SELECT min(m.data) FROM {schema}.miscari_stoc m WHERE m.factura_id = f.id AND m.tip = 'intrare') AS data_intrare
+                              FROM {schema}.facturi f WHERE f.id = %s""", (factura_id,))
+            f = cur.fetchone()
+            if not f:
+                return None
+            ref = ((f["serie"] or "") + " " + (f["numar"] or "")).strip()
+            cur.execute(f"""INSERT INTO {schema}.nir (numar, data, furnizor, cui, factura_ref, cost_total, inregistrari_ids, metoda_stoc, factura_id)
+                            VALUES (%s,%s,%s,%s,%s,%s,'[]'::jsonb,'cantitativ_valoric',%s) RETURNING id""",
+                        (("NIR " + ref)[:50], f["data_intrare"] or f["data_emitere"], f["tert_nume"], f["tert_cui"], ref[:100],
+                         f["valoare"], factura_id))
+            nid = cur.fetchone()["id"]
+        cur.execute(f"""UPDATE {schema}.miscari_stoc SET nir_id = %s WHERE factura_id = %s AND tip = 'intrare' AND nir_id IS NULL""",
+                    (nid, factura_id))
+    return nid
 
 
 def document_iesire(cur, schema, document_scris, z_id):

@@ -8,7 +8,7 @@
 
 iConta.eu („Serviciul", „Platforma") este operat de **S.C. FISCALOS ICONTA S.R.L.**, cu sediul în București, sector 1, Str. Paris nr. 26, ap. 2, înregistrată la Registrul Comerțului sub nr. J2026044762007, CUI 55229657 („Furnizorul", „noi").
 
-Ne poți contacta la **contact@iconta.eu**. Răspundem la e-mailuri în zilele lucrătoare.
+Ne poți contacta la **contact@iconta.eu**. Răspundem la e-mailuri în zilele lucrătoare. Primești primul răspuns în cel mult o zi lucrătoare de la trimiterea sesizării sau a e-mailului de suport.
 
 ## 2. Acceptarea termenilor
 

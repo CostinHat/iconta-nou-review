@@ -632,6 +632,9 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   const zonaPreg = corp.querySelector("#em-pregatire");
   const btnEmite = corp.querySelector("#em-emite");
   let motivDateFirma = "";
+  // [AC848] neplătitorul: cifra de afaceri a anului față de plafonul scutirii (CF art.310), la data facturii (`facturi/numerotare?data=`)
+  let plafonScutire = (num && num.plafon_scutire) || null;
+  const MOTIV_PLAFON = "Factura depășește plafonul regimului special de scutire";
   function aratăPregatirea(n) {
     const lipsuri = (n && n.lipsuri_firma) || [];
     if (!lipsuri.length) {
@@ -677,6 +680,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       const n = await api.get(`/tenants/${tenantId}/facturi/numerotare?data=${encodeURIComponent(data)}`);
       if (!actuala()) return;
       aratăPregatirea(n); aratăNumarul(n); aratăRegimulTva(n);
+      plafonScutire = n.plafon_scutire || null;
       recalc();
       const cote = (n.cote_permise && n.cote_permise.length) ? n.cote_permise : [];
       // altă perioadă de cote -> lista pe fiecare linie; [C103] cantitatea / prețul scrise între timp pe o linie nu se pierd
@@ -978,6 +982,29 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   //
   // O linie de valoare ZERO nu blocheaza totalul: la valoare zero, TVA-ul e zero orice cota ar avea,
   // deci necunoasterea ei nu schimba nimic. Asa, o linie goala nou-adaugata nu face totalul „—".
+  // [AC848] valoarea fără TVA a facturii, în lei (numai la RON: la valută conversia o face serverul la emitere, unde se judecă oricum)
+  function valoareLei() {
+    if (monedaSel && monedaSel !== "RON") return null;
+    return linii.reduce((s, l) => s + (l ? (Number(l.cantitate) || 0) * (Number(l.pret_unitar) || 0) : 0), 0);
+  }
+  function depasirePlafon() {
+    const v = valoareLei();
+    if (!plafonScutire || v == null) return 0;
+    const dupa = Number(plafonScutire.baza) + v, plafon = Number(plafonScutire.plafon);
+    return dupa > plafon ? Math.round((dupa - plafon) * 100) / 100 : 0;
+  }
+  function textPlafon() {
+    const v = valoareLei();
+    if (!plafonScutire || v == null) return "";
+    const baza = Number(plafonScutire.baza), plafon = Number(plafonScutire.plafon), dupa = baza + v;
+    const dif = Math.round(Math.abs(plafon - dupa) * 100) / 100;
+    const aproape = dupa <= plafon && (plafon - dupa) <= plafon * 0.1;
+    const concluzie = dupa > plafon
+      ? `Depășește plafonul cu ${bani(dif)} lei: factura care depășește plafonul nu se emite fără TVA — rezolvă întâi regimul (înregistrarea în scopuri de TVA de la data depășirii, Date firmă › TVA și declarații).`
+      : `Diferența până la plafon: ${bani(dif)} lei${aproape ? " — te apropii de plafon (sub 10% rămas)" : ""}.`;
+    return `<div class="caseta-${dupa > plafon ? "atentie" : "info"}" id="em-plafon-scutire"><span class="ci-mesaj">Plafonul regimului special de scutire (art. 310 Cod fiscal): ${bani(plafon)} lei.
+      Cifra de afaceri din ${esc(plafonScutire.sursa)}: ${bani(baza)} lei; cu această factură: ${bani(dupa)} lei. ${concluzie}</span></div>`;
+  }
   function recalc() {
     const faraCategorie = platitor ? linii.findIndex(l => l.cota_tva === 0 && !l.categorie_tva) : -1;
     const faraPret = monedaSel && monedaSel !== "RON" ? linii.findIndex(l => l.articol_id && (l.pret_unitar === "" || l.pret_unitar == null)) : -1;
@@ -1001,15 +1028,18 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     if (!incepute.length) lipsaModel.push("cel puțin o linie (denumirea și prețul)");
     incepute.forEach(([l, i]) => { if (l.pret_unitar === "" || l.pret_unitar == null) lipsaModel.push(`prețul la linia ${i + 1}`); });
     if (clientRo && !String((corp.querySelector("#em-judet") || {}).value || "").trim()) lipsaModel.push("județul clientului (fila «Clasificare TVA și bon fiscal»)");
+    const peste = depasirePlafon();
     if (motivDateFirma) {
       inactiv(btnEmite, motivDateFirma);
+    } else if (peste) {
+      inactiv(btnEmite, `${MOTIV_PLAFON} cu ${bani(peste)} lei (art. 310 Cod fiscal): rezolvă întâi regimul — înregistrarea în scopuri de TVA de la data depășirii, în Date firmă › TVA și declarații.`);
     } else if (faraCategorie >= 0) {
       inactiv(btnEmite, motivCategorie + (faraCategorie + 1) + ".");
     } else if (faraPret >= 0) {
       inactiv(btnEmite, motivPret + monedaSel + " la linia " + (faraPret + 1) + ".");
     } else if (lipsaModel.length) {
       inactiv(btnEmite, motivModel + lipsaModel.join(", ") + ".");
-    } else if ([motivCategorie, motivPret, motivModel].some(prefix => (btnEmite.dataset.motivInactiv || "").startsWith(prefix))) {
+    } else if ([motivCategorie, motivPret, motivModel, MOTIV_PLAFON].some(prefix => (btnEmite.dataset.motivInactiv || "").startsWith(prefix))) {
       activ(btnEmite);
     }
     let baza = 0, tva = 0, faraCota = 0;
@@ -1031,7 +1061,8 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       <div class="em-total-rand"><span>TVA</span><b>${nestiut ? "—" : cu(tva)}</b></div>
       ${opt.tvaProfil === false ? `<p class="ecran-nota" id="em-total-neplatitor">TVA 0: firma nu e înregistrată în scopuri de TVA, deci factura nu poartă TVA (regim special de scutire, art. 310 Cod fiscal).</p>` : ""}
       <div class="em-total-rand em-total-mare"><span>Total</span><b>${nestiut ? "—" : cu(baza + tva)}</b></div>
-      ${nestiut ? `<p class="ecran-nota" id="em-total-nota">TVA-ul nu se poate calcula încă: cota nu e stabilită pe ${cate(faraCota, "linie", "linii")}. Se propune automat din denumire — scrie denumirea articolului (sau alege-l din stoc) și așteaptă propunerea.</p>` : ""}`;
+      ${nestiut ? `<p class="ecran-nota" id="em-total-nota">TVA-ul nu se poate calcula încă: cota nu e stabilită pe ${cate(faraCota, "linie", "linii")}. Se propune automat din denumire — scrie denumirea articolului (sau alege-l din stoc) și așteaptă propunerea.</p>` : ""}
+      ${textPlafon(baza)}`;
     actualizeazaLei(nestiut);   // [lotul 10, 7g] factura în valută: cursul BNR și sumele în lei, înainte de emitere
     salveazaCiorna();   // [lotul 07.10 pct.2] modelul liniilor se schimbă și fără tastă: cota propusă, o linie ștearsă
   }

@@ -17,9 +17,16 @@ from decimal import Decimal, ROUND_HALF_UP
 from core.common import nomenclator_cerut
 
 B = Decimal("0.01")
+# [AC860] conturile din planul OMFP 3103/2017 (anaf_surse/omfp_3103_2017.txt, grupa 73): 737 acțiunile ocazionale, 7388 alte venituri
+# fără scop patrimonial — și sumele redirecționate prin formularul 230 (CF art. 15 alin. (2) lit. o)); 739 nu există în plan.
 CONT_VENIT = {"cotizatie": "731", "contributie": "731", "donatie": "733",
               "sponsorizare": "733", "financiar": "734", "fonduri": "736",
-              "ocazional": "738", "alte": "739"}
+              "ocazional": "737", "alte": "7388", "redirectionare_230": "7388"}
+#: [AC860] temeiul venitului afișat lângă notă (sumele 230 sunt neimpozabile)
+TEMEI_VENIT = {"redirectionare_230": ("Sumele redirecționate prin formularul 230 din impozitul pe venit al persoanelor fizice sunt venituri "
+                                      "neimpozabile (CF art. 15 alin. (2) lit. o)); se înregistrează în 7388 «Alte venituri din activitățile "
+                                      "fără scop patrimonial» (OMFP 3103/2017).")}
+COTA_IMPOZIT = Decimal("0.16")
 PLAFON_EUR = Decimal("15000")
 
 def _d(x):
@@ -34,21 +41,26 @@ def nota_venit(suma, fel="cotizatie", sursa="casa"):
     if not cont:
         raise ValueError(nomenclator_cerut("fel", CONT_VENIT))
     bani = "5311" if sursa == "casa" else "5121"
-    return {"linii": [(bani, cont, s)], "cont_venit": cont}
+    rez = {"linii": [(bani, cont, s)], "cont_venit": cont}
+    if fel in TEMEI_VENIT:
+        rez["temei_venit"] = TEMEI_VENIT[fel]
+    return rez
 
-def scutire_economica(venituri_economice_an, venituri_neimpozabile_an, curs_eur):
-    """Art. 15(3): scutit = min(15.000 EUR x curs; 10% x venituri neimpozabile).
-    Excedentul intra la impozit pe profit 16%."""
+def scutire_economica(venituri_economice_an, venituri_neimpozabile_an, curs_eur, cheltuieli_aferente=None):
+    """Art. 15(3): scutit = min(15.000 EUR x curs; 10% x venituri neimpozabile). Excedentul de venit economic NU e baza impozitului:
+    [AC862] profitul impozabil = excedentul minus cheltuielile aferente lui (declarate de contabil, inclusiv zero), iar impozitul estimat =
+    16% din profit. Fără cheltuieli declarate (None) calculul e incomplet: nicio estimare de impozit (`impozit_estimat` None)."""
     ve, vn = _d(venituri_economice_an), _d(venituri_neimpozabile_an)
     c = Decimal(str(curs_eur))
-    if ve < 0 or vn < 0 or c <= 0:
+    ch = None if cheltuieli_aferente is None or str(cheltuieli_aferente).strip() == "" else _d(cheltuieli_aferente)
+    if ve < 0 or vn < 0 or c <= 0 or (ch is not None and ch < 0):
         raise ValueError("Una sau mai multe valori sunt invalide. Verifică sumele și cantitățile introduse.")
     p1 = (PLAFON_EUR * c).quantize(B, rounding=ROUND_HALF_UP)
     p2 = (vn * Decimal("0.10")).quantize(B, rounding=ROUND_HALF_UP)
     plafon = min(p1, p2)
     scutit = min(ve, plafon)
     impozabil = ve - scutit
+    profit = None if ch is None else max(Decimal("0.00"), impozabil - ch)
     return {"plafon_15000_eur": p1, "plafon_10pct": p2, "plafon": plafon,
-            "scutit": scutit, "impozabil": impozabil,
-            "impozit_estimat": (impozabil * Decimal("0.16"))
-                .quantize(B, rounding=ROUND_HALF_UP)}
+            "scutit": scutit, "impozabil": impozabil, "cheltuieli_aferente": ch, "profit_impozabil": profit,
+            "impozit_estimat": None if profit is None else (profit * COTA_IMPOZIT).quantize(B, rounding=ROUND_HALF_UP)}

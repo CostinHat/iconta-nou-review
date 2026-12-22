@@ -234,6 +234,11 @@ def reconciliaza_datorate(datorate, lipsa, urmarit, confirmate, cu_intarziere, i
 _LUNI_NUME = ["", "ian", "feb", "mar", "apr", "mai", "iun", "iul", "aug", "sep", "oct", "noi", "dec"]
 
 
+def _sfarsit_luna(an, luna):
+    import calendar as _cal
+    return datetime.date(an, luna, _cal.monthrange(an, luna)[1])
+
+
 def _termen(an, luna=None, tip="d300"):
     """Termenul de depunere al declaratiei `tip` pentru perioada (an, luna), delegat la
     core/scadente.py (25/martie per tip + prima zi lucratoare cu sarbatori legale).
@@ -620,15 +625,28 @@ def obligatii_datorate(vector, are_salariati, azi=None, *, jos=None, sus_zile=PR
     # salariat angajat la mijloc de an primea D112 restant pe lunile de dinainte de angajare. d112_fapt =
     # callback (an, luna)->bool dat de evalueaza_firma (are conn_schema); None in teste/matrice -> comportament
     # vechi (are_salariati boolean pe toate lunile, apara matricea de 64). Simetric cu d390_fapt.
+    # [AC863] opțiunea D112 trimestrial (CF art. 147 alin. (4)–(5), (8)), din perioadele «112» ale vectorului: în lunile în care
+    # periodicitatea în vigoare la sfârșitul lunii e «trimestrial», D112 se depune o dată pe trimestru (luna a treia, cu lunile lui);
+    # fără perioade, regula de bază: lunar.
+    from core import vector_fiscal_perioade as _vp112
+    _per112 = vector.get("d112_perioade") or []
+    def _luni_112():
+        for a, m in per_luni:
+            per = _vp112.periodicitate_din(_per112, _sfarsit_luna(a, m)) if _per112 else None
+            if per == "trimestrial":
+                if m % 3 == 0:
+                    yield a, m, f"T{m // 3}", (m - 2, m - 1, m)
+                continue
+            yield a, m, _LUNI_NUME[m], (m,)
     if d112_fapt is None:
         if are_salariati:
-            for a, m in per_luni:
-                adauga("D112", a, m, _LUNI_NUME[m], "d112")
+            for a, m, txt, _l in _luni_112():
+                adauga("D112", a, m, txt, "d112")
     else:
-        for a, m in per_luni:
+        for a, m, txt, luni in _luni_112():
             term = _termen(a, m, tip="d112")
-            if _in_fereastra(term) and d112_fapt(a, m):   # interogam faptul DOAR pentru lunile din fereastra
-                adauga("D112", a, m, _LUNI_NUME[m], "d112")
+            if _in_fereastra(term) and any(d112_fapt(a, x) for x in luni):   # interogam faptul DOAR pentru lunile din fereastra
+                adauga("D112", a, m, txt, "d112")
 
     # D100 (micro, trimestrial) / D101 (profit, anual) — declaratii de PERSOANA JURIDICA (impozit micro/
     # profit). PFA/partida simpla NU le datoreaza: impozitul pe venit PFA se depune prin Declaratia unica
@@ -645,6 +663,10 @@ def obligatii_datorate(vector, are_salariati, azi=None, *, jos=None, sus_zile=PR
         if regim == "micro":
             for a, tri, lf in per_trim:
                 _adauga_d100(a, lf, f"T{tri}")
+        elif regim == "nonprofit":
+            # [AC863] organizația nonprofit: impozitul pe profit se declară și se plătește ANUAL (CF art. 41 alin. (5) lit. a)), în D101, până la
+            # termenul art. 42 — fără D100 trimestrial
+            _adauga_existenta("D101", an - 1, 12, f"anual {an-1}", "d101")
         elif regim == "profit":
             # [deficiența 376, 18.10.2026 — R95] D100 cod 103 pe trimestrele I–III: CF art.41 alin.(1) „Calculul, declararea și plata
             # impozitului pe profit [...] se efectuează trimestrial, până la data de 25 inclusiv a primei luni următoare încheierii
@@ -1151,6 +1173,9 @@ def evalueaza_firma(conn_schema, conn_public, tenant_id, schema, azi=None, *, cu
                       "partida_simpla": regim_contabil(row[6]) == "simpla"}
             # [17.5-K60, AC866] plătitorul fără dată de început: ipoteza provizorie (luna preluării), spusă
             vector["tva_data_inceput"], vector["tva_inceput_mesaj"] = inceput_tva_efectiv(cur, row[1], row[7])
+            # [AC863] opțiunea D112 (periodicitatea pe perioade, din vectorul fiscal)
+            from core import vector_fiscal_perioade as _vp112
+            vector["d112_perioade"] = _vp112.perioade(cur, None, "112")
         _repo.select_2(cur)
         are_sal = False
         if cur.fetchone()[0]:

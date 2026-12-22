@@ -554,6 +554,15 @@ def pull(conn, schema, an, luna):
         # (dupa ziua 15) cu fapt intr-o luna anterioara se muta pe luna exigibilitatii (mai devreme).
         _exig = EXIG_IC   # [A11] SURSA UNICA (definita la nivel de modul; aceeasi expresie o foloseste D300 pe latura IC)
         rows = _repo.select_facturi(cur, _exig, inceput, sfarsit)
+        # [AC851] D390 o depun persoanele înregistrate conform art. 316 sau 317 (OPANAF 705/2020, pct. 1.1), la data operației: o factură
+        # din perioada în care firma nu era înregistrată (nici plătitoare, nici cu cod special art. 317 în vigoare) nu intră; regimul
+        # necitibil (None) nu decide nimic în locul contabilului
+        if rows:
+            from core import vector_fiscal_perioade as _vp
+            cur.execute("SELECT f.id, (" + _exig + ")::date AS data_op FROM facturi f WHERE f.id = ANY(%s)", ([r["id"] for r in rows],))
+            _data_op = {x["id"]: x["data_op"] for x in cur.fetchall()}
+            _regim = {d: _vp.inregistrat_317_la(cur, None, d) for d in set(_data_op.values()) if d is not None}
+            rows = [r for r in rows if _data_op.get(r["id"]) is None or _regim[_data_op[r["id"]]] is not False]
     # CUI-ul: intai clientul din nomenclator (c.cui), altfel tert_cui de pe factura.
     # Bug dovedit 16.07.2026 prin audit pe date reale: se citea DOAR c.cui, legat de
     # client_id. Facturile create direct (fara fisa de client) si TOATE facturile
@@ -631,6 +640,12 @@ def operatiuni_din_d301(conn, schema, an, luna):
         return []
     with conn.cursor() as cur:
         if not _repo.select_2(cur, schema)[0]:
+            return []
+        # [AC851] D390 se depune de persoanele înregistrate conform art. 316 sau 317 (OPANAF 705/2020, pct. 1.1): achizițiile din ecranul
+        # D301 intră numai dacă firma era înregistrată la data perioadei (ultima zi a lunii) — regimul de la data operației, nu marcajul de azi
+        import calendar as _cal, datetime as _dtp
+        from core import vector_fiscal_perioade as _vp
+        if _vp.inregistrat_317_la(cur, schema, _dtp.date(an, luna, _cal.monthrange(an, luna)[1])) is False:
             return []
         _repo.select_d301_operatiuni_2(cur, schema, an, luna)
         out = []

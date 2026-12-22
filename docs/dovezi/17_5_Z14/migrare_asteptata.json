@@ -1,0 +1,7 @@
+{
+  "lot": "17.5-Z14",
+  "fisier": "core/migrare_17_5_z3.py",
+  "tabel": "audit_fise",
+  "coloana": "tenant_id",
+  "digest": "b4f82063e9507abdb91a71507184a466a4e800cf8bd750cf294d537fde333fa7"
+}

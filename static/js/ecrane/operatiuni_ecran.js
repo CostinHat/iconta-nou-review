@@ -1,6 +1,6 @@
 // [operatiuni] Ecran generic "Operatiuni speciale" - condus de configuratie.
 // O operatiune noua = o intrare in REGISTRU (titlu, ruta, campuri), zero cod nou de ecran.
-import { api, ultimaCerere, activ, inactiv, dataRo, cate, cantitate, esc, bani, arataMesaj, semnAjutor, descarca, dataIso, stareNota, pasNota, eroareCamp, curataEroriCamp, dupaGenerare, noteGenerate, alegereButoane } from "../api.js?v=c840d2e2af";
+import { api, ultimaCerere, activ, inactiv, dataRo, cate, cantitate, cursValutar, esc, bani, arataMesaj, semnAjutor, descarca, dataIso, stareNota, pasNota, eroareCamp, curataEroriCamp, dupaGenerare, noteGenerate, alegereButoane } from "../api.js?v=c840d2e2af";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 import { formularGrupat, actualizeazaGrupe, cardRezumat, latimeCamp, listaCuCautare } from "../ds_piese.js?v=fb29c24463";   // [15.1] piesele formularului grupat
 import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748";   // [15.1, 725] F5 readuce fereastra
@@ -469,15 +469,18 @@ const REGISTRU = [
     C("tarif_gestionare", "Tarif de gestionare (cu TVA)", "numar", { cond: { camp: "operatie", val: "autofactura" } }),
     C("cota", "Cota TVA %", "numar", { cond: { camp: "operatie", val: "autofactura" }, sugestie: "21" }),
     C("descriere", "Descriere", "text", { optional: true }) ] },
-  { cat: "Diverse", cheie: "ong", titlu: "Operațiuni ONG (OMFP 3103/2017)", ruta: "nota-ong", frecventa: "lunar", faraPropunere: "registrul membrilor și al cotizațiilor nu există în aplicație", campuri: [
+  { cat: "Diverse", cheie: "ong", titlu: "Operațiuni ONG (OMFP 3103/2017)", ruta: "nota-ong", frecventa: "lunar", faraPropunere: "registrul membrilor și al cotizațiilor nu există în aplicație",
+    // [AC862] «Calcul scutire» nu scrie nicio notă: butonul își spune efectul (calculează), iar rezultatul se arată în câmpuri, nu ca notă
+    calcul: { camp: "operatie", val: "scutire", eticheta: "Calculează scutirea" }, campuri: [
     C("data", "Data", "data"),
     C("operatie", "Opera\u021bie", "select", { optiuni: [["venit","Venit AFSP"],["scutire","Calcul scutire art. 15 CF"]] }),
     C("suma", "Suma", "numar", { cond: { camp: "operatie", val: "venit" } }),
-    C("fel", "Fel venit", "select", { optiuni: [["cotizatie","Cotizație (731)"],["contributie","Contribuție"],["donatie","Donație (733)"],["sponsorizare","Sponsorizare primită (733)"],["financiar","Financiar (734)"]], cond: { camp: "operatie", val: "venit" } }),
+    C("fel", "Fel venit", "select", { optiuni: [["cotizatie","Cotizație (731)"],["contributie","Contribuție (731)"],["donatie","Donație (733)"],["sponsorizare","Sponsorizare primită (733)"],["financiar","Financiar (734)"],["redirectionare_230","Sume redirecționate prin formularul 230 (7388)"]], cond: { camp: "operatie", val: "venit" } }),
     C("sursa", "Încasat în", "select", { cond: { camp: "operatie", val: "venit" }, optiuni: [["casa","Casă (5311)"],["banca","Bancă (5121)"]] }),
     C("venituri_economice", "Venituri economice ale anului", "numar", { cond: { camp: "operatie", val: "scutire" } }),
     C("venituri_neimpozabile", "Venituri neimpozabile ale anului", "numar", { cond: { camp: "operatie", val: "scutire" } }),
-    C("curs_eur", "Curs EUR (BNR)", "numar", { cond: { camp: "operatie", val: "scutire" } }),
+    C("curs_eur", "Curs EUR (mediu anual BNR)", "numar", { cond: { camp: "operatie", val: "scutire" }, ajutor: "Cursul de schimb mediu anual comunicat de BNR pentru anul fiscal al calculului." }),
+    C("cheltuieli_aferente", "Cheltuieli aferente veniturilor economice", "numar", { optional: true, cond: { camp: "operatie", val: "scutire" }, ajutor: "Cheltuielile făcute pentru veniturile economice (0 dacă nu sunt). Fără ele impozitul nu se poate estima." }),
     C("descriere", "Descriere", "text", { optional: true }) ] },
 { cat: "Diverse", cheie: "lichidare", titlu: "Lichidare / radiere firmă", ruta: "nota-lichidare", frecventa: "rar", campuri: [
     C("data", "Data", "data"),
@@ -530,7 +533,9 @@ export function detaliiOperatie(r, op = null) {
   const dz = r.diurna;
   if (dz) d.push(`${r.salariat ? r.salariat + ": " : ""}diurnă neimpozabilă ${bani(dz.neimpozabil)} lei (plafon ${bani(dz.plafon_zi)} lei/zi × ${dz.zile})`
     + (Number(dz.impozabil) > 0 ? `; peste plafon ${bani(dz.impozabil)} lei, venit salarial — intră în statul de plată ${r.excedent_in_stat || ""} (impozit, contribuții, D112).` : "; nimic peste plafon."));
-  if (r.dobanda_din) d.push(`Dobânda se plătește din ${r.dobanda_din}.`);   // [lotul 13, 524] dobânda angajată stabilită de aplicație
+  if (r.dobanda_din) d.push(`Dobânda se plătește din ${r.dobanda_din}.`);
+  if (r.cost_documentat != null) d.push(`Cost documentat: ${bani(r.cost_documentat)} lei (salvat cu legăturile obținerii).`);   // [AC869]
+  if (r.temei_venit) d.push(r.temei_venit);   // [AC860] temeiul venitului AFSP (sumele redirecționate prin 230)   // [lotul 13, 524] dobânda angajată stabilită de aplicație
   if (r.regim && r.cost == null && op && op.cheie === "chirie") d.push(`Chiria e ${r.regim}.`);   // chiria încasată (531); aurul își spune regimul mai jos
   if (r.reluare) d.push(r.reluare);
   if (r.nedeductibil && Number(r.nedeductibil) > 0) d.push(`Deductibil fiscal: ${bani(r.deductibil || 0)} lei; nedeductibil: ${bani(r.nedeductibil)} lei.`);
@@ -548,6 +553,100 @@ export function detaliiOperatie(r, op = null) {
   if (r.coeficient_348 != null && r.numar_factura) d.push(`Coeficientul diferențelor de preț (348): ${String((Number(r.coeficient_348) * 100).toFixed(4)).replace(".", ",")}% (OMFP 1802/2014 pct. 286).`);
   if (r.document && r.produs) d.push(`${r.produs} a intrat în ${r.gestiune} (cantitatea: ${cantitate(r.cantitate)}), cu ${r.document}.`);
   return d;
+}
+
+/* [AC869] Obținerea din producție, legată de sursele costului: consumul documentat (bonul de consum, 60x), manopera (64x), energia (605) și
+   rețeta produsului; costul documentat se confruntă cu costul standard (cantitate × cost standard unitar), iar diferența se explică înainte de
+   notă. Notele vin din Registrul jurnal al lunii obținerii; rețetele, din ecranul Rețete. */
+function legaProductie(corp, t) {
+  const z = corp.querySelector("#op-productie-legaturi");
+  if (!z) return;
+  let note = [], retete = [];
+  const opt = (n, cont) => {   // `cont`: regex pe contul debitor (consumul 601–604 / 608, manopera 64x, energia 605 — mulțimi disjuncte, C.6)
+    const s = (n.linii || []).filter((l) => cont.test(String(l.debit || ""))).reduce((x, l) => x + Number(l.suma || 0), 0);
+    return s > 0 ? { id: n.id, suma: s, text: `${n.document ? n.document + " · " : ""}${n.descriere || ""} · ${dataRo(n.data)} · ${bani(s)} lei` } : null;
+  };
+  const sel = (id, eticheta, lista) => `<label class="camp"><span class="camp-eticheta">${esc(eticheta)}</span>
+      <select class="camp-input" id="${id}" aria-label="${esc(eticheta)}"><option value="">— alege —</option>${lista.map((o) => `<option value="${o.id}" data-suma="${o.suma}">${esc(o.text)}</option>`).join("")}</select></label>`;
+  const rezumat = () => {
+    const v = (id) => { const s = z.querySelector(id); const o = s && s.selectedOptions[0]; return o && o.value ? Number(o.dataset.suma || 0) : 0; };
+    const consum = v("#op-prod-consum"), man = v("#op-prod-manopera"), en = v("#op-prod-energie");
+    const doc = consum + man + en, std = (Number((corp.querySelector("#op-cantitate") || {}).value) || 0) * (Number((corp.querySelector("#op-cost_standard") || {}).value) || 0);
+    const r = z.querySelector("#op-prod-rezumat");
+    if (!doc) { r.textContent = "Alege consumul documentat (și, dacă e cazul, manopera și energia) ca să confrunți costul cu cel standard."; return; }
+    const parti = [`consum ${bani(consum)}`, man ? `manoperă ${bani(man)}` : "", en ? `energie ${bani(en)}` : ""].filter(Boolean).join(" + ");
+    r.textContent = `Cost documentat: ${bani(doc)} lei (${parti}); cost standard: ${bani(std)} lei; `
+      + (Math.round((doc - std) * 100) ? `diferența de ${bani(Math.abs(doc - std))} lei se explică mai jos, înainte de notă.` : "fără diferență.");
+  };
+  const reteta = () => {
+    const s = z.querySelector("#op-prod-reteta"), r = retete.find((x) => String(x.id) === s.value), d = z.querySelector("#op-prod-reteta-linii");
+    d.textContent = r ? `Rețeta «${r.denumire}»: ` + (r.linii || []).map((l) => `${l.denumire} ${cantitate(l.cantitate, l.um)}`).join(", ") + " pe unitate." : "";
+  };
+  let cerere = 0, reteteIncarcate = null;
+  const optiuni = (lista) => `<option value="">— alege —</option>${lista.map((o) => `<option value="${o.id}" data-suma="${o.suma}">${esc(o.text)}</option>`).join("")}`;
+  const umple = (id, lista) => {   // opțiunile se reîmprospătează pe loc: alegerea făcută rămâne, dacă documentul e încă în listă
+    const s = z.querySelector(id), ales = s.value;
+    s.innerHTML = optiuni(lista);
+    if ([...s.options].some((o) => o.value === ales)) s.value = ales;
+  };
+  const deseneaza = async () => {
+    if (!z.querySelector("#op-prod-consum")) {   // scheletul se desenează pe loc (listele se umplu când sosesc notele lunii)
+      z.innerHTML = `<div class="grila-campuri" data-fara-piesa>
+        ${sel("op-prod-consum", "Consumul documentat (bon de consum)", [])}
+        ${sel("op-prod-manopera", "Manopera (nota de manoperă)", [])}
+        ${sel("op-prod-energie", "Energia (factura sau nota de energie)", [])}
+        ${sel("op-prod-reteta", "Rețeta produsului", [])}</div>
+      <p class="tip-desc" id="op-prod-reteta-linii"></p>
+      <p class="tip-desc" id="op-prod-rezumat"></p>
+      <label class="camp"><span class="camp-eticheta">Explicația diferenței de cost</span><input class="camp-input" id="op-prod-explicatie"></label>`;
+      z.querySelectorAll("select").forEach((s) => s.addEventListener("change", () => { rezumat(); reteta(); }));
+      rezumat();
+    }
+    const nr = ++cerere;   // numai ultima reîncărcare (data schimbată) umple listele
+    const data = (corp.querySelector("#op-data") || {}).value;
+    const [an, luna] = /^\d{4}-\d{2}-\d{2}$/.test(data || "") ? data.split("-").map(Number) : [0, 0];
+    const [n2, r2] = await Promise.all([
+      an && luna ? api.get(`/tenants/${t.id}/jurnal?an=${an}&luna=${luna}`).then((r) => (r || {}).note || [], () => []) : Promise.resolve([]),
+      reteteIncarcate || (reteteIncarcate = api.get(`/tenants/${t.id}/retete`).then((r) => (r || {}).retete || [], () => [])),
+    ]);
+    if (nr !== cerere) return;
+    note = n2; retete = r2;
+    const lista = (cont) => note.map((n) => opt(n, cont)).filter(Boolean);
+    umple("#op-prod-consum", lista(/^60[12348]/));
+    umple("#op-prod-manopera", lista(/^64/));
+    umple("#op-prod-energie", lista(/^605/));
+    umple("#op-prod-reteta", retete.map((r) => ({ id: r.id, suma: 0, text: r.denumire })));
+    rezumat(); reteta();
+  };
+  const vizibil = () => {
+    const ob = (corp.querySelector("#op-operatie") || {}).value === "obtinere";
+    z.hidden = !ob;
+    if (ob && !z.dataset.incarcat) { z.dataset.incarcat = "1"; deseneaza(); }
+  };
+  (corp.querySelector("#op-operatie") || { addEventListener() {} }).addEventListener("change", vizibil);
+  ["change", "input"].forEach((ev) => (corp.querySelector("#op-data") || { addEventListener() {} }).addEventListener(ev, () => { if (!z.hidden) deseneaza(); }));
+  ["#op-cantitate", "#op-cost_standard"].forEach((id) => (corp.querySelector(id) || { addEventListener() {} }).addEventListener("input", () => { if (z.querySelector("#op-prod-rezumat")) rezumat(); }));
+  vizibil();
+}
+
+/* [AC862] Rezultatul calculului de scutire (CF art. 15 alin. (3)), fără notă: fiecare indicator în câmpul lui (dt/dd), valoarea = o singură sumă
+   în lei; impozitul estimat numai cu cheltuielile aferente declarate (altfel se spune de ce lipsește); cursul folosit cu sursa și perioada lui. */
+function rezultatScutire(zona, r) {
+  const lei = (v) => `${bani(v)} lei`;
+  const rand = (et, v, camp = "") => `<dt>${esc(et)}</dt><dd${camp ? ` data-camp="${camp}"` : ""}>${esc(v)}</dd>`;
+  const cuCheltuieli = r.cheltuieli_aferente != null;
+  zona.className = zona.className.replace(/\bmsg-(eroare|avert|info|ok)\b/g, "").trim();
+  zona.innerHTML = `<p class="pf-intro">Calcul informativ: nu s-a scris nicio notă.</p>
+    <dl class="op-rezultat-calcul">
+      ${rand("Venit economic scutit", lei(r.scutit))}
+      ${rand("Excedent de venit economic (peste plafon)", lei(r.impozabil))}
+      ${cuCheltuieli ? rand("Cheltuieli aferente excedentului", lei(r.cheltuieli_aferente)) : ""}
+      ${cuCheltuieli ? rand("Profit impozabil", lei(r.profit_impozabil), "profit-impozabil") : ""}
+      ${cuCheltuieli ? rand("Impozit estimat", lei(r.impozit_estimat), "impozit-estimat") : ""}
+    </dl>
+    ${cuCheltuieli ? "" : `<p class="tip-desc">Estimarea impozitului nu se poate face până nu completezi cheltuielile aferente veniturilor economice (0 dacă nu sunt): excedentul de venit nu e profit impozabil.</p>`}
+    <p class="tip-desc">Plafonul scutirii: cel mai mic dintre ${lei(r.plafon_15000_eur)} (15.000 euro × cursul ${esc(cursValutar(r.curs_eur))}, în lei pentru un euro: cursul de schimb mediu anual comunicat de BNR pentru ${esc(r.an_curs || "anul fiscal")}) și ${lei(r.plafon_10pct)} (10% din veniturile neimpozabile).</p>
+    <p class="tip-desc">${esc(r.temei || "")}</p>`;
 }
 
 // [17.5-F6, Cabinet 3 a)] `opt.op` + `opt.operatie`: intrarea directă din cabinet (lista «Hotărâri AGA» → Decontări asociați, operația
@@ -690,6 +789,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           </section>` : ""}
         ${opCurenta.spreEmitere ? `<div class="caseta-info op-spre-emitere" id="op-spre-emitere" data-cond-camp="${opCurenta.spreEmitere.camp}" data-cond-val="${opCurenta.spreEmitere.val}" style="display:none"><span class="ci-mesaj">${esc(opCurenta.spreEmitere.text)}</span><p style="margin:8px 0 0"><button type="button" class="buton-secundar" id="op-spre-emitere-buton" data-actiune="POST /tenants/{tenant_id}/facturi/emite">Deschide «Emite factură»</button></p></div>` : ""}
         <div class="bara-fixa">
+          ${opCurenta.cheie === "productie" ? '<div id="op-productie-legaturi" class="op-productie-legaturi" hidden></div>' : ""}
           <p style="margin-top:4px"><button class="buton-secundar" id="op-renunta" data-fara-actiune="închide formularul fără să scrie nimic">Renunță</button> <button class="buton-primar" id="op-trimite" data-genereaza-nota data-actiune="${actiuneOp(opCurenta)}">Genereaz\u0103 nota (ciorn\u0103)</button></p>
           <p class="ds-motiv-inactiv" id="op-motiv-inactiv" aria-live="polite"></p>
           <div id="op-mesaj"></div>
@@ -809,7 +909,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=79a603e9d4");
+      const { ecranJurnal } = await import("./firme.js?v=756abb2c66");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -868,6 +968,12 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
       // [C84] operațiunea care se face din «Emite factură» nu se generează de aici: butonul notei nu se oferă cât e aleasă
       const spre = corp.querySelector(".op-spre-emitere");
       corp.querySelector("#op-trimite").style.display = spre && spre.style.display !== "none" ? "none" : "";
+      // [AC862] o operație de calcul (fără notă) își numește butonul după efect
+      if (opCurenta.calcul) {
+        const b = corp.querySelector("#op-trimite"), calc = indeplinita(opCurenta.calcul.camp, opCurenta.calcul.val);
+        b.textContent = calc ? opCurenta.calcul.eticheta : "Generează nota (ciornă)";
+        b.toggleAttribute("data-genereaza-nota", !calc);
+      }
       actualizeazaGrupe(corp);   // [15.1] grupul fără câmp la vedere dispare; grupurile alăturate nu lasă jumătate de ecran goală
       // [17.5-F5, 501] blocul hotărârii (în afara grupurilor formularului, sub propunere) se vede numai la operația «Dividend»
       const hot = corp.querySelector(".op-hotarare-campuri");
@@ -875,12 +981,13 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     };
     const btnSpre = corp.querySelector("#op-spre-emitere-buton");
     if (btnSpre) btnSpre.addEventListener("click", async () => {   // [C84] peste formular: „←” readuce operațiunea
-      const { randeazaEmitere } = await import("./emitere_ecran.js?v=7c99568e0c");
+      const { randeazaEmitere } = await import("./emitere_ecran.js?v=4d1063159b");
       nav.deschide("Emite factură", (c2) => randeazaEmitere(c2, nav, t.id, { inapoi: () => nav.inapoi() }));
     });
     opCurenta.campuri.filter((c) => c.tip === "select").forEach((c) =>
       corp.querySelector(`#op-${c.nume}`).addEventListener("change", actualizeazaCond));
     actualizeazaCond();
+    if (opCurenta.cheie === "productie") legaProductie(corp, t);   // [AC869] sursele costului obținerii
     // [15.1, 722 / 676.1] cota TVA: grup de alegere cu cotele legale la DATA documentului; o cotă inexistentă la data aceea nu se poate alege
     const selCota = [...corp.querySelectorAll(".op-cota-tva")];
     let categoriiTi = null;
@@ -953,7 +1060,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         zonaRefuz.innerHTML = "";
         zonaRefuz.appendChild(cardRezumat({ text: "Firma aplică TVA la încasare: factura furnizorului se înregistrează în Facturi primite.", ton: "eroare",
           detalii: r.refuz, actiune: { eticheta: "Deschide Facturi primite", laClic: async () => {
-            const { primiteSPV } = await import("./facturi_ecran.js?v=c4b491e2a0");
+            const { primiteSPV } = await import("./facturi_ecran.js?v=15223f1224");
             nav.deschide("Facturi primite", (c2) => primiteSPV(c2, nav, t.id, {}));
           } } }));
         inactiv(btn, "Nota nu se poate genera: factura se înregistrează în Facturi primite.");
@@ -1382,6 +1489,12 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
       // [17.5-F12, 501.1–501.3] nota de dividende primește și dosarul hotărârii (regimul PJ, votul nominal, rezerva și pierderea)
       corp.querySelectorAll("[data-dosar-hot]").forEach((e) => { if (e.value !== "" && e.closest(".op-dosar-hotarare")) corpReq[e.dataset.dosarHot] = e.value; });
       const blocMulti = corp.querySelector(".op-multi-bloc");
+      if (opCurenta.cheie === "productie" && corpReq.operatie === "obtinere") {   // [AC869] consumul, rețeta, manopera, energia și explicația
+        const z = corp.querySelector("#op-productie-legaturi"), val = (sel) => ((z && z.querySelector(sel)) || {}).value || "";
+        const leg = { consum: val("#op-prod-consum"), manopera: val("#op-prod-manopera"), energie: val("#op-prod-energie"),
+                      reteta: val("#op-prod-reteta"), explicatie: val("#op-prod-explicatie").trim() };
+        if (Object.values(leg).some(Boolean)) corpReq.legaturi = leg;
+      }
       if (opCurenta.multi && blocMulti && blocMulti.style.display !== "none") {
         corpReq[opCurenta.multi] = [...corp.querySelectorAll("#op-multi > div")].map((rand) => {
           const o = {};
@@ -1433,6 +1546,8 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           // bilanțului, spusă într-o singură casetă
           dupaGenerare(zona, corp.querySelector("#op-trimite"), { titlu: "Înregistrat în afara bilanțului", note: [], detalii: [faraNote(r), ...detaliiOperatie(r, opCurenta)],
             reactiveazaLa: opCurenta.campuri.map((c) => corp.querySelector(`#op-${c.nume}`)) });
+        } else if (r && r.calcul === "scutire_art15") {
+          rezultatScutire(zona, r);
         } else {
           zona.innerHTML = `<p class="pf-intro">Calcul (nu s-a generat nicio notă):</p><ul class="pf-intro">${Object.entries(r || {}).map(([k, v]) => `<li>${esc(k.replace(/_/g, " "))}: <b>${esc(String(v))}</b></li>`).join("")}</ul>`;
         }

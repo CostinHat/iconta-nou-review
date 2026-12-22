@@ -24,8 +24,8 @@
 
 | De rezolvat | Statut | Notă |
 |---|---|---|
-| Ofertă Program Cabinet Fondator | DECIS | 5-7 cabinete, 12 luni gratuit, 3 firme/cabinet (MARKETING.md). |
-| Model de preț post-fondator | DESCHIS | Nedefinit ce urmează după 12 luni / peste 3 firme. |
+| Ofertă Program Cabinet Fondator | RETRASĂ | [AC663] Decizia lui Costin din 15.12.2026 17:20: oferta gratuită de fondator se retrage. Cabinetele plătesc tariful general din prima lună, după treptele publicate în Termeni și condiții §11.1 (primele 20 de firme 10 lei, de la a 21-a la a 50-a 8 lei, peste 50 6 lei, pe firmă și lună). Contul gratuit limitat F160 rămâne separat. Facturile emise înainte nu se recalculează. |
+| Model de preț | DECIS | [AC663] 15.12.2026 17:20: tariful general se aplică începând cu prima lună, pe treptele din Termeni și condiții §11.1; nu există perioadă gratuită și nici plafon de firme pentru cabinet. |
 | Trecere beta → acces public | ÎN LUCRU | Azi: poartă beta activă (`BETA_COD_ACCES` setat în proces). Public = F168: email conturi beta + șterge codul din env [PLANIFICAT, DE_FACUT:348]. |
 | Mesaj diferențiator | DECIS | „control fiscal automat"; a NU revendica „depune cu un click" (FALS/INTERZIS). |
 | Testimoniale/referințe pilot | DESCHIS | Depind de pilot; nimic încă. |
@@ -36,7 +36,7 @@
 | De rezolvat | Statut | Notă |
 |---|---|---|
 | Onboarding cabinet nou | ÎN LUCRU | Register self-service (F108) + email bun-venit (main.py:1062). Fără ghid de pași. |
-| Canal de suport + SLA | DESCHIS | Triaj AI sesizări (F152) + escaladare există; canal/SLA formal nedefinit. |
+| Canal de suport + SLA | DECIS | [AC664] Decizia lui Costin din 15.12.2026 17:24: primești primul răspuns în cel mult o zi lucrătoare de la trimiterea sesizării sau a e-mailului de suport; angajamentul e publicat în /public/termeni (după programul de răspuns) și în Suport › Sesizare nouă. Canale: sesizarea din aplicație (triaj F152 + escaladare) și contact@iconta.eu. |
 | Testare pilot P1-P5 | ÎN LUCRU | Parțial: [C] rulate 14.07; rămân [D] Daniela (validare fiscală) + [T] telefon (DE_FACUT:8,48). |
 | Migrare date la intrare | ÎN LUCRU | Import din programe de contabilitate + CSV există; din programe de facturare = gol. |
 | Conectare SPV per cabinet | ÎN LUCRU | OAuth e-Factura/e-Transport LIVE (validat 18.07); necesită certificatul cabinetului cu drept SPV PJ. |

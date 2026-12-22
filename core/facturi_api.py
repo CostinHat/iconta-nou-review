@@ -1350,6 +1350,62 @@ def forma_propusa_firma(conn, tenant_id):
     return _cs.forma_propusa(None, *(x for x in ((p or (None,))[0], t[0], t[1]) if x))
 
 
+#: [AC848] veniturile care NU intră în cifra de afaceri a plafonului de scutire: livrările de active fixe corporale (CF art.310 alin.(2))
+CONTURI_EXCLUSE_PLAFON = ("7583",)
+COD_PLAFON_SCUTIRE = "PLAFON_SCUTIRE_DEPASIT"
+
+
+def cifra_afaceri_scutire(cur, la_data):
+    """[AC848] Cifra de afaceri de referință pentru plafonul regimului special de scutire (CF art.310 alin.(2)): valoarea fără taxă a facturilor
+    EMISE în anul calendaristic al datei, de la 1 ianuarie până la data inclusiv — fără ciorne, facturi anulate, proforme și fără liniile de
+    cedare a activelor fixe (7583). Valoarea în lei: linia × cursul facturii (total_lei / total), sau totalul fără TVA când factura n-are linii."""
+    import datetime as _dt
+    inceput = _dt.date(la_data.year, 1, 1)
+    cur.execute("""
+        SELECT COALESCE(SUM(v), 0) FROM (
+          SELECT CASE WHEN count(l.id) > 0
+                      THEN COALESCE(SUM(COALESCE(l.valoare_neta, l.cantitate * l.pret_unitar))
+                                    FILTER (WHERE COALESCE(l.cont_venit, '') NOT LIKE ALL (%s)), 0)
+                           * COALESCE(NULLIF(max(f.total_lei), 0) / NULLIF(max(f.total), 0), 1)
+                      ELSE COALESCE(max(f.total_lei), max(f.total), 0) - COALESCE(max(f.tva_lei), max(f.tva), 0) END AS v
+            FROM facturi f LEFT JOIN factura_linii l ON l.factura_id = f.id
+           WHERE f.directie = 'emisa' AND COALESCE(f.status, 'emisa') NOT IN ('ciorna', 'anulata')
+             AND COALESCE(f.tip, 'factura') = 'factura' AND f.data_emitere BETWEEN %s AND %s
+           GROUP BY f.id) x""", ([c + "%" for c in CONTURI_EXCLUSE_PLAFON], inceput, la_data))
+    r = cur.fetchone()
+    return Decimal(str((r[0] if not isinstance(r, dict) else list(r.values())[0]) or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def plafon_scutire_la(conn, la_data):
+    """[AC848] Plafonul regimului special de scutire la data facturii, pentru o firmă NEînregistrată în scopuri de TVA: {plafon, baza, an,
+    sursa, temei}; None la plătitor (regimul nu se aplică) sau când plafonul nu e cunoscut la acea dată (nu se presupune unul)."""
+    from core import common as _c
+    with conn.cursor() as cur:
+        cur.execute("SELECT platitor_tva FROM firma_profil WHERE id = 1")
+        r = cur.fetchone()
+        plat = (r[0] if not isinstance(r, dict) else r["platitor_tva"]) if r else None
+        if plat is not False:
+            return None
+        try:
+            plafon, temei = _c.cota("plafon_scutire_tva", la_data)
+        except _c.PerioadaIndisponibila:
+            return None
+        baza = cifra_afaceri_scutire(cur, la_data)
+    return {"plafon": str(plafon), "baza": str(baza), "an": la_data.year,
+            "sursa": "facturile emise în %d (de la 1 ianuarie până la data facturii), fără ciorne, facturi anulate și cedări de active fixe"
+                     % la_data.year,
+            "temei": "CF art.310 alin.(1), (2) și (6)"}
+
+
+def _valoare_linii_lei(linii, curs):
+    total = Decimal("0")
+    for l in linii:
+        if str(l.get("cont_venit") or "").startswith(CONTURI_EXCLUSE_PLAFON):
+            continue
+        total += Decimal(str(l.get("cantitate") or 0)) * Decimal(str(l.get("pret_unitar") or 0))
+    return (total * Decimal(str(curs or 1))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
 def pregatire_emitere(conn, tenant_id, la_data):
     """[comanda Costin 05.10.2026 pct.2–3] Ce trebuie știut LA DESCHIDEREA formularului de emitere:
     `lipsuri_firma` (din Date firmă, aceeași regulă ca refuzul de la emitere: `capital_social.lipsa`), `forma_propusa` când forma
@@ -1913,6 +1969,24 @@ def emite_factura(conn, linii, client_id=None, intreaba_marfa=False, tert_nume=N
             return _ca
         _curs, _dcurs, _sursa = float(_ca[0]), _ca[1], _ca[2]
 
+    if tip == "factura" and not platitor_tva:
+        # [AC848] regimul special de scutire se aplică numai sub plafon: tranzacția care l-ar depăși nu se emite ca scutită (CF art.310
+        # alin.(6)); nimic nu rămâne scris (numărul rezervat se eliberează), iar refuzul spune cifrele și ce are de rezolvat contabilul
+        _pl = plafon_scutire_la(conn, _d)
+        if _pl:
+            _dupa = Decimal(_pl["baza"]) + _valoare_linii_lei(linii, _curs)
+            if _dupa > Decimal(_pl["plafon"]):
+                conn.rollback()
+                from core.pdf_util import bani as _bani
+                _e = ValueError(
+                    "Factura depășește plafonul regimului special de scutire de %s (CF art.310 alin.(1) și (6)): cifra de afaceri din %s "
+                    "este %s, iar cu această factură ar fi %s, adică %s peste plafon. Factura care depășește plafonul nu se emite fără TVA: "
+                    "rezolvă întâi regimul — înregistrarea în scopuri de TVA de la data depășirii (Date firmă › TVA și declarații) — "
+                    "apoi emite factura cu TVA."
+                    % (_bani(_pl["plafon"], "lei"), _pl["sursa"], _bani(_pl["baza"], "lei"), _bani(_dupa, "lei"),
+                       _bani(_dupa - Decimal(_pl["plafon"]), "lei")))
+                _e.cod, _e.camp, _e.temei = COD_PLAFON_SCUTIRE, "em-emite", _pl["temei"]
+                raise _e
     r = creeaza_factura(conn, numar, data_emitere, "emisa", linii, tert_platitor_tva=tert_platitor_tva,   # [05.10.2026 pct.5]
                         client_id=client_id, tert_nume=tert_nume, tert_cui=tert_cui, tert_adresa=tert_adresa,
                         data_scadenta=data_scadenta, moneda=moneda, status=stare_la_emitere(tip, status),

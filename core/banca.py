@@ -39,6 +39,28 @@ CHEI = {
     "numerar": ["retragere", "atm", "ridicare numerar", "depunere numerar", "alimentare"],
 }
 
+# [AC852 / AC868] datoriile bugetare și decontarea POS, recunoscute după cuvinte întregi (fără diacritice): „CAS” nu e „CASS”, „casa” nu e
+# „CAS”; impozitul pe salarii înaintea plății salariilor (421), TVA specială (D301, art. 317) înaintea TVA de plată (4423), decontarea POS
+# (încasarea din 5125) înaintea plății cu cardul (542). Se caută înaintea cuvintelor-cheie de mai sus; primul găsit câștigă.
+DATORII = (
+    ("decontare_pos", r"\bdecontare\s+(?:pos|card)|\bpos\b.*\bdecontare\b"),
+    ("impozit_salarii", r"\bimpozit\w*\s+(?:pe\s+)?(?:venitu\w*\s+(?:din\s+)?)?salar"),
+    ("impozit_micro", r"\bimpozit\w*\s+(?:pe\s+)?(?:venitu\w*\s+)?(?:\w+\s+)?micro"),
+    ("tva_speciala", r"\btva\s+special|\bd\s?301\b"),
+    ("cass", r"\bcass\b|\bcontributi\w*\s+(?:de\s+)?asigurari\w*\s+sociale\s+de\s+sanatate"),
+    ("cas", r"\bcas\b|\bcontributi\w*\s+(?:de\s+)?asigurari\w*\s+sociale\b(?!\s+de\s+sanatate)"),
+    ("cam", r"\bcam\b|\bcontributi\w*\s+asiguratori\w*\s+pentru\s+munca"),
+)
+
+# [AC859] încasările specifice unei entități fără scop patrimonial (OMFP 3103/2017, grupa 73), numai la firma cu norma «ONG»: cotizația
+# (731), donația și sponsorizarea (733), sumele redirecționate prin formularul 230 (7388). La o societate comercială nu se propun.
+VENITURI_ONG = (
+    ("ong_230", r"\b230\b|\bredirection\w*", "7388"),
+    ("ong_cotizatie", r"\bcotizati\w*", "731"),
+    ("ong_donatie", r"\bdonati\w*", "733"),
+    ("ong_sponsorizare", r"\bsponsoriza\w*", "733"),
+)
+
 # tip -> (cont la plată/debit-extras, cont la încasare/credit-extras)
 # None = nu se aplică în acel sens
 MONOGRAFIE = {
@@ -56,6 +78,15 @@ MONOGRAFIE = {
     "impozit_profit": ("4411", None),      # 4411 = 5121 (corectat: NU 441)
     "tva":            ("4423", None),      # 4423 = 5121
     "numerar":        ("581",  "581"),     # viramente interne
+    # [AC852] datoriile bugetare (OMFP 1802/2014, grupa 43–44): fiecare plată stinge contul datoriei ei
+    "impozit_salarii": ("444", None),     # 444 = 5121
+    "tva_speciala":   ("446",  None),      # 446 = 5121 (TVA plătită de neplătitor, D301)
+    "cas":            ("4315", None),      # 4315 = 5121
+    "cass":           ("4316", None),      # 4316 = 5121
+    "cam":            ("436",  None),      # 436 = 5121
+    "impozit_micro":  ("4418", None),      # 4418 = 5121
+    # [AC868] încasarea decontării POS: banca primește suma aflată în curs de decontare (5121 = 5125)
+    "decontare_pos":  (None,   "5125"),
 }
 
 
@@ -67,9 +98,18 @@ def _nota(debit, credit, suma, temei=None):
     return n
 
 
+def _fara_diacritice(text):
+    import unicodedata
+    return "".join(ch for ch in unicodedata.normalize("NFKD", text) if not unicodedata.combining(ch))
+
+
 def detecteaza_tip(descriere):
     """Detectează tipul operațiunii din descrierea liniei de extras. Default: client/furnizor."""
     d = (descriere or "").lower()
+    simplu = _fara_diacritice(d).replace("ş", "s").replace("ţ", "t")
+    for tip, model in DATORII:
+        if re.search(model, simplu):
+            return tip
     for tip, chei in CHEI.items():
         if any(k in d for k in chei):
             return tip
@@ -87,9 +127,11 @@ def extrage_cui(text):
     return m.group(1) if m else None
 
 
-def regula_cont(linie):
+def regula_cont(linie, context=None):
     """
     linie: {sens: 'debit'|'credit', suma, descriere?}
+    context (opțional, [AC852]): {"platitor_tva": bool, "art317": bool, "solduri": {cont: sold creditor}} — profilul firmei și soldurile
+      datoriilor; decide contul plății „TVA” (4423 sau 446) și cere alegerea când amândouă sunt posibile.
     Întoarce {nota, tip, cui}. Contul de bancă: 5124 dacă valuta=True, altfel 5121.
     """
     sens = linie["sens"]
@@ -98,6 +140,16 @@ def regula_cont(linie):
     tip = detecteaza_tip(linie.get("descriere"))
     cui = extrage_cui(linie.get("descriere"))
     detectat = tip is not None   # [05.10.2026] fals = tipul e PRESUPUS din sens; istoricul învățat poate propune altceva
+    if sens == "credit" and context and context.get("ong") and tip is None:
+        simplu = _fara_diacritice((linie.get("descriere") or "").lower())
+        for tip_ong, model, cont_ong in VENITURI_ONG:
+            if re.search(model, simplu):
+                return {"nota": _nota(banca, cont_ong, suma), "tip": tip_ong, "cui": cui, "tip_detectat": True, "sigur": True}
+    if tip == "tva" and sens == "debit" and context:
+        tip = _cont_tva(context)
+        if tip is None:   # [AC852] TVA de plată și TVA specială au amândouă sold: contabilul alege, nimic nu se propune
+            return {"nota": None, "tip": "tva", "cui": cui, "tip_detectat": True, "sigur": False,
+                    "cere": "Alege contul TVA plătite: 4423 (TVA de plată, decontul D300) sau 446 (TVA specială, D301)."}
 
     if tip is None:
         tip = "client" if sens == "credit" else "furnizor"
@@ -122,6 +174,18 @@ def regula_cont(linie):
         nota["titular"] = titular_card(linie.get("descriere"))
     return {**({"sens_invers": True} if sens_invers else {}), "nota": nota, "tip": tip, "cui": cui, "tip_detectat": detectat,
             "sigur": detectat}
+
+
+def _cont_tva(context):
+    """[AC852] Tipul plății „TVA” după soldul datoriei și profil: numai 4423 cu sold -> «tva»; numai 446 -> «tva_speciala»; amândouă -> None
+    (se cere alegerea); niciunul -> după profil (neplătitor înregistrat art. 317 -> 446, altfel 4423)."""
+    solduri = context.get("solduri") or {}
+    are_4423, are_446 = _dec(solduri.get("4423") or 0) > 0, _dec(solduri.get("446") or 0) > 0
+    if are_4423 and are_446:
+        return None
+    if are_4423 or are_446:
+        return "tva" if are_4423 else "tva_speciala"
+    return "tva_speciala" if (context.get("platitor_tva") is False and context.get("art317")) else "tva"
 
 
 def titular_card(descriere):

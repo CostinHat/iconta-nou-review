@@ -1,7 +1,7 @@
 // recomanda.js — cardul Recomanda: invita un cabinet in iConta.
 // Trimite email(uri) de invitatie cu buton "Incearca iConta".
 // "Vezi ce trimite" = preview exact al emailului (acelasi HTML ca cel trimis).
-import { api, esc, arataMesaj, inchidereDialog, cate, semnAjutor } from "../api.js?v=c840d2e2af";
+import { api, esc, arataMesaj, inchidereDialog, semnAjutor } from "../api.js?v=c840d2e2af";
 
 export function randeazaRecomanda(corp, nav) {
   // [17.5-F12, AC238.b] semnul «?» pe titlu (anexa arhitectului, C3 · F271)
@@ -62,15 +62,7 @@ export function randeazaRecomanda(corp, nav) {
     try {
       const r = await api.post("/recomanda", { emails });
       if (r && r.ok) {
-        const trimise = (r.rezultate || []).filter((x) => x.stare === "trimis").length;
-        const esuate = (r.rezultate || []).filter((x) => x.stare === "esuat").length;
-        // [268] adresa dezabonată de la recomandări: refuzul ei, spus pe nume (nu un eșec)
-        const dezabonate = (r.rezultate || []).filter((x) => x.stare === "dezabonat").map((x) => x.email);
-        const parti = [];
-        if (esuate) parti.push(`${cate(trimise, "trimisă", "trimise")}, ${cate(esuate, "eșuată", "eșuate")}.`);
-        else if (trimise) parti.push(`Invitație trimisă către ${cate(trimise, "adresă", "adrese")}.`);
-        if (dezabonate.length) parti.push(`Nu s-a trimis la ${dezabonate.join(", ")}: ${dezabonate.length === 1 ? "adresa s-a dezabonat" : "adresele s-au dezabonat"} de la recomandări.`);
-        arataMesaj(msg, parti.join(" "), esuate ? "eroare" : (dezabonate.length ? "avert" : "ok"));
+        const esuate = rezultatTrimiteri(msg, r.rezultate || []);
         if (!esuate) corp.querySelector("#rec-emails").value = "";
       } else {
         arataMesaj(msg, "Nu s-a putut trimite.", "eroare");
@@ -82,6 +74,23 @@ export function randeazaRecomanda(corp, nav) {
       arataMesaj(msg, (e && e.mesaj) || "Eroare la trimitere.", "eroare");
     }
   });
+}
+
+/* [AC730] Rezultatul unei trimiteri de recomandări, pe adresă: un singur rezumat cu trei câmpuri numite (Trimise, Eșuate, Dezabonate — numărul
+   adreselor din fiecare stare, inclusiv zero) și, sub el, câte un rând pentru fiecare adresă neexpediată, cu adresa întâi, starea ei și, la
+   eșec, motivul întors de serviciu pentru acea adresă (niciodată al altei adrese). Folosit de cabinet (Recomandă) și de portalul clientului.
+   Întoarce numărul eșecurilor. */
+export function rezultatTrimiteri(zona, rezultate) {
+  const n = (stare) => rezultate.filter((x) => x.stare === stare).length;
+  const esuate = n("esuat"), dezabonate = n("dezabonat");
+  const randuri = rezultate.filter((x) => x.stare !== "trimis").map((x) => x.stare === "dezabonat"
+    ? `<li class="rec-adresa">${esc(x.email)} — nu s-a trimis: adresa s-a dezabonat de la recomandări</li>`
+    : `<li class="rec-adresa">${esc(x.email)} — eșuat. Motiv: ${esc(x.motiv || "")}</li>`).join("");
+  zona.className = zona.className.replace(/\bmsg-(eroare|avert|info|ok)\b/g, "").trim();
+  zona.classList.add("msg-" + (esuate ? "eroare" : (dezabonate ? "avert" : "ok")));
+  zona.innerHTML = `<div class="rec-rezumat">Trimise: ${n("trimis")}; Eșuate: ${esuate}; Dezabonate: ${dezabonate}</div>`
+    + (randuri ? `<ul class="rec-adrese">${randuri}</ul>` : "");
+  return esuate;
 }
 
 // portal_ds_audit_b_v1

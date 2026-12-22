@@ -67,6 +67,7 @@ export async function randeazaRaporteaza(corp, nav) {
         <span class="camp-eticheta">Ce ai observat? <span class="oblig">*</span></span>
         <textarea id="rap-text" required class="camp-input rap-autogrow" rows="6" style="min-height:130px;overflow:hidden;resize:none" placeholder="Descrie ce ai observat, ce nu merge sau ce nu se înțelege... (poți lipi o captură de ecran cu Ctrl+V)"></textarea>
       </label>
+      <p class="ecran-nota" id="rap-termen-raspuns" style="margin:0 0 8px">Primești primul răspuns în cel mult o zi lucrătoare de la trimiterea sesizării sau a e-mailului de suport.</p>
       <div class="rap-poze" id="rap-poze-noi"></div>
       <p class="ecran-nota" style="margin:0 0 8px">Opțional: atașează capturi de ecran — cu butonul de mai jos sau lipite direct cu Ctrl+V.</p>
       <div class="rap-actiuni" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">

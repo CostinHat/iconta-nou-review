@@ -216,8 +216,11 @@ function pas1(corp, nav) {
         ? `<option value="${f.cod}" disabled data-nume="${esc(COD)}" data-motiv="nu se datorează" data-detalii="${esc(f.exclus)}" title="${esc(f.exclus)}">${esc(f.titlu)} · ${esc(f.exclus)}</option>`
         : `<option value="${f.cod}" data-nume="${esc(COD + " · pentru " + pentru)}"${nu ? ` data-motiv="nu se datorează" data-detalii="${esc(f.motiv_nu)}"` : ""}${f.cod === S.tip ? " selected" : ""}>${esc(f.titlu)} · pentru ${esc(pentru)}${nu ? " · " + esc(f.motiv_nu) : ""}</option>`;
     }).join("");
+    // [AC613 / AC614] D406 Active (anual) și D406 Stocuri (la cererea ANAF): fișiere complete, independente de D406 periodic, unde D406 se aplică firmei
+    const d406 = S.tipuri.includes("d406") && !S.neaplicabile.d406 ? Object.entries(D406_FISIERE).map(([cod, f]) =>
+      `<option value="${cod}" data-nume="${esc(f.nume)}"${cod === S.tip ? " selected" : ""}>${esc(f.eticheta)}</option>`).join("") : "";
     return `<option value="">— alege tipul —</option>` + grupaDatorate + (speciale ? `<optgroup label="Declarații speciale" data-titlu="Declarații speciale">${speciale}</optgroup>` : "")
-      + (alte ? `<optgroup label="Alte declarații">${alte}</optgroup>` : "");
+      + (alte || d406 ? `<optgroup label="Alte declarații">${alte}${d406}</optgroup>` : "");
   }
 
   corp.innerHTML = `
@@ -284,10 +287,11 @@ ${S.firmaFixa ? "" : `      <label class="camp">
     }
     tipAnterior = S.tip;
     const p = S.tip ? S.periodicitate[S.tip] : null;
-    zonaP.innerHTML = randPerioada(p);
+    zonaP.innerHTML = D406_FISIERE[S.tip] ? randD406(S.tip) : randPerioada(p);
     legPerioada(zonaP);
     cont.disabled = !(S.tenant_id && S.tip);
     cont.title = cont.disabled ? "Completează: Tip declarație" : "";
+    if (D406_FISIERE[S.tip]) legD406(zonaP, cont);   // [AC613 / AC614] perioada fișierului și starea lui «Continuă →»
     delete cont.dataset.faraAn;
     if (S.tip && p === "anual" && S.an == null) {   // [17.5-A4, AC725] niciun exercițiu eligibil: explicat și blocat
       const motiv = `${S.tip.toUpperCase()} nu are încă un exercițiu încheiat eligibil: firma s-a înființat la ${dataRo(S.dataInfiintare)}. Scrie anul exercițiului, dacă e altul.`;
@@ -319,6 +323,7 @@ ${S.firmaFixa ? "" : `      <label class="camp">
   // [deficiența 485] pasul 2 e un PAS al ferestrei (`nav.mergi`), nu o redesenare pe loc: săgeata înapoi a navigatorului scoate întâi pasul
   // de pe traseu și întoarce la alegerea declarației; până azi, cu fereastra deschisă din fereastra firmei, săgeata închidea Declarațiile
   cont.addEventListener("click", () => {
+    if (D406_FISIERE[S.tip]) { continuaD406(zonaP); return; }   // [AC613 / AC614] generarea și descărcarea, pe același ecran
     // [17.5-K5, AC436] declarația specială trece la pasul 2 numai cu răspunsul la întrebare (fără răspuns pus din oficiu)
     if (S.spec[S.tip] && corp.querySelector("#dec-sp-rasp") && cereAlegerile(corp, ["#dec-sp-rasp"])) return;
     nav.mergi("Declarații", (c) => pas2(c, nav));
@@ -384,6 +389,96 @@ export function perioadaImplicita(tip, azi = new Date()) {
     return t === 0 ? { an: an - 1, luna: 12 } : { an, luna: t * 3 };
   }
   return l === 1 ? { an: an - 1, luna: 12 } : { an, luna: l - 1 };
+}
+
+// ── [AC613 / AC614] D406 Active și D406 Stocuri ────────────────────────────────────────────────────────────────────────────────────────
+// Active: exercițiul ales (OPANAF 1783/2021, anexa 4 pct. 7–8). Stocuri: intervalul din solicitarea ANAF (pct. 9–10), cu data solicitării și
+// termenul înscris — amândouă opționale; avertizarea apare numai când sunt completate amândouă și termenul e la mai puțin de 30 de zile. La
+// «Generează» ecranul pregătește rezultatul, fără descărcare: o perioadă = «Descarcă XML», mai multe = linkul «Descarcă arhiva ZIP».
+const D406_FISIERE = {
+  d406_active: { eticheta: "D406 Active · anual (raportarea activelor, SAF-T)", nume: "D406 Active · anual" },
+  d406_stocuri: { eticheta: "D406 Stocuri · la cererea ANAF (SAF-T)", nume: "D406 Stocuri · la cerere" },
+};
+const _ziD = (iso) => { const d = new Date(String(iso) + "T00:00:00"); return isNaN(d) ? null : d; };
+function randD406(tip) {
+  if (tip === "d406_active") {
+    return `<div class="dec-perioada-rand"><label class="camp camp-mic"><span class="camp-eticheta">Exercițiul (anul)</span>
+      <input id="dec-d406-an" class="camp-input" type="number" min="2016" max="2100" value="${S.an == null ? "" : S.an}"></label></div>
+      <p class="camp-ajutor">Fișierul anual al activelor (HeaderComment «A»), independent de D406 lunar sau trimestrial.</p>
+      <div id="dec-d406-rezultat"></div>`;
+  }
+  return `<div class="dec-perioada-rand">
+      <label class="camp camp-mic"><span class="camp-eticheta">De la</span><input id="dec-d406-de-la" class="camp-input" type="date"></label>
+      <label class="camp camp-mic"><span class="camp-eticheta">Până la</span><input id="dec-d406-pana-la" class="camp-input" type="date"></label>
+      <label class="camp camp-mic"><span class="camp-eticheta">Data solicitării ANAF</span><input id="dec-d406-cerere" class="camp-input" type="date"></label>
+      <label class="camp camp-mic"><span class="camp-eticheta">Termenul înscris de ANAF</span><input id="dec-d406-termen" class="camp-input" type="date"></label>
+    </div>
+    <p class="camp-ajutor">Intervalul din solicitarea ANAF se împarte după calendarul firmei: un fișier pe fiecare lună atinsă la TVA lunar, pe fiecare trimestru atins altfel. Data solicitării și termenul sunt opționale.</p>
+    <div class="caseta-atentie" role="alert" id="dec-d406-avert" hidden><div class="ca-mesaj"></div></div>
+    <p class="camp-ajutor" id="dec-d406-motiv"></p>
+    <div id="dec-d406-rezultat"></div>`;
+}
+function legD406(zona, cont) {
+  const $ = (id) => zona.querySelector(id);
+  const stare = () => {
+    $("#dec-d406-rezultat").innerHTML = "";   // o perioadă schimbată cere o generare nouă
+    if (S.tip === "d406_active") {
+      const an = parseInt(($("#dec-d406-an") || {}).value, 10);
+      cont.disabled = !(an >= 2016 && an <= 2100);
+      cont.title = cont.disabled ? "Completează: Exercițiul (anul)" : "";
+      return;
+    }
+    const a = _ziD($("#dec-d406-de-la").value), b = _ziD($("#dec-d406-pana-la").value);
+    const motiv = !a || !b ? "Completează intervalul cerut de ANAF (de la, până la)."
+      : b < a ? "Sfârșitul intervalului e înaintea începutului: intervalul cerut are o ordine." : "";
+    $("#dec-d406-motiv").textContent = a && b && b < a ? motiv : "";
+    cont.disabled = !!motiv;
+    cont.title = motiv;
+    const c = _ziD($("#dec-d406-cerere").value), t = _ziD($("#dec-d406-termen").value), av = $("#dec-d406-avert");
+    if (c && t && (t - c) / 86400000 < 30) {
+      const minim = new Date(c.getTime()); minim.setDate(minim.getDate() + 30);
+      av.querySelector(".ca-mesaj").textContent = `Termenul înscris (${dataRo(t)}) e la mai puțin de 30 de zile de la solicitare (${dataRo(c)}): `
+        + `termenul minim e ${dataRo(minim)} — 30 de zile calendaristice (OPANAF 1783/2021, anexa 4 pct. 10). Verifică termenul din solicitare.`;
+      av.hidden = false;
+    } else av.hidden = true;
+  };
+  zona.querySelectorAll("input").forEach((i) => { i.addEventListener("input", stare); i.addEventListener("change", stare); });
+  stare();
+}
+function legaturaDescarcare(b64, nume, mime, text) {
+  const bin = atob(b64), oct = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) oct[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([oct], { type: mime }));
+  return `<a class="buton-secundar" href="${url}" download="${esc(nume)}">${esc(text)}</a>`;
+}
+function continuaD406(zona) {
+  const z = zona.querySelector("#dec-d406-rezultat");
+  const activ = S.tip === "d406_active";
+  const v = (id) => ((zona.querySelector(id) || {}).value || "").trim();
+  const descriere = activ ? `D406 Active pentru exercițiul ${v("#dec-d406-an")}.`
+    : `D406 Stocuri pentru intervalul ${dataRo(_ziD(v("#dec-d406-de-la")))} – ${dataRo(_ziD(v("#dec-d406-pana-la")))}`
+      + (v("#dec-d406-termen") ? `; termenul înscris de ANAF: ${dataRo(_ziD(v("#dec-d406-termen")))}.` : ".");
+  z.innerHTML = `<p class="ecran-nota">${esc(descriere)}</p><p><button type="button" class="buton-secundar" id="dec-d406-genereaza" data-actiune="${activ ? "POST /tenants/{tenant_id}/d406/active-anual" : "POST /tenants/{tenant_id}/d406/stocuri-cerere"}">Generează</button></p><div id="dec-d406-livrare"></div>`;
+  z.querySelector("#dec-d406-genereaza").addEventListener("click", async (ev) => {
+    const l = z.querySelector("#dec-d406-livrare");
+    l.innerHTML = `<p class="ecran-nota">Se pregătește fișierul…</p>`;
+    ev.target.disabled = true;
+    try {
+      const r = activ
+        ? await api.post(`/tenants/${S.tenant_id}/d406/active-anual`, { an: parseInt(v("#dec-d406-an"), 10) })
+        : await api.post(`/tenants/${S.tenant_id}/d406/stocuri-cerere`, { de_la: v("#dec-d406-de-la"), pana_la: v("#dec-d406-pana-la"),
+                                                                           data_cerere: v("#dec-d406-cerere") || null, termen: v("#dec-d406-termen") || null });
+      const fisiere = activ ? [{ nume: r.nume }] : (r.fisiere || []);
+      const lista = activ ? `Fișierul anual al activelor: ${cate(r.active || 0, "activ", "active")}.`
+        : `${cate(fisiere.length, "fișier", "fișiere")} (calendarul ${r.calendar === "lunar" ? "lunar" : "trimestrial"} al firmei): ${fisiere.map((f) => `${dataRo(_ziD(f.de_la))} – ${dataRo(_ziD(f.pana_la))}`).join("; ")}.`;
+      const control = r.zip_b64 ? legaturaDescarcare(r.zip_b64, r.nume_zip, "application/zip", "Descarcă arhiva ZIP")
+        : legaturaDescarcare(r.xml_b64, r.nume, "application/xml", "Descarcă XML");
+      l.innerHTML = `<p class="ecran-nota">${esc(lista)}${!activ && r.termen ? ` Termenul înscris de ANAF: ${esc(dataRo(_ziD(r.termen)))}.` : ""}</p><p>${control}</p>`;
+    } catch (e) {
+      l.innerHTML = "";
+      arataMesaj(l, (e && e.mesaj) || "Fișierul nu s-a putut genera.", "eroare");
+    } finally { ev.target.disabled = false; }
+  });
 }
 
 function randPerioada(per) {
@@ -932,7 +1027,7 @@ function legaturiFacturi(zona, nav, tenantId, documente) {
   zona.appendChild(lista);
   lista.querySelectorAll("[data-factura]").forEach((b) => b.addEventListener("click", async () => {
     const d = documente[parseInt(b.dataset.factura, 10)];
-    const { deschideFactura } = await import("./facturi_ecran.js?v=c4b491e2a0");
+    const { deschideFactura } = await import("./facturi_ecran.js?v=15223f1224");
     deschideFactura(nav, tenantId, d.factura_id);
   }));
 }

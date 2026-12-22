@@ -5,7 +5,8 @@ Drepturile vin din contul cititorului, nu din cerere:
   - firma (și documentul ei): cine are acces la firmă (`auth_api.schema_tenant_citire`: administratorul cabinetului pe firmele cabinetului,
     asistentul și clientul numai pe firmele repartizate) vede evenimentele cu `tenant_id` = firma;
   - cabinetul: administratorul vede toate evenimentele cabinetului (și pe cele fără firmă); asistentul vede numai firmele repartizate lui;
-    clientul din portal și administratorul platformei nu au vederea cabinetului (consultarea din Panou Admin vine într-un lot dedicat).
+    clientul din portal nu are vederea cabinetului; [AC457] administratorul platformei consultă din Panou Admin evenimentele tuturor
+    cabinetelor (numai citire), cu filtrul pe firmă.
 Filtrele (perioadă, operator, felul acțiunii, firmă — în limitele contextului) și numărul rezultatelor respectă aceleași limite; PDF-ul
 reflectă selecția fixată la începutul descărcării."""
 from io import BytesIO
@@ -35,6 +36,9 @@ def _perimetru_cabinet(conn, ctx, tenant_id=None):
             cur.execute("SELECT tenant_id FROM public.user_tenants WHERE user_id = %s", (ctx["uid"],))
             permise = [r[0] for r in cur.fetchall()]
         cond, val = ["j.cabinet_id = %s", "j.firma_id = ANY(%s)"], [ctx.get("firm"), permise]
+    elif rol == "superadmin":
+        # [AC457] jurnalul în Panou Admin: administratorul platformei vede evenimentele tuturor cabinetelor (numai citire), filtrabile pe firmă
+        cond, val = ["TRUE"], []
     else:
         raise _erori.FaraDrept(FARA_DREPT_CABINET)
     if tenant_id:
@@ -66,6 +70,9 @@ def _coduri(cur, per):
 
 
 def _firme(cur, ctx, per):
+    if ctx.get("rol") == "superadmin":   # [AC457] Panou Admin: firmele platformei, pentru filtrul vederii
+        cur.execute("SELECT id, nume FROM public.tenants ORDER BY nume")
+        return [{"id": r[0], "nume": r[1]} for r in cur.fetchall()]
     if ctx.get("rol") == "admin_firma":
         cur.execute("SELECT id, nume FROM public.tenants WHERE accounting_firm_id = %s ORDER BY nume", (ctx.get("firm"),))
     else:

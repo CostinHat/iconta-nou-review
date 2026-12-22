@@ -55,7 +55,7 @@ from fastapi.responses import JSONResponse as _JSONResponse
 import core.notificari_api as _notif
 from core import erori as _erori
 from core import afirmatii as _af
-from core.mesaje import (EMAIL_NICIUNUL_VALID, EMAIL_INVALID_LISTA, MESAJ_Z_DUPLICAT)
+from core.mesaje import (EMAIL_NICIUNUL_VALID, EMAIL_INVALID_LISTA, EMAIL_ESEC_FARA_MOTIV, MESAJ_Z_DUPLICAT)
 from core import db, auth_api, anaf_api, firma_profil_api as _fp, observare as _obs
 import json as _json_audit
 import logging as _logging
@@ -1501,9 +1501,17 @@ def _trimite_recomandari(emails, html, subiect):
         raise _erori.DateInvalide(EMAIL_INVALID_LISTA % ", ".join(rele[:5]))
     rezultate = []
     for em in emails:
+        _obs.uita_motivul_esecului()
         ok = _obs.trimite_email_html(em, subiect, html, informativ=True)   # [268] recomandarea e promovare: cu dezabonare
         # [268] adresa care s-a dezabonat de la recomandări nu e un eșec: e refuzul ei, și ecranul îl spune ca atare
-        rezultate.append({"email": em, "stare": "trimis" if ok else ("dezabonat" if _dezabonata(em) else "esuat")})
+        if ok:
+            rezultate.append({"email": em, "stare": "trimis"})
+        elif _dezabonata(em):
+            rezultate.append({"email": em, "stare": "dezabonat"})
+        else:
+            # [AC730] eșecul își poartă motivul, al acestei adrese: cel spus de transport, sau — când transportul n-a spus nimic —
+            # exact atât (EMAIL_ESEC_FARA_MOTIV), fără o cauză presupusă.
+            rezultate.append({"email": em, "stare": "esuat", "motiv": _obs.motiv_ultimului_esec() or EMAIL_ESEC_FARA_MOTIV})
     return rezultate
 
 

@@ -119,6 +119,13 @@ function _blocFormaJuridica(d) {
           `<option value="${esc(k)}"${k === formaAleasa ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>
       </label>`;
 }
+// [AC859] norma contabilă a asociației / fundației (stabilită la creare): planul de conturi OMFP 3103/2017, rezultatul pe activități
+function _blocNorma(d) {
+  if (String(d.profil.baza_contabila || "").toUpperCase() !== "ONG") return "";
+  return `<div class="camp" id="df-camp-norma"><span class="camp-eticheta">Norma contabilă</span>
+    <span class="camp-ajutor">OMFP 3103/2017 — persoană juridică fără scop patrimonial (asociație, fundație): planul de conturi nonprofit, rezultatul separat pe activitățile fără scop patrimonial (1211) și economice (1213).</span></div>`;
+}
+
 function _blocCapital(d) {
   const p = d.profil || {};
   // [17.5-K59, AC797] soldul 1012 din balanța preluată: propus cu buton (contabilul îl aplică și salvează), niciodată scris peste un capital existent
@@ -392,6 +399,7 @@ const VECTOR = [
   // "\u2014 alege \u2014" cand valoarea lipseste, iar salvarea cere alegere explicita (nu trimite fabricat).
   { k: "regim_fiscal", e: "Regim fiscal", ob: true, alege: true, tip: "select",
     opt: [["micro", "Microîntreprindere (impozit pe venit)"], ["profit", "Impozit pe profit"]],
+    optOng: ["nonprofit", "Organizație nonprofit (fără scop patrimonial, CF art. 15)"],   // [AC863] numai la norma «ONG»
     aj: "Decide D100 (micro, trimestrial) sau D101 (profit, anual)." },
   { k: "platitor_tva", e: "\u00cenregistrat\u0103 \u00een scopuri de TVA", ob: true, alege: true, tip: "select",
     opt: [["nu", "Nu"], ["da", "Da"]],
@@ -417,6 +425,90 @@ const VECTOR = [
     aj: "Data de la care firma e \u00eenregistrat\u0103 \u00een scopuri de TVA (de pe certificatul ANAF). Necesar\u0103 ca s\u0103 \u0219tim de c\u00e2nd se datoreaz\u0103 D300/D394/D406 \u2014 f\u0103r\u0103 ea, verdictele pe lunile trecute r\u0103m\u00e2n \u00abnecunoscut\u00bb." },
 ];
 
+// [AC851] data înregistrării art. 317 (perioada «317» a vectorului) și, la marcajul fără dată, cererea dovezii;
+// [AC863] la organizația nonprofit, opțiunea D112 cu data de la care se aplică; [AC847] la regimul micro, condiția salariatului
+function _blocVectorExtra(v) {
+  const z = (iso) => (iso ? esc(iso) : "");
+  const istoric = v && v.art317_istoric_incomplet
+    ? `<p class="tip-desc" id="vf-art317-dovada">Lipsește data înregistrării art. 317: completează data de pe documentul ANAF de înregistrare (dovada), ca D301 și D390 să citească regimul la data fiecărei operații. Până atunci regimul se ia din marcaj, fără dată.</p>` : "";
+  return `
+    <label class="camp" id="vf-camp-art317_de_la">
+      <span class="camp-eticheta">Data înregistrării art. 317</span>
+      <input type="date" class="camp-input" id="vf-art317_de_la" value="${z(v && v.art317_de_la)}">
+    </label>
+    ${istoric}
+    <div class="camp" id="vf-camp-d112"${v && v.regim_fiscal === "nonprofit" ? "" : ' style="display:none"'}>
+      <label class="camp"><span class="camp-eticheta">Periodicitate D112 (opțiunea angajatorului)</span>
+        <select class="camp-input" id="vf-d112_periodicitate" data-butoane>
+          <option value=""${v && v.d112_periodicitate ? "" : " selected"}>— alege —</option>
+          <option value="lunar"${v && v.d112_periodicitate === "lunar" ? " selected" : ""}>Lunar</option>
+          <option value="trimestrial"${v && v.d112_periodicitate === "trimestrial" ? " selected" : ""}>Trimestrial</option>
+        </select></label>
+      <label class="camp"><span class="camp-eticheta">Data de început pentru D112</span>
+        <input type="date" class="camp-input" id="vf-d112_de_la" value="${z(v && v.d112_de_la)}"></label>
+      <p class="tip-desc">Organizația nonprofit declară impozitul pe profit anual, în D101 (CF art. 41 alin. (5) lit. a)). D112 se depune lunar; angajatorul care îndeplinește condițiile art. 147 alin. (4)–(5) poate opta pentru D112 trimestrial, de la data aleasă (art. 147 alin. (8)).</p>
+    </div>
+    ${_blocMicro(v)}`;
+}
+
+function _blocMicro(v) {
+  const m = (v && v.conditie_micro) || {};
+  const norme = Number(m.norme || 0);
+  const stare = norme >= 1
+    ? `Condiția salariatului e îndeplinită la ${esc(dataRo(m.la_data || ""))}: ${String(norme).replace(".", ",")} ${norme === 1 ? "normă" : "norme"} din ${cate(Number(m.salariati || 0), "contract", "contracte")} de muncă (contractele cu timp parțial se însumează — art. 51 alin. (4) lit. a)).`
+    : `Lipsesc dovezile condiției: în evidență nu e niciun contract de muncă activ la ${esc(dataRo(m.la_data || ""))}${norme > 0 ? ` (contractele active însumează ${String(norme).replace(".", ",")} din normă)` : ""}. Documentează salariatul sau echivalarea: contracte cu timp parțial care însumează o normă, ori un contract de administrare sau de mandat — alege «Mandat».`;
+  let nou = "";
+  if (v && v.data_infiintare) {
+    const inf = new Date(v.data_infiintare + "T00:00:00"), azi = new Date();
+    const zile = Math.floor((Date.UTC(azi.getFullYear(), azi.getMonth(), azi.getDate()) - Date.UTC(inf.getFullYear(), inf.getMonth(), inf.getDate())) / 86400000);
+    if (zile >= 0 && zile <= 366) {
+      const lim = new Date(inf.getTime()); lim.setDate(lim.getDate() + 90);
+      const limIso = `${lim.getFullYear()}-${String(lim.getMonth() + 1).padStart(2, "0")}-${String(lim.getDate()).padStart(2, "0")}`;
+      nou = zile <= 90
+        ? `<p class="tip-desc">Firma e nou-înființată (${esc(dataRo(v.data_infiintare))}): condiția salariatului se poate îndeplini în 90 de zile de la înregistrare, adică până la ${esc(dataRo(limIso))} (CF art. 48 alin. (3)).</p>`
+        : `<p class="tip-desc">Firma e nou-înființată (${esc(dataRo(v.data_infiintare))}): termenul de 90 de zile pentru condiția salariatului (CF art. 48 alin. (3)) a expirat la ${esc(dataRo(limIso))}. Dacă nici acum nu e îndeplinită, firma datorează impozit pe profit din trimestrul următor.</p>`;
+    }
+  }
+  return `
+    <div class="caseta-info" id="vf-micro-conditie"${v && v.regim_fiscal === "micro" ? "" : ' style="display:none"'}>
+      <span class="ci-mesaj">Regimul micro cere cel puțin un salariat (CF art. 47 alin. (1) lit. g)) sau o echivalare (CF art. 51 alin. (4)): contracte cu timp parțial care însumează o normă, ori un contract de administrare sau de mandat cu remunerația cel puțin la nivelul salariului minim brut.</span>
+      <p class="tip-desc" id="vf-micro-stare">${stare}</p>
+      ${nou}
+      <p style="margin:6px 0"><button type="button" class="buton-secundar" id="vf-mandat" aria-label="Mandat" aria-expanded="false" data-fara-actiune="arată câmpurile contractului de mandat — nu scrie nimic">Mandat</button></p>
+      <div id="vf-mandat-campuri" hidden>
+        <label class="camp"><span class="camp-eticheta">Remunerația lunară brută (lei)</span>
+          <input type="number" min="0" step="0.01" class="camp-input" id="vf-mandat-remuneratie" data-salariu-minim="${esc(m.salariu_minim || "")}"></label>
+        <label class="camp"><span class="camp-eticheta">Documentul de mandat (contract, număr și dată)</span>
+          <input type="text" class="camp-input" id="vf-mandat-document"></label>
+        <p class="tip-desc" id="vf-mandat-verdict"></p>
+      </div>
+    </div>`;
+}
+
+function _legaVectorExtra(corp) {
+  const regim = corp.querySelector("#vf-regim_fiscal");
+  const comuta = () => {
+    const r = regim ? regim.value : "";
+    const d112 = corp.querySelector("#vf-camp-d112"), micro = corp.querySelector("#vf-micro-conditie");
+    if (d112) d112.style.display = r === "nonprofit" ? "" : "none";
+    if (micro) micro.style.display = r === "micro" ? "" : "none";
+  };
+  if (regim) regim.addEventListener("change", comuta);
+  const b = corp.querySelector("#vf-mandat"), campuri = corp.querySelector("#vf-mandat-campuri");
+  if (b && campuri) b.addEventListener("click", () => {
+    campuri.hidden = !campuri.hidden;
+    b.setAttribute("aria-expanded", String(!campuri.hidden));
+  });
+  const rem = corp.querySelector("#vf-mandat-remuneratie"), verdict = corp.querySelector("#vf-mandat-verdict");
+  if (rem && verdict) rem.addEventListener("input", () => {
+    const minim = Number(rem.dataset.salariuMinim || 0), val = numarRo(rem.value).valoare;   // [AC847] suma scrisă de om, citită românește (DS cap.6)
+    if (!rem.value || !minim || val == null) { verdict.textContent = ""; return; }
+    verdict.textContent = val >= minim
+      ? `Remunerația de ${bani(val)} lei e cel puțin salariul minim brut (${bani(minim)} lei): contractul de mandat echivalează condiția salariatului (art. 51 alin. (4) lit. b)).`
+      : `Remunerația de ${bani(val)} lei e sub minimul de ${bani(minim)} lei: contractul de mandat nu îndeplinește condiția salariatului (art. 51 alin. (4) lit. b)).`;
+  });
+}
+
 function campVector(c, val, v) {
   // [lotul 13, C71.1] „oferă Regim fiscal micro/profit (D100/D101), care nu privesc un PFA”: la partida simplă (`v.partida_simpla`, fapt
   // unic al serverului — `vector_fiscal_api.citeste`, care refuză oricum un regim acolo) nu se oferă alegerea; se spune de ce. Câmpul
@@ -434,13 +526,13 @@ function campVector(c, val, v) {
     // [tva_inceput] input calendaristic (ISO 'YYYY-MM-DD'); valoarea vine pre-populata din /vector.
     control = `<input type="date" class="camp-input" id="vf-${c.k}" aria-label="${esc(c.e)}" value="${esc(val || "")}">`;
   } else {
-    const v = val === true ? "da" : val === false ? "nu" : (val || "");
+    const ales = val === true ? "da" : val === false ? "nu" : (val || "");   // valoarea câmpului; `v` rămân datele vectorului
     // [alege] valoare lipsa pe select obligatoriu -> placeholder "— alege —" AFISAT (selected), dar
     // neselectabil (disabled hidden): fara el, browserul afiseaza prima optiune reala ca aleasa (Regula 4).
-    const ph = ((c.alege || c.neales) && !v)
+    const ph = ((c.alege || c.neales) && !ales)
       ? `<option value="" selected disabled hidden>— alege —</option>` : "";
-    const opts = c.opt.map(([k, t]) =>
-      `<option value="${esc(k)}"${String(k) === String(v) ? " selected" : ""}>${esc(t)}</option>`).join("");
+    const opts = [...c.opt, ...(c.optOng && v && (v.ong || v.regim_fiscal === c.optOng[0]) ? [c.optOng] : [])].map(([k, t]) =>
+      `<option value="${esc(k)}"${String(k) === String(ales) ? " selected" : ""}>${esc(t)}</option>`).join("");
     control = `<select class="camp-input" id="vf-${c.k}" aria-label="${esc(c.e)}">${ph}${opts}</select>`;
   }
   return `
@@ -602,9 +694,9 @@ export async function randeazaDateFirma(corp, nav, tenantId, opt = {}) {
     <div id="df-profil-stare"></div>
     <div class="rap-tabs" style="flex-wrap:wrap" role="tablist" aria-label="Secțiunile datelor firmei">${file.map(([k, e], _i, _t, cls = k === fila ? "rap-tab rap-tab-activ" : "rap-tab") =>
       `<button type="button" class="${cls}" role="tab" aria-selected="${k === fila}" data-fila="${k}" data-fara-actiune="alegerea secțiunii — nu scrie nimic"${k === "tva" ? ' title="Ce declarații datorează firma. Termenele și controlul fiscal pornesc de aici."' : ""}>${e}<span class="rap-tab-nr"></span></button>`).join("")}</div>
-    ${panou("firma", `<div ${GRILA}>${_blocDenumire(t, d.profil)}${_cheiCampuri(d, ["cui", "reg_com", "caen"])}${pfa ? "" : _blocFormaJuridica(d)}${_cheiCampuri(d, ["adresa", "oras", "judet", "cod_postal"])}</div>`)}
+    ${panou("firma", `<div ${GRILA}>${_blocDenumire(t, d.profil)}${_cheiCampuri(d, ["cui", "reg_com", "caen"])}${pfa ? "" : _blocFormaJuridica(d)}${_blocNorma(d)}${_cheiCampuri(d, ["adresa", "oras", "judet", "cod_postal"])}</div>`)}
     ${panou("contact", `<div ${GRILA}>${_cheiCampuri(d, CHEI_CONTACT)}</div>`)}
-    ${panou("tva", `<span class="semne-ajutor">${semnAjutor("F100")}</span><div ${GRILA}>${VECTOR.map((c) => campVector(c, v[c.k], v)).join("")}</div>`)}
+    ${panou("tva", `<span class="semne-ajutor">${semnAjutor("F100")}</span><div ${GRILA}>${VECTOR.map((c) => campVector(c, v[c.k], v)).join("")}${_blocVectorExtra(v)}</div>`)}
     ${panou("tva_incasare", `<span class="semne-ajutor">${semnAjutor("F265")}</span><div ${GRILA}>${_blocTvaIncasare(v)}${_cheiCampuri(d, ["inregistrat_oss"])}</div>`)}
     ${bilant.trim() ? panou("bilant", `<div ${GRILA}>${bilant}</div>`) : ""}
     ${panou("evidenta", `<div ${GRILA}>
@@ -658,6 +750,7 @@ export async function randeazaDateFirma(corp, nav, tenantId, opt = {}) {
   if (_tvaSel) _tvaSel.addEventListener("change", _tvaToggle);
   if (_tvaiSel) _tvaiSel.addEventListener("change", _tvaToggle);
   _tvaToggle();
+  _legaVectorExtra(corp);   // [AC847 / AC863]
   _legaTvaIncasare(corp, nav, tenantId, opt);
   const asoc = _legaAsociati(corp, a);
   // [17.5-Z1, AC602] Codul CAEN are 4 cifre: la ieșirea din câmp, codul scurt își spune motivul lângă câmp (legat de el, `aria-describedby`) și
@@ -849,7 +942,12 @@ function _vectorDinFormular(corp, v) {
     inreg_art317: triBool(corp.querySelector("#vf-inreg_art317").value),   // [lotul 07.10 B] neales -> null
     // [tva_inceput] are sens doar la platitor; la neplatitor trimitem null (backendul o goleste oricum)
     tva_data_inceput: _tvaV === "da" ? (corp.querySelector("#vf-tva_data_inceput").value || null) : null,
+    art317_de_la: (corp.querySelector("#vf-art317_de_la") || {}).value || null,   // [AC851]
   };
+  if (vf.regim_fiscal === "nonprofit") {   // [AC863] opțiunea D112, cu data ei de început
+    vf.d112_periodicitate = (corp.querySelector("#vf-d112_periodicitate") || {}).value || null;
+    vf.d112_de_la = (corp.querySelector("#vf-d112_de_la") || {}).value || null;
+  }
   // [alege] alegerile obligatorii ale vectorului. regim NU se cere la partida simpla (PFA/II/PFL n-are
   // micro/profit — vine din payload, fapt unic backend). tva si ic se cer la orice firma. Periodicitatea: DOAR la plătitori.
   const vecOblig = [];
@@ -857,7 +955,8 @@ function _vectorDinFormular(corp, v) {
     vecOblig.push(["vf-regim_fiscal", "Alege regimul fiscal (micro sau profit) — decide D100/D101."]);
   if (vf.platitor_tva === null)
     vecOblig.push(["vf-platitor_tva", "Alege dacă firma e înregistrată în scopuri de TVA (Da sau Nu) — decide D300/D394."]);
-  if (vf.operatiuni_ic === null)
+  // [AC863] la firma neplătitoare fără înregistrare art. 317, D390 nu se depune (OPANAF 705/2020, pct. 1.1): întrebarea nu se cere
+  if (vf.operatiuni_ic === null && (vf.platitor_tva !== false || vf.inreg_art317 === true || !!vf.art317_de_la))
     vecOblig.push(["vf-operatiuni_ic", "Alege dacă firma are operațiuni intracomunitare (Da sau Nu) — decide D390."]);
   if (vf.platitor_tva === true && !vf.tip_decont)
     vecOblig.push(["vf-tip_decont", "Periodicitatea TVA e obligatorie la plătitorii de TVA (decide dacă D300 se depune lunar sau trimestrial)."]);

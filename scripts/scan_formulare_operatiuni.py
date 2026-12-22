@@ -41,6 +41,10 @@ EXCEPTII = {
 #: [07.10.2026, comanda Costin — „Cele 33 de chei”] Chei citite de server care RĂMÂN în afara ecranului: nu schimbă nota, baza
 #: sau impozitul (testul de încadrare al comenzii). Restul celor 33 au intrat în formular. O cheie nouă fără câmp pică poarta.
 CHEI_IN_AFARA_ECRANULUI = {
+    # [17.5-Z14, AC869] legăturile obținerii nu sunt câmpuri fixe ale formularului: se aleg pe ecran din documentele firmei
+    "nota-productie:legaturi":
+        "bonul de consum, manopera, energia și rețeta se aleg pe ecran din listele documentelor firmei (nu sunt câmpuri fixe "
+        "ale registrului); lipsa lor = nicio legătură, serverul nu pune nimic în locul omului",
     # [lotul 13, 549 / 506] agricultorul e acum partenerul notei (agricultor_cui / agricultor_nume, cerute în formular)
     "achizitie-necorporala:cod":
         "codul activului în registru; când lipsește se generează primul cod liber `NEC-<tip>`, `NEC-<tip>-2`, … (lotul 10, C73) — nu "
@@ -54,6 +58,9 @@ ASCUNSE_PERMISE = {
 
 #: Câmpuri care RĂMÂN opționale: golul lor NU e o valoare pe care serverul o pune în locul omului.
 OPTIONALE_PERMISE = {
+    # [17.5-Z14, AC862] necompletat = estimarea scutirii nu se face; serverul nu presupune cheltuieli zero
+    "nota-ong:cheltuieli_aferente":
+        "câmp pentru estimarea scutirii art. 15; golul = estimarea nu se face și se spune pe ecran, nu o sumă presupusă de server",
     "nota-asociati:impozit_interimar":
         "cerut de server, numit, exact când e nevoie (interimarele depășesc dividendul anual); altfel nu intră în notă",
     "nota-sgr:nr_ambalaje": "pereche alternativă cu `suma` (una din două); serverul refuză numit dacă lipsesc amândouă",

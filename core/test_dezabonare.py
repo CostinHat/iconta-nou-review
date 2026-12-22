@@ -254,7 +254,8 @@ def test_registrul_necitibil_opreste_informativul_nu_tranzactionalul(mediu, monk
     assert observare.trimite_email_html(A, "Sinteza zilei", "<p>x</p>", informativ=True) is False
     assert mediu == []
     from core import uc_comun
-    assert uc_comun._trimite_recomandari([A], "<p>x</p>", "O recomandare") == [{"email": A, "stare": "esuat"}]   # necunoscut ≠ dezabonat
+    # [17.5-T] actualizat la AC730 (core/uc_comun.py::_trimite_recomandari): eșecul poartă motivul spus de transport — aici refuzul registrului necitibil
+    assert uc_comun._trimite_recomandari([A], "<p>x</p>", "O recomandare") == [{"email": A, "stare": "esuat", "motiv": observare.refuz_dezabonare(A)}]   # necunoscut ≠ dezabonat
     assert observare.trimite_email_html(A, "Resetare parola iConta.eu", "<p>x</p>") is True
     assert [c["to"] for c in mediu] == [[{"email": A}]]
 

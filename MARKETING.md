@@ -12,8 +12,8 @@
 ## POZIȚIONARE (verificată contra pieței, iulie 2026)
 - NU vindem pe "gratuit" — SAGA e gratuit permanent, pierdem lupta asta frontal.
 - Vindem pe ce SAGA/concurența NU au: cloud modern (vs SAGA desktop/FoxPro), **CONTROL FISCAL AUTOMAT**
-  (control încrucișat D390/D112/D300/cotă TVA + semafor — nimeni nu-l are), fondator prezent, 12 luni
-  gratuit (vs SmartBill 3 luni).
+  (control încrucișat D390/D112/D300/cotă TVA + semafor — nimeni nu-l are), fondator prezent, tarif
+  general mic, plătit din prima lună (Termeni și condiții §11.1).
 - Diferențiator de vârf în mesaj = **"control fiscal automat"**, NU "contabilitate completă" (aia e
   masă/paritate).
 - Concurență: SAGA (gratuit dar desktop/vechi, backup+IT pe client, fără control automat), SmartBill
@@ -41,15 +41,15 @@
 - ȚINTĂ: contabili care ÎȘI PORNESC cabinetul (nelegați încă de SAGA — tablă goală, zero zid de
   comoditate). NU cabinete SAGA existente (greu de mutat, se izbesc de comoditate + percepția "vine să-mi
   vândă").
-- CE OFERIM: platforma iConta.eu completă (cabinet, nu contul gratuit F160 limitat), gratuit 12 luni,
-  limită 3 firme/cabinet.
-- Motiv limită 3 firme (nu 5-7): acoperă startul cabinetului, dar creează conversația de creștere/plată
-  natural când cabinetul depășește 3 firme. Cifră de testat cu primii contabili, nu literă de lege.
+- RETRASĂ (AC663, decizia lui Costin din 15.12.2026 17:20): oferta gratuită de fondator nu se mai face.
+  Cabinetul plătește tariful general din prima lună, pe treptele publicate în Termeni și condiții §11.1
+  (primele 20 de firme 10 lei, de la a 21-a la a 50-a 8 lei, peste 50 6 lei, pe firmă și lună). Contul
+  gratuit limitat F160 rămâne separat și nu face parte din această ofertă.
 - Numărul de cabinete în program: 5-7 (destui pentru feedback, dar puțini ca să-i ajut personal pe
   fiecare).
 - ÎN SCHIMB: feedback (primii utilizatori reali → găsesc bug-urile) + testimonial/referință dacă sunt
   mulțumiți. Relație, nu contract.
-- DIFERENȚIATOR cheie: gratuit + FONDATORUL personal ajută la onboarding și construiește ce le lipsește —
+- DIFERENȚIATOR cheie: FONDATORUL personal ajută la onboarding și construiește ce le lipsește —
   niciun competitor mare nu oferă atenția asta.
 
 ## MOTOR DE CREȘTERE (flywheel — vânzare directă + vizibilitate, se hrănesc reciproc)

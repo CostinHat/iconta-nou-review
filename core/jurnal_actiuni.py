@@ -43,6 +43,7 @@ EXPORTURI_A = {
     ("POST", "/tenants/{tenant_id}/facturi/export-winmentor"): "a descărcat exportul în masă WinMentor",
     ("GET", "/tenants/{tenant_id}/jurnal-actiuni/pdf"): "a descărcat PDF-ul jurnalului acțiunilor",
     ("GET", "/jurnal-actiuni/pdf"): "a descărcat PDF-ul jurnalului acțiunilor",
+    ("GET", "/tenants/{tenant_id}/audit/dosar"): "a descărcat dosarul de audit",   # [AC378]
 }
 
 #: verbele acțiunii, după ultimul segment al rutei (`…/{id}/valideaza`) sau după metodă
@@ -104,7 +105,16 @@ DESCRIERI = {
     ("POST", "/auth/iesire"): "a ieșit din cont",
     ("POST", "/auth/login"): "a intrat în cont",
     ("POST", "/securitate/factor"): "a schimbat factorul al doilea de autentificare",
+    # [AC378] cardul «Audit»: documentul (exercițiul fișei, cererea) stă în referința evenimentului; numele auditorului și obiectul cererii
+    # nu intră în descriere — dosarul de audit le citește din fișă la export (core/audit_statutar.dosar)
+    ("PUT", "/tenants/{tenant_id}/audit/fise/{exercitiu}"): "a salvat fișa auditorului",
+    ("POST", "/tenants/{tenant_id}/audit/cereri"): "a adăugat cererea auditorului",
+    ("POST", "/tenants/{tenant_id}/audit/cereri/{cerere_id}/stare"): "a schimbat starea cererii auditorului",
 }
+
+
+#: [AC457] numele documentului în descriere, când segmentul rutei nu e cuvântul contabilului (tipul de document rămâne segmentul rutei)
+_OBIECTE = {"jurnal": "nota"}
 
 
 def descriere_din_ruta(metoda, cale, params):
@@ -116,6 +126,7 @@ def descriere_din_ruta(metoda, cale, params):
     verb = _VERBE.get(ultim) or _METODA.get(metoda, "a înregistrat")
     tip, ref = document_din_ruta(cale, params)
     obiect = tip or (seg[-2] if ultim in _VERBE and len(seg) > 1 else ultim) or "acțiunea"
+    obiect = _OBIECTE.get(obiect, obiect)   # [AC457] documentul pe înțelesul contabilului: nota din Registrul jurnal, nu „jurnal”
     return ("%s %s nr. %s" % (verb, obiect.replace("-", " "), ref)) if ref else ("%s %s" % (verb, obiect.replace("-", " ")))
 
 
@@ -202,7 +213,8 @@ def la_commit(conn):
         descriere = descriere_din_ruta(metoda, cale, params)
         if ref is None and c.get("doc"):   # documentul creat de cerere (POST pe colecție)
             tip, ref = c["doc"]
-            descriere = "%s nr. %s" % (descriere, ref)
+            if (metoda, cale) not in DESCRIERI:   # [AC378] descrierea scrisă a rutei își numește singură documentul
+                descriere = "%s nr. %s" % (descriere, ref)
         cabinet = c.get("cabinet")
         if params.get("firm_id") is not None and c.get("rol") == "superadmin":   # acțiunea platformei asupra unui cabinet
             try:

@@ -74,4 +74,5 @@ def test_fereastra_firmei_are_titluri_cu_carduri_si_niciun_arbore(pg, regim):
     # [lotul 12] 37 / 27: + „Parteneri” (ambele, grupul Firma: lista și fișa partenerilor firmei, deficiența 461, comanda Costin 12.1)
     # [17.5-T] actualizat la [17.5-K62, AC609] pe E (f5968792) fereastra are 38 / 27 de carduri (numărate din `meniuFirma`); AC609 adaugă
     # «Hotărâri AGA» (partidă dublă, static/js/ecrane/firme.js, cheia «hotarari») -> 39 / 27; «Rapoarte» și «Consultanță fiscală» doar se mută
-    assert sum(r["carduri"]) == (39 if regim == "dubla" else 27), r   # [Retest 2 pct.13] + „Plan de conturi” (partida dublă)
+    # [17.5-T] actualizat la [17.5-Z14, AC378] cardul «Audit» (partidă dublă, grupul «Termene», static/js/ecrane/firme.js, cheia «audit») -> 40 / 27
+    assert sum(r["carduri"]) == (40 if regim == "dubla" else 27), r   # [Retest 2 pct.13] + „Plan de conturi” (partida dublă)

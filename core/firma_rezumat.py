@@ -1143,6 +1143,8 @@ def _termene_una_firma(f, ctx, azi, restante_cf=None):
                 if row:   # [17.5-K60, AC866] același început TVA ca semaforul și închiderea (ipoteza provizorie a plătitorului fără dată)
                     from core import control_fiscal_api as _cfa
                     vector["tva_data_inceput"], vector["tva_inceput_mesaj"] = _cfa.inceput_tva_efectiv(cur, row[1], row[5])
+                    from core import vector_fiscal_perioade as _vp112   # [AC863] opțiunea D112, ca semaforul
+                    vector["d112_perioade"] = _vp112.perioade(cur, None, "112")
                 _repo.select(cur)
                 are_sal = False
                 if cur.fetchone()[0]:

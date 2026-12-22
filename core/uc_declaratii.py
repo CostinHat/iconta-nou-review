@@ -505,3 +505,144 @@ def declaratie_genereaza(tip, date, ctx):
     except ValueError as e:   # [lotul 10, 431] refuzul cu trimitere (`RefuzGenerare`) ajunge la ecran ca obiect, celelalte ca text
         raise _erori.DateInvalide(e.detaliu() if isinstance(e, _erori.RefuzGenerare) else str(e))
     return {"tip": tip, "xml": xml, **campuri_rezultat(tip, res), "blocaj_depunere": blocaj, "fata_de_balanta": fata}
+
+
+# ── [AC613 / AC614] D406 Active (anual) și D406 Stocuri (la cererea ANAF), fișiere complete din selectorul firmei ─────────────────────────
+def _profil_d406(conn):
+    import psycopg2.extras as _E
+    from core import repo_d406 as _rd
+    with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
+        return dict(_rd.select_firma_profil(cur) or {})
+
+
+def _cui_cifre(prof):
+    return "".join(ch for ch in str(prof.get("cui") or "") if ch.isdigit())
+
+
+def d406_active_anual(tenant_id, corp, ctx):
+    """[AC613] D406 Active, anual (OPANAF 1783/2021, anexa 4 pct. 7–8): exercițiul ales, identitatea firmei autorizate (`schema_tenant`),
+    activele din registrul ei (`repo_mijloace_fixe.active_pentru_d406`), fișierul complet (antet „A”) — independent de declarația
+    periodică. Antetul incomplet se refuză numit, fără niciun fișier. -> {nume, xml_b64, active}."""
+    import base64
+    from core import d406_active as _da, repo_mijloace_fixe as _rmf
+    try:
+        an = int(str(corp.get("an") or "").strip())
+    except ValueError:
+        raise _erori.DateInvalide("Scrie exercițiul (anul) declarației D406 Active.")
+    if not 2016 <= an <= 2100:
+        raise _erori.DateInvalide("Exercițiul %s nu e un an al declarației D406 Active." % an)
+    with db.get_conn() as conn:
+        schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
+        if not schema:
+            raise _erori.Inexistent(FARA_ACCES_TENANT)
+    with db.get_conn(schema) as conn:
+        prof = _profil_d406(conn)
+        with conn.cursor() as cur:
+            randuri = _rmf.active_pentru_d406(cur, schema, an)
+            cols = [d[0] for d in cur.description]
+            lista = [dict(zip(cols, r)) for r in randuri]
+    try:
+        xml = _da.xml_d406_anual_active(prof, lista, an)
+    except ValueError as e:
+        raise _erori.DateInvalide("D406 Active nu se generează: %s" % e)
+    nume = "D406_Active_%s_%d.xml" % (_cui_cifre(prof), an)
+    return {"nume": nume, "xml_b64": base64.b64encode(xml.encode("utf-8")).decode("ascii"), "active": len(lista), "an": an}
+
+
+def perioade_cerere_d406(de_la, pana_la, lunar):
+    """[AC614] PURĂ. Intervalul cerut de ANAF, împărțit după calendarul firmei (OPANAF 1783/2021, anexa 4 pct. 2–3, 9–10): câte o perioadă pe
+    fiecare lună atinsă la TVA lunar, pe fiecare trimestru atins altfel; capetele = intersecția perioadei cu intervalul. -> [(de_la, pana_la)]."""
+    import calendar
+    from datetime import date, timedelta
+    out, zi = [], de_la
+    while zi <= pana_la:
+        if lunar:
+            sf = date(zi.year, zi.month, calendar.monthrange(zi.year, zi.month)[1])
+        else:
+            luna_sf = ((zi.month - 1) // 3 + 1) * 3
+            sf = date(zi.year, luna_sf, calendar.monthrange(zi.year, luna_sf)[1])
+        out.append((zi, min(sf, pana_la)))
+        zi = min(sf, pana_la) + timedelta(days=1)
+    return out
+
+
+def _calendar_lunar(cur, schema, prof, la_data):
+    """TVA lunar la data cererii: perioadele «tva» ale vectorului (`vector_fiscal_perioade.periodicitate_la`), altfel profilul curent."""
+    from core import vector_fiscal_perioade as _vp
+    if prof.get("platitor_tva") is False:
+        return False
+    per = _vp.periodicitate_la(cur, schema, "tva", la_data.year, la_data.month)
+    if per and per[0] in ("lunar", "trimestrial"):
+        return per[0] == "lunar"
+    if prof.get("platitor_tva") is None:
+        return False
+    return str(prof.get("tip_decont") or "").strip().lower() in ("lunar", "l")
+
+
+def d406_stocuri_cerere(tenant_id, corp, ctx):
+    """[AC614] D406 Stocuri la cererea ANAF (OPANAF 1783/2021, anexa 4 pct. 9–10): intervalul cerut (obligatoriu), împărțit după
+    calendarul firmei; un fișier XML complet (antet „C”, perioada exactă a fișierului) pe fiecare perioadă, cu stocul de deschidere
+    dinaintea primei zile și cel de închidere de la sfârșitul ultimei zile, din fișele de magazie. Data solicitării și termenul înscris de
+    ANAF sunt opționale (se păstrează în răspuns). Interval invers sau fără stoc / mișcări: refuz, fără fișier.
+    -> {fisiere: [{nume, de_la, pana_la}], xml_b64 (o perioadă) | zip_b64 + nume_zip (mai multe), termen?, data_cerere?}."""
+    import base64
+    import io
+    import zipfile
+    from datetime import date
+    from core import d406_stocuri as _ds, repo_stocuri as _rs
+    from core.pdf_util import data_ro
+
+    def _zi(cheie, eticheta, obligatoriu):
+        v = str(corp.get(cheie) or "").strip()
+        if not v:
+            if obligatoriu:
+                raise _erori.DateInvalide("Completează %s." % eticheta)
+            return None
+        try:
+            return date.fromisoformat(v[:10])
+        except ValueError:
+            raise _erori.DateInvalide("%s nu e o dată (AAAA-LL-ZZ): %r." % (eticheta[:1].upper() + eticheta[1:], v))
+    de_la, pana_la = _zi("de_la", "începutul intervalului cerut", True), _zi("pana_la", "sfârșitul intervalului cerut", True)
+    data_cerere, termen = _zi("data_cerere", "data solicitării ANAF", False), _zi("termen", "termenul înscris de ANAF", False)
+    if pana_la < de_la:
+        raise _erori.DateInvalide("Sfârșitul intervalului (%s) e înaintea începutului (%s): intervalul cerut are o ordine."
+                                  % (data_ro(pana_la), data_ro(de_la)))
+    with db.get_conn() as conn:
+        schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
+        if not schema:
+            raise _erori.Inexistent(FARA_ACCES_TENANT)
+    with db.get_conn(schema) as conn:
+        prof = _profil_d406(conn)
+        with conn.cursor() as cur:
+            lunar = _calendar_lunar(cur, schema, prof, de_la)
+            rows = _rs.miscari_pentru_d406(cur, schema, pana_la)
+    grupat = {}
+    for aid, den, um, cont, data_m, tip, cant, val in rows:
+        art, mis = grupat.setdefault(aid, ({"id": aid, "denumire": den, "um": um, "cont_stoc": cont}, []))
+        mis.append({"data": data_m, "tip": tip, "cantitate": cant, "valoare": val})
+    cui = _cui_cifre(prof)
+    fisiere = []
+    for a, b in perioade_cerere_d406(de_la, pana_la, lunar):
+        articole = [(art, [m for m in mis if m["data"] <= b]) for art, mis in grupat.values()]
+        try:
+            xml = _ds.xml_d406_stocuri_cerere(prof, articole, a, b, cui)
+        except ValueError as e:
+            if "niciun articol" in str(e):
+                raise _erori.DateInvalide("Niciun articol cu mișcări sau cu stoc în perioada %s – %s: D406 Stocuri nu are ce declara pentru "
+                                          "intervalul cerut. Verifică intervalul din solicitarea ANAF." % (data_ro(a), data_ro(b)))
+            raise _erori.DateInvalide("D406 Stocuri nu se generează: %s" % e)
+        fisiere.append(("D406_Stocuri_%s_%s_%s.xml" % (cui, a.isoformat(), b.isoformat()), xml, a, b))
+    rez = {"fisiere": [{"nume": n, "de_la": a.isoformat(), "pana_la": b.isoformat()} for n, _x, a, b in fisiere],
+           "calendar": "lunar" if lunar else "trimestrial",
+           **({"data_cerere": data_cerere.isoformat()} if data_cerere else {}), **({"termen": termen.isoformat()} if termen else {})}
+    if len(fisiere) == 1:
+        rez["xml_b64"] = base64.b64encode(fisiere[0][1].encode("utf-8")).decode("ascii")
+        rez["nume"] = fisiere[0][0]
+    else:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for n, x, _a, _b in fisiere:
+                z.writestr(n, x.encode("utf-8"))
+        rez["zip_b64"] = base64.b64encode(buf.getvalue()).decode("ascii")
+        rez["nume_zip"] = "D406_Stocuri_%s_%s_%s.zip" % (cui, de_la.isoformat(), pana_la.isoformat())
+    return rez

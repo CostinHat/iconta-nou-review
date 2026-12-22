@@ -199,8 +199,11 @@ def _erori_linii(conn, schema, linii, er):
         except (InvalidOperation, ValueError):
             suma = None
         if suma is None or not suma.is_finite() or suma <= 0:
+            # [AC854] refuzul spune și drumul corect: o corecție nu se scrie cu sumă negativă, ci prin stornarea notei greșite, legată de ea
             er.adauga("linia %d are suma %s: o înregistrare consemnează o operațiune efectuată, "
-                      "deci suma ei e strict pozitivă" % (i, l.get("suma")),
+                      "deci suma ei e strict pozitivă. O corecție nu se scrie aici cu minus: nota greșită, validată, se corectează prin "
+                      "stornare — «Stornează» în detaliul ei scrie nota de stornare, legată reciproc de nota inițială (OMFP 1802/2014 pct. 69; "
+                      "OMFP 2634/2015 anexa 1 pct. 20)" % (i, l.get("suma")),
                       TEMEI_CONSEMNARE, camp=camp_linie("suma", i), linia=i)
         # [deficiența 381, comanda Costin 8.2, 18.10.2026: „Nota pe 401/4111 cere partenerul la introducere”] o datorie / creanță se ține
         # pe fiecare partener (D406, nota la GL.28/GL.29: „în câmpurile SupplierID, respectiv CustomerID se va completa codul [...]”)
@@ -1079,3 +1082,80 @@ def note_fara_serie_lipita(cur, schema, nota_ids):
     for nid, nou in explicatii_stoc_vechi(cur, schema, ids).items():
         out.setdefault(nid, {})["descriere"] = nou
     return out
+
+
+# ── [AC857] Repartizarea liniilor de cheltuieli ale entității fără scop patrimonial pe activități (OMFP 3103/2017) ──────────────────────
+#: activitățile unei linii: AFSP (fără scop patrimonial, 100%), economic (0%) ori comun (procentul AFSP din cheia documentată, restul economic)
+ACTIVITATI_ONG = ("AFSP", "economic", "comun")
+TEMEI_REPARTIZARE = ("OMFP 3103/2017: evidența distinctă a veniturilor și cheltuielilor pe activitățile fără scop patrimonial și pe cele "
+                     "economice; cheltuielile comune se repartizează după o cheie documentată")
+
+
+def tabela_repartizari(cur):
+    """Tabela `public.ong_repartizari` (migrarea 17.5-Z14) există pe baza curentă?"""
+    cur.execute("SELECT to_regclass('public.ong_repartizari')")
+    r = cur.fetchone()
+    return (r[0] if not isinstance(r, dict) else list(r.values())[0]) is not None
+
+
+def linii_cheltuieli_ong(cur, schema, tenant_id, nota_ids):
+    """{nota_id: [{linie_id, debit, credit, suma, activitate, procent_afsp, temei}]} — liniile cu un cont de cheltuieli (clasa 6) ale notelor,
+    cu repartizarea lor (None când nu e documentată). Numai citire."""
+    if not nota_ids:
+        return {}
+    are = tabela_repartizari(cur)
+    cur.execute(f"""SELECT l.id, l.inregistrare_id, l.cont_debit, l.cont_credit, l.suma{", r.activitate, r.procent_afsp, r.temei" if are else ""}
+                      FROM {schema}.inregistrari_linii l
+                      {"LEFT JOIN public.ong_repartizari r ON r.tenant_id = %s AND r.linie_id = l.id" if are else ""}
+                     WHERE l.inregistrare_id = ANY(%s)
+                       AND (split_part(l.cont_debit, '.', 1) LIKE '6%%' OR split_part(l.cont_credit, '.', 1) LIKE '6%%')
+                     ORDER BY l.inregistrare_id, l.id""", ((tenant_id, list(nota_ids)) if are else (list(nota_ids),)))
+    out = {}
+    for r in cur.fetchall():
+        r = tuple(r.values()) if isinstance(r, dict) else tuple(r)
+        lid, nid, deb, cre, suma = r[:5]
+        act, proc, temei = (r[5:8] if are else (None, None, None))
+        out.setdefault(nid, []).append({"linie_id": lid, "debit": deb, "credit": cre, "suma": str(suma), "activitate": act,
+                                        "procent_afsp": str(proc) if proc is not None else None, "temei": temei})
+    return out
+
+
+def salveaza_repartizare(conn, schema, tenant_id, linie_id, activitate, procent_afsp=None, temei=None):
+    """[AC857] Atribuie linia de cheltuieli unei activități, cu temeiul ei; la «comun» procentul AFSP (strict între 0 și 100) și cheia
+    documentată sunt obligatorii, iar diferența până la 100% revine activității economice. Refuz numit, nimic scris, la o valoare lipsă.
+    -> {linie_id, activitate, procent_afsp, temei}. Nu face commit."""
+    from core import erori as _erori
+    act = str(activitate or "").strip()
+    er = _erori.ErorileFormularului("Repartizarea nu s-a salvat")
+    if act not in ACTIVITATI_ONG:
+        er.camp("activitate", "Completează activitatea liniei: AFSP, economic sau comun.")
+    proc = None
+    if act == "comun":
+        try:
+            proc = Decimal(str(procent_afsp).replace(",", ".")) if str(procent_afsp or "").strip() else None
+        except Exception:  # noqa: BLE001 — textul care nu e număr e un procent lipsă
+            proc = None
+        if proc is None or not (Decimal("0") < proc < Decimal("100")):
+            er.camp("procent_afsp", "Completează procentul AFSP al cheltuielii comune (între 0 și 100); restul revine activității economice.")
+    elif act == "AFSP":
+        proc = Decimal("100")
+    elif act == "economic":
+        proc = Decimal("0")
+    tm = " ".join(str(temei or "").split())
+    if act == "comun" and not tm:
+        er.camp("temei", "Completează cheia de repartizare documentată (temeiul): de exemplu suprafețele, orele ori contractul.")
+    if er:
+        raise _erori.CerereGresita(er.detaliu())
+    if not tm:
+        tm = "Activitatea %s, aleasă de contabil pe linia documentului" % act
+    with conn.cursor() as cur:
+        if not tabela_repartizari(cur):
+            raise _erori.Conflict("Repartizarea pe activități nu e încă instalată pe server (migrarea 17.5-Z14).")
+        cur.execute(f"""SELECT l.id FROM {schema}.inregistrari_linii l WHERE l.id = %s
+                         AND (split_part(l.cont_debit, '.', 1) LIKE '6%%' OR split_part(l.cont_credit, '.', 1) LIKE '6%%')""", (int(linie_id),))
+        if not cur.fetchone():
+            raise _erori.Inexistent("Linia nu există în firmă sau nu e o linie de cheltuieli.")
+        cur.execute("""INSERT INTO public.ong_repartizari (tenant_id, linie_id, activitate, procent_afsp, temei) VALUES (%s, %s, %s, %s, %s)
+                       ON CONFLICT (tenant_id, linie_id) DO UPDATE SET activitate = EXCLUDED.activitate, procent_afsp = EXCLUDED.procent_afsp,
+                       temei = EXCLUDED.temei""", (tenant_id, int(linie_id), act, proc, tm))
+    return {"linie_id": int(linie_id), "activitate": act, "procent_afsp": str(proc), "temei": tm}

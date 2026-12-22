@@ -307,3 +307,77 @@ def din_anaf(cui):
     if not out:
         raise _erori.Inexistent("ANAF nu arată nicio perioadă de înregistrare în scopuri de TVA pentru CUI %s." % cui)
     return out
+
+
+def _tab(schema):
+    return ("%s.vector_fiscal_perioade" % _s(schema)) if schema else "vector_fiscal_perioade"
+
+
+def perioade(cur, schema, obligatie):
+    """[AC851 / AC863] Perioadele obligației, în ordinea începutului: [(periodicitate, de_la, pana_la)]; [] fără tabelă sau fără perioade.
+    `schema` None = schema curentă a conexiunii (search_path-ul firmei)."""
+    cur.execute("SELECT to_regclass(%s)", (_tab(schema),))
+    r = cur.fetchone()
+    if (r[0] if not isinstance(r, dict) else list(r.values())[0]) is None:
+        return []
+    cur.execute("SELECT periodicitate, de_la, pana_la FROM %s WHERE obligatie = %%s ORDER BY de_la" % _tab(schema), (obligatie,))
+    return [tuple(x.values()) if isinstance(x, dict) else tuple(x) for x in cur.fetchall()]
+
+
+def periodicitate_din(per, la_data):
+    """[AC863] Periodicitatea în vigoare la `la_data` din lista `perioade(...)`, sau None (nicio perioadă nu o cuprinde)."""
+    for periodicitate, de_la, pana_la in reversed(per or []):
+        if de_la <= la_data and (pana_la is None or la_data <= pana_la):
+            return periodicitate or "in_vigoare"
+    return None
+
+
+def seteaza_inceput(cur, schema, obligatie, periodicitate, de_la, user_id=None):
+    """[AC851 / AC863] Perioada CURENTĂ a obligației, cum o declară contabilul în Date firmă (data de început și, unde e cazul,
+    periodicitatea): fără perioadă -> se adaugă; aceeași -> nimic; o perioadă deschisă cu alt început / altă periodicitate -> dacă noul
+    început e după ea, ea se închide în ajun și începe una nouă (istoricul rămâne); altfel e o corectură a perioadei deschise. O corectură
+    care ar călca peste o perioadă închisă se refuză numit. Nu face commit."""
+    de_la = _data(de_la, "Data de început")
+    if de_la is None:
+        return None
+    per = periodicitate or None
+    tab = _tab(schema)
+    cur.execute("SELECT id, periodicitate, de_la, pana_la FROM %s WHERE obligatie = %%s ORDER BY de_la" % tab, (obligatie,))
+    toate = [tuple(x.values()) if isinstance(x, dict) else tuple(x) for x in cur.fetchall()]
+    deschisa = next((x for x in reversed(toate) if x[3] is None), None)
+    if deschisa and deschisa[1] == per and deschisa[2] == de_la:
+        return deschisa[0]
+    if deschisa and de_la > deschisa[2]:
+        cur.execute("UPDATE %s SET pana_la = %%s WHERE id = %%s" % tab, (de_la - _dt.timedelta(days=1), deschisa[0]))
+    elif deschisa:
+        inchise = [x for x in toate if x[0] != deschisa[0] and x[3] is not None and x[3] >= de_la]
+        if inchise:
+            raise _erori.Conflict("Data de început (%s) cade peste perioada %s–%s a aceleiași obligații. Alege o dată de după ea."
+                                  % (_data_ro(de_la), _data_ro(inchise[-1][2]), _data_ro(inchise[-1][3])))
+        cur.execute("UPDATE %s SET de_la = %%s, periodicitate = %%s WHERE id = %%s" % tab, (de_la, per, deschisa[0]))
+        return deschisa[0]
+    cur.execute("INSERT INTO %s (obligatie, periodicitate, de_la, pana_la, sursa, creat_de_id) VALUES (%%s, %%s, %%s, NULL, 'manual', %%s) "
+                "RETURNING id" % tab, (obligatie, per, de_la, user_id))
+    r = cur.fetchone()
+    return r[0] if not isinstance(r, dict) else r["id"]
+
+
+def inregistrat_317_la(cur, schema, la_data):
+    """[AC851] Firma e înregistrată în scopuri de TVA conform art. 316 (plătitor) sau art. 317 la `la_data`? Plătitorul: da. Neplătitorul:
+    perioadele «317» ale vectorului decid la dată; fără perioade, marcajul din profil (istoric incomplet: dovada datei lipsește).
+    -> True / False; None când nici perioadele, nici marcajul nu spun (înregistrarea neleasă în Date firmă)."""
+    p = ("%s." % _s(schema)) if schema else ""
+    cur.execute("SELECT count(*) FROM pg_attribute WHERE attrelid = to_regclass(%s) AND attname IN ('platitor_tva', 'inreg_art317') "
+                "AND NOT attisdropped", ("%sfirma_profil" % p,))
+    r = cur.fetchone()
+    if (r[0] if not isinstance(r, dict) else list(r.values())[0]) != 2:
+        return None   # fără profilul firmei (ori fără coloanele regimului) regimul nu se poate citi: nu se decide nimic în locul contabilului
+    cur.execute("SELECT platitor_tva, inreg_art317 FROM %sfirma_profil WHERE id = 1" % p)
+    r = cur.fetchone()
+    plat, art317 = (r["platitor_tva"], r["inreg_art317"]) if isinstance(r, dict) else (r or (None, None))
+    if plat:
+        return True
+    per = perioade(cur, schema, "317")
+    if per:
+        return periodicitate_din(per, la_data) is not None
+    return None if art317 is None else bool(art317)

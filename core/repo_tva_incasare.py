@@ -86,6 +86,24 @@ def exigibil_deja(cur, schema, factura_id, directie, pana_la=None, doar_validate
         return Decimal(str(c.fetchone()["s"]))
 
 
+def decontat_brut(cur, schema, factura_id, directie, pana_la=None):
+    """[AC846] Brutul facturii stins până la `pana_la` inclusiv: liniile pe contul partenerului (emisă: creditul lui 4111; primită: debitul
+    lui 401 / 404) ale notelor care o sting (încasări, plăți, compensări — aceleași legături ca la `exigibil_deja`), plus totalul (negativ)
+    al stornărilor ei emise până atunci. Brutul rămas al documentului = totalul facturii − această sumă."""
+    from core import compensari_api as _cz
+    cond = ("l.cont_credit LIKE '4111%%'" if directie == "emisa" else "(l.cont_debit LIKE '401%%' OR l.cont_debit LIKE '404%%')")
+    with _dict(cur) as c:
+        c.execute("SELECT COALESCE(SUM(l.suma), 0) AS s FROM %s lg JOIN %sinregistrari i ON i.id = lg.inregistrare_id "
+                  "JOIN %sinregistrari_linii l ON l.inregistrare_id = i.id "
+                  "WHERE lg.factura_id = %%s AND %s AND (%%s::date IS NULL OR i.data <= %%s::date)"
+                  % (_cz.legaturi(_p(schema)), _p(schema), _p(schema), cond), (int(factura_id), pana_la, pana_la))
+        stins = Decimal(str(c.fetchone()["s"]))
+        c.execute("SELECT COALESCE(SUM(COALESCE(st.total_lei, st.total)), 0) AS s FROM %sfacturi st "
+                  "WHERE st.storno_din_id = %%s AND (%%s::date IS NULL OR st.data_emitere <= %%s::date)" % _p(schema),
+                  (int(factura_id), pana_la, pana_la))
+        return stins - Decimal(str(c.fetchone()["s"]))
+
+
 def anulat_prin_stornari(cur, schema, factura_id, directie, pana_la=None, fara=None):
     """TVA neexigibil anulat de stornările facturii (CF art.282 alin.(10)): partea de pe 4428 din notele de contare ale facturilor care o
     stornează (emisă: 4111 = 4428 cu minus; primită: 4428 = 401 cu minus), ca sumă pozitivă. `pana_la` = numai stornările emise până

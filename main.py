@@ -1332,7 +1332,7 @@ class DeclaratieIn(BaseModel):
 class TenantNou(BaseModel):
     nume: str
     cui: Optional[str] = None
-    tip_firma: str = "srl"  # [tip_firma_v1] srl (partida dubla) / pfa (partida simpla)
+    tip_firma: str = "srl"  # [tip_firma_v1] srl (partida dubla) / pfa (partida simpla); [AC859] ong = asociație / fundație (OMFP 3103/2017, partidă dublă)
     # [comanda Costin 04.10.2026 pct.3] emailul clientului, VERIFICAT ÎNAINTE de crearea firmei: o adresă care
     # aparține unui cont cu alt rol se refuză pe câmp, iar firma nu se creează pe jumătate
     email_client: Optional[str] = None
@@ -1498,6 +1498,9 @@ class VectorIn(BaseModel):  # [p82_vector]
     operatiuni_ic: Optional[bool] = None   # obligatoriu la migrare (ca tip_decont) -> None respins in salveaza, fara default tacit
     inreg_art317: Optional[bool] = None   # [art.317] CF art.317; [lotul 07.10 B] None = neales, cerut la D301 (nu „Nu” tacit)
     tva_data_inceput: Optional[str] = None   # [tva_inceput] data inreg. in scopuri de TVA (ISO 'YYYY-MM-DD'); ceruta contabilului cand ANAF n-o are
+    art317_de_la: Optional[str] = None   # [AC851] data înregistrării art. 317 (perioada «317» din vectorul fiscal); None = nedeclarată
+    d112_periodicitate: Optional[str] = None   # [AC863] opțiunea D112 (lunar / trimestrial), cu data de început
+    d112_de_la: Optional[str] = None
 
 class ProdusPotrivesteIn(BaseModel):  # [p97_produse_rute]
     denumire: str
@@ -4270,6 +4273,9 @@ class RaportZ(BaseModel):
     total_21: float = 0
     numerar: float = 0
     card: float = 0
+    # [AC865] bacșișul încasat odată cu vânzările (în numerar / cu cardul): nu e venit și nu poartă TVA — 462 (datorie față de personal)
+    bacsis_numerar: float = 0
+    bacsis_card: float = 0
 @app.post("/tenants/{tenant_id}/bonuri/pagini")
 def bonuri_pagini(tenant_id: int, fisier: UploadFile = File(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
     """[17.5-K1, AC518 / AC520] Paginile unui document de bonuri (PDF scanat sau poză) și bonurile separate de pe fiecare: previzualizarea, fără
@@ -6444,6 +6450,80 @@ def _urma_dezlegare(conn, uid, tenant_id, nota_id, factura_id, motiv):
     refuzul de domeniu inapoi in `HTTPException`. Corpul a plecat in stratul use-case."""
     try:
         return _uc_comun._urma_dezlegare(conn, uid, tenant_id, nota_id, factura_id, motiv)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/tenants/{tenant_id}/audit")
+# [AC378] cardul «Audit» al firmei: încadrarea exercițiului (pct. 563–564), termenul situațiilor financiare cu raportul de audit, fișa și cererile
+def audit_citeste(tenant_id: int, exercitiu: int, categorie: str = "", ctx=Depends(cere_cabinet)):
+    try:
+        return _uc_firme.audit_citeste(tenant_id, exercitiu, categorie, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.put("/tenants/{tenant_id}/audit/fise/{exercitiu}")
+# [AC378] fișa auditorului pe exercițiu: nume, nr. ASPAAS, contract
+def audit_salveaza_fisa(tenant_id: int, exercitiu: int, corp: dict = Body(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    try:
+        return _uc_firme.audit_salveaza_fisa(tenant_id, exercitiu, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/audit/cereri")
+# [AC378] cererea auditorului, cu termen, în starea «de trimis»
+def audit_adauga_cerere(tenant_id: int, corp: dict = Body(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    try:
+        return _uc_firme.audit_adauga_cerere(tenant_id, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/audit/cereri/{cerere_id}/stare")
+# [AC378] starea cererii auditorului: «de trimis», «trimis», «închis»
+def audit_stare_cerere(tenant_id: int, cerere_id: str, corp: dict = Body(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    try:
+        return _uc_firme.audit_stare_cerere(tenant_id, cerere_id, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/tenants/{tenant_id}/audit/dosar")
+# [AC378] dosarul de audit al exercițiului, un clic: balanța, registrul jurnal, cartea mare, registrul-inventar, extrasele, jurnalul modificărilor
+def audit_dosar(tenant_id: int, exercitiu: int, ctx=Depends(cere_cabinet)):
+    try:
+        nume, octeti = _uc_firme.audit_dosar(tenant_id, exercitiu, ctx)
+        return Response(content=octeti, media_type="application/zip", headers={"Content-Disposition": 'attachment; filename="%s"' % nume})
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/d406/active-anual")
+# [AC613] D406 Active anual, din selectorul de declarații al firmei: fișierul complet al exercițiului (numai generare, fără scriere în evidență)
+def d406_active_anual(tenant_id: int, corp: dict = Body(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    try:
+        return _uc_declaratii.d406_active_anual(tenant_id, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/d406/stocuri-cerere")
+# [AC614] D406 Stocuri la cererea ANAF: un XML pe fiecare perioadă a calendarului firmei atinsă de interval (ZIP la mai multe perioade)
+def d406_stocuri_cerere(tenant_id: int, corp: dict = Body(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    try:
+        return _uc_declaratii.d406_stocuri_cerere(tenant_id, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/jurnal/linii/{linie_id}/activitate")
+# [AC857] entitatea fără scop patrimonial: activitatea liniei de cheltuieli (AFSP / economic / comun cu cheia documentată), citită la închiderea
+# lunii în 1211 / 1213. Scrie numai repartizarea (nu nota), deci stă pe „Poate pregăti”, ca editarea ciornei.
+def jurnal_linie_activitate(tenant_id: int, linie_id: int, corp: dict = Body(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    try:
+        return _uc_tenants.jurnal_linie_activitate(tenant_id, linie_id, corp, ctx)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 

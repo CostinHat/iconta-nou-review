@@ -87,6 +87,8 @@ EMAIL_NICIUNUL_VALID = "Niciunul dintre emailuri nu e valid. Verifică lista de 
 # `_trimite_recomandari` le spunea pe amândouă cu al doilea: `«»@#$%` primea `stare: esuat`.
 EMAIL_INVALID_LISTA = ("Nu e adresă de email: %s. Corectează lista — nu s-a trimis nimic, "
                        "nici către adresele bune.")
+# [AC730] Transportul a spus numai „n-a plecat”, fără motiv: ecranul spune exact atât, fără să inventeze o cauză.
+EMAIL_ESEC_FARA_MOTIV = "furnizorul de e-mail nu a confirmat trimiterea și nu a comunicat motivul"
 CUI_FIRMA_LIPSA = "CUI-ul firmei lipsește din Profilul firmei. Completează-l înainte de a genera declarația."
 PERIOADA_INCHISA = ("Perioada e blocată (luna închisă). Cere-i administratorului cabinetului să o "
                     "redeschidă sau înregistrează în luna curentă.")

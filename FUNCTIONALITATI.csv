@@ -608,7 +608,7 @@ Un fișier SAF-T verificat. Secțiunea de plăți nu este încă inclusă, așa 
 - Nomenclatoarele partenerilor sunt incomplete, iar identitatea lor iese greșit în fișier.
 ## Reguli fiscale
 Raportarea SAF-T se face după OPANAF 1783/2021, în structura oficială ANAF versiunea 2.4.9, până în ultima zi a lunii care urmează perioadei raportate."
-D406 Active (SAF-T anual),"D406 Active (SAF-T anual, secțiunea Assets): generator pe structura saft.xsd oficial (Asset cu Valuations: costuri achiziție început/sfârșit, durată, adăugiri/transferuri/cedări, valoare contabilă, metodă+procent amortizare, amortizarea perioadei); alimentat din mijloace_fixe. Probat pe DATE REALE (tenant_013: 2 Asset emise, reconciliat cu GL 2131=10800). Amortizare pe 4 metode (liniară/degresivă/accelerată/superaccelerată, art.28 CF) — motor unic core.d406_active consumat de ecranul MF, nota lunară, casare și reevaluare (16.08). RĂMAS: fragment (endpoint separat, nu în AuditFile-ul lunar).",F036,firma,Declaratii D406,core/d406_active.py,schema SAF-T ANAF,PARTIAL 11.08.2026,pe XSD oficial,,"## Ce face
+D406 Active (SAF-T anual),"D406 Active (SAF-T anual, secțiunea Assets): generator pe structura saft.xsd oficial (Asset cu Valuations: costuri achiziție început/sfârșit, durată, adăugiri/transferuri/cedări, valoare contabilă, metodă+procent amortizare, amortizarea perioadei); alimentat din mijloace_fixe. Probat pe DATE REALE (tenant_013: 2 Asset emise, reconciliat cu GL 2131=10800). Amortizare pe 4 metode (liniară/degresivă/accelerată/superaccelerată, art.28 CF) — motor unic core.d406_active consumat de ecranul MF, nota lunară, casare și reevaluare (16.08). RĂMAS: fragment (endpoint separat, nu în AuditFile-ul lunar).",F036,firma,Declaratii (D406 Active · anual),"core/d406_active.py, core/uc_declaratii.py (d406_active_anual)","schema SAF-T ANAF; OPANAF 1783/2021 anexa 4 pct. 7–8",LIVE,pe XSD oficial și DUK,,"## Ce face
 Pregătește secțiunea de active a fișierului SAF-T anual (D406 Active): fiecare mijloc fix, cu costul de achiziție la început și sfârșit de an, durata, adăugirile, transferurile și cedările, valoarea contabilă, metoda de amortizare și amortizarea anului.
 ## Când se folosește
 Când firma este obligată la raportarea SAF-T anuală a activelor.
@@ -625,7 +625,7 @@ Un fișier SAF-T cu activele firmei pe anul ales.
 - Un mijloc fix lipsește din registru, iar valorile nu se potrivesc cu contabilitatea.
 ## Reguli fiscale
 Structura este schema oficială SAF-T publicată de ANAF, în baza OPANAF 1783/2021."
-D406 Stocuri (la cerere),"D406 Stocuri (SAF-T la cerere ANAF, secțiunea PhysicalStock): generator pe saft.xsd oficial (PhysicalStockEntry cu depozit, cod produs, cont de stoc, UM+factor conversie, preț unitar, cantități/valori deschidere-închidere); soldurile din cumulul mișcărilor de stoc. Probat pe DATE REALE (tenant_013: 3 PhysicalStockEntry). RĂMAS: fragment (endpoint separat, nu încorporat în AuditFile-ul lunar - de confirmat dacă fragmentul la cererea ANAF e suficient).",F037,firma,Declaratii D406,core/d406_stocuri.py,schema SAF-T ANAF,PARTIAL 11.08.2026,pe XSD oficial,,"## Ce face
+D406 Stocuri (la cerere),"D406 Stocuri (SAF-T la cerere ANAF, secțiunea PhysicalStock): generator pe saft.xsd oficial (PhysicalStockEntry cu depozit, cod produs, cont de stoc, UM+factor conversie, preț unitar, cantități/valori deschidere-închidere); soldurile din cumulul mișcărilor de stoc. Probat pe DATE REALE (tenant_013: 3 PhysicalStockEntry). RĂMAS: fragment (endpoint separat, nu încorporat în AuditFile-ul lunar - de confirmat dacă fragmentul la cererea ANAF e suficient).",F037,firma,Declaratii (D406 Stocuri · la cererea ANAF),"core/d406_stocuri.py, core/uc_declaratii.py (d406_stocuri_cerere)","schema SAF-T ANAF; OPANAF 1783/2021 anexa 4 pct. 9–10",LIVE,pe XSD oficial și DUK,,"## Ce face
 Pregătește secțiunea de stocuri a fișierului SAF-T, pe care ANAF o poate cere (D406 Stocuri): pe fiecare depozit și produs, cantitățile și valorile la început și la sfârșit de perioadă.
 ## Când se folosește
 Când ANAF solicită raportarea stocurilor în format SAF-T.
@@ -4132,4 +4132,24 @@ Formularul public de înregistrare e deschis sau închis, după modul ales. Invi
 - Se deschide înregistrarea liberă cât timp emailul nu pleacă: cabinetele nu primesc linkul de confirmare.
 ## Reguli fiscale
 Nu se aplică.
+"
+Audit statutar (fereastra firmei),"Încadrarea în auditul statutar pe ultimele două bilanțuri (criteriile și pragurile OMFP 1802/2014 pct. 563 alin. (2), categoriile alin. (1), consolidatele pct. 564), diferența până la prag și avertizarea de apropiere; fișa auditorului, cererile cu termen și stare, termenul situațiilor financiare cu raportul de audit și dosarul exercițiului exportat dintr-un clic.",F292,firma,Firma → Termene → Audit,"static/js/ecrane/audit_ecran.js, core/audit_statutar.py","OMFP 1802/2014 pct. 563–564; Legea 82/1991 art. 29 alin. (7), art. 36 alin. (1) și (1^1); Codul muncii art. 139",LIVE,,,"## Ce face
+Arată, pentru exercițiul ales, dacă situațiile financiare ale firmei trebuie auditate: ultimele două bilanțuri cu totalul activelor, cifra de afaceri netă și numărul mediu de salariați, pragurile legale, diferența până la prag și avertizarea când firma se apropie de prag. Ține fișa auditorului, cererile lui cu termen și stare și termenul situațiilor financiare cu raportul de audit. Dintr-un clic exportă dosarul exercițiului pentru auditor.
+## Când se folosește
+La închiderea exercițiului, când stabilești dacă firma are obligație de audit, și pe toată durata misiunii auditorului.
+## Ce trebuie pregătit înainte
+Balanțele celor două exerciții în aplicație. Pentru un exercițiu dinaintea preluării evidenței, completează balanța de deschidere cu rulajele anului ori încarcă bilanțul acelui exercițiu.
+## Pas cu pas
+1. Alege exercițiul și, dacă e cazul, categoria entității (mijlocie, mare, de stat, regie autonomă, situații consolidate).
+2. Citește încadrarea și diferența până la prag.
+3. Completează fișa auditorului (numele, numărul din Registrul public ASPAAS, contractul) și salvează.
+4. Adaugă cererile auditorului cu termenul lor și schimbă starea fiecăreia: de trimis, trimis, închis.
+5. Exportă dosarul de audit.
+## Ce iese la capăt
+Încadrarea exercițiului cu temeiul ei, termenul de depunere a situațiilor financiare cu raportul de audit și o arhivă cu balanța, registrul jurnal, cartea mare, registrul-inventar, extrasele de cont și jurnalul modificărilor, fiecare cu firma, codul fiscal și exercițiul în antet.
+## Greșeli frecvente
+- Se judecă un singur an: obligația începe numai după două exerciții consecutive cu cel puțin două criterii depășite și încetează numai după două exerciții consecutive sub praguri.
+- Se socotește termenul de 31 mai când acesta cade într-o zi nelucrătoare: termenul trece pe prima zi lucrătoare următoare.
+## Reguli fiscale
+OMFP 1802/2014 pct. 563 alin. (1) și (2): entitățile mijlocii și mari, societățile și companiile naționale, societățile cu capital integral ori majoritar de stat și regiile autonome se auditează; celelalte, când depășesc cel puțin două dintre cele trei criterii (total active 16.000.000 lei, cifra de afaceri netă 32.000.000 lei, 50 de salariați) în două exerciții consecutive. Pct. 564: situațiile consolidate. Legea 82/1991 art. 36 alin. (1) și (1^1): situațiile financiare se depun până la 31 mai, iar dacă ziua este nelucrătoare, în prima zi lucrătoare următoare.
 "

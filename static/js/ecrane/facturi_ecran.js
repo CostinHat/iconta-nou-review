@@ -11,7 +11,7 @@ import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275] */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
-import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=7c99568e0c";
+import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=4d1063159b";
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444]
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 12, 459.1] datele aduse de la ANAF țin de CUI-ul lor
@@ -528,13 +528,39 @@ function primitaManuala(corp, nav, tenantId, opt) {
     const z = corp.querySelector("#pm-statut");
     if (!z.hidden) return;
     z.hidden = false;
+    // [AC867] fiecare întrebare are lângă ea explicația a ce lipsește, afișată numai cât întrebarea e fără răspuns
     z.innerHTML = `
       <label class="camp"><span class="camp-eticheta">Furnizorul e înregistrat în scopuri de TVA (D394 îl declară după tip)<span class="oblig">*</span></span>
-        ${selectDaNu('id="pr-platitor"', null, "Furnizorul e înregistrat în scopuri de TVA")}</label>
+        ${selectDaNu('id="pr-platitor" aria-describedby="pr-platitor-lipsa"', null, "Furnizorul e înregistrat în scopuri de TVA")}
+        <span class="camp-ajutor pm-lipsa-raspuns" id="pr-platitor-lipsa">Alege Da sau Nu: furnizorul nu e confirmat la ANAF, deci tipul lui în D394 îl spui tu.</span></label>
       ${tara() === "RO" ? `<label class="camp"><span class="camp-eticheta">Furnizorul aplică TVA la încasare (deducere amânată până la plată, art. 297 alin. (2))<span class="oblig">*</span></span>
-        ${selectDaNu('id="pr-furnizor-incasare"', null, "Furnizor cu TVA la încasare")}</label>` : ""}
+        ${selectDaNu('id="pr-furnizor-incasare" aria-describedby="pr-furnizor-incasare-lipsa"', null, "Furnizor cu TVA la încasare")}
+        <span class="camp-ajutor pm-lipsa-raspuns" id="pr-furnizor-incasare-lipsa">Alege Da sau Nu: de răspuns depinde când deduci TVA (la plată, dacă furnizorul aplică TVA la încasare).</span></label>` : ""}
       ${TARI_UE_JS[tara()] ? intrebareIc() : ""}`;
+    for (const id of ["pr-platitor", "pr-furnizor-incasare"]) {
+      const sel = z.querySelector("#" + id), expl = z.querySelector("#" + id + "-lipsa");
+      if (!sel || !expl) continue;
+      const comuta = () => { expl.hidden = !!sel.value; };
+      sel.addEventListener("change", comuta);
+      comuta();
+    }
     legaIntrebareaIc();
+    stareValideaza();
+  };
+  // [AC867] furnizorul român neconfirmat la ANAF: întrebările despre el apar de la completarea codului fiscal (nu după un clic pe «Validează»);
+  // furnizorul confirmat le are de la ANAF (serverul le citește la validare). Cât verificarea e în curs, «Validează» așteaptă.
+  const furnizorVerificat = { cui: null, stare: null };
+  const verificaFurnizorul = async () => {
+    const cui = corp.querySelector("#pm-cui").value.trim().toUpperCase().replace(/^RO/, "");
+    if (tara() !== "RO" || !cui) { furnizorVerificat.cui = null; furnizorVerificat.stare = null; stareValideaza(); return; }
+    furnizorVerificat.cui = cui; furnizorVerificat.stare = "se_verifica";
+    stareValideaza();
+    let gasit = false;
+    try { gasit = !!((await api.get(`/tenants/${tenantId}/verifica-cui/${encodeURIComponent(cui)}`)) || {}).gasit; } catch { gasit = false; }
+    if (furnizorVerificat.cui !== cui) return;   // alt cod scris între timp: răspunsul vechi nu se aplică
+    furnizorVerificat.stare = gasit ? "gasit" : "negasit";
+    if (!gasit) arataStatutul();
+    stareValideaza();
   };
   // [17.5-K56, AC795] furnizor din alt stat UE: „Achiziție intracomunitară?” — Da / Nu, niciunul ales; Nu cere motivul, Da spune efectul
   const intrebareIc = () => `
@@ -543,13 +569,68 @@ function primitaManuala(corp, nav, tenantId, opt) {
         <label class="set-bifa"><input type="radio" name="pm-ic" value="nu" id="pm-ic-nu"> <span>Nu</span></label>
         <p class="camp-ajutor" id="pm-ic-efect" data-k56="efect-ic" hidden>Da: taxare inversă — TVA-ul îl calculezi tu, la cota din România, la data exigibilității (nota 4426 = 4427, D300 și D390).</p>
         <label class="camp" id="pm-ic-motiv-camp" hidden><span class="camp-eticheta">Motiv</span><input class="camp-input" id="pm-ic-motiv" aria-label="Motiv"></label>
+        <div class="camp" id="pm-ic-natura" data-z3="natura-ic"><span class="camp-eticheta">Ce ai cumpărat (natura achiziției decide regimul)</span>
+          <span style="display:flex;gap:8px"><button type="button" class="buton-secundar" data-natura="bunuri" aria-pressed="false">Bunuri</button>
+          <button type="button" class="buton-secundar" data-natura="servicii" aria-pressed="false">Servicii</button></span>
+          <p class="camp-ajutor" id="pm-ic-natura-efect" hidden></p></div>
       </fieldset>`;
-  const legaIntrebareaIc = () => corp.querySelectorAll('input[name="pm-ic"]').forEach((r) => r.addEventListener("change", () => {
-    const da = corp.querySelector("#pm-ic-da").checked;
-    corp.querySelector("#pm-ic-efect").hidden = !da;
-    corp.querySelector("#pm-ic-motiv-camp").hidden = da;
-  }));
-  const stergeStatutul = () => { const z = corp.querySelector("#pm-statut"); z.hidden = true; z.innerHTML = ""; };
+  // [AC850] natura achiziției intracomunitare (bunuri / servicii), aleasă de contabil: regimul beneficiarului decide nota și declarațiile —
+  // plătitorul normal: taxare inversă 4426 = 4427 (D300, D390); neplătitorul înregistrat art. 317 (cod special): taxa în cost, pe 446, de
+  // plătit cu D301 (bunuri: tip 1; servicii: tip 5, secțiunea 4.1) și D390 (A / S). Alegerea naturii înseamnă «Da» la achiziția intracomunitară.
+  let naturaIc = null, regimFirma = null;
+  const efectNatura = async () => {
+    const z = corp.querySelector("#pm-ic-natura-efect");
+    if (!z || !naturaIc) return;
+    if (!regimFirma) { try { regimFirma = await api.get(`/tenants/${tenantId}/vector`); } catch { regimFirma = {}; } }
+    const bun = naturaIc === "bunuri", cont = (corp.querySelector("#pr-cont").value || "").trim() || (bun ? "371" : "628");
+    const plat = regimFirma.platitor_tva === true;
+    const cotaRo = Math.max(...(COTE.length ? COTE.map(Number) : [21]));
+    // regula unică de TVA (tvaDocument, ca la emitere): liniile cu cota românească a taxării inverse / a taxei pe 446
+    const { baza, tva: taxa } = tvaDocument(linii.map((l) => ({ cantitate: Number(l.cantitate) || 0, pret_unitar: Number(l.pret_unitar) || 0, cota_tva: cotaRo })));
+    const general = corp.querySelector("#pm-ic-efect");
+    if (general) general.hidden = true;   // efectul general al „Da” lasă locul celui al regimului firmei
+    z.hidden = false;
+    z.textContent = plat
+      ? `${bun ? "Bunuri" : "Servicii"} de la un furnizor din UE, firma plătitoare de TVA: taxare inversă — ${cotaRo}% (${bani(taxa)} lei) pe nota 4426 = 4427, în D300 și în D390 cu codul ${bun ? "A" : "S"}. Nota facturii: ${cont} = 401 ${bani(baza)} lei; 4426 = 4427 ${bani(taxa)} lei.`
+      : `${bun ? "Bunuri" : "Servicii"} de la un furnizor din UE, firma neplătitoare, cu cod special de TVA (art. 317): taxa de ${cotaRo}% (${bani(taxa)} lei) intră în costul achiziției și se plătește — D301 tip ${bun ? "1 (secțiunea 1)" : "5 (secțiunea 4.1, inclusă în secțiunea 4)"} și D390 cu codul ${bun ? "A" : "S"}. Nota facturii: ${cont} = 401 ${bani(baza)} lei; ${cont} = 446 ${bani(taxa)} lei.`;
+  };
+  const legaIntrebareaIc = () => {
+    corp.querySelectorAll('input[name="pm-ic"]').forEach((r) => r.addEventListener("change", () => {
+      const da = corp.querySelector("#pm-ic-da").checked;
+      corp.querySelector("#pm-ic-efect").hidden = !da;
+      corp.querySelector("#pm-ic-motiv-camp").hidden = da;
+      const nat = corp.querySelector("#pm-ic-natura");
+      if (nat) nat.hidden = !da && corp.querySelector("#pm-ic-nu").checked;
+      comutaPlatitorIc();
+      stareValideaza();
+    }));
+    corp.querySelectorAll("[data-natura]").forEach((b) => b.addEventListener("click", () => {
+      naturaIc = b.dataset.natura;
+      corp.querySelectorAll("[data-natura]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      const da = corp.querySelector("#pm-ic-da");
+      if (da && !da.checked) { da.checked = true; da.dispatchEvent(new Event("change", { bubbles: true })); }
+      efectNatura();
+    }));
+  };
+  // furnizorul UE cu achiziție intracomunitară are cod de TVA prin definiție: întrebarea „înregistrat în scopuri de TVA” nu mai e de pus
+  // [AC850] la «Da» întrebarea iese din formular (nu doar ascunsă: textul ei nu rămâne în fereastră), iar furnizorul se trimite înregistrat
+  let platitorScos = null;   // { lbl, loc }: întrebarea scoasă și locul ei
+  const comutaPlatitorIc = () => {
+    const da = corp.querySelector("#pm-ic-da");
+    if (!da) return;
+    if (da.checked && !platitorScos) {
+      const sel = corp.querySelector("#pr-platitor"), lbl = sel && sel.closest("label");
+      if (!lbl) return;
+      const loc = document.createComment("pr-platitor");
+      lbl.replaceWith(loc);
+      platitorScos = { lbl, loc };
+    } else if (!da.checked && platitorScos) {
+      platitorScos.loc.replaceWith(platitorScos.lbl);
+      platitorScos.lbl.querySelector("#pr-platitor").value = "";
+      platitorScos = null;
+    }
+  };
+  const stergeStatutul = () => { const z = corp.querySelector("#pm-statut"); z.hidden = true; z.innerHTML = ""; platitorScos = null; };
   const valuta = () => arataCursulValidarii(corp.querySelector("#pr-valuta"), tenantId, corp.querySelector("#pm-moneda").value,
                                             corp.querySelector("#pm-data").value);
   const cuCota = (l) => l.cota_tva !== "" && l.cota_tva != null;
@@ -641,9 +722,17 @@ function primitaManuala(corp, nav, tenantId, opt) {
       if (ce.length) lipsa.push(`linia ${k + 1} (${ce.join(", ")})`);
     });
     if (!val("pr-cont") && linii.some((l) => !(l.cont || "").trim())) lipsa.push("contul facturii sau contul fiecărei linii");
+    // [AC867] furnizorul în curs de verificare la ANAF, apoi răspunsurile obligatorii despre el (fiecare întrebare afișată, fără răspuns)
+    const cuiAcum = val("pm-cui").toUpperCase().replace(/^RO/, "");
+    if (tara() === "RO" && cuiAcum && (furnizorVerificat.cui !== cuiAcum || furnizorVerificat.stare === "se_verifica")) lipsa.push("verificarea furnizorului la ANAF (în curs)");
+    const st = corp.querySelector("#pm-statut");
+    if (st && !st.hidden) {
+      if (corp.querySelector("#pr-platitor") && !val("pr-platitor")) lipsa.push("răspunsul: furnizorul e înregistrat în scopuri de TVA?");
+      if (corp.querySelector("#pr-furnizor-incasare") && !val("pr-furnizor-incasare")) lipsa.push("răspunsul: furnizorul aplică TVA la încasare?");
+    }
     if (lipsa.length) inactiv(b, "Completează: " + lipsa.join(", ")); else activ(b);
   }
-  corp.addEventListener("input", () => stareValideaza());
+  corp.addEventListener("input", () => { stareValideaza(); if (naturaIc) efectNatura(); });   // [AC850] efectul urmează valorile scrise
   corp.addEventListener("change", () => stareValideaza());
   const cerereCote = ultimaCerere();
   const incarcaCotele = async () => {
@@ -692,6 +781,8 @@ function primitaManuala(corp, nav, tenantId, opt) {
     }
     sursa.textContent = `Preluate din fișa furnizorului ${fisa.nume || cui}.` + (conflicte.length ? ` Diferă de ce ai scris (păstrat): ${conflicte.join("; ")}.` : "");
   });
+  corp.querySelector("#pm-cui").addEventListener("change", () => setTimeout(verificaFurnizorul, 0));   // [AC867] după deducerea țării
+  corp.querySelector("#pm-tara").addEventListener("change", () => { if (tara() === "RO") verificaFurnizorul(); });
   corp.querySelector("#pm-cui").addEventListener("change", (ev) => {
     const t = taraDinCui(ev.target.value), el = corp.querySelector("#pm-tara");
     if (!t || taraScrisaDeOm || el.value === t) return;
@@ -726,10 +817,10 @@ function primitaManuala(corp, nav, tenantId, opt) {
       destinatii: linii.map((l) => l.dest), conturi: linii.map((l) => (l.cont || "").trim()),
       imobilizari: mfPm.date(),   // [lotul 13, 601] fișa mijlocului fix al liniei de imobilizare
       centre: linii.map((l) => valoareCentru(l.centru)),   // [lotul 13, 536] centrul de cost al fiecărei linii
-      tert_platitor_tva: daNu(corp.querySelector("#pr-platitor")), furnizor_tva_incasare: daNu(corp.querySelector("#pr-furnizor-incasare")),
+      tert_platitor_tva: platitorScos ? true : daNu(corp.querySelector("#pr-platitor")), furnizor_tva_incasare: daNu(corp.querySelector("#pr-furnizor-incasare")),
       // [17.5-K56, AC795] decizia AIC: absentă = neîntrebat (furnizor din România sau din afara UE)
       ...(corp.querySelector("#pm-ic") ? { achizitie_ic: corp.querySelector("#pm-ic-da").checked ? true : (corp.querySelector("#pm-ic-nu").checked ? false : null),
-                                           motiv_non_ic: v("pm-ic-motiv").trim() } : {}),
+                                           motiv_non_ic: v("pm-ic-motiv").trim(), natura_ic: naturaIc } : {}),
     };
   };
   corp.querySelector("#pm-valideaza").addEventListener("click", () => {
@@ -774,7 +865,7 @@ function butonNota(zona, nav, tenantId, ct, data, id) {
   const bn = document.createElement("button");
   bn.type = "button"; bn.className = "buton-secundar"; bn.id = id; bn.textContent = "Vezi nota în Registrul jurnal";
   bn.addEventListener("click", async () => {
-    const { ecranJurnal } = await import("./firme.js?v=79a603e9d4");   // dinamic, ca „nota …” din detaliul facturii
+    const { ecranJurnal } = await import("./firme.js?v=756abb2c66");   // dinamic, ca „nota …” din detaliul facturii
     const [an, luna] = String(data || dataIso()).slice(0, 10).split("-").map(Number);
     nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: tenantId }, { an, luna, evidentiaza: ct.inregistrare_id }), { lat: "tabel" });
   });
@@ -1766,7 +1857,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         <div id="fd-nota-linii" class="fd-nota-linii">${nota && nota.linii.length ? liniiNotaHtml(nota.linii) : "Nota n-are rânduri de afișat."}</div>
         <p style="margin-top:12px"><button type="button" class="buton-secundar" id="fd-nota-jurnal" data-fara-actiune="navigare la Registrul jurnal; validarea de acolo poartă acțiunea">Deschide în Registrul jurnal</button></p>`;
       c2.querySelector("#fd-nota-jurnal").addEventListener("click", async () => {
-        const { ecranJurnal } = await import("./firme.js?v=79a603e9d4");   // dinamic: firme.js importă deja ecranul facturilor
+        const { ecranJurnal } = await import("./firme.js?v=756abb2c66");   // dinamic: firme.js importă deja ecranul facturilor
         const [an, luna] = String(nc.data).split("-").map(Number);
         nav.deschide("Registru jurnal", (c3) => ecranJurnal(c3, nav, { id: tenantId }, { an, luna, evidentiaza: nc.id }), { lat: "tabel" });   // [394] [470] pe nota facturii
       });

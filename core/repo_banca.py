@@ -35,3 +35,25 @@ def inregistreaza_import(cur, schema, fisier_hash, fisier_nume, nr_linii):
                 (fisier_hash, (fisier_nume or "")[:255], nr_linii))
     r = cur.fetchone()
     return r[0] if r else None
+
+
+#: [AC852] datoriile ale căror solduri decid contul unei plăți ambigue (TVA de plată / TVA specială)
+CONTURI_DATORII = ("4423", "446", "444", "4315", "4316", "436", "4418", "421", "4411")
+
+
+def context_regula(cur, schema):
+    """[AC852] Profilul și soldurile creditoare ale datoriilor, pentru `banca.regula_cont`: {platitor_tva, art317, solduri{cont: sold}}.
+    Numai citire; soldul = credit − debit din liniile notelor firmei (ciorne incluse: o datorie înregistrată e o datorie de plătit)."""
+    cur.execute(f"SELECT platitor_tva, inreg_art317, baza_contabila FROM {schema}.firma_profil WHERE id = 1")
+    r = cur.fetchone()
+    plat, art317, baza = (r["platitor_tva"], r["inreg_art317"], r["baza_contabila"]) if isinstance(r, dict) else (r or (None, None, None))
+    cur.execute(f"""SELECT cont, sum(s) FROM (
+                        SELECT split_part(cont_credit, '.', 1) AS cont, suma AS s FROM {schema}.inregistrari_linii
+                        UNION ALL SELECT split_part(cont_debit, '.', 1), -suma FROM {schema}.inregistrari_linii) x
+                    WHERE cont = ANY(%s) GROUP BY cont""", (list(CONTURI_DATORII),))
+    solduri = {}
+    for rand in cur.fetchall():
+        cont, sold = (rand["cont"], rand["sum"]) if isinstance(rand, dict) else rand
+        solduri[cont] = sold
+    from core.plan_omfp import e_ong
+    return {"platitor_tva": plat, "art317": art317, "solduri": solduri, "ong": e_ong(baza)}

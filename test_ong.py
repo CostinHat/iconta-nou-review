@@ -12,7 +12,8 @@ def test_donatie_banca():
     assert r["linii"] == [("5121", "733", Decimal("10000.00"))]
 
 def test_ocazional():
-    assert m.nota_venit(2000, "ocazional")["cont_venit"] == "738"
+    # [17.5-T] actualizat la AC860 (core/ong.py::CONT_VENIT): acțiunile ocazionale sunt 737 în planul OMFP 3103/2017; 738 e grupa «alte venituri»
+    assert m.nota_venit(2000, "ocazional")["cont_venit"] == "737"
 
 def test_fel_gresit():
     with pytest.raises(ValueError, match="fel"):
@@ -25,7 +26,8 @@ def test_scutire_sub_plafon():
     assert r["impozabil"] == Decimal("0.00")
 
 def test_scutire_peste_plafon():
-    r = m.scutire_economica(100000, 1000000, 5)
+    # [17.5-T] actualizat la AC862 (core/ong.py::scutire_economica): estimarea impozitului cere cheltuielile aferente declarate (aici zero)
+    r = m.scutire_economica(100000, 1000000, 5, 0)
     assert r["scutit"] == Decimal("75000.00")
     assert r["impozabil"] == Decimal("25000.00")
     assert r["impozit_estimat"] == Decimal("4000.00")

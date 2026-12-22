@@ -66,6 +66,11 @@ EFACTURA_ZIP_DIR = os.environ.get("EFACTURA_ZIP_DIR", os.path.join(_RAD, "efactu
 # din R50: *lista se lungește la fiecare funcționalitate nouă, iar calea de ștergere nu se uita
 # la ea.*
 TABELE_TENANT = (
+    # Z3: rânduri proprii firmei. Cererile referă fișa prin (tenant_id, exercitiu).
+    "audit_cereri",
+    "audit_fise",
+    "ong_repartizari",
+    "productie_legaturi",
     "alerte_control_emise",
     "anunturi_cabinet",
     "audit_log",
@@ -123,6 +128,10 @@ CONTOARE_DERIVATE = ("firma_rezumat", "firma_sursa_versiune", "firma_tip", "supe
 #: bază. Fiecare tabelă din `TABELE_TENANT` (și cheile urmei: `tenants`, conturile dezactivate) are aici perechea (singular, plural) dată
 #: lui `common.cate`; garda (`core/test_tenant_stergere.py` / `test_lot12_diverse_c136_*`) cere o etichetă pentru fiecare, fără „_”.
 ETICHETE_RANDURI = {
+    "audit_cereri": ("cerere a auditorului", "cereri ale auditorului"),
+    "audit_fise": ("fișă de audit", "fișe de audit"),
+    "ong_repartizari": ("repartizare pe activități", "repartizări pe activități"),
+    "productie_legaturi": ("legătură de cost de producție", "legături de cost de producție"),
     "alerte_control_emise": ("alertă de control fiscal trimisă", "alerte de control fiscal trimise"),
     "anunturi_cabinet": ("anunț al cabinetului", "anunțuri ale cabinetului"),
     "audit_log": ("rând din jurnalul de activitate", "rânduri din jurnalul de activitate"),

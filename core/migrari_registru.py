@@ -240,6 +240,23 @@ def _plan_acces(plan):
         "core/migrare_securitate_s8.py", "factor_cabinet", "user_id")
 
 
+
+def _plan_z3(plan):
+    return plan is not None and (plan.lot, plan.fisier, plan.digest, plan.tabel, plan.coloana) == (
+        "17.5-Z14", "core/migrare_17_5_z3.py", "b4f82063e9507abdb91a71507184a466a4e800cf8bd750cf294d537fde333fa7", "audit_fise", "tenant_id")
+
+
+def _schema_z3(cur):
+    from core import migrare_17_5_z3 as migrare
+    if not migrare.prezente(cur):
+        return ["absent Z3"]
+    try:
+        migrare.verifica(cur)
+    except RuntimeError as err:
+        return [str(err)]
+    return []
+
+
 def _schema_acces(cur):
     ts = "timestamp with time zone"
     modele = {
@@ -876,6 +893,8 @@ def evalueaza(sha, conn=None, plan=None, operatie_dir=None):
                     scheme = au._schemele_tenant(cur)
                     public = _public_k1(cur)
                     schema = public + _firme_k1(cur, scheme, rulat_la)
+                elif _plan_z3(plan):
+                    schema = _schema_z3(cur)
                 elif _plan_acces(plan):
                     schema = _schema_acces(cur)
                 elif _plan_l2(plan):
@@ -938,6 +957,16 @@ def decizie_plan(ev, plan):
         return _decizie_z1(ev, plan)
     if _plan_z12(plan):
         return _decizie_z12(ev, plan)
+    if plan and (plan.lot == "17.5-Z14" or plan.fisier == "core/migrare_17_5_z3.py"):
+        if not _plan_z3(plan):
+            return "refuz", "Identitate nominală discordantă"
+        if ev.get("schema") is None or ev.get("randuri") is None:
+            return "necunoscut", "Dovezi incomplete"
+        if ev["lipsa"] == [(plan.fisier,plan.digest)] and not ev["drift"] and not ev["randuri"] and ev["schema"] == ["absent Z3"]:
+            return "asteapta_migrare", ""
+        if not ev["lipsa"] and not ev["drift"] and not ev["schema"] and ev["randuri"] == [(plan.fisier,plan.digest,"rulata",plan.e)]:
+            return "pregatit", ""
+        return "refuz", "Schema, alte restanțe sau registrul nu corespund"
     if not ev["lipsa"] and ev["drift"]:
         # după rulare, schema tot nu e la șablon (tip, nulabilitate, alte lipsuri): refuz, cu deriva numită pe chei
         return "refuz", "deriva schemei după migrare: %s" % "; ".join(

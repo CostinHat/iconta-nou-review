@@ -194,8 +194,16 @@ def calcul_d301(prof, perioada, operatiuni_raw):
                    totaluri={t: tuple(tot[t]) for t in TIPURI_OP},
                    total_plata_a=total_plata, mij_transp=mij,
                    ops_raw=list(operatiuni_raw))
-    res.sinteza.append("D301 %d/%d: %s, TVA total %s."   # [08.10, V5] sinteza cifrelor, nu avertisment
-                            % (luna, an, c.cate(len(ops), "operațiune", "operațiuni"), bani(sum(tot[t][1] for t in TIPURI_OP), "lei")))
+    # [AC849] TVA datorată = secțiunile DISTINCTE 1, 2, 3 și 4; secțiunea 4.1 (tip 5) e deja inclusă în 4, deci nu se mai adună o dată.
+    # Suma de control totalPlata_A rămâne formula oficială (cu 4.1 numărată și separat), dar ea nu e TVA de plată.
+    datorat = sum(tot[t][1] for t in (1, 2, 3, 4))
+    sectiuni = ["secțiunea %d: %s" % (t, bani(tot[t][1], "lei")) for t in (1, 2, 3) if tot[t][1]]
+    if tot[4][1]:
+        sectiuni.append("secțiunea 4: %s" % bani(tot[4][1], "lei")
+                        + (", din care 4.1: %s" % bani(tot[5][1], "lei") if tot[5][1] else ""))
+    res.sinteza.append("D301 %d/%d: %s, TVA total %s%s."   # [08.10, V5] sinteza cifrelor, nu avertisment
+                       % (luna, an, c.cate(len(ops), "operațiune", "operațiuni"), bani(datorat, "lei"),
+                          (" (" + "; ".join(sectiuni) + ")") if sectiuni else ""))
     return res
 
 
@@ -371,6 +379,14 @@ def pull(conn, schema, perioada):
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
         prof = _repo.select_firma_profil(cur) or {}
         ops = [dict(r) for r in _repo.select_d301_operatiuni(cur, an, luna)]
+    # [AC851] calitatea declarantului (pers_inreg) se citește la data perioadei: cu perioade «317» în vectorul fiscal, înregistrarea art. 317
+    # la ultima zi a lunii; fără perioade rămâne marcajul din profil (istoric incomplet, semnalat în Date firmă). Obligația D301 rămâne oricum.
+    import calendar as _cal, datetime as _dtp
+    from core import vector_fiscal_perioade as _vp
+    with conn.cursor() as cur:
+        per = _vp.perioade(cur, schema, "317")
+    if per and luna:
+        prof = dict(prof, inreg_art317=_vp.periodicitate_din(per, _dtp.date(an, luna, _cal.monthrange(an, luna)[1])) is not None)
     return prof, ops
 
 

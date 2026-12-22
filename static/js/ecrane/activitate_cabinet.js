@@ -1,9 +1,10 @@
 // activitate_cabinet.js — Ecran D: Activitate cabinet (centralizator + jurnal).
 // Centralizator: cifre-cheie pe perioada (create/aprobate/respinse/depuse/in asteptare).
-// Jurnal: evenimente cronologice (pregatit/aprobat/respins/depus), tabel scrollabil.
+// Jurnal: [AC457] jurnalul unic al acțiunilor (`jurnal_actiuni.js`, sursa `/jurnal-actiuni`), cu filtrele și exportul lui.
 // Regula design: fer-larg, antet fix, doar tabelul scrolleaza (un singur scrollbar).
 
-import { api, ultimaCerere, dataIso, esc, cate } from "../api.js?v=c840d2e2af";
+import { api, ultimaCerere, dataIso } from "../api.js?v=c840d2e2af";
+import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=751930ad7f";   // [AC457] jurnalul cronologic = jurnalul unic al acțiunilor
 
 // perioade selectabile -> [de, pana] ISO (sau null pentru tot)
 function interval(cheie) {
@@ -19,24 +20,6 @@ function interval(cheie) {
     return [iso(p), iso(azi)];
   }
   return [null, null]; // tot
-}
-
-const ACTIUNI = {
-  pregatit: { txt: "a pregătit", cls: "pct-verde" },
-  aprobat:  { txt: "a aprobat",  cls: "pct-verde" },
-  respins:  { txt: "a respins",  cls: "pct-rosu" },
-  depus:    { txt: "a depus",    cls: "pct-verde" },
-  emis:     { txt: "a emis",     cls: "pct-verde" },   // [17.5-A4, AC729] factura emisă (jurnalul acțiunilor)
-};
-
-function dataOraRo(iso) {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  const zz = String(d.getDate()).padStart(2, "0");
-  const ll = String(d.getMonth() + 1).padStart(2, "0");
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mi = String(d.getMinutes()).padStart(2, "0");
-  return `${zz}.${ll}.${d.getFullYear()} ${hh}:${mi}`;
 }
 
 export async function randeazaActivitateCabinet(corp, nav) {
@@ -57,11 +40,8 @@ export async function randeazaActivitateCabinet(corp, nav) {
 
     corp.innerHTML = `<p class="ecran-nota">Se încarcă activitatea…</p>`;
     let cen = { totaluri: {}, pe_asistent: [] };
-    let jur = { evenimente: [], total: 0 };
     try {
       cen = await api.get("/asistenti/echipa/centralizator" + sfx);
-      if (!actuala()) return;
-      jur = await api.get("/asistenti/echipa/jurnal" + sfx + (sfx ? "&" : "?") + "limit=200");
       if (!actuala()) return;
     } catch {
       if (!actuala()) return;
@@ -70,7 +50,6 @@ export async function randeazaActivitateCabinet(corp, nav) {
     }
 
     const t = cen.totaluri || {};
-    const ev = jur.evenimente || [];
 
     const selBtn = (k, et) =>
       `<button class="ac-per ${perioada === k ? "ac-per-on" : ""}" data-per="${k}">${et}</button>`;
@@ -81,24 +60,10 @@ export async function randeazaActivitateCabinet(corp, nav) {
          <div class="ac-descr">${descr}</div>
        </div>`;
 
-    const randuriJurnal = ev.map((e) => {
-      const a = ACTIUNI[e.actiune] || { txt: e.actiune, cls: "" };
-      // [validare_note 06.10.2026] eticheta vine de la server (declarație SAU notă — sursa unică `coada_api.eticheta_element`);
-      // textele scrise de om (motivul, descrierea notei, numele) se scapă — înainte intrau în HTML ca atare
-      const motiv = e.motiv ? `<div class="ac-motiv">motiv: ${esc(e.motiv)}</div>` : "";
-      return `
-        <div class="mig-sold-rand ac-rand">
-          <span class="ac-cand">${dataOraRo(e.cand)}</span>
-          <span class="ac-cine">${esc(e.cine)}</span>
-          <span class="ac-act"><span class="cab-pct ${a.cls}"></span>${a.txt}</span>
-          <span class="ac-decl">${esc(e.eticheta || `${(e.tip || "").toUpperCase()} · ${e.perioada}`)}</span>
-          <span class="ac-firma">${esc(e.firma)}</span>
-        </div>${motiv}`;
-    }).join("");
-
-    // [lotul 10, 421 / 424 — rezumatul fix, DS cap.9 v2.97 pct.5] perioada, cifrele și numărul evenimentelor rămân sus cât derulezi jurnalul
+    // [AC457] jurnalul cronologic al echipei = jurnalul unic al acțiunilor (`/jurnal-actiuni`, aceeași sursă ca «Jurnalul acțiunilor», ca
+    // vederile pe firmă și document și ca Panou Admin): fiecare acțiune o singură dată, cu codul operatorului, filtrele și exportul PDF.
+    // Centralizatorul (cifrele perioadei) rămâne deasupra.
     corp.innerHTML = `
-      <div class="rezumat-fix">
       <div class="ac-perbar">
         ${selBtn("azi", "Azi")}${selBtn("luna", "Luna")}${selBtn("an", "Anul")}${selBtn("tot", "Tot")}
       </div>
@@ -109,19 +74,9 @@ export async function randeazaActivitateCabinet(corp, nav) {
         ${card(t.depuse || 0, "depuse")}
         ${card(t.in_asteptare || 0, "în așteptare")}
       </div>
-      <div class="mig-intro">Jurnal cronologic — cine, ce și când (${cate(jur.total || 0, "eveniment", "evenimente")})</div>
-      </div>
-      <div class="mig-sold-tabel ac-tabel" tabindex="0" aria-label="Activitatea cabinetului">
-        <div class="mig-sold-rand ac-cap">
-          <span class="ac-cand">Când</span>
-          <span class="ac-cine">Cine</span>
-          <span class="ac-act">Acțiune</span>
-          <span class="ac-decl">Declarație / notă</span>
-          <span class="ac-firma">Firmă</span>
-        </div>
-        ${ev.length ? randuriJurnal : `<div class="stare-goala">Nicio activitate în perioada aleasă.</div>`}
-      </div>
+      <div id="ac-jurnal"></div>
     `;
+    randeazaJurnalActiuni(corp.querySelector("#ac-jurnal"), nav, { nivel: "cabinet" });
 
     corp.querySelectorAll(".ac-per").forEach((b) =>
       b.addEventListener("click", () => { perioada = b.dataset.per; reincarca(); }));

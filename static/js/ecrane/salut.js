@@ -7,8 +7,8 @@
 // (verificator) + `frontend_test/e2e/e2e_comanda_1210.py`.
 
 import { api, dataRo, esc, ICOANE, CULORI_CARD } from "../api.js?v=c840d2e2af";
-import { randeazaRecomanda } from "./recomanda.js?v=6f28df7933"; // [p31_recomanda]
-import { randeazaRaporteaza } from "./raporteaza.js?v=d17e3dd06e"; // [p34_raporteaza]
+import { randeazaRecomanda } from "./recomanda.js?v=30bb21a66a"; // [p31_recomanda]
+import { randeazaRaporteaza } from "./raporteaza.js?v=caad58985c"; // [p34_raporteaza]
 import { marcheazaSesiuneInterna } from "./admin_analytics.js?v=225e8b7459";   // [lotul 13, 649] sesiunea deschisă: vizitele publice nu se numără
 
 function svg(nume, culoare) {
@@ -55,7 +55,7 @@ export function paginaPrincipala(u) {
 // Leagă benzile (`nivel` = nivelul ferestrei, ca la cardurile paginii) și ține la zi numărul sesizărilor necitite pe „Suport”.
 export function legaBenzile(continut, nav, nivel) {
   const lista = continut.querySelector("[data-firmele-mele]");
-  if (lista) import("./firme.js?v=79a603e9d4").then(m => m.listaFirmelorMele(lista, nav)).catch(() => { lista.textContent = "Lista firmelor nu a putut fi citită."; });
+  if (lista) import("./firme.js?v=756abb2c66").then(m => m.listaFirmelorMele(lista, nav)).catch(() => { lista.textContent = "Lista firmelor nu a putut fi citită."; });
   // [deficiențele 319 + 320] cardurile de început, sub banda de salut, la ambele roluri (pagina principală e una — 225 / 231)
   import("./inceput.js?v=35ccefe2f3").then((m) => m.cardurileDeInceput(continut.querySelector("#inceput-carduri"), nav)).catch(() => {});
   BENZI.forEach((b) => continut.querySelector(`[data-banda="${b.cheie}"]`)

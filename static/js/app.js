@@ -89,12 +89,12 @@ window.addEventListener("unhandledrejection", (e) => {
 
 import { sesiune } from "./sesiune.js?v=6c87afbac5";
 import { api, arataMesaj, esc } from "./api.js?v=c840d2e2af";
-import { ecranLogin } from "./ecrane/login.js?v=7f05506232";
-import { creeazaNavigator, deschideDinAdresa, prezintaLaPrimaIntrare } from "./navigator.js?v=5194a6164c";
+import { ecranLogin } from "./ecrane/login.js?v=2801271037";
+import { creeazaNavigator, deschideDinAdresa, prezintaLaPrimaIntrare } from "./navigator.js?v=edb862fe7f";
 import { desktopCabinet } from "./ecrane/cabinet.js?v=162fb0c2ae";
 import { desktopAsistent } from "./ecrane/asistent.js?v=83e1f4c96f";
-import { desktopPortal } from "./ecrane/portal.js?v=1c434c0026";
-import { desktopAdmin } from "./ecrane/admin.js?v=c08dc64725"; // [p37_admin_desktop]
+import { desktopPortal } from "./ecrane/portal.js?v=798140d367";
+import { desktopAdmin } from "./ecrane/admin.js?v=2e870216cc"; // [p37_admin_desktop]
 import { restaureazaFereastra } from "./restaurare.js?v=2e679a8748";   // [15.1, 725]
 import { incarcaDrepturi, pornestePoarta } from "./drepturi.js?v=34d0fb0afd";  // [drepturi_rol 04.10.2026] interfata urmeaza serverul
 

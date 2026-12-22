@@ -31,7 +31,10 @@ DOVEZI = os.path.join(RAD, "docs", "dovezi", "17_1")
 # amplasarea nouă a cardurilor «Declarații» și «Închidere lună» (în «Zi de zi»); arhiva 17_5_F6 rămâne dovada publicării ei
 # [17.5-T] actualizat la [17.5-K62, AC609] grupul „Rapoarte și consultanță” (Rapoarte, Hotărâri AGA, Consultanță fiscală) după „Registre” (static/js/ecrane/firme.js, GRUPURI_FIRMA / meniuFirma): copia K62 a oracolului (docs/dovezi/17_5_K63/x06_pasi.json) — 8 grupuri, 39 de carduri la F1, grupul nou cu cardurile lui (a.23, e.14),
 # «Consultanță fiscală» ultimul din grupul nou; copia A4 rămâne dovada publicării ei
-PASI_X06 = os.path.join(RAD, "docs", "dovezi", "17_5_K63", "x06_pasi.json")
+# [17.5-T] actualizat la [17.5-Z14, AC378] cardul «Audit» (partidă dublă, ultimul din «Termene», static/js/ecrane/firme.js, cheia «audit»): copia Z3 a
+# oracolului (docs/dovezi/17_5_Z14/x06_pasi.json) — a.1 = 40 de carduri la F1, a.16 = Control fiscal, Bilanț anual, Audit; restul aserțiunilor neschimbate;
+# copia K63 rămâne dovada publicării ei
+PASI_X06 = os.path.join(RAD, "docs", "dovezi", "17_5_Z14", "x06_pasi.json")
 ADMIN = "dovada.71507@sesiuneab.test"
 DEFICIENTE_PROBATE = ("788", "790")   # numerele dovedite de test (praguri_17_1.txt: „numere: 788, 790”); core/test_deficiente.py::plasa_e2e citește tuplul ca literal
 
@@ -279,8 +282,9 @@ def test_pilot_X06(browser, monkeypatch):
             if (deschis and not st.get("rotita")) or (not deschis and not st.get("faraRotire")):
                 rele.append("%s: săgeata rotită=%s, fără rotire=%s la aria-expanded=%s (rotită 90° numai când e deschis)" % (x["cheie"], st.get("rotita"), st.get("faraRotire"), x["expandat"]))
         # [17.5-T] actualizat la [17.5-K62, AC609] grupul „Rapoarte și consultanță” (Rapoarte, Hotărâri AGA, Consultanță fiscală) după „Registre” (static/js/ecrane/firme.js, GRUPURI_FIRMA / meniuFirma): 38 (37 istorice + cardul 502) + «Hotărâri AGA»
-        if sum(x["carduri"] for x in g) != 39:   # [17.5-T] actualizat la comanda 17.5-F6 pct.2 (firme.js:557): 37 istorice + cardul 502
-            rele.append("carduri în total: %s (așteptat 39)" % sum(x["carduri"] for x in g))
+        # [17.5-T] actualizat la [17.5-Z14, AC378] (static/js/ecrane/firme.js, cheia «audit»): + cardul «Audit» -> 40
+        if sum(x["carduri"] for x in g) != 40:   # [17.5-T] actualizat la comanda 17.5-F6 pct.2 (firme.js:557): 37 istorice + cardul 502
+            rele.append("carduri în total: %s (așteptat 40)" % sum(x["carduri"] for x in g))
     # [17.5-F6, pct.2] F1: un singur #fa-consultanta, ultimul card al grupului Contabilitate, titlul „Consultanță fiscală”, celelalte carduri în ordinea istorică;
     # F4 (PFA, partidă simplă; cardul are regim „dubla”): niciun #fa-consultanta, la ambele rezoluții
     for nume in [k for k in masuri if k.startswith("consultanta ")]:
@@ -299,8 +303,9 @@ def test_pilot_X06(browser, monkeypatch):
                 rele.append("%s: cardurile istorice din Contabilitate sunt %s" % (nume, c["contabilitate"]))
             if c["rapoarte"] != ["fa-rapoarte", "fa-hotarari", "fa-consultanta"] and c["numar"] == 1:
                 rele.append("%s: cardurile grupului „Rapoarte și consultanță” sunt %s" % (nume, c["rapoarte"]))
-            if len(c["toateIds"]) != 39 or len(set(c["toateIds"])) != 39:
-                rele.append("%s: %d carduri, %d distincte (așteptat 39 distincte)" % (nume, len(c["toateIds"]), len(set(c["toateIds"]))))
+            # [17.5-T] actualizat la [17.5-Z14, AC378] (static/js/ecrane/firme.js, cheia «audit»): + cardul «Audit» -> 40 distincte
+            if len(c["toateIds"]) != 40 or len(set(c["toateIds"])) != 40:
+                rele.append("%s: %d carduri, %d distincte (așteptat 40 distincte)" % (nume, len(c["toateIds"]), len(set(c["toateIds"]))))
     if masuri["enter"] != "true" or masuri["spatiu"] != "false":
         rele.append("tastatura: după Enter aria-expanded=%s (așteptat true), după Spațiu %s (așteptat false)" % (masuri["enter"], masuri["spatiu"]))
     if not masuri["card_in_grup_deschis"]:
@@ -309,7 +314,8 @@ def test_pilot_X06(browser, monkeypatch):
     # o singură dată fiecare, fără scurtăturile vechi; «Termene» păstrează Control fiscal și Bilanț anual (F1, partidă dublă) / Control fiscal (F4, PFA)
     for nume in [k for k in masuri if k.startswith("distributie ")]:
         d = masuri[nume]
-        termene = ["fa-control", "fa-bilant"] if nume.startswith("distributie F1") else ["fa-control"]
+        # [17.5-T] actualizat la [17.5-Z14, AC378] (static/js/ecrane/firme.js, cheia «audit»): «Termene» la F1 = Control fiscal, Bilanț anual, Audit
+        termene = ["fa-control", "fa-bilant", "fa-audit"] if nume.startswith("distributie F1") else ["fa-control"]
         if not d.get("fereastra"):
             rele.append("%s: nicio fereastră deschisă" % nume)
         elif (d["zilnic"][-2:] != ["fa-declaratii", "fa-inchidere"] or d["termene"] != termene or d["declaratii"] != 1 or d["inchidere"] != 1

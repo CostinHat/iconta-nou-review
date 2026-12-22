@@ -313,6 +313,8 @@ def valideaza(conn, schema, f, corp, statut, primita_id=None):
                                       % ((contare.get("afirmatie") or {}).get("motiv") or "contarea a fost refuzată"))
         if _dec_ic:
             aic = _aic_pe_nota(conn, schema, fid_final, f, corp, contare["inregistrare_id"])
+            # [AC850] mesajul de după validare arată nota întreagă: și linia taxei (4426 = 4427 la plătitor; în cost, pe 446, la codul special)
+            contare = dict(contare, linii=list(contare.get("linii") or []) + aic.pop("linii", []))
         else:
             with conn.cursor() as cur:
                 cur.execute(f"UPDATE {schema}.inregistrari SET descriere = left(coalesce(descriere, '') || %s, 500) WHERE id = %s",
@@ -389,6 +391,10 @@ def _aic_pe_nota(conn, schema, fid, f, corp, nota_id):
                                    "erori_campuri": [{"camp": "pm-ic", "mesaj": "Cota liniilor trebuie să fie 0% la Da."}]})
     conturi = [(str(c or "").strip() or str(corp.get("cont") or "").strip()) for c in (corp.get("conturi") or [])] or [str(corp.get("cont") or "")]
     bunuri = [c[:1] in ("2", "3") for c in conturi]
+    natura = str(corp.get("natura_ic") or "").strip().lower()
+    if natura in ("bunuri", "servicii"):
+        # [AC850] natura aleasă de contabil (bun / serviciu) decide regimul, nu felul contului: un serviciu pe 6xx, un bun pe 3xx sau pe 6xx
+        bunuri = [natura == "bunuri"] * len(conturi)
     if any(bunuri) and not all(bunuri):
         raise _erori.DateInvalide({"mesaj": "Factura amestecă bunuri (conturi 2xx / 3xx) și servicii: înregistrează achiziția intracomunitară "
                                             "din «Achiziție intracomunitară» (Operațiuni), câte una pe fel.",
@@ -410,7 +416,8 @@ def _aic_pe_nota(conn, schema, fid, f, corp, nota_id):
         a, l, z = str(f["data_emitere"]).split("-")
         _repo_d301.insert_d301_operatiuni(cur, schema, int(a), int(l), 1 if axa == "bunuri" else 5, f["numar"], "%s.%s.%s" % (z, l, a),
                                           total, moneda or "RON", curs or 1, tva, tara, nr, f.get("tert_nume") or "", None, factura_id=fid)
-    return {"axa": axa, "tva": str(tva), "exigibilitate": str(exig)}
+    return {"axa": axa, "tva": str(tva), "exigibilitate": str(exig),
+            "linii": [{"debit": d, "credit": c, "suma": str(suma)} for d, c, suma in linii[1:]]}
 
 
 def din_fisa_furnizorului(tenant_id, corp, ctx):
@@ -443,7 +450,11 @@ def factura_primita_manuala(tenant_id, corp, ctx):
     if not str((corp or {}).get("cont") or "").strip():
         # [17.5-K57, AC787] antetul gol, toate liniile cu cont (verificat de `factura_din_formular`): documentul ia contul primei linii
         corp = dict(corp, cont=str(corp["conturi"][0]).strip())
-    cere_decizia_ic(f, corp)   # [17.5-K56, AC795] înaintea oricărei citiri lungi și a oricărei scrieri
+    if cere_decizia_ic(f, corp) is True and str(corp.get("natura_ic") or "").strip().lower() in ("bunuri", "servicii"):   # [17.5-K56, AC795] înaintea oricărei citiri lungi și a oricărei scrieri
+        # [AC850] la achiziția intracomunitară cu natura aleasă, factura furnizorului nu poartă TVA românească: cota de pe linie e cota taxei
+        # (taxare inversă / taxa pe 446 a codului special, calculată de aplicație pe baza facturii), nu TVA-ul documentului — liniile intră cu 0%
+        corp = dict(corp, linii=[dict(l, cota_tva="0") for l in (corp.get("linii") or [])])
+        f = factura_din_formular(corp)
     _uc_comun._schema_sau_404(ctx, tenant_id)
     _uc_comun._preincalzeste_cursul(f["moneda"], f["data_emitere"])   # [P5 val 3] descărcarea BNR, înainte de tranzacție
     statut = statut_furnizor(f)

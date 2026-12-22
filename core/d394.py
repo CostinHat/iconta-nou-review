@@ -1188,6 +1188,16 @@ def calcul_d394(prof, perioada, date, manual=None):
         "D394 %s cuprinde: parteneri plătitori de TVA din România — %d; neînregistrați în scopuri de TVA — %d; din UE — %d; "
         "din afara UE — %d; %s." % (_et_per, inf["nrCui1"], inf["nrCui2"], inf["nrCui3"], inf["nrCui4"],
                                     _cate(len(op1), "operațiune", "operațiuni")))
+    # [AC865] pasul 2 spune și bonurile fiscale (op2 Î1) din ACEEAȘI generare ca XML-ul: casele, bonurile, încasările și defalcarea lor
+    i1 = [o for o in (res.op2 or []) if o.get("tip_op2") == "I1"]
+    if i1:
+        _lei = lambda x: "{:,}".format(int(Decimal(str(x or 0)))).replace(",", ".")   # noqa: E731 — sumele D394 sunt în lei întregi (nume propriu: nu umbrește _int al modulului)
+        baza_i1 = sum((Decimal(str(o.get("baza" + c, 0) or 0)) for o in i1 for c in OP2_RUBRICI_NOMENCL.values()), Decimal(0))
+        tva_i1 = sum((Decimal(str(o.get("TVA" + c, 0) or 0)) for o in i1 for c in OP2_RUBRICI_NOMENCL.values()), Decimal(0))
+        res.sinteza.append("%s cu parteneri. Bonuri fiscale: %s, %s, încasări %s lei, din care bază %s lei și TVA %s lei."
+                           % (_cate(len(op1), "operațiune", "operațiuni"), _cate(sum(o["nrAMEF"] for o in i1), "AMEF", "AMEF"),
+                              _cate(sum(o["nrBF"] for o in i1), "bon", "bonuri"), _lei(sum(o["total"] for o in i1)), _lei(baza_i1),
+                              _lei(tva_i1)))
     return res
 
 

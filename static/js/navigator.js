@@ -130,7 +130,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
   function leagaAlegerea(zona) {
     const buton = zona.querySelector("button[data-schimba-firma]");
     if (buton) buton.addEventListener("click", async () => {
-      const m = await import("./ecrane/firme.js?v=79a603e9d4");
+      const m = await import("./ecrane/firme.js?v=756abb2c66");
       m.alegeFirmaDinBara(nav);
     });
   }
@@ -224,7 +224,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
         // [17.5-Z7, AC802] fereastra firmei cere înregistrarea ei întreagă (regimul contabil decide cardurile): se ia din lista firmelor contului,
         // ca la căutare (`cautare.js::firmaInLucruDinLista`); numele, id-ul și CUI-ul din bară nu ajung
         if (redeschide) redeschide.addEventListener("click", async () => {
-          const [m, t] = await Promise.all([import("./ecrane/firme.js?v=79a603e9d4"), firmaInLucruDinLista(nav)]);
+          const [m, t] = await Promise.all([import("./ecrane/firme.js?v=756abb2c66"), firmaInLucruDinLista(nav)]);
           if (t) m.deschideFirma(t, nav);
         });
       }
@@ -640,7 +640,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
       while (taiata() && zona.clientHeight < prag - 0.5 && (urm = urmatorul())) {
         mutat = true;
         urm.e.setAttribute("data-in-zona", "");   // marcă: ce a mutat `_noteInZona` (diagnostic; stilul nu se sprijină pe ea)
-        if (!urm.e.__acasa) urm.e.__acasa = { parinte: urm.e.parentElement, urmator: urm.e.nextSibling };   // [17.5-Q10, F011/F012] locul de unde a plecat (vezi `_readuAcasa`)
+        if (!urm.e.__acasa) urm.e.__acasa = { parinte: urm.e.parentElement, urmator: urm.e.nextSibling, precedent: urm.e.previousSibling };   // [17.5-Q10, F011/F012] locul de unde a plecat (vezi `_readuAcasa`)
         if (urm.dupa) zona.append(urm.e); else zona.prepend(urm.e);
         _marcheazaLantul(zona);
       }
@@ -751,6 +751,10 @@ export function creeazaNavigator(radacina, desktopRandator) {
         for (const e of mutate) {
           const a = e.__acasa;
           if (e.isConnected || !a || !a.parinte || !a.parinte.isConnected || !_corp.contains(a.parinte)) continue;
+          // [17.5-Z14, C470] vecinul de după el a ieșit și el din pagină fără să fi fost mutat în zonă: ecranul și-a redesenat locul (ex. `corp.innerHTML`
+          // la «Salvează fișa auditorului»), deci elementul e conținut vechi — readus, ar dubla controlul redesenat (două `#au-adauga-cerere`)
+          const plecat = (x) => x && !x.isConnected && !x.__acasa;
+          if (a.urmator ? plecat(a.urmator) : plecat(a.precedent)) continue;
           e.removeAttribute("data-in-zona");
           if (a.urmator && a.urmator.parentElement === a.parinte) a.parinte.insertBefore(e, a.urmator); else a.parinte.appendChild(e);
         }
@@ -1146,7 +1150,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             if (!Number.isFinite(tid)) { console.warn("[clopot] link jurnal malformat:", n.link); return; }
             try {
               const { api } = await import("./api.js?v=c840d2e2af");
-              const { ecranJurnal } = await import("./ecrane/firme.js?v=79a603e9d4");
+              const { ecranJurnal } = await import("./ecrane/firme.js?v=756abb2c66");
               const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tid);
               if (!t) { console.warn("[clopot] firma notificării nu e în lista ta:", tid); return; }
               window._navGlobal.acasa();

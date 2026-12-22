@@ -129,6 +129,28 @@ def refuz_dezabonare(catre):
     return ("adresa %s s-a dezabonat de la emailurile informative iConta.eu" % _dez.normalizeaza(catre)) if d else None
 
 
+import contextvars as _contextvars
+
+#: [AC730] De ce n-a plecat ultimul email încercat în contextul curent: textul pe care îl vede contabilul lângă adresă. Îl scrie numai
+#: `trimite_email_html`, pe calea care a refuzat; None = transportul n-a spus de ce.
+_MOTIV_ESEC = _contextvars.ContextVar("motiv_esec_email", default=None)
+
+
+def motiv_ultimului_esec():
+    """[AC730] Motivul ultimului eșec al lui `trimite_email_html` în acest context, sau None când transportul n-a comunicat unul."""
+    return _MOTIV_ESEC.get()
+
+
+def uita_motivul_esecului():
+    """[AC730] Șterge motivul reținut, înaintea unei noi încercări (un motiv vechi nu se lipește de altă adresă)."""
+    _MOTIV_ESEC.set(None)
+
+
+def _esec(motiv):
+    _MOTIV_ESEC.set(motiv)
+    return False
+
+
 #: [17.5-Q12, AC192] Domeniile rezervate pentru teste și documentație (RFC 2606, RFC 6761): `.test`, `.example`, `.invalid`, `.localhost` și numele
 #: însele, plus example.com / .net / .org — cu orice subdomeniu, indiferent de majuscule. Un email către ele NU încearcă niciun transport extern
 #: (Postmark, Brevo — nici ca rezervă); pe instanța de probă trece numai prin cutia de test (`ICONTA_EMAIL_CUTIE`).
@@ -161,7 +183,7 @@ def _in_cutia_de_test(director, catre, subiect, html, antete):
             json.dump({"catre": catre, "subiect": subiect, "html": html, "antete": antete}, f, ensure_ascii=False)
     except OSError as e:          # cutia care nu primește = emailul care n-a plecat (probele îl simulează așa: director needitabil)
         print("[email netrimis, cutia de test] %s -> %s: %s" % (subiect, catre, e))
-        return False
+        return _esec("cutia de probă a refuzat mesajul (%s)" % (e.strerror or type(e).__name__))
     return True
 
 
@@ -183,12 +205,13 @@ def trimite_email_html(catre, subiect, html, attachments=None, reply_to=None,
       invitații, resetarea parolei, linkul de logare, facturi, rapoarte) — fără dezabonare și fără plafonul de alerte. intern=True folosește plafonul global. Lista celor
       informative e închisă: core/dezabonare.py, gard core/test_dezabonare.py."""
     antete = {}
+    _MOTIV_ESEC.set(None)
     if informativ:
         from core import dezabonare as _dez
         motiv = refuz_dezabonare(catre)
         if motiv:
             print("[email netrimis, %s] %s -> %s" % (motiv, subiect, catre), flush=True)
-            return False
+            return _esec(motiv)
         html = html + _dez.subsol_html(catre)
         antete = _dez.antete(catre)
     if intern:
@@ -199,10 +222,10 @@ def trimite_email_html(catre, subiect, html, attachments=None, reply_to=None,
         return _in_cutia_de_test(cutie, catre, subiect, html, antete)
     if adresa_rezervata(catre):   # [17.5-Q12, AC192] înaintea oricărui transport extern, și a rezervei
         print("[email netrimis, domeniu rezervat de test: %s] %s" % (_domeniu(catre), subiect), flush=True)
-        return False
+        return _esec("adresa are un domeniu rezervat pentru teste (%s), deci mesajul nu pleacă" % _domeniu(catre))
     brevo_key = cfg("BREVO_API_KEY")
     if informativ and not brevo_key:
-        return False
+        return _esec("trimiterea mesajelor informative nu este configurată pe server")
     import json
     import urllib.request
     corp = {
@@ -231,10 +254,10 @@ def trimite_email_html(catre, subiect, html, attachments=None, reply_to=None,
         headers={"api-key": brevo_key, "content-type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=15) as r:
-            return r.status in (200, 201)
+            return r.status in (200, 201) or _esec("furnizorul de e-mail a răspuns cu codul %s" % r.status)
     except Exception as e:
         print("[email esuat Brevo] %s -> %s: %s" % (subiect, catre, e))
-        return False
+        return _esec("furnizorul de e-mail a refuzat mesajul (%s)" % e)
 
 
 def trimite_email_html_sau_semnaleaza(eticheta, catre, subiect, html, alerta=False, **k):

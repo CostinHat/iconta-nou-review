@@ -411,7 +411,8 @@ def lista(conn, schema, status=None):
         ids = set()
         for l in linii:
             for a in (l.get("alocari") or {}).get("alocari", []):
-                ids.add(a["factura_id"])
+                if a.get("factura_id") is not None:   # [AC868] alocările decontării POS poartă nota (inregistrare_id), nu factura
+                    ids.add(a["factura_id"])
         facturi = {}
         if ids:
             cur.execute(f"""SELECT id, numar, serie, data_emitere, tert_nume, tert_cui,
@@ -445,7 +446,14 @@ def lista(conn, schema, status=None):
                 if r["inregistrare_id"] not in activa and (str(r["cont_debit"]).startswith("512") or str(r["cont_credit"]).startswith("512")):
                     activa[r["inregistrare_id"]] = {"debit": r["cont_debit"], "credit": r["cont_credit"]}
         from core import conturi_bancare as _cbk
+        _legate = _note_legate(cur, schema) if any(l["status"] == "nou" for l in linii) else set()
         for l in linii:
+            if l["status"] == "nou":
+                # [AC861] nota deja înregistrată pe care o acoperă linia; [AC868] notele raportului Z ale decontării POS
+                l["note_existente"] = note_existente(cur, schema, l, _legate)
+                np_ = l.get("nota_propusa") or {}
+                if l["tip"] == "incasare" and str(np_.get("credit") or "").split(".")[0] == "5125":
+                    l["note_pos"] = note_pos(cur, schema, l, _legate)
             _ids = (l.get("alocari") or {}).get("inregistrari_ids") or []
             l["nota_activa"] = activa.get(_ids[0]) if l["status"] == "contat" and len(_ids) == 1 else None
             l["suma"] = str(l["suma"])
@@ -459,7 +467,7 @@ def lista(conn, schema, status=None):
             if al.get("motiv"):
                 al["motiv"] = motiv_pe_romaneste(al["motiv"])
             for a in (l.get("alocari") or {}).get("alocari", []):
-                f = facturi.get(a["factura_id"])
+                f = facturi.get(a.get("factura_id"))
                 if f:
                     a["factura"] = {"numar": f["numar"], "serie": f["serie"],
                                     "data": str(f["data_emitere"]),
@@ -740,6 +748,244 @@ def corecteaza(conn, schema, tenant_id, linie_id, user_id, cont=None, partener=N
     return {"inregistrari": create, "nota": "%s=%s" % (cd, cc),
             "mesaj": ("Nota a fost corectată pe %s = %s." % (cd, cc)) if fel == "nota_ciorna_modificata" else
             ("Nota validată a rămas neschimbată: s-au scris stornarea ei și nota corectă %s = %s, de validat." % (cd, cc))}
+
+
+# ── [AC861] Încasarea / plata deja înregistrată printr-o notă (Operațiuni ONG, nota manuală) ─────────────────────────────────────────────
+# Linia nouă a extrasului care corespunde unei note existente (același cont de bancă 512x pe latura încasării / plății, aceeași sumă, data în
+# fereastra de 5 zile) nu se mai contează: se ASOCIAZĂ notei, fără o a doua notă. La mai multe note posibile contabilul alege. Legătura stă
+# structurat în `extras_linii.alocari` (`inregistrari_ids`: exact nota aleasă), în aceeași tranzacție; reimportul nu o schimbă.
+FEREASTRA_ASOCIERE_ZILE = 5
+
+
+def _note_legate(cur, schema):
+    cur.execute(f"SELECT alocari FROM {schema}.extras_linii WHERE alocari IS NOT NULL")
+    out = set()
+    for r in cur.fetchall():
+        al = r["alocari"] if isinstance(r, dict) else r[0]
+        for i in ((al or {}).get("inregistrari_ids") or []):
+            try:
+                out.add(int(i))
+            except (TypeError, ValueError):
+                pass
+        for a in ((al or {}).get("alocari") or []):
+            if isinstance(a, dict) and a.get("inregistrare_id") is not None:
+                out.add(int(a["inregistrare_id"]))
+    return out
+
+
+def note_existente(cur, schema, l, legate=None):
+    """[AC861] Notele existente (validate sau ciorne, nescrise din Bancă) pe care le poate acoperi linia `l` a extrasului: [{id, data,
+    document, descriere, debit, credit, suma}]. Numai citire."""
+    import datetime as _dtn
+    legate = _note_legate(cur, schema) if legate is None else legate
+    data = _dtn.date.fromisoformat(str(l["data"])[:10])
+    latura = "l.cont_debit" if l["tip"] == "incasare" else "l.cont_credit"
+    cur.execute(f"""SELECT i.id, i.data, i.document_ref, i.descriere, l.cont_debit, l.cont_credit, l.suma
+                      FROM {schema}.inregistrari i JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
+                     WHERE split_part({latura}, '.', 1) IN ('5121', '5124') AND l.suma = %s AND i.data BETWEEN %s AND %s
+                       AND COALESCE(i.sursa, '') <> 'banca' AND i.status IN ('validata', 'ciorna')
+                     ORDER BY i.data, i.id""", (abs(Decimal(str(l["suma"]))), data - _dtn.timedelta(days=FEREASTRA_ASOCIERE_ZILE),
+                                                 data + _dtn.timedelta(days=FEREASTRA_ASOCIERE_ZILE)))
+    return [{"id": r["id"], "data": str(r["data"]), "document": r["document_ref"], "descriere": r["descriere"], "debit": r["cont_debit"],
+             "credit": r["cont_credit"], "suma": str(r["suma"])} for r in cur.fetchall() if r["id"] not in legate]
+
+
+def asociaza_nota(conn, schema, tenant_id, linie_id, user_id, nota_id):
+    """[AC861] Leagă linia nouă a extrasului de nota existentă aleasă, fără o a doua notă. -> {inregistrari: [], asociata, mesaj} / {eroare}."""
+    try:
+        nota_id = int(nota_id)
+    except (TypeError, ValueError):
+        return {"eroare": "Alege nota existentă din listă."}
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        l = _linie_cu_cont(cur, schema, linie_id, blocheaza=True)
+        if not l:
+            return None
+        if l["status"] != "nou":
+            return {"eroare": "Linia nu mai e nouă: a fost deja contată, asociată sau pusă deoparte."}
+        cand = {c["id"]: c for c in note_existente(cur, schema, l)}
+        if nota_id not in cand:
+            return {"eroare": "Nota aleasă nu corespunde liniei (contul băncii, suma, data) sau e deja legată de altă linie de extras."}
+        c = cand[nota_id]
+        al = dict(l.get("alocari") or {})
+        al["inregistrari_ids"] = [nota_id]
+        al["asociata"] = {"nota_id": nota_id, "document": c["document"]}
+        al["nota_contata"] = {"debit": c["debit"], "credit": c["credit"]}
+        cur.execute(f"UPDATE {schema}.extras_linii SET status = 'contat', alocari = %s WHERE id = %s", (json.dumps(al, default=str), linie_id))
+        cur.execute("INSERT INTO public.audit_log (user_id, tenant_id, actiune, entitate, entitate_id, detalii) VALUES (%s,%s,%s,%s,%s,%s)",
+                    (user_id, tenant_id, "asociere_nota_banca", "extras_linie", linie_id, json.dumps(dict(nota=nota_id), ensure_ascii=False)))
+    return {"inregistrari": [], "asociata": nota_id,
+            "mesaj": "Linia e asociată notei existente%s: nicio notă nouă." % ((" (" + c["document"] + ")") if c.get("document") else "")}
+
+
+# ── [AC868] Decontarea POS: o linie a extrasului, împărțită între vânzări și bacșiș ─────────────────────────────────────────────────────────
+# Încasarea decontării cardurilor (5121 = 5125) poate cuprinde și bacșișul încasat prin POS (5121 = 461, OMFP 1802/2014). Contabilul împarte suma
+# liniei; totalul trebuie să fie exact suma extrasului (altfel refuz, nimic scris). Rezultatul: O singură notă cu două linii, legată de linia
+# extrasului (`inregistrari_ids`) și, prin `alocari`, de notele anterioare ale raportului Z (rolul «vanzari» pe 5125, «bacsis» pe 461).
+def note_pos(cur, schema, l, legate=None):
+    """[AC868] Notele raportului Z de decontat: {"vanzari": [{id, suma, data}], "bacsis": [...]}, nelegate de alte linii de extras."""
+    import datetime as _dtn
+    legate = _note_legate(cur, schema) if legate is None else legate
+    data = _dtn.date.fromisoformat(str(l["data"])[:10])
+    out = {}
+    for rol, deb, cre in (("vanzari", "5125", None), ("bacsis", "461", "462")):
+        cur.execute(f"""SELECT i.id, i.data, l.suma FROM {schema}.inregistrari i JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
+                         WHERE split_part(l.cont_debit, '.', 1) = %s AND (%s::text IS NULL OR split_part(l.cont_credit, '.', 1) = %s)
+                           AND i.data BETWEEN %s AND %s AND i.status IN ('validata', 'ciorna') ORDER BY i.data, i.id""",
+                    (deb, cre, cre, data - _dtn.timedelta(days=31), data))
+        out[rol] = [{"id": r["id"], "suma": str(r["suma"]), "data": str(r["data"])} for r in cur.fetchall() if r["id"] not in legate]
+    return out
+
+
+def decontare_pos(conn, schema, tenant_id, linie_id, user_id, vanzari, bacsis):
+    """[AC868] -> {inregistrari, mesaj} / {eroare}. Totalul greșit se refuză înaintea oricărei scrieri."""
+    from core import pdf_util as _pu
+    try:
+        v = Decimal(str(vanzari).replace(",", ".")).quantize(Decimal("0.01"))
+        b = Decimal(str(bacsis or 0).replace(",", ".")).quantize(Decimal("0.01"))
+    except Exception:  # noqa: BLE001 — textul care nu e sumă
+        return {"eroare": "Scrie suma vânzărilor și pe cea a bacșișului (în lei)."}
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        l = _linie_cu_cont(cur, schema, linie_id, blocheaza=True)
+        if not l:
+            return None
+        if l["status"] != "nou" or l["tip"] != "incasare":
+            return {"eroare": "Se împarte numai o încasare nouă a extrasului (decontarea POS)."}
+        total = Decimal(str(l["suma"])).quantize(Decimal("0.01"))
+        if v < 0 or b < 0 or v + b != total:
+            return {"eroare": "Suma împărțirii nu e suma extrasului: vânzări %s + bacșiș %s = %s lei, extrasul are %s lei (diferență %s lei). "
+                              "Corectează sumele; nimic nu s-a scris." % (_pu.bani(v), _pu.bani(b), _pu.bani(v + b), _pu.bani(total),
+                                                                          _pu.bani(total - v - b))}
+        from core import contare_facturi as _cf
+        if _cf.luna_blocata(cur, schema, l["data"]):
+            return {"eroare": "Luna extrasului (%s) e blocată: redeschide-o, cu motiv, înainte de decontare." % str(l["data"])[:7]}
+        cand = note_pos(cur, schema, l)
+        def _nota_pentru(rol, suma):
+            return next((c["id"] for c in cand.get(rol, []) if Decimal(c["suma"]) == suma), None)
+        legaturi = []
+        for rol, suma in (("vanzari", v), ("bacsis", b)):
+            if suma == 0:
+                continue
+            nid = _nota_pentru(rol, suma)
+            if nid is None:
+                return {"eroare": "Nu găsesc nota raportului Z pentru %s de %s lei (%s): înregistrează întâi raportul Z, apoi decontarea."
+                                  % ("vânzări" if rol == "vanzari" else "bacșiș", _pu.bani(suma),
+                                     "5125 = 701/707" if rol == "vanzari" else "461 = 462")}
+            legaturi.append({"inregistrare_id": nid, "suma": str(suma), "rol": rol})
+        banca = l.get("cont_bancar") or _cont_banca(l["valuta"])
+        doc = ("Extras bancar %s din %s" % (l["fisier_sursa"], _pu.data_ro(l["data"])) if l.get("fisier_sursa")
+               else "Extras bancar din %s" % _pu.data_ro(l["data"]))
+        cur.execute(f"""INSERT INTO {schema}.inregistrari (data, descriere, sursa, status, document_ref)
+                        VALUES (%s,%s,'banca','ciorna',%s) RETURNING id""",
+                    (l["data"], ("Decontare POS: vânzări %s, bacșiș %s — %s" % (_pu.bani(v), _pu.bani(b), l["descriere"] or ""))[:200], doc))
+        iid = cur.fetchone()["id"]
+        for cont, suma in (("5125", v), ("461", b)):
+            if suma:
+                cur.execute(f"INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma) VALUES (%s,%s,%s,%s)",
+                            (iid, banca, cont, suma))
+        al = dict(l.get("alocari") or {})
+        al.update({"inregistrari_ids": [iid], "alocari": legaturi, "decontare_pos": {"vanzari": str(v), "bacsis": str(b)},
+                   "nota_contata": {"debit": banca, "credit": "5125"}})
+        cur.execute(f"UPDATE {schema}.extras_linii SET status = 'contat', alocari = %s WHERE id = %s", (json.dumps(al, default=str), linie_id))
+    return {"inregistrari": [iid], "nota": "%s=5125; %s=461" % (banca, banca),
+            "mesaj": "Decontarea POS e contată: %s lei vânzări (5121 = 5125) și %s lei bacșiș (5121 = 461), o singură notă." % (_pu.bani(v), _pu.bani(b))}
+
+
+# ── [AC845] Schimbarea facturii alocate unei încasări / plăți contate ───────────────────────────────────────────────────────────────────
+# Contabilul a alocat linia altei facturi decât cea plătită (chiar cu același partener și pe același 4111 / 401). Corectarea mută alocarea și
+# exigibilitatea TVA la încasare (4428) pe factura aleasă, în aceeași tranzacție: nota ciornă se corectează pe loc; nota validată nu se
+# atinge (OMFP 1802/2014 pct. 69) — se scriu, validate, stornarea ei (legată de factura veche) și nota nouă (legată de factura aleasă).
+# Luna blocată refuză fără nicio scriere; a doua cerere pentru aceeași factură nu mai scrie nimic.
+def realoca_factura(conn, schema, tenant_id, linie_id, user_id, factura_id, poate_debloca=True):
+    """-> {inregistrari, mesaj} sau {eroare, deja?}. `poate_debloca`: contul care cere are dreptul de a redeschide luna (administratorul
+    cabinetului); altfel refuzul lunii blocate spune că luna o deblochează administratorul."""
+    from core import contare_facturi as _cf, tva_incasare as _tv, jurnal_api as _j
+    from core import pdf_util as _pu
+    try:
+        factura_id = int(factura_id)
+    except (TypeError, ValueError):
+        return {"eroare": "Alege factura căreia îi aparține încasarea."}
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        l = _linie_cu_cont(cur, schema, linie_id, blocheaza=True)
+        if not l:
+            return None
+        al = dict(l.get("alocari") or {})
+        aloc, ids = al.get("alocari") or [], al.get("inregistrari_ids") or []
+        if l["status"] != "contat" or len(aloc) != 1 or len(ids) != 1:
+            return {"eroare": "Factura se schimbă numai pe o linie contată pe o singură factură, cu o singură notă."}
+        vechea, suma = int(aloc[0]["factura_id"]), Decimal(str(aloc[0]["suma"]))
+        if factura_id == vechea:
+            return {"eroare": "Linia e deja alocată acestei facturi: nimic de schimbat.", "deja": True}
+        directie = "emisa" if l["tip"] == "incasare" else "primita"
+        cur.execute(f"""SELECT id, serie, numar, tert_cui, tert_nume FROM {schema}.facturi WHERE id = %s AND directie = %s
+                         AND storno_din_id IS NULL AND COALESCE(status, 'emisa') NOT IN ('ciorna', 'anulata')""", (factura_id, directie))
+        f = cur.fetchone()
+        if not f:
+            return {"eroare": "Factura aleasă nu e o factură %s a firmei, emisă și neanulată." % ("emisă" if directie == "emisa" else "primită")}
+        nid = int(ids[0])
+        cur.execute(f"SELECT id, data, status, descriere, document_ref FROM {schema}.inregistrari WHERE id = %s", (nid,))
+        n = cur.fetchone()
+        if not n:
+            return {"eroare": "Nota liniei nu mai există în Registrul jurnal."}
+        if _cf.luna_blocata(cur, schema, n["data"]):
+            if poate_debloca:
+                return {"eroare": "Luna notei (%s) e blocată: factura alocată nu se mai schimbă. Redeschide luna, cu motiv, apoi schimbă factura."
+                                  % n["data"].strftime("%m/%Y")}
+            return {"eroare": "Luna notei (%s) e blocată: factura alocată nu se mai schimbă. Luna o deblochează administratorul cabinetului "
+                              "(redeschiderea, cu motiv); după deblocare confirmi factura aleasă din același formular." % n["data"].strftime("%m/%Y")}
+        cur.execute(f"SELECT id, cont_debit, cont_credit, suma, partener_cui, partener_nume FROM {schema}.inregistrari_linii "
+                    "WHERE inregistrare_id = %s ORDER BY id", (nid,))
+        linii = cur.fetchall()
+        banca = l.get("cont_bancar") or _cont_banca(l["valuta"])
+        princ = next((x for x in linii if str(x["cont_debit"]).startswith("512") or str(x["cont_credit"]).startswith("512")), None)
+        if princ is None:
+            return {"eroare": "Nota liniei nu are rândul băncii: se corectează în Registrul jurnal."}
+        p_cui, p_nume = _partener_facturii(cur, schema, factura_id)
+        tva_noua = _tv.linii_la_incasare(cur, schema, factura_id, suma)
+        nr_f = ((f["serie"] or "") + " " + f["numar"]).strip()
+        if n["status"] != "validata":
+            cur.execute(f"UPDATE {schema}.inregistrari SET factura_id = %s WHERE id = %s", (factura_id, nid))
+            cur.execute(f"UPDATE {schema}.inregistrari_linii SET partener_cui = %s, partener_nume = %s WHERE id = %s", (p_cui, p_nume, princ["id"]))
+            cur.execute(f"DELETE FROM {schema}.inregistrari_linii WHERE inregistrare_id = %s AND id <> %s", (nid, princ["id"]))
+            for _d, _c, _s in tva_noua:
+                cur.execute(f"INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma) VALUES (%s,%s,%s,%s)",
+                            (nid, _d, _c, _s))
+            create, fel = [nid], "nota_ciorna_realocata"
+        else:
+            cur.execute(f"""INSERT INTO {schema}.inregistrari (data, factura_id, descriere, sursa, status, document_ref)
+                            VALUES (%s,%s,%s,'banca','ciorna',%s) RETURNING id""",
+                        (n["data"], vechea, ("Stornare: " + (n["descriere"] or ""))[:200], n["document_ref"]))
+            sid = cur.fetchone()["id"]
+            for x in linii:
+                cur.execute(f"""INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, partener_cui, partener_nume)
+                                VALUES (%s,%s,%s,%s,%s,%s)""", (sid, x["cont_debit"], x["cont_credit"], -Decimal(str(x["suma"])),
+                                                                 x["partener_cui"], x["partener_nume"]))
+            cur.execute(f"""INSERT INTO {schema}.inregistrari (data, factura_id, descriere, sursa, status, document_ref)
+                            VALUES (%s,%s,%s,'banca','ciorna',%s) RETURNING id""",
+                        (n["data"], factura_id, ("Corectură: încasarea e a facturii %s — %s" % (nr_f, n["descriere"] or ""))[:200],
+                         n["document_ref"]))
+            nn = cur.fetchone()["id"]
+            cur.execute(f"""INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, partener_cui, partener_nume)
+                            VALUES (%s,%s,%s,%s,%s,%s)""", (nn, princ["cont_debit"], princ["cont_credit"], Decimal(str(princ["suma"])), p_cui, p_nume))
+            for _d, _c, _s in tva_noua:
+                cur.execute(f"INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma) VALUES (%s,%s,%s,%s)",
+                            (nn, _d, _c, _s))
+            create, fel = [sid, nn], "nota_validata_stornata_si_realocata"
+        al["alocari"] = [{"factura_id": factura_id, "suma": str(suma)}]
+        al["inregistrari_ids"] = [create[-1]]
+        al.setdefault("realocari", []).append({"de_la": vechea, "la": factura_id, "note": create})
+        cur.execute(f"UPDATE {schema}.extras_linii SET alocari = %s WHERE id = %s", (json.dumps(al, default=str), linie_id))
+        cur.execute("INSERT INTO public.audit_log (user_id, tenant_id, actiune, entitate, entitate_id, detalii) VALUES (%s,%s,%s,%s,%s,%s)",
+                    (user_id, tenant_id, "realocare_factura_banca", "extras_linie", linie_id, json.dumps(dict(
+                        fel=fel, nota=nid, note_noi=create, factura_veche=vechea, factura_noua=factura_id, suma=str(suma)), ensure_ascii=False)))
+    if fel == "nota_validata_stornata_si_realocata":
+        for x in create:
+            r = _j.valideaza(conn, schema, x)
+            if not r or r.get("eroare"):
+                raise ValueError("Nota %s a realocării nu s-a putut valida: %s" % (x, (r or {}).get("eroare") or "notă inexistentă"))
+    return {"inregistrari": create, "factura": nr_f,
+            "mesaj": ("Încasarea de %s lei e acum a facturii %s: " % (_pu.bani(suma), nr_f))
+                     + ("nota ciornă s-a corectat pe loc." if fel == "nota_ciorna_realocata" else
+                        "nota validată a rămas neschimbată; s-au scris și validat stornarea ei și nota nouă, cu exigibilitatea TVA mutată pe factura aleasă.")}
 
 
 # ── [17.5-K62, AC886] Plata cu cardul fără document justificativ ─────────────────────────────────────────────────────────────────────

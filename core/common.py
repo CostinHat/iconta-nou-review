@@ -769,6 +769,12 @@ COTE = {
         (date(2026, 3, 1), Decimal("5000000"), Temei("OUG", 8, 2026, art="282", alin="3", lit="a", data_in="2026-03-01", verificat_la="2026-08-07", de_cine="Code/Costin", nivel_sursa="MO", url="anaf_surse/oug_8_2026.html", text_citat="art.282 alin.(3) lit.a) CF: Plafonul pentru aplicarea sistemului TVA la incasare este de 5.000.000 lei, in perioada 1 martie-31 decembrie 2026")),
         (date(2021, 1, 1), Decimal("4500000"), Temei("Legea", 296, 2020, data_in="2021-01-01", verificat_la="2026-08-09", de_cine="Code/Costin", nivel_sursa="MO", url="anaf_surse/legea_296_2020_consolidat.html", text_citat="Legea 296/2020 (modifica CF): a caror cifra de afaceri in anul calendaristic precedent nu a depasit plafonul de 4.500.000 lei (TVA la incasare)", lant_acte="Legea 296/2020 (MO 1269/21.12.2020) majoreaza plafonul TVA la incasare 2.250.000->4.500.000 de la 01.01.2021; ramas 4,5M pana la OUG 8/2026 (5M de la 01.03.2026). Confirmat secundar - CF consolidat a inlocuit tier-ul la OUG 8/2026")),
     ],
+    # [AC848] plafonul regimului special de scutire (CF art.310 alin.(1)): cifra de afaceri anuală a micii întreprinderi, verificată în corpus
+    # (anaf_surse/cod_fiscal_227_2015_consolidat.txt, rândul 7785: 395.000 lei de la 01.09.2025, OG 22/2025). Valoarea dinainte nu e în corpus:
+    # pentru o dată anterioară `cota` refuză motivat (nu se presupune un plafon).
+    "plafon_scutire_tva": [
+        (date(2025, 9, 1), Decimal("395000"), Temei("OG", 22, 2025, art="310", alin="1", data_in="2025-09-01", verificat_la="2026-12-22", de_cine="Code", nivel_sursa="MO", url="anaf_surse/cod_fiscal_227_2015_consolidat.txt", text_citat="CF art.310 alin.(1): persoana impozabilă ... a cărei cifră de afaceri anuală, declarată sau realizată, nu depășește plafonul de 395.000 lei, poate aplica scutirea de taxă (regim special de scutire); modificat de OG 22/2025 (MO 806/29.08.2025), de la 01.09.2025")),
+    ],
     "plafon_mijloc_fix": [
         (date(2026, 1, 1), Decimal("5000"), Temei("OUG", 8, 2026, art="28", alin="2", lit="b", data_in="2026-01-01", verificat_la="2026-09-25", de_cine="Code/Costin", nivel_sursa="MO", url="anaf_surse/oug_8_2026.html", text_citat="art.28 alin.(2) lit.b) CF: la data intrarii in patrimoniul contribuabilului, are o valoare fiscala egala sau mai mare decat suma de 5.000 lei; aceasta limita se actualizata anual, in functie de indicele de inflatie, prin hotarare a Guvernului", lant_acte="DATA APLICARII 01.01.2026: OUG 8/2026 art. 10 alin. (2) prevede ca art. 6 pct. 1-14 (pct. 7 = pragul MF, CF art. 28 alin. 2 lit. b) se aplica INCEPAND CU ANUL FISCAL 2026 (anaf_surse/oug_8_2026.txt: «Prevederile art. 6 pct. 1-14 se aplica incepand cu anul fiscal 2026»). Corectie 25.09.2026: registrul scria 25-02-2026 (data modificarii textului), confundata cu data aplicarii; marcajul de consolidare din CF spune «(la 25-02-2026, Litera b), Alineatul (2), Articolul 28 ... a fost modificata de Punctul 7., Articolul 6 din OUG 8/2026)». Anterior 2.500 lei (HG 276/2013). Mijloacele fixe existente la 31.12.2025 cu valoare 2.500-5.000 se amortizeaza pe durata ramasa (CF art. 45 alin. 21^3) - NU se reclasifica")),
         (date(2015, 1, 1), Decimal("2500"), Temei("HG", 276, 2013, data_in="2015-01-01", verificat_la="2026-08-09", de_cine="Code/Costin", nivel_sursa="MO", url="anaf_surse/hg_276_2013.html", text_citat="HG 276/2013: valoarea de intrare a mijloacelor fixe (Legea 15/1994) este de 2.500 lei (MO 313/30.05.2013); CF art.28 trimite la HG. Corectie temei: era citat Legea 227/2015")),
@@ -925,6 +931,7 @@ ETICHETE_COTE = {
     "impozit_dividend_pj": "Cota impozit pe dividendele plătite unei persoane juridice române (CF art.43 alin.2)",
     "vouchere_vacanta_salarii_minime": "Plafonul anual al voucherelor de vacanță, în salarii minime brute (angajator privat)",
     "plafon_tva_incasare": "Plafonul TVA la încasare",
+    "plafon_scutire_tva": "Plafonul regimului special de scutire de TVA (CF art.310 alin.(1))",
     "plafon_mijloc_fix": "Plafonul de încadrare ca mijloc fix",
     "plafon_sold_casa": "Plafonul soldului de casă",
     "plafon_avans_decontare": "Plafonul avansului de decontare",

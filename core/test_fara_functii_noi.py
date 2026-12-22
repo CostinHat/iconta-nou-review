@@ -98,6 +98,33 @@ EXCEPTII = {
     "F290": "805", "LIVE F290": "805",
     "F291": "805", "LIVE F291": "805",
     "GET /tenants/{tenant_id}/ciorne-formular/{formular}": "495",
+    # [17.5-Z14, AC888 = 809] rutele intrate fără excepție înaintea lui E 23f9f2d2 (garda era roșie pe E): câte o cheie, cu lotul care a introdus-o;
+    # referința și amprenta ei rămân neschimbate. 17.5-A4 (64055da1, AC656): politica de confidențialitate publică.
+    "GET /public/confidentialitate": "809",
+    # 17.5-K54 (9d3a2a00, AC713 / inventarul meniului): scoaterea unui bon din lucru
+    "POST /tenants/{tenant_id}/bonuri/{bon_id}/scoate": "809",
+    # 17.5-K60 (c47edde0, AC831–AC838, AC856, AC841–AC843, AC858, AC866): balanța pe parteneri, reatribuirea contului bancar, stornarea notei
+    # din registru (citirea, confirmarea și scrierea) și ultimul contract al salariatului
+    "GET /tenants/{tenant_id}/balanta-parteneri": "809",
+    "GET /tenants/{tenant_id}/banca/conturi/{cont_id}/reatribuire": "809",
+    "POST /tenants/{tenant_id}/banca/conturi/{cont_id}/reatribuie": "809",
+    "GET /tenants/{tenant_id}/jurnal/{nota_id}/storno": "809",
+    "POST /tenants/{tenant_id}/jurnal/{nota_id}/confirma-storno": "809",
+    "POST /tenants/{tenant_id}/jurnal/{nota_id}/storneaza": "809",
+    "GET /tenants/{tenant_id}/salariati-ultimul-contract": "809",
+    # [17.5-Z14, AC378 = 810] cardul «Audit» al firmei: ID nou LIVE (F292) și rutele lui nominale
+    "F292": "810", "LIVE F292": "810",
+    "GET /tenants/{tenant_id}/audit": "810",
+    "PUT /tenants/{tenant_id}/audit/fise/{exercitiu}": "810",
+    "POST /tenants/{tenant_id}/audit/cereri": "810",
+    "POST /tenants/{tenant_id}/audit/cereri/{cerere_id}/stare": "810",
+    "GET /tenants/{tenant_id}/audit/dosar": "810",
+    # [17.5-Z14, AC613 = 811] D406 Active anual din selectorul de declarații: F036 trece în LIVE după recepția integrală
+    "POST /tenants/{tenant_id}/d406/active-anual": "811",   # F036 e deja «live» în referință (scripts/rute_inainte_de_pilot.txt)
+    # [17.5-Z14, AC614 = 812] D406 Stocuri la cererea ANAF din selectorul de declarații: F037 trece în LIVE după recepția integrală
+    "POST /tenants/{tenant_id}/d406/stocuri-cerere": "812",   # F037 e deja «live» în referință
+    # [17.5-Z14, AC857 = 813] entitatea fără scop patrimonial: activitatea liniei de cheltuieli din Registrul jurnal
+    "POST /tenants/{tenant_id}/jurnal/linii/{linie_id}/activitate": "813",
     "PUT /tenants/{tenant_id}/ciorne-formular/{formular}": "495",
     "DELETE /tenants/{tenant_id}/ciorne-formular/{formular}": "495",
     # [lotul 12, C139] raportul Z importat greșit (ciornă) n-avea niciun drum de ștergere: jurnalul trimite nota Z-ului la ecranul Raport Z

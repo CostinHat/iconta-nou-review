@@ -2,7 +2,8 @@
 // Landing: panou status ANAF (semafor + scadente) sus + carduri de navigatie.
 import { api, ALEGE, dataRo, arataMesaj, confirmaCaseta, deschideLupa, esc, bani, CULORI_CARD, semnAjutor, descarca, cate, refuzPeRand, atributeInactiv, micsoreazaImaginea } from "../api.js?v=c840d2e2af";  /* generalizare_zi_v1 */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
-import { randeazaFacturi, monedaScrisa } from "./facturi_ecran.js?v=c4b491e2a0";  // [p116_facturi_modul]; [lotul 13, 559] moneda scrisă ca în Scadențar
+import { randeazaFacturi, monedaScrisa } from "./facturi_ecran.js?v=15223f1224";  // [p116_facturi_modul]; [lotul 13, 559] moneda scrisă ca în Scadențar
+import { rezultatTrimiteri } from "./recomanda.js?v=30bb21a66a";   // [AC730] rezultatul trimiterii pe adresă, același ca la cabinet
 
 const SVG = (d, c) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
@@ -450,9 +451,7 @@ async function ecranRecomanda(corp, nav) {
       const r = await api.post("/portal/recomanda", { emails });
       const rez = (r && r.rezultate) || [];
       bTr.disabled = false; bTr.textContent = "Trimite recomandarea";
-      zona.innerHTML = rez.map((x) =>
-        `<div class="pf-frand"><div class="pf-frand-text ${x.stare === "trimis" ? "msg-ok" : "msg-eroare"}">${esc(x.email)} — ${x.stare === "trimis" ? "trimis" : x.stare === "dezabonat" ? "nu s-a trimis: adresa s-a dezabonat de la recomandări" : "eșuat"}</div></div>`
-      ).join("");
+      rezultatTrimiteri(zona, rez);   // [AC730] același rezultat pe adresă ca la cabinet
     } catch {
       bTr.disabled = false; bTr.textContent = "Trimite recomandarea";
       zona.innerHTML = `<p class="msg-eroare">A apărut o eroare. Încearcă din nou.</p>`;

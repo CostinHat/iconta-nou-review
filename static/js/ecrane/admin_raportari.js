@@ -8,7 +8,7 @@
 // firului (capturi si exporturi) se arata si se descarca prin ruta autentificata, nu din /static.
 
 import { api, semnAjutor, esc, refuzPeRand, cate, arataMesaj, ALEGE } from "../api.js?v=c840d2e2af";
-import { fisiereHTML, legaFisiere } from "./raporteaza.js?v=d17e3dd06e";
+import { fisiereHTML, legaFisiere } from "./raporteaza.js?v=caad58985c";
 
 const LUNI = ["ian.","feb.","mar.","apr.","mai","iun.",
               "iul.","aug.","sep.","oct.","noi.","dec."];

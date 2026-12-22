@@ -6,6 +6,7 @@ import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { api, semnAjutor, ultimaCerere, arataMesaj, dataRo, ICOANE, CULORI_CARD, esc, focusFaraSalt, cate, refuzPeRand, confirmaCaseta, inactiv, activ } from "../api.js?v=c840d2e2af";
 import { randeazaAdminRaportari } from "./admin_raportari.js?v=529e9a528d";
 import { randeazaAdminActivitate } from "./admin_activitate.js?v=d632a1b781";
+import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=751930ad7f";   // [AC457] jurnalul acțiunilor, în Panou Admin
 import { randeazaAdminSanatate } from "./admin_sanatate.js?v=5ca3b1cd8f";
 import { randeazaAdminAnalytics, marcheazaSesiuneInterna } from "./admin_analytics.js?v=225e8b7459";
 import { numeDeSalut } from "./salut.js?v=11b536ae17";
@@ -27,6 +28,11 @@ const DEF = [
   { cheie:"activitate", titlu:"Activitate cabinete", icon: "activitate", ...CULORI_CARD.verde,
     sinteza:"Cine e activ, cine nu",
     actiune:(nav) => nav.deschide("Activitate cabinete", (corp) => randeazaAdminActivitate(corp, nav)) },
+  // [AC457] administrarea platformei: jurnalul acțiunilor tuturor cabinetelor (numai citire), filtrabil pe firmă — aceeași sursă ca vederile
+  // de document, firmă și cabinet (`/jurnal-actiuni`)
+  { cheie:"administrare", titlu:"Administrare platformă", icon: "activitate", ...CULORI_CARD.ardezie,
+    sinteza:"Jurnalul acțiunilor tuturor cabinetelor, pe firmă",
+    actiune:(nav) => nav.deschide("Administrare platformă", (corp) => meniuAdministrare(corp, nav)) },
   { cheie:"anunturi", titlu:"Anunțuri", icon: "anunturi", ...CULORI_CARD.chihlimbar,
     sinteza:"Banner la logare pentru cabinete",
     actiune:(nav) => nav.deschide("Anunțuri", (corp) => randeazaAdminAnunturi(corp, nav), { lat: "larg" }) },  /* anunturi_larg_v1 */
@@ -49,6 +55,19 @@ const DEF = [
     sinteza:"Liberă, cu confirmarea emailului, sau numai prin invitație",
     actiune:(nav) => nav.deschide("Înregistrare", (corp) => randeazaAdminInregistrare(corp)) },
 ];
+
+function meniuAdministrare(corp, nav) {
+  corp.innerHTML = `
+    <h2 class="pf-titlu">Administrare platformă</h2>
+    <div class="firme-optiuni">
+      <button class="firme-optiune" id="adm-jurnal-actiuni" data-actiune="GET /jurnal-actiuni">
+        <div class="firme-optiune-titlu">Jurnalul acțiunilor</div>
+        <div class="firme-optiune-desc">Cine ce a făcut, când, în ce cabinet și pe ce firmă — cu codul operatorului și PDF</div>
+      </button>
+    </div>`;
+  corp.querySelector("#adm-jurnal-actiuni").addEventListener("click", () =>
+    nav.deschide("Jurnalul acțiunilor", (c) => randeazaJurnalActiuni(c, nav, { nivel: "cabinet" }), { lat: "tabel" }));
+}
 
 export function desktopAdmin(continut, nav) {
   marcheazaSesiuneInterna();   // [lotul 13, 649] vizitele publice din acest browser nu se numără cât sesiunea e deschisă
