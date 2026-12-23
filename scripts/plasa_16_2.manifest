@@ -7,7 +7,7 @@ frontend_test/e2e/e2e_pilot_x09.py	11bfa9c059b5362a82506dbe807a759ca6e4b8875be73
 frontend_test/e2e/e2e_pilot_f017.py	2c9b4fab2bfb3d9f833ea5afc6f5ed45b3e7a08b097a6c5dcd4a2fd061c4315e	1	python -m pytest -q frontend_test/e2e/e2e_pilot_f017.py
 frontend_test/e2e/e2e_pilot_f054.py	f1212415d8dbf319e328cd2a62a5bf7b4d54aa899a394c5e85ccb3c88506ff1f	1	python -m pytest -q frontend_test/e2e/e2e_pilot_f054.py
 frontend_test/e2e/e2e_pilot_x05.py	c7c1e90758027e27febbfb4918cd1e8ed415607efeb867c1fa99948e2a706691	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x05.py
-frontend_test/e2e/e2e_pilot_x06.py	7eedb87722c6154f993d7855f61bc72666dddd93f3717db7f204a0f5db5563bc	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x06.py
+frontend_test/e2e/e2e_pilot_x06.py	aa61a82b7476f75763023b835cbcb5e2774d0258f75b74dcefb783ed92460744	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x06.py
 frontend_test/e2e/e2e_pilot_x07.py	648e9c6f510430918ef871584e2b5f261072a2eae4b15f4727d8f139fde44047	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x07.py
 frontend_test/e2e/e2e_luna_lucru_17_5_C.py	6554d43464e57050568e4c8c00b3c5edca0730a2f1eada4a78f2a634eca5e7ae	1	python -m pytest -q frontend_test/e2e/e2e_luna_lucru_17_5_C.py
 frontend_test/e2e/e2e_actiune_principala_17_5_D.py	5041655cc2f5ff5dea267f126267986e1ce0e57cbb7737ee7c6a3f1b8a4562e3	1	python -m pytest -q frontend_test/e2e/e2e_actiune_principala_17_5_D.py
