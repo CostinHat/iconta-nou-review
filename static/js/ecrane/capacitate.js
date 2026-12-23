@@ -2,7 +2,7 @@
 // Trei sectiuni: 1) cabinet (cat e de facut vs ritm), 2) pe asistent
 // (incarcare per procesator), 3) timp mediu pe tip de declaratie.
 // Regula 4: control/comparatii doar la cabinet, niciodata la asistent.
-import { api, semnAjutor, esc, cate } from "../api.js?v=c840d2e2af";
+import { api, semnAjutor, esc, cate } from "../api.js?v=d724c61db1";
 import { randeazaAsistenti } from "./asistenti.js?v=69951202e6";
 import { tabelDSHtml } from "../ds_piese.js?v=fb29c24463";
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */

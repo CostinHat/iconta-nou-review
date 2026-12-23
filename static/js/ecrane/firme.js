@@ -2,11 +2,11 @@
 // Click pe o firmă -> aceea se deschide central (fereastra firmei + "În lucru").
 
 import { urmaresteCompletarea, tabelDS, insereazaFragmentUnic, semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica, semnalHtml, legaSemnale, tabelDSHtml } from "../ds_piese.js?v=fb29c24463";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
-import { api, textScurt, dataRo, arataMesaj, aduInVedere, confirmaCaseta, deschideLupa, bani, esc, CULORI_CARD, pct, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, cereBlob, dataIso, numarCuSerie, cantitate, stocLaAlegere, pretUnitar, ALEGE, alegeDacaLipseste, selectDaNu, daNu, cereAlegerile, focusFaraSalt, cate, dupaNumar, refuzPeRand, stareNota, pasNota, refuzuriInterne, TEXT_NOTA_INTERNA, atributeInactiv, micsoreazaImaginea } from "../api.js?v=c840d2e2af";  /* msg_conventie_fe_v1 + generalizare_zi_v1 */
+import { api, textScurt, dataRo, arataMesaj, aduInVedere, confirmaCaseta, deschideLupa, bani, esc, CULORI_CARD, pct, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, cereBlob, dataIso, numarCuSerie, cantitate, stocLaAlegere, pretUnitar, ALEGE, alegeDacaLipseste, selectDaNu, daNu, cereAlegerile, focusFaraSalt, cate, dupaNumar, refuzPeRand, stareNota, pasNota, refuzuriInterne, TEXT_NOTA_INTERNA, atributeInactiv, micsoreazaImaginea } from "../api.js?v=d724c61db1";  /* msg_conventie_fe_v1 + generalizare_zi_v1 */
 import { htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul pe salariați și pe mijloace fixe
-import { dupaGenerare, butonGenerat, butonDeGenerat, noteGenerate } from "../api.js?v=c840d2e2af";  /* [8c] după generarea unei note — DS cap.6 v2.98 */
-import { arataRefuzul, cereCompletate, ultimaCerere, pastreazaCampulActiv, baniSemn, minusReal, motivLangaControl } from "../api.js?v=c840d2e2af";  /* [lotul 11, 440] refuzul serverului / câmpurile goale: toate deodată */
-import { inactiv, activ, baniCamp } from "../api.js?v=c840d2e2af";  /* [16.2-A, 729.1] „Adaugă” inactiv, cu „Completează: …” */
+import { dupaGenerare, butonGenerat, butonDeGenerat, noteGenerate } from "../api.js?v=d724c61db1";  /* [8c] după generarea unei note — DS cap.6 v2.98 */
+import { arataRefuzul, cereCompletate, ultimaCerere, pastreazaCampulActiv, baniSemn, minusReal, motivLangaControl } from "../api.js?v=d724c61db1";  /* [lotul 11, 440] refuzul serverului / câmpurile goale: toate deodată */
+import { inactiv, activ, baniCamp } from "../api.js?v=d724c61db1";  /* [16.2-A, 729.1] „Adaugă” inactiv, cu „Completează: …” */
 // [lotul 11, 440] „Corectează datele” salariatului (PUT /salariati): numele câmpurilor din refuzul serverului (`valideaza_salariat`, corpul
 // cererii) -> id-ul de pe ecran, pentru `arataRefuzul`
 const CAMPURI_ED_SALARIAT = { nume: "ed-nume", prenume: "ed-pren", cnp: "ed-cnp", data_angajare: "ed-ang", tip_norma: "ed-norma", ore_zi: "ed-orezi",
@@ -66,7 +66,7 @@ import { permis } from "../drepturi.js?v=34d0fb0afd";
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";  /* [267, clasa] ciorna formularelor lungi de creare */  /* [drepturi_rol 04.10.2026] acțiunile a căror rută depinde de stare */
 import { fluxConcediu, calculatorCM } from "./flux_concediu.js?v=158bb1cb87";  /* cm_flux_v1; [17.5-A5, AC639] calculatorul CM */
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  /* [lotul 13, 655] suma scrisă de om, prin `numarRo` */
-import { MESAJ_NUMAR_RO } from "../api.js?v=c840d2e2af";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
+import { MESAJ_NUMAR_RO } from "../api.js?v=d724c61db1";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275, 289] */
 import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=15223f1224";   // [lotul 13, 543] seria chitanțelor pe loc
 import { cautaInLista } from "./emitere_ecran.js?v=4d1063159b";   /* [lotul 12, 488] căutarea în listele lungi de articole */
@@ -74,7 +74,7 @@ import { ecranRip } from "./rip_ecran.js?v=ae8632505a";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza, legaturiNote } from "./coada_trimite.js?v=e98a682cd6";  /* [C11, 07.10.2026] bilanțul prin coadă */
 import { ecranOperatiuni } from "./operatiuni_ecran.js?v=01350409d2";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F5, funcția 502]
-import { ecranAudit } from "./audit_ecran.js?v=fd35c29804";   // [17.5-Z14, AC378]
+import { ecranAudit } from "./audit_ecran.js?v=20a71c72ce";   // [17.5-Z14, AC378]
 import { listaRapoarteHtml, legaListaRapoarte } from "./rapoarte_firma.js?v=76e6470f33";   // [17.5-K62, AC609] «Rapoarte» din fereastra firmei
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] șirul de carduri-rezumat de sub titlu
 import { ecranBorderou } from "./borderou_ecran.js?v=49b400e0ca";   /* [lotul 11, 450 / pct.23] borderoul de achiziție, lângă NIR */

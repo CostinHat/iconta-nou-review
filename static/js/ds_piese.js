@@ -2,7 +2,7 @@
 // grupurile formularului (Document, Furnizor / Client, Sume, Descriere), lățimea câmpului după rol (XS 9, S 16, M 38, L jumătate, XL
 // toată lățimea) și cardul-rezumat de un rând cu detaliile pliate. Dimensiunile sunt în stil.css (`.ds-*`); aici stă numai alegerea
 // clasei, ca ecranele să nu mai aleagă singure lățimi și grupuri.
-import { esc, focusFaraSalt, cate, minusReal, inactiv, activ } from "./api.js?v=c840d2e2af";
+import { esc, focusFaraSalt, cate, minusReal, inactiv, activ } from "./api.js?v=d724c61db1";
 
 // AC336. Conversia în tabel și învelirea lui într-o zonă derulabilă păstrează elementul activ.
 export function mutaPastrandFocusul(parinte, element) {

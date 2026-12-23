@@ -3,7 +3,7 @@
 // Acum: cardul Raportari (raspuns la sesizari). Extensibil (adaugi un dict in DEF).
 
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
-import { api, semnAjutor, ultimaCerere, arataMesaj, dataRo, ICOANE, CULORI_CARD, esc, focusFaraSalt, cate, refuzPeRand, confirmaCaseta, inactiv, activ } from "../api.js?v=c840d2e2af";
+import { api, semnAjutor, ultimaCerere, arataMesaj, dataRo, ICOANE, CULORI_CARD, esc, focusFaraSalt, cate, refuzPeRand, confirmaCaseta, inactiv, activ } from "../api.js?v=d724c61db1";
 import { randeazaAdminRaportari } from "./admin_raportari.js?v=529e9a528d";
 import { randeazaAdminActivitate } from "./admin_activitate.js?v=d632a1b781";
 import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=751930ad7f";   // [AC457] jurnalul acțiunilor, în Panou Admin

@@ -4,7 +4,7 @@
 
 import { tabelDS } from "../ds_piese.js?v=fb29c24463";   // [15.1-D] lista firmelor pe tabelul DS
 import { VERDICT_POZITIV } from "./verdict.js?v=fb322c8d48";  // [P13c] punctul unic de verdict
-import { api, esc, cate, semnAjutor } from "../api.js?v=c840d2e2af";  /* esc_nc27 */
+import { api, esc, cate, semnAjutor } from "../api.js?v=d724c61db1";  /* esc_nc27 */
 import { semaforPatruLumini, publicaSumarControl } from "./semafor.js?v=5f072d24c2";  // [125 + 224] aceleași patru lumini ca ale cardului
 import { CULORI, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=f12d5e8db3";  // renderer unic al verdictului (DS cap.20)
 

@@ -6,7 +6,7 @@
 // principală are aceeași structură la ambele roluri.” PIVOT pe [p90_arbore 06.09.2026] (arborele de navigare din stânga): banda de
 // sus și benzile „Recomandă” / „Suport” vin din salut.js, ca la cabinet; dedesubt, numai grila de carduri.
 
-import { api, ICOANE, CULORI_CARD } from "../api.js?v=c840d2e2af";
+import { api, ICOANE, CULORI_CARD } from "../api.js?v=d724c61db1";
 import { semaforCardControl } from "./semafor.js?v=5f072d24c2";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { randeazaControl } from "./control.js?v=d2dc98938d";

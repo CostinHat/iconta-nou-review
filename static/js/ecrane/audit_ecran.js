@@ -5,7 +5,7 @@
 // «Exportă dosarul de audit (ZIP)» descarcă dintr-un clic balanța, registrul jurnal, cartea mare, registrul-inventar, extrasele și jurnalul modificărilor.
 // Categoria entității (pct. 563 alin. (1), pct. 564) schimbă numai încadrarea afișată; nu se salvează.
 
-import { api, esc, bani, baniRotund, cantitate, dataRo, arataMesaj, descarca, ALEGE } from "../api.js?v=c840d2e2af";
+import { api, esc, bani, baniRotund, cantitate, dataRo, arataMesaj, descarca, ALEGE } from "../api.js?v=d724c61db1";
 import { tabelDSHtml } from "../ds_piese.js?v=fb29c24463";
 
 const intreg = (v) => (v == null ? "necunoscut" : cantitate(v));
@@ -103,7 +103,8 @@ export function ecranAudit(corp, nav, t) {
     corp.querySelector("#au-salveaza-fisa").addEventListener("click", async () => {
       ocupat();
       try {
-        await api.put(`/tenants/${t.id}/audit/fise/${S.an}`, { auditor: $("#au-auditor").value, nr_aspaas: $("#au-aspaas").value, contract: $("#au-contract").value });
+        await api.put(`/tenants/${t.id}/audit/fise/${S.an}`, { auditor: $("#au-auditor").value, nr_aspaas: $("#au-aspaas").value, contract: $("#au-contract").value },
+          { pastreazaLaPlecare: true });   // [17.5-Z15, C476] salvarea nu se pierde dacă omul închide imediat fereastra
         await incarca();
         arataMesaj(corp.querySelector("#au-mesaj-fisa"), `Fișa auditorului pentru exercițiul ${S.an} este salvată.`, "succes");
       } catch (e) { liber(); arataMesaj($("#au-mesaj-fisa"), (e && e.mesaj) || "Fișa nu s-a salvat.", "eroare"); }
@@ -117,7 +118,8 @@ export function ecranAudit(corp, nav, t) {
       if (S.adaugare) corp.querySelector("#au-salveaza-cerere").addEventListener("click", async () => {
         ocupat();
         try {
-          await api.post(`/tenants/${t.id}/audit/cereri`, { exercitiu: S.an, obiect: $("#au-obiect").value, termen: $("#au-termen-cerere").value });
+          await api.post(`/tenants/${t.id}/audit/cereri`, { exercitiu: S.an, obiect: $("#au-obiect").value, termen: $("#au-termen-cerere").value },
+            { pastreazaLaPlecare: true });   // [17.5-Z15, C476] cererea nu se pierde dacă omul închide imediat fereastra
           S.adaugare = false;
           await incarca();
           arataMesaj(corp.querySelector("#au-mesaj-cerere"), "Cererea este adăugată, în starea «de trimis».", "succes");
@@ -128,7 +130,7 @@ export function ecranAudit(corp, nav, t) {
     formular();
     corp.querySelectorAll(".au-stare").forEach((sel) => sel.addEventListener("change", async () => {
       try {
-        await api.post(`/tenants/${t.id}/audit/cereri/${encodeURIComponent(sel.dataset.cerere)}/stare`, { stare: sel.value });
+        await api.post(`/tenants/${t.id}/audit/cereri/${encodeURIComponent(sel.dataset.cerere)}/stare`, { stare: sel.value }, { pastreazaLaPlecare: true });
       } catch (e) { arataMesaj($("#au-mesaj-cerere"), (e && e.mesaj) || "Starea cererii nu s-a schimbat.", "eroare"); }
     }));
     $("#au-export").addEventListener("click", async () => {

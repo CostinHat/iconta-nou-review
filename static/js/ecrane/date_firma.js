@@ -6,7 +6,7 @@
 // DS: cap.6 (asterisc pe obligatorii + ghidaj camp-ajutor + validari preventive cu
 // mesaj explicativ), cap.9 (.grila-doc), cap.3 (nav.setInapoi).
 // Apelare: randeazaDateFirma(corp, nav, tenantId, { inapoi })
-import { api, semnAjutor, arataMesaj, esc, eroareCamp, curataEroriCamp, dataRo, alegeDacaLipseste, focusFaraSalt, cate, confirmaCaseta, refuzPeRand, bani, arataRefuzul, numarCuSerie, atributeInactiv, numarRo, selectDaNu, cereAlegerile } from "../api.js?v=c840d2e2af";
+import { api, semnAjutor, arataMesaj, esc, eroareCamp, curataEroriCamp, dataRo, alegeDacaLipseste, focusFaraSalt, cate, confirmaCaseta, refuzPeRand, bani, arataRefuzul, numarCuSerie, atributeInactiv, numarRo, selectDaNu, cereAlegerile } from "../api.js?v=d724c61db1";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 import { urmaresteCompletarea } from "../ds_piese.js?v=fb29c24463";   // [17.5-Z1] garda salvării, piesa comună
 import { motivCodRomanesc } from "./tari_partener.js?v=e18eadcd15";   // [17.5-Z1, AC592] CNP / CUI-ul asociatului, regula serverului

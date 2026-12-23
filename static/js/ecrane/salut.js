@@ -6,7 +6,7 @@
 // fără meniu lateral. Un singur loc o scrie (aici), deci cele două pagini nu mai pot diverge; gard `PAGINA_PRINCIPALA_UNA`
 // (verificator) + `frontend_test/e2e/e2e_comanda_1210.py`.
 
-import { api, dataRo, esc, ICOANE, CULORI_CARD } from "../api.js?v=c840d2e2af";
+import { api, dataRo, esc, ICOANE, CULORI_CARD } from "../api.js?v=d724c61db1";
 import { randeazaRecomanda } from "./recomanda.js?v=30bb21a66a"; // [p31_recomanda]
 import { randeazaRaporteaza } from "./raporteaza.js?v=caad58985c"; // [p34_raporteaza]
 import { marcheazaSesiuneInterna } from "./admin_analytics.js?v=225e8b7459";   // [lotul 13, 649] sesiunea deschisă: vizitele publice nu se numără

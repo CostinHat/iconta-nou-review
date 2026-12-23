@@ -3,7 +3,7 @@
 // Jurnal: [AC457] jurnalul unic al acțiunilor (`jurnal_actiuni.js`, sursa `/jurnal-actiuni`), cu filtrele și exportul lui.
 // Regula design: fer-larg, antet fix, doar tabelul scrolleaza (un singur scrollbar).
 
-import { api, ultimaCerere, dataIso } from "../api.js?v=c840d2e2af";
+import { api, ultimaCerere, dataIso } from "../api.js?v=d724c61db1";
 import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=751930ad7f";   // [AC457] jurnalul cronologic = jurnalul unic al acțiunilor
 
 // perioade selectabile -> [de, pana] ISO (sau null pentru tot)

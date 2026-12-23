@@ -17,7 +17,7 @@ import { panouIntocmitor } from "./intocmitor_bilant.js?v=5d705395fe";          
 import { meniuMigrarePerFirma } from "./migrare.js?v=666638f094";   // [lotul 14, 683 / 695] importul balanței cu rulajele anului
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { listaCuCautare } from "../ds_piese.js?v=fb29c24463";
-import { api } from "../api.js?v=c840d2e2af";
+import { api } from "../api.js?v=d724c61db1";
 
 export const ECRANE = {
   date_firma: {

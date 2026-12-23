@@ -34,7 +34,7 @@ function blocheazaButon(metoda) {
   return () => { b.disabled = false; b.removeAttribute("aria-busy"); b.textContent = textOriginal; };
 }
 
-async function cere(metoda, cale, corp) {
+async function cere(metoda, cale, corp, optiuni) {
   // [655] un număr scris greșit în fereastra butonului apăsat nu pleacă la server ca valoare goală: se spune lângă câmp
   const gresit = metoda !== "GET" ? _numereGresite(butonDeclansator()) : null;
   if (gresit) throw gresit;
@@ -44,7 +44,7 @@ async function cere(metoda, cale, corp) {
     // [654] refuzurile de DINAINTE au plecat la apăsare (ascultătorul clicului, `refuzuriVechi`); reușita nu mai șterge nimic: un clic
     // care trimite mai multe scrieri (Date firmă: datele, vectorul, asociații) își păstrează refuzul unei părți și când altă parte reușește
     // după el (valul 5, plasa pe 59896e5c: 526 / 440 — „vezi câmpurile marcate” fără niciun câmp marcat)
-    return await _cere(metoda, cale, corp);
+    return await _cere(metoda, cale, corp, optiuni);
   } catch (e) {
     // [410] refuzul serverului pentru cererea pornită de butonul apăsat: helperul care îl afișează (în `catch`-ul ecranului) îl pune și în
     // lista „NU s-a salvat” de lângă buton
@@ -175,12 +175,19 @@ async function _cuSesiune(trimite, schimbaFactor = false) {   // trimite(token) 
   throw { cod: 401, mesaj: "sesiune expirată, autentifică-te din nou" };
 }
 
-async function _cere(metoda, cale, corp) {
+// [17.5-Z15, C476 / AC378] `{ pastreazaLaPlecare: true }`: scrierea pornită de un buton pleacă la server și dacă omul închide imediat
+// fereastra ori pagina (navigarea anula cererea încă netrimisă, iar salvarea se pierdea fără urmă). Numai pentru corpuri mici (cota
+// navigatorului pentru cererile păstrate e de 64 KiB în total); ecranul o cere explicit, celelalte cereri rămân neschimbate.
+const PASTRATA_MAX_OCTETI = 16384;
+async function _cere(metoda, cale, corp, cuOptiuni) {
   const optiuni = {
     method: metoda,
     headers: { "Content-Type": "application/json" },
   };
   if (corp !== undefined) optiuni.body = JSON.stringify(corp);
+  if (cuOptiuni && cuOptiuni.pastreazaLaPlecare && metoda !== "GET" && new TextEncoder().encode(optiuni.body || "").length <= PASTRATA_MAX_OCTETI) {
+    optiuni.keepalive = true;
+  }
   // 401 DOAR cu sesiune (token trimis) e o sesiune expirată: /auth/login întoarce legitim 401 la credențiale greșite, iar
   // acolo mesajul real („email sau parola greșite") trebuie să ajungă la om. [login_401_v1]
   const r = await _cuSesiune((token) => {
@@ -529,8 +536,8 @@ export function pastreazaCampulActiv(radacina, randeaza) {
 
 export const api = {
   get: (cale) => cere("GET", cale),
-  post: (cale, corp) => cere("POST", cale, corp),
-  put: (cale, corp) => cere("PUT", cale, corp),
+  post: (cale, corp, optiuni) => cere("POST", cale, corp, optiuni),
+  put: (cale, corp, optiuni) => cere("PUT", cale, corp, optiuni),
   del: (cale) => cere("DELETE", cale),
   postForm: (cale, formData) => cereForm(cale, formData),
 };
