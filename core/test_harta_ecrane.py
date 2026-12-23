@@ -52,7 +52,7 @@ _BASELINE = {
     # fereastra firmei (17.5-K63); deschide ecranul hotărârilor AGA existent, probat de e2e_receptie_17_5_K63.py — DATORIE de scanat vizual
     "fa-hotarari",
     # [17.5-T] actualizat la AC378 (static/js/ecrane/firme.js, cheia «audit»): cardul «Audit» al grupului «Termene» din fereastra firmei (17.5-Z14);
-    # deschide ecranul nou audit_ecran.js, probat de e2e_receptie_cabinet_17_5_Z14.py — DATORIE de scanat vizual
+    # deschide ecranul nou audit_ecran.js, probat de e2e_receptie_cabinet_17_5_Z15.py — DATORIE de scanat vizual
     "fa-audit",
 }
 

@@ -1,5 +1,5 @@
 {
-  "lot": "17.5-Z14",
+  "lot": "17.5-Z15",
   "fisier": "core/migrare_17_5_z3.py",
   "tabel": "audit_fise",
   "coloana": "tenant_id",

@@ -1288,7 +1288,7 @@ def card_audit(pg, nume):
     ("iesire_un_an",True),("iesire_doi_ani",False),("an_lipsa",None)])
 def test_AC378_bilanturile_si_decizia_statutara(pagina,entitate_audit,istoric,obligat):
     from core import db
-    from e2e_receptie_17_5_Z14 import nota
+    from e2e_receptie_17_5_Z15 import nota
     f=entitate_audit
     prag=(16000000,32000000,50)
     sub=(15900000,31900000,0);egal=(*prag[:2],0);sus=(16000001,32000001,0)
@@ -1341,7 +1341,7 @@ def test_AC378_categorii_cu_obligatie_proprie(pagina,entitate_audit,categorie):
 def test_AC378_auditor_cereri_export_si_izolare(pagina,entitate_audit,tmp_path,contabil_nativ):
     import zipfile
     from core import db
-    from e2e_receptie_17_5_Z14 import nota
+    from e2e_receptie_17_5_Z15 import nota
     f=entitate_audit
     with db.get_conn(f["schema"]) as cn,cn.cursor() as c:
         nota(c,"2025-11-20","Eșantion AUD-2025","5121","704",1234,document="AUD-2025")

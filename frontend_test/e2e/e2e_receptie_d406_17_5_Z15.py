@@ -16,7 +16,7 @@ from lxml import etree
 from playwright.sync_api import expect
 
 from core import d406_active, db, duk, vector_fiscal_api
-from e2e_receptie_cabinet_17_5_Z14 import (pagina, interval_din_antet, verifica_antet_interval,
+from e2e_receptie_cabinet_17_5_Z15 import (pagina, interval_din_antet, verifica_antet_interval,
                                           controale_descarcare, apasa_genereaza, o_singura_descarcare)
 from e2e_pilot_17_5_F157 import firm, window
 

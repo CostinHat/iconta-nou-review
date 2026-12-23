@@ -1,0 +1,32 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "profil",
+      "operator": "text_vizibil",
+      "valoare": "TVA și declarații",
+      "cheie": "dom:button[data-fila=tva]|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "data_cod",
+      "operator": "text_vizibil",
+      "valoare": "Data înregistrării art. 317",
+      "cheie": "dom:#df-fila-tva|text"
+    },
+    {
+      "id": "b.1",
+      "pas": "formular",
+      "operator": "text_vizibil",
+      "valoare": "Sesizare nouă",
+      "cheie": "dom:[data-tab=\"sesizare\"]|text"
+    },
+    {
+      "id": "b.2",
+      "pas": "primul_raspuns",
+      "operator": "text_vizibil",
+      "valoare": "Primești primul răspuns în cel mult o zi lucrătoare de la trimiterea sesizării sau a e-mailului de suport.",
+      "cheie": "dom:#rap-zona-sesizare|text"
+    }
+  ]
+}

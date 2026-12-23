@@ -6727,7 +6727,7 @@ def _legaturi_productie(cur, schema, tenant_id, nota_id, legaturi, valoare_stand
         return []
     cur.execute("SELECT to_regclass('public.productie_legaturi')")
     if cur.fetchone()[0] is None:
-        raise _erori.Conflict("Legăturile producției nu sunt încă instalate pe server (migrarea 17.5-Z14).")
+        raise _erori.Conflict("Legăturile producției nu sunt încă instalate pe server (migrarea 17.5-Z15).")
     rand = []
     documentat = Decimal("0")
     numarate = set()   # [AC869, C.6] fiecare linie de cost contribuie o singură dată, oricâte surse ar alege-o

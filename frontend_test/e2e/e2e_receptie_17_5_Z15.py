@@ -1049,7 +1049,7 @@ def test_AC869_costul_obtinerii_are_consum_documentat(pagina,srl_nou):
     assert legatura.count() or w.get_by_text("BC-Z3",exact=False).count(),(100*1,200,w.inner_text())
     if legatura.count():
         opt=legatura.first.locator("option").filter(has_text="BC-Z3")
-        assert opt.count()==1,legatura.first.inner_text()
+        expect(opt).to_have_count(1)
         legatura.first.select_option(value=opt.get_attribute("value"))
     expect(w).to_contain_text(re.compile(r"diferen.{0,30}100",re.I))
     for tip,doc in [("manoper","M-Z3"),("energi","E-Z3")]:
@@ -1438,31 +1438,51 @@ def test_AC859_creare_ONG_redeschidere_si_plan(pagina):
 def test_AC863_perioada_salvata_si_termenele_ONG(pagina,srl_nou,periodicitate):
     f=srl_nou
     with db.get_conn(f["schema"]) as cn,cn.cursor() as c:
-        c.execute("UPDATE firma_profil SET baza_contabila='ONG',platitor_tva=false WHERE id=1")
+        c.execute("""UPDATE firma_profil SET baza_contabila='ONG',platitor_tva=false,caen='9499',adresa='Strada Probe',oras='Bucuresti',judet='B',
+            declarant_nume='Test',declarant_prenume='Proba',declarant_functie='Administrator' WHERE id=1""")
         c.execute("""INSERT INTO salariati(cnp,nume,prenume,data_angajare,data_nastere,ore_zi)
             VALUES('1800101221144','Angajat','Proba','2026-01-02','1980-01-01',8)""")
+        c.execute("INSERT INTO salariu_istoric(salariat_id,valabil_din,salariu_brut) SELECT id,'2026-01-02',5000 FROM salariati WHERE cnp='1800101221144'")
     w=deschide(pagina,"datefirma",firma=f["nume"])
+    pagina.wait_for_load_state("networkidle")
     w.locator("button[data-fila=tva]").click()
+    pagina.wait_for_load_state("networkidle")
     regim=w.locator("#vf-regim_fiscal")
     opt=regim.locator("option").filter(has_text=re.compile("nonprofit|fără scop|asociație",re.I))
     assert opt.count()==1,"Regimul ONG nu se poate selecta în vector"
     regim.select_option(opt.get_attribute("value"),force=True)
-    p=w.get_by_label(re.compile(r"D112.*period|period.*D112",re.I))
-    p.select_option(p.locator("option").filter(has_text=re.compile("^"+periodicitate,re.I)).get_attribute("value"))
+    camp=w.locator("#vf-camp-d112")
+    expect(camp).to_be_visible()
+    expect(camp).to_contain_text(re.compile(r"Periodicitate D112",re.I))
+    camp.locator("button[role=radio]").filter(has_text=re.compile("^"+periodicitate,re.I)).click()
+    p=w.locator("#vf-d112_periodicitate")
     date=w.get_by_label(re.compile(r"(de la|data de început).*D112|D112.*(de la|data de început)",re.I))
     date.fill("2026-10-01");w.locator("#df-salveaza").click()
     pagina.wait_for_load_state("networkidle")
     w=deschide(pagina,"datefirma",firma=f["nume"]);w.locator("button[data-fila=tva]").click()
+    pagina.wait_for_load_state("networkidle")
     assert date.input_value()=="2026-10-01" and periodicitate in p.locator("option:checked").inner_text().lower()
     with db.get_conn(f["schema"]) as cn,cn.cursor() as c:
         c.execute("SELECT periodicitate,de_la FROM vector_fiscal_perioade WHERE obligatie='112' ORDER BY de_la DESC")
         assert any(str(de_la)=="2026-10-01" and per==periodicitate for per,de_la in c.fetchall())
     w=deschide(pagina,"declaratii",firma=f["nume"])
     datorate=w.locator("#dec-tip optgroup").filter(has=pagina.locator("option[value=d112]"))
+    expect(w.locator("#dec-tip optgroup[label*=Datorat] option[value=d112]")).not_to_have_count(0)
     assert any("datorat" in (d.get_attribute("label") or "").lower() for d in datorate.all())
     alege_tipul(pagina,"d112",zona=TOP)
-    alege_perioada(pagina,2026,zona=TOP,**({"luna":11} if periodicitate=="lunar" else {"trim":4}))
-    assert re.search("D112",w.inner_text(),re.I)
+    # CF art. 147 alin. (4): și la depunerea trimestrială, câte o declarație pe fiecare lună -- contabilul alege luna, iar XML-ul o poartă
+    alege_perioada(pagina,2026,zona=TOP)
+    alege_luna_d112_pe_ecran(w, "noiembrie")
+    with pagina.expect_response(lambda r:r.request.method=="POST" and urlsplit(r.url).path.endswith("/d112/valideaza")) as generat:
+        w.locator("#dec-continua").click()
+    rasp=generat.value
+    if not rasp.ok:
+        raise AssertionError(f"D112 noiembrie nu s-a generat: HTTP {rasp.status}: {rasp.text()[:450]}")
+    assert rasp.json().get("xml_b64"),("D112 fără XML",rasp.text()[:450])
+    from base64 import b64decode
+    from xml.etree import ElementTree as ET
+    rad=ET.fromstring(b64decode(rasp.json()["xml_b64"]))
+    assert (rad.get("an_r"),rad.get("luna_r"))==("2026","11"),(rad.get("an_r"),rad.get("luna_r"))
     termene=w.locator("#dec-tip optgroup").filter(has=pagina.locator("option[value=d112]"))
     oferte=" ".join(x.inner_text() for x in termene.all() if "Datorate" in (x.get_attribute("label") or ""))
     assert not re.search(r"D100.{0,20}(?:profit|trimestr)",oferte,re.I)
@@ -1537,9 +1557,9 @@ def test_AC869_NIR_din_intrarea_facturii_fara_dublare(pagina,srl_nou):
     f=srl_nou;s=f["schema"]
     with db.get_conn(s) as cn,cn.cursor() as c:
         c.execute("UPDATE firma_profil SET metoda_stoc='cantitativ_valoric' WHERE id=1")
-        fid=_factura(c,"MAT-869","2026-11-03","primita",200)
+        fid=_factura(c,"MAT-869","2026-10-03","primita",200)
         c.execute("UPDATE factura_linii SET cont_cheltuiala='301',descriere='Materii 869',cantitate=10,pret_unitar=20 WHERE factura_id=%s",(fid,))
-        cv.intrare_din_factura(cn,s,fid,"301","2026-11-03")
+        cv.intrare_din_factura(cn,s,fid,"301","2026-10-03")
     w=deschide(pagina,"stocuri",firma=f["nume"])
     w.locator("#s-rezumat").wait_for()
     summary=w.get_by_text(re.compile(r"(?:Niciun NIR|\d+ NIR).*luna aleasă",re.I)).first
@@ -2115,7 +2135,7 @@ def test_AC867_audit2_intrebari_cote_si_confirmare(pagina,srl_nou,caz):
 @pytest.mark.parametrize("mixt",[False,True],ids=["serviciu","serviciu_si_bun"])
 def test_AC849_audit3_XML_generat_din_ecran_si_DUK(pagina,srl_nou,mixt,tmp_path):
     from pathlib import Path
-    from core.test_regresii_17_5_Z14 import valideaza_octetii_anaf
+    from core.test_regresii_17_5_Z15 import valideaza_octetii_anaf
     from base64 import b64decode
     from xml.etree import ElementTree as ET
     f=srl_nou
@@ -2402,3 +2422,22 @@ def test_AC857_cheltuieli_economice_si_comune_cu_cheie(pagina,srl_nou):
              WHERE cont IN ('1211','1213') GROUP BY cont""")
         sold=dict(c.fetchall())
     assert sold=={"1211":26000+15000-7533-60,"1213":4000+3000-1210-40},sold
+
+
+def alege_luna_d112_pe_ecran(fereastra, nume):
+    """Alege luna prin controlul disponibil contabilului, inclusiv în varianta nativă."""
+    lista = fereastra.locator("#dec-luna + .ds-lista")
+    buton = lista.get_by_role("button").and_(lista.locator(".ds-lista-titlu"))
+    nativ = fereastra.get_by_role("combobox").and_(
+        fereastra.locator("#dec-luna:not(.ds-lista-sursa):not(.alegere-sursa)")
+    )
+    expect(buton.or_(nativ), "D112: alegerea lunii trebuie să fie disponibilă pe ecran").to_be_visible()
+    if nativ.is_visible():
+        expect(nativ).to_be_enabled()
+        nativ.select_option(label=nume)
+        return
+    buton.click()
+    optiune = lista.get_by_role("option", name=nume, exact=True)
+    expect(optiune, f"D112: luna {nume} trebuie să fie oferită în listă").to_be_visible()
+    expect(optiune).not_to_have_class(re.compile(r"\bds-lista-inactiv\b"))
+    optiune.click()

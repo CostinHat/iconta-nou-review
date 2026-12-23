@@ -226,7 +226,7 @@ def tabele_active(cur):
     return bool(r[0] if not isinstance(r, dict) else list(r.values())[0])
 
 
-NEACTIV = ("Fișa auditorului și cererile se activează după actualizarea bazei de date a aplicației (migrarea lotului 17.5-Z14); "
+NEACTIV = ("Fișa auditorului și cererile se activează după actualizarea bazei de date a aplicației (migrarea lotului 17.5-Z15); "
            "încadrarea și termenul de mai sus sunt deja calculate.")
 
 

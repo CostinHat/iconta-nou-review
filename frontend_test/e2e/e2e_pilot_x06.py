@@ -34,7 +34,7 @@ DOVEZI = os.path.join(RAD, "docs", "dovezi", "17_1")
 # [17.5-T] actualizat la [17.5-Z14, AC378] cardul «Audit» (partidă dublă, ultimul din «Termene», static/js/ecrane/firme.js, cheia «audit»): copia Z3 a
 # oracolului (docs/dovezi/17_5_Z14/x06_pasi.json) — a.1 = 40 de carduri la F1, a.16 = Control fiscal, Bilanț anual, Audit; restul aserțiunilor neschimbate;
 # copia K63 rămâne dovada publicării ei
-PASI_X06 = os.path.join(RAD, "docs", "dovezi", "17_5_Z14", "x06_pasi.json")
+PASI_X06 = os.path.join(RAD, "docs", "dovezi", "17_5_Z15", "x06_pasi.json")
 ADMIN = "dovada.71507@sesiuneab.test"
 DEFICIENTE_PROBATE = ("788", "790")   # numerele dovedite de test (praguri_17_1.txt: „numere: 788, 790”); core/test_deficiente.py::plasa_e2e citește tuplul ca literal
 
