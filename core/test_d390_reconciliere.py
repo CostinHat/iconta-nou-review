@@ -171,3 +171,53 @@ def test_baseline_reconciliaza_curat_si_duk_valid(schema, an, luna):
         assert rap["divergente"] == [], "%s: divergente pe baseline: %s" % (schema, rap["divergente"])
         v = duk.valideaza(xml, "d390", an=an, luna=luna, timeout=110)
         assert v.get("stare") == "valid", "%s: DUK nu e valid: %s" % (schema, v)
+
+
+# ============================================================
+#  [17.5-Z15, C474 / AC851] înregistrarea art. 317 în cursul lunii: a doua cale aplică regula la data operației, cu calculul ei.
+# ============================================================
+@pytest.fixture
+def conn_recon_317():
+    """Schema efemeră cu firma neplătitoare înregistrată art. 317 de la 15.08.2026 și numai serviciile prestatorului DE (anulată la final)."""
+    _db.init_pool()
+    with _db.get_conn() as conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute("DROP SCHEMA IF EXISTS %s CASCADE" % _SCHEMA)
+                cur.execute(_tp.parametrizeaza_template(open("tenant_template.sql", encoding="utf-8").read(), _SCHEMA))
+                cur.execute("SET search_path TO %s, public" % _SCHEMA)
+                cur.execute(
+                    "INSERT INTO firma_profil (id, nume, cui, adresa, oras, judet, caen, banca, iban, regim_fiscal, platitor_tva, inreg_art317, "
+                    "tip_decont, tva_la_incasare, declarant_nume, declarant_prenume, declarant_functie) VALUES (1, 'RECON317 SRL', '14399840', "
+                    "'Str Test 1', 'Bucuresti', 'B', '6201', 'BCR', 'RO49AAAA1B31007593840000', 'micro', false, true, 'L', false, 'Popescu', "
+                    "'Ion', 'ADMINISTRATOR')")
+                cur.execute("INSERT INTO vector_fiscal_perioade (obligatie, periodicitate, de_la) VALUES ('317', NULL, '2026-08-15')")
+                for nr, zi, suma in (("S1", "2026-08-05", 100), ("S2", "2026-08-20", 200)):
+                    cur.execute("INSERT INTO facturi (numar, data_emitere, total, tva, directie, tert_nume, tert_cui, axa_ic) "
+                                "VALUES (%s, %s, %s, 0, 'primita', 'DELTA SERVICES GMBH', 'DE136695976', 'servicii')", (nr, zi, suma))
+            yield conn
+        finally:
+            conn.rollback()
+
+
+@pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
+def test_AC851_inregistrare_in_cursul_lunii(conn_recon_317):
+    """Firmă neplătitoare înregistrată art. 317 de la 15.08.2026; același prestator DE: serviciu de 100 lei pe 05.08 (înainte) și de 200 lei
+    pe 20.08 (după). XML-ul real (generatorul) are un singur partener, cu baza 200; reconcilierea îl acceptă, iar o bază greșită e refuzată."""
+    conn_recon = conn_recon_317
+    xml, res = _d390.genereaza(conn_recon, _SCHEMA, 2026, 8)
+    import re as _re
+    parteneri = _re.findall(r"<operatie\b[^>]*>", xml)
+    assert len(parteneri) == 1, xml
+    assert 'tip="S"' in parteneri[0] and 'baza="200"' in parteneri[0], parteneri[0]
+    assert res.rezumat["S"] == 200 and res.nr_opi == 1
+    rap = reconciliaza(conn_recon, _SCHEMA, 2026, 8, res)
+    assert rap["acoperit"] is True and rap["divergente"] == [], rap["divergente"]
+    # o bază greșită (factura dinaintea înregistrării numărată și ea) e refuzată, cu ambele valori numite
+    res.rezumat["S"] = 300
+    res.total_baza = 300
+    res.total_plata_a = 301
+    with pytest.raises(ReconciliereD390) as ei:
+        verifica_reconciliere(conn_recon, _SCHEMA, 2026, 8, res)
+    msg = str(ei.value)
+    assert "baza operațiunilor de tip S" in msg and "în declarație 300,00 lei," in msg and "recalculat 200,00 lei " in msg, msg

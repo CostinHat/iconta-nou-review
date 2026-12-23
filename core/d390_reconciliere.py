@@ -57,6 +57,8 @@ from core import afirmatii as _af  # [P8] necunoasterea isi poarta domeniul
 import re
 from decimal import Decimal, ROUND_HALF_UP
 from core import repo_d390_reconciliere as _repo
+from core import repo_firma_profil as _rfp       # [17.5-Z15, C474] datele brute ale înregistrării (nu regula generatorului)
+from core import vector_fiscal_perioade as _vfp   # [17.5-Z15, C474] perioadele «317» brute, din registrul vectorului fiscal
 
 # Nomenclator UE re-declarat LOCAL (nu se importa din core.d390 - non-tautologie inclusiv pe
 # nomenclator). Identic ca CONTINUT cu d390.TARI_UE; daca diverge, testul de baseline pe ALFA/DELTA
@@ -106,9 +108,31 @@ _EXIG_SQL = ("CASE WHEN f.data_faptului_generator IS NULL THEN f.data_emitere "
              "+ interval '1 month' + interval '14 days')::date) END")
 
 
+def _inregistrare_la(conn, schema):
+    """[17.5-Z15, C474 / AC851] Regula înregistrării art. 316 / 317 la data operației, CALCULATĂ AICI (nu se preia rezultatul generatorului
+    și nici funcția lui de regim): D390 o depun persoanele înregistrate conform art. 316 sau 317 (OPANAF 705/2020, pct. 1.1). Întoarce o
+    funcție dată -> True / False / None: plătitorul (art. 316) e înregistrat; neplătitorul e înregistrat în perioadele «317» ale vectorului
+    fiscal care cuprind data; fără perioade decide marcajul art. 317 din Date firmă (istoric incomplet); None = regimul necitibil, care nu
+    exclude nimic în locul contabilului. Datele vin brute: `repo_firma_profil.regim_inregistrare`, `vector_fiscal_perioade.perioade`."""
+    if conn is None:
+        return lambda _d: None
+    with conn.cursor() as cur:
+        regim = _rfp.regim_inregistrare(cur, schema)
+        intervale = [(r[1], r[2]) for r in _vfp.perioade(cur, schema, "317")] if regim is not None else []
+    if regim is None:
+        return lambda _d: None
+    platitor, art317 = regim
+    if platitor:
+        return lambda _d: True
+    if intervale:
+        return lambda d: any(de_la <= d and (pana_la is None or d <= pana_la) for (de_la, pana_la) in intervale)
+    return lambda _d: None if art317 is None else bool(art317)
+
+
 def _pull_facturi(conn, schema, an, luna):
     """Pull SQL PROPRIU al facturilor din fereastra de exigibilitate (an, luna). Intoarce
-    [(directie, cui, nume, baza_Decimal, axa)]. `axa` = 'bunuri'|'servicii'|None, de pe document
+    [(directie, cui, nume, baza_Decimal, axa)]. [17.5-Z15, C474] Factura a cărei dată a operației (exigibilitatea IC) cade într-o
+    perioadă în care firma nu era înregistrată conform art. 316 / 317 nu intră (`_inregistrare_la`). `axa` = 'bunuri'|'servicii'|None, de pe document
     ([R186] a doua cale o citeste din REGISTRU, nu de la generator). CUI-ul: intai clientul (c.cui),
     altfel tert_cui - ca
     la generator (facturile PRIMITE n-au client_id). SQL schema-calificat (independent de search_path)."""
@@ -119,6 +143,7 @@ def _pull_facturi(conn, schema, an, luna):
     q = ("SELECT f.directie AS directie, "
          "COALESCE(c.cui, f.tert_cui) AS cui, COALESCE(c.nume, f.tert_nume) AS nume, "
          "f.total AS total, f.tva AS tva, f.axa_ic AS axa_ic, "   # [R186] axa, de pe document
+         "(" + _EXIG_SQL + ")::date AS data_op, "   # [17.5-Z15, C474] data operației, pentru regimul de înregistrare la acea dată
          "f.moneda AS moneda, f.curs_bnr AS curs_bnr, f.total_lei AS total_lei, f.tva_lei AS tva_lei "  # [A1] a doua cale IN LEI
          "FROM {s}.facturi f LEFT JOIN {s}.clienti c ON c.id = f.client_id "
          # [A3, 17.09.2026] a doua cale filtreaza status + tip ca generatorul D390 (repo_d390), altfel
@@ -128,8 +153,11 @@ def _pull_facturi(conn, schema, an, luna):
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
         rows = _repo.sql(cur, q, inceput, sfarsit)
     from core import sume_lei as _sl
+    inregistrata = _inregistrare_la(conn, schema)
     out = []
     for r in rows:
+        if r.get("data_op") is not None and inregistrata(r["data_op"]) is False:
+            continue                      # [17.5-Z15, C474] operația dinaintea înregistrării art. 316 / 317: nu intră în D390
         # [A1] Baza IN LEI, ca generatorul. Valuta fara curs se EXCLUDE (generatorul _facturi_ic la fel).
         try:
             _tl, _vl = _sl.antet_lei(r)
@@ -167,6 +195,11 @@ def _pull_d301(conn, schema, an, luna):
         return []
     with conn.cursor() as cur:
         if not _repo.select(cur, schema)[0]:
+            return []
+        # [17.5-Z15, C474] achizițiile din ecranul D301 intră numai dacă firma era înregistrată art. 316 / 317 la data perioadei (ultima zi
+        # a lunii), regula calculată aici (`_inregistrare_la`), nu preluată de la generator
+        import calendar as _cal, datetime as _dt
+        if _inregistrare_la(conn, schema)(_dt.date(an, luna, _cal.monthrange(an, luna)[1])) is False:
             return []
         _repo.select_s_3(cur, schema, an, luna)
         out = []

@@ -89,6 +89,21 @@ def platitor_tva(cur, schema, la_data=None):
     return cur.fetchone()
 
 
+def regim_inregistrare(cur, schema):
+    """[17.5-Z15, C474 / AC851] Datele brute ale înregistrării în scopuri de TVA din Date firmă, pentru a doua cale D390: (platitor_tva,
+    inreg_art317), sau None când firma n-are profil ori profilul n-are coloanele regimului. Nu decide nimic: regula o aplică apelantul."""
+    cur.execute("SELECT count(*) FROM pg_attribute WHERE attrelid = to_regclass(%s) AND attname IN ('platitor_tva', 'inreg_art317') "
+                "AND NOT attisdropped", ("%s.firma_profil" % schema,))
+    r = cur.fetchone()
+    if (r[0] if not isinstance(r, dict) else list(r.values())[0]) != 2:
+        return None
+    cur.execute(f"SELECT platitor_tva, inreg_art317 FROM {schema}.firma_profil WHERE id = 1")
+    r = cur.fetchone()
+    if r is None:
+        return None
+    return (r["platitor_tva"], r["inreg_art317"]) if isinstance(r, dict) else (r[0], r[1])
+
+
 def platitor_tva_2(cur, schema):
     cur.execute(f"SELECT COALESCE(platitor_tva, true) FROM {schema}.firma_profil LIMIT 1")
     return cur.fetchone()
