@@ -383,7 +383,7 @@ def _main(argv):
     fisiere_lot = set(lista("diff", "--name-only", an["commit_baza"], "HEAD"))
     detalii = "scripturi_poarta: " + JL.hash_scripturi(RAD)
     T0 = time.time()
-    bt = baza["teste"]
+    bt = L.baza_ramasa(RAD, lotf, baza["teste"])
     cb_g2 = lambda faza, f: remasoara_g2(lot, lotf, RAD, faza, f)   # noqa: E731
     if reia:
         if len(stare["reluari"]) >= 2:

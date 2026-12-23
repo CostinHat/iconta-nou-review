@@ -165,3 +165,15 @@ def test_plasa_mutate_citeste_linia_arhitectului(depozit):
     _commit(d, "scripts/praguri_17_5_X.txt", "produs\nplasa_scoasa %s\n" % F)
     assert L.plasa_mutate(d, "17_5_X") == {F}
     assert L.plasa_mutate(d, "17_5_Y") == set()
+
+
+def test_baza_ramasa_scoate_numai_modulele_scoase_din_poarta(depozit):
+    d, _baza = depozit
+    g = "frontend_test/e2e/e2e_ramas.py"
+    teste = [{"nume": F + "::test_a", "rezultat": "trece"}, {"nume": g + "::test_b", "rezultat": "trece"}, {"nume": "core/test_x.py::test_c", "rezultat": "trece"}]
+    _commit(d, "scripts/praguri_17_5_X.txt", "produs\nplasa_scoasa %s %s\n" % (F, g))
+    _commit(d, L.MANIFEST, ANTET + _rand(g, "b" * 64), "F scos, g rămâne")
+    assert L.baza_ramasa(d, "17_5_X", teste) == teste                        # fără lista modulelor scoase nu iese nimic
+    _commit(d, L.SCOASA, "# scoase\n" + _rand(F, "a" * 64) + _rand(g, "b" * 64), "lista")
+    assert L.baza_ramasa(d, "17_5_X", teste) == teste[1:]                    # g e încă în poartă: testul lui dispărut rămâne regresie
+    assert L.baza_ramasa(d, "17_5_Y", teste) == teste                        # lot care nu l-a numit

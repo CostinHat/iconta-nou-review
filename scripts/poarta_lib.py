@@ -50,6 +50,18 @@ def plasa_mutate(rad, lotf, head="HEAD"):
     return {c for ln in text.splitlines() if ln.split()[:1] == ["plasa_scoasa"] for c in ln.split()[1:]}
 
 
+def baza_ramasa(rad, lotf, teste):
+    """Testele bazei cu care se compară rularea completă: fără cele ale modulelor scoase din poartă (C486). Un modul e scos numai dacă e numit de arhitect pe `plasa_scoasa`,
+    stă în plasa_scoasa.manifest și lipsește din manifestul porții; testele oricărui alt modul rămân și, dispărute din rulare, sunt regresie."""
+    scoase = plasa_mutate(rad, lotf)
+    cale = os.path.join(rad, SCOASA)
+    if not scoase or not os.path.exists(cale):
+        return teste
+    in_lista = {ln.split("\t")[0] for ln in open(cale, encoding="utf-8") if ln.strip() and not ln.startswith("#")}
+    scoase = (scoase & in_lista) - set(fisiere_manifest(rad))
+    return [t for t in teste if t["nume"].split("::")[0] not in scoase]
+
+
 def plasa_modificabile(rad, lotf, head="HEAD"):
     """Căile numite de arhitect pe liniile `plasa_modificabile` din scripts/praguri_<lotf>.txt, citite la commitul `head` (17.5-C0) -> mulțime; fără linie = goală."""
     text = _git_text(rad, "show", "%s:scripts/praguri_%s.txt" % (head, lotf)) or ""
