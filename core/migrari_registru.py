@@ -333,6 +333,23 @@ def _structura_k56(q, schema):
     return {k: normalizat(v) for k, v in result.items()}
 
 
+
+def _plan_z4(plan):
+    return plan is not None and (plan.lot, plan.fisier, plan.digest, plan.tabel, plan.coloana) == (
+        "17.5-Z4", "core/migrare_17_5_z4.py", "8720d753b2f03901d53a0d06425741558ed989c73ba6235107d7c651d21f1d75", "rip_inchideri", "tenant_id")
+
+
+def _schema_z4(cur):
+    from core import migrare_17_5_z4 as migrare
+    if not migrare.prezente(cur):
+        return ["absent Z4"]
+    try:
+        migrare.verifica(cur)
+    except RuntimeError as err:
+        return [str(err)]
+    return []
+
+
 def _schema_k56(cur, scheme, template, instalata):
     from uuid import uuid4
     from core.tenant_provisioning import parametrizeaza_template
@@ -899,6 +916,8 @@ def evalueaza(sha, conn=None, plan=None, operatie_dir=None):
                     schema = _schema_acces(cur)
                 elif _plan_l2(plan):
                     schema = _schema_l2(cur)
+                elif _plan_z4(plan):
+                    schema = _schema_z4(cur)
                 elif _plan_z12(plan):   # [17.5-Z12] conversie de date: structura rămâne; dovada e inventarul (câmpul z1)
                     schema = []
                     z1 = _evaluare_z12(cur, plan, operatie_dir, lipsa)
@@ -971,6 +990,16 @@ def decizie_plan(ev, plan):
         # după rulare, schema tot nu e la șablon (tip, nulabilitate, alte lipsuri): refuz, cu deriva numită pe chei
         return "refuz", "deriva schemei după migrare: %s" % "; ".join(
             "%s %s=%s" % (sch, k, v) for sch, d in sorted(ev["drift"].items()) for k, v in sorted(d.items()) if v)
+    if plan and (plan.lot == "17.5-Z4" or plan.fisier == "core/migrare_17_5_z4.py"):
+        if not _plan_z4(plan):
+            return "refuz", "Identitate nominală discordantă"
+        if ev.get("schema") is None or ev.get("randuri") is None:
+            return "necunoscut", "Dovezi incomplete"
+        if ev["lipsa"] == [(plan.fisier,plan.digest)] and not ev["drift"] and not ev["randuri"] and ev["schema"] == ["absent Z4"]:
+            return "asteapta_migrare", ""
+        if not ev["lipsa"] and not ev["drift"] and not ev["schema"] and ev["randuri"] == [(plan.fisier,plan.digest,"rulata",plan.e)]:
+            return "pregatit", ""
+        return "refuz", "Schema, alte restanțe sau registrul nu corespund"
     k1 = _plan_k1(plan)
     try:
         if k1:   # [17.5-K1] lista explicită și completă a diferențelor, numai pentru fișierul și digestul declarate

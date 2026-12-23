@@ -1,0 +1,7 @@
+{
+  "lot": "17.5-Z4",
+  "fisier": "core/migrare_17_5_z4.py",
+  "tabel": "rip_inchideri",
+  "coloana": "tenant_id",
+  "digest": "8720d753b2f03901d53a0d06425741558ed989c73ba6235107d7c651d21f1d75"
+}

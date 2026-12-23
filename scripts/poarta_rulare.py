@@ -351,7 +351,7 @@ def _main(argv):
         return refuz("sha-ul din baza.json (%s) nu e merge-base cu main (%s)." % (an["commit_baza"][:8], git("merge-base", "HEAD", "main")[:8]))
     if an["manifest_sha256"] != L.hash_fisier(os.path.join(RAD, L.MANIFEST)):
         # 16.1-C2 pct.1: manifestul poate crește numai cu rânduri pentru fișiere de test noi (prezente în diff, absente pe main)
-        ref = L.manifest_refuzuri(RAD, an["commit_baza"], modificabile=L.plasa_modificabile(RAD, lotf), mutate=L.plasa_mutate(RAD, lotf))
+        ref = L.manifest_refuzuri(RAD, an["commit_baza"], modificabile=L.plasa_modificabile(RAD, lotf), mutate=L.plasa_mutate(RAD, lotf), readuse=L.plasa_readuse(RAD, lotf))
         if ref:
             return refuz("manifestul curent diferă de cel din baza.json altfel decât prin fișiere noi: " + "; ".join(ref))
     if git("status", "--porcelain", "--untracked-files=normal"):
@@ -381,6 +381,7 @@ def _main(argv):
     if os.path.exists(jv) and any(ln.split()[1:2] == [sha] and ln.split()[0] in ("VERDE", "ROSU") for ln in open(jv, encoding="utf-8")):
         return refuz("%s are deja verdict." % sha[:8])
     fisiere_lot = set(lista("diff", "--name-only", an["commit_baza"], "HEAD"))
+    fisiere_judecate = fisiere_lot | (L.plasa_readuse(RAD, lotf) & set(L.fisiere_manifest(RAD)))   # modulul readus lipsește din bază: se judecă la fel ca un test nou al lotului
     detalii = "scripturi_poarta: " + JL.hash_scripturi(RAD)
     T0 = time.time()
     bt = L.baza_ramasa(RAD, lotf, baza["teste"])
@@ -430,7 +431,7 @@ def _main(argv):
         trepte, cand = L.ruleaza_trepte(RAD, J, lot, nucleu + atinse, None, detalii=detalii, dupa_treapta=cb_g2)
         complet = True
     # infrastructură: o singură reluare a testelor afectate
-    rez = C.clasifica(cand, bt, fisiere_lot, RAD, complet)
+    rez = C.clasifica(cand, bt, fisiere_judecate, RAD, complet)
     if rez["infra"]:
         print("[poarta] infrastructură (reluare unică): " + ", ".join(rez["infra"][:10]))
         ids = [n for n in rez["infra"] if "e2e_" not in n and not n.endswith("::sesiune")]
@@ -442,7 +443,7 @@ def _main(argv):
         _, din_nou = L.ruleaza_trepte(RAD, J, lot, ids, e2e, detalii=detalii, verificator=False, dupa_treapta=cb_g2)
         nume_noi = {t["nume"] for t in din_nou}
         cand = [t for t in cand if t["nume"] not in nume_noi and not t["nume"].endswith("::sesiune")] + din_nou
-        rez = C.clasifica(cand, bt, fisiere_lot, RAD, complet)
+        rez = C.clasifica(cand, bt, fisiere_judecate, RAD, complet)
     picate_acum = sorted(t["nume"] for t in cand if t["rezultat"] == "pica")
     noi = [n for n in picate_acum if reia and n not in picate and not any(n in r for r in rez["restanta"])]
     acum = datetime.datetime.now().isoformat(timespec="seconds")

@@ -62,6 +62,12 @@ def baza_ramasa(rad, lotf, teste):
     return [t for t in teste if t["nume"].split("::")[0] not in scoase]
 
 
+def plasa_readuse(rad, lotf, head="HEAD"):
+    """Căile de pe liniile `plasa_readusa` din scripts/praguri_<lotf>.txt: modulele scoase pe care comanda acestui lot le cere înapoi -> mulțime."""
+    text = _git_text(rad, "show", "%s:scripts/praguri_%s.txt" % (head, lotf)) or ""
+    return {c for ln in text.splitlines() if ln.split()[:1] == ["plasa_readusa"] for c in ln.split()[1:]}
+
+
 def plasa_modificabile(rad, lotf, head="HEAD"):
     """Căile numite de arhitect pe liniile `plasa_modificabile` din scripts/praguri_<lotf>.txt, citite la commitul `head` (17.5-C0) -> mulțime; fără linie = goală."""
     text = _git_text(rad, "show", "%s:scripts/praguri_%s.txt" % (head, lotf)) or ""
@@ -73,13 +79,14 @@ def plasa_modificabile(rad, lotf, head="HEAD"):
     return cai
 
 
-def manifest_refuzuri(rad, commit_baza, main="main", cale_manifest=None, modificabile=(), mutate=()):
+def manifest_refuzuri(rad, commit_baza, main="main", cale_manifest=None, modificabile=(), mutate=(), readuse=()):
     """Creșterea manifestului în lot (16.1-C2, pct.1): manifestul curent diferă de cel de la commitul bazei numai prin rânduri ADĂUGATE pentru fișiere de test noi,
     prezente în diff-ul lotului față de `main` și absente pe `main`. Orice rând lipsă, modificat (și numărul de teste al unui fișier existent) sau adăugat pentru un
     fișier existent pe main ori în afara diff-ului = refuz cu numele fișierului. -> lista refuzurilor (goală = acceptat).
     Excepția 17.5-C0: un rând MODIFICAT pentru o cale din `modificabile` (numită de arhitect în praguri) se acceptă numai dacă fișierul e în diff, comanda e aceeași,
     numărul de teste nu a scăzut și sha256 din rând e hash-ul fișierului din arborele de lucru.
-    Un rând LIPSĂ se acceptă numai pentru o cale din `mutate` (numită de arhitect în praguri) care stă în plasa_scoasa.manifest cu aceeași comandă și cel puțin același număr de teste."""
+    Un rând LIPSĂ se acceptă numai pentru o cale din `mutate` (numită de arhitect în praguri) care stă în plasa_scoasa.manifest cu aceeași comandă și cel puțin același număr de teste.
+    Un rând ADĂUGAT pentru un fișier existent se acceptă numai pentru o cale din `readuse`, cu rândul din plasa_scoasa.manifest de la commitul bazei și hash-ul fișierului de acum."""
     def randuri(text):
         date, alte = {}, []
         for ln in text.splitlines():
@@ -96,6 +103,7 @@ def manifest_refuzuri(rad, commit_baza, main="main", cale_manifest=None, modific
     diff = set((_git_text(rad, "diff", "--name-only", commit_baza, "HEAD") or "").split())
     scoasa = os.path.join(rad, SCOASA)
     zi = randuri(open(scoasa, encoding="utf-8").read())[0] if mutate and os.path.exists(scoasa) else {}
+    scoase_baza = randuri(_git_text(rad, "show", "%s:%s" % (commit_baza, SCOASA)) or "")[0] if readuse else {}
     ref = []
     if alte_v != alte_n:
         ref.append("%s: liniile de antet / comentarii s-au schimbat" % MANIFEST)
@@ -108,6 +116,8 @@ def manifest_refuzuri(rad, commit_baza, main="main", cale_manifest=None, modific
             if motiv:
                 ref.append("%s: rând modificat (%s)" % (f, motiv))
     for f in sorted(set(nou) - set(vechi)):
+        if f in readuse and _acelasi_modul(nou[f], scoase_baza.get(f) or "") and nou[f].split("\t")[1] == hash_fisier(os.path.join(rad, f)):
+            continue
         if subprocess.run(["git", "cat-file", "-e", "%s:%s" % (main, f)], cwd=rad, capture_output=True).returncode == 0:
             ref.append("%s: rând adăugat pentru un fișier existent pe %s" % (f, main))
         elif f not in diff:

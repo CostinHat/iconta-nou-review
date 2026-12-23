@@ -177,3 +177,21 @@ def test_baza_ramasa_scoate_numai_modulele_scoase_din_poarta(depozit):
     _commit(d, L.SCOASA, "# scoase\n" + _rand(F, "a" * 64) + _rand(g, "b" * 64), "lista")
     assert L.baza_ramasa(d, "17_5_X", teste) == teste[1:]                    # g e încă în poartă: testul lui dispărut rămâne regresie
     assert L.baza_ramasa(d, "17_5_Y", teste) == teste                        # lot care nu l-a numit
+
+
+def test_modul_readus_numai_numit_din_scoase_si_cu_hash_bun(depozit):
+    d, _baza = depozit
+    _g(d, "checkout", "-q", "main")
+    h = L.hash_fisier(os.path.join(d, F))
+    _commit(d, L.MANIFEST, ANTET, "scos")
+    baza = _commit(d, L.SCOASA, "# scoase\n" + _rand(F, "a" * 64), "în lista modulelor scoase")
+    _g(d, "checkout", "-q", "-b", "lot2")
+    refuz = ["%s: rând adăugat pentru un fișier existent pe main" % F]
+    _commit(d, L.MANIFEST, ANTET + _rand(F, h), "readus")
+    assert L.manifest_refuzuri(d, baza, readuse={F}) == []
+    assert L.manifest_refuzuri(d, baza) == refuz                       # nenumit de arhitect
+    for rand in (_rand(F, "b" * 64), _rand(F, h, 2), _rand(F, h, 3, "alta comandă")):
+        _commit(d, L.MANIFEST, ANTET + rand, "rând greșit")
+        assert L.manifest_refuzuri(d, baza, readuse={F}) == refuz
+    _commit(d, "scripts/praguri_17_5_X.txt", "produs\nplasa_readusa %s\n" % F)
+    assert L.plasa_readuse(d, "17_5_X") == {F} and L.plasa_readuse(d, "17_5_Y") == set()
