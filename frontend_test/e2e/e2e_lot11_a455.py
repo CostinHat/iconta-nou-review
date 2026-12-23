@@ -24,7 +24,7 @@ import sys
 
 import pytest
 
-from conftest import firma_noua, sql
+from conftest import firma_noua, la_luna_ceruta, sql
 from e2e_bloc_a import AZI, CLIENT, _api, _ok, emite_api, pregateste_firma
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -79,11 +79,12 @@ def test_def_455_registrul_si_refuzul_platii_arata_aceeasi_cifra(patron, firma_e
     pg.wait_for_function("() => [...document.querySelectorAll('.fereastra')].pop().innerText.includes('Dispoziția a fost salvată')",
                          timeout=20000)
     # raportul Z de azi, 131 lei numerar — ruta butonului „Generează notă” din HoReCa
-    _ok(_api(patron, "POST", "/tenants/%d/horeca/raport-z" % tid, {"data": AZI.isoformat(), "nui": "8000000455", "nr_raport": "0455",
+    _ok(_api(patron, "POST", "/tenants/%d/horeca/raport-z" % tid, {"data": AZI.isoformat(), "nui": "8000000455", "nr_raport": "0455", "natura": "marfuri",
                                                                    "nr_bonuri": 3, "total_11": 0, "total_21": 131, "numerar": 131,
                                                                    "card": 0}), "raport Z")
     _casa(patron, firma_e2e)
     pg.wait_for_selector("#c-sold-final", timeout=20000)
+    la_luna_ceruta(patron, "#c-prev", AZI.year, AZI.month)
     text = patron.fereastra()
     # OMFP 2634/2015 14-4-1: raportul Z e documentul încasărilor zilnice în numerar -> rând în registrul de casă (14-4-7A)
     assert "notă din raportul Z" in text and "131,00" in text, text

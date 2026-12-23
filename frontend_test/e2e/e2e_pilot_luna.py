@@ -973,6 +973,7 @@ def test_pilot_12_raportul_z_si_descarcarea_lui(patron, firma_pilot):
     patron.firma(f["nume"])
     pg.click("#fa-raportz")
     pg.wait_for_selector("#z-salveaza", timeout=30000)
+    pg.select_option("#z-natura", "marfuri")   # [C479] Z 0042: scaune, deci mărfuri (pe 707)
     for sel, v in (("#z-data", zi(15).isoformat()), ("#z-nui", CASA_Z), ("#z-nr", "0042"), ("#z-21", str(Z_TOTAL)),
                    ("#z-num", str(Z_TOTAL)), ("#z-card", "0"), ("#z-bonuri", str(Z_BONURI))):
         pg.fill(sel, v)
@@ -1012,6 +1013,7 @@ def test_pilot_13_raportul_z_din_fisierul_amef(patron, firma_pilot):
     patron.firma(f["nume"])
     pg.click("#fa-raportz")
     pg.wait_for_selector("#z-salveaza", timeout=30000)
+    pg.select_option("#z-natura", "marfuri")   # [C479] în cutia firmei sunt scaune: mărfuri
     pg.set_input_files("#z-amef", {"name": "z_0041.xml", "mimeType": "text/xml", "buffer": AMEF_Z.format(idr=idr).encode("utf-8")})
     pg.wait_for_function("() => (document.querySelector('#z-amef-msg') || {innerText: ''}).innerText.includes('Importat')", timeout=30000)
     msg = " ".join(pg.inner_text("#z-amef-msg").split())

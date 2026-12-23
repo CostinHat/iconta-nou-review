@@ -9,7 +9,7 @@ Mediu:    DB_* + JWT_SECRET + BREVO_API_KEY din /home/costin/.iconta/*.env
 from __future__ import annotations
 import os
 from contextlib import asynccontextmanager
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
 from fastapi import FastAPI, HTTPException, Depends, Header, Body, UploadFile, File, Form, Request
 import re as _re_audit
@@ -4271,11 +4271,17 @@ class RaportZ(BaseModel):
     nr_bonuri: int = 0
     total_11: float = 0
     total_21: float = 0
+    total_fara_tva: float = 0
+    total_redus_secundar: float = 0
     numerar: float = 0
     card: float = 0
     # [AC865] bacșișul încasat odată cu vânzările (în numerar / cu cardul): nu e venit și nu poartă TVA — 462 (datorie față de personal)
     bacsis_numerar: float = 0
     bacsis_card: float = 0
+    # [C479] ce s-a vândut (marfuri / servicii / produse / mixt) și, la mixt, sumele pe fel și cotă — contul de venit al notei
+    natura: str = ""
+    defalcare: list = []
+    cote_explicite: bool = False  # clienții anteriori foloseau 11/21 și pentru cotele istorice
 @app.post("/tenants/{tenant_id}/bonuri/pagini")
 def bonuri_pagini(tenant_id: int, fisier: UploadFile = File(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
     """[17.5-K1, AC518 / AC520] Paginile unui document de bonuri (PDF scanat sau poză) și bonurile separate de pe fiecare: previzualizarea, fără
@@ -4531,11 +4537,14 @@ def _cere_z_unic(cur, schema, numar):
 # unicitate a raportului Z, iar baza n-avea index care s-o înlocuiască. Acum îl are
 # (`core/raport_z.py`), pus pe firmele noi din template și pe cele existente la pornire, deci
 # serializarea buclei nu mai e nimănui necesară.
-def horeca_import_amef(tenant_id: int, fisier: UploadFile = File(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+def horeca_import_amef(tenant_id: int, fisier: UploadFile = File(...), natura: Annotated[str, Form()] = "", defalcare: Annotated[str, Form()] = "",
+                       ctx=Depends(cere_drept(_drepturi.PREGATI)),
+                       bacsis_numerar: Annotated[str, Form()] = "0", bacsis_card: Annotated[str, Form()] = "0"):
     """Upload p7b/XML AMEF (OPANAF 146/2018 II.7) -> nota Raport Z CIORNA.
-    Nota se genereaza pe cote reale din XML: 5311/5125=707 + 707=4427 per cota."""
+    Nota se genereaza pe cote reale din XML: 5311/5125 pe conturile de venit ale raportului, cu TVA colectată în 4427."""
     try:
-        return _uc_tenants.horeca_import_amef(tenant_id, _octetii(fisier), ctx)
+        return _uc_tenants.horeca_import_amef(tenant_id, _octetii(fisier), ctx, natura=natura, defalcare=defalcare,
+                                               bacsis_numerar=bacsis_numerar, bacsis_card=bacsis_card)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 

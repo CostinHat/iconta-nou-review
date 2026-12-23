@@ -162,6 +162,7 @@ def formular_complet(pg, company, card, open_form, selector):
     empty(pg, company, card, open_form, selector)
     w = window(pg)
     if card == "raportz":
+        w.locator("#z-natura").select_option("marfuri")   # [C483] alegerea e obligatorie
         inputs = {"#z-data":"2026-11-03","#z-nui":"8000000001","#z-nr":"990154",
                   "#z-21":"121","#z-num":"121","#z-bonuri":"1"}
         required = "#z-nr"

@@ -187,7 +187,7 @@ def test_def_zgenerat_raspunsul_poarta_conturile_notei(tx, monkeypatch):
     from core import uc_tenants
     conn, cur, tid, uid = tx
     _pe_conexiune(monkeypatch, conn)
-    rz = NS(data=DATA, nui="8000000001", nr_raport="0042", nr_bonuri=12, total_11=0, total_21=231, numerar=200, card=31)
+    rz = NS(data=DATA, nui="8000000001", nr_raport="0042", nr_bonuri=12, total_11=0, total_21=231, numerar=200, card=31, natura="marfuri")
     r = uc_tenants.horeca_raport_z(tid, rz, _ctx(uid))
     # TVA = 231 × 21 / 121 = 40,09 (CF art.291 alin.(1) lit.a — cota standard; rotunjire aritmetică)
     assert r["linii"] == [{"debit": "5311", "credit": "707", "suma": "200.00"}, {"debit": "5125", "credit": "707", "suma": "31.00"},

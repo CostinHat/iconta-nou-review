@@ -3948,6 +3948,7 @@ def cv_articole(tenant_id, ctx, data=None):
         _arts = _s.articole(conn, schema, data)
         return {"articole": _arts, "retete_vizibile": _s.retete_vizibile(conn, schema),
                 "alimentatie_publica": _horeca.e_horeca(_caen),
+                "natura_z": _natura_z_propusa(conn, schema),   # [C479]
                 "reconciliere": _s.reconciliere(conn, schema, _arts, data),   # [lotul 14, 696] stocul validat față de balanță; [AC770] la data cerută
                 "dubluri": _s.dubluri(_arts)}
 
@@ -6727,7 +6728,7 @@ def _legaturi_productie(cur, schema, tenant_id, nota_id, legaturi, valoare_stand
         return []
     cur.execute("SELECT to_regclass('public.productie_legaturi')")
     if cur.fetchone()[0] is None:
-        raise _erori.Conflict("Legăturile producției nu sunt încă instalate pe server (migrarea 17.5-Z15).")
+        raise _erori.Conflict("Legăturile producției nu sunt încă instalate pe server (migrarea 17.5-Z16).")
     rand = []
     documentat = Decimal("0")
     numarate = set()   # [AC869, C.6] fiecare linie de cost contribuie o singură dată, oricâte surse ar alege-o
@@ -9228,7 +9229,7 @@ def salarii_contare_scrie(tenant_id, an, luna, ctx, confirma=False):
 
 
 
-def horeca_import_amef(tenant_id, continut, ctx):
+def horeca_import_amef(tenant_id, continut, ctx, natura="", defalcare="", bacsis_numerar=0, bacsis_card=0):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/horeca/import-amef`; docstringul ei a ramas in stratul HTTP."""
     from decimal import Decimal as D
     from core import amef_import as _am
@@ -9250,8 +9251,13 @@ def horeca_import_amef(tenant_id, continut, ctx):
         # [R61] Poarta de perioada lipsea DOAR aici, iar asta era pe dos: ruta fara rol era si
         # cea fara poarta. O nota intr-o luna inchisa e aceeasi clasa indiferent ca e ciorna.
         _uc_comun._cere_luna_deschisa(conn, schema, rz["data"])
-        numerar = sum((p["suma"] for p in rz["plati"] if p["tip"] == "numerar"), D("0"))
-        rest = sum((p["suma"] for p in rz["plati"] if p["tip"] != "numerar"), D("0"))
+        from core import z_natura as _zn
+        numerar = sum((_zn.suma_lei(p["suma"]) for p in rz["plati"] if p["tip"] == "numerar"), D(0))
+        rest = sum((_zn.suma_lei(p["suma"]) for p in rz["plati"] if p["tip"] != "numerar"), D(0))
+        b_num, b_card = _zn.suma_lei(bacsis_numerar), _zn.suma_lei(bacsis_card)
+        if b_num > numerar or b_card > rest:
+            raise _erori.CerereGresita("Bacșișul depășește încasarea de pe calea de plată respectivă.")
+        pe_cote = _zn.cote_amef(rz, numerar + rest, b_num + b_card, natura == "mixt")
         with conn.cursor() as cur:
             _numar_z = f"Z-{rz['nui']}-{rz['nr_raport']}"
             _uc_comun._cere_z_unic(cur, schema, _numar_z)
@@ -9271,28 +9277,31 @@ def horeca_import_amef(tenant_id, continut, ctx):
                 _uc_comun._cere_z_unic(cur, schema, _numar_z)   # ridică 409, cu documentul existent numit
                 raise                                  # dacă totuși nu l-a găsit, nu înghițim
             venit = _cont_venit_z(cur, schema)   # [AC865] venitul configurat al firmei, ca la Z-ul tastat
-            linii = []
-            if numerar: linii.append(("5311", venit, numerar))
-            if rest: linii.append(("5125", venit, rest))
-            for cota in rz["cote"]:
-                if cota["tva"]:
-                    linii.append((venit, "4427", cota["tva"]))
+            # [C479] contul de venit vine din ce s-a vândut; fișierul casei poartă numai totaluri pe cote
+            import json
+            try:
+                _def = json.loads(defalcare) if defalcare else []
+            except ValueError:
+                raise _erori.CerereGresita("Defalcarea pe feluri de vânzare nu se poate citi.")
+            portii = _zn.repartizeaza(pe_cote, natura, _def, venit)
+            linii = _zn.incasari_pe_conturi(portii, [("5311", numerar - b_num), ("5125", rest - b_card)])
+            linii += [(cont, "462", suma) for cont, suma in (("5311", b_num), ("5125", b_card)) if suma]
+            linii += [(cont, "4427", tva) for cont, _v, tva in portii if tva]
             for deb, cred, suma in linii:
                 repo_contabilitate.adauga_linie_4(cur, schema, iid, deb, cred, suma)
             # [lot 19 pct.4b] defalcarea pe cote, cum o dă casa (OPANAF 146/2018 sect. II.7 `coteZ`: valOp = valoarea
             # operațiunilor cu TVA, tva = TVA-ul cotei) -> D300 rd.9/10 o citește de aici (nota n-o poate purta).
-            for cota in rz["cote"]:
-                if cota["valoare"] or cota["tva"]:
-                    repo_contabilitate.adauga_z_cota(cur, schema, iid, D(str(cota["cota"])),
-                                                     cota["valoare"] - cota["tva"], cota["tva"])
+            for cota, suma, tva in pe_cote:
+                repo_contabilitate.adauga_z_cota(cur, schema, iid, cota, suma - tva, tva)
             # [D394 op2 Î1, decizia B] casa + bonurile, în ACELAȘI rând ca la ruta tastată (o singură sursă pt D394)
             repo_contabilitate.adauga_z_amef(cur, schema, iid, rz["nui"], rz["nr_bonuri"])
             from core import eticheta_nota as _et   # [258] nota numită ca în Registrul jurnal (nu prin id)
             _eticheta = _et.nota(cur, schema, iid)
-            _rip = _z_in_rip(conn, cur, schema, rz["data"], rz["nr_raport"], rz["nui"], numerar, ctx)   # [368] la PFA: registrul
+            _rip = _z_in_rip(conn, cur, schema, rz["data"], rz["nr_raport"], rz["nui"], numerar - b_num, ctx)   # [368] la PFA: registrul
         conn.commit()
     if _rip is not None:
         return {"registru": "rip", "rip_id": _rip.get("id"), "data": rz["data"], "total": str(rz["total"]), "tva_total": str(rz["total_tva"]),
+                "numerar_activitate": str(numerar - b_num), "card_activitate": str(rest - b_card),
                 "cote": [{"cota": x["cota"], "tva": str(x["tva"])} for x in rz["cote"]], "numerar": str(numerar), "card_altele": str(rest)}
     return {"inregistrare_id": iid, "nota_eticheta": _eticheta, "status": "ciorna", "data": rz["data"],
             # [lotul 10, comanda 10.2 pct.8c, clasa] conturile notei scrise, ca la Z-ul tastat
@@ -9327,13 +9336,28 @@ def _z_in_rip(conn, cur, schema, data, nr_raport, nui, numerar, ctx):
     return r
 
 
+def _natura_z_propusa(conn, schema):
+    """[C479] Alegerea propusă pe Raport Z: cea din contul de venit ales în Date firmă. La 704 (implicitul liniilor libere de pe
+    facturi) ori fără cont ales nu se propune nimic: nu se știe ce trece prin casa de marcat."""
+    with conn.cursor() as cur:
+        cur.execute(f"SELECT cont_venit_implicit FROM {schema}.firma_profil WHERE id = 1")
+        r = cur.fetchone()
+    cv = (r["cont_venit_implicit"] if isinstance(r, dict) else r[0]) if r else None
+    return {"707": "marfuri", "701": "produse"}.get(str(cv or "").strip()[:3], "")
+
+
 def _cont_venit_z(cur, schema):
     """[AC865] Contul de venit al vânzărilor din raportul Z: cel configurat al firmei (Date firmă › Evidența firmei — 701 producția vândută,
-    704, 707 mărfurile …), dacă e un cont al cifrei de afaceri (70x); altfel 707, ca până acum."""
+    704, 707 mărfurile …). La PFA nota internă poartă TVA. La partidă dublă, fără configurare, se cere natura."""
     cur.execute(f"SELECT cont_venit_implicit FROM {schema}.firma_profil WHERE id = 1")
     r = cur.fetchone()
     cv = (r["cont_venit_implicit"] if isinstance(r, dict) else r[0]) if r else None
-    return str(cv).strip() if cv and str(cv).strip()[:2] == "70" else "707"
+    if cv and str(cv).strip().startswith("70"):
+        return str(cv).strip()
+    from core.migrare_api import regim_contabil
+    repo_contabilitate.search_path_firma(cur, schema)
+    profil = repo_firma_profil.profil_fiscal(cur)
+    return "707" if profil and regim_contabil(profil[0]) == "simpla" else None
 
 
 def horeca_raport_z(tenant_id, rz, ctx):
@@ -9351,15 +9375,18 @@ def horeca_raport_z(tenant_id, rz, ctx):
         if not rz.nr_bonuri or rz.nr_bonuri <= 0:
             raise _erori.CerereGresita(MESAJ_Z_FARA_BONURI)
         numar = "Z-%s-%s" % (nui, nr_raport)
-        total = D(str(rz.total_11)) + D(str(rz.total_21))
+        from core import z_natura as _zn
+        redus, standard, scutit, secundar = (_zn.suma_lei(getattr(rz, camp, 0)) for camp in
+                                             ("total_11", "total_21", "total_fara_tva", "total_redus_secundar"))
+        total = redus + standard + scutit + secundar
         if total <= 0:
             raise _erori.CerereGresita("totalul pe cote trebuie să fie pozitiv")
         # [lotul 10, comanda 10.2 pct.8b] refuzul spune cifrele (total, încasat, diferența); comparația pe sumele în lei, în Decimal
         from decimal import ROUND_HALF_UP as _RHU
         # [AC865] bacșișul încasat cu vânzările: numerarul și cardul cuprind vânzările plus bacșișul; vânzările (totalul pe cote) rămân
         # baza venitului și a TVA-ului, iar bacșișul, separat, e datoria față de personal (462), pe aceeași cale de plată
-        b_num, b_card = D(str(getattr(rz, "bacsis_numerar", 0) or 0)), D(str(getattr(rz, "bacsis_card", 0) or 0))
-        if b_num < 0 or b_card < 0 or b_num > D(str(rz.numerar or 0)) or b_card > D(str(rz.card or 0)):
+        b_num, b_card = (_zn.suma_lei(getattr(rz, camp, 0) or 0) for camp in ("bacsis_numerar", "bacsis_card"))
+        if b_num > _zn.suma_lei(rz.numerar or 0) or b_card > _zn.suma_lei(rz.card or 0):
             raise _erori.CerereGresita("Bacșișul nu poate fi negativ și nici mai mare decât încasarea pe care o însoțește (numerar, respectiv card).")
         if (total + b_num + b_card).quantize(D("0.01"), rounding=_RHU) != (D(str(rz.numerar or 0)) + D(str(rz.card or 0))).quantize(D("0.01"), rounding=_RHU):
             from core import raport_z as _rz
@@ -9370,8 +9397,14 @@ def horeca_raport_z(tenant_id, rz, ctx):
         # `quantize` fără `rounding` e bancar (half-even) și dă alt TVA pe ,005 exact (CLAUDE.md „Rotunjire fiscală”).
         from datetime import date as _date
         _dz = _date.fromisoformat(str(rz.data)[:10])
-        c_red = _common.cota("tva_redusa", _dz)[0] * 100
-        c_std = _common.cota("tva_standard", _dz)[0] * 100
+        try:
+            c_red = _common.cota("tva_redusa_9", _dz)[0] * 100
+            c_std = _common.cota("tva_standard", _dz)[0] * 100
+            c_sec = _common.cota("tva_redusa_5", _dz)[0] * 100 if secundar else None
+        except _common.PerioadaIndisponibila as e:
+            raise _erori.CerereGresita(str(e))
+        if secundar and c_sec == c_red:
+            raise _erori.CerereGresita("Data raportului are o singură cotă redusă. Folosește totalul la acea cotă.")
         tva11 = (D(str(rz.total_11)) * c_red / (100 + c_red)).quantize(D("0.01"), rounding=_RHU)
         tva21 = (D(str(rz.total_21)) * c_std / (100 + c_std)).quantize(D("0.01"), rounding=_RHU)
         baza11 = D(str(rz.total_11)) - tva11
@@ -9392,32 +9425,40 @@ def horeca_raport_z(tenant_id, rz, ctx):
             # [AC865] venitul vânzărilor pe contul configurat al firmei (Date firmă › Evidența firmei: 701 producția vândută, 707 mărfurile …),
             # nu 707 în orice situație; bacșișul pe 462, pe calea lui de plată, în afara venitului și a TVA-ului
             venit = _cont_venit_z(cur, schema)
-            linii = []
+            # [C479] ce s-a vândut, ales pe raport, hotărăște contul de venit; fără alegere rămâne cel configurat al firmei
+            pe_cote = [(c_red, redus, tva11), (c_std, standard, tva21), (D(0), scutit, D(0))]
+            if secundar:
+                from core.tva_calcul import tva_din_total
+                pe_cote.append((c_sec, secundar, tva_din_total(secundar, c_sec)))
+            defalcare = getattr(rz, "defalcare", None)
+            if not getattr(rz, "cote_explicite", False):
+                defalcare = _zn.la_cotele_zilei(defalcare, c_red, c_std)
+            portii = _zn.repartizeaza(pe_cote, getattr(rz, "natura", ""), defalcare, venit)
             v_num, v_card = D(str(rz.numerar or 0)) - b_num, D(str(rz.card or 0)) - b_card
-            if v_num: linii.append(("5311", venit, float(v_num)))
-            if v_card: linii.append(("5125", venit, float(v_card)))
+            linii = [(deb, cre, float(suma)) for deb, cre, suma in _zn.incasari_pe_conturi(portii, [("5311", v_num), ("5125", v_card)])]
             if b_num: linii.append(("5311", "462", float(b_num)))
             if b_card: linii.append(("5125", "462", float(b_card)))
             # corectie TVA: venit -> 4427 pentru TVA colectata
-            tva_total = tva11 + tva21
-            if tva_total: linii.append((venit, "4427", float(tva_total)))
+            linii += [(cont, "4427", float(tva)) for cont, _v, tva in portii if tva]
             for deb, cre, suma in linii:
                 repo_contabilitate.adauga_linie_3(cur, schema, iid, deb, cre, suma)
             # [lot 19 pct.4b] defalcarea pe cote -> D300 rd.9/10 (nota contabilă poartă un singur TVA, fără cotă)
-            for _c, _b, _t in ((c_red, baza11, tva11), (c_std, baza21, tva21)):
-                if _b or _t:
-                    repo_contabilitate.adauga_z_cota(cur, schema, iid, _c, _b, _t)
+            for cota, brut, tva in pe_cote:
+                if brut:
+                    repo_contabilitate.adauga_z_cota(cur, schema, iid, cota, brut - tva, tva)
             # [D394 op2 Î1, decizia B] casa + bonurile, în ACELAȘI rând ca la importul AMEF (o singură sursă pt D394)
             repo_contabilitate.adauga_z_amef(cur, schema, iid, nui, int(rz.nr_bonuri))
             from core import eticheta_nota as _et   # [258] nota numită ca în Registrul jurnal (nu prin id)
             _eticheta = _et.nota(cur, schema, iid)
-            _rip = _z_in_rip(conn, cur, schema, rz.data, nr_raport, nui, rz.numerar, ctx)
+            _rip = _z_in_rip(conn, cur, schema, rz.data, nr_raport, nui, v_num, ctx)
     if _rip is not None:
         return {"ok": True, "registru": "rip", "rip_id": _rip.get("id"), "numerar": float(rz.numerar or 0),
+                "numerar_activitate": str(v_num), "card_activitate": str(v_card),
                 "card": float(rz.card or 0), "tva_11": float(tva11), "tva_21": float(tva21),
                 "baza_11": float(baza11), "baza_21": float(baza21)}
     # [lotul 10, comanda 10.2 pct.8c] „După generare […] conturile notei nu se văd” -> rândurile notei scrise, cu conturile și suma
     return {"ok": True, "nota_id": iid, "nota_eticheta": _eticheta, "descarcare_pe_articol": _la_cost,
+            "cote": [{"cota": int(cota), "baza": str(brut - tva), "tva": str(tva)} for cota, brut, tva in pe_cote if brut],
             "linii": [{"debit": deb, "credit": cre, "suma": str(D(str(suma)).quantize(D("0.01"), rounding=_RHU))} for deb, cre, suma in linii],
             "tva_11": float(tva11), "tva_21": float(tva21),
             "baza_11": float(baza11), "baza_21": float(baza21)}

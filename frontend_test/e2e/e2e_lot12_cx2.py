@@ -27,6 +27,7 @@ Temeiurile, citate unde se aplică (antetul fiecărei părți de mai jos, cu fi�
 secțiunea B (C134), CPF art.61^2 alin.(2) (C141), OPANAF 1783/2021 anexa 3 pct.11 (C142), CF art.299 alin.(1) lit.a și OMFP 1802/2014
 pct.69 (C126, C138, 153); N/A temei fiscal la C148, C149, C130, C147, C131, C146, 491, 497, C108 (reguli de ecran / de calcul ale aplicației).
 Mutațiile: `mut_lot12_cx2.json`; dovezile pe copia firmelor de test: `frontend_test/dovada/dovezi_lot12_cx2.json`."""
+import natura_z
 import contextlib
 import datetime as _dt
 import os
@@ -676,6 +677,7 @@ def test_def_c146_refuzul_stergerii_notei_z_trimite_la_raport_z(patron, firma_cx
     pg = patron.pg
     titlu_card = " ".join(pg.inner_text("#fa-raportz .firme-optiune-titlu").split())
     _card(patron, "raportz", "#z-salveaza")
+    natura_z.alege(pg)
     pg.set_input_files("#z-amef", {"name": "Z_AMEF_c146.xml", "mimeType": "application/xml", "buffer": _xml_amef("1461")})
     pg.wait_for_function("() => document.querySelector('#z-amef-msg').innerText.includes('Importat')", timeout=30000)
     ((zid,),) = sql('SELECT id FROM "%s".inregistrari WHERE numar = %%s' % f["schema"], ("Z-8000000001-1461",))

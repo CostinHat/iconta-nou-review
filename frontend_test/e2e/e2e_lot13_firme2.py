@@ -21,6 +21,7 @@ aplicației (aceeași sesiune — `e2e_bloc_a._api`) sunt numite pe linia lor. C
 TEMEI: N/A — reguli de interfață (DS cap.1 / cap.2a / cap.9 v2.102–v2.104; CLAUDE.md §9), cu excepțiile citate pe linie: 669 (OMFP 1802/2014
 funcțiunea contului 411: „În creditul contului 411 "Clienți" se înregistrează: – sumele încasate de la clienți (512, 531)”), 589 (planul legal = nomenclatorul validatorului ANAF pe norma firmei).
 Mutațiile: `frontend_test/e2e/mut_lot13_firme2.json`. Dovezile pe firmele de test: `frontend_test/dovada/dovezi_lot13_firme2.json`."""
+import natura_z
 import datetime as _dt
 import re
 import time
@@ -265,6 +266,7 @@ def _z_generat(patron, f, casa):
     for sel, v in (("#z-data", AZI.isoformat()), ("#z-nui", casa), ("#z-nr", nr), ("#z-21", "121"), ("#z-num", "121"),
                    ("#z-card", "0"), ("#z-bonuri", "3")):
         pg.fill(sel, v)
+    natura_z.alege(pg)
     pg.click("#z-salveaza")
     pg.wait_for_function("() => (document.querySelector('#z-rezultat') || {innerText: ''}).innerText.includes('5311')", timeout=30000)
     return nr

@@ -126,11 +126,14 @@ def marcheaza_fara_marfa(conn, schema, nota_id, fara_marfa):
 
 
 #: [lotul 12, C139] sumele raportului Z citite din nota lui — o singură definiție, pentru lista lunii și pentru confirmarea ștergerii:
-#: încasatul (5311 / 5125 = 707) și TVA-ul colectat (707 = 4427)
-_SQL_INCASAT = ("(SELECT COALESCE(SUM(l.suma), 0) FROM {p}inregistrari_linii l WHERE l.inregistrare_id = i.id AND l.cont_credit = '707' "
-                "AND l.cont_debit <> '707')")
-_SQL_TVA = ("(SELECT COALESCE(SUM(l.suma), 0) FROM {p}inregistrari_linii l WHERE l.inregistrare_id = i.id AND l.cont_debit = '707' "
-            "AND l.cont_credit = '4427')")
+#: încasatul (5311 / 5125 = 70x) și TVA-ul colectat (70x = 4427). [C482] contul de venit vine din ce s-a vândut (701, 704, 707) ori din
+#: contul firmei (AC865), deci se citește clasa cifrei de afaceri, nu numai 707; bacșișul (462) rămâne în afară
+# În notele în care casa creditează direct 4427, suma de pe 70x este deja baza.
+_TVA_DIN_CASA = "(left(l.cont_debit, 4) IN ('5311', '5125') AND l.cont_credit = '4427')"
+_SQL_INCASAT = ("(SELECT COALESCE(SUM(l.suma), 0) FROM {p}inregistrari_linii l WHERE l.inregistrare_id = i.id "
+                "AND ((left(l.cont_credit, 2) = '70' AND left(l.cont_debit, 2) <> '70') OR " + _TVA_DIN_CASA + "))")
+_SQL_TVA = ("(SELECT COALESCE(SUM(l.suma), 0) FROM {p}inregistrari_linii l WHERE l.inregistrare_id = i.id "
+            "AND ((left(l.cont_debit, 2) = '70' AND l.cont_credit = '4427') OR " + _TVA_DIN_CASA + "))")
 
 
 def lista_luna(conn, schema, an, luna):
@@ -147,7 +150,7 @@ def lista_luna(conn, schema, an, luna):
         for r in cur.fetchall():
             st = stare(cur, schema, r["id"])
             v = valoare_descarcata(cur, schema, r["id"])
-            # [lotul 12, deficiența 474] „Z validat cu descărcare parțială din stoc, fără avertisment”: vânzarea fără TVA a Z-ului (707 net),
+            # [lotul 12, deficiența 474] „Z validat cu descărcare parțială din stoc, fără avertisment”: vânzarea fără TVA a Z-ului (70x net),
             # alături de costul descărcat, ca ecranul să le pună față în față înainte de validare (avertismentul `avertisment_descarcare`)
             net = Decimal(str(r["incasat"])) - Decimal(str(r["tva"]))
             pl = plan_stergere(cur, schema, r["id"], verifica_costul=False)

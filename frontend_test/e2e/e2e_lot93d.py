@@ -2,6 +2,7 @@
 """Lotul 9, închiderea (Costin 19.10.2026, verbatim în DECIZII „Închiderea lotului 9”): 394, partea „Migrare cabinet” — deciziile
 „Instrucțiunile pliate” (pașii rămân în aceeași ordine; instrucțiunile devin „Cum se face”, pliate) și „Rânduri mai compacte” (fiecare pas
 pe un rând mai scund, aceeași ordine, o coloană; cei 12 pași încap). Pașii contabilului pe aplicația din index, pe baza de TEST."""
+import natura_z
 import pytest
 
 from conftest import INALT, LAT
@@ -143,6 +144,7 @@ def test_def_c65_z_la_pfa_validat_intern_intra_in_d300(patron, pfa_tva):
     pg.fill("#z-num", "121")
     pg.fill("#z-card", "0")
     pg.fill("#z-bonuri", "2")
+    natura_z.alege(pg)
     pg.click("#z-salveaza")
     pg.wait_for_selector("#z-rip, #z-rezultat .msg-eroare, #z-rezultat .caseta-eroare", timeout=30000)
     _q = 'SELECT status FROM "%s".inregistrari WHERE sursa = \'horeca_z\' AND numar = %%s' % s

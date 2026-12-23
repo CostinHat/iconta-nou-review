@@ -2,6 +2,7 @@
 """Lotul 9, comanda 9.1 (Costin 19.10.2026, verbatim în DECIZII „Comanda 9.1”): nerezolvatele din retestul lotului 8 și deficiențele noi
 382–397 — pașii contabilului pe aplicația din index, pe baza de TEST, pe firme NOI de test (`firma_noua`). Fișierele sunt inventate;
 CNP-urile și CUI-urile au cifra de control verificată (algoritmul din CLAUDE.md)."""
+import natura_z
 import datetime as _dt
 
 import pytest
@@ -217,6 +218,7 @@ def test_def_368_raportul_z_la_pfa_intra_in_registrul_de_incasari(patron, firma_
     pg.fill("#z-num", "60")
     pg.fill("#z-card", "40")
     pg.fill("#z-bonuri", "3")
+    natura_z.alege(pg)
     pg.click("#z-salveaza")
     pg.wait_for_selector("#z-rip, #z-rezultat .msg-eroare, #z-rezultat .caseta-eroare", timeout=30000)
     t = " ".join(pg.inner_text("#z-rezultat").split())

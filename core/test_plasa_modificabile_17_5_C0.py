@@ -145,3 +145,23 @@ def test_9_rand_lipsa_pentru_o_cale_modificabila_ramane_refuz(depozit):
     open(os.path.join(d, L.MANIFEST), "w").write(ANTET)
     r = L.manifest_refuzuri(d, baza, modificabile={F})
     assert len(r) == 1 and F in r[0] and "lipsă" in r[0]
+
+
+# ── modulele scoase din poartă (23.12.2026) ──
+def test_rand_mutat_in_plasa_scoasa_numai_numit_si_identic(depozit):
+    d, baza = depozit
+    rand = _rand(F, "a" * 64)
+    _commit(d, L.MANIFEST, ANTET, "rândul scos din poartă")
+    assert L.manifest_refuzuri(d, baza, mutate={F}) == ["%s: rând lipsă" % F]            # lipsește din lista modulelor scoase
+    _commit(d, L.SCOASA, "# scoase\n" + rand, "mutat")
+    assert L.manifest_refuzuri(d, baza, mutate={F}) == []
+    assert L.manifest_refuzuri(d, baza) == ["%s: rând lipsă" % F]                        # nenumit de arhitect
+    _commit(d, L.SCOASA, "# scoase\n" + _rand(F, "a" * 64, 2), "teste mai puține")
+    assert L.manifest_refuzuri(d, baza, mutate={F}) == ["%s: rând lipsă" % F]
+
+
+def test_plasa_mutate_citeste_linia_arhitectului(depozit):
+    d, _baza = depozit
+    _commit(d, "scripts/praguri_17_5_X.txt", "produs\nplasa_scoasa %s\n" % F)
+    assert L.plasa_mutate(d, "17_5_X") == {F}
+    assert L.plasa_mutate(d, "17_5_Y") == set()

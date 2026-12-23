@@ -108,12 +108,22 @@ def test_AC457_doua_commituri_un_eveniment_si_rollback():
     from types import SimpleNamespace
     import psycopg2
     from uuid import uuid4
+    from core import mediu_test
+    mediu_test.verifica()
     db.init_pool()
     marque=uuid4().hex;route=f"/tenants/{{tenant_id}}/probe-jurnal-{marque}"
+    # Administrator sintetic din snapshot și firmă a aceluiași cabinet.
+    # Un administrator diferit poate fi indicat explicit în sesiunea de recepție.
+    email = os.environ.get("EMAIL_TEST") or "patron@prisma-cont.test"
     with db.get_conn() as cn,cn.cursor() as c:
-        c.execute("SELECT id,accounting_firm_id FROM public.users WHERE email=%s",(os.environ["EMAIL_TEST"],))
-        user,cab=c.fetchone()
-        c.execute("SELECT min(id) FROM public.tenants WHERE accounting_firm_id=%s",(cab,));tid=c.fetchone()[0]
+        c.execute("""SELECT u.id, u.accounting_firm_id, t.id
+                     FROM public.users u JOIN public.tenants t
+                     ON t.accounting_firm_id = u.accounting_firm_id
+                     WHERE u.email=%s AND u.activ AND u.rol='admin_firma'
+                     ORDER BY t.id LIMIT 1""", (email,))
+        identitate = c.fetchone()
+        assert identitate is not None, "Pregătește administratorul sintetic și o firmă a cabinetului său."
+        user,cab,tid = identitate
     ctx={"uid":user,"firm":cab,"rol":"admin_firma"}
     def evenimente():
         with db.get_conn() as cn,cn.cursor() as c:

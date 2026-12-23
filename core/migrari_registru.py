@@ -243,7 +243,7 @@ def _plan_acces(plan):
 
 def _plan_z3(plan):
     return plan is not None and (plan.lot, plan.fisier, plan.digest, plan.tabel, plan.coloana) == (
-        "17.5-Z15", "core/migrare_17_5_z3.py", "b4f82063e9507abdb91a71507184a466a4e800cf8bd750cf294d537fde333fa7", "audit_fise", "tenant_id")
+        "17.5-Z16", "core/migrare_17_5_z3.py", "b4f82063e9507abdb91a71507184a466a4e800cf8bd750cf294d537fde333fa7", "audit_fise", "tenant_id")
 
 
 def _schema_z3(cur):
@@ -957,7 +957,7 @@ def decizie_plan(ev, plan):
         return _decizie_z1(ev, plan)
     if _plan_z12(plan):
         return _decizie_z12(ev, plan)
-    if plan and (plan.lot == "17.5-Z15" or plan.fisier == "core/migrare_17_5_z3.py"):
+    if plan and (plan.lot == "17.5-Z16" or plan.fisier == "core/migrare_17_5_z3.py"):
         if not _plan_z3(plan):
             return "refuz", "Identitate nominală discordantă"
         if ev.get("schema") is None or ev.get("randuri") is None:

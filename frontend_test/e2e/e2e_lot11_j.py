@@ -13,6 +13,7 @@ mijlocul fix al amortizării intră pe drumul aplicației — Migrare -> Mijloac
 /tenants/{id}/mijloace-fixe-import`, ca `e2e_bloc_d.firma_mf`; registrul nu are alt ecran de adăugare) —, iar nota de amortizare se
 validează pe ruta butonului „Validează” din Registru jurnal (`POST /tenants/{id}/jurnal/{nota}/valideaza`, chemată prin `api.js` din pagină).
 """
+import natura_z
 import re
 import time as _t
 
@@ -40,14 +41,25 @@ def _z(patron, f, nr, total_21="231", numerar="231", card="0", bonuri="12"):
 
 # ================================================================ 8c — după generare (Raport Z)
 def test_def_8c_dupa_generarea_notei_z_confirmarea_e_verde_cu_conturile_iar_butonul_inactiv(patron, firma_cv):
-    """8c. Pașii: Raport Z nr. 3101, total 21% 231,00, numerar 200,00 -> „Generează notă” (refuzat: numerar + card ≠ total) -> card 31,00
+    """8c. Pașii: Raport Z nr. 3101, total 21% 231,00, numerar 200,00 -> „Generează notă” inactiv, cu suma de atins (numerar + card ≠ total) -> card 31,00
     -> „Generează notă”. Confirmarea: caseta verde (`.caseta-ok`, titlul „Notă generată” în verdele închis, nu roșul refuzului), conturile
     notei (5311 = 707 · 200,00 lei; 5125 = 707 · 31,00 lei; 707 = 4427 · 40,09 lei); „Generează notă” inactiv, cu motivul lângă el
     („Nota e generată — o vezi în Registru jurnal.”); alt număr de Z scris -> butonul redevine activ, motivul dispare."""
     pg = _z(patron, firma_cv, "3101", numerar="200")
-    pg.click("#z-salveaza")
-    pg.wait_for_function("() => (document.querySelector('#z-rezultat') || {innerText: ''}).innerText.includes('diferență')", timeout=20000)
+    natura_z.alege(pg)
+    natura_z.butonul_cere_sumele(pg, "231,00")
     pg.fill("#z-card", "31")
+    # O cheie deja folosită produce un refuz real, chiar cu formularul complet.
+    pg.fill("#z-nr", "3100")
+    pg.click("#z-salveaza")
+    pg.wait_for_selector("#z-rezultat .caseta-ok")
+    pg.fill("#z-nr", "3101")
+    pg.fill("#z-nr", "3100")
+    with pg.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/horeca/raport-z")) as refuz:
+        pg.click("#z-salveaza")
+    assert refuz.value.status == 409, refuz.value.text()
+    pg.wait_for_selector("#z-rezultat.msg-eroare", state="attached")
+    pg.fill("#z-nr", "3101")
     pg.click("#z-salveaza")
     pg.wait_for_selector("#z-rezultat .caseta-ok .cok-titlu", timeout=20000)
     patron.captura("generata")
@@ -72,6 +84,7 @@ def test_def_23_z_la_comert_cotele_sunt_neutre_fara_consum_pe_reteta(patron, fir
     alin.(4) sau rețete definite)."""
     pg = _z(patron, firma_cv, "3103")
     assert (pg.inner_text("#z-et-11"), pg.inner_text("#z-et-21")) == ("Total 11%", "Total 21%")
+    natura_z.alege(pg)
     pg.click("#z-salveaza")
     pg.wait_for_selector("#z-rezultat .caseta-ok", timeout=20000)
     (zid,) = [r[0] for r in sql('SELECT id FROM "%s".inregistrari WHERE numar = %%s' % firma_cv["schema"], ("Z-%s-3103" % CASA,))]
@@ -172,3 +185,4 @@ def test_def_422_contorul_de_validat_si_clopotelul_urmeaza_actiunile(ana, patron
                          " const m = t.match(/(\\d+)\\s+(?:de\\s+)?not[ăe]/); return (m ? +m[1] : 0) === n; }",
                          arg=n0, timeout=20000)
     patron.captura("dupa_validare")
+    assert _note_pe_card(pg) == n0

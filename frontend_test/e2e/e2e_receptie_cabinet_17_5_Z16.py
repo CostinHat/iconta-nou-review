@@ -1,7 +1,7 @@
 """Recepție pe profilul sintetic al lotului, serial, în Chromium."""
 import os
 import re
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from playwright.sync_api import expect
@@ -1288,7 +1288,7 @@ def card_audit(pg, nume):
     ("iesire_un_an",True),("iesire_doi_ani",False),("an_lipsa",None)])
 def test_AC378_bilanturile_si_decizia_statutara(pagina,entitate_audit,istoric,obligat):
     from core import db
-    from e2e_receptie_17_5_Z15 import nota
+    from e2e_receptie_17_5_Z16 import nota
     f=entitate_audit
     prag=(16000000,32000000,50)
     sub=(15900000,31900000,0);egal=(*prag[:2],0);sus=(16000001,32000001,0)
@@ -1341,7 +1341,7 @@ def test_AC378_categorii_cu_obligatie_proprie(pagina,entitate_audit,categorie):
 def test_AC378_auditor_cereri_export_si_izolare(pagina,entitate_audit,tmp_path,contabil_nativ):
     import zipfile
     from core import db
-    from e2e_receptie_17_5_Z15 import nota
+    from e2e_receptie_17_5_Z16 import nota
     f=entitate_audit
     with db.get_conn(f["schema"]) as cn,cn.cursor() as c:
         nota(c,"2025-11-20","Eșantion AUD-2025","5121","704",1234,document="AUD-2025")
@@ -1452,6 +1452,25 @@ def rand_eveniment(randuri,ev,nota_id):
     return rand
 
 
+def filtreaza_jurnal_admin(pagina, firma):
+    """Citește tabelul după răspunsul filtrat și după ce toate rândurile lui au ajuns pe ecran."""
+    w = window(pagina)
+    def raspunsul_firmei(r):
+        url = urlsplit(r.url)
+        return (r.request.method == "GET" and url.path == "/jurnal-actiuni" and
+                parse_qs(url.query).get("tenant_id") == [str(firma["tenant_id"])])
+    with pagina.expect_response(raspunsul_firmei) as cerere:
+        w.get_by_label(re.compile("firma", re.I)).select_option(label=firma["nume"])
+    raspuns = cerere.value
+    assert raspuns.ok, raspuns.status
+    primite = raspuns.json()["randuri"]
+    assert primite and all(r["firma"] == firma["nume"] for r in primite)
+    randuri = w.locator("#ja-lista tbody tr")
+    expect(randuri).to_have_count(len(primite))
+    expect(randuri.get_by_role("cell", name=firma["nume"], exact=True)).to_have_count(len(primite))
+    return w
+
+
 def test_AC457_validarea_din_ecran_scrie_evenimentul_urmarit(pagina,entitate_audit,browser,tmp_path):
     """Evenimentul nu este inserat de test: îl scrie produsul la validarea unei ciorne din Registrul jurnal. Același eveniment se
     regăsește la document, la firmă, în vederea cabinetului, în export și în jurnalul Admin, deosebit de evenimentul unei note
@@ -1528,7 +1547,7 @@ def test_AC457_validarea_din_ecran_scrie_evenimentul_urmarit(pagina,entitate_aud
         admin=ctx.new_page();home(admin)
         admin.get_by_role("button",name=re.compile("panou admin|administrare platform",re.I)).first.click()
         window(admin).get_by_role("button",name=re.compile("jurnal",re.I)).first.click()
-        wadmin=window(admin);wadmin.get_by_label(re.compile("firma",re.I)).select_option(label=f["nume"])
+        wadmin=filtreaza_jurnal_admin(admin, f)
         expect(wadmin).to_contain_text(referinta_nota(nid),use_inner_text=True)
         rand_eveniment(randuri_vedere(wadmin),ev,nid);rand_eveniment(randuri_vedere(wadmin),ev_martor,martor)
 
@@ -1578,7 +1597,7 @@ def test_AC457_un_eveniment_in_toate_vederile_si_export(pagina,entitate_audit,br
         buton.first.click()
         jurnal=window(admin).get_by_role("button",name=re.compile("jurnal",re.I))
         assert jurnal.count();jurnal.first.click()
-        wadmin=window(admin);wadmin.get_by_label(re.compile("firma",re.I)).select_option(label=f["nume"])
+        wadmin=filtreaza_jurnal_admin(admin, f)
         assert all(wadmin.get_by_text(re.compile("a validat nota Z3 nr. "+n)).count()==1 for n in ("35411","35412"))
 
 

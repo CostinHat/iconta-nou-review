@@ -1092,7 +1092,7 @@ TEMEI_REPARTIZARE = ("OMFP 3103/2017: evidența distinctă a veniturilor și che
 
 
 def tabela_repartizari(cur):
-    """Tabela `public.ong_repartizari` (migrarea 17.5-Z15) există pe baza curentă?"""
+    """Tabela `public.ong_repartizari` (migrarea 17.5-Z16) există pe baza curentă?"""
     cur.execute("SELECT to_regclass('public.ong_repartizari')")
     r = cur.fetchone()
     return (r[0] if not isinstance(r, dict) else list(r.values())[0]) is not None
@@ -1150,7 +1150,7 @@ def salveaza_repartizare(conn, schema, tenant_id, linie_id, activitate, procent_
         tm = "Activitatea %s, aleasă de contabil pe linia documentului" % act
     with conn.cursor() as cur:
         if not tabela_repartizari(cur):
-            raise _erori.Conflict("Repartizarea pe activități nu e încă instalată pe server (migrarea 17.5-Z15).")
+            raise _erori.Conflict("Repartizarea pe activități nu e încă instalată pe server (migrarea 17.5-Z16).")
         cur.execute(f"""SELECT l.id FROM {schema}.inregistrari_linii l WHERE l.id = %s
                          AND (split_part(l.cont_debit, '.', 1) LIKE '6%%' OR split_part(l.cont_credit, '.', 1) LIKE '6%%')""", (int(linie_id),))
         if not cur.fetchone():

@@ -15,6 +15,7 @@
 
 Pașii pe aplicația din index, pe baza de TEST, pe firme NOI (`firma_noua`, `e2e_bloc_e.firma_gv`), pregătite pe drumul ecranelor. Cronul
 facturilor recurente e tura lui zilnică (`facturi_recurente.emite_scadente`), chemată din test, ca la C109 (`e2e_lot12_fe3.py`)."""
+import natura_z
 import datetime as _dt
 
 import pytest
@@ -156,6 +157,7 @@ def test_def_c198_descarcarea_gv_dupa_z_e_inactiva_pe_luna_in_curs(patron, firma
     pg.fill("#z-num", "121")
     pg.fill("#z-card", "0")
     pg.fill("#z-bonuri", "3")
+    natura_z.alege(pg)
     pg.click("#z-salveaza")
     pg.wait_for_selector("#z-desc-gv", timeout=30000)
     patron.captura("z_descarcare_inactiva")

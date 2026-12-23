@@ -50,6 +50,7 @@ class _FaraCommit:
 
 
 class _Z:   # raportul Z al zilei: 1210 lei la 21% (TVA 210), 160 bonuri
+    natura = "marfuri"
     data = "2026-06-10"
     nui = "8000000101"
     nr_raport = "0031"
@@ -120,6 +121,9 @@ def test_marca_cere_numarul_si_data_doar_pe_factura_emisa(conn_b):
     with pytest.raises(ValueError):   # o factură PRIMITĂ nu se marchează
         facturi_api.creeaza_factura(conn_b, "B3", "2026-06-10", "primita", [dict(_LINIE)], tert_nume="F",
                                     tert_cui="RO14399840", bon_fiscal_nr="0042", bon_fiscal_data="2026-06-10")
+    with conn_b.cursor() as cur:
+        cur.execute("SELECT count(*) FROM facturi WHERE numar IN ('B1', 'B2', 'B3')")
+        assert cur.fetchone() == (0,)
 
 
 @pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
@@ -149,8 +153,9 @@ def test_factura_din_bon_nu_descarca_stocul(conn_b):
               tert_adresa=None, client_id=None, curs_manual=None, tip="factura", tert_tara="RO", tip_operatiune="normal",
               data_curs_manual=None, pleaca_marfa=True, bon_fiscal_nr="0042", bon_fiscal_data="2026-06-10",
               linii=[NS(model_dump=lambda: dict(_LINIE, articol_id=1))])
-    with pytest.raises(erori.DateInvalide):   # marfa a ieșit cu bonul: a doua descărcare e refuzată
+    with pytest.raises(erori.DateInvalide) as refuz:   # marfa a ieșit cu bonul: a doua descărcare e refuzată
         uc_tenants.facturi_emite(1, date, {"uid": 1})
+    assert refuz.value.detaliu == uc_tenants.MESAJ_FACTURA_BON_STOC
 
 
 # ── D300 și D394 ────────────────────────────────────────────────────────────────────────────────────────────

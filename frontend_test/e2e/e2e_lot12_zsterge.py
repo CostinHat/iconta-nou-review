@@ -7,6 +7,7 @@ nota derivată, iar pentru Raport Z nu există drum de ștergere — un fișier 
 Pașii contabilului pe aplicația din index, pe baza de TEST, pe firma sintetică cantitativ-valorică a lui `e2e_bloc_c` (`firma_cv`:
 „Marfa A <n>”, 20 buc intrate la 4,00 lei). Raportul Z intră prin „Import fișier AMEF” (XML-ul secțiunii II.7, OPANAF 146/2018: `rB` cu
 `idR` = NUI + data și ora + numărul raportului), fiecare test cu numărul lui."""
+import natura_z
 import time
 
 from conftest import sql
@@ -28,6 +29,7 @@ def _importa(patron, f, nr):
     """Raport Z -> „Import fișier AMEF” -> rândul Z-ului în listă. Întoarce id-ul notei Z (din bază, după cheia casă + număr)."""
     pg = patron.pg
     _deschide(patron, f["nume"], "raportz", "#z-salveaza")
+    natura_z.alege(pg)
     pg.set_input_files("#z-amef", {"name": "Z_AMEF_c139_%s.xml" % nr, "mimeType": "application/xml", "buffer": _xml_amef(nr)})
     pg.wait_for_function("() => document.querySelector('#z-amef-msg').innerText.includes('Importat')", timeout=30000)
     (zid,) = [r[0] for r in sql('SELECT id FROM "%s".inregistrari WHERE numar = %%s' % f["schema"], ("Z-%s-%s" % (CASA, nr),))]

@@ -100,6 +100,7 @@ def test_481_numerarul_din_z_intra_in_registrul_de_casa(conn):
     from core import uc_tenants
 
     class _Z:
+        natura = "marfuri"
         data, nui, nr_raport, nr_bonuri, total_11, total_21, numerar, card = "2026-10-20", "8000000481", "0481", 7, 131.0, 0.0, 100.0, 31.0
     r = uc_tenants.horeca_raport_z(1, _Z(), {"uid": 1})
     assert r["ok"] and [(x["debit"], x["credit"], x["suma"]) for x in r["linii"]] == [

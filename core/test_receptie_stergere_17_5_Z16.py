@@ -1,5 +1,8 @@
 """N1. Pe copia de test migrată prin canalul Z3, cu două cabinete create de probă."""
+import os
+from contextlib import ExitStack
 from pathlib import Path
+from psycopg2.extensions import parse_dsn
 from uuid import uuid4
 
 import pytest
@@ -44,8 +47,64 @@ def continut(conn, tid):
         return rezultat
 
 
+@pytest.fixture(scope="module")
+def structura_z3():
+    """Folosește recepția deja migrată sau o copie. Niciun DDL pe baza comună a porții."""
+    from core import migrare_17_5_z3 as migrare
+    from core.proba_cluster_n1 import copie_n1
+
+    mediu_test.verifica()
+    db.init_pool()
+    with db.get_conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT current_database(), current_user, current_setting('port')")
+        baza, rol, port_primar = cur.fetchone()
+        assert baza == "iconta_test" and rol == "iconta_test_user"
+        existente = migrare.prezente(cur)
+        if existente:
+            migrare.verifica(cur)
+    destinatie = os.environ.get("ICONTA_N1_DATABASE_URL")
+    if existente and not destinatie:
+        yield
+        return
+
+    with ExitStack() as context:
+        proprie = not destinatie
+        if proprie:
+            director = Path(os.environ.get("BAZA_TEST_DIR") or Path.home() / "backups_test")
+            destinatie = context.enter_context(copie_n1(director / "iconta_test.dump"))
+        dsn = parse_dsn(destinatie)
+        if (set(dsn) - {"host", "user", "port", "dbname", "password"} or
+                dsn.get("host") not in {"127.0.0.1", "localhost"} or dsn.get("user") != rol or
+                dsn.get("dbname") != baza or not dsn.get("port", "").isdecimal() or
+                int(dsn["port"]) == int(port_primar)):
+            raise ValueError("N1 cere o copie locală iconta_test pe alt port, cu rolul sintetic.")
+        env = context.enter_context(pytest.MonkeyPatch.context())
+        for k in list(os.environ):
+            if k.startswith("PG") or k in {"DB_HOST", "DB_PORT", "DB_USER", "DB_NAME", "DB_PASSWORD"}:
+                env.delenv(k)
+        env.setenv("DATABASE_URL", destinatie)
+        mediu_test.verifica()
+        db.inchide_pool()
+        try:
+            db.init_pool()
+            with db.get_conn() as conn, conn.cursor() as cur:
+                cur.execute("SELECT current_database(), current_user, inet_server_port(), inet_server_addr()")
+                nume, user, port, adresa = cur.fetchone()
+                if (nume, user, port) != (baza, rol, int(dsn["port"])) or adresa not in ("127.0.0.1", "::1"):
+                    raise ValueError("Poolul N1 nu a ajuns în copia desemnată.")
+                if proprie:
+                    migrare.aplica(conn)
+                else:
+                    migrare.verifica(cur)
+            yield
+        finally:
+            db.inchide_pool()
+            env.undo()
+            db.init_pool()
+
+
 @pytest.fixture
-def pereche():
+def pereche(structura_z3):
     mediu_test.verifica()
     db.init_pool()
     template = (Path(__file__).resolve().parents[1] / "tenant_template.sql").read_text()

@@ -884,6 +884,7 @@ def test_pozitie_f254_factura_pe_bon_nu_se_numara_a_doua_oara(patron, firma_proa
     for sel, v in (("#z-data", zi.isoformat()), ("#z-nui", "8000000001"), ("#z-nr", "0254"), ("#z-21", "242"), ("#z-num", "242"),
                    ("#z-card", "0"), ("#z-bonuri", "3")):
         pg.fill(sel, v)
+    pg.select_option("#z-natura", "marfuri")   # [C479] firma nu are cont de venit ales
     pg.click("#z-salveaza")
     pg.wait_for_function("() => (document.querySelector('#z-rezultat') || {innerText: ''}).innerText.includes('Notă generată')", timeout=30000)
     (zid,) = [r[0] for r in sql('SELECT id FROM "%s".inregistrari WHERE numar = %%s' % f["schema"], ("Z-8000000001-0254",))]

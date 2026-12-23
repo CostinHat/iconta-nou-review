@@ -19,6 +19,7 @@ DANTE INTERNATIONAL SA, CUI 14399840; codurile de TVA străine ATU13585627 / DE1
 
 Temei: OMFP 1802/2014 (funcțiunea contului 512; 4426; 408), CF art.299 alin.(1) lit.a, CF art.291 alin.(2) lit.n, OMFP 2634/2015 anexa 2
 (Registrul de casă 14-4-7A, Chitanța 14-4-1) — citate în testele pytest ale pachetului (`core/test_lot12_firme1_*.py`)."""
+import natura_z
 import datetime as _dt
 import io
 import time
@@ -195,6 +196,7 @@ def test_def_481_numerarul_din_z_intra_in_registrul_de_casa(patron, firma_e2e):
     for sel, v in (("#z-data", AZI.isoformat()), ("#z-nui", "8000000481"), ("#z-nr", "0481"), ("#z-21", "181"), ("#z-num", "150"),
                    ("#z-card", "31"), ("#z-bonuri", "4")):
         pg.fill(sel, v)
+    natura_z.alege(pg)
     pg.click("#z-salveaza")
     pg.wait_for_function("() => document.querySelector('#z-rezultat').innerText.includes('5311')", timeout=30000)
     pg.click(".nav-sageata.nav-inapoi")
@@ -307,7 +309,7 @@ def test_def_474_z_descarcat_partial_cere_confirmarea_cu_cifrele(patron, firma_e
     pregateste_firma(patron, firma_e2e)
     tid, s = firma_e2e["tenant_id"], firma_e2e["schema"]
     art = articol_in_stoc(patron, firma_e2e)
-    r = _ok(_api(patron, "POST", "/tenants/%d/horeca/raport-z" % tid, {"data": AZI.isoformat(), "nui": "8000000474", "nr_raport": "0474",
+    r = _ok(_api(patron, "POST", "/tenants/%d/horeca/raport-z" % tid, {"data": AZI.isoformat(), "nui": "8000000474", "nr_raport": "0474", "natura": "marfuri",
                                                                        "nr_bonuri": 2, "total_11": 0, "total_21": 242, "numerar": 242,
                                                                        "card": 0}), "raport Z")
     zid = r["nota_id"]
@@ -403,6 +405,7 @@ def test_def_c118_z_importat_din_amef_pe_luna_trecuta_se_descarca_din_ecran(patr
     patron.firma(firma_e2e["nume"])
     pg = patron.pg
     _card(patron, "raportz", "#z-salveaza")
+    natura_z.alege(pg)
     pg.set_input_files("#z-amef", {"name": "Z_AMEF_c118.xml", "mimeType": "application/xml", "buffer": xml.encode("utf-8")})
     pg.wait_for_function("() => document.querySelector('#z-amef-msg').innerText.includes('Importat')", timeout=30000)
     eticheta = "%02d/%04d" % (luna, an)

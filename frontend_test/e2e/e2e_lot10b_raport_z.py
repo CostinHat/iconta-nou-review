@@ -11,6 +11,7 @@
 
 Pașii contabilului pe aplicația din index, pe baza de TEST, pe firma sintetică cantitativ-valorică a lui `e2e_bloc_c` (`firma_cv`:
 „Marfa A <n>”, 20 buc intrate la 4,00 lei). Fiecare test își scrie Z-ul lui (casa 8000000001, alt număr), deci rulează și singur."""
+import natura_z
 import re
 
 from conftest import sql
@@ -36,6 +37,7 @@ def _z(patron, f, nr, total_21="231", numerar="231", card="0", bonuri="12"):
 def _genereaza(patron, f, nr, **k):
     """Z generat (ciornă, la cantitativ-valoric): întoarce id-ul notei Z, luat din bază după cheia lui (casa + numărul)."""
     pg = _z(patron, f, nr, **k)
+    natura_z.alege(pg)
     pg.click("#z-salveaza")
     pg.wait_for_function("() => (document.querySelector('#z-rezultat') || {innerText: ''}).innerText.includes('Notă generată')",
                          timeout=20000)
@@ -75,13 +77,17 @@ def test_def_438_descarcarea_pe_z_are_ca_document_raportul_z(patron, firma_cv):
 
 # ================================================================ 8b — refuzul cu cifrele
 def test_def_zrefuz_numerar_plus_card_diferit_de_total_da_cifrele(patron, firma_cv):
-    """8b. Pașii: Raport Z: total 21% 231,00, numerar 200,00, card 0 -> „Generează notă”. Refuzul spune totalul, încasatul și
+    """8b. Pașii: Raport Z: total 21% 231,00, numerar 200,00, card 0 -> „Generează notă” inactiv, cu suma de atins. Refuzul serverului spune totalul, încasatul și
     diferența: „total 231,00 lei, încasat 200,00 lei (…), diferență 31,00 lei”; nimic nu se scrie."""
     f = firma_cv
     pg = _z(patron, f, "2001", numerar="200")
-    pg.click("#z-salveaza")
-    pg.wait_for_function("() => (document.querySelector('#z-rezultat') || {innerText: ''}).innerText.includes('diferență')", timeout=20000)
-    t = " ".join(pg.inner_text("#z-rezultat").split())
+    natura_z.alege(pg)
+    natura_z.butonul_cere_sumele(pg, "231,00")
+    # refuzul autoritar e pe server: aceeași cerere, prin aplicație
+    t = pg.evaluate("""async ([tid, data]) => { const m = await import('/static/js/api.js');
+        try { await m.api.post(`/tenants/${tid}/horeca/raport-z`, { data, nui: '8000000001', nr_raport: '2001', nr_bonuri: 12, total_11: 0,
+            total_21: 231, numerar: 200, card: 0, natura: 'marfuri' }); return 'scris'; } catch (e) { return e.mesaj; } }""",
+                    [f["tenant_id"], AZI.isoformat()])
     assert "total 231,00 lei, încasat 200,00 lei" in t and "diferență 31,00 lei" in t, t
     assert sql('SELECT count(*) FROM "%s".inregistrari WHERE numar = %%s' % f["schema"], ("Z-%s-2001" % CASA,)) == [(0,)]
     patron.captura()
@@ -89,14 +95,15 @@ def test_def_zrefuz_numerar_plus_card_diferit_de_total_da_cifrele(patron, firma_
 
 # ================================================================ 8c — după generare
 def test_def_zgenerat_titlul_nu_e_rosu_conturile_se_vad_butonul_inactiv(patron, firma_cv):
-    """8c. Pașii: Raport Z nr. 2002 cu numerar 200,00 (refuzat), apoi card 31,00 -> „Generează notă”. Titlul „Notă generată” nu e roșu
+    """8c. Pașii: Raport Z nr. 2002 cu numerar 200,00 (butonul inactiv), apoi card 31,00 -> „Generează notă”. Titlul „Notă generată” nu e roșu
     (refuzul de dinainte nu-și lasă culoarea), conturile notei se văd (5311 = 707 200,00 lei; 5125 = 707 31,00 lei; 707 = 4427
     40,09 lei), iar „Generează notă” e inactiv; scris alt număr de Z, se reactivează."""
     f = firma_cv
     pg = _z(patron, f, "2002", numerar="200")
-    pg.click("#z-salveaza")
-    pg.wait_for_function("() => (document.querySelector('#z-rezultat') || {innerText: ''}).innerText.includes('diferență')", timeout=20000)
+    natura_z.alege(pg)
+    natura_z.butonul_cere_sumele(pg, "231,00")
     pg.fill("#z-card", "31")
+    natura_z.alege(pg)
     pg.click("#z-salveaza")
     pg.wait_for_function("() => (document.querySelector('#z-rezultat') || {innerText: ''}).innerText.includes('Notă generată')",
                          timeout=20000)

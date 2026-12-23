@@ -1026,6 +1026,7 @@ def test_AC865_raport_Z_cu_bacsis(pagina,srl_nou):
     assert b.count()>=1,(5700+3480-8880,w.inner_text())
     b.first.fill("300")
     w.locator("#z-salveaza").click()
+    expect(w.locator("#z-nota-linii")).to_contain_text("462")  # așteaptă nota întoarsă pentru acest raport
     expect(w).to_contain_text("701")
     assert re.search("462",w.inner_text()),w.inner_text()
 
@@ -2135,7 +2136,7 @@ def test_AC867_audit2_intrebari_cote_si_confirmare(pagina,srl_nou,caz):
 @pytest.mark.parametrize("mixt",[False,True],ids=["serviciu","serviciu_si_bun"])
 def test_AC849_audit3_XML_generat_din_ecran_si_DUK(pagina,srl_nou,mixt,tmp_path):
     from pathlib import Path
-    from core.test_regresii_17_5_Z15 import valideaza_octetii_anaf
+    from core.test_regresii_17_5_Z16 import valideaza_octetii_anaf
     from base64 import b64decode
     from xml.etree import ElementTree as ET
     f=srl_nou
@@ -2239,6 +2240,8 @@ def test_AC860_audit3_venitul_in_jurnal_si_balanta(pagina,srl_nou,caz):
         bal={r["cont"]:r for r in documente_api.balanta(cn,f["schema"],2026,11)}
         assert bal[cont]["rul_c"]==4000 and bal["5121"]["rul_d"]==4000,bal
     if caz=="230":
+        # temeiul se afișează după răspuns, odată cu nota: se așteaptă pe ecran, nu se citește o singură dată
+        expect(w).to_contain_text(re.compile(r"15.*(?:alin|\(2\)).*o\)",re.I|re.S))
         assert re.search(r"15.*(?:alin|\(2\)).*o\)",w.inner_text(),re.I),w.inner_text()
 
 

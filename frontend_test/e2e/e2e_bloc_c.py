@@ -8,6 +8,7 @@ curățată și de conftest dacă rularea se întrerupe). Datele se creează pe 
 pus ca la middleware). Testele care doar deschid formulare citesc firmele de test comune; ciorna facturii stă în browser
 (localStorage), nu pleacă la server.
 """
+import natura_z
 import datetime as _dt
 import json
 import os
@@ -1037,6 +1038,7 @@ def test_def_96_raportul_z_nu_se_valideaza_fara_descarcare(patron, firma_cv):
     pg.fill("#z-num", "121")
     pg.fill("#z-bonuri", "3")
     ultima = _ultima_nota(firma_cv)
+    natura_z.alege(pg)
     pg.click("#z-salveaza")
     pg.wait_for_function("() => (document.querySelector('#z-rezultat') || {innerText: ''}).innerText.includes('Nota e ciornă')", timeout=15000)
     nid = _nota_noua(firma_cv, ultima)

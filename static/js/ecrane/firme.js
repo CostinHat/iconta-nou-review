@@ -6,7 +6,7 @@ import { api, textScurt, dataRo, arataMesaj, aduInVedere, confirmaCaseta, deschi
 import { htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul pe salariați și pe mijloace fixe
 import { dupaGenerare, butonGenerat, butonDeGenerat, noteGenerate } from "../api.js?v=d724c61db1";  /* [8c] după generarea unei note — DS cap.6 v2.98 */
 import { arataRefuzul, cereCompletate, ultimaCerere, pastreazaCampulActiv, baniSemn, minusReal, motivLangaControl } from "../api.js?v=d724c61db1";  /* [lotul 11, 440] refuzul serverului / câmpurile goale: toate deodată */
-import { inactiv, activ, baniCamp } from "../api.js?v=d724c61db1";  /* [16.2-A, 729.1] „Adaugă” inactiv, cu „Completează: …” */
+import { inactiv, activ, baniCamp, numarScrisGresit } from "../api.js?v=d724c61db1";  /* [16.2-A, 729.1] „Adaugă” inactiv, cu „Completează: …” */
 // [lotul 11, 440] „Corectează datele” salariatului (PUT /salariati): numele câmpurilor din refuzul serverului (`valideaza_salariat`, corpul
 // cererii) -> id-ul de pe ecran, pentru `arataRefuzul`
 const CAMPURI_ED_SALARIAT = { nume: "ed-nume", prenume: "ed-pren", cnp: "ed-cnp", data_angajare: "ed-ang", tip_norma: "ed-norma", ore_zi: "ed-orezi",
@@ -6818,12 +6818,24 @@ async function ecranRaportZ(corp, nav, t) {
   // cota redusă, „cu excepția băuturilor alcoolice, precum și a băuturilor nealcoolice care se încadrează la codul NC 2202”) descriu
   // ACTIVITATEA: numai după CAEN-ul HoReCa (`alimentatie_publica`, `core/horeca.py`), nu după existența unor rețete — o firmă de comerț cu
   // rețete importate din greșeală le arăta. Rețetele existente păstrează numai butonul „Consum pe rețetă” (datele nu se ascund).
-  let alimentatie = false;
-  try { alimentatie = (await api.get(`/tenants/${t.id}/stocuri/articole`)).alimentatie_publica === true; } catch {}
+  let alimentatie = false, naturaPropusa = "";
+  try { const a = await api.get(`/tenants/${t.id}/stocuri/articole`); alimentatie = a.alimentatie_publica === true; naturaPropusa = a.natura_z || ""; } catch {}
+  // [C479] ce s-a vândut hotărăște contul de venit: se vede și se alege pe raport, și la importul din casă (PFA ține registrul, nu conturi)
+  const NATURI_Z = [["marfuri", "Mărfuri (707)"], ["servicii", "Servicii (704)"], ["produse", "Produse proprii (701)"], ["mixt", "Mai multe feluri"]];
+  const coteDefalcare = [11, 21, 0, 5, 9, 19];
+  const cuNatura = t.regim_contabil !== "simpla";
   if (!corp.isConnected) return;
   corp.innerHTML = `
     <h2 class="pf-titlu">Raport Z ${semnAjutor("F003")}</h2>
-    <p class="pf-intro">Totaluri cu TVA inclus. Numerar + card = total. NUI-ul casei de marcat și numărul raportului sunt în antetul bonului Z tipărit — ele fac raportul unic, ca să nu se înregistreze de două ori. Numărul de bonuri fiscale e tot pe raportul Z și intră în D394.</p>
+    <p class="pf-intro">Totaluri cu TVA inclus. Numerar + card = vânzări + bacșiș. NUI-ul casei de marcat și numărul raportului sunt în antetul bonului Z tipărit — ele fac raportul unic, ca să nu se înregistreze de două ori. Numărul de bonuri fiscale e tot pe raportul Z și intră în D394.</p>
+    ${cuNatura ? `<div class="grila-campuri" id="z-natura-zona">
+      <label class="camp"><span class="camp-eticheta">Ce s-a vândut</span><select id="z-natura" class="camp-input" data-butoane=""><option value="">— alege —</option>${NATURI_Z.map(([k, et]) =>
+        `<option value="${k}"${k === naturaPropusa ? " selected" : ""}>${et}</option>`).join("")}</select>
+        <span class="camp-ajutor">De aici se ia contul de venit al notei.</span></label>
+    </div>
+    <div class="grila-campuri" id="z-defalcare" style="display:none"><p class="camp-ajutor">Pentru import, alege data din fișierul AMEF înainte să împarți sumele pe cote.</p>${NATURI_Z.slice(0, 3).map(([k, et]) => coteDefalcare.map((c) =>
+      `<label class="camp" data-cota="${c}"${c > 0 && c !== 11 && c !== 21 ? " hidden" : ""}><span class="camp-eticheta">${et}, ${c ? `cota ${c}%` : "fără TVA"}</span><input type="number" step="0.01" min="0" id="z-d-${k}-${c}" class="camp-input"></label>`).join("")).join("")}
+    </div>` : ""}
     <p><label class="buton-secundar" style="cursor:pointer">Import fi\u0219ier AMEF (p7b/XML)
       <input type="file" id="z-amef" data-actiune="POST /tenants/{tenant_id}/horeca/import-amef" accept=".p7b,.xml" style="display:none"></label></p>
     <div id="z-amef-msg"></div>
@@ -6833,6 +6845,8 @@ async function ecranRaportZ(corp, nav, t) {
       <label class="camp"><span class="camp-eticheta">Nr. raport Z</span><input id="z-nr" class="camp-input" placeholder="ex. 0042"></label>
       <label class="camp"><span class="camp-eticheta" id="z-et-11">Total 11%${alimentatie ? " (m\u00e2ncare)" : ""}</span><input type="number" step="0.01" id="z-11" class="camp-input"></label>
       <label class="camp"><span class="camp-eticheta" id="z-et-21">Total 21%${alimentatie ? " (alcool, sucuri)" : ""}</span><input type="number" step="0.01" id="z-21" class="camp-input"></label>
+      <label class="camp" id="z-camp-secundar" hidden><span class="camp-eticheta" id="z-et-secundar">Total la a doua cotă redusă</span><input type="number" step="0.01" min="0" id="z-secundar" class="camp-input"></label>
+      <label class="camp"><span class="camp-eticheta">Total fără TVA</span><input type="number" step="0.01" min="0" id="z-zero" class="camp-input"></label>
       <label class="camp"><span class="camp-eticheta">Numerar</span><input type="number" step="0.01" id="z-num" class="camp-input"></label>
       <label class="camp"><span class="camp-eticheta">Card</span><input type="number" step="0.01" id="z-card" class="camp-input"></label>
       <label class="camp"><span class="camp-eticheta">Bacșiș încasat în numerar (inclus mai sus)</span><input type="number" step="0.01" min="0" id="z-bacsis-num" class="camp-input"></label>
@@ -7021,12 +7035,75 @@ async function ecranRaportZ(corp, nav, t) {
     if (isNaN(dz)) return;
     peLunaZ(dz.getFullYear(), dz.getMonth() + 1);
   };
+  const dataRaport = corp.querySelector("#z-data");
+  let coteActive = null, cerereCote = 0;
+  let verificaCompletarea = () => {};
+  const campuriDefalcare = [...corp.querySelectorAll("#z-defalcare [data-cota]")];
+  async function arataCotele() {
+    const cerere = ++cerereCote;
+    coteActive = null;
+    campuriDefalcare.forEach((camp) => { camp.hidden = true; });
+    verificaCompletarea();
+    const data = dataRaport.value;
+    const etRedusa = corp.querySelector("#z-et-11"), etStandard = corp.querySelector("#z-et-21");
+    const sec = corp.querySelector("#z-camp-secundar");
+    etRedusa.textContent = "Total la cota redusă principală";
+    etStandard.textContent = "Total la cota standard";
+    sec.hidden = true;
+    if (!data) return;
+    try {
+      const raspuns = await api.get(`/tenants/${t.id}/facturi/numerotare?data=${encodeURIComponent(data)}`);
+      if (cerere !== cerereCote || data !== dataRaport.value || !Array.isArray(raspuns.cote_permise)) return;
+      const pozitive = raspuns.cote_permise.map(Number).filter((c) => c > 0).sort((a, b) => b - a);
+      if (pozitive.length < 2) return;
+      coteActive = new Map([[0, "#z-zero"], [pozitive[0], "#z-21"], [pozitive[1], "#z-11"]]);
+      if (pozitive.length > 2) coteActive.set(pozitive[2], "#z-secundar");
+      campuriDefalcare.forEach((camp) => {
+        camp.hidden = !coteActive.has(Number(camp.dataset.cota));
+        if (camp.hidden) camp.querySelector("input").value = "";
+      });
+      etStandard.textContent = `Total ${pozitive[0]}%${alimentatie ? " (alcool, sucuri)" : ""}`;
+      etRedusa.textContent = `Total ${pozitive[1]}%${alimentatie ? " (mâncare)" : ""}`;
+      sec.hidden = pozitive.length < 3;
+      if (!sec.hidden) corp.querySelector("#z-et-secundar").textContent = `Total ${pozitive[2]}%`;
+      else corp.querySelector("#z-secundar").value = "";
+      verificaCompletarea();
+    } catch { /* Păstrăm etichetele generice și defalcarea închisă până la o dată confirmată. */ }
+  }
+  dataRaport.addEventListener("change", arataCotele);
+  arataCotele();
+  corp.querySelector("#z-defalcare")?.addEventListener("input", () => verificaCompletarea());
+  corp.querySelector("#z-natura")?.addEventListener("change", (ev) => {
+    corp.querySelector("#z-defalcare").style.display = ev.target.value === "mixt" ? "" : "none";
+    verificaCompletarea();
+  });
+  const naturaZ = () => (cuNatura ? corp.querySelector("#z-natura").value : "");
+  const defalcareZ = () => naturaZ() !== "mixt" ? [] : NATURI_Z.slice(0, 3).flatMap(([k]) => coteDefalcare.map((c) =>
+    ({ natura: k, cota: c, suma: parseFloat(corp.querySelector(`#z-d-${k}-${c}`).value) || 0 }))).filter((r) => r.suma);
+  const cereNatura = () => {
+    if (!cuNatura || naturaZ()) return true;
+    eroareCamp(corp, "z-natura", "Alege ce s-a vândut: de aici se ia contul de venit.");
+    focusFaraSalt(corp.querySelector("#z-natura"));
+    return false;
+  };
   corp.querySelector("#z-amef").addEventListener("change", async (ev) => {
       const f = ev.target.files[0];
       const zona = corp.querySelector("#z-amef-msg");
       if (!f) return;
       const fd = new FormData();
       fd.append("fisier", f);
+      fd.append("bacsis_numerar", corp.querySelector("#z-bacsis-num").value || "0");
+      fd.append("bacsis_card", corp.querySelector("#z-bacsis-card").value || "0");
+      if (!cereNatura()) { ev.target.value = ""; return; }
+      if (naturaZ()) fd.append("natura", naturaZ());
+      if (naturaZ() === "mixt") {
+        if (!coteActive) {
+          arataMesaj(zona, "Alege data raportului și verifică dacă apar cotele pentru defalcare.", "eroare");
+          ev.target.value = "";
+          return;
+        }
+        fd.append("defalcare", JSON.stringify(defalcareZ()));
+      }
       try {
         // [lotul 11, 422 / clasa 286] prin `api.postForm`, nu `fetch` direct: scrierea reușită anunță schimbarea (contorul „De validat”,
         // clopoțelul, pagina principală), iar refuzul are drumul comun (mesajul serverului, butonul spre ecran, sesiunea expirată)
@@ -7038,7 +7115,7 @@ async function ecranRaportZ(corp, nav, t) {
             eticheta: `Nota ${r.nota_eticheta || ""} — ${stareNota(r)}`, linii: r.linii,
             detalii: [`Numerar ${bani(r.numerar)} lei · card ${bani(r.card_altele)} lei · TVA ${bani(r.tva_total)} lei. Verific-o cu Z-ul tipărit.`] });
         } else {   // [368] PFA: registrul de încasări și plăți, nu o notă
-          zona.innerHTML = `<p class="pf-intro">Importat: Z din ${dataRo(r.data)}, total ${bani(r.total)}, TVA ${bani(r.tva_total)}. ${zInRip(r.numerar, r.card_altele)}</p>`;
+          zona.innerHTML = `<p class="pf-intro">Importat: Z din ${dataRo(r.data)}, total ${bani(r.total)}, TVA ${bani(r.tva_total)}. ${zInRip(r.numerar_activitate, r.card_activitate)}</p>`;
         }
         // [lotul 12, C118] „un Z importat din AMEF pe o lună trecută nu se poate descărca din stoc din ecran, deci nici valida”: descărcarea
         // trece pe luna Z-ului importat (ca la Z-ul scris de mână) și se redesenează — altfel rămânea pe luna curentă, fără el
@@ -7046,25 +7123,38 @@ async function ecranRaportZ(corp, nav, t) {
       } catch (e) { arataMesaj(zona, e.mesaj || e.message || "eroare", "eroare"); }
       ev.target.value = "";
     });
-    const zSalveaza = corp.querySelector("#z-salveaza");
     // [lotul 10, comanda 10.2 pct.8c; lotul 11, 8c central] alt raport Z scris în formular reactivează butonul dezactivat după generare
-    const campuriZ = [...corp.querySelectorAll("#z-data, #z-nui, #z-nr, #z-11, #z-21, #z-num, #z-card, #z-bacsis-num, #z-bacsis-card, #z-bonuri")];
+    const campuriZ = [...corp.querySelectorAll("#z-data, #z-nui, #z-nr, #z-11, #z-21, #z-zero, #z-secundar, #z-num, #z-card, #z-bacsis-num, #z-bacsis-card, #z-bonuri")];
     // [17.5-F154, AC322] „Generează notă” urmează regulile salvării de mai jos (aceleași ca serverul, `uc_tenants.horeca_raport_z`): inactiv pe
     // formularul gol sau incomplet, cu motivul care numește câmpurile; activ când raportul Z e complet
-    urmaresteCompletarea(corp.querySelector("#z-campuri"), zSalveaza, () => {
+    const lipsuriRaportZ = () => {
       const gol = (id) => !String(corp.querySelector(id).value || "").trim();
       const v = (id) => parseFloat(corp.querySelector(id).value) || 0;
       const l = [];
+      if (cuNatura && !naturaZ()) l.push("Ce s-a vândut");   // [C483]
+      if (naturaZ() === "mixt") {
+        if (!coteActive) l.push("Data raportului și cotele pentru defalcare");
+        else {
+          for (const [cota, id] of coteActive) {
+            const campuri = NATURI_Z.slice(0, 3).map(([k]) => corp.querySelector(`#z-d-${k}-${cota}`));
+            const totalBani = campuri.reduce((suma, camp) => suma + Math.round(Number(camp.value) * 100), 0);
+            if (campuri.some((camp) => numarScrisGresit(camp) || Number(camp.value) < 0 || !camp.validity.valid) || totalBani !== Math.round(v(id) * 100))
+              l.push(cota ? `Defalcarea la ${cota}%` : "Defalcarea fără TVA");
+          }
+        }
+      }
       if (gol("#z-data")) l.push("Data");
       if (gol("#z-nui")) l.push("NUI casă de marcat");
       if (gol("#z-nr")) l.push("Nr. raport Z");
-      const total = v("#z-11") + v("#z-21");
-      if (!(total > 0)) l.push("Total pe cote (11% și / sau 21%)");
+      const total = v("#z-11") + v("#z-21") + v("#z-zero") + v("#z-secundar");
+      if (!(total > 0)) l.push("Totalul vânzărilor pe cote");
       else if (Math.round((total + v("#z-bacsis-num") + v("#z-bacsis-card")) * 100) !== Math.round((v("#z-num") + v("#z-card")) * 100))
         l.push(`Numerar și Card, împreună ${bani(total + v("#z-bacsis-num") + v("#z-bacsis-card"))} lei (vânzările plus bacșișul)`);
       if (!((parseInt(corp.querySelector("#z-bonuri").value, 10) || 0) > 0)) l.push("Nr. bonuri fiscale");
       return l;
-    });
+    };
+    const zSalveaza = corp.querySelector("#z-salveaza");
+    verificaCompletarea = urmaresteCompletarea(corp.querySelector("#z-campuri"), zSalveaza, lipsuriRaportZ);
     zSalveaza.addEventListener("click", async () => {
     const v = (id) => parseFloat(corp.querySelector(id).value) || 0;
     const zona = corp.querySelector("#z-rezultat");   // [lotul 13, 605 — clasa 45] confirmarea sub butonul care a cerut-o, nu deasupra formularului
@@ -7077,11 +7167,12 @@ async function ecranRaportZ(corp, nav, t) {
     if (gol("#z-data")) lipsa.push(["z-data", "Alege data raportului Z."]);
     if (gol("#z-nui")) lipsa.push(["z-nui", "Trece NUI-ul casei de marcat, din antetul raportului Z."]);
     if (gol("#z-nr")) lipsa.push(["z-nr", "Trece numărul raportului Z, din antetul lui."]);
-    if (!(v("#z-11") + v("#z-21") > 0)) lipsa.push(["z-11", "Trece totalul pe cote (11% și / sau 21%), cu TVA inclus."]);
-    else if (Math.round((v("#z-11") + v("#z-21") + v("#z-bacsis-num") + v("#z-bacsis-card")) * 100) !== Math.round((v("#z-num") + v("#z-card")) * 100))
-      lipsa.push(["z-num", `Numerar + card trebuie să dea totalul pe cote plus bacșișul (${bani(v("#z-11") + v("#z-21") + v("#z-bacsis-num") + v("#z-bacsis-card"))} lei).`]);
+    if (!(v("#z-11") + v("#z-21") + v("#z-zero") + v("#z-secundar") > 0)) lipsa.push(["z-11", "Trece totalul vânzărilor pe cote, cu TVA inclus."]);
+    else if (Math.round((v("#z-11") + v("#z-21") + v("#z-zero") + v("#z-secundar") + v("#z-bacsis-num") + v("#z-bacsis-card")) * 100) !== Math.round((v("#z-num") + v("#z-card")) * 100))
+      lipsa.push(["z-num", `Numerar + card trebuie să dea totalul pe cote plus bacșișul (${bani(v("#z-11") + v("#z-21") + v("#z-zero") + v("#z-secundar") + v("#z-bacsis-num") + v("#z-bacsis-card"))} lei).`]);
     // [D394 op2 Î1, decizia B] UX preventiv; refuzul autoritar e pe server (MESAJ_Z_FARA_BONURI)
     if (nrBonuri <= 0) lipsa.push(["z-bonuri", "Trece numărul de bonuri fiscale de pe raportul Z — intră în D394."]);
+    if (cuNatura && !naturaZ()) lipsa.push(["z-natura", "Alege ce s-a vândut: de aici se ia contul de venit."]);
     if (lipsa.length) {
       lipsa.forEach(([id, txt]) => eroareCamp(corp, id, txt));
       const prim = corp.querySelector("#" + lipsa[0][0]);
@@ -7095,7 +7186,8 @@ async function ecranRaportZ(corp, nav, t) {
         nui: corp.querySelector("#z-nui").value.trim(),
         nr_raport: corp.querySelector("#z-nr").value.trim(),
         nr_bonuri: nrBonuri,
-        total_11: v("#z-11"), total_21: v("#z-21"),
+        total_11: v("#z-11"), total_21: v("#z-21"), total_fara_tva: v("#z-zero"), total_redus_secundar: v("#z-secundar"),
+        natura: naturaZ(), defalcare: defalcareZ(), cote_explicite: true,   // [C479]
         numerar: v("#z-num"), card: v("#z-card"),
         bacsis_numerar: v("#z-bacsis-num"), bacsis_card: v("#z-bacsis-card"),   // [AC865] separat de vânzări, pe 462
       });
@@ -7107,7 +7199,7 @@ async function ecranRaportZ(corp, nav, t) {
         zona.className = zona.className.replace(/\bmsg-(eroare|avert|info|ok)\b/g, "").trim();
         butonGenerat(zSalveaza, "Raportul Z e înregistrat — îl vezi în registrul de încasări și plăți.");
         campuriZ.forEach((i) => i.addEventListener("input", () => butonDeGenerat(zSalveaza), { once: true }));
-        zona.innerHTML = `<div class="caseta-info" id="z-rip"><span class="ci-mesaj">${zInRip(r.numerar, r.card)}</span></div>`;
+        zona.innerHTML = `<div class="caseta-info" id="z-rip"><span class="ci-mesaj">${zInRip(r.numerar_activitate, r.card_activitate)}</span></div>`;
         // [368] nota internă a Z-ului (TVA-ul pentru D300 / D394): validată automat, sau refuzul ei, cu motivul (ex. Z nedescărcat)
         if (refuzuriInterne(r).length) {
           insereazaFragmentUnic(zona, "beforeend", `<div class="caseta-atentie" id="z-interna-refuz"><div class="ca-mesaj">${pasNota(r)}</div></div>`);
@@ -7117,7 +7209,7 @@ async function ecranRaportZ(corp, nav, t) {
       }
       dupaGenerare(zona, zSalveaza, {
         eticheta: `${r.nota_eticheta || ""} — ${stareNota(r)}`, linii: r.linii, idLinii: "z-nota-linii", reactiveazaLa: campuriZ,
-        detalii: [`TVA 11%: ${bani(r.tva_11)} · TVA 21%: ${bani(r.tva_21)} · baze: ${bani(r.baza_11)} / ${bani(r.baza_21)}`],
+        detalii: r.cote.map((c) => `TVA ${c.cota}%: ${bani(c.tva)} lei · bază: ${bani(c.baza)} lei`),
         // [decizii 07.10 pct.3] la cantitativ-valoric nota e ciornă: se validează după descărcarea mărfii (secțiunea de mai jos)
         pas: r.descarcare_pe_articol ? `Nota e ${stareNota(r)}: se validează după ce descarci marfa vândută din stoc — mai jos, la acest raport Z.` : "" });
       if (r.descarcare_pe_articol) {

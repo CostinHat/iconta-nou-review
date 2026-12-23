@@ -467,15 +467,13 @@ def nir_detaliu(conn, schema, nir_id):
             "note": [{k: s(v) for k, v in x.items()} for x in note]}
 
 
-def _rulaj(cur, schema, cont, parte, pana_exclusiv, de_la=None, surse=None):
+def _rulaj(cur, schema, cont, parte, pana_exclusiv, de_la=None):
     """Rulajul unui cont (debit sau credit) pe note validate, in [de_la, pana)."""
     col = "cont_debit" if parte == "debit" else "cont_credit"
     q = f"""SELECT COALESCE(SUM(l.suma),0) FROM {schema}.inregistrari_linii l
             JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id
             WHERE l.{col} = %s AND i.status='validata' AND i.data < %s"""
     p = [cont, pana_exclusiv]
-    if surse:
-        q += " AND i.sursa = ANY(%s)"; p.append(list(surse))
     if de_la:
         q += " AND i.data >= %s"; p.append(de_la)
     cur.execute(q, p)
@@ -564,7 +562,18 @@ def descarca_luna(conn, schema, an, luna):
         # [PIVOT 06.10.2026, comanda Costin §6.3 — supersedă nota din 05.10] Descărcarea globală rulează NUMAI la firma
         # global-valorică, unde ieșirile pe articol se refuză; deci vânzările din FACTURI (sursa `facturi`, cu sau fără articol)
         # intră aici — e singura lor descărcare. Înainte erau excluse, iar factura fără articol nu se descărca deloc.
-        rc_707 = _rulaj(cur, schema, "707", "credit", sfarsit, inceput_luna, surse=("horeca_z", "amef", "stocuri", "facturi"))
+        # Facturile creditează venitul fără TVA. Z-ul poate credita brutul, apoi debita
+        # același cont cu TVA. Pentru gestiune contează doar marfa, inclusiv analiticele ei.
+        cur.execute(f"""SELECT COALESCE(SUM(CASE WHEN left(l.cont_credit, 3) = '707' THEN l.suma
+                                                 ELSE -l.suma END), 0)
+                        FROM {schema}.inregistrari_linii l
+                        JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id
+                        WHERE i.status = 'validata' AND i.data >= %s AND i.data < %s
+                          AND i.sursa IN ('horeca_z', 'amef', 'stocuri', 'facturi')
+                          AND (left(l.cont_credit, 3) = '707' OR
+                               (i.sursa IN ('horeca_z', 'amef') AND left(l.cont_debit, 3) = '707'
+                                AND l.cont_credit = '4427'))""", (inceput_luna, sfarsit))
+        rc_707 = cur.fetchone()[0]
         # TVA aferenta vanzarilor de marfuri: proportional din 4427 e riscant;
         # folosim TVA neexigibila medie: tva = rc707 * (Si4428+Rc4428)/numitor-ul fara TVA
         # -> mai sigur: tva = rc707 * cota medie din stoc

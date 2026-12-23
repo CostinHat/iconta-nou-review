@@ -129,13 +129,18 @@ def salveaza(conn_schema, regim_fiscal, platitor_tva, tip_decont, operatiuni_ic,
     if platitor_tva is None:
         er.append(("TVA_LIPSA", "platitor_tva", "Înregistrată în scopuri de TVA: alege Da sau Nu (obligatoriu)."))
     tva = bool(platitor_tva)
-    # operatiuni_ic OBLIGATORIU la migrare (ca tip_decont) - decide obligatia D390. Fara default tacit:
-    # None (necompletat) -> eroare, nu False. Vezi DECIZII 23.07 + DESIGN_SYSTEM cap.17.
-    # [AC863] D390 o depun numai persoanele înregistrate în scopuri de TVA (art. 316 sau art. 317; OPANAF 705/2020, pct. 1.1): la firma
-    # neplătitoare fără înregistrare art. 317 întrebarea nu decide nicio declarație, deci nu se cere; necompletată rămâne nulă (nu „Nu” fabricat)
-    _decide_d390 = platitor_tva is not False or bool(inreg_art317) or bool(art317_de_la)
-    if operatiuni_ic is None and _decide_d390:
-        er.append(("IC_LIPSA", "operatiuni_ic", "Operațiuni intracomunitare: alege Da sau Nu (obligatoriu)."))
+    # Doar ONG-ul cu regim nonprofit și fără înregistrare TVA poate lăsa IC necompletat.
+    # Norma contabilă vine din profilul de pe server, ca în citirea vectorului.
+    if operatiuni_ic is None:
+        ong_scutit = False
+        if regim_in == "nonprofit" and platitor_tva is False and not inreg_art317 and not art317_de_la:
+            from core.plan_omfp import e_ong
+            with conn_schema.cursor() as cur:
+                cur.execute("SELECT baza_contabila FROM firma_profil WHERE id = 1")
+                profil = cur.fetchone()
+            ong_scutit = bool(profil and e_ong(profil[0]))
+        if not ong_scutit:
+            er.append(("IC_LIPSA", "operatiuni_ic", "Operațiuni intracomunitare: alege Da sau Nu (obligatoriu)."))
     ic = bool(operatiuni_ic) if operatiuni_ic is not None else None
     # [art.317] inregistrare speciala scopuri TVA (art. 317 CF). [lotul 07.10 B] None = neales: rămâne nul și se cere la prima
     # folosire (D301 pers_inreg) — nu devine „Nu” la salvarea vectorului

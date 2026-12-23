@@ -627,9 +627,14 @@ function _arataFila(corp, fila) {
   // navigatorul caută zona de derulare a tabelului la fiecare schimbare a conținutului (nu la `hidden`): fila nouă se anunță prin
   // adăugarea unui nod gol, ca un tabel din ea (asociați, istoric) să primească zona lui
   corp.appendChild(document.createComment("fila"));
+  _marcheazaFile(corp);
 }
 const _filaActiva = (corp) => ((corp.querySelector(".rap-tab-activ[data-fila]") || {}).dataset || {}).fila || "firma";
 function _marcheazaFile(corp) {
+  corp.querySelectorAll("[data-df-lipsa]").forEach((buton) => {
+    const camp = corp.querySelector("#" + CSS.escape(buton.dataset.dfLipsa));
+    buton.hidden = !(camp?.closest(".df-fila")?.hidden && camp.classList.contains("camp-invalid"));
+  });
   corp.querySelectorAll(".rap-tab[data-fila]").forEach((b) => {
     const n = corp.querySelectorAll(`#df-fila-${b.dataset.fila} .camp-invalid`).length;
     const bd = b.querySelector(".rap-tab-nr");
@@ -645,7 +650,7 @@ function _aduFilaCuEroare(corp) {
   if (primul) _arataFila(corp, primul);
 }
 function _legaFile(corp) {
-  corp.querySelectorAll(".rap-tab[data-fila]").forEach((b) => b.addEventListener("click", () => _arataFila(corp, b.dataset.fila)));
+  corp.querySelectorAll(".df-tab").forEach((b) => b.addEventListener("click", () => _arataFila(corp, b.dataset.fila)));
   // trimiterea din caseta „NU s-a salvat” duce la câmp: dacă el e într-o filă ascunsă, fila se arată înaintea derulării și a focusului
   corp.addEventListener("click", (ev) => {
     const li = ev.target.closest && ev.target.closest(".refuz-salvare-lista > li");
@@ -693,7 +698,7 @@ export async function randeazaDateFirma(corp, nav, tenantId, opt = {}) {
     <p class="pf-intro">Datele pe care ANAF le cere în declarații. Câmpurile cu <span class="oblig">*</span> sunt obligatorii pentru declarații — ce lipsește nu oprește salvarea, ci declarațiile care îl cer (cardul de mai jos).</p>
     <div id="df-profil-stare"></div>
     <div class="rap-tabs" style="flex-wrap:wrap" role="tablist" aria-label="Secțiunile datelor firmei">${file.map(([k, e], _i, _t, cls = k === fila ? "rap-tab rap-tab-activ" : "rap-tab") =>
-      `<button type="button" class="${cls}" role="tab" aria-selected="${k === fila}" data-fila="${k}" data-fara-actiune="alegerea secțiunii — nu scrie nimic"${k === "tva" ? ' title="Ce declarații datorează firma. Termenele și controlul fiscal pornesc de aici."' : ""}>${e}<span class="rap-tab-nr"></span></button>`).join("")}</div>
+      `<button type="button" class="df-tab ${cls}" role="tab" aria-selected="${k === fila}" data-fila="${k}" data-fara-actiune="alegerea secțiunii — nu scrie nimic"${k === "tva" ? ' title="Ce declarații datorează firma. Termenele și controlul fiscal pornesc de aici."' : ""}>${e}<span class="rap-tab-nr"></span></button>`).join("")}</div>
     ${panou("firma", `<div ${GRILA}>${_blocDenumire(t, d.profil)}${_cheiCampuri(d, ["cui", "reg_com", "caen"])}${pfa ? "" : _blocFormaJuridica(d)}${_blocNorma(d)}${_cheiCampuri(d, ["adresa", "oras", "judet", "cod_postal"])}</div>`)}
     ${panou("contact", `<div ${GRILA}>${_cheiCampuri(d, CHEI_CONTACT)}</div>`)}
     ${panou("tva", `<span class="semne-ajutor">${semnAjutor("F100")}</span><div ${GRILA}>${VECTOR.map((c) => campVector(c, v[c.k], v)).join("")}${_blocVectorExtra(v)}</div>`)}
@@ -775,7 +780,22 @@ export async function randeazaDateFirma(corp, nav, tenantId, opt = {}) {
   // de la deschidere, cu mesajele pe care le dă salvarea, nu pe rând, la salvare
   if (opt.marcheaza) {
     opt.marcheaza.forEach((id) => eroareCamp(corp, id, MESAJE_CAPITAL[id] || "Completează acest câmp."));
-    _vectorDinFormular(corp, v).vecOblig.forEach(([id, m]) => eroareCamp(corp, id, m));
+    const file = corp.querySelector(".rap-tabs");
+    for (const [id, mesaj] of _vectorDinFormular(corp, v).vecOblig) {
+      eroareCamp(corp, id, mesaj);
+      const camp = corp.querySelector("#" + id);
+      const buton = document.createElement("button");
+      buton.type = "button";
+      buton.className = "buton-secundar";
+      buton.dataset.dfLipsa = id;
+      buton.textContent = mesaj;
+      buton.addEventListener("click", () => {
+        _arataFila(corp, camp.closest(".df-fila").dataset.fila);
+        focusFaraSalt(camp);
+      });
+      file.after(buton);
+    }
+    _marcheazaFile(corp);
   }
 
   // [BLOC R, 28.08.2026] Legarea celor două casete de denumire a fost scoasă odată cu a doua
@@ -955,8 +975,10 @@ function _vectorDinFormular(corp, v) {
     vecOblig.push(["vf-regim_fiscal", "Alege regimul fiscal (micro sau profit) — decide D100/D101."]);
   if (vf.platitor_tva === null)
     vecOblig.push(["vf-platitor_tva", "Alege dacă firma e înregistrată în scopuri de TVA (Da sau Nu) — decide D300/D394."]);
-  // [AC863] la firma neplătitoare fără înregistrare art. 317, D390 nu se depune (OPANAF 705/2020, pct. 1.1): întrebarea nu se cere
-  if (vf.operatiuni_ic === null && (vf.platitor_tva !== false || vf.inreg_art317 === true || !!vf.art317_de_la))
+  // AC863: excepția privește organizația nonprofit identificată în profil.
+  const ongFaraInregistrare = v?.ong === true && vf.regim_fiscal === "nonprofit"
+    && vf.platitor_tva === false && vf.inreg_art317 !== true && !vf.art317_de_la;
+  if (vf.operatiuni_ic === null && !ongFaraInregistrare)
     vecOblig.push(["vf-operatiuni_ic", "Alege dacă firma are operațiuni intracomunitare (Da sau Nu) — decide D390."]);
   if (vf.platitor_tva === true && !vf.tip_decont)
     vecOblig.push(["vf-tip_decont", "Periodicitatea TVA e obligatorie la plătitorii de TVA (decide dacă D300 se depune lunar sau trimestrial)."]);
