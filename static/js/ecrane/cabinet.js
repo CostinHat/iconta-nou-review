@@ -756,7 +756,16 @@ export async function randeazaConsolidare(corp, nav) {
   // [17.5-Z4, AC901] rândul unei firme în partidă simplă arată venitul net (din registrul de încasări și plăți), nu profitul; totalul le ține
   // separat: profitul societăților și venitul net al persoanelor fizice nu se adună
   const rezultat = (k, total) => (!total && k.venit_net != null ? k.venit_net : k.profit);
-  const textRezultat = (k, total) => (total && Number(k.venit_net) ? `${lei(k.profit)} · venit net ${lei(k.venit_net)}` : lei(rezultat(k, total)));
+  const textRezultat = (k, total) => lei(rezultat(k, total));
+  // totalul venitului net al persoanelor în partidă simplă: rândul lui, sub «Total» (o sumă pe celulă; profitul și venitul net nu se adună)
+  const randVenitNet = (k) => (k && Number(k.venit_net) ? `
+    <div class="pf-frand" style="font-weight:700">
+      <div class="pf-frand-text" style="flex:2" title="Venitul net din registrele de încasări și plăți (partidă simplă)">Total venit net (partidă simplă)</div>
+      <span style="flex:1;text-align:right">\u2014</span>
+      <span style="flex:1;text-align:right">\u2014</span>
+      <span style="flex:1;text-align:right;${Number(k.venit_net) < 0 ? "color:var(--rosu)" : ""}">${lei(k.venit_net)}</span>
+      <span style="flex:1;text-align:right">\u2014</span>
+    </div>` : "");
   // [17.5-A4, AC435] cash-ul negativ al unei firme (casa și banca cu sold creditor) e marcat pe rândul ei, cu explicația în text accesibil
   // (titlul și eticheta citită de cititorul de ecran) și trimiterea la Control fiscal, unde se vede contul creditor
   function cash(k, total) {
@@ -778,7 +787,7 @@ export async function randeazaConsolidare(corp, nav) {
       ${cap}
       ${(d.firme || []).map((f) => rand(f.nume, f.kpi)).join("")}
     </div>
-    <div class="bara-fixa pf-lista" id="cons-total">${rand(etTotal, d.total, true)}</div>`;   // [lotul 11, decizia Costin 10.3: „Totalurile … fix”] totalul portofoliului rămâne jos, în vedere (DS cap.9 v2.100)
+    <div class="bara-fixa pf-lista" id="cons-total">${rand(etTotal, d.total, true)}${randVenitNet(d.total)}</div>`;   // [lotul 11, decizia Costin 10.3: „Totalurile … fix”] totalul portofoliului rămâne jos, în vedere (DS cap.9 v2.100)
 }
 
 // cab_culori_v2

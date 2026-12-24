@@ -17,7 +17,7 @@ import { paginaPrincipala, legaBenzile } from "./salut.js?v=11b536ae17"; // [225
 import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
 import { randeazaDeclaratii } from "./declaratii.js?v=3bc377b3ec"; // [p44_declaratii]
 import { randeazaSetari } from "./setari.js?v=376902b925"; // [p28_setari] acces asistent: Date profil + Schimba parola (gating existent setari.js:8-19)
-import { actualizeazaTermene, actualizeazaValidat, sectiuneaConsultanta, randeazaConsolidare } from "./cabinet.js?v=107125bde7";   // [17.5-F6, Cabinet 2] secțiunea «Consultanță», pe firmele asistentului
+import { actualizeazaTermene, actualizeazaValidat, sectiuneaConsultanta, randeazaConsolidare } from "./cabinet.js?v=448e0b7aec";   // [17.5-F6, Cabinet 2] secțiunea «Consultanță», pe firmele asistentului
 
 function svg(nume, culoare) {
   return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${culoare}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICOANE[nume] || ""}</svg>`;
