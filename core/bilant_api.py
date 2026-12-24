@@ -9,6 +9,31 @@ from core.erori import RefuzGenerare
 from core.pdf_util import data_ro
 _COLOANE_PROFIL = ("nume", "cui", "adresa", "caen")   # minimul citit de aici
 
+def _fapte_preluarii(cur, schema):
+    """Faptele preluării firmei (luna salvată, data adăugării, data soldurilor, prima notă, înființarea), sursa comună a lui `data_soldurilor` și
+    `preluare_din_prima_nota`. `cur` = RealDictCursor."""
+    cur.execute(f"""SELECT (SELECT luna_preluare FROM {schema}.firma_profil WHERE id = 1) AS salvata,
+                           (SELECT creat_la FROM public.tenants WHERE schema_name = %s) AS creat_la,
+                           (SELECT max(data_referinta) FROM {schema}.solduri_initiale) AS data_solduri,
+                           (SELECT min(data) FROM {schema}.inregistrari) AS prima_nota,
+                           (SELECT data_infiintare FROM {schema}.firma_profil WHERE id = 1) AS infiintare,
+                           (SELECT count(*) FROM {schema}.solduri_initiale) AS n_solduri""", (schema,))
+    return dict(cur.fetchone())
+
+
+def preluare_din_prima_nota(cur, schema):
+    """[17.5-Z17, AC952] True când data preluării nu vine din niciun fapt al preluării (soldurile de preluare datate, luna aleasă în Date firmă,
+    data adăugării firmei în iConta.eu), ci numai din prima notă scrisă în iConta.eu (`luna_preluare.de_unde`, aceeași ordine ca `data_soldurilor`):
+    atunci nimic nu arată că trimestrele dinainte au fost declarate din alt program. `cur` = RealDictCursor."""
+    from core import luna_preluare as _lp
+    r = _fapte_preluarii(cur, schema)
+    if r["data_solduri"]:
+        return False
+    c = r["creat_la"]
+    return str(_lp.de_unde(r["salvata"], c.date() if hasattr(c, "date") else c, None, r["prima_nota"], r["infiintare"]) or "").startswith(
+        "luna primei note")
+
+
 def data_soldurilor(cur, schema):
     """[deficiența 221, 10.10.2026] Data LA CARE sunt soldurile de preluare (`solduri_initiale`), sau None dacă evidența firmei e
     întreagă în iConta.eu (nicio preluare). `data_referinta` când e scrisă; altfel ziua dinaintea lunii preluării (`luna_preluare` —
@@ -16,13 +41,7 @@ def data_soldurilor(cur, schema):
     Aceeași regulă ca luna preluării din Date firmă și din Control fiscal, nu o a doua."""
     import datetime
     from core import luna_preluare as _lp
-    cur.execute(f"""SELECT (SELECT luna_preluare FROM {schema}.firma_profil WHERE id = 1) AS salvata,
-                           (SELECT creat_la FROM public.tenants WHERE schema_name = %s) AS creat_la,
-                           (SELECT max(data_referinta) FROM {schema}.solduri_initiale) AS data_solduri,
-                           (SELECT min(data) FROM {schema}.inregistrari) AS prima_nota,
-                           (SELECT data_infiintare FROM {schema}.firma_profil WHERE id = 1) AS infiintare,
-                           (SELECT count(*) FROM {schema}.solduri_initiale) AS n_solduri""", (schema,))
-    r = dict(cur.fetchone())
+    r = _fapte_preluarii(cur, schema)
     if r["data_solduri"]:
         return r["data_solduri"]
     c = r["creat_la"]

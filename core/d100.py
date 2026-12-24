@@ -432,8 +432,8 @@ def _refuz_trimestre_dinaintea_preluarii(conn, schema, perioada, fara_d100):
         return
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         ref = _ba.data_soldurilor(cur, schema)
-    if ref is None:
-        return
+        if ref is None or _ba.preluare_din_prima_nota(cur, schema):   # preluarea fără niciun fapt al ei: trimestrele rămân restanțe, ca până acum
+            return
     an = perioada.an
     vechi = [q for q in fara_d100 if _dt.date(an, 3 * q + 1, 1) - _dt.timedelta(days=1) <= ref]   # ultima zi a trimestrului (q <= 3)
     if not vechi:
