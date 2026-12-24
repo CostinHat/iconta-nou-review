@@ -3866,6 +3866,14 @@ def cm_salveaza(tenant_id: int, salariat_id: int, corp: dict = Body(...),       
         raise _http_din(e)
 
 
+@app.post("/tenants/{tenant_id}/salariati/{salariat_id}/concedii/{cm_id}/aviz")  # [17.5-Z4, AC891] avizul accidentului sosit după salvare
+def cm_aviz(tenant_id: int, salariat_id: int, cm_id: int, corp: dict = Body(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    try:
+        return _uc_tenants.cm_aviz(tenant_id, salariat_id, cm_id, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
 @app.delete("/tenants/{tenant_id}/salariati/{salariat_id}/concedii/{cm_id}")  # cm_sterge_v1
 def cm_sterge(tenant_id: int, salariat_id: int, cm_id: int,               ctx=Depends(cere_drept(_drepturi.PREGATI))):
     try:
@@ -6409,9 +6417,9 @@ def jurnal_storneaza(tenant_id: int, nota_id: int, corp: dict = Body(default={})
 
 @app.get("/tenants/{tenant_id}/jurnal/{nota_id}/storno")
 # [17.5-K60, AC833 / AC832] relația de stornare a notei și notele inverse care pot fi confirmate (numai citire)
-def jurnal_storno_info(tenant_id: int, nota_id: int, ctx=Depends(cere_cabinet)):
+def jurnal_storno_info(tenant_id: int, nota_id: int, inversa_id: int = None, originale: str = "", ctx=Depends(cere_cabinet)):
     try:
-        return _uc_tenants.jurnal_storno_info(tenant_id, nota_id, ctx)
+        return _uc_tenants.jurnal_storno_info(tenant_id, nota_id, ctx, inversa_id, originale)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 
@@ -6685,6 +6693,42 @@ def rip_valideaza(tenant_id: int, op_id: int, ctx=Depends(cere_drept(_drepturi.V
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 
+@app.put("/tenants/{tenant_id}/rip/operatiuni/{op_id}")
+def rip_modifica(tenant_id: int, op_id: int, corp: dict = Body(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    """[17.5-Z4, AC871] Corectarea în loc a unei ciorne a registrului de încasări și plăți (același rând, aceeași legătură cu sursa)."""
+    try:
+        return _uc_tenants.rip_modifica(tenant_id, op_id, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/tenants/{tenant_id}/rip/inchideri")
+def rip_inchideri(tenant_id: int, ctx=Depends(cere_cabinet)):
+    """[17.5-Z4, AC875] Lunile închise ale registrului de încasări și plăți și istoricul închiderilor și redeschiderilor."""
+    try:
+        return _uc_tenants.rip_inchideri(tenant_id, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/rip/inchide")
+def rip_inchide(tenant_id: int, corp: dict = Body(...), ctx=Depends(cere_drept(_drepturi.VALIDA))):
+    """[17.5-Z4, AC875] Închide registrul de încasări și plăți pe luna aleasă (consemnat în public.rip_inchideri)."""
+    try:
+        return _uc_tenants.rip_inchide(tenant_id, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/rip/redeschide")
+def rip_redeschide(tenant_id: int, corp: dict = Body(...), ctx=Depends(cere_drept(_drepturi.VALIDA))):
+    """[17.5-Z4, AC875] Redeschide explicit registrul lunii alese; redeschiderea e consemnată ca eveniment distinct."""
+    try:
+        return _uc_tenants.rip_inchide(tenant_id, corp, ctx, redeschide=True)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
 @app.delete("/tenants/{tenant_id}/rip/operatiuni/{op_id}")
 def rip_sterge(tenant_id: int, op_id: int, ctx=Depends(cere_drept(_drepturi.PREGATI))):
     try:
@@ -6707,9 +6751,9 @@ def rip_import_casa(tenant_id: int, an: int, luna: int, ctx=Depends(cere_drept(_
         raise _http_din(e)
 
 @app.get("/tenants/{tenant_id}/rip/inventar/{an}")
-def rip_inventar(tenant_id: int, an: int, ctx=Depends(cere_cabinet)):
+def rip_inventar(tenant_id: int, an: int, data: Optional[str] = None, ctx=Depends(cere_cabinet)):
     try:
-        return _uc_tenants.rip_inventar(tenant_id, an, ctx)
+        return _uc_tenants.rip_inventar(tenant_id, an, ctx, data)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 

@@ -1,13 +1,17 @@
 // [cm_flux_v1] Concediu medical — introducere certificat + calcul + lista.
 // Design System: cap.2 (form la buton), cap.4 (casete date), cap.1 (butoane), cap.5 (confirmaCaseta), cap.6 (mesaj succes).
 // Modul ES de sine statator. nav/t/sal vin ca parametri.
-import { api, semnAjutor, ultimaCerere, cate, esc, confirmaCaseta, dataRo, bani, baniCamp, pct, eroareCamp, curataEroriCamp, numarCuSerie, ALEGE, cereAlegerile, daNu, refuzPeRand, arataRefuzul, arataMesaj, selectDaNu, MESAJ_NUMAR_RO } from "../api.js?v=d724c61db1";
+import { api, semnAjutor, ultimaCerere, cate, esc, confirmaCaseta, dataRo, bani, baniCamp, pct, eroareCamp, curataEroriCamp, numarCuSerie, ALEGE, cereAlegerile, daNu, refuzPeRand, arataRefuzul, arataMesaj, selectDaNu, MESAJ_NUMAR_RO } from "../api.js?v=3a4bdf5ed0";
 // [17.5-Z1, AC424] refuzul perioadei inverse a certificatului: un singur text, spus o singură dată
 const MESAJ_ORDINE_CM = "Data de sfârșit nu poate fi înaintea datei de început.";
+// [17.5-Z4, AC891] accidentul de muncă / boala profesională (02/03/04): regimul îl decide avizul casei de pensii / DSP (Legea 346/2002 art. 32)
+const CODURI_ACCIDENT = ["02", "03", "04"];
+const MESAJ_AVIZ = "Alege dacă există avizul casei teritoriale de pensii sau al direcției de sănătate publică: de el depinde regimul indemnizației.";
+import { meniuActiuni } from "../ds_piese.js?v=fb29c24463";
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";  // [267, clasa] ciorna formularelor lungi de creare
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  // [lotul 13, 655] suma scrisă de om, prin `numarRo`
 // [lotul 11, 440] numele câmpurilor din refuzul serverului (`salariati_api.salveaza_concediu`, corpul cererii) -> id-ul de pe ecran
-const CAMPURI_CONCEDIU = { serie: "cm-serie", numar: "cm-numar", cod: "cm-cod", cod_urgenta: "cm-urgenta", cnp_ingrijit: "cm-cnp-ingrijit",
+const CAMPURI_CONCEDIU = { aviz_accident: "cm-aviz", aviz_numar: "cm-aviz-nr", aviz_data: "cm-aviz-data", urgenta_accident: "cm-urgenta-acc", serie: "cm-serie", numar: "cm-numar", cod: "cm-cod", cod_urgenta: "cm-urgenta", cnp_ingrijit: "cm-cnp-ingrijit",
   venit_realizat: "cm-venit", data_acordare: "cm-acord", data_inceput: "cm-inceput", data_sfarsit: "cm-sfarsit", diagnostic: "cm-diag",
   spitalizare: "cm-spital", program_national: "cm-program-national", zile_cm: "cm-zile", venituri_6_luni: "cm-ven6", zile_6_luni: "cm-zile6",
   este_continuare: "cm-continuare", serie_initiala: "cm-serie-ini", numar_initial: "cm-numar-ini" };
@@ -43,13 +47,22 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
   nav.deschide("Concediu medical · " + numeSal, (corp) => randeaza(corp), { lat: "tabel" });
   let rezultatSalvat = "";   // rezultatul ultimului certificat salvat, arătat deasupra listei la întoarcerea în ea (DS cap.27)
 
+  const accident = (c) => CODURI_ACCIDENT.includes(String(c.cod || "").padStart(2, "0"));
+  const butonSterge = (c) => `<button class="buton-sters buton-mic" data-sterge="${c.id}" data-actiune="DELETE /tenants/{tenant_id}/salariati/{salariat_id}/concedii/{cm_id}">\u0218terge</button>`;
+  // [17.5-Z4, AC891] certificatul de accident salvat fără aviz: «Avizul a sosit» e acțiunea obișnuită, «Șterge» trece în meniul «Acțiuni» (DS v2.110)
+  const randActiuni = (c) => (accident(c) && !c.aviz)
+    ? `<button class="buton-secundar buton-mic" data-aviz="${c.id}" data-actiune="POST /tenants/{tenant_id}/salariati/{salariat_id}/concedii/{cm_id}/aviz">Avizul a sosit</button>${meniuActiuni([butonSterge(c)])}`
+    : butonSterge(c);
+
   async function randeaza(corp) {
     corp.innerHTML = `<p class="ecran-nota">Se \u00eencarc\u0103...</p>`;
     let lista = [];
     try {
       const r = await api.get(`/tenants/${t.id}/salariati/${sal.id}/concedii`);
       lista = (r && r.concedii) || [];
-    } catch { corp.innerHTML = `<p class="ecran-nota">Nu s-au putut încărca concediile medicale.</p>`; return; }
+    } catch (e) {   // [17.5-Z4, AC612] motivul serverului, escapat; fără motiv, ce nu s-a putut face
+      corp.innerHTML = `<p class="ecran-nota">Nu s-au putut încărca concediile medicale${e && e.mesaj ? ": " + esc(e.mesaj) : "."}</p>`; return;
+    }
 
     const randuriLista = !lista.length
       ? `<div class="stare-goala">Niciun concediu medical \u00eenregistrat.</div>`
@@ -57,9 +70,10 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
         <div class="pf-frand">
           <div class="pf-frand-text">
             <div class="pf-frand-nume">${esc(numarCuSerie(c.serie, c.numar))} \u00b7 cod ${esc(c.cod || "")} \u00b7 ${cate(c.zile, "zi", "zile")}</div>
-            <div class="pf-frand-sub">${dataRo(c.data_inceput)} \u2192 ${dataRo(c.data_sfarsit)} \u00b7 indemniza\u021bie brut\u0103 ${bani(c.indemnizatie || 0)} lei \u00b7 net ${bani(c.net || 0)} lei</div>
+            <div class="pf-frand-sub">${dataRo(c.data_inceput)} \u2192 ${dataRo(c.data_sfarsit)} \u00b7 indemniza\u021bie brut\u0103 ${bani(c.indemnizatie || 0)} lei \u00b7 net ${bani(c.net || 0)} lei${
+              c.aviz ? ` \u00b7 aviz ${esc(c.aviz.numar)} din ${dataRo(c.aviz.data)}${c.aviz.urgenta ? ", urgen\u021b\u0103" : ""}` : (accident(c) ? " \u00b7 f\u0103r\u0103 aviz (regimul bolii obi\u0219nuite)" : "")}</div>
           </div>
-          <button class="buton-sters buton-mic" data-sterge="${c.id}" data-actiune="DELETE /tenants/{tenant_id}/salariati/{salariat_id}/concedii/{cm_id}">\u0218terge</button>
+          ${randActiuni(c)}
         </div>`).join("");
 
     corp.innerHTML = `
@@ -75,6 +89,11 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
       nav.deschide("Certificat nou · " + numeSal, (c2) => deschideFormular(c2), { lat: "tabel" });
     });
 
+    corp.querySelectorAll("[data-aviz]").forEach((b) => b.addEventListener("click", () => {
+      const cert = lista.find((c) => String(c.id) === b.dataset.aviz);
+      nav.deschide("Avizul accidentului · " + numeSal, (c3) => formularAviz(c3, cert, corp), { lat: "tabel" });
+    }));
+
     corp.querySelectorAll("[data-sterge]").forEach((b) => b.addEventListener("click", () => {
       confirmaCaseta(b, "\u0218tergi acest concediu medical? Ac\u021biunea nu poate fi anulat\u0103.", async () => {
         try {
@@ -88,6 +107,70 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
     }));
   }
 
+  // [17.5-Z4, AC891] rezultatul calculului, cu sumele în câmpuri etichetate (`data-camp`); la accidentul confirmat, partea angajatorului
+  // e a primelor 3 zile (Legea 346/2002 art. 34), restul din fondul de accidente de muncă; `diferenta` = suma nouă minus suma salvată
+  function panouRezultat(c, titlu, diferenta) {
+    const acc = !!c.accident_confirmat;
+    return `
+          <div class="panou" style="margin-top:12px;max-width:520px">
+            <div class="pf-frand-nume" style="color:var(--verde);margin-bottom:8px">\u2713 ${esc(titlu)}</div>
+            <div class="pac-rez-rand"><span>Media zilnic\u0103</span><b>${bani(c.media_zilnica || 0)} lei</b></div>
+            <div class="pac-rez-rand"><span>Procent</span><b>${pct(c.procent || 0)}</b></div>
+            <div class="pac-rez-rand"><span>Zile pl\u0103tite (dup\u0103 diminuare ${c.diminuare ? "1 zi" : "0"})</span><b>${c.zile_platite || 0}</b></div>
+            <div class="pac-rez-rand"><span>${acc ? "Suportat angajator (primele 3 zile)" : "Suportat angajator (zile 2\u20136)"}</span><b>${bani(c.brut_ang || 0)} lei</b></div>
+            <div class="pac-rez-rand"><span>${acc ? "Din fondul de accidente de munc\u0103 (din ziua 4)" : "Suportat FNUASS (din ziua 7)"}</span><b>${bani(c.brut_fnuass || 0)} lei</b></div>
+            <div class="pac-rez-rand" style="border-top:1px solid var(--linie);margin-top:6px;padding-top:6px"><span>Indemniza\u021bie brut\u0103</span><b data-camp="indemnizatie">${bani(c.brut || 0)} lei</b></div>
+            ${diferenta == null ? "" : `<div class="pac-rez-rand"><span>Diferen\u021b\u0103 fa\u021b\u0103 de suma pl\u0103tit\u0103</span><b data-camp="diferenta">${bani(diferenta)} lei</b></div>`}
+            <div class="pac-rez-rand"><span>CASS</span><b>${bani(c.cass || 0)} lei</b></div>
+            <div class="pac-rez-rand"><span>Impozit</span><b>${bani(c.impozit || 0)} lei</b></div>
+            <div class="pac-rez-rand"><span><b>Net</b></span><b>${bani(c.net || 0)} lei</b></div>
+          </div>`;
+  }
+
+  // câmpurile avizului: numărul, data și urgența (Da / Nu), aceleași în certificatul nou și în «Avizul a sosit»
+  const campuriAviz = () => `
+          <label class="camp"><span class="camp-eticheta">Num\u0103rul avizului<span class="oblig">*</span></span><input type="text" id="cm-aviz-nr" class="camp-input"></label>
+          <label class="camp"><span class="camp-eticheta">Data avizului<span class="oblig">*</span></span><input type="date" id="cm-aviz-data" class="camp-input"></label>
+          <div class="camp"><span class="camp-eticheta">Urgen\u021b\u0103 medico-chirurgical\u0103<span class="oblig">*</span></span>${selectDaNu('id="cm-urgenta-acc"', null, "Urgență medico-chirurgicală")}<span class="camp-ajutor">Da: procentul urgen\u021bei (Legea 346/2002 art. 33 alin. (3)). Nu: procentul de baz\u0103 (art. 33 alin. (1)).</span></div>`;
+  // lipsurile avizului, lângă câmpurile lor; întoarce true dacă lipsește ceva
+  const lipsuriAviz = (zona) => {
+    let lipsa = false;
+    if (!(zona.querySelector("#cm-aviz-nr").value || "").trim()) { eroareCamp(zona, "cm-aviz-nr", "Completează numărul avizului."); lipsa = true; }
+    if (!zona.querySelector("#cm-aviz-data").value) { eroareCamp(zona, "cm-aviz-data", "Completează data avizului."); lipsa = true; }
+    if (cereAlegerile(zona, ["#cm-urgenta-acc"]) || daNu(zona.querySelector("#cm-urgenta-acc")) === null) { eroareCamp(zona, "cm-urgenta-acc", "Alege dacă accidentul este urgență medico-chirurgicală."); lipsa = true; }
+    return lipsa;
+  };
+
+  function formularAviz(corp, cert, corpLista) {
+    corp.innerHTML = `<h2 class="pf-titlu">Avizul accidentului</h2>
+      <p class="pf-intro">Certificatul ${esc(numarCuSerie(cert.serie, cert.numar))} (cod ${esc(cert.cod)}) s-a salvat f\u0103r\u0103 aviz, \u00een regimul bolii obi\u0219nuite (${bani(cert.indemnizatie || 0)} lei). Cu avizul casei teritoriale de pensii sau al direc\u021biei de s\u0103n\u0103tate public\u0103, indemniza\u021bia se recalculeaz\u0103 dup\u0103 Legea 346/2002, f\u0103r\u0103 reintroducerea certificatului.</p>
+      <div data-formular style="max-width:720px"><div class="grila-campuri" style="max-width:none">${campuriAviz()}</div>
+        <div class="bara-fixa"><p style="margin-top:14px">
+          <button class="buton-primar" id="cm-aviz-salveaza" data-actiune="POST /tenants/{tenant_id}/salariati/{salariat_id}/concedii/{cm_id}/aviz">Salveaz\u0103 avizul \u0219i recalculeaz\u0103</button>
+          <button class="buton-secundar" id="cm-aviz-renunta" style="margin-left:10px">Renun\u021b\u0103</button></p>
+        <div id="cm-rezultat"></div></div></div>`;
+    corp.querySelector("#cm-aviz-renunta").addEventListener("click", () => nav.inapoi());
+    const btn = corp.querySelector("#cm-aviz-salveaza");
+    btn.addEventListener("click", async () => {
+      const rez = corp.querySelector("#cm-rezultat");
+      rez.innerHTML = "";
+      curataEroriCamp(corp);
+      if (lipsuriAviz(corp)) return;
+      btn.disabled = true;
+      try {
+        const r = await api.post(`/tenants/${t.id}/salariati/${sal.id}/concedii/${cert.id}/aviz`, {
+          aviz_numar: corp.querySelector("#cm-aviz-nr").value.trim(), aviz_data: corp.querySelector("#cm-aviz-data").value,
+          urgenta_accident: daNu(corp.querySelector("#cm-urgenta-acc")) });
+        rez.innerHTML = panouRezultat(r.calcul || {}, "Aviz salvat, certificat recalculat", r.diferenta);
+        randeaza(corpLista);
+        if (dupaSalvare) dupaSalvare();
+      } catch (e) {
+        btn.disabled = false;
+        arataRefuzul(corp, e && e.mesaj ? e : { ...(e || {}), mesaj: "Nu s-a putut salva avizul." }, rez, { campuri: {} });
+      }
+    });
+  }
+
   async function deschideFormular(corp) {
     corp.innerHTML = `<h2 class="pf-titlu">Datele certificatului</h2><div id="cm-form-zona"></div>`;
     const zona = corp.querySelector("#cm-form-zona");
@@ -98,6 +181,10 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
           <label class="camp"><span class="camp-eticheta">Serie</span><input type="text" id="cm-serie" class="camp-input" placeholder="ex. AB"></label>
           <label class="camp"><span class="camp-eticheta">Num\u0103r</span><input type="text" id="cm-numar" class="camp-input" placeholder="ex. 1234567"></label>
           <label class="camp" style="grid-column:span 2"><span class="camp-eticheta">Cod indemniza\u021bie</span><select id="cm-cod" class="camp-input">${ALEGE}${optCod}</select></label>
+          <div id="cm-aviz-zona" style="grid-column:span 2;display:none">
+            <div class="camp"><span class="camp-eticheta">Avizul casei de pensii / direc\u021biei de s\u0103n\u0103tate publice<span class="oblig">*</span></span>${selectDaNu('id="cm-aviz"', null, "Avizul casei de pensii / direcției de sănătate publice")}<span class="camp-ajutor">Da: regimul accidentului de munc\u0103 (Legea 346/2002), f\u0103r\u0103 diminuare, primele 3 zile la angajator. Nu: regimul bolii obi\u0219nuite (OUG 158/2005, ca la codul 01); c\u00e2nd avizul sose\u0219te, \u00eel completezi din lista certificatelor.</span></div>
+            <div id="cm-aviz-detalii" class="grila-campuri" style="max-width:none;display:none">${campuriAviz()}</div>
+          </div>
           <label class="camp" id="cm-venit-zona" style="grid-column:span 2;display:none"><span class="camp-eticheta">Venit brut realizat \u00een perioada CM, dup\u0103 reducerea timpului (lei)<span class="oblig">*</span></span><input type="text" inputmode="decimal" id="cm-venit" class="camp-input"></label>
           <label class="camp" id="cm-urgenta-zona" style="grid-column:span 2;display:none"><span class="camp-eticheta" id="cm-urgenta-eticheta">Cod urgen\u021b\u0103 medico-chirurgical\u0103<span class="oblig">*</span></span><input type="number" id="cm-urgenta" class="camp-input" min="1" max="177" placeholder="1\u2013177"><span class="camp-ajutor" id="cm-urgenta-ajutor">Cod din nomenclatorul urgen\u021belor medico-chirurgicale (HG 423/2020). D112 \u00eel cere obligatoriu la codul 06.</span></label>
           <label class="camp" id="cm-cnp-zona" style="grid-column:span 2;display:none"><span class="camp-eticheta">CNP-ul persoanei \u00eengrijite<span class="oblig">*</span></span><input type="text" id="cm-cnp-ingrijit" class="camp-input" maxlength="13" inputmode="numeric" placeholder="13 cifre"><span class="camp-ajutor">CNP-ul copilului (cod 09/91/92) sau al pacientului cu afec\u021biuni oncologice (cod 17) pentru care s-a eliberat certificatul. D112 \u00eel cere obligatoriu (regula DUK S97).</span></label>
@@ -158,6 +245,16 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
       if (c.max) inpUrg.max = c.max; else inpUrg.removeAttribute("max");
       inpUrg.placeholder = c.exemplu;
     });
+    // [17.5-Z4, AC891] alegerea avizului numai la 02/03/04; numărul, data și urgența numai la aviz «Da»
+    const avizZona = zona.querySelector("#cm-aviz-zona");
+    const avizSel = zona.querySelector("#cm-aviz");
+    const avizDetalii = zona.querySelector("#cm-aviz-detalii");
+    const arataAviz = () => {
+      avizZona.style.display = CODURI_ACCIDENT.includes(selCod.value) ? "" : "none";
+      avizDetalii.style.display = daNu(avizSel) === true ? "grid" : "none";
+    };
+    selCod.addEventListener("change", arataAviz);
+    avizSel.addEventListener("change", arataAviz);
     const cnpZona = zona.querySelector("#cm-cnp-zona");
     selCod.addEventListener("change", () => { cnpZona.style.display = ["09","91","92","17"].includes(selCod.value) ? "" : "none"; });  // [D_8/D_8a] CNP persoana ingrijita, camp conditionat
     const chkCont = zona.querySelector("#cm-continuare");
@@ -302,6 +399,9 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
         if (!(zona.querySelector("#cm-numar-ini").value || "").trim()) eC.push(["cm-numar-ini", "Completează numărul certificatului inițial al episodului."]);
       }
       // [17.5-Z1, AC424] perioada inversată stă numai lângă câmpul ei (o singură apariție); celelalte lipsuri intră și în caseta de lângă buton
+      const cuAccident = CODURI_ACCIDENT.includes(codSel);
+      if (cuAccident && (cereAlegerile(zona, ["#cm-aviz"]) || daNu(avizSel) === null)) { eroareCamp(zona, "cm-aviz", MESAJ_AVIZ); faraAlegere = true; }   // mesajul avizului peste cel general
+      if (cuAccident && daNu(avizSel) === true && lipsuriAviz(zona)) faraAlegere = true;
       if (eC.length || faraAlegere) { eC.forEach(([camp, mesaj]) => eroareCamp(zona, camp, mesaj, { inRezumat: mesaj !== MESAJ_ORDINE_CM })); return; }
 
       const inc = new Date(inceput);
@@ -327,6 +427,9 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
         drept_cm_dovedit: !!(zona.querySelector("#cm-stagiu").value || "").trim(),
         referinta_stagiu: (zona.querySelector("#cm-stagiu").value || "").trim() || null,
         numar_initial: (zona.querySelector("#cm-numar-ini").value || "").trim() || null,
+        // [17.5-Z4, AC891] avizul accidentului (numai la 02/03/04)
+        ...(cuAccident ? { aviz_accident: daNu(avizSel), aviz_numar: (zona.querySelector("#cm-aviz-nr").value || "").trim() || null,
+          aviz_data: zona.querySelector("#cm-aviz-data").value || null, urgenta_accident: daNu(zona.querySelector("#cm-urgenta-acc")) } : {}),
         an: inc.getFullYear(),
         luna: inc.getMonth() + 1,
       };
@@ -355,19 +458,7 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
       const dupaSalvareCertificat = async (r) => {
         ciorna.sterge();
         const c = r.calcul || {};
-        rez.innerHTML = `
-          <div class="panou" style="margin-top:12px;max-width:520px">
-            <div class="pf-frand-nume" style="color:var(--verde);margin-bottom:8px">\u2713 Concediu salvat</div>
-            <div class="pac-rez-rand"><span>Media zilnic\u0103</span><b>${bani(c.media_zilnica || 0)} lei</b></div>
-            <div class="pac-rez-rand"><span>Procent</span><b>${pct(c.procent || 0)}</b></div>
-            <div class="pac-rez-rand"><span>Zile pl\u0103tite (dup\u0103 diminuare ${c.diminuare ? "1 zi" : "0"})</span><b>${c.zile_platite || 0}</b></div>
-            <div class="pac-rez-rand"><span>Suportat angajator (zile 2\u20136)</span><b>${bani(c.brut_ang || 0)} lei</b></div>
-            <div class="pac-rez-rand"><span>Suportat FNUASS (din ziua 7)</span><b>${bani(c.brut_fnuass || 0)} lei</b></div>
-            <div class="pac-rez-rand" style="border-top:1px solid var(--linie);margin-top:6px;padding-top:6px"><span>Indemniza\u021bie brut\u0103</span><b>${bani(c.brut || 0)} lei</b></div>
-            <div class="pac-rez-rand"><span>CASS</span><b>${bani(c.cass || 0)} lei</b></div>
-            <div class="pac-rez-rand"><span>Impozit</span><b>${bani(c.impozit || 0)} lei</b></div>
-            <div class="pac-rez-rand"><span><b>Net</b></span><b>${bani(c.net || 0)} lei</b></div>
-          </div>`;
+        rez.innerHTML = panouRezultat(c, "Concediu salvat", null);
         // [418c / 410, DS cap.27] lista se reface ACUM, cu noul concediu, iar rezultatul calculului rămâne deasupra ei (înainte lista se
         // redesena după 1,4 s și îl ștergea); [lotul 13, 673] fereastra certificatului se închide, lista se redesenează cu rezultatul
         rezultatSalvat = rez.innerHTML;

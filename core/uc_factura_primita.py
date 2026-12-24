@@ -463,4 +463,11 @@ def factura_primita_manuala(tenant_id, corp, ctx):
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
         _uc_comun._cere_luna_deschisa(conn, schema, f["data_emitere"])
-        return valideaza(conn, schema, f, dict(corp or {}, tert_tara=f["tert_tara"]), statut)
+        # [17.5-Z4, AC872] partida simplă: fișa mijlocului fix e opțională pe factură (se poate scrie apoi în «Mijloace fixe»); regimul îl
+        # stabilește serverul, din profilul firmei, nu cererea
+        from core import coada_api as _ca
+        with conn.cursor() as cur:
+            cur.execute('SET LOCAL search_path TO "%s", public' % schema)
+            simpla = _ca.partida_simpla(cur)
+            cur.execute("SET LOCAL search_path TO public")
+        return valideaza(conn, schema, f, dict(corp or {}, tert_tara=f["tert_tara"], _partida_simpla=simpla), statut)

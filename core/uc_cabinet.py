@@ -52,6 +52,21 @@ def api_cheie_revoca(kid, ctx):
     return r
 
 
+def _kpi_rjip(conn, schema, an, luna):
+    """[17.5-Z4, AC901] {venituri, cheltuieli, venit_net, regim} din registrul de încasări și plăți (operațiunile validate de la 01.01.an
+    până la sfârșitul lunii), pentru firma în partidă simplă după profil (`migrare_api.regim_contabil`); None la partida dublă."""
+    from decimal import Decimal as _D
+    from core.migrare_api import regim_contabil
+    with conn.cursor() as cur:
+        cur.execute('SELECT tip_firma FROM "%s".firma_profil WHERE id = 1' % schema)
+        r = cur.fetchone()
+        if not r or regim_contabil(r[0]) != "simpla":
+            return None
+        cur.execute('SELECT COALESCE(SUM(suma) FILTER (WHERE tip = \'incasare\' AND categorie = \'activitate\'), 0), COALESCE(SUM(suma) FILTER (WHERE tip = \'plata\' AND categorie = \'cheltuiala_deductibila\'), 0) FROM "%s".rip_operatiuni WHERE status = \'validata\' AND data_operatiune >= make_date(%%s, 1, 1) AND data_operatiune < (make_date(%%s, %%s, 1) + interval \'1 month\')' % schema, (an, an, luna))
+        v, ch = (_D(str(x)) for x in cur.fetchone())
+    return {"venituri": float(v), "cheltuieli": float(ch), "venit_net": float(v - ch), "regim": "partida_simpla"}
+
+
 def cabinet_consolidare(an, luna, ctx):
     """[P7 · use-case] Corpul rutei `/cabinet/consolidare`; docstringul ei a ramas in stratul HTTP."""
     _uc_comun._cere_perioada(an, luna)
@@ -67,17 +82,24 @@ def cabinet_consolidare(an, luna, ctx):
         tenanti = [t for t in tenanti if t[0] in vizibile]
     firme = []
     total = {"venituri": 0, "cheltuieli": 0, "profit": 0,
-             "cash": 0, "de_incasat": 0, "de_platit": 0}
+             "cash": 0, "de_incasat": 0, "de_platit": 0, "venit_net": 0}
     with db.get_conn() as conn:
         for tid, nume, schema in tenanti:
             try:
                 k = _kpi.kpi_din_balanta(documente_api.balanta(conn, schema, an, luna))
+                # [17.5-Z4, AC901] partida simplă (regimul din profilul firmei): veniturile, cheltuielile și venitul net din registrul de
+                # încasări și plăți, cumulat de la 01.01 până la sfârșitul lunii afișate; numerarul și creanțele rămân ale balanței
+                rjip = _kpi_rjip(conn, schema, an, luna)
+                if rjip is not None:
+                    k = dict(k, **rjip)
             except Exception:
                 k = None
             firme.append({"tenant_id": tid, "nume": nume, "kpi": k})
             if k:
                 for c in total:
-                    total[c] = round(total[c] + k[c], 2)  # round-ok: sumă / diferență de valori care au deja bani: curăță zgomotul float, nu întâlnește ,xx5
+                    if c == "profit" and "venit_net" in k:
+                        continue   # venitul net al persoanei fizice nu se adună la profitul societăților
+                    total[c] = round(total[c] + (k.get(c) or 0), 2)  # round-ok: sumă / diferență de valori care au deja bani: curăță zgomotul float, nu întâlnește ,xx5
     # [17.5-A5, AC750] o balanță care nu s-a putut citi face totalul PARȚIAL: se spune, cu firmele lipsă, nu se prezintă ca total
     indisponibile = [f["nume"] for f in firme if not f["kpi"]]
     return {"an": an, "luna": luna, "firme": firme, "total": total, "total_partial": bool(indisponibile),

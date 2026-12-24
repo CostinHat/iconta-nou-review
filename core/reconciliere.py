@@ -132,6 +132,26 @@ def facturi_dupa_numar(facturi_deschise, descriere, tip, complet=False):
     return sorted(rez, key=lambda f: (str(f.get("data_emitere") or ""), f["id"]))
 
 
+def facturi_dupa_referinta(facturi_deschise, linie):
+    """PURĂ. [17.5-Z4, AC872] Plata fără cod fiscal, cu referința documentului: facturile deschise, pe direcția liniei, al căror număr
+    (fără serie, cel puțin 4 litere și cifre, cu o cifră) e scris ca un întreg în referința ori în descrierea liniei și care au fost emise
+    până la data plății (o factură de după plată nu e eligibilă) — în ordinea datei."""
+    text = (str(linie.get("referinta") or "") + " " + str(linie.get("descriere") or "")).upper()
+    data = str(linie.get("data") or "")[:10]
+    rez = []
+    for f in facturi_deschise:
+        nr = str(f.get("numar") or "").strip().upper()
+        if (f.get("directie") != _directie(linie.get("tip")) or _d(f.get("sold", 0)) <= TOLERANTA or len(_alfanum(nr)) < 4
+                or not re.search(r"[0-9]", nr)):
+            continue
+        if not re.search(r"(?<![0-9A-Z])" + re.escape(nr) + r"(?![0-9A-Z])", text):
+            continue
+        if data and str(f.get("data_emitere") or "")[:10] > data:
+            continue
+        rez.append(f)
+    return sorted(rez, key=lambda f: (str(f.get("data_emitere") or ""), f["id"]))
+
+
 def cod_partener_in_descriere(facturi_deschise, descriere, tip):
     """[480] Codul fiscal al unui partener cu facturi deschise pe direcția liniei, scris în descriere — și codul de TVA al unui partener
     din alt stat („DE136695976”), pe care `banca.extrage_cui` nu-l citește (caută numai „RO…” / „CUI …”). Codurile vin din facturi, nu
@@ -187,6 +207,28 @@ def potriveste_linie(linie, facturi_deschise):
                                           temei_completitudine="factura numită în descriere, la suma ei"),
                             status="rosu", alocari=[])
             return _pe_facturi(suma, complet, cui or "număr factură", "numărul facturii din descriere (%s)" % et)
+        if not cui:
+            ref = facturi_dupa_referinta(facturi_deschise, linie)
+            if ref:
+                # [17.5-Z4, AC872] referința documentului, fără cod fiscal: o singură factură eligibilă la suma liniei se propune; mai
+                # multe facturi cu același număr = ambiguitate, nicio alocare automată (contabilul alege dintre cele numite)
+                from core.pdf_util import serie_nr
+                et = "; ".join("%s · %s · %s" % (serie_nr(f.get("serie"), f.get("numar")).replace(" nr. ", " "), f.get("tert_nume") or "",
+                                                 str(f.get("data_emitere") or "")[:10]) for f in ref)
+                unde = _Unde("linie_extras", "referința documentului", "suma %s" % suma)
+                if len(ref) > 1:
+                    return dict(_af.afirmatie("fapt", "reconciliere extras", "referința %s e pe %s emise până la data plății: alege factura "
+                                              "(ambiguu: %s)" % (ref[0].get("numar"), _cate(len(ref), "factură", "facturi"), et), unde=unde,
+                                              temei_completitudine="facturile deschise cu numărul din referință, emise până la data plății"),
+                                status="rosu", alocari=[], candidati=[f["id"] for f in ref])
+                if abs(_d(ref[0]["sold"]) - suma) <= TOLERANTA:
+                    return dict(_af.afirmatie("fapt", "reconciliere extras", "potrivire pe referința documentului (%s)" % et, unde=unde,
+                                              temei_completitudine="factura deschisă cu numărul din referință, emisă până la data plății"),
+                                status="verde", alocari=[{"factura_id": ref[0]["id"], "suma": suma}])
+                return dict(_af.afirmatie("fapt", "reconciliere extras", "referința (%s) e a unei facturi cu alt rest de plată (%s lei): alege "
+                                          "factura" % (et, _d(ref[0]["sold"])), unde=unde,
+                                          temei_completitudine="factura cu numărul din referință, la suma ei"),
+                            status="rosu", alocari=[], candidati=[ref[0]["id"]])
         cod = cod_partener_in_descriere(facturi_deschise, linie.get("descriere"), linie.get("tip"))
         if cod:
             cui, facturi = cod, facturi_partener(facturi_deschise, cod, linie.get("tip"))

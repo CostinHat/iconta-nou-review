@@ -1511,17 +1511,20 @@ def test_def_28_stocuri_arata_situatia_si_fara_retete_la_comert(patron, firma_e2
 
 
 def test_def_29_fereastra_firmei_grupata_sub_titluri(patron):
-    """29. Fereastra firmei: peste 20 de carduri amestecate; grupare sub titluri.
-    Pașii contabilului: deschide o firmă: cardurile stau sub titluri, în ordinea Zilnic · Registre · Raportări și declarații ·
-    Operațiuni speciale · Firma; „Facturi” e la Zilnic, „Registru jurnal” la Registre, „Declarații” la Raportări.
-    [17.5-T] actualizat la lot 17.1 (DESIGN_SYSTEM.md:820; static/js/ecrane/firme.js:461, GRUPURI_FIRMA): fereastra firmei are 7 grupuri pliabile."""
+    """Cardurile de lucru și de raportare apar în grupurile contabile convenite la AC609."""
+    # [17.5-T] actualizat la AC609 (aliniere_AC609_17_5_Z4.patch; static/js/ecrane/firme.js, GRUPURI_FIRMA): 8 grupuri, cu «Rapoarte și
+    # consultanță»; «Declarații» în «Zi de zi» (AC610), nu în «Termene»
     patron.firma("Comert Micro TVA")
     pg = patron.pg
     grupuri = pg.eval_on_selector_all(".fereastra-overlay:not(.fundal) section.firme-grup", """els => els.map(s => [s.querySelector('h3').textContent.trim(),
         [...s.querySelectorAll('.firme-optiune-titlu')].map(t => t.textContent.trim())])""")
     patron.captura(intreaga=True)
     titluri = [g[0] for g in grupuri]
-    # [17.5-T] lot 17.1: fereastra firmei are 7 grupuri (GRUPURI_FIRMA, static/js/ecrane/firme.js:461), implicit deschis numai „Zi de zi”
-    assert titluri == ["Zi de zi", "Personal și stocuri", "Contabilitate", "Registre", "Termene", "Parteneri", "Configurare"], titluri
+    assert titluri == [
+        "Zi de zi", "Personal și stocuri", "Contabilitate", "Registre",
+        "Rapoarte și consultanță", "Termene", "Parteneri", "Configurare",
+    ], titluri
     pe = dict(grupuri)
-    assert "Facturi" in pe["Zi de zi"] and "Registru jurnal" in pe["Contabilitate"] and "Declarații" in pe["Termene"], pe
+    assert "Hotărâri AGA" in pe["Rapoarte și consultanță"], pe
+    assert "Facturi" in pe["Zi de zi"] and "Registru jurnal" in pe["Contabilitate"], pe
+    assert "Declarații" in pe["Zi de zi"] and "Declarații" not in pe["Termene"], pe

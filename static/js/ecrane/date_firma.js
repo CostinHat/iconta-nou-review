@@ -6,7 +6,7 @@
 // DS: cap.6 (asterisc pe obligatorii + ghidaj camp-ajutor + validari preventive cu
 // mesaj explicativ), cap.9 (.grila-doc), cap.3 (nav.setInapoi).
 // Apelare: randeazaDateFirma(corp, nav, tenantId, { inapoi })
-import { api, semnAjutor, arataMesaj, esc, eroareCamp, curataEroriCamp, dataRo, alegeDacaLipseste, focusFaraSalt, cate, confirmaCaseta, refuzPeRand, bani, arataRefuzul, numarCuSerie, atributeInactiv, numarRo, selectDaNu, cereAlegerile } from "../api.js?v=d724c61db1";
+import { api, semnAjutor, arataMesaj, esc, eroareCamp, curataEroriCamp, dataRo, alegeDacaLipseste, focusFaraSalt, cate, confirmaCaseta, refuzPeRand, bani, arataRefuzul, numarCuSerie, atributeInactiv, numarRo, selectDaNu, cereAlegerile } from "../api.js?v=3a4bdf5ed0";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 import { urmaresteCompletarea } from "../ds_piese.js?v=fb29c24463";   // [17.5-Z1] garda salvării, piesa comună
 import { motivCodRomanesc } from "./tari_partener.js?v=e18eadcd15";   // [17.5-Z1, AC592] CNP / CUI-ul asociatului, regula serverului
@@ -696,10 +696,11 @@ export async function randeazaDateFirma(corp, nav, tenantId, opt = {}) {
   corp.innerHTML = `
     <h2 class="pf-titlu">Date firm\u0103 ${semnAjutor("F286")}</h2>
     <p class="pf-intro">Datele pe care ANAF le cere în declarații. Câmpurile cu <span class="oblig">*</span> sunt obligatorii pentru declarații — ce lipsește nu oprește salvarea, ci declarațiile care îl cer (cardul de mai jos).</p>
+    ${pfa ? `<p class="pf-intro" id="df-partida-simpla">Firma ține contabilitatea în partidă simplă: actul contabil e operațiunea din registrul de încasări și plăți, iar venitul și cheltuielile pentru Declarația unică vin de acolo.</p>` : ""}
     <div id="df-profil-stare"></div>
     <div class="rap-tabs" style="flex-wrap:wrap" role="tablist" aria-label="Secțiunile datelor firmei">${file.map(([k, e], _i, _t, cls = k === fila ? "rap-tab rap-tab-activ" : "rap-tab") =>
       `<button type="button" class="df-tab ${cls}" role="tab" aria-selected="${k === fila}" data-fila="${k}" data-fara-actiune="alegerea secțiunii — nu scrie nimic"${k === "tva" ? ' title="Ce declarații datorează firma. Termenele și controlul fiscal pornesc de aici."' : ""}>${e}<span class="rap-tab-nr"></span></button>`).join("")}</div>
-    ${panou("firma", `<div ${GRILA}>${_blocDenumire(t, d.profil)}${_cheiCampuri(d, ["cui", "reg_com", "caen"])}${pfa ? "" : _blocFormaJuridica(d)}${_blocNorma(d)}${_cheiCampuri(d, ["adresa", "oras", "judet", "cod_postal"])}</div>`)}
+    ${panou("firma", `<div ${GRILA}>${_blocDenumire(t, d.profil)}${_cheiCampuri(d, ["cui", "reg_com", "caen"])}${pfa ? _blocTitular(d) : _blocFormaJuridica(d)}${_blocNorma(d)}${_cheiCampuri(d, ["adresa", "oras", "judet", "cod_postal"])}</div>`)}
     ${panou("contact", `<div ${GRILA}>${_cheiCampuri(d, CHEI_CONTACT)}</div>`)}
     ${panou("tva", `<span class="semne-ajutor">${semnAjutor("F100")}</span><div ${GRILA}>${VECTOR.map((c) => campVector(c, v[c.k], v)).join("")}${_blocVectorExtra(v)}</div>`)}
     ${panou("tva_incasare", `<span class="semne-ajutor">${semnAjutor("F265")}</span><div ${GRILA}>${_blocTvaIncasare(v)}${_cheiCampuri(d, ["inregistrat_oss"])}</div>`)}
@@ -1171,6 +1172,14 @@ function _corecturaCui(corp, nav, tenantId, opt) {
 
 // Câmpurile Date firmă, citite din formular (o singură citire; handlerul „Salvează” le trimite). [08.10.2026] scoasă din handler:
 // sonda drepturilor leagă un apel de butonul lui pe o fereastră de 80 de linii, iar citirea câmpurilor o depășea.
+// [17.5-Z4, AC876] PFA: CNP-ul titularului (persoana fizică a Declarației unice), salvat pentru firma aceasta (public.pfa_titulari);
+// D212 îl preia la generare. Gol = niciun titular salvat (declarația cere CNP-ul și spune unde se completează).
+function _blocTitular(d) {
+  return `<label class="camp" for="df-titular_cnp"><span class="camp-eticheta">CNP titular PFA</span>
+    <span class="camp-ajutor">CNP-ul persoanei fizice titulare. Se preia în Declarația unică (D212) a acestei firme.</span>
+    <input type="text" inputmode="numeric" maxlength="13" autocomplete="off" class="camp-input" id="df-titular_cnp" value="${esc(d.titular_cnp || "")}"></label>`;
+}
+
 function _dateDinFormular(corp) {
   const date = {};
   for (const c of CAMPURI) {
@@ -1178,6 +1187,8 @@ function _dateDinFormular(corp) {
     if (el) date[c.k] = (el.value || "").trim();
   }
   date.cont_venit_implicit = corp.querySelector("#df-cont_venit").value;  // [F182] preferinta contabila la emitere
+  const _titular = corp.querySelector("#df-titular_cnp");   // [17.5-Z4, AC876] numai la PFA
+  if (_titular) date.titular_cnp = _titular.value.trim();
   // [lot 19 d12] forma juridică + capitalul (Legea 31/1990 art. 74 alin. (3)); lipsesc la PFA/II/IF
   date.activitate_exceptata_amef = corp.querySelector("#df-activitate_exceptata_amef").value;   // [D394 Î2]
   date.activitate_amef = corp.querySelector("#df-activitate_amef").value || null;

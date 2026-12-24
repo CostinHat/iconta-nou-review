@@ -93,8 +93,11 @@ def _semnale(res):
 
 @pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
 def test_cheltuiala_cu_impozitul_ramasa_nededusa_SE_SEMNALEAZA():
-    """Directia care doare: 691 in evidenta, rd.23 gol -> impozit declarat mai mic decat cel datorat."""
+    """Directia care doare: 691 in evidenta, rd.23 gol -> impozit declarat mai mic decat cel datorat.
+    [17.5-T] actualizat la AC882 (core/d101.py:genereaza, `_din_conturi["P23"]`): rd.23 se ia din rulajul 691 (ca la D100, 17.5-K60), iar
+    semnalul cu prefixul `PREFIX_AVERT_691` spune că s-a preluat și cât; suma rămâne cerută în format canonic."""
     res = _genereaza(cu_691=True)
+    assert res.P["P23"] == _IMPOZIT_691, ("rd.23 nu a preluat rulajul 691", res.P.get("P23"), res.avertismente)
     semnale = _semnale(res)
     assert semnale, (
         "[anti-vacuu] 691 are rulaj debitor %d si rd.23 e %s, iar declaratia NU spune nimic — "
@@ -116,11 +119,12 @@ def test_cheltuiala_cu_impozitul_ramasa_nededusa_SE_SEMNALEAZA():
 def test_efectul_omisiunii_e_SUB_declarare_si_se_masoara():
     """Nu e o proprietate a mesajului, e una a CIFREI: fara nota pe 691, impozitul e mai mare.
     Fara aserttiunea asta, gardul ar pazi o fraza si nu efectul care costa la un control."""
+    # [17.5-T] actualizat la AC882 (core/d101.py:genereaza): s-a reparat prin adăugarea automată la rd.23 — cheltuiala cu impozitul nu mai
+    # scade impozitul declarat; efectul se măsoară acum ca EGALITATE (fără sub-declarare), nu ca scădere
     fara = _genereaza(cu_691=False)
     cu = _genereaza(cu_691=True)
-    assert cu.P["P48"] < fara.P["P48"], (
-        "cheltuiala cu impozitul nu mai scade impozitul declarat (%s vs %s) — daca s-a reparat "
-        "prin adaugare automata la rd.23, semnalul asta nu-si mai are rostul si se scoate"
+    assert cu.P["P48"] == fara.P["P48"], (
+        "cheltuiala cu impozitul scade impozitul declarat (%s vs %s): rd.23 nu a adăugat-o înapoi"
         % (cu.P["P48"], fara.P["P48"]))
     assert not _semnale(fara), (
         "se semnaleaza si cand nu exista nicio cheltuiala cu impozitul — atunci avertismentul e "
@@ -131,6 +135,7 @@ def test_efectul_omisiunii_e_SUB_declarare_si_se_masoara():
 def test_cand_contabilul_a_completat_rd23_semnalul_TACE():
     """A doua directie: ajustarea facuta nu se mai cere o data. Un semnal care nu se poate stinge
     prin actiunea ceruta e un semnal pe care omul invata sa-l ignore."""
+    # [17.5-T] actualizat la AC882: rândul completat de contabil are întâietate și nu se dublează cu suma din cont
     res = _genereaza(cu_691=True, manual={"P23": _IMPOZIT_691})
     assert res.P["P23"] == _IMPOZIT_691
     assert not _semnale(res), (

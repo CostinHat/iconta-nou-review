@@ -661,8 +661,12 @@ class _FakeCur:
     def __init__(self, row): self._row = row
     def __enter__(self): return self
     def __exit__(self, *a): return False
-    def execute(self, *a, **k): pass
+    def execute(self, query, *args): self.query = str(query)
     def fetchone(self): return self._row
+    def fetchall(self):
+        if "vector_fiscal_perioade" not in self.query:
+            raise AssertionError(f"Interogare neașteptată în fixtura de perioade: {self.query}")
+        return []  # firmă fără intervale istorice, cu regimul din profil
 
 
 class _FakeConn:

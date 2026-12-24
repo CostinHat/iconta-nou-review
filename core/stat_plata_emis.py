@@ -176,7 +176,8 @@ def _insereaza(conn, schema, r, an, luna, exemplar, de_cine, corectie_la=None, m
                 'INSERT INTO "%s".state_plata (salariat_id, luna, venit_brut, zile_lucrate, exemplar, '
                 "amprenta, date, emis_de, corectie_la, motiv, motiv_de, motiv_la) VALUES (%%s,%%s,%%s,%%s,%%s,%%s,%%s,%%s,%%s,%%s,%%s,"
                 "CASE WHEN %%s::text IS NULL THEN NULL ELSE now() END) RETURNING id" % schema,
-                (int(r["id"]), _luna(an, luna), r.get("brut") or 0, int(r.get("tichete_zile") or 0),
+                # [17.5-Z4, AC609] coloana `zile_lucrate` ține zilele lucrate ale rândului (până acum primea zilele de tichete)
+                (int(r["id"]), _luna(an, luna), r.get("brut") or 0, int(r.get("zile_lucrate") or 0),
                  exemplar, amprenta_rand(r), json.dumps(r, ensure_ascii=False, default=str),
                  de_cine, corectie_la, motiv, de_cine if motiv else None, motiv))
             return cur.fetchone()[0]

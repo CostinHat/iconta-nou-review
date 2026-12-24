@@ -6,18 +6,18 @@
 // principală are aceeași structură la ambele roluri.” PIVOT pe [p90_arbore 06.09.2026] (arborele de navigare din stânga): banda de
 // sus și benzile „Recomandă” / „Suport” vin din salut.js, ca la cabinet; dedesubt, numai grila de carduri.
 
-import { api, ICOANE, CULORI_CARD } from "../api.js?v=d724c61db1";
+import { api, ICOANE, CULORI_CARD } from "../api.js?v=3a4bdf5ed0";
 import { semaforCardControl } from "./semafor.js?v=5f072d24c2";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
 import { randeazaTermene } from "./termene.js?v=d486fea74d";
 import { randeazaValidat } from "./validat.js?v=c634aa6864";
-import { randeazaListaFirme } from "./firme.js?v=756abb2c66";
+import { randeazaListaFirme } from "./firme.js?v=eec36bbd92";
 import { paginaPrincipala, legaBenzile } from "./salut.js?v=11b536ae17"; // [225 + 231] banda de sus, aceeași la ambele roluri
 import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
-import { randeazaDeclaratii } from "./declaratii.js?v=f7e057922e"; // [p44_declaratii]
+import { randeazaDeclaratii } from "./declaratii.js?v=3bc377b3ec"; // [p44_declaratii]
 import { randeazaSetari } from "./setari.js?v=376902b925"; // [p28_setari] acces asistent: Date profil + Schimba parola (gating existent setari.js:8-19)
-import { actualizeazaTermene, actualizeazaValidat, sectiuneaConsultanta } from "./cabinet.js?v=162fb0c2ae";   // [17.5-F6, Cabinet 2] secțiunea «Consultanță», pe firmele asistentului
+import { actualizeazaTermene, actualizeazaValidat, sectiuneaConsultanta, randeazaConsolidare } from "./cabinet.js?v=107125bde7";   // [17.5-F6, Cabinet 2] secțiunea «Consultanță», pe firmele asistentului
 
 function svg(nume, culoare) {
   return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${culoare}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICOANE[nume] || ""}</svg>`;
@@ -43,6 +43,10 @@ const NODURI = {
   pachete: { titlu: "Pachete lunare", icon: "mail", ...CULORI_CARD.violet,
     sinteza: "Trimite pachetul lunar către clienți",
     deschide: (nav) => nav.deschide("Pachete lunare", (corp) => randeazaPachete(corp, nav)) },
+  // [17.5-Z4, AC901] asistentul vede portofoliul firmelor alocate lui (serverul îl restrânge la ele: `uc_cabinet.cabinet_consolidare`)
+  consolidare: { titlu: "Consolidare", icon: "consolidare", ...CULORI_CARD.ardezie,
+    sinteza: "Cifrele firmelor tale",
+    deschide: (nav) => nav.deschide("Consolidare", (corp) => randeazaConsolidare(corp, nav), { nivel: "cabinet" }) },
   setari: { titlu: "Setări cont", icon: "settings", ...CULORI_CARD.ardezie,
     sinteza: "Parolă și date de profil",
     deschide: (nav) => nav.deschide("Setări cont", (corp) => randeazaSetari(corp, nav)) },
@@ -58,7 +62,7 @@ const NODURI = {
 // si se ajunge la el numai pe aici; pe ecranul asta, „zilnic" inseamna „Firme".
 const SECTIUNI = [
   // zilnic: ce lucrez, ce arde azi, ce vine
-  { titlu: "Firmele mele", noduri: ["firme", "control", "termene"] },
+  { titlu: "Firmele mele", noduri: ["firme", "control", "termene", "consolidare"] },
   // lunar/trimestrial, in ordinea actului: pregatesc -> verific -> livrez
   { titlu: "Lucrarea lunii", noduri: ["declaratii", "validat", "pachete"] },
   // ocazional si administrativ, la urma („Suport” și „Recomandă” sunt benzile de sus — deficiența 225)

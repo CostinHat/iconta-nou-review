@@ -3,7 +3,7 @@ import { insereazaFragmentUnic } from "../ds_piese.js?v=fb29c24463";
 // Strat 1 (Firme) e funcțional: import ANAF -> decizie de finalizare (gata / mai am + notă).
 // Restul straturilor: placeholder până le construim. Starea fiecăruia vine din /migrare/status.
 
-import { api, semnAjutor, semnAjutorGrup, ultimaCerere, esc, dataRo, bani, CULORI_CARD, baniRotund, arataMesaj, confirmaCaseta, cantitate, focusFaraSalt, eroareCamp, curataEroriCamp, ALEGE, dataIso, cate, dupaNumar, selectDaNu, daNu, cereAlegerile, alegeDacaLipseste, inactiv, activ } from "../api.js?v=d724c61db1";
+import { api, semnAjutor, semnAjutorGrup, ultimaCerere, esc, dataRo, bani, CULORI_CARD, baniRotund, arataMesaj, confirmaCaseta, cantitate, focusFaraSalt, eroareCamp, curataEroriCamp, ALEGE, dataIso, cate, dupaNumar, selectDaNu, daNu, cereAlegerile, alegeDacaLipseste, inactiv, activ } from "../api.js?v=3a4bdf5ed0";
 
 // C2 (audit tenant_003): mesaj de succes care supravietuieste nav.inapoiPas() (tiparul _bonuriMesaj din
 // firme.js). Setat de handlerele de salvare INAINTE de inapoiPas; consumat la re-randarea ecranului la care
@@ -101,7 +101,7 @@ async function _existaPas(corp, firma, strat, nav = null) {
           an = z.getFullYear(); luna = z.getMonth() + 1;
         }
       } catch { /* fără dată citită: luna de lucru */ }
-      const { deschideBalanta } = await import("./firme.js?v=756abb2c66");
+      const { deschideBalanta } = await import("./firme.js?v=eec36bbd92");
       await deschideBalanta(nav, firma.tenant_id, an, luna);
     });
     el.append(" ", b);
@@ -2702,7 +2702,7 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
     // [17.5-K59, AC797] după solduri: Date firmă, cu lipsurile care opresc emiterea și declarațiile (capitalul propus din 1012, de confirmat)
     { titlu: "Date firmă", desc: "Forma juridică, capitalul, banca, declarantul — ce lipsește oprește facturile și declarațiile", strat: "date_firma", fn: async (c, n) => {
         c.innerHTML = `<p class="ecran-nota">Se încarcă Date firmă: forma juridică, capitalul social, contul bancar și declarantul…</p>`;
-        const { randeazaDateFirma } = await import("./date_firma.js?v=bd95211372");
+        const { randeazaDateFirma } = await import("./date_firma.js?v=6e628cd09a");
         return randeazaDateFirma(c, n, firma.tenant_id, { inapoiLa: "Import date" });
       } },
     { titlu: "Solduri parteneri", desc: "4111/401 pe client \u0219i furnizor", strat: "solduri_parteneri", fn: (c, n) => importParteneriFirma(c, n, firma) },

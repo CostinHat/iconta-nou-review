@@ -88,11 +88,11 @@ window.addEventListener("unhandledrejection", (e) => {
 });
 
 import { sesiune } from "./sesiune.js?v=6c87afbac5";
-import { api, arataMesaj, esc } from "./api.js?v=d724c61db1";
+import { api, arataMesaj, esc } from "./api.js?v=3a4bdf5ed0";
 import { ecranLogin } from "./ecrane/login.js?v=2801271037";
 import { creeazaNavigator, deschideDinAdresa, prezintaLaPrimaIntrare } from "./navigator.js?v=edb862fe7f";
-import { desktopCabinet } from "./ecrane/cabinet.js?v=162fb0c2ae";
-import { desktopAsistent } from "./ecrane/asistent.js?v=83e1f4c96f";
+import { desktopCabinet } from "./ecrane/cabinet.js?v=107125bde7";
+import { desktopAsistent } from "./ecrane/asistent.js?v=02f461f9b6";
 import { desktopPortal } from "./ecrane/portal.js?v=798140d367";
 import { desktopAdmin } from "./ecrane/admin.js?v=2e870216cc"; // [p37_admin_desktop]
 import { restaureazaFereastra } from "./restaurare.js?v=2e679a8748";   // [15.1, 725]

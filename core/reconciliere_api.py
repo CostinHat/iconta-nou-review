@@ -84,7 +84,7 @@ def facturi_deschise(conn, schema, cu_asteptare=False):
     stinge = _cz.nota_stinge_factura("i", "f.id", f"{schema}.")   # [lotul 12, C153] condiția unică: nota legată, chitanța veche, compensarea
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(f"""
-            SELECT f.id, f.tert_cui, f.directie, f.data_emitere, f.serie, f.numar, f.moneda,
+            SELECT f.id, f.tert_cui, f.tert_nume, f.directie, f.data_emitere, f.serie, f.numar, f.moneda,
                    -- [17.5-K57, AC799] contul datoriei / creanței documentului: 404 la factura de imobilizări (nota ei), altfel 401 / 4111
                    CASE WHEN f.directie = 'emisa' THEN '4111'
                         WHEN EXISTS (SELECT 1 FROM {schema}.inregistrari i4 JOIN {schema}.inregistrari_linii l4 ON l4.inregistrare_id = i4.id
@@ -122,7 +122,7 @@ def facturi_deschise(conn, schema, cu_asteptare=False):
             sold = Decimal(r["total"] or 0) - Decimal(r["decontat"] or 0) + Decimal(r["storno"] or 0)
             if sold > Decimal("0.01"):
                 # [480] seria și numărul: potrivirea după numărul facturii scris în descrierea liniei (`reconciliere.facturi_dupa_numar`)
-                rez.append({"id": r["id"], "tert_cui": r["tert_cui"],
+                rez.append({"id": r["id"], "tert_cui": r["tert_cui"], "tert_nume": r["tert_nume"],   # [17.5-Z4, AC872] numit la ambiguitate
                             "directie": r["directie"],
                             "data_emitere": r["data_emitere"], "sold": sold, "serie": r["serie"], "numar": r["numar"],
                             "moneda": r["moneda"], "cont": r["cont_tert"]})

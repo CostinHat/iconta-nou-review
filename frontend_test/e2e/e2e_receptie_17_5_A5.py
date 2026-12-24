@@ -67,8 +67,13 @@ def test_AC431_cautare_deschide_actiunea(navigator, termen, destinatie):
 
 @pytest.mark.parametrize("termen", ["MT940","rețetar","bare","monitor fiscal","fluturași"])
 def test_AC453_rezultat_si_fluturas(navigator, termen):
+    # [17.5-T] actualizat la AC453 (17.5-Z4; monitorul fiscal F060 e al administratorului platformei, /admin/alerte-fiscale): utilizatorul
+    # cabinetului nu primește rezultat pentru «monitor fiscal»; celelalte căutări (MT940, rețetar, bare, fluturași) își păstrează destinația
     with ecran(navigator) as e:
         opt = cauta(e, "F1 Comert", termen)
+        if termen == "monitor fiscal":
+            assert not opt.count(), (termen, opt.all_text_contents())
+            return
         assert opt.count(), termen
         if termen == "fluturași":
             opt.first.click()
@@ -79,11 +84,18 @@ def test_AC453_rezultat_si_fluturas(navigator, termen):
 
 
 def test_AC639_calculatorul_din_firma(navigator):
+    # [17.5-T] stabilizat: AC639 (17.5-Z4) — după clic, fereastra activă își încarcă formularul calculatorului (lista codurilor CM vine de la
+    # server); proba așteaptă formularul specific (#ccm-form) în fereastra activă, deschis din Salariați dacă e nevoie, fără pauză fixă
     with ecran(navigator) as e:
         opt = cauta(e, "F5", "calculator concediu medical")
         assert opt.count(), "Lipsește intrarea în calculatorul CM din F5"
         opt.first.click()
-        f = e.pg.locator(".fereastra:visible").last
+        f = e.pg.locator(".fereastra-overlay:not(.fundal)").last
+        e.pg.wait_for_function("""() => Boolean(document.querySelector(".fereastra-overlay:not(.fundal) #ccm-form")?.getClientRects().length) ||
+            Boolean(document.querySelector(".fereastra-overlay:not(.fundal) #sp-calculator-cm")?.getClientRects().length)""")
+        if not f.locator("#ccm-form").count():
+            f.locator("#sp-calculator-cm:visible").click()
+        f.locator("#ccm-form").wait_for(state="visible")
         assert f.get_by_role("button", name=re.compile("calculeaz", re.I)).count(), f.inner_text()[:350]
 
 

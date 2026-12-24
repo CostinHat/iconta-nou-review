@@ -643,51 +643,176 @@ def candidati_inversa(conn, schema, tenant_id, nota_id):
                     (nota_id, n["data"]))
         out = []
         for c in cur.fetchall():
-            if c["id"] in legate or not _inversa_exacta(lo, _linii_notei(cur, schema, c["id"])):
+            if c["id"] in legate:
+                continue
+            li = _linii_notei(cur, schema, c["id"])
+            exacta = _inversa_exacta(lo, li)
+            # [17.5-Z4, AC929] inversa compusă: o notă cu mai multe linii decât originalul, care îi conține liniile inversate (conturi și sume)
+            compusa = not exacta and len(li) > len(lo) and _contine_inversat(li, lo)
+            if not (exacta or compusa):
                 continue
             out.append({"id": c["id"], "eticheta": _eticheta(cur, schema, c["id"]), "data": c["data"].isoformat(),
-                        "document_ref": c["document_ref"], "descriere": c["descriere"]})
+                        "document_ref": c["document_ref"], "descriere": c["descriere"], "total": str(_total(li)),
+                        "originale": _originale_posibile(cur, schema, legate, nota_id, c, li) if compusa else
+                        [{"id": n["id"], "eticheta": _eticheta(cur, schema, n["id"]), "data": n["data"].isoformat(), "total": str(_total(lo))}]})
         return out
 
 
-def confirma_storno_existent(conn, schema, tenant_id, original_id, inversa_id, user_id, motiv=None):
+def _total(linii):
+    return sum((Decimal(str(l["suma"])) for l in linii), Decimal(0))
+
+
+def _contine_inversat(li, lo, cu_suma=True):
+    """Liniile `lo` se regăsesc, fiecare pe altă linie, inversate în `li` (contul debitor ↔ creditor și, cu `cu_suma`, aceeași sumă)?"""
+    rest = list(li)
+    for a in lo:
+        g = next((b for b in rest if (b["cont_debit"], b["cont_credit"]) == (a["cont_credit"], a["cont_debit"])
+                  and (not cu_suma or Decimal(str(b["suma"])) == Decimal(str(a["suma"])))), None)
+        if g is None:
+            return False
+        rest.remove(g)
+    return True
+
+
+def _originale_posibile(cur, schema, legate, nota_id, inversa, li):
+    """[17.5-Z4, AC929] Notele manuale validate, nelegate, din exercițiul inversei, ale căror linii sunt conturi inversate ale ei (sumele le
+    judecă verdictul): originalele pe care contabilul le poate bifa. Nota stornată e prima."""
+    cur.execute(f"""SELECT id, data FROM {schema}.inregistrari WHERE status = 'validata' AND id <> %s AND coalesce(sursa, 'manual') = 'manual'
+                      AND date_part('year', data) = date_part('year', %s::date) ORDER BY (id = %s) DESC, data, id LIMIT 200""",
+                (inversa["id"], inversa["data"], nota_id))
+    out = []
+    for o in cur.fetchall():
+        if o["id"] in legate:
+            continue
+        lo = _linii_notei(cur, schema, o["id"])
+        if o["id"] == nota_id or (lo and _contine_inversat(li, lo, cu_suma=False)):
+            out.append({"id": o["id"], "eticheta": _eticheta(cur, schema, o["id"]), "data": o["data"].isoformat(), "total": str(_total(lo))})
+    return out
+
+
+def _ce_difera(lo, li):
+    """Ce împiedică liniile `li` să fie exact inversul liniilor `lo`: «suma», «conturile», «partenerul», «centrul» sau None (exactă)."""
+    if _inversa_exacta(lo, li):
+        return None
+    if len(lo) != len(li) or not _contine_inversat(li, lo, cu_suma=False):
+        return "suma" if _total(lo) != _total(li) else "conturile"
+    if not _contine_inversat(li, lo):
+        return "suma"
+    def potrivire(fara_partener, fara_centru):
+        rest = list(li)
+        for a in lo:
+            g = next((b for b in rest if (b["cont_debit"], b["cont_credit"], Decimal(str(b["suma"]))) ==
+                      (a["cont_credit"], a["cont_debit"], Decimal(str(a["suma"])))
+                      and (fara_centru or b["centru_cost_id"] == a["centru_cost_id"]) and (fara_partener or _partener_egal(a, b))), None)
+            if g is None:
+                return False
+            rest.remove(g)
+        return True
+    if potrivire(True, False):
+        return "partenerul"
+    if potrivire(False, True):
+        return "centrul"
+    return "partenerul și centrul"
+
+
+def verdict_inversa(cur, schema, tenant_id, inversa_id, originale):
+    """[17.5-Z4, AC929] Poate fi confirmată nota `inversa_id` ca stornarea exactă a notelor `originale` (mulțimea întreagă a liniilor,
+    conturile inversate, sumele, partenerul, centrul de cost, exercițiul, firma, totalul)? -> {ok, motiv, cod}. Nimic scris."""
+    from core.pdf_util import bani as _bani
+    ids = sorted({int(x) for x in originale})
+    cur.execute(f"SELECT * FROM {schema}.inregistrari WHERE id = ANY(%s)", (ids + [int(inversa_id)],))
+    note = {r["id"]: r for r in cur.fetchall()}
+    i = note.get(int(inversa_id))
+    if not i:
+        return {"ok": False, "cod": "INEXISTENTA", "motiv": "Nota inversă nu e în Registrul jurnal al firmei. Alege nota inversă din listă."}
+    lipsa = [x for x in ids if x not in note]
+    if lipsa:
+        return {"ok": False, "cod": "INEXISTENTA", "motiv": "%s nu %s în Registrul jurnal al firmei: se bifează numai note ale firmei."
+                % (", ".join("Nota %s" % x for x in lipsa), "e" if len(lipsa) == 1 else "sunt")}
+    # numele notei inverse, cu documentul ei (numărul pe care îl vede contabilul pe hârtie)
+    et_i = _eticheta(cur, schema, i["id"]) + (" (documentul %s)" % i["document_ref"] if i.get("document_ref") else "")
+    alt_an = [note[x] for x in ids if note[x]["data"].year != i["data"].year]
+    if alt_an:
+        return {"ok": False, "cod": "EXERCITIU", "motiv": "Exercițiile diferă: %s e din exercițiul %d, nota inversă %s din %d. Debifează %s sau "
+                "alege o notă inversă din același exercițiu." % (", ".join(_eticheta(cur, schema, o["id"]) for o in alt_an),
+                alt_an[0]["data"].year, et_i, i["data"].year, "nota" if len(alt_an) == 1 else "notele")}
+    lo = [l for x in ids for l in _linii_notei(cur, schema, x)]
+    li = _linii_notei(cur, schema, i["id"])
+    ce = _ce_difera(lo, li)
+    if ce is None:
+        return {"ok": True, "cod": None, "motiv": None}
+    if ce == "suma":
+        dif = _total(li) - _total(lo)
+        return {"ok": False, "cod": "SUMA", "motiv": "Nota inversă %s are %s lei, originalele bifate %s lei: diferența e %s lei. Bifează originalele "
+                "lipsă sau corectează nota inversă." % (et_i, _bani(_total(li)), _bani(_total(lo)), _bani(abs(dif)))}
+    if ce == "conturile":
+        return {"ok": False, "cod": "CONTURI", "motiv": "Conturile notei inverse %s nu sunt conturile originalelor bifate, inversate. Bifează "
+                "originalele potrivite sau corectează nota inversă." % et_i}
+    return {"ok": False, "cod": "PARTENER" if ce.startswith("partener") else "CENTRU",
+            "motiv": "%s diferă între nota inversă %s și originalele bifate: perechea cere %s pe fiecare linie. Corectează nota inversă sau "
+                     "alege altă notă inversă." % (("Partenerul" if ce == "partenerul" else "Centrul de cost" if ce == "centrul"
+                                                     else "Partenerul și centrul de cost"), et_i,
+                                                    "același partener" if ce == "partenerul" else "același centru de cost" if ce == "centrul"
+                                                    else "același partener și același centru de cost")}
+
+
+def confirma_storno_existent(conn, schema, tenant_id, original_id, inversa_id, user_id, motiv=None, originale=None):
     """[17.5-K60, AC832] Consemnează perechea istorică deja validată (originalul și nota inversă scrisă de mână, ambele validate) ca
     stornare, fără nicio notă nouă: liniile, sumele, partenerii și exercițiul se compară; o pereche deja consemnată nu se dublează (cererea
-    repetată întoarce relația existentă). -> {ok, original, storno, existent?} sau {eroare}."""
+    repetată întoarce relația existentă). -> {ok, original, storno, existent?} sau {eroare}.
+    [17.5-Z4, AC929] `originale`: inversa compusă care acoperă exact mai multe originale (nota stornată e una dintre ele). Se confruntă
+    mulțimea întreagă a liniilor (`verdict_inversa`); se scrie câte un rând de audit pe originală, cu același `storno` și același
+    `grup`, în aceeași tranzacție. Confirmarea repetată a aceluiași grup întoarce legăturile existente, fără dublare."""
+    import json as _json
+    import uuid as _uuid
     motiv = (motiv or "").strip()
     if not motiv:
-        return _refuz("Scrie motivul confirmării: el rămâne lângă legătura dintre cele două note.", TEMEI_STORNO, camp="motiv")
-    if int(original_id) == int(inversa_id):
-        return {"eroare": "Alege două note diferite."}
+        return _refuz("Scrie motivul confirmării: el rămâne lângă legătura dintre note.", TEMEI_STORNO, camp="motiv")
+    try:
+        ids = sorted({int(x) for x in (originale if originale else [original_id])})
+    except (TypeError, ValueError):
+        return {"eroare": "Lista originalelor nu e o listă de note."}
+    if int(original_id) not in ids:
+        return {"eroare": "Nota stornată trebuie să fie printre originalele bifate."}
+    if int(inversa_id) in ids:
+        return {"eroare": "Alege note diferite: nota inversă nu e și originală."}
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
-        cur.execute(f"SELECT * FROM {schema}.inregistrari WHERE id = ANY(%s) ORDER BY id FOR UPDATE", ([original_id, inversa_id],))
+        cur.execute(f"SELECT * FROM {schema}.inregistrari WHERE id = ANY(%s) ORDER BY id FOR UPDATE", (ids + [int(inversa_id)],))
         note = {r["id"]: r for r in cur.fetchall()}
-        o, i = note.get(int(original_id)), note.get(int(inversa_id))
-        ro = _refuz_storno(cur, schema, o, tenant_id, "original")
-        ri = _refuz_storno(cur, schema, i, tenant_id, "storno") if i else {"eroare": "Nota inversă nu există în Registrul jurnal al firmei."}
-        for ref in (ro, ri):
+        i = note.get(int(inversa_id))
+        lipsa = [x for x in ids if x not in note]
+        if lipsa or not i:
+            return {"eroare": "Nota %s nu e în Registrul jurnal al firmei: se confirmă numai note ale firmei."
+                    % ", ".join(str(x) for x in (lipsa or [inversa_id])), "inexistent": True}
+        rel_i = [r for r in _relatii_storno(cur, schema, tenant_id) if r["storno"] == i["id"] or r["original"] == i["id"]]
+        if rel_i:
+            if all(r["storno"] == i["id"] for r in rel_i) and {r["original"] for r in rel_i} == set(ids):
+                return {"ok": True, "original": int(original_id), "storno": i["id"], "originale": ids, "existent": True,
+                        "mesaj": "Legăturile sunt deja consemnate: nu s-a scris nimic."}
+            return _refuz("Nota inversă %s e deja legată de altă stornare." % _eticheta(cur, schema, i["id"]), TEMEI_STORNO)
+        for n in [note[x] for x in ids] + [i]:
+            ref = _refuz_storno(cur, schema, n, tenant_id, "storno" if n is i else "original")
             if ref and ref.get("existent"):
                 r = ref["existent"]
-                if {r["original"], r["storno"]} == {o["id"], i["id"]}:
-                    return {"ok": True, "original": r["original"], "storno": r["storno"], "existent": True,
-                            "mesaj": "Perechea e deja consemnată: nu s-a scris nimic."}
-                return _refuz("Una dintre note e deja legată de altă stornare (%s ↔ %s)." % (
-                    _eticheta(cur, schema, r["original"]), _eticheta(cur, schema, r["storno"])), TEMEI_STORNO)
+                return _refuz("Nota %s e deja legată de altă stornare (%s ↔ %s)." % (
+                    _eticheta(cur, schema, n["id"]), _eticheta(cur, schema, r["original"]), _eticheta(cur, schema, r["storno"])), TEMEI_STORNO)
             if ref:
                 return ref
-        if o["data"].year != i["data"].year:
-            return _refuz("Notele sunt din exerciții diferite: perechea se confirmă numai în același exercițiu.", TEMEI_STORNO)
-        if not _inversa_exacta(_linii_notei(cur, schema, o["id"]), _linii_notei(cur, schema, i["id"])):
-            return _refuz("Nota %s nu e exact inversul notei %s (conturi, sume, parteneri): nu se poate consemna ca stornare."
-                          % (_eticheta(cur, schema, i["id"]), _eticheta(cur, schema, o["id"])), TEMEI_STORNO)
-        cur.execute("INSERT INTO public.audit_log (user_id, tenant_id, actiune, entitate, entitate_id, detalii) VALUES (%s,%s,%s,%s,%s,%s)",
-                    (user_id, tenant_id, ACT_PERECHE, "inregistrare", o["id"], __import__("json").dumps(dict(
-                        schema=schema, original=o["id"], storno=i["id"], motiv=motiv, eticheta_original=_eticheta(cur, schema, o["id"]),
-                        eticheta_storno=_eticheta(cur, schema, i["id"]), document_original=o["document_ref"],
-                        document_storno=i["document_ref"]), ensure_ascii=False)))
-        return {"ok": True, "original": o["id"], "storno": i["id"],
-                "mesaj": "Perechea %s ↔ %s e consemnată ca stornare; nicio notă nouă." % (_eticheta(cur, schema, o["id"]),
-                                                                                       _eticheta(cur, schema, i["id"]))}
+        v = verdict_inversa(cur, schema, tenant_id, i["id"], ids)
+        if not v["ok"]:
+            return _refuz(v["motiv"], TEMEI_STORNO)
+        grup = _uuid.uuid4().hex
+        for x in ids:
+            o = note[x]
+            cur.execute("INSERT INTO public.audit_log (user_id, tenant_id, actiune, entitate, entitate_id, detalii) VALUES (%s,%s,%s,%s,%s,%s)",
+                        (user_id, tenant_id, ACT_PERECHE, "inregistrare", o["id"], _json.dumps(dict(
+                            schema=schema, original=o["id"], storno=i["id"], motiv=motiv, grup=grup, originale=ids,
+                            eticheta_original=_eticheta(cur, schema, o["id"]), eticheta_storno=_eticheta(cur, schema, i["id"]),
+                            document_original=o["document_ref"], document_storno=i["document_ref"]), ensure_ascii=False)))
+        et = ", ".join(_eticheta(cur, schema, x) for x in ids)
+        return {"ok": True, "original": int(original_id), "storno": i["id"], "originale": ids,
+                "mesaj": "%s ↔ %s %s consemnată ca stornare; nicio notă nouă." % (et, _eticheta(cur, schema, i["id"]),
+                                                                              "e" if len(ids) == 1 else "sunt")}
 
 
 # ── [deficiența 368, decizia Costin 19.10.2026 „Se validează automat”, verbatim în DECIZII „Închiderea lotului 9”] ──────────────────────

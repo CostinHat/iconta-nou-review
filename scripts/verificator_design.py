@@ -117,7 +117,7 @@ FERESTRE_FORMULAR = [
 FILTRE_DS = ["val-sel-toate", "cs-data", "doc-luna", "pc-cauta", "ac-cauta", "firme-q", "cl-cauta", "fz-cauta", "pt-cauta", "pr-cauta", "pcf-cauta",
              "bk-stare", "c-stare", "jn-stare", "cf-luna-comparata", "fc-an", "fc-luna", "fc-cont",
              "jm-tip", "jm-luna", "rf-var", "rf-an", "rf-perioada", "ri-an", "ri-moment", "r3-fel",
-             "ja-de-la", "ja-pana-la", "ja-operator", "ja-firma"]   # [17.5-K54, AC713] filtrele Jurnalului acțiunilor (înregistrat acum în catalog)
+             "ja-de-la", "ja-pana-la", "ja-operator", "ja-firma", "r-perioada"]   # [17.5-K54, AC713] filtrele Jurnalului acțiunilor (înregistrat acum în catalog); [17.5-Z4, AC874] luna RJIP (citire)
 
 #: [17.5-S73, C312] Bifele de selecție a rândurilor din De validat (static/js/ecrane/validat.js:483, `<input type="checkbox" class="val-sel" data-nota=…>`): alegerea rândului pentru
 #: «Validează selectate», nu editorul lui; numai acest marcaj iese din numărătoare (orice alt câmp vizibil pe rând, inclusiv altă bifă, rămâne PICĂ)

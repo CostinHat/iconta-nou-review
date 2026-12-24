@@ -7,7 +7,7 @@
 // iar asistentul trimitea in coada un XML nevalidat. Trei stari: valid/erori/gri.
 
 import { listaCuCautare, cardRezumat, tabelDS, semnalHtml, legaSemnale } from "../ds_piese.js?v=fb29c24463";   // [15.1, 722] lista cu căutare
-import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul, numarRo, inactiv, activ } from "../api.js?v=d724c61db1";
+import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul, numarRo, inactiv, activ } from "../api.js?v=3a4bdf5ed0";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, deschideInCoada, legaturiNote } from "./coada_trimite.js?v=e98a682cd6";
 import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";   // [lotul 10, 431] refuzul care trimite la ce lipsește
 import { ciornaPeServer } from "../ciorna_formular.js?v=22572f14c3";   // [17.5-K5, AC436] răspunsul «Da»/«Nu», perioada și formularul declarației speciale, pe ciornă
@@ -190,9 +190,9 @@ function pas1(corp, nav) {
     // [17.5-Q, AC104] perioada dinainte de preluare nu se numără la restanțe (regula din Control fiscal): poartă «termen de depunere … · înainte de preluare»,
     // nu «restanță», oricare ar fi d.restanta; restanța reală și termenul obișnuit rămân neschimbate
     const optDatorata = (d) => { const restanta = d.restanta && !d.inainte_de_preluare;
-      return `<option value="${d.tip}" data-an="${d.an}" data-luna="${d.luna}" data-nume="${esc(d.tip.toUpperCase())} · ${esc(d.perioada)} · termen ${esc(dataRo(d.termen))}"`
+      return `<option value="${d.tip}" data-an="${d.an}" data-luna="${d.luna}"${d.retineri ? ' data-retineri="1"' : ""} data-nume="${esc(d.tip.toUpperCase())} · ${esc(d.perioada)} · termen ${esc(dataRo(d.termen))}"`
       + ` data-motiv="${d.inainte_de_preluare ? "înainte de preluare" : restanta ? "restanță" : ""}"${d.tip === S.tip && d.an === S.an && d.luna === S.lunaDatorata ? " selected" : ""}>`
-      + `${esc(d.tip.toUpperCase())} · ${esc(d.perioada)} · ${restanta ? "restanță — termenul a fost " : "termen de depunere "}${esc(dataRo(d.termen))}${d.inainte_de_preluare ? " · înainte de preluare" : ""}</option>`; };
+      + `${esc(d.tip.toUpperCase())} · ${esc(d.perioada)}${d.retineri ? " · lunar, reținere la sursă" : ""} · ${restanta ? "restanță — termenul a fost " : "termen de depunere "}${esc(dataRo(d.termen))}${d.inainte_de_preluare ? " · înainte de preluare" : ""}</option>`; };
     // [lotul 10, deficiența 432] obligațiile pe perioade dinaintea preluării rămân vizibile (termenul cade după preluare), dar într-un grup
     // separat, marcate — regula de la 157 (decizia U2, 08.10); marcajul vine din motorul termenelor (`luna_preluare.inainte`)
     const deLaPreluare = datorate.filter((d) => !d.inainte_de_preluare), inainte = datorate.filter((d) => d.inainte_de_preluare);
@@ -274,6 +274,8 @@ ${S.firmaFixa ? "" : `      <label class="camp">
     // [283] o obligație datorată aleasă din grupa de sus aduce și perioada ei (luna; la trimestru, luna de sfârșit)
     const o = selTip.selectedOptions[0];
     S.lunaDatorata = null;
+    // [17.5-Z4, AC881] D100 al reținerilor la sursă (bacșiș, dividende) se declară pe lună, oricare ar fi periodicitatea impozitului
+    S.d100Lunar = !!(o && o.dataset.retineri === "1" && S.tip === "d100");
     if (S.presetPerioada) {
       S.presetPerioada = false;   // [324] perioada declarației depășite rămâne la prima afișare; o schimbare de tip o propune din nou
     } else if (o && o.dataset.an) {
@@ -286,7 +288,7 @@ ${S.firmaFixa ? "" : `      <label class="camp">
       S.an = pi.an; S.luna = pi.luna; S.trim = Math.ceil(pi.luna / 3);
     }
     tipAnterior = S.tip;
-    const p = S.tip ? S.periodicitate[S.tip] : null;
+    const p = S.tip ? (S.d100Lunar ? "lunar" : S.periodicitate[S.tip]) : null;
     zonaP.innerHTML = D406_FISIERE[S.tip] ? randD406(S.tip) : randPerioada(p);
     legPerioada(zonaP);
     cont.disabled = !(S.tenant_id && S.tip);
@@ -536,7 +538,7 @@ function legPerioada(zona) {
 // Până azi pasul 3 își construia corpul separat, fără formularul manual și fără obligațiile D710 -> orice declarație cu formular
 // (D311, D307, … D710) era refuzată la „Trimite în coadă” („nu are ce genera”), deși trecuse de validator la pasul 2.
 function corpGenerare() {
-  const per = S.periodicitate[S.tip];
+  const per = S.tip === "d100" && S.d100Lunar ? "lunar" : S.periodicitate[S.tip];   // [17.5-Z4, AC881] D100 lunar al reținerilor
   const body = { tenant_id: S.tenant_id, an: S.an };
   if (per === "lunar" || per === "semestrial") body.luna = S.luna;
   if (per === "trimestrial") body.trim = S.trim;
@@ -961,7 +963,7 @@ function _alegereD112Html(p, opt) {
   const persoana = _numeD112(p);
   const acum = p.alegere ? ` Alegerea confirmată acum: «${esc(opt[p.alegere] || "")}».` : "";
   return `<form class="dec-alegere-pers" data-salariat="${esc(String(p.id))}">
-      <p class="ecran-nota"><b>${esc(persoana)}</b> — contract individual de muncă din <b>${esc(p.data_ro || "")}</b>: 0 zile lucrătoare rămase în lună după programul lui, 0 ore lucrate, 0 ore suspendate, venit 0.${acum}</p>
+      <p class="ecran-nota"><b>${esc(persoana)}</b> — contract individual de muncă din <b>${esc(p.data_ro || "")}</b>: persoana nu are nicio oră lucrată sau suspendată în lună (0 zile lucrătoare rămase după programul ei, venit 0).${acum}</p>
       <div role="radiogroup" aria-label="Alegerea pentru ${esc(persoana)}">
         <label class="set-bifa"><input type="radio" name="d112-alegere" value="exclude"> <span>${esc(opt.exclude || "")}</span></label>
         <label class="set-bifa"><input type="radio" name="d112-alegere" value="include"> <span>${esc(opt.include || "")}</span></label>
@@ -977,9 +979,11 @@ function randeazaAlegereD112(corp, nav, d) {
     <div class="rezumat-fix">${_titluPas2()}<p class="mig-intro">Pasul 2 din 3 — <b>D112</b> · ${esc(etPerioada())}: alege, înainte de generare, pentru fiecare persoană de mai jos</p></div>
     <div id="dec-d112-alegere">
       ${pers.map((p) => _alegereD112Html(p, opt)).join("")}
-      <div class="caseta-atentie" id="dec-d112-avert-include" role="status" hidden><div class="ca-mesaj">Ai ales «${esc(opt.include || "")}»: validatorul ANAF (DUKIntegrator) respinge declarația cu ${esc(d.regula || "S35.2")}, deci nu o vei putea pune în «De depus». Confirmă numai dacă aceasta este alegerea ta.</div></div>
+      <details class="ds-detalii-linie" id="dec-d112-s352"><summary>Detalii: regula S35.2 a validatorului</summary>
+        <p class="ecran-nota">Formula validatorului ANAF (DUKIntegrator): ${esc(d.regula || "")}.</p></details>
+      <div class="caseta-atentie" id="dec-d112-avert-include" role="status" hidden><div class="ca-mesaj">Ai ales «${esc(opt.include || "")}»: validatorul ANAF (DUKIntegrator) respinge declarația cu regula S35.2 (formula e în «Detalii»), deci nu o vei putea pune în «De depus». Confirmă numai dacă aceasta este alegerea ta.</div></div>
       <div class="caseta-info" role="note"><div class="ci-mesaj">
-        <p>Validatorul ANAF (DUKIntegrator) respinge persoana rămasă în declarație fără ore lucrate și fără ore suspendate: ${esc(d.regula || "")}.</p>
+        <p>Validatorul ANAF (DUKIntegrator) respinge persoana rămasă în declarație fără ore lucrate și fără ore suspendate (regula S35.2; formula e în «Detalii»).</p>
         <p>Instrucțiunile D112 (OPANAF 605/2026, anexa 1.2), secțiunea A: «${esc(d.sectiunea_a || "")}…»; secțiunea B: «${esc(d.sectiunea_b || "")}…». Niciuna nu spune explicit dacă un contract început într-o zi nelucrătoare, fără ore și fără venit, se declară în luna lui.</p>
         <p>Regula obligatorie o poate stabili numai ANAF, prin răspunsul la solicitarea depusă. Până atunci alegerea aparține contabilului: se păstrează în jurnalul firmei, cu operatorul și data, și se poate schimba oricând din acest ecran.</p>
       </div></div>
@@ -1027,7 +1031,7 @@ function legaturiFacturi(zona, nav, tenantId, documente) {
   zona.appendChild(lista);
   lista.querySelectorAll("[data-factura]").forEach((b) => b.addEventListener("click", async () => {
     const d = documente[parseInt(b.dataset.factura, 10)];
-    const { deschideFactura } = await import("./facturi_ecran.js?v=15223f1224");
+    const { deschideFactura } = await import("./facturi_ecran.js?v=56cb59c26d");
     deschideFactura(nav, tenantId, d.factura_id);
   }));
 }
@@ -3245,7 +3249,10 @@ function randeazaFormularD212(corp, nav) {
     const fd = S.firmaDate;
     if (!d.nume_c && fd.patron_nume) d.nume_c = String(fd.patron_nume);
     if (!d.adresa_c && fd.adresa) d.adresa_c = [fd.adresa, fd.oras, fd.judet].filter(Boolean).join(", ");
+    if (!d.cif && fd.titular_cnp) d.cif = String(fd.titular_cnp);   // [17.5-Z4, AC876] CNP-ul titularului PFA, salvat în Date firmă
   }
+  // [17.5-Z4, AC876] PFA fără titular salvat: CNP-ul se cere explicit, cu locul unde se completează (nu se ia din altă firmă)
+  const lipsaTitular = !!(S.firmaDate && S.firmaDate.titular_cnp === "" && !d.cif);
   const f = d.fisa;
   let blocFisa;
   if (d.fisa_eroare) {
@@ -3396,6 +3403,7 @@ function randeazaFormularD212(corp, nav) {
       '<label class="camp" style="flex:1 1 260px"><span class="camp-eticheta">Adresa <span class="oblig">*</span></span><input id="d212-adr" type="text" class="camp-input" value="' + esc(d.adresa_c || "") + '"></label>' +
       '<label class="set-bifa"><input id="d212-rec" type="checkbox" ' + (d.d_rec ? "checked" : "") + '> <span>Rectificativă</span></label>' +
     "</div>" +
+    (lipsaTitular ? '<p class="camp-ajutor" id="d212-cnp-lipsa">Lipsește CNP-ul titularului PFA: completează-l în Date firmă, câmpul «CNP titular PFA», ca declarația să-l preia la fiecare deschidere.</p>' : "") +
     '<div class="dec-man-form" style="flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:8px">' +
       '<label class="camp" style="width:330px"><span class="camp-eticheta">Include venitul din registrul RIP (subsecțiunea I.1.1, sistem real) <span class="oblig">*</span></span>' + selectDaNu('id="d212-rip"', d.din_rip, "Include venitul din registrul RIP") + "</label>" +
       '<label class="camp" style="width:240px"><span class="camp-eticheta">Pierderi fiscale reportate din anii precedenți (lei)</span><input id="d212-pp" type="number" min="0" step="1" class="camp-input" value="' + esc(String(d.pierdere_precedenta || "")) + '"></label>' +

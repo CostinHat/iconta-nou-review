@@ -114,6 +114,19 @@ def _contururi(im, fond):
     return [c for c in casete if not any(d != c and d[0] <= c[0] and d[1] <= c[1] and d[2] >= c[2] and d[3] >= c[3] for d in casete)]
 
 
+def _ton_fond(im):
+    """[17.5-Z4, AC906] Tonul fondului = tonul cel mai des întâlnit pe marginea paginii (o bandă de 2% de jur împrejur), nu pe toată pagina:
+    patru bonuri albe pe un birou gri acoperă mai mult decât biroul, iar tonul cel mai des al paginii întregi ar fi hârtia bonurilor."""
+    W, H = im.size
+    b = max(1, int(min(W, H) * 0.02))
+    hist = [0] * 256
+    for caseta in ((0, 0, W, b), (0, H - b, W, H), (0, b, b, H - b), (W - b, b, W, H - b)):
+        if caseta[2] > caseta[0] and caseta[3] > caseta[1]:
+            for v, n in enumerate(im.crop(caseta).histogram()[:256]):
+                hist[v] += n
+    return max(range(256), key=lambda v: hist[v])
+
+
 def _intersecteaza(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
@@ -211,9 +224,8 @@ def separa_cu_note(imagine_png):
     w, h = LATIME_CAUTARE, max(1, int(H * f))
     mic = im.resize((w, h), Image.BOX)
     px = mic.load()
-    # fondul scanării = tonul cel mai des întâlnit; „conținut” = orice se abate de la el (hârtia albă a bonului pe fond gri, cerneala pe fond alb)
-    hist = mic.histogram()
-    fond = max(range(256), key=lambda v: hist[v])
+    # fondul scanării = tonul marginii paginii; „conținut” = orice se abate de la el (hârtia albă a bonului pe fond gri, cerneala pe fond alb)
+    fond = _ton_fond(mic)
     cerneala = [[abs(px[x, y] - fond) > PRAG_FOND for x in range(w)] for y in range(h)]
     # integrala cernelii -> „îngroșarea”: o celulă e plină dacă fereastra ei are cerneală
     I = [[0] * (w + 1) for _ in range(h + 1)]

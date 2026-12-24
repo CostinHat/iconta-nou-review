@@ -857,13 +857,21 @@ def firma_profil_date(tenant_id, ctx):
             r["forma_juridica_propusa"], r["forma_juridica_sursa"] = facturi_api.forma_propusa_firma(conn, tenant_id)
         with conn.cursor() as cur:   # [06.10.2026 §6.4] jurnalul Date firmă, vizibil cabinetului
             r["jurnal"] = repo_firma_profil.jurnal_firma(cur)
+        if (r.get("profil") or {}).get("tip_firma") == "pfa":   # [17.5-Z4, AC876] titularul PFA al firmei autorizate
+            r["titular_cnp"] = _fp.titular_pfa(conn, tenant_id) or ""
         return r
 
 
 def firma_profil_date_salveaza(tenant_id, date, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/firma-profil/date`; docstringul ei a ramas in stratul HTTP."""
     schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    date = dict(date or {})
+    titular = date.pop("titular_cnp", None)   # [17.5-Z4, AC876] CNP-ul titularului PFA: public.pfa_titulari, firma din sesiune
     with db.get_conn(schema) as conn:
+        if titular is not None:
+            m = _fp.salveaza_titular(conn, tenant_id, titular)
+            if m:
+                raise _erori.DateInvalide({"mesaj": m, "erori_campuri": [{"camp": "titular_cnp", "mesaj": m}]})
         r = _fp.salveaza_date(conn, date, tenant_id=tenant_id, user_id=ctx["uid"])   # [06.10.2026 §6.4] jurnalul cere autorul
     if not r.get("ok"):
         # [08.10 §6 pct.4, generalizat] refuzul își numește câmpul (`camp`), iar ecranul îl pune lângă el (DS cap.6, G10)
@@ -1610,7 +1618,27 @@ def cm_lista(tenant_id, salariat_id, an, ctx):
         with conn.cursor() as cur:
             if not repo_salariati.salariatul_exista_2(cur, salariat_id):
                 raise _erori.Inexistent("salariat inexistent")
-        return {"concedii": salariati_api.lista_concedii(conn, salariat_id, an)}
+        concedii = salariati_api.lista_concedii(conn, salariat_id, an)
+        avize = _avize_cm(conn, tenant_id)   # [17.5-Z4, AC891] avizul accidentului, pe certificat
+        for c in concedii:
+            c["aviz"] = avize.get(c.get("id"))
+        return {"concedii": concedii}
+
+
+def _avize_cm(conn, tenant_id):
+    """[17.5-Z4, AC891] {concediu_id: {numar, data, urgenta}} din public.cm_avize, pentru firma din sesiune."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT concediu_id, numar, data_aviz, urgenta FROM public.cm_avize WHERE tenant_id=%s", (tenant_id,))
+        return {r[0]: {"numar": r[1], "data": r[2].isoformat() if r[2] else None, "urgenta": bool(r[3])} for r in cur.fetchall()}
+
+
+def _scrie_aviz_cm(conn, tenant_id, cm_id, aviz, ctx):
+    """[17.5-Z4, AC891] Avizul accidentului în public.cm_avize (tenant_id din sesiune), în tranzacția certificatului."""
+    with conn.cursor() as cur:
+        cur.execute("INSERT INTO public.cm_avize(tenant_id, concediu_id, numar, data_aviz, urgenta, utilizator_id) "
+                    "VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (tenant_id, concediu_id) DO UPDATE SET numar=EXCLUDED.numar, "
+                    "data_aviz=EXCLUDED.data_aviz, urgenta=EXCLUDED.urgenta, utilizator_id=EXCLUDED.utilizator_id, moment=now()",
+                    (tenant_id, cm_id, aviz["numar"], aviz["data"], aviz["urgenta"], ctx["uid"]))
 
 
 def cm_baza_propusa(tenant_id, salariat_id, data_inceput, ctx):
@@ -1639,7 +1667,23 @@ def cm_salveaza(tenant_id, salariat_id, corp, ctx):
             with conn.cursor() as cur:
                 if not repo_salariati.salariatul_exista_3(cur, salariat_id):
                     raise _erori.Inexistent("salariat inexistent")
-            return salariati_api.salveaza_concediu(conn, salariat_id, corp)
+            r = salariati_api.salveaza_concediu(conn, salariat_id, corp)
+            if r.get("ok") and r.get("aviz"):
+                _scrie_aviz_cm(conn, tenant_id, r["id"], r["aviz"], ctx)
+            r.pop("aviz", None)
+            return r
+    except (ValueError, ZeroDivisionError) as e:
+        raise _erori.DateInvalide(str(e))
+
+
+def cm_aviz(tenant_id, salariat_id, cm_id, corp, ctx):
+    """[17.5-Z4, AC891 · use-case] Avizul accidentului sosit după salvare: recalcul în regimul Legii 346/2002 și avizul în public.cm_avize."""
+    schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    try:
+        with db.get_conn(schema) as conn:
+            r = salariati_api.aviz_ulterior(conn, salariat_id, cm_id, corp or {})
+            _scrie_aviz_cm(conn, tenant_id, cm_id, r.pop("aviz"), ctx)
+            return r
     except (ValueError, ZeroDivisionError) as e:
         raise _erori.DateInvalide(str(e))
 
@@ -1648,7 +1692,11 @@ def cm_sterge(tenant_id, salariat_id, cm_id, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/salariati/{salariat_id}/concedii/{cm_id}`; docstringul ei a ramas in stratul HTTP."""
     schema = _uc_comun._schema_sau_404(ctx, tenant_id)
     with db.get_conn(schema) as conn:
-        return salariati_api.sterge_concediu(conn, salariat_id, cm_id)
+        r = salariati_api.sterge_concediu(conn, salariat_id, cm_id)
+        if r.get("ok"):   # [17.5-Z4, AC891] numai avizul certificatului șters, în aceeași tranzacție
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM public.cm_avize WHERE tenant_id=%s AND concediu_id=%s", (tenant_id, cm_id))
+        return r
 
 
 def cabinet_urme_portal(tenant_id, ctx):
@@ -2877,7 +2925,15 @@ def registru_fiscal_citeste(tenant_id, an, varianta, totalizare, ctx, trim=None)
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
         if varianta == "venituri_pf":
-            return _ref.registru_pf(conn, schema, an)
+            # [17.5-Z4, AC873] regimul din profil (partida simplă), nu numele formei: rândul activității vine din RJIP și din inventar
+            from core.migrare_api import regim_contabil as _rc
+            with conn.cursor() as cur:
+                cur.execute('SELECT tip_firma FROM "%s".firma_profil WHERE id = 1' % schema)
+                r = cur.fetchone()
+            try:
+                return _ref.registru_pf(conn, schema, an, partida_simpla=bool(r) and _rc(r[0]) == "simpla")
+            except ValueError as e:
+                raise _erori.DateInvalide(str(e))
     # [lotul 6, găsit de garda 285 (toate cardurile firmei): 500 „relation firma_profil does not exist”] varianta PROFIT trece prin
     # `d101.genereaza`, care citește tabelele firmei fără schemă în nume: cere conexiunea FIRMEI (`get_conn(schema)`), nu pe cea publică
     # (care își resetează `search_path`). Refuzul generatorului (date de firmă lipsă) e al datelor, nu o cădere: 422, ca la S1005.
@@ -3594,8 +3650,7 @@ def rip_adauga(tenant_id, corp, ctx):
     from core import rip_api as _r
     with db.get_conn() as conn:
         rez = _r.adauga(conn, _uc_comun._rip_ctx(conn, ctx, tenant_id), corp, ctx["uid"])
-    if rez.get("eroare"):
-        raise _erori.CerereGresita(rez["eroare"])
+    _rip_refuz(rez)
     return rez
 
 
@@ -3604,8 +3659,7 @@ def rip_valideaza(tenant_id, op_id, ctx):
     from core import rip_api as _r
     with db.get_conn() as conn:
         rez = _r.valideaza(conn, _uc_comun._rip_ctx(conn, ctx, tenant_id), op_id, ctx["uid"])
-    if rez.get("eroare"):
-        raise _erori.CerereGresita(rez["eroare"])
+    _rip_refuz(rez)
     return rez
 
 
@@ -3614,8 +3668,46 @@ def rip_sterge(tenant_id, op_id, ctx):
     from core import rip_api as _r
     with db.get_conn() as conn:
         rez = _r.sterge(conn, _uc_comun._rip_ctx(conn, ctx, tenant_id), op_id)
+    _rip_refuz(rez)
+    return rez
+
+
+def _rip_refuz(rez):
+    """[17.5-Z4, AC875] refuzul registrului: luna închisă = Conflict (409), restul = cerere greșită."""
+    if isinstance(rez, dict) and rez.get("eroare"):
+        raise (_erori.Conflict if rez.get("inchis") else _erori.CerereGresita)(rez["eroare"])
+    return rez
+
+
+def rip_modifica(tenant_id, op_id, corp, ctx):
+    """[17.5-Z4, AC871] Corpul rutei `PUT /tenants/{tenant_id}/rip/operatiuni/{op_id}`: corectarea în loc a ciornei, înainte de validare."""
+    from core import rip_api as _r
+    with db.get_conn() as conn:
+        rez = _r.modifica(conn, _uc_comun._rip_ctx(conn, ctx, tenant_id), op_id, corp or {})
+    return _rip_refuz(rez)
+
+
+def rip_inchideri(tenant_id, ctx):
+    """[17.5-Z4, AC875] Corpul rutei `GET /tenants/{tenant_id}/rip/inchideri`: lunile închise ale registrului și istoricul lor."""
+    from core import rip_api as _r
+    with db.get_conn() as conn:
+        return _r.stare_inchideri(conn, _uc_comun._rip_ctx(conn, ctx, tenant_id))
+
+
+def rip_inchide(tenant_id, corp, ctx, redeschide=False):
+    """[17.5-Z4, AC875] Corpul rutelor `POST /tenants/{tenant_id}/rip/inchide` și `…/rip/redeschide`: închiderea ori redeschiderea
+    explicită a lunii registrului, consemnată (public.rip_inchideri și jurnalul acțiunilor)."""
+    from core import rip_api as _r
+    corp = corp or {}
+    try:
+        an, luna = int(corp.get("an")), int(corp.get("luna"))
+    except (TypeError, ValueError):
+        raise _erori.CerereGresita("Alege luna registrului (an și lună).")
+    _uc_comun._cere_perioada(an, luna)
+    with db.get_conn() as conn:
+        rez = _r.inchide_luna(conn, _uc_comun._rip_ctx(conn, ctx, tenant_id), an, luna, ctx["uid"], corp.get("motiv"), redeschide)
     if rez.get("eroare"):
-        raise _erori.CerereGresita(rez["eroare"])
+        raise _erori.Conflict(rez["eroare"])
     return rez
 
 
@@ -3623,21 +3715,35 @@ def rip_import_banca(tenant_id, an, luna, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/rip/import-banca`; docstringul ei a ramas in stratul HTTP."""
     from core import rip_api as _r
     with db.get_conn() as conn:
-        return _r.import_banca(conn, _uc_comun._rip_ctx(conn, ctx, tenant_id), an, luna, ctx["uid"])
+        rez = _r.import_banca(conn, _uc_comun._rip_ctx(conn, ctx, tenant_id), an, luna, ctx["uid"])
+    return _rip_refuz(rez)
 
 
 def rip_import_casa(tenant_id, an, luna, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/rip/import-casa`; docstringul ei a ramas in stratul HTTP."""
     from core import rip_api as _r
     with db.get_conn() as conn:
-        return _r.import_casa(conn, _uc_comun._rip_ctx(conn, ctx, tenant_id), an, luna, ctx["uid"])
+        rez = _r.import_casa(conn, _uc_comun._rip_ctx(conn, ctx, tenant_id), an, luna, ctx["uid"])
+    return _rip_refuz(rez)
 
 
-def rip_inventar(tenant_id, an, ctx):
-    """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/rip/inventar/{an}`; docstringul ei a ramas in stratul HTTP."""
+def rip_inventar(tenant_id, an, ctx, data=None):
+    """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/rip/inventar/{an}`; docstringul ei a ramas in stratul HTTP.
+    [17.5-Z4, AC874] `data` (AAAA-LL-ZZ, în anul `an`) = ziua inventarului; lipsă = 31.12.an."""
     from core import rip_api as _r
+    import datetime as _dt
+    if data:
+        try:
+            zi = _dt.date.fromisoformat(data)
+        except ValueError:
+            raise _erori.CerereGresita("Data inventarului nu e o dată validă: alege ziua din calendar.")
+        if zi.year != an:
+            raise _erori.CerereGresita("Data inventarului trebuie să fie în anul %d." % an)
     with db.get_conn() as conn:
-        return _r.registru_inventar(conn, _uc_comun._rip_ctx(conn, ctx, tenant_id), an)
+        try:
+            return _r.registru_inventar(conn, _uc_comun._rip_ctx(conn, ctx, tenant_id), an, data)
+        except ValueError as e:
+            raise _erori.CerereGresita(str(e))
 
 
 def rip_d212(tenant_id, an, optiune_cas, optiune_cass, ctx):
@@ -4761,6 +4867,18 @@ def vanzare_marja(tenant_id, corp, ctx):
         tva=str(r["tva"]), marja_neta=str(r["marja_neta"]), avertisment=r["nota"]))
 
 
+def _facturi_cost(cur, schema, factura_id=None):
+    """[17.5-Z4, AC429] Facturile PRIMITE ale firmei (registrul ei), neanulate și nestornate: (id, serie, numar, tert_nume, data_emitere,
+    total în lei); cu `factura_id`, numai aceea, dacă e a firmei."""
+    cond, par = "", []
+    if factura_id is not None:
+        cond, par = " AND f.id = %s", [factura_id]
+    cur.execute('SELECT f.id, f.serie, f.numar, f.tert_nume, f.data_emitere, COALESCE(f.total_lei, f.total) FROM "%s".facturi f '
+                "WHERE f.directie = 'primita' AND f.storno_din_id IS NULL AND COALESCE(f.status, '') NOT IN ('anulata', 'storno')%s "
+                "ORDER BY f.data_emitere DESC, f.id DESC" % (schema, cond), par)
+    return cur.fetchall()
+
+
 def vanzare_marja_turism(tenant_id, corp, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/vanzare-marja-turism`; docstringul ei a ramas in stratul HTTP."""
     from decimal import Decimal
@@ -4776,6 +4894,23 @@ def vanzare_marja_turism(tenant_id, corp, ctx):
                                        _uc_comun.bifa(corp, "optiune_normal", False),
                                        _uc_comun.bifa(corp, "intermediar", False))
             if regim == "special":
+                _ids = corp.get("factura_cost_id")
+                if _ids not in (None, "", []):
+                    # [17.5-Z4, AC429] costul din facturile alese, confruntate cu registrul firmei curente înaintea oricărei scrieri
+                    _total = Decimal("0")
+                    for _x in (_ids if isinstance(_ids, list) else [_ids]):
+                        try:
+                            _fid = int(_x)
+                        except (TypeError, ValueError):
+                            _fid = None
+                        with conn.cursor() as _c:
+                            _fc = _facturi_cost(_c, schema, _fid) if _fid is not None else []
+                        if not _fc:
+                            raise _erori.DateInvalide({"mesaj": "Factura de cost aleasă nu e o factură primită a acestei firme: alege documentul "
+                                                                "din listă. Nota nu s-a scris.",
+                                                       "erori_campuri": [{"camp": "factura_cost_id", "mesaj": "Alege factura de cost din documentele firmei."}]})
+                        _total += Decimal(str(_fc[0][5]))
+                    corp = dict(corp, cost_ue=str(_total))
                 r = _m.marja_turism_special(corp["incasat"], corp["cost_ue"],
                                             corp.get("cost_non_ue", 0), _common.cota_ceruta(corp))
                 linii = [("4111", "704", Decimal(str(corp["cost_ue"])) + Decimal(str(corp.get("cost_non_ue", 0))))]
@@ -9946,14 +10081,23 @@ def jurnal_storneaza(tenant_id, nota_id, corp, ctx):
         return _uc_comun._jurnal_rez(_j.storneaza_manuala(conn, schema, tenant_id, nota_id, ctx["uid"], (corp or {}).get("motiv")))
 
 
-def jurnal_storno_info(tenant_id, nota_id, ctx):
+def jurnal_storno_info(tenant_id, nota_id, ctx, inversa_id=None, originale=""):
     """[17.5-K60, AC833 / AC832] Ce vede contabilul înainte de a storna: relația existentă și notele inverse validate, nelegate, care pot fi
-    confirmate ca stornare (fără notă nouă). Numai citire."""
+    confirmate ca stornare (fără notă nouă). Numai citire.
+    [17.5-Z4, AC929] Cu `inversa_id` și `originale` (id-uri despărțite prin virgulă): numai verdictul alegerii (`jurnal_api.verdict_inversa`)."""
     from core import jurnal_api as _j
+    from psycopg2.extras import RealDictCursor as _RDC
     with db.get_conn() as conn:
         schema = auth_api.schema_tenant_citire(conn, ctx["uid"], tenant_id)
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+        if inversa_id is not None:
+            try:
+                ids = [int(x) for x in str(originale or "").split(",") if x.strip()]
+            except ValueError:
+                raise _erori.DateInvalide("Lista originalelor nu e o listă de note.")
+            with conn.cursor(cursor_factory=_RDC) as cur:
+                return {"verdict": _j.verdict_inversa(cur, schema, tenant_id, inversa_id, ids or [nota_id])}
         with conn.cursor() as cur:
             rel = _j.stare_storno(cur, schema, tenant_id, nota_id)
         return {"relatie": rel, "candidati": [] if rel else _j.candidati_inversa(conn, schema, tenant_id, nota_id)}
@@ -9972,7 +10116,13 @@ def jurnal_confirma_storno(tenant_id, nota_id, corp, ctx):
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
         _uc_comun._cere_perioada_deschisa(conn, schema, nota_id)
-        return _uc_comun._jurnal_rez(_j.confirma_storno_existent(conn, schema, tenant_id, nota_id, inversa, ctx["uid"], corp.get("motiv")))
+        originale = corp.get("originale")   # [17.5-Z4, AC929] inversa compusă: toate originalele acoperite
+        if originale is not None and not isinstance(originale, list):
+            raise _erori.DateInvalide("Lista originalelor nu e o listă de note.")
+        rez = _j.confirma_storno_existent(conn, schema, tenant_id, nota_id, inversa, ctx["uid"], corp.get("motiv"), originale=originale)
+        if rez.get("inexistent"):
+            raise _erori.Inexistent(rez["eroare"])
+        return _uc_comun._jurnal_rez(rez)
 
 
 def jurnal_dezleaga(tenant_id, nota_id, corp, ctx):
@@ -10387,6 +10537,10 @@ def operatiuni_date(tenant_id, ce, parametri, ctx):
                 return {"facturi": [{"id": f["id"], "document": _serie_nr(f.get("serie"), f["numar"]), "partener": f["tert_nume"],
                                      "sold": f["sold"], "scadenta": str(scad.get(f["id"]) or ""),
                                      "zile": (data - scad[f["id"]]).days if scad.get(f["id"]) else None} for f in fs]}
+            if ce == "facturi_cost":   # [17.5-Z4, AC429] facturile primite ale firmei (costul marjei agenției de turism se ia din document)
+                from core.pdf_util import serie_nr as _serie_nr
+                return {"facturi": [{"id": fid, "document": _serie_nr(serie, numar), "partener": tert, "data": str(data_f), "total": str(total)}
+                                    for fid, serie, numar, tert, data_f, total in _facturi_cost(cur, schema)]}
             if ce == "refuz_fel":   # [15.1, 720] refuzul 714 se vede la alegerea felului, nu abia la generare (aceeași regulă ca nota)
                 from core import tva_incasare as _ti
                 fel = parametri.get("tip")

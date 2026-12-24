@@ -39,6 +39,24 @@ def acoperire_lipsa():
     return fara_eticheta, eticheta_straina
 
 
+#: [17.5-Z4, AC878] pragul calculat, pe proces, cu cheia = intrările de care depinde: referința temeiului (actul, articolul, alineatul,
+#: documentul citat) și starea documentului în care se citește articolul (calea, mărimea, momentul ultimei scrieri). Același temei pe
+#: același document nu mai reconstruiește graful; un document schimbat ori altă referință se recalculează. Fără memorare în teste.
+_PRAGURI = {}
+
+
+def _cheie_prag(temei):
+    import os
+    from core import scan_pereche_act_articol as _S
+    doc = _S.document_tinta(temei)
+    try:
+        st = os.stat(doc) if doc else None
+        stare = (st.st_size, st.st_mtime_ns) if st else None
+    except OSError:
+        stare = None
+    return (tuple(getattr(temei, k, None) for k in ("tip", "nr", "an", "art", "alin", "url")), doc, stare)
+
+
 def _prag_pentru(_nume, temei):
     """Pragul de reverificare al unei valori, din categoria calculata a articolului ei.
 
@@ -46,14 +64,24 @@ def _prag_pentru(_nume, temei):
     fara ca valoarea sa iasa din monitorizare. Importul e LOCAL, nu la nivel de modul: `reverificare`
     citeste corpusul si `dependenti_act`, iar un import de sus l-ar trage in fiecare pornire a
     aplicatiei pentru un job care ruleaza o data pe luna.
+    [17.5-Z4, AC878] Memorat pe proces (`_PRAGURI`), invalidat de schimbarea referinței ori a documentului (`_cheie_prag`).
     """
     try:
+        cheie = _cheie_prag(temei)
+    except Exception:
+        cheie = None
+    if cheie is not None and cheie in _PRAGURI:
+        return _PRAGURI[cheie]
+    try:
         from core.reverificare import categorie
-        return categorie(temei)["prag_luni"]
+        prag = categorie(temei)["prag_luni"]
     except Exception:
         # Un instrument de clasificare care crapa NU are voie sa opreasca raportul de vechime.
         # Cade pe pragul global, si asta se vede in `prag_sursa`.
         return None
+    if cheie is not None:
+        _PRAGURI[cheie] = prag
+    return prag
 
 
 def _mesaj(x):

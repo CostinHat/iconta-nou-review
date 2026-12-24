@@ -22,8 +22,12 @@ def test_coduri_75():
         assert s.procent_cm(c, 10) == Decimal("0.75"), c  # TEMEI: OUG 158/2005 art.17 alin.(1^1) 75% (13); art.31 alin.(4) 75% (15)
 
 def test_accident_param():
-    assert s.procent_cm("03", 10) == Decimal("1.00")
+    # [17.5-T] actualizat la decizia 17.5-Z4, AC891: codul și durata nu dovedesc avizul accidentului (core/salarizare.py:CODURI_ACCIDENT,
+    # MESAJ_ACCIDENT_FARA_AVIZ); fără procentul avizului, refuzul explică ce lipsește (înainte: 100% implicit)
+    with pytest.raises(ValueError, match="avizul"):
+        s.procent_cm("03", 10)
     assert s.procent_cm("03", 10, procent_accident=80) == Decimal("0.80")
+    assert s.procent_cm("03", 10, procent_accident=100) == Decimal("1.00")   # Legea 346/2002 art. 33 alin. (3): urgența
 
 def test_cod10_refuza_procent():
     with pytest.raises(ValueError, match="art. 19"):

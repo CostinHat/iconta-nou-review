@@ -1,6 +1,6 @@
 // admin_activitate.js — Admin iConta: activitate + business cabinete (doar superadmin).
 // Sumar + lista cu firme/utilizatori/recomandari/actiuni, suspenda/reactiveaza, „Fișa” -> fereastra cabinetului.
-import { api, semnAjutor, dataRo, confirmaCaseta, esc, cate, arataMesaj, arataRefuzul } from "../api.js?v=d724c61db1";  /* audit_cab_lot2_v1 + esc_nc27 */
+import { api, semnAjutor, dataRo, confirmaCaseta, esc, cate, arataMesaj, arataRefuzul } from "../api.js?v=3a4bdf5ed0";  /* audit_cab_lot2_v1 + esc_nc27 */
 
 // [lotul 13, deficiența 645 — anexa comenzii 13.1, decizia Costin + arhitect 24.10.2026, verbatim: „motiv obligatoriu din listă fixă —
 // neplată, la cererea cabinetului, încălcarea termenilor, acces suspect / securitate, la cererea unei autorități — plus notă internă
@@ -228,7 +228,8 @@ async function deschideFisa(corp, cabinet) {
     activitate = (r && r.activitate) || [];
     suspendari = (r && r.suspendari) || [];
   } catch (e) {
-    corp.innerHTML = `<div class="ecran-nota">Nu s-a putut încărca istoricul cabinetului. Reîncearcă.</div>`;
+    // [17.5-Z4, AC612] motivul serverului, escapat
+    corp.innerHTML = `<div class="ecran-nota">Nu s-a putut încărca istoricul cabinetului${e && e.mesaj ? ": " + esc(e.mesaj) : "."} Reîncearcă.</div>`;
     return;
   }
   // [aa_grupe] DS cap.2: nimic vizibil decat la selectie - jurnal grupat pe categorii, butoane toggle

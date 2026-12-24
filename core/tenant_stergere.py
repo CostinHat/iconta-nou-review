@@ -66,6 +66,11 @@ EFACTURA_ZIP_DIR = os.environ.get("EFACTURA_ZIP_DIR", os.path.join(_RAD, "efactu
 # din R50: *lista se lungește la fiecare funcționalitate nouă, iar calea de ștergere nu se uita
 # la ea.*
 TABELE_TENANT = (
+    # [17.5-Z4, AC875 / AC876 / AC891] rânduri proprii firmei (migrarea core/migrare_17_5_z4.py): jurnalul închiderilor registrului de
+    # încasări și plăți, titularul PFA (CNP-ul lui nu rămâne în nicio urmă păstrată) și avizele certificatelor medicale
+    "rip_inchideri",
+    "pfa_titulari",
+    "cm_avize",
     # Z3: rânduri proprii firmei. Cererile referă fișa prin (tenant_id, exercitiu).
     "audit_cereri",
     "audit_fise",
@@ -128,6 +133,9 @@ CONTOARE_DERIVATE = ("firma_rezumat", "firma_sursa_versiune", "firma_tip", "supe
 #: bază. Fiecare tabelă din `TABELE_TENANT` (și cheile urmei: `tenants`, conturile dezactivate) are aici perechea (singular, plural) dată
 #: lui `common.cate`; garda (`core/test_tenant_stergere.py` / `test_lot12_diverse_c136_*`) cere o etichetă pentru fiecare, fără „_”.
 ETICHETE_RANDURI = {
+    "rip_inchideri": ("închidere sau redeschidere a registrului de încasări și plăți", "închideri și redeschideri ale registrului de încasări și plăți"),
+    "pfa_titulari": ("titular al PFA", "titulari ai PFA"),
+    "cm_avize": ("aviz al unui certificat medical", "avize ale certificatelor medicale"),
     "audit_cereri": ("cerere a auditorului", "cereri ale auditorului"),
     "audit_fise": ("fișă de audit", "fișe de audit"),
     "ong_repartizari": ("repartizare pe activități", "repartizări pe activități"),

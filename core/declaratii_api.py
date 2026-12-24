@@ -546,9 +546,7 @@ def valideaza_cerere(tip, body, per_efectiv=None):
                 erori.append("luna invalidă: %r (se așteaptă 1-12)" % (luna,))
     elif per == "trimestrial":
         trim = body.get("trim")
-        if tip == "d100" and trim is None and isinstance(luna_trimisa, int) and 1 <= luna_trimisa <= 12:
-            pass   # [17.5-K60, AC841] D100 lunar: reținerile la sursă (dividende PF, bacșiș) se declară pe luna faptului generator
-        elif not isinstance(trim, int) or trim < 1 or trim > 4:
+        if not isinstance(trim, int) or trim < 1 or trim > 4:
             if trim is None and luna_trimisa is not None:
                 erori.append("firma depune %s trimestrial: trimite trimestrul (1-4), nu luna%s"
                              % (tip, _pft.norma(tip, "trimestrial") or ""))
@@ -783,6 +781,11 @@ def genereaza(conn, schema, tip, body):
             cur.execute(f"SELECT tip_decont, platitor_tva FROM {schema}.firma_profil WHERE id = 1")
             _rd = cur.fetchone()
         per_ef = periodicitate_firma(tip, {"tip_decont": _rd[0], "platitor_tva": _rd[1]} if _rd else None)
+    if tip == "d100" and body.get("trim") is None and isinstance(body.get("luna"), int):
+        # [17.5-Z4, AC881] D100 cerut pe lună = D100 lunar al reținerilor la sursă (17.5-K60, AC841: dividende PF, bacșiș), obligația lunară
+        # declarată, oricare ar fi periodicitatea impozitului pe profit / micro; generatorul lunar refuză luna fără reținere. Garda pură
+        # (`valideaza_cerere`) rămâne strictă: o firmă trimestrială nu trimite luna decât pentru obligația lunară.
+        per_ef = "lunar"
     erori = valideaza_cerere(tip, body, per_ef)
     if erori:
         raise ValueError("; ".join(erori))

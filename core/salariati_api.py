@@ -791,7 +791,9 @@ def salveaza_concediu(conn, salariat_id, date):
         zile6 = sum(int(_e[1]) for _e in venituri_lunare)
     spitalizare = bool(date.get("spitalizare"))
     program_national = bool(date.get("program_national"))  # [D_9a] marcaj program national de sanatate
-    pacc = int(date.get("procent_accident") or 100)
+    # [17.5-Z4, AC891] la codurile 02/03/04 avizul casei de pensii / DSP decide regimul (salarizare.CODURI_ACCIDENT): fără răspuns nu se salvează
+    aviz = avizul_accidentului(date, _er) if cod in _s.CODURI_ACCIDENT else None
+    pacc = (100 if aviz["urgenta"] else 80) if aviz else 100
     cod_urgenta = date.get("cod_urgenta")
     cod_urgenta = int(cod_urgenta) if cod_urgenta not in (None, "") else None
     if cod == "06":
@@ -1010,8 +1012,9 @@ def salveaza_concediu(conn, salariat_id, date):
                             la_data=la_data, procent_accident=pacc, venituri_lunare=venituri_lunare,
                             zile_episod=zile_episod, prima_zi_din_episod=prima_zi,
                             zile_ang_deja=_deja_nou, data_episod_initial=data_ini,
-                            data_eliberare=data_elib, program_national=program_national)
-    taxe = _s.taxe_cm(calc["brut"], cod=cod, la_data=la_data)
+                            data_eliberare=data_elib, program_national=program_national,
+                            accident_confirmat=bool(aviz))
+    taxe = _s.taxe_cm(calc["brut"], cod=cod, la_data=la_data, accident_confirmat=bool(aviz))
 
     # [R189, etapa 2 lotul H, 15.09.2026] LOCUL PRESCRIERII: `int(...)` pe o valoare venita de la om
     # ridica mesajul Python, si acela ajungea la utilizator („invalid literal for int() with base 10").
@@ -1067,8 +1070,69 @@ def salveaza_concediu(conn, salariat_id, date):
                              _rc["zile_ang"], _rc["zile_fnuass"], _rc["brut_ang"], _rc["brut_fnuass"],
                              _rt["cass"], _rt["impozit"], _rt["cas"], _rt["net"], _cid))
 
-    return {"ok": True, "id": cm_id, "calcul": {**calc, **taxe}, "zile_episod": zile_episod,
-            "recalculat_anterioare": (len(_ep_existente) if este_continuare else 0)}
+    return {"ok": True, "id": cm_id, "calcul": {**calc, **taxe, "accident_confirmat": bool(aviz)}, "zile_episod": zile_episod,
+            "recalculat_anterioare": (len(_ep_existente) if este_continuare else 0), "aviz": aviz}
+
+
+def avizul_accidentului(date, erori):
+    """[17.5-Z4, AC891] Avizul accidentului de muncă (Legea 346/2002 art. 32 alin. (2)) din corpul cererii: None = fără aviz (regimul bolii
+    obișnuite), dict = aviz cu numărul, data și urgența. Răspunsurile lipsă se adaugă la `erori`, fiecare lângă câmpul ei."""
+    import datetime as _dtv
+    are = date.get("aviz_accident")
+    if are not in (True, False):
+        erori.camp("cm-aviz", "Alege dacă există avizul casei teritoriale de pensii sau al direcției de sănătate publică pentru accident "
+                              "(Da sau Nu): de el depinde regimul indemnizației.")
+        return None
+    if are is False:
+        return None
+    numar = str(date.get("aviz_numar") or "").strip()
+    if not numar:
+        erori.camp("cm-aviz-nr", "Completează numărul avizului.")
+    data_aviz = None
+    try:
+        data_aviz = _dtv.date.fromisoformat(str(date.get("aviz_data") or "")[:10])
+    except ValueError:
+        erori.camp("cm-aviz-data", "Completează data avizului.")
+    urgenta = date.get("urgenta_accident")
+    if urgenta not in (True, False):
+        erori.camp("cm-urgenta-acc", "Alege dacă accidentul este urgență medico-chirurgicală (Da sau Nu).")
+    return {"numar": numar, "data": data_aviz, "urgenta": urgenta is True}
+
+
+def aviz_ulterior(conn, salariat_id, cm_id, date):
+    """[17.5-Z4, AC891] Avizul sosit după salvarea certificatului: recalculează certificatul în regimul Legii 346/2002 (art. 33 procentul,
+    art. 34 primele 3 zile la angajator, fără diminuare) din media lui salvată, fără reintroducere. Întoarce calculul nou și diferența față
+    de suma salvată (plătită). Avizul îl scrie apelantul (public.cm_avize, tenant_id din sesiune)."""
+    from decimal import Decimal
+    from core import salarizare as _s
+    from core.erori import ErorileFormularului as _Erori
+    _er = _Erori("Avizul nu s-a salvat")
+    with conn.cursor() as cur:
+        cur.execute("SELECT cod, zile, media_zilnica, indemnizatie, data_inceput, data_acordare, an, luna, este_continuare "
+                    "FROM concedii_medicale WHERE id=%s AND salariat_id=%s", (cm_id, salariat_id))
+        r = cur.fetchone()
+    if not r:
+        raise ValueError("Certificatul nu există pentru acest salariat.")
+    cod, zile, mz, vechi, di, dac, an, luna, cont = r
+    cod = str(cod or "01").zfill(2)
+    if cod not in _s.CODURI_ACCIDENT:
+        raise ValueError("Avizul de accident se completează numai la codurile 02, 03 și 04.")
+    aviz = avizul_accidentului({**date, "aviz_accident": True}, _er)
+    _er.refuza()
+    from core import perioada as _per
+    if _per.e_confirmat(conn, "", an, luna, "d112").get("confirmat"):
+        raise ValueError("D112 pe luna %02d/%d e confirmată: deschide perioada (anulează confirmarea D112) sau depune D112 rectificativă, "
+                         "apoi completează avizul." % (luna, an))
+    calc = _s.calcul_cm(_dec_pos(mz), 1, int(zile or 0), cod=cod, zile_episod=int(zile or 0), prima_zi_din_episod=not cont,
+                        la_data=di, data_eliberare=dac, accident_confirmat=True, procent_accident=100 if aviz["urgenta"] else 80)
+    taxe = _s.taxe_cm(calc["brut"], cod=cod, la_data=di, accident_confirmat=True)
+    with conn.cursor() as cur:
+        cur.execute("UPDATE concedii_medicale SET indemnizatie=%s, procent=%s, diminuare=%s, zile_platite=%s, zile_ang=%s, zile_fnuass=%s, "
+                    "brut_ang=%s, brut_fnuass=%s, cass=%s, impozit=%s, cas=%s, net=%s WHERE id=%s",
+                    (calc["brut"], calc["procent"], bool(calc["diminuare"]), calc["zile_platite"], calc["zile_ang"], calc["zile_fnuass"],
+                     calc["brut_ang"], calc["brut_fnuass"], taxe["cass"], taxe["impozit"], taxe["cas"], taxe["net"], cm_id))
+    return {"ok": True, "id": cm_id, "calcul": {**calc, **taxe, "accident_confirmat": True}, "aviz": aviz,
+            "diferenta": (Decimal(str(calc["brut"])) - Decimal(str(vechi or 0))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)}
 
 
 def sterge_concediu(conn, salariat_id, cm_id):

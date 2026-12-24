@@ -924,3 +924,50 @@ def _culoare_valida(c):
         return True
     except ValueError:
         return False
+
+
+# [17.5-Z4, AC876] Titularul PFA: CNP-ul persoanei fizice care depune Declarația unică, ținut în public.pfa_titulari, legat de firma
+# autorizată (tenant_id din contextul sesiunii, niciodată din cerere). Câmpul există numai la PFA; un CNP nu se deduce din altă firmă și nu
+# se copiază în nicio urmă păstrată (ștergerea firmei îl ia, core/tenant_stergere.TABELE_TENANT).
+MESAJ_CNP_TITULAR_INVALID = "CNP-ul titularului nu e valid: are 13 cifre, iar ultima e cifra de control. Verifică-l pe actul de identitate."
+
+
+def _are_titulari(cur):
+    cur.execute("SELECT to_regclass('public.pfa_titulari') IS NOT NULL")
+    r = cur.fetchone()
+    return bool(list(r.values())[0] if isinstance(r, dict) else r[0])
+
+
+def titular_pfa(conn, tenant_id):
+    """CNP-ul titularului PFA salvat pentru firma `tenant_id`, sau None."""
+    with conn.cursor() as cur:
+        if not _are_titulari(cur):
+            return None
+        cur.execute("SELECT cnp FROM public.pfa_titulari WHERE tenant_id = %s", (tenant_id,))
+        r = cur.fetchone()
+    return (list(r.values())[0] if isinstance(r, dict) else r[0]) if r else None
+
+
+def salveaza_titular(conn, tenant_id, cnp):
+    """Scrie (ori, cu CNP gol, scoate) titularul PFA al firmei `tenant_id`. -> None sau mesajul refuzului (CNP invalid, firmă care nu e
+    PFA, structura lipsă). Numele titularului: numele administratorului din Date firmă (aceeași persoană la PFA), altfel denumirea firmei."""
+    from core.d212 import _cnp_valid
+    cnp = (cnp or "").strip()
+    with conn.cursor() as cur:
+        if not _are_titulari(cur):
+            return "Titularul PFA nu se poate salva încă pe această instalare (lipsește tabela titularilor)."
+        cur.execute("SELECT tip_firma, COALESCE(NULLIF(btrim(patron_nume), ''), nume, '') FROM firma_profil WHERE id = 1")
+        r = cur.fetchone()
+        tip, nume = (list(r.values()) if isinstance(r, dict) else list(r)) if r else (None, "")
+        if tip != "pfa":
+            return "CNP-ul titularului se completează numai la o firmă PFA."
+        if not cnp:
+            cur.execute("DELETE FROM public.pfa_titulari WHERE tenant_id = %s", (tenant_id,))
+            return None
+        if not _cnp_valid(cnp):
+            return MESAJ_CNP_TITULAR_INVALID
+        parti = str(nume).replace(" PFA", "").split()
+        cur.execute("""INSERT INTO public.pfa_titulari (tenant_id, nume, prenume, cnp) VALUES (%s, %s, %s, %s)
+                       ON CONFLICT (tenant_id) DO UPDATE SET cnp = EXCLUDED.cnp, nume = EXCLUDED.nume, prenume = EXCLUDED.prenume""",
+                    (tenant_id, parti[0] if parti else "", " ".join(parti[1:]), cnp))
+    return None

@@ -249,6 +249,8 @@ CASUTE = {
     "firme.js:cb-fi-tot": "AC905 — selecție explicită a tuturor liniilor eligibile ale extrasului ales",
     "firme.js:data-fi": "AC905 — selecția vizibilă a unei linii de extras pentru atribuirea confirmată",
     "rapoarte_firma.js:rfm-alege-coloana": "AC609 — vizibilitatea coloanei din raportul deschis",
+    "firme.js:jn-original": "AC929 — selecție explicită a notelor originale acoperite de nota inversă compusă (nota stornată e bifată și fixă, restul pornesc nebifate); confirmarea o judecă serverul; nu e un fapt fiscal Da/Nu",
+    "operatiuni_ecran.js:data-total": "AC429 — selecție multiplă explicită a facturilor de cost ale pachetului (documentele firmei), pornește nebifată; nu e un fapt fiscal Da/Nu",
     "declaratii.js:d318-preia-bifa": "AC432 (C423) — selecție de lucru: factura primită preluată la cerere intră în cererea D318 numai bifată de contabil; nu e un fapt fiscal Da/Nu",
 
     **{"declaratii.js:d%s-rec" % d: _REC for d in ("311", "307", "107", "177", "204", "216", "208", "104",

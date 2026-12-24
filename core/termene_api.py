@@ -50,6 +50,9 @@ def termene_firma(vector, are_salariati, depuse, azi=None, *, d390_fapt=None, d1
         rez = cf.obligatii_datorate(vector, are_salariati, azi, jos=limita, sus_zile=ORIZONT_ZILE, d390_fapt=d390_fapt, d112_fapt=d112_fapt,
                                     d390_luni_neplatitor=d390_luni_neplatitor)
         out = list(rez["datorate"])
+        if vector.get("partida_simpla"):   # [17.5-Z4, AC876] Declarația unică a persoanei fizice în partidă simplă
+            vazute = {(d["tip"], d["an"], d["luna"]) for d in out}
+            out += [d for d in _d212_partida_simpla(azi, limita) if (d["tip"], d["an"], d["luna"]) not in vazute and fapt_admis(d)]
         if declaratii_fapt is not None:   # [lotul 13, 538 / 591] D301 / D205 din operațiile înregistrate, pe aceeași fereastră
             vazute = {(d["tip"], d["an"], d["luna"]) for d in out}
             out += [d for d in (declaratii_fapt(limita, ORIZONT_ZILE) or {}).get("datorate", [])
@@ -66,6 +69,20 @@ def termene_firma(vector, are_salariati, depuse, azi=None, *, d390_fapt=None, d1
     if restante:   # [719] termenul trecut + nedepusă = restanță; restanțele primele, apoi după termen
         out = [dict(d, restanta=str(d["termen"])[:10] < azi.isoformat()) for d in out]
         out.sort(key=lambda d: (str(d["termen"])[:10], d["tip"]))
+    return out
+
+
+def _d212_partida_simpla(azi, jos):
+    """[17.5-Z4, AC876] Declarația unică pentru veniturile anului precedent, datorată de persoana fizică în partidă simplă: CF art.122
+    alin.(3) — „până la data de 25 mai inclusiv a anului următor” (`core/scadente.py`, cheia d212). Termenul în fereastra Termenelor
+    (`jos` .. azi + ORIZONT_ZILE) o aduce între declarațiile datorate (Termene și selectorul Declarații), ca D101 la persoana juridică."""
+    sus = azi + datetime.timedelta(days=ORIZONT_ZILE)
+    out = []
+    for a in (azi.year - 1, azi.year):
+        term = cf._termen(a, 12, tip="d212")
+        if (jos is None or term >= jos) and term <= sus:
+            out.append({"tip": "d212", "an": a, "luna": 12, "termen": term.isoformat(),
+                        "perioada": cf.perioada_canonica(a, 12, cf._fel_din_text("anual %d" % a))})
     return out
 
 

@@ -345,6 +345,14 @@ class CalculD112:
     antet: dict
     asigurati_xml: list
     c2: dict | None = None
+    c3: dict | None = None   # [17.5-Z4, AC891] accidentele de muncă confirmate (angajatorC3)
+
+
+def _accidente_confirmate(cur, schema):
+    """[17.5-Z4, AC891] id-urile certificatelor firmei cu avizul accidentului (public.cm_avize, cheia tenant_id + concediu_id)."""
+    cur.execute("SELECT a.concediu_id AS id FROM public.cm_avize a JOIN public.tenants t ON t.id = a.tenant_id "
+                "WHERE t.schema_name = %s", (schema,))
+    return {(r["id"] if isinstance(r, dict) else r[0]) for r in cur.fetchall()}
 
 
 def calcul_d112(prof, salariati, an, luna):
@@ -403,6 +411,7 @@ def calcul_d112(prof, salariati, an, luna):
     sum_imp = sum_cas = sum_cass = sum_bazac = sum_baza_cam = 0
     cas_ang_dif = cass_ang_dif = 0  # d112_b4p_v2
     _c2_cazuri = []  # [D112 C2 pe rand] (cod, d16, d14=za, d15=zf, d20, d21) per certificat
+    _c3_cazuri = []  # [17.5-Z4, AC891] accidentele confirmate: (zile, suma totală, suma din fond) pe certificat
     c1_12 = 0
     sum_s51 = 0   # [lotul 11, C93] Σ B2_5S (suma netaxabilă a tipului 1.11.2) — intră în C1_11 / C1_T1
     AS = []
@@ -474,13 +483,22 @@ def calcul_d112(prof, salariati, an, luna):
             ore_contract = ore
             b1_3 = "N"
         cms = s.get("cm") or []
+        # [17.5-Z4, AC891] accidentul de muncă confirmat de casa de pensii / DSP (aviz în public.cm_avize) nu e indemnizație OUG 158/2005:
+        # nu intră în secțiunea D (D_9, observația structurii D112 despre accidentul confirmat) și nici în B3_6 / B3_7 / B3_12 / B3_13, ci în
+        # B3_8 (zile), B3_4 (zile din fond), B3_9 (suma din fond), B3_10 (angajator, Legea 346/2002 art. 34), B3_11 (total) și în C3.
+        cms_acc = [x for x in cms if x.get("accident_confirmat")]
+        cms = [x for x in cms if not x.get("accident_confirmat")]
         zile_cm = int(s.get("zile_cm") or 0)
+        _cu_cm = bool(cms or cms_acc) and zile_cm > 0
+        _acc_zile = sum(int(x.get("zile_ang") or 0) + int(x.get("zile_fnuass") or 0) for x in cms_acc)
+        _acc_ang = sum(_d112int(x.get("brut_ang")) for x in cms_acc)
+        _acc_fond = sum(_d112int(x.get("brut_fnuass")) for x in cms_acc)
         _b3 = []
         _dl = []
         brute = brut
         b4base = bazac
         cass_base_cm = bazac   # [UNIFICARE CM] baza CASS (salariu + CM doar 01/07/10); default = salariu
-        if cms and zile_cm > 0:
+        if _cu_cm:
             # [d112_cm_baza_realizata_v1, 05.08.2026] CF art.139(1): baza CAS/CASS = castigul brut REALIZAT din
             # salarii; in luna cu concediu medical salariul realizat = zile LUCRATE (brut_lucrat), NU brutul
             # contractual (care ramane informativ in B1_sal1). Structura D112: B4_7=B2_5+B3_7 (baza salariala
@@ -516,7 +534,9 @@ def calcul_d112(prof, salariati, an, luna):
                 _mm17, _mm18, _mmedia = _cm_media6(_c.get("baza"), s.get("data_angajare"), an, luna)
                 if _mmedia <= 0:
                     continue
-                _pct = float(_sz.procent_cm(str(_c.get("cod") or "01").zfill(2), _za + _zf, la_data=ref))
+                _cod_pct = str(_c.get("cod") or "01").zfill(2)
+                _cod_pct = "01" if _cod_pct in _sz.CODURI_ACCIDENT else _cod_pct   # [17.5-Z4, AC891] neconfirmat = regimul codului 01
+                _pct = float(_sz.procent_cm(_cod_pct, _za + _zf, la_data=ref))
                 # [lotul 11, C89] ca la sursă (`salarizare._calcul_cm_core`): indemnizația (totalul) se rotunjește O DATĂ, partea
                 # angajatorului la fel, iar FNUASS = diferența — nu două rotunjiri adunate (un leu diferență față de `calcul_cm`).
                 # Normele OUG 158/2005 art.62: „Ci = Mzbci x.... % x NZLCM = … 2.028,68 lei, rotunjit la 2.029 lei conform legii”.
@@ -556,6 +576,10 @@ def calcul_d112(prof, salariati, an, luna):
                 _c2_cazuri.append((str(_x.get("cod") or "01").zfill(2), _cza + _czf, _cza, _czf,
                                    _d112int(_x.get("brut_ang")), _d112int(_x.get("brut_fnuass")),
                                    _c2_rd11(_x.get("cod"), _x.get("cod_urgenta"), _x.get("da"))))
+            for _x in cms_acc:   # [17.5-Z4, AC891] fără CAS / CASS (vezi salarizare.taxe_cm), impozabilă ca venit din salarii
+                cm_base_imp += _d112int(_x.get("brut_ang")) + _d112int(_x.get("brut_fnuass"))
+                _c3_cazuri.append((int(_x.get("zile_ang") or 0) + int(_x.get("zile_fnuass") or 0),
+                                   _d112int(_x.get("brut_ang")) + _d112int(_x.get("brut_fnuass")), _d112int(_x.get("brut_fnuass"))))
             cas = _d112int(bazac * _cota_cas) + cm_cas
             cass = _d112int(bazac * _cota_cass) + cm_cass
             cass_base_cm = bazac + cm_cass_base
@@ -576,9 +600,11 @@ def calcul_d112(prof, salariati, an, luna):
             # OPANAF 605/2026 anexa 2, E.3 rândul 8 „Total venit brut”: „venitul brut realizat […] suma totală a veniturilor din salarii şi
             # asimilate salariilor, prevăzute la art. 76 alin. (1) - (41) din Codul fiscal”; CF art.76 alin.(1): „inclusiv indemnizațiile
             # pentru incapacitate temporară de muncă”.
-            brute = _d112int(s.get("brut_lucrat", s.get("brut"))) + _venituri_adaugate(s) + cm_base
+            brute = _d112int(s.get("brut_lucrat", s.get("brut"))) + _venituri_adaugate(s) + cm_base + _acc_ang + _acc_fond
             b4base = total_base
-            _b3.append({"b3_zile": b3z, "b3_7": cm_base, "b3_12": cm_ang, "b3_13": cm_fnuass})
+            _b3.append({"b3_zile": b3z, "b3_7": cm_base, "b3_12": cm_ang, "b3_13": cm_fnuass,
+                        "b3_8": _acc_zile, "b3_4": sum(int(x.get("zile_fnuass") or 0) for x in cms_acc),
+                        "b3_9": _acc_fond, "b3_10": _acc_ang, "b3_11": _acc_ang + _acc_fond})
             for x in cms:
                 za = int(x.get("zile_ang") or 0)
                 zf = int(x.get("zile_fnuass") or 0)
@@ -710,7 +736,7 @@ def calcul_d112(prof, salariati, an, luna):
         # legii se consideră perioadă lucrată (orele din programul de lucru în care raporturile de muncă […] sunt suspendate pentru
         # incapacitate temporară de muncă şi plata indemnizaţiei se suportă de angajator potrivit legii şi sunt considerate ore efectiv
         # lucrate)”. Zilele angajatorului = D_14 (`zile_ang` al certificatului); ziua de diminuare nu e plătită, deci nu intră.
-        _zile_cm_ang = sum(int(x.get("zile_ang") or 0) for x in cms) if (cms and zile_cm > 0) else 0
+        _zile_cm_ang = sum(int(x.get("zile_ang") or 0) for x in cms + cms_acc) if _cu_cm else 0
         # [482, lotul 12] baza CAM a salariatului (B1_5 / B4_14) = salariul realizat + indemnizația CM SUPORTATĂ DE ANGAJATOR. CF art.220^4
         # alin.(1): „Baza lunară de calcul al contribuției asiguratorii pentru muncă o reprezintă suma câștigurilor brute realizate din
         # salarii și venituri asimilate salariilor”; CF art.76 alin.(1): veniturile din salarii, „inclusiv indemnizațiile pentru
@@ -721,7 +747,7 @@ def calcul_d112(prof, salariati, an, luna):
         # 2, secțiunea B, rândul 4) o spun pe nume: „sumele suportate de angajator, primele 5 zile de incapacitate temporară de muncă, pentru
         # concedii medicale conform prevederilor O.U.G. nr. 158/2005 […] pentru care angajatorul datorează contribuţia asiguratorie pentru
         # muncă”. Până la 23.10.2026 baza CAM excludea toată indemnizația (și partea angajatorului), citând art.220^5.
-        _cam_cm = cm_ang if (cms and zile_cm > 0) else 0
+        _cam_cm = (cm_ang + _acc_ang) if _cu_cm else 0   # [17.5-Z4, AC891] partea angajatorului din accident: nu e din BASS (art.220^5)
         baza_cam = bazac + _cam_cm
         sum_baza_cam += baza_cam
         ore_lucr = (zile + _zile_cm_ang) * ore_contract
@@ -813,7 +839,7 @@ def calcul_d112(prof, salariati, an, luna):
             "d": _dl, "brute": brute, "tip_asig": tip_asig, "s51": facil if tip_asig == 51 else 0,
             "e83": {"masa": _m, "vacanta": _vc, "cultural": _cu, "cresa": _cr, "cadou": _cd,
                     "total": _m + _vc + _cu + _cr + _cd},
-            "e3": _sectiunea_e(s, bimp if (cms and zile_cm > 0) else None, bazac, _cas_w, _cass_w, cas, cass),
+            "e3": _sectiunea_e(s, bimp if _cu_cm else None, bazac, _cas_w, _cass_w, cas, cass),
             # [670 b] E3_59 „Venituri asimilate salariilor” >= E3_52 „Indemnizații de delegare impozabile” (excedentul de diurnă)
             "e3_52": _d112int(s.get("exces_diurna", 0))})
     n = len(salariati)
@@ -879,7 +905,9 @@ def calcul_d112(prof, salariati, an, luna):
                "sum_bazac": sum_bazac, "sum_baza_cam": sum_baza_cam, "c1_12": c1_12, "cam_total": cam_total,
                # [lotul 11, C93] structura D112: „C1_11= ΣA_13 + ΣB2_5 + ΣB1_16 + ΣA_13S + ΣB2_5S”, „C1_T1=C1_11+ C1_21+ C1_31”
                "c1_11": sum_bazac + sum_s51},
-        asigurati_xml=AS, c2=c2)
+        asigurati_xml=AS, c2=c2,
+        c3=({"cazuri": len(_c3_cazuri), "zile": sum(c[0] for c in _c3_cazuri), "total": sum(c[1] for c in _c3_cazuri),
+             "fond": sum(c[2] for c in _c3_cazuri)} if _c3_cazuri else None))
 
 
 def build_xml(calc):
@@ -955,6 +983,10 @@ def build_xml(calc):
                         % (_r07[0], _r07[1], _r07[2], _r07[3], _r07[4], _r07[5]))
         _c2a.append('C2_T6="%d" C2_10="%d" C2_140="%d"' % (c2["t6"], c2["t6"], c2["t6"]))
         H.append('    <angajatorC2 %s/>' % " ".join(_c2a))
+    c3 = calc.c3
+    if c3:   # [17.5-Z4, AC891] Rd.1 incapacitate temporară (accidente de muncă și boli profesionale) și Rd.5 totalul; C3_total = Σ(B3_9 + B3_10)
+        H.append('    <angajatorC3 C3_11="%d" C3_12="%d" C3_13="%d" C3_14="%d" C3_total="%d" C3_suma="%d"/>'
+                 % (c3["cazuri"], c3["zile"], c3["total"], c3["fond"], c3["total"], c3["fond"]))
     H.append('    <angajatorC4 C4_baza="%d" C4_ct="%d"/>' % (h["sum_baza_cam"], h["cam_total"]))
     H.append('  </angajator>')
     for x in calc.asigurati_xml:
@@ -996,8 +1028,12 @@ def build_xml(calc):
             # (DUK regula S2b1). B3_7S = 0: rândul 8.2 din B.3 „se completează doar pentru tipurile de asiguraţi 3.9 şi 3.10” (OPANAF
             # 605/2026 anexa 2) — suma netaxabilă a salariatului stă în B2_5S
             _s51b3 = (' B3_7S="0" B3_7C="%d"' % b3["b3_7"]) if x["tip_asig"] == 51 else ""
-            a.append('    <asiguratB3 B3_1="%d" B3_6="%d" B3_7="%d" B3_11="0" B3_12="%d" B3_13="%d"%s/>'
-                     % (b3["b3_zile"], b3["b3_zile"], b3["b3_7"], b3["b3_12"], b3["b3_13"], _s51b3))
+            # [17.5-Z4, AC891] structura D112: B3_1 + B3_2 + B3_3 = B3_6 + B3_8 (V88); B3_11 = B3_9 + B3_10; B3_4 / B3_9 numai cu zile din fond
+            _acc = ('' if not b3.get("b3_8") else ' B3_4="%d" B3_8="%d" B3_9="%d" B3_10="%d"'
+                    % (b3["b3_4"], b3["b3_8"], b3["b3_9"], b3["b3_10"]))
+            a.append('    <asiguratB3 B3_1="%d" B3_6="%d" B3_7="%d"%s B3_11="%d" B3_12="%d" B3_13="%d"%s/>'
+                     % (b3["b3_zile"] + b3.get("b3_8", 0), b3["b3_zile"], b3["b3_7"], _acc, b3.get("b3_11", 0), b3["b3_12"], b3["b3_13"],
+                        _s51b3))
         a.append('    <asiguratB4 B4_1="%d" B4_3="%d" B4_5="%d" B4_6="%d" B4_7="%d" B4_8="%d" B4_14="%d" '
                  'B4_5P="%d" B4_6P="%d" B4_7P="%d" B4_8P="%d" B4_7S="%d" B4_7C="%d" B4_8D="%d" B4_6D="%d"/>'
                  % (x["zile"], _somaj, x["baza_cass"], x["cass"], x["b4base"], x["cas"], x["baza_cam"], x["b4_5p"],
@@ -1087,6 +1123,7 @@ def pull(conn, schema, perioada):
         # (salariat in concediu medical toata luna).
         cere_coloane_cursor(cur, _COLOANE_SALARIAT, "salariati")
         cms = [dict(r) for r in _repo.select_concedii_medicale(cur, schema, an, luna)]
+        _acc_confirmate = _accidente_confirmate(cur, schema)   # [17.5-Z4, AC891]
     # [F133 Faza 2a] tichete de vacanta acordate in luna (one-off, din beneficii_lunare)
     vac_luna = _ben.lista_luna(conn, schema, an, luna, "vacanta")
     cult_luna = _ben.lista_luna(conn, schema, an, luna, "cultural")  # [tichete culturale]
@@ -1113,6 +1150,7 @@ def pull(conn, schema, perioada):
             "brut_fnuass": c.get("brut_fnuass") or 0,
             "baza": c.get("baza") or 0,
             "diagnostic": c.get("diagnostic") or "",
+            "accident_confirmat": c.get("id") in _acc_confirmate,   # [17.5-Z4, AC891] avizul din public.cm_avize
         })
     salariati = []
     for s in sal:

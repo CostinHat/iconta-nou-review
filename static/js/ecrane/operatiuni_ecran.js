@@ -1,7 +1,8 @@
 // [operatiuni] Ecran generic "Operatiuni speciale" - condus de configuratie.
 // O operatiune noua = o intrare in REGISTRU (titlu, ruta, campuri), zero cod nou de ecran.
-import { api, ultimaCerere, activ, inactiv, dataRo, cate, cantitate, cursValutar, esc, bani, arataMesaj, semnAjutor, descarca, dataIso, stareNota, pasNota, eroareCamp, curataEroriCamp, dupaGenerare, noteGenerate, alegereButoane } from "../api.js?v=d724c61db1";
+import { api, ultimaCerere, activ, inactiv, dataRo, cate, cantitate, cursValutar, esc, bani, arataMesaj, semnAjutor, descarca, dataIso, stareNota, pasNota, eroareCamp, curataEroriCamp, dupaGenerare, noteGenerate, alegereButoane } from "../api.js?v=3a4bdf5ed0";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
+import { cerereSincrona } from "./rip_ecran.js?v=3975623ff9";   // [17.5-Z4, AC429] lista facturilor de cost, citită la deschiderea formularului
 import { formularGrupat, actualizeazaGrupe, cardRezumat, latimeCamp, listaCuCautare } from "../ds_piese.js?v=fb29c24463";   // [15.1] piesele formularului grupat
 import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748";   // [15.1, 725] F5 readuce fereastra
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";   // [15.1, 721] ciorna formularului, pe server
@@ -133,7 +134,8 @@ const REGISTRU = [
     C("destinatie", "Destinație", "select", { optiuni: [["stocuri","Stocuri"],["servicii","Servicii"],["imobilizari","Imobilizări"],["imobilizari_necorporale","Imobilizări necorporale"]], cond: { camp: "operatie", val: ["avans_platit", "regularizare_platit"] } }),
     C("descriere", "Descriere", "text", { optional: true }) ] },
 
-  { cat: "Vânzări speciale", cheie: "agricultor", titlu: "Vânzare către agricultor (regim special)", ruta: "vanzare-agricultor", frecventa: "lunar", faraPropunere: "e documentul operațiunii (factura, borderoul, declarația vamală) — nu vine din alt ecran al aplicației, se introduce la fiecare operațiune", campuri: [
+  // [17.5-Z4, AC720] titlul spune cine vinde (agricultorul); `simpla`: singura operațiune a partidei simple
+  { cat: "Vânzări speciale", cheie: "agricultor", titlu: "Vânzare de către agricultor (regim special)", ruta: "vanzare-agricultor", simpla: true, frecventa: "lunar", faraPropunere: "e documentul operațiunii (factura, borderoul, declarația vamală) — nu vine din alt ecran al aplicației, se introduce la fiecare operațiune", campuri: [
     C("data", "Data", "data"),
     C("fel", "Ce livrează agricultorul", "select", { optiuni: [["produse", "Produse agricole (701)"], ["servicii", "Servicii agricole (704)"]], neales: "— alege —",
       ajutor: "Numai firma agricultor în regim special (PFA, întreprindere individuală sau familială, neînregistrată în scopuri de TVA) livrează cu compensația de 8%, art. 315^1." }),   // [17.5-A4, AC720]
@@ -268,7 +270,9 @@ const REGISTRU = [
     DN("optiune_normal", "Opțiune pentru regimul normal de TVA", { cond: { camp: "intermediar", val: "false" }, cond2: { camp: "calitate_client", val: "PJ" }, ajutor: "Permisă numai pentru client persoană juridică și servicii toate în România (art. 311 alin. (10))." }),
     C("locuri", "Locul serviciilor", "select", { cond: { camp: "optiune_normal", val: "true" }, lista: true, optiuni: [["RO","Toate în România"],["UE","Și în alte state UE"],["NONUE","Și în afara UE"]] }),
     C("incasat", "Încasat de la client", "numar", { cond: { camp: "intermediar", val: "false" }, condNu: { camp: "optiune_normal", val: "true" } }),
-    C("cost_ue", "Cost servicii UE", "numar", { cond: { camp: "intermediar", val: "false" }, condNu: { camp: "optiune_normal", val: "true" } }),
+    // [17.5-Z4, AC429] costul serviciilor se ia din factura de cost aleasă din documentele firmei (serverul o confruntă cu registrul firmei)
+    C("factura_cost_id", "Facturile de cost (documentele furnizorilor)", "factura_cost", { cond: { camp: "intermediar", val: "false" }, condNu: { camp: "optiune_normal", val: "true" } }),
+    C("cost_ue", "Cost servicii UE", "numar", { ajutor: "Se completează din facturile de cost bifate (totalul lor); serverul îl confruntă cu documentele.", cond: { camp: "intermediar", val: "false" }, condNu: { camp: "optiune_normal", val: "true" } }),
     C("cost_non_ue", "Cost servicii non-UE", "numar", { cond: { camp: "intermediar", val: "false" }, condNu: { camp: "optiune_normal", val: "true" } }),
     C("comision", "Comisionul agenției", "numar", { cond: { camp: "intermediar", val: "true" } }),
     DN("tva_inclus", "Comisionul include TVA", { cond: { camp: "intermediar", val: "true" } }),
@@ -654,6 +658,9 @@ function rezultatScutire(zona, r) {
 export async function ecranOperatiuni(corp, nav, t, opt = {}) {
   let opCurenta = null;
 
+  // [17.5-Z4, AC720] partida simplă (PFA / II / IF): numai operațiunile care o privesc (vânzarea de către agricultorul în regim special)
+  const simpla = !!(t && t.regim_contabil === "simpla");
+  const REG = simpla ? REGISTRU.filter((o) => o.simpla) : REGISTRU;
   const lista = (c) => {
     if (c) corp = c;
     for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#op-motiv-inactiv")) vechi.remove();
@@ -661,7 +668,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     nav.setInapoi(undefined);
     corp.innerHTML = `
       <h2 class="pf-titlu">Opera\u021biuni speciale ${semnAjutor("F278")}</h2>
-      <p class="pf-intro">Note contabile pentru opera\u021biuni punctuale. Toate intr\u0103 drept <b>ciorn\u0103</b> \u2014 se valideaz\u0103 din Registru jurnal.</p>
+      <p class="pf-intro">${simpla ? "Operațiunile care privesc partida simplă. Nota internă se validează automat; actul contabil rămâne operațiunea din registrul de încasări și plăți." : "Note contabile pentru opera\u021biuni punctuale. Toate intr\u0103 drept <b>ciorn\u0103</b> \u2014 se valideaz\u0103 din Registru jurnal."}</p>
       <div id="op-carduri"></div>
       <div class="rap-tabs" role="tablist" aria-label="Felul operațiunilor">${GRUPURI.map(([frecventa, titlu], i, _t, cls = i ? "rap-tab" : "rap-tab rap-tab-activ") =>
         `<button type="button" class="${cls}" role="tab" aria-selected="${i === 0}" data-grup="${frecventa}" data-fara-actiune="alegerea listei — nu scrie nimic">${esc(titlu)}</button>`).join("")}</div>
@@ -669,11 +676,11 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         <section class="op-grup" data-frecventa="${frecventa}" role="tabpanel"${i ? " hidden" : ""}>
           ${i ? `<p class="ecran-nota">${esc(intro)}</p>` : ""}
           <div class="op-coloane">
-          ${CATEGORII.filter((cat) => REGISTRU.some((o) => o.cat === cat && o.frecventa === frecventa)).map((cat) => `
+          ${CATEGORII.filter((cat) => REG.some((o) => o.cat === cat && o.frecventa === frecventa)).map((cat) => `
             <div class="op-categorie">
               <div class="ds-grup-titlu">${esc(cat)}</div>   <!-- [15.1-D] titlul de grup al DS: 14 px, majuscule, gri -->
               <div class="op-butoane">
-                ${REGISTRU.filter((o) => o.cat === cat && o.frecventa === frecventa).map((o) =>
+                ${REG.filter((o) => o.cat === cat && o.frecventa === frecventa).map((o) =>
                   `<button class="buton-secundar" data-op="${o.cheie}" data-actiune="${actiuneOp(o)}">${esc(o.titlu)}</button>`).join("")}
               </div>
             </div>`).join("")}
@@ -703,8 +710,22 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     }));
   };
 
+  let facturiCost = null;
+  // [17.5-Z4, AC429] costul serviciilor = totalul facturilor de cost bifate (valoarea se vede și se poate corecta; serverul o confruntă)
+  const legaFacturiCost = () => {
+    const fs = corp.querySelector("#op-factura_cost_id");
+    if (!fs || fs.tagName !== "FIELDSET") return;
+    fs.addEventListener("change", () => {
+      const tot = [...fs.querySelectorAll("input[type=checkbox]:checked")].reduce((a, x) => a + Number(x.dataset.total || 0), 0);
+      const cost = corp.querySelector("#op-cost_ue");
+      if (cost) { cost.value = tot ? String(Math.round(tot * 100) / 100) : ""; cost.dispatchEvent(new Event("input", { bubbles: true })); }
+    });
+  };
   const formular = (corpNou) => {
     if (corpNou) corp = corpNou;
+    if (opCurenta.campuri.some((c) => c.tip === "factura_cost")) {
+      try { facturiCost = (cerereSincrona("GET", `/tenants/${t.id}/operatiuni-date?ce=facturi_cost`) || {}).facturi || []; } catch { facturiCost = []; }
+    }
     for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#op-motiv-inactiv")) vechi.remove();
     memoreazaFereastra({ nume: t.nume || t.denumire || "", drum: ["#fa-operatiuni", `button[data-op="${String(opCurenta.cheie).replace(/[^\w-]/g, "")}"]`] });   // [15.1, 725] F5 readuce aceeași fereastră
     // [17.5-L23, AC766] formularul care o cere (`ajutorIntreg`: Achiziție intracomunitară — exigibilitatea, cursul BNR, cotele) își arată explicațiile întregi,
@@ -746,6 +767,12 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           <datalist id="op-${esc(c.nume)}-lista"></datalist><div class="em-cui-stare" id="op-${esc(c.nume)}-stare" aria-live="polite"></div>`;
       } else if (c.tip === "cont_trezorerie") {
         input = `<select id="op-${esc(c.nume)}" class="camp-input op-lista-date" data-ce="cont_trezorerie" data-butoane="" aria-label="${esc(c.eticheta)}"><option value="" data-alege>— se încarcă planul de conturi… —</option></select>`;
+      } else if (c.tip === "factura_cost") {
+        // [17.5-Z4, AC429] facturile primite ale firmei, citite o dată la deschiderea formularului (lista e pe ecran când formularul apare)
+        // bifele aleg documentele (una sau mai multe facturi ale aceluiași pachet); nicio bifă pusă de ecran
+        const xs = facturiCost || [];
+        input = `<fieldset id="op-${c.nume}" class="op-bife-documente" aria-label="${esc(c.eticheta)}">${xs.map((f) =>
+          `<label class="set-bifa"><input type="checkbox" name="op-factura-cost" value="${esc(String(f.id))}" data-total="${esc(String(f.total))}"> <span>${esc(f.document)} · ${esc(f.partener || "")} · ${esc(f.data || "")} · total ${bani(f.total)} lei</span></label>`).join("")}</fieldset>${xs.length ? "" : `<p class="stare-goala stare-goala--inline">Nicio factură primită în registrul firmei: scrie costul mai jos.</p>`}`;
       } else if (c.tip === "obiect" || c.tip === "factura_neincasata" || c.tip === "asociat_la_data" || c.tip === "cont_creanta") {
         // [lotul 13, 508 / 511] obiectul de inventar / factura neîncasată se aleg din ce are aplicația; valoarea vine de la ele
         input = `<select id="op-${c.nume}" class="camp-input op-lista-date" data-ce="${c.tip}" aria-label="${esc(c.eticheta)}"><option value="">— alege întâi operația —</option></select>`;
@@ -909,7 +936,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=756abb2c66");
+      const { ecranJurnal } = await import("./firme.js?v=eec36bbd92");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -1060,7 +1087,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         zonaRefuz.innerHTML = "";
         zonaRefuz.appendChild(cardRezumat({ text: "Firma aplică TVA la încasare: factura furnizorului se înregistrează în Facturi primite.", ton: "eroare",
           detalii: r.refuz, actiune: { eticheta: "Deschide Facturi primite", laClic: async () => {
-            const { primiteSPV } = await import("./facturi_ecran.js?v=15223f1224");
+            const { primiteSPV } = await import("./facturi_ecran.js?v=56cb59c26d");
             nav.deschide("Facturi primite", (c2) => primiteSPV(c2, nav, t.id, {}));
           } } }));
         inactiv(btn, "Nota nu se poate genera: factura se înregistrează în Facturi primite.");
@@ -1467,6 +1494,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
       }).catch(() => selMf.forEach((s) => { s.innerHTML = `<option value="">Registrul activelor nu s-a putut încărca — reîncearcă</option>`; }));
     }
 
+    legaFacturiCost();
     corp.querySelector("#op-trimite").addEventListener("click", async () => {
       const zona = corp.querySelector("#op-mesaj");
       scoateActiuniRefuz(zona);   // butonul spre ecran al refuzului de la clicul trecut
@@ -1479,6 +1507,12 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         const el = corp.querySelector(`#op-${c.nume}`);
         const ascuns = el.closest(".camp").style.display === "none";
         if (ascuns) continue;
+        if (c.tip === "factura_cost") {   // [17.5-Z4, AC429] documentele bifate (cel puțin unul), trimise ca listă
+          const alese = [...el.querySelectorAll("input[type=checkbox]:checked")].map((x) => parseInt(x.value, 10));
+          if (!alese.length) { eroareCamp(corp, "op-" + c.nume, "Bifează factura de cost a pachetului (documentul furnizorului)."); lipsa++; continue; }
+          corpReq[c.nume] = alese;
+          continue;
+        }
         const v = el.value;
         if (!v && !c.optional) { eroareCamp(corp, "op-" + c.nume, "Completează: " + c.eticheta + "."); lipsa++; continue; }
         const val = c.tip === "numar" || c.tip === "cota_tva" ? parseFloat(v) : c.tip === "mijloc_fix" ? parseInt(v, 10) : v;

@@ -37,6 +37,17 @@ def termene_portofoliu(ctx):
         if d.get("neevaluat"):
             neevaluate.append(d["neevaluat"])
             continue
+        if (st.get("stare") or _fr.LIPSESTE) == _fr.LIPSESTE:
+            # [17.5-Z4, AC876] firma fără niciun rezumat calculat (abia creată): termenele ei se evaluează pe loc, numai pentru ea, cu
+            # același calcul ca recalcularea (`_termene_una_firma`) — o declarație datorată (D212 a PFA) nu lipsește din calendar până
+            # la prima tură a lucrătorului. Firmele cu rezumat (curent ori învechit) rămân pe modelul citit.
+            ev, neev = _fr._termene_una_firma(f, ctx, azi)
+            if ev:
+                firme_eval.append(ev)
+                continue
+            if neev:
+                neevaluate.append(neev)
+                continue
         _n = _af.afirmatie(
             "necunoastere", "obligații fiscale",
             "Termenele acestei firme nu sunt încă recalculate — se actualizează în fundal.",

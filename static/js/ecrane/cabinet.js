@@ -2,13 +2,13 @@
 // Banda de salut cu „Recomandă” și „Suport” (salut.js, aceeași la asistent) + cardurile pastel, fiecare cu sinteza lui.
 // Click pe card -> deschide fereastra/funcția corespunzătoare.
 
-import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD, arataMesaj, dataIso, cate, dupaNumar } from "../api.js?v=d724c61db1";  /* esc_nc27 */
+import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD, arataMesaj, dataIso, cate, dupaNumar } from "../api.js?v=3a4bdf5ed0";  /* esc_nc27 */
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=5f072d24c2";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme } from "./firme.js?v=756abb2c66";
+import { randeazaListaFirme } from "./firme.js?v=eec36bbd92";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=01350409d2";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=98e34f5eb2";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
 import { tabelDS } from "../ds_piese.js?v=fb29c24463";   // [17.5-F6] lista firmelor fiecărui card de consultanță
 import { randeazaMigrare } from "./migrare.js?v=666638f094";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
@@ -517,8 +517,8 @@ async function actualizeazaFirme(grila) {
     const total = lista.length;
     const active = lista.filter((t) => t.activ).length;
     zona.innerHTML = active ? `<b>${active}</b> ${dupaNumar(active, "firmă activă", "firme active")}` : "Nicio firmă activă";
-  } catch (e) {
-    zona.innerHTML = "—";
+  } catch (e) {   // [17.5-Z4, AC612] pe card, motivul serverului escapat (rezerva din api.js când lipsește), nu o liniuță
+    zona.innerHTML = `Numărul firmelor nu s-a putut încărca: ${esc((e && e.mesaj) || "")}`;
   }
 
   // reminder de migrare: dacă există pași în lucru, doar semnalul scurt pe card
@@ -731,7 +731,7 @@ async function _educatiePatruOchi(continut) {  // [p55_decizie]
 
 
 // ---------- CONSOLIDARE ----------  // consolidare_fe_v1
-async function randeazaConsolidare(corp, nav) {
+export async function randeazaConsolidare(corp, nav) {
   corp.innerHTML = `<p class="ecran-nota">Se \u00eencarc\u0103\u2026</p>`;
   let d = null;
   try { d = await api.get("/cabinet/consolidare"); }
@@ -742,7 +742,7 @@ async function randeazaConsolidare(corp, nav) {
       <div class="pf-frand-text" style="flex:2">Firma</div>
       <span style="flex:1;text-align:right">Venituri</span>
       <span style="flex:1;text-align:right">Cheltuieli</span>
-      <span style="flex:1;text-align:right">Profit</span>
+      <span style="flex:1;text-align:right">Profit / venit net</span>
       <span style="flex:1;text-align:right">Cash</span>
     </div>`;
   const rand = (nume, k, bold) => `
@@ -750,9 +750,13 @@ async function randeazaConsolidare(corp, nav) {
       <div class="pf-frand-text" style="flex:2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical" title="${esc(nume)}">${esc(nume)}</div>
       <span style="flex:1;text-align:right">${k ? lei(k.venituri) : "\u2014"}</span>
       <span style="flex:1;text-align:right">${k ? lei(k.cheltuieli) : "\u2014"}</span>
-      <span style="flex:1;text-align:right;${k && k.profit < 0 ? "color:var(--rosu)" : ""}">${k ? lei(k.profit) : "\u2014"}</span>
+      <span style="flex:1;text-align:right;${k && rezultat(k, bold) < 0 ? "color:var(--rosu)" : ""}"${k && k.venit_net != null && !bold ? ' title="Venit net din registrul de încasări și plăți (partidă simplă)"' : ""}>${k ? textRezultat(k, bold) : "\u2014"}</span>
       <span style="flex:1;text-align:right">${k ? cash(k, bold) : "\u2014"}</span>
     </div>`;
+  // [17.5-Z4, AC901] rândul unei firme în partidă simplă arată venitul net (din registrul de încasări și plăți), nu profitul; totalul le ține
+  // separat: profitul societăților și venitul net al persoanelor fizice nu se adună
+  const rezultat = (k, total) => (!total && k.venit_net != null ? k.venit_net : k.profit);
+  const textRezultat = (k, total) => (total && Number(k.venit_net) ? `${lei(k.profit)} · venit net ${lei(k.venit_net)}` : lei(rezultat(k, total)));
   // [17.5-A4, AC435] cash-ul negativ al unei firme (casa și banca cu sold creditor) e marcat pe rândul ei, cu explicația în text accesibil
   // (titlul și eticheta citită de cititorul de ecran) și trimiterea la Control fiscal, unde se vede contul creditor
   function cash(k, total) {

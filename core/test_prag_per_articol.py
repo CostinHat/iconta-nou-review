@@ -41,19 +41,9 @@ if _RAD not in sys.path:
 
 from core.common import COTE, cote_neconfirmate  # noqa: E402
 from core.expirare_cote import _prag_luni  # noqa: E402
-from core.expirare_cote import _prag_pentru as _prag_pentru_calculat  # noqa: E402
-
-#: [17.5-A4, AC711] pragul unei cote depinde numai de cotă și de temeiul ei (corpusul și graful temeiurilor), nu de dată: se calculează o
-#: singură dată pe proces. Necalculat, fiecare orizont recitea graful pentru toate cele 63 de chei (≈ 1,2 s pe apel, ≈ 75 s pe orizont), iar
-#: modulul întreg depășea pragul porții. Valoarea e exact cea a funcției jobului (`expirare_cote._prag_pentru`).
-_PRAGURI_CALCULATE = {}
-
-
-def _prag_pentru(nume, temei):
-    cheie = (nume, repr(temei))
-    if cheie not in _PRAGURI_CALCULATE:
-        _PRAGURI_CALCULATE[cheie] = _prag_pentru_calculat(nume, temei)
-    return _PRAGURI_CALCULATE[cheie]
+# [17.5-T] actualizat la AC878 (core/expirare_cote.py:_prag_pentru): memorarea pragului pe proces e în serviciu, invalidată de referința
+# temeiului și de starea documentului (`_PRAGURI`, `_cheie_prag`); testul cheamă funcția jobului, fără cache propriu.
+from core.expirare_cote import _prag_pentru  # noqa: E402
 
 #: Orizontul pe care se compară cele două regimuri. Un job lunar nu se judecă într-o zi.
 ORIZONT_LUNI = 13

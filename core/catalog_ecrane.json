@@ -4869,7 +4869,7 @@
    {
     "fel": "card",
     "cheie": "operatiuni",
-    "regim": "dubla",
+    "regim": "ambele",
     "grup": "personal",
     "grup_titlu": "Personal și stocuri",
     "titlu": "Operațiuni speciale",
@@ -5090,7 +5090,7 @@
     "fel": "operatiune",
     "cat": "Vânzări speciale",
     "cheie": "agricultor",
-    "titlu": "Vânzare către agricultor (regim special)",
+    "titlu": "Vânzare de către agricultor (regim special)",
     "ruta": "vanzare-agricultor",
     "campuri": [
      "Data",

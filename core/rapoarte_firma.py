@@ -190,7 +190,10 @@ def _contributii_stocuri(cur, schema, de, pana):
 
 
 def _contributii_salarii(cur, schema, de, pana):
-    cur.execute(f"""SELECT DISTINCT ON (p.salariat_id, p.luna) p.id, p.luna, p.venit_brut, p.zile_lucrate,
+    # [17.5-Z4, AC609] zilele lucrate din documentul emis (`date.zile_lucrate`): exemplarele istorice țin în coloană zilele de tichete;
+    # coloana rămâne sursa numai pentru un exemplar fără document
+    cur.execute(f"""SELECT DISTINCT ON (p.salariat_id, p.luna) p.id, p.luna, p.venit_brut,
+                           COALESCE(NULLIF(p.date->>'zile_lucrate', '')::numeric, p.zile_lucrate) AS zile_lucrate,
                            TRIM(CONCAT_WS(' ', s.nume, s.prenume)) AS salariat
                     FROM {schema}.state_plata p JOIN {schema}.salariati s ON s.id = p.salariat_id
                     WHERE p.luna BETWEEN date_trunc('month', %s::date)::date AND %s

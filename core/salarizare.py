@@ -617,7 +617,12 @@ def _procent_cm_l141_2025(cod, zile_episod, procent_accident=100):
     if cod == "10":
         raise ValueError("cod 10 (reducere timp munca): formula speciala art. 19 - "  # invariant-intern-ok: ramura de calcul aleasă de apelant
                          "folosește calcul_cm_cod10")
-    if cod in ("02", "03", "04"):  # accidente munca/boala prof: 80% sau 100% (aviz ITM)
+    if cod in CODURI_ACCIDENT:
+        # [17.5-Z4, AC891] accident de muncă / boală profesională: procentul îl dă avizul casei teritoriale de pensii / DSP (Legea 346/2002
+        # art. 32 alin. (2)); cu aviz, art. 33 alin. (1) 80% și alin. (3) 100% la urgență (procentul vine de la apelant), fără aviz regimul bolii
+        # obișnuite al codului 01 (Normele OUG 158/2005, OMS 15/2018 art. 67 alin. (1)). Numai codul și durata nu dovedesc nici avizul, nici urgența.
+        if procent_accident is None:
+            raise ValueError(MESAJ_ACCIDENT_FARA_AVIZ)
         return Decimal(str(procent_accident)) / 100
     if cod in ("05", "06", "07", "12", "14", "51"): return Decimal("1.00")  # infectocontagioase A/urgente/carantina/TBC/neoplazii-SIDA/izolare
     if cod in ("08", "09"): return Decimal("0.85")  # maternitate / ingrijire copil
@@ -657,7 +662,7 @@ _VARIANTE_PROCENT_CM = [
 ]
 
 
-def procent_cm(cod, zile_episod, procent_accident=100, la_data=None):
+def procent_cm(cod, zile_episod, procent_accident=None, la_data=None):
     """Procent indemnizatie CM, DISPECER pe la_data (varianta de formula valabila la data certificatului).
     TEMEI: OUG 158/2005 art.17(1) (progresiv 55/65/75, forma Legea 141/2025); art.20(3)+Legea 136/2020
     (carantina 07=100%); art.25(1) (maternitate 08=85%); art.30(1) (ingrijire copil 09=85%). nivel_sursa:
@@ -720,13 +725,24 @@ def calcul_cm_cod10(baza_lunara, venit_realizat, la_data=None):
 # art.VI(4)); spitalizarea (flag) la fel. Izolare 51 NU e aici: SE DIMINUEAZA (decizie Costin 09.08.2026 -
 # Ordin 506 alin.(2^1)/(2^2) NU listeaza izolarea; norma de calcul prevaleaza asupra formatului D112).
 _CM_COD_EXCEPT_L64 = ("08", "12", "13", "14", "15", "17")
+# [17.5-Z4, AC891] codurile de accident de muncă / boală profesională și regimul lor după aviz. Confirmat (aviz «Da»): Legea 346/2002 art. 33
+# alin. (1) 80% din media veniturilor din ultimele 6 luni, alin. (3) 100% la urgență medico-chirurgicală; fără diminuarea de o zi (OUG 91/2025
+# art. II privește indemnizațiile OUG 158/2005); art. 34: angajatorul suportă primele 3 zile, din a 4-a zi bugetul asigurărilor pentru
+# accidente de muncă. Neconfirmat (aviz «Nu»): regimul bolii obișnuite OUG 158/2005 (OMS 15/2018 art. 67 alin. (1)): procentul, diminuarea
+# și cota angajatorului ale codului 01.
+CODURI_ACCIDENT = ("02", "03", "04")
+ZILE_ANGAJATOR_ACCIDENT = 3
+MESAJ_ACCIDENT_FARA_AVIZ = ("La codurile 02, 03 și 04 (accident de muncă, accident pe traseu, boală profesională) procentul depinde de avizul "
+                            "casei teritoriale de pensii sau al direcției de sănătate publică: cu aviz, Legea 346/2002 art. 33 (80%, 100% la "
+                            "urgență medico-chirurgicală); fără aviz, regimul bolii obișnuite (OUG 158/2005, codul 01). Alege dacă există avizul.")
 
 
 def _calcul_cm_core(venituri_6_luni, zile_lucratoare_6_luni, zile_lucratoare_cm,
                     cod="01", zile_episod=None, prima_zi_din_episod=True,
                     spitalizare=False, la_data=None, exceptat_prima_zi=False,
                     procent_accident=100, venituri_lunare=None, data_episod_initial=None,
-                    *, diminuare_activa, exceptii_active=True, program_national=False, zile_ang_deja=None):
+                    *, diminuare_activa, exceptii_active=True, program_national=False, zile_ang_deja=None,
+                    accident_confirmat=False):
     """
     Ci = Mzbci x procent x (NZLCM - diminuare)
     - Mzbci = suma venituri 6 luni / total zile lucratoare 6 luni
@@ -755,14 +771,18 @@ def _calcul_cm_core(venituri_6_luni, zile_lucratoare_6_luni, zile_lucratoare_cm,
     ze = zile_episod if zile_episod is not None else zile_lucratoare_cm
     # [CM-episod] art.XI L141/2025: forma art.17(1) se alege dupa data certificatului INITIAL al
     # episodului (data_episod_initial), nu dupa data certificatului curent.
-    pct = procent_cm(cod, ze, procent_accident, la_data=data_episod_initial or la_data)
+    # [17.5-Z4, AC891] accidentul confirmat ia procentul avizului (80 / 100), cel neconfirmat procentul codului 01 (OMS 15/2018 art. 67)
+    _cz_acc = str(cod).zfill(2)
+    _confirmat = _cz_acc in CODURI_ACCIDENT and bool(accident_confirmat)
+    _cod_regim = "01" if (_cz_acc in CODURI_ACCIDENT and not _confirmat) else cod
+    pct = procent_cm(_cod_regim, ze, (procent_accident or 80) if _confirmat else None, la_data=data_episod_initial or la_data)
     # Diminuarea de 1 zi (OUG 91/2025 art.II; Ordin 506/1030/2026 art.78^4(4): NZLCM-1 = prima zi
     # LUCRATOARE), O DATA pe episod (prima_zi_din_episod). Doua categorii de exceptii:
     # SINGURELE exceptii = Legea 64/2026 alin.(4)/(5): 08/15/17 (art.2(1) lit c/d^1/e) + programe nationale
     # 12/13/14 + spitalizare, DOAR de la 01.06.2026 (exceptii_active; art.VI(4)). Accidentele 02/03/04
     # "neconfirmate" (G1/OUG 158, Legea 319/2006 + Nomenclator) si izolarea 51 SE DIMINUEAZA ca orice cod G1.
     diminuare = 0
-    if diminuare_activa and prima_zi_din_episod and not exceptat_prima_zi:
+    if diminuare_activa and prima_zi_din_episod and not exceptat_prima_zi and not _confirmat:
         _cz = str(cod).zfill(2)
         # [D_9a] pacient in program national de sanatate: exceptat de la diminuare (Ordin 506/1030/2026
         # art.78^4 alin.(2^1): "bolnavilor inclusi in programele nationale de sanatate"), fazat 01.06.2026.
@@ -785,9 +805,10 @@ def _calcul_cm_core(venituri_6_luni, zile_lucratoare_6_luni, zile_lucratoare_cm,
     # ori de câte ori certificatul inițial nu acoperise cota (ex. inițial 1 zi, continuare 3 zile -> 0 angajator).
     # `zile_ang_deja=None` = episod NECUNOSCUT apelantului (calcul izolat): continuarea păstrează forma de dinainte (cota
     # considerată consumată pe inițial); `salariati_api.salveaza_concediu` cunoaște episodul și trimite cifra exactă.
+    _plafon_ang = ZILE_ANGAJATOR_ACCIDENT if _confirmat else 5   # [17.5-Z4, AC891] Legea 346/2002 art. 34: primele 3 zile
     if zile_ang_deja is None:
-        zile_ang_deja = 0 if prima_zi_din_episod else 5
-    zile_ang = 0 if str(cod).zfill(2) in _CM_COD_FNUASS_INTEGRAL else min(zile_platite, max(5 - int(zile_ang_deja), 0))
+        zile_ang_deja = 0 if prima_zi_din_episod else _plafon_ang
+    zile_ang = 0 if str(cod).zfill(2) in _CM_COD_FNUASS_INTEGRAL else min(zile_platite, max(_plafon_ang - int(zile_ang_deja), 0))
     zile_fnuass = zile_platite - zile_ang
     brut_ang = (mz * pct * zile_ang).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
     brut_fnuass = brut - brut_ang
@@ -834,7 +855,7 @@ def calcul_cm(venituri_6_luni, zile_lucratoare_6_luni, zile_lucratoare_cm,
               cod="01", zile_episod=None, prima_zi_din_episod=True,
               spitalizare=False, la_data=None, exceptat_prima_zi=False,
               procent_accident=100, venituri_lunare=None, data_episod_initial=None, data_eliberare=None,
-              program_national=False, zile_ang_deja=None):
+              program_national=False, zile_ang_deja=None, accident_confirmat=False):
     """Indemnizatia de concediu medical, DISPECER pe DATA ELIBERARII certificatului (data_eliberare;
     OUG 91/2025 art.II(1) "certificatele ... eliberate in perioada"). Fallback pe la_data daca lipseste.
     TEMEI: OUG 158/2005 (indemnizatie CM: Ci = Mzbci x procent x zile); Ordinul 506/1030/2026 (MOF
@@ -845,7 +866,8 @@ def calcul_cm(venituri_6_luni, zile_lucratoare_6_luni, zile_lucratoare_cm,
     return fn(venituri_6_luni, zile_lucratoare_6_luni, zile_lucratoare_cm, cod, zile_episod,
               prima_zi_din_episod, spitalizare, la_data, exceptat_prima_zi, procent_accident,
               venituri_lunare=venituri_lunare, data_episod_initial=data_episod_initial,
-              program_national=program_national, zile_ang_deja=zile_ang_deja)
+              program_national=program_national, zile_ang_deja=zile_ang_deja,
+              accident_confirmat=accident_confirmat)
 
 
 # Coduri indemnizatie pt care NU se retine CASS (verif. la sursa: art.17(2) OUG 34/2024,
@@ -912,14 +934,23 @@ _VARIANTE_TAXE_CM = [
 ]
 
 
-def taxe_cm(brut, cod="01", la_data=None):
+def taxe_cm(brut, cod="01", la_data=None, accident_confirmat=False):
     """Retineri pe indemnizatia de concediu medical, DISPECER pe la_data.
+    [17.5-Z4, AC891] indemnizația accidentului confirmat (Legea 346/2002) nu e indemnizație OUG 158/2005: nu intră în baza CAS a
+    indemnizațiilor (structura D112: B3_7 „Baza calcul cas aferenta indemnizatiilor (OUG 158/2005)” = B3_12 + B3_13) și nu e printre
+    codurile cu CASS (CF art.155 alin.(1) lit.i: 01, 07, 10); se impozitează ca venit din salarii (CF art.76 alin.(1)).
     TEMEI: CF art.139(1)(o)+140 (CAS 25% pe indemnizatie); art.155(1) lit.i (CASS 10% cod 01/07/10);
     art.78 (impozit 10%). nivel_sursa: INTERPRETARE_OFICIALA (CAS 25% pe maternitate/copil = ghid ANAF,
     nu litera actului). Versionata in timp: o schimbare de regula -> varianta datata noua, nu 'if data'."""
     from datetime import date as _dt
     fn, _ = c.alege_varianta(_VARIANTE_TAXE_CM, la_data or _dt.today())
+    if accident_confirmat and str(cod).zfill(2) in CODURI_ACCIDENT:
+        _cota_imp, _ = c.cota("impozit_venit", la_data)
+        b = _dec(brut)
+        impozit = (b * _cota_imp).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        return {"cas": _q(Decimal(0)), "cass": _q(Decimal(0)), "impozit": _q(impozit), "net": _q(b - impozit)}
     return fn(brut, cod, la_data)
+
 
 
 # ============================================================

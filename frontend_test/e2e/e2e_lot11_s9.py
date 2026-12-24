@@ -450,7 +450,9 @@ def test_def_c96_norma_partiala_declarata_cu_orele_ei(patron, firma_c96):
 
 
 # ── C99 — contribuția minimă în luna cu concediu medical: aceeași cifră pe stat, pe fluturaș și în D112 ─────────────────────────────
-_ETICHETA_SUPRATAXA = "Suprataxă part-time (CAS + CASS pe podeaua salariului minim), plătită de angajator"   # compozitie_fluturas
+# [17.5-T] actualizat la AC877 (17.5-Z4; eticheta din core/stat_plata_api.py:670 și :768, decizia 17.5-A4 AC735): numele accesibil de pe C,
+# același în compoziția netului și în PDF-ul fluturașului
+_ETICHETA_SUPRATAXA = "Contribuții până la baza minimă (CAS + CASS pe diferența față de salariul minim), plătite de angajator"   # compozitie_fluturas
 
 
 @pytest.fixture
@@ -507,7 +509,8 @@ def test_def_c99_suprataxa_in_luna_cu_cm_aceeasi_pe_stat_fluturas_si_d112(patron
     assert supra is not None and supra > 0, comp
     text = _pdf_fluturas(patron)
     patron.captura("fluturas")
-    m = re.findall(r"podeaua\s+salariului\s+minim\),\s+plătită\s+de\s+angajator:\s+([\d.]+,\d\d)", text)
+    # [17.5-T] actualizat la AC877: a doua citire a etichetei (PDF) urmează aceeași etichetă (`_ETICHETA_SUPRATAXA`), cu spațiile PDF-ului
+    m = re.findall(r"față\s+de\s+salariul\s+minim\),\s+plătite\s+de\s+angajator:\s+([\d.]+,\d\d)", text)
     assert [_bani(x) for x in m] == [supra], text[:2000]
     b4 = _un(_singurul(_d112_xml(patron, firma_c99)), "asiguratB4")
     sm = int(salariu_minim_luna(LUNA_TRECUTA)[0])

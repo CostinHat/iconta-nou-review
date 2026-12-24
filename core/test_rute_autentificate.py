@@ -34,6 +34,7 @@ PUBLICE = {
     ("get",  "/public/inregistrare"),           # [lotul 4] vizitatorul afla daca inregistrarea libera e deschisa (+ jetonul formularului)
     ("post", "/public/confirma-inregistrare"),  # [lotul 4] clicul pe linkul din email: tokenul (32 de octeti) e autentificarea
     ("get",  "/public/termeni"),                # T&C, obligatoriu public
+    ("get",  "/public/confidentialitate"),      # [17.5-Z4, AC879] politica de confidențialitate (17.5-A4, AC656): publică, ca termenii
     ("get",  "/public/dezabonare"),             # [268] linkul „Dezabonează-te” din email: confirmarea; semnătura HMAC e autentificarea
     ("post", "/public/dezabonare"),             # [268] dezabonarea (butonul paginii / List-Unsubscribe-Post); aceeași semnătură
     ("get",  "/deschide/{cheie}"),              # [lotul 7] linkul din notificarea trimisă afară: numai o redirecționare spre aplicație (cheie din mulțimea închisă `notificari.DESCHIDERI`); autentificarea o cere aplicația

@@ -19,7 +19,7 @@
 // existentă `verifica-cui`, cu propunerea numelui de la ANAF — 444), documentele lui și soldul din contabilitate, cu aceeași regulă ca balanța
 // (`clienti_api.sold_partener`: soldul de preluare + notele validate; ciornele separat). Nimic nu se recalculează în ecran.
 import { meniuActiuni, tiparesteTabel, urmaresteCompletarea } from "../ds_piese.js?v=fb29c24463";
-import { api, semnAjutor, arataMesaj, esc, selectDaNu, daNu, eroareCamp, curataEroriCamp, focusFaraSalt, bani, dataRo, cate, confirmaCaseta, cereAlegerile, atributeInactiv, inactiv, activ, numarCuSerie } from "../api.js?v=d724c61db1";
+import { api, semnAjutor, arataMesaj, esc, selectDaNu, daNu, eroareCamp, curataEroriCamp, focusFaraSalt, bani, dataRo, cate, confirmaCaseta, cereAlegerile, atributeInactiv, inactiv, activ, numarCuSerie } from "../api.js?v=3a4bdf5ed0";
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 13, 640] datele aduse de la ANAF țin de CUI-ul lor
 import { optiuniTara, taraDinCui, nepotrivireTara, motivCodRomanesc } from "./tari_partener.js?v=e18eadcd15";   // [17.5-F155, AC326] aceeași listă și același motiv ca la emitere
 

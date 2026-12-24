@@ -5,7 +5,7 @@
 // «Exportă dosarul de audit (ZIP)» descarcă dintr-un clic balanța, registrul jurnal, cartea mare, registrul-inventar, extrasele și jurnalul modificărilor.
 // Categoria entității (pct. 563 alin. (1), pct. 564) schimbă numai încadrarea afișată; nu se salvează.
 
-import { api, esc, bani, baniRotund, cantitate, dataRo, arataMesaj, descarca, ALEGE } from "../api.js?v=d724c61db1";
+import { api, esc, bani, baniRotund, cantitate, dataRo, arataMesaj, descarca, ALEGE } from "../api.js?v=3a4bdf5ed0";
 import { tabelDSHtml } from "../ds_piese.js?v=fb29c24463";
 
 const intreg = (v) => (v == null ? "necunoscut" : cantitate(v));

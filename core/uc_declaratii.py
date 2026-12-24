@@ -89,6 +89,7 @@ def declaratii_tipuri(tenant_id, ctx, *, doar_disponibilitate=False):
             # [lotul 13, 636 / 594] Date firmă pentru formularele manuale (D318, D398 …): ecranul le pune în câmpuri, vizibile și modificabile
             "firma": {**{k: v for k, v in antet.items() if k not in ("platitor_tva", "inreg_art317")}, "cod_tva": _cod_tva_firma(antet),
                       "tva_incheiata_la": tva_incheiata,
+                      "titular_cnp": _titular_cnp(tenant_id, ctx, _vec.get("tip_firma")),   # [17.5-Z4, AC876] D212: CNP-ul titularului PFA
                       "d216_cladiri": declaratii_api.d216.permite_cladiri(_vec.get("tip_firma")),
                       "d216_plafoane": declaratii_api.d216.PLAFOANE},
             # [17.5-K5, AC436] grupul «Declarații speciale»: fișele cu întrebarea, motivul «Nu», câmpurile și valorile din Date firmă ale firmei alese
@@ -136,6 +137,16 @@ def _obligatii_d110():
     cu denumirea din documentul ANAF D110 (`d110.COD_OBLIG_DENUMIRI`). Ecranul arată «<cod> — <denumire>»; valoarea trimisă rămâne codul."""
     from core import d110 as _d110
     return [{"cod": c, "denumire": _d110.COD_OBLIG_DENUMIRI[c]} for c in sorted(_d110._COD_OBLIG_VALIDE, key=int)]
+
+
+def _titular_cnp(tenant_id, ctx, tip_firma):
+    """[17.5-Z4, AC876] CNP-ul titularului PFA al firmei autorizate (Date firmă), pentru D212; "" fără titular salvat ori la altă formă."""
+    if tip_firma != "pfa":
+        return ""
+    from core import firma_profil_api as _fp
+    schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    with db.get_conn(schema) as conn:
+        return _fp.titular_pfa(conn, tenant_id) or ""
 
 
 def _datorate_firmei(tenant_id, ctx, cu_mesaj=False):

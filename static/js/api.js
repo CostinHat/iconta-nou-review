@@ -104,15 +104,17 @@ export async function micsoreazaImaginea(f) {
     return new File([blob], (f.name || "poza").replace(/\.[^.]*$/, "") + ".jpg", { type: "image/jpeg" });
   } catch { return f; }
 }
+// [17.5-Z4, AC612] refuzul fără motiv: o propoziție pe care contabilul o înțelege (ce s-a întâmplat și ce face), nu „eroare 422”
+const MESAJ_FARA_MOTIV = "Operația nu s-a putut face: serverul a refuzat cererea fără să spună motivul. Încearcă din nou; dacă se repetă, scrie-ne la Suport.";
 function _mesajEroare(status, date) {
   const _d = date && date.detail;
-  if (_d && typeof _d === "object") return _d.mesaj || "eroare";  // [G10] detail structurat {mesaj, erori_campuri}
+  if (_d && typeof _d === "object") return _d.mesaj || MESAJ_FARA_MOTIV;  // [G10] detail structurat {mesaj, erori_campuri}
   if (date && (date.detail || date.mesaj)) return date.detail || date.mesaj;
   if (status === 429) return "prea multe încercări — așteaptă un minut și reîncearcă";
   // [17.5-K1, AC519] 413 (de la proxy-ul serverului, fără corp JSON): limita și ce poate face omul
   if (status === 413) return MESAJ_413;
   if (status === 502 || status === 503 || status === 504) return "serverul e temporar indisponibil — reîncearcă în câteva momente";
-  return "eroare " + status;
+  return MESAJ_FARA_MOTIV;
 }
 // [comanda Costin 05.10.2026 pct.1a] UN singur drum pentru orice cerere cu sesiune: (1) tokenul trecut de jumătatea duratei se
 // reînnoiește înainte (`POST /auth/reinnoieste`, o dată pentru toate cererile simultane); (2) la 401 cu sesiune, parola se cere

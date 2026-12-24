@@ -346,8 +346,60 @@ def randuri_pf(conn, schema, an):
         return [dict(r) for r in _repo.select_s_2(cur, schema, an)]
 
 
-def registru_pf(conn, schema, an):
-    """Registrul PF, ca afirmatie, grupat pe sursa din cadrul categoriei — cum cere art. 3 alin. (3)."""
+#: [17.5-Z4, AC873] categoriile de venit pe care le are o firmă în partidă simplă (PFA / II / IF): venitul din activități independente
+#: (D212, subsecțiunea I.1.1); etichetele, în cuvintele declarației
+CATEGORII_PARTIDA_SIMPLA = {1: "activități independente — venituri comerciale",
+                            2: "activități independente — profesii liberale",
+                            3: "activități independente — drepturi de proprietate intelectuală"}
+
+
+def automat_pf(conn, schema, an):
+    """[17.5-Z4, AC873] Rândul activității din registrul-jurnal de încasări și plăți (OMFP 3254/2017 art. 3–5): venitul brut = încasările
+    validate din activitate, cheltuielile deductibile = plățile validate deductibile + amortizarea fiscală a anului din inventarul mijloacelor
+    fixe (aceeași sumă ca fișa D212, `rip_api.amortizare_fiscala_an`), fiecare cu documentele-sursă. O firmă fără operații are totalurile zero,
+    nu un venit fictiv."""
+    from core import rip_api
+    with conn.cursor() as cur:
+        cur.execute(f"""SELECT id, data_operatiune, COALESCE(NULLIF(btrim(document_numar), ''), explicatie), explicatie, suma, tip
+                        FROM {schema}.rip_operatiuni
+                        WHERE EXTRACT(YEAR FROM data_operatiune) = %s AND status = 'validata'
+                          AND ((tip = 'incasare' AND categorie = 'activitate') OR (tip = 'plata' AND categorie = 'cheltuiala_deductibila'))
+                        ORDER BY data_operatiune, id""", (an,))
+        ops = cur.fetchall()
+    amort = rip_api.amortizare_fiscala_an(conn, schema, an)
+    venit = sum((Decimal(str(o[4])) for o in ops if o[5] == "incasare"), Decimal("0"))
+    platite = sum((Decimal(str(o[4])) for o in ops if o[5] == "plata"), Decimal("0"))
+    ded = platite + amort["total"]
+    return {"categorie_eticheta": "activități independente", "sursa": "activitatea firmei (registrul de încasări și plăți)",
+            "venit_brut": float(venit), "cheltuieli_platite": float(platite), "amortizare": float(amort["total"]),
+            "cheltuieli_deductibile": float(ded), "venit_net": float(venit - ded),
+            "documente": [{"id": o[0], "data": o[1].isoformat(), "document": o[2], "explicatie": o[3], "suma": float(o[4]),
+                           "fel": "venit" if o[5] == "incasare" else "cheltuială"} for o in ops],
+            "mijloace": [{"id": m["id"], "denumire": m["denumire"], "data_pif": m["data_pif"].isoformat(), "valoare": float(m["valoare"]),
+                          "amortizare_an": float(m["amortizare_an"])} for m in amort["mijloace"]]}
+
+
+def _reconciliaza(rand, auto):
+    """[17.5-Z4, AC873] Un rând înscris de om în activitățile independente, în sistem real, care repetă o sumă preluată automat (amortizarea
+    anului ori a unui mijloc fix, un document din registru, ori rândul întreg) nu se mai adună: motivul, sau None când rândul e o sumă nouă."""
+    if not auto or int(rand.get("categorie_venit") or 0) not in CATEGORII_PARTIDA_SIMPLA:
+        return None
+    vb, ch = _dec(rand.get("venit_brut") or 0), _dec(rand.get("cheltuieli_deductibile") or 0)
+    bani = lambda x: _dec(x).quantize(Decimal("0.01"))
+    if vb == 0 and ch > 0 and (bani(ch) == bani(auto["amortizare"]) or any(bani(ch) == bani(m["amortizare_an"]) for m in auto["mijloace"])):
+        return "repetă amortizarea fiscală preluată din inventarul mijloacelor fixe: e deja în cheltuielile deductibile ale activității"
+    if (bani(vb), bani(ch)) == (bani(auto["venit_brut"]), bani(auto["cheltuieli_deductibile"])):
+        return "repetă rândul activității preluat din registrul de încasări și plăți"
+    if any((vb == 0 and bani(ch) == bani(d["suma"]) and d["fel"] == "cheltuială") or (ch == 0 and bani(vb) == bani(d["suma"]) and d["fel"] == "venit")
+           for d in auto["documente"]):
+        return "repetă un document preluat din registrul de încasări și plăți"
+    return None
+
+
+def registru_pf(conn, schema, an, partida_simpla=False):
+    """Registrul PF, ca afirmatie, grupat pe sursa din cadrul categoriei — cum cere art. 3 alin. (3).
+    [17.5-Z4, AC873] La firma în partidă simplă rândul activității se preia din registrul de încasări și plăți și din inventar (`automat`),
+    iar rândurile înscrise de om care îl repetă se arată, dar nu se mai adună (`reconciliat`)."""
     import datetime
 
     def _s(v):
@@ -357,10 +409,12 @@ def registru_pf(conn, schema, an):
             return v.isoformat()
         return v
 
+    auto = automat_pf(conn, schema, an) if partida_simpla else None
     grupe = {}
     for r in randuri_pf(conn, schema, an):
         r = {k: _s(v) for k, v in r.items()}
         r["venit_net"] = float(venit_net(r["venit_brut"], r["cheltuieli_deductibile"]))
+        r["reconciliat"] = _reconciliaza(r, auto)
         cheie = (r["categorie_venit"], r["sursa_venit"])
         grupe.setdefault(cheie, []).append(r)
 
@@ -370,30 +424,40 @@ def registru_pf(conn, schema, an):
             eticheta = CATEGORII_VENIT_PF[int(cat)]
         except (ValueError, KeyError):
             eticheta = None   # o categorie iesita din nomenclator NU se boteaza la loc din cod
+        if partida_simpla:
+            eticheta = CATEGORII_PARTIDA_SIMPLA.get(int(cat), eticheta) if str(cat).isdigit() else eticheta
+        de_adunat = [x for x in rs if not x.get("reconciliat")]
         sectiuni.append({
             "categorie": cat, "categorie_eticheta": eticheta, "sursa": sursa,
             "randuri": rs,
-            "total_venit_brut": sum(x["venit_brut"] for x in rs),
-            "total_cheltuieli": sum(x["cheltuieli_deductibile"] for x in rs),
-            "venit_net": sum(x["venit_net"] for x in rs),
+            "total_venit_brut": sum(x["venit_brut"] for x in de_adunat),
+            "total_cheltuieli": sum(x["cheltuieli_deductibile"] for x in de_adunat),
+            "venit_net": sum(x["venit_net"] for x in de_adunat),
         })
+    if auto is not None:
+        adaugate = [x for sec in sectiuni for x in sec["randuri"] if not x.get("reconciliat")]
+        auto["total"] = {"venit_brut": auto["venit_brut"] + sum(x["venit_brut"] for x in adaugate),
+                         "cheltuieli_deductibile": auto["cheltuieli_deductibile"] + sum(x["cheltuieli_deductibile"] for x in adaugate),
+                         "venit_net": auto["venit_net"] + sum(x["venit_net"] for x in adaugate)}
 
     return afirmatie(
         "fapt", tip="registru_evidenta_fiscala_pf",
         motiv="Registrul de evidență fiscală pentru persoane fizice, CF art. 68 alin. (8)-(9)",
-        temei_completitudine=(
+        temei_completitudine=((
+            "anul %d, grupat pe sursă din cadrul categoriei, cum cere art. 3 alin. (3). Rândul activității independente se preia din "
+            "registrul de încasări și plăți (încasările din activitate, plățile deductibile) și din inventarul mijloacelor fixe "
+            "(amortizarea fiscală a anului) — aceeași bază ca fișa D212. Rândurile înscrise de mână care repetă o sumă preluată se "
+            "arată, dar nu se adună a doua oară." % an) if partida_simpla else (
             "toate rândurile înscrise pentru anul %d, grupate pe sursă din cadrul categoriei, cum "
-            "cere art. 3 alin. (3). **Registrul cuprinde ce s-a înscris** — venitul brut și "
-            "cheltuielile deductibile nu se derivă din evidența firmei: pe persoană fizică nu există "
-            "contabilitate din care să iasă, iar D212 le primește azi direct în declarație. **Ce nu "
-            "face încă:** nu alimentează D212 — declarația se completează în continuare separat, "
-            "iar potrivirea dintre ele nu e gardată." % an),
+            "cere art. 3 alin. (3). Registrul cuprinde ce s-a înscris." % an)),
         an=an, luna=None, unde=Unde("registru", "evidenta_fiscala_pf"),
         **{
         "varianta": "venituri_pf",
         "temei": TEMEI_PF_CITARE,
         "model_elidat": dict(MODEL_ANEXA1_ELIDAT),
-        "categorii": {str(k): v for k, v in CATEGORII_VENIT_PF.items()},
+        "categorii": {str(k): v for k, v in (CATEGORII_PARTIDA_SIMPLA if partida_simpla else CATEGORII_VENIT_PF).items()},
+        "automat": auto,
+        "partida_simpla": partida_simpla,
         "moduri_venit_net": {str(k): v for k, v in MOD_VENIT_NET.items()},
         "sectiuni": sectiuni,
         })

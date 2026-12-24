@@ -123,6 +123,13 @@ EXCEPTII = {
     "POST /tenants/{tenant_id}/d406/active-anual": "811",   # F036 e deja «live» în referință (scripts/rute_inainte_de_pilot.txt)
     # [17.5-Z14, AC614 = 812] D406 Stocuri la cererea ANAF din selectorul de declarații: F037 trece în LIVE după recepția integrală
     "POST /tenants/{tenant_id}/d406/stocuri-cerere": "812",   # F037 e deja «live» în referință
+    # [17.5-Z4, AC871 = 814] corectarea în loc a ciornei registrului de încasări și plăți (același rând, aceeași legătură cu sursa)
+    "PUT /tenants/{tenant_id}/rip/operatiuni/{op_id}": "814",
+    # [17.5-Z4, AC875 = 815] închiderea și redeschiderea registrului de încasări și plăți pe lună (public.rip_inchideri)
+    "GET /tenants/{tenant_id}/rip/inchideri": "815",
+    "POST /tenants/{tenant_id}/rip/inchide": "815",
+    "POST /tenants/{tenant_id}/rip/redeschide": "815",
+    "POST /tenants/{tenant_id}/salariati/{salariat_id}/concedii/{cm_id}/aviz": "816",
     # [17.5-Z14, AC857 = 813] entitatea fără scop patrimonial: activitatea liniei de cheltuieli din Registrul jurnal
     "POST /tenants/{tenant_id}/jurnal/linii/{linie_id}/activitate": "813",
     "PUT /tenants/{tenant_id}/ciorne-formular/{formular}": "495",

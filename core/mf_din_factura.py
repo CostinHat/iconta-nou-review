@@ -55,6 +55,9 @@ def cere(f, corp, cont_factura):
         if not e_imobilizare(cont):
             continue
         d = (date[i] if i < len(date) else None) or {}
+        if corp.get("_partida_simpla") is True and not any(str(v or "").strip() for v in d.values()):
+            # [17.5-Z4, AC872] partida simplă: fișa nescrisă pe factură nu oprește nota internă; bunul se adaugă în «Mijloace fixe»
+            continue
         cod = str(d.get("cod_catalog") or "").strip().rstrip(".")
         corporala = cont.startswith("21")
         c = None

@@ -76,6 +76,18 @@ def _descarca_zip(patron, buton):
     return zipfile.ZipFile(io.BytesIO(open(dl.value.path(), "rb").read()))
 
 
+def _descarca_winmentor(patron, firma):
+    """[17.5-Z4, AC894] Exportul WinMentor al lunii: la firma cu articole de stoc ecranul cere întâi confirmarea (17.5-A5, AC732: «Exportă
+    oricum» / «Renunță», înaintea oricărei cereri de export); fără articole exportă direct. Ce face ecranul se citește din firmă, nu se
+    așteaptă la întâmplare."""
+    are_stoc = sql('SELECT count(*) FROM "%s".articole' % firma["schema"])[0][0] > 0
+    with patron.pg.expect_download(timeout=60000) as dl:
+        patron.pg.click("#fac-winmentor-luna")
+        if are_stoc:
+            patron.pg.get_by_role("button", name="Exportă oricum").click()
+    return zipfile.ZipFile(io.BytesIO(open(dl.value.path(), "rb").read()))
+
+
 def test_def_c82_detaliul_si_pdf_ul_facturii_primite_arata_valoarea_liniei_din_xml(patron, firma_z):
     """C82 (detaliul și PDF-ul). Pașii: Facturi -> „Facturi primite” -> „Importă XML UBL” (o linie de 3,333 bucăți cu valoarea 100,50 lei —
     prețul unitar 30,1530… —, TVA 21,11) -> contul 371 -> „Validează” -> „Istoric facturi” -> „← luna” -> factura: rândul liniei arată
@@ -121,7 +133,9 @@ def test_def_c82_exporturile_saga_si_winmentor_au_valoarea_liniei_din_xml(patron
     patron.captura("export_saga")
     # BR-DEC-23: Valoare = BT-131; TVA-ul liniei 100,50 × 21% = 21,105 -> 21,11
     assert "<Valoare>100.50</Valoare><TVA>21.11</TVA>" in xml and "<Total>121.61</Total>" in xml, xml[:3000]
-    z = _descarca_zip(patron, "#fac-winmentor-luna")
+    # [17.5-T] actualizat la AC894 (static/js/ecrane/facturi_ecran.js, exportul WinMentor, decizia 17.5-A5 AC732): la firma cu marfă
+    # exportul trece prin confirmarea «Exportă oricum»; arhiva și linia (Item_1_TVA=21.11) se verifică la fel
+    z = _descarca_winmentor(patron, firma_z)
     txt = z.read([n for n in z.namelist() if n.lower().startswith("facturi")][0]).decode("cp1250")
     assert "Item_1_TVA=21.11" in txt, txt
 

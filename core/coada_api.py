@@ -1684,6 +1684,13 @@ def fereastra_decontului(cur, schema, an, luna, trim):
     except ValueError:
         return None
     di, ds = _c.fereastra_tva(_c.Perioada(an=int(an), luna=int(ancora)), tip_t)
+    # [17.5-Z4, AC897] aceeași intersecție cu înregistrarea în scopuri de TVA ca generatoarele K61 (`fereastra_inregistrata`: [început,
+    # sfârșit), vectorul înaintea datei din profil); istoricul absent ori discontinuu păstrează fereastra perioadei (comportamentul de până acum)
+    from core import vector_fiscal_perioade as _vfp
+    try:
+        di, ds = _vfp.fereastra_inregistrata(cur, schema, di, ds)
+    except ValueError:
+        pass
     return di.isoformat(), ds.isoformat()
 
 

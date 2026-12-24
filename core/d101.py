@@ -109,6 +109,8 @@ def _esc(v):
 #: modulul DECLARA, iar reformularea mesajului nu strica gardul si nici nu-l face sa treaca degeaba
 #: (METODA §23 — structura, nu text).
 PREFIX_AVERT_691 = "D101 rd.23: "
+#: [17.5-Z4, AC882] urma rândului 23 completat de contabil (nu e un semnal de corectat: ajustarea făcută nu se mai cere o dată)
+PREFIX_TRASABILITATE_691 = "D101 rd.23 (urma calculului): "
 
 
 def _i(x):
@@ -647,8 +649,15 @@ def genereaza(conn, schema, perioada, manual=None):
     import datetime as _dt
     with conn.cursor() as _c:
         _ajustari = _aj.cumulat(_c, schema, perioada.an, 4)
-    res, _ = calcul_cu_ajustari(prof, perioada.an, intrari, _ajustari, _dt.date(perioada.an, 12, 31), cota=cota, d_grup=d_grup,
-                                din_conturi=_aj.din_conturi(r),
+        _aj_lista = _aj.lista(_c, schema, perioada.an)
+    # [17.5-Z4, AC882] cheltuiala cu impozitul pe profit (691, CF art.25 alin.(4) lit.a)) intră singură la rd.23, ca la D100 trimestrial
+    # (17.5-K60): o ajustare P23 scrisă de contabil (în `manual` ori în Registrul de evidență fiscală) are întâietate și nu se dublează;
+    # la membrul unui grup fiscal impozitul trece prin 694, deci rândul rămâne al contabilului (semnal)
+    _din_conturi = dict(_aj.din_conturi(r))
+    if not d_grup and _i(r.get("chelt_impozit", 0) or 0) > 0:
+        _din_conturi["P23"] = Decimal(str(r.get("chelt_impozit")))
+    res, _x = calcul_cu_ajustari(prof, perioada.an, intrari, _ajustari, _dt.date(perioada.an, 12, 31), cota=cota, d_grup=d_grup,
+                                din_conturi=_din_conturi,
                                 cod_obligatie=cod_obligatie, cifra_afaceri=r.get("cifra_afaceri", 0), profit_art18=profit_art18,
                                 rezerva={"capital": r.get("capital", 0),
                                          "rezerva_existenta": r.get("rezerva_existenta", 0),
@@ -682,8 +691,20 @@ def genereaza(conn, schema, perioada, manual=None):
     if _av_rul:
         res.avertismente.append(_av_rul["motiv"])
     _imp_691 = _i(r.get("chelt_impozit", 0) or 0)
+    from core.pdf_util import bani as _bani   # formatorul CANONIC de sume (DS cap.7)
+    if _imp_691 > 0 and "P23" in (_x.get("din_conturi") or {}):
+        res.avertismente.append(
+            PREFIX_AVERT_691 + "preluat din rulajul debitor al contului 691 pe %d: %s lei (cheltuiala cu impozitul pe profit, nedeductibilă — "
+            "CF art.25 alin.(4) lit.a)). O ajustare P23 scrisă în Registrul de evidență fiscală o înlocuiește; suma nu se adaugă de două ori."
+            % (perioada.an, _bani(_imp_691)))
+    elif _imp_691 > 0 and not d_grup and _i(res.P.get("P23", 0)) > 0:
+        _scrise = [a for a in _aj_lista if a.get("rand") == "P23"]
+        _cine = "; ".join("%s: %s lei" % (a.get("descriere") or "ajustare", _bani(a.get("suma"))) for a in _scrise) or "în formular"
+        res.avertismente.append(
+            PREFIX_TRASABILITATE_691 + "completat manual (%s), %s lei; contul 691 are %s lei pe %d — rândul scris de contabil are întâietate, suma din "
+            "cont nu se mai adaugă (reconciliere: diferența de %s lei rămâne decizia contabilului)."
+            % (_cine, _bani(res.P.get("P23", 0)), _bani(_imp_691), perioada.an, _bani(abs(_imp_691 - _i(res.P.get("P23", 0))))))
     if _imp_691 > 0 and not d_grup and _i(res.P.get("P23", 0)) == 0:
-        from core.pdf_util import bani as _bani   # formatorul CANONIC de sume (DS cap.7)
         res.avertismente.append(
             PREFIX_AVERT_691 + "contul 691 are rulaj debitor %s lei pe %d (cheltuiala cu impozitul "
             "pe profit), iar rândul 23 e 0. Cheltuiala e nedeductibilă (CF art.25 alin.(4) lit.a) "
