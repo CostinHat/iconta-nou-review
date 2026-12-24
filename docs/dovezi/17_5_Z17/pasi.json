@@ -1,0 +1,18 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "import",
+      "operator": "text_vizibil",
+      "valoare": "Solduri inițiale",
+      "cheie": "dom:.fereastra-overlay:not(.fundal)|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "solduri",
+      "operator": "text_vizibil",
+      "valoare": "note pe contul 117",
+      "cheie": "dom:.fereastra-overlay:not(.fundal)|text"
+    }
+  ]
+}
