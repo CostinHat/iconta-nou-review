@@ -2123,7 +2123,7 @@ def test_AC929_inversa_compusa_si_corectia_din_banca(pagina,firma_cim,caz):
             strain=nota(c,"2026-11-06","63","542","401",400)
         for inlocuitor in (strain,999999):
             facut=[]
-            def falsifica(route,cu=inlocuitor,facut=facut):
+            def falsifica(route,_cerere=None,cu=inlocuitor,facut=facut):
                 corp=route.request.post_data_json;schimba(corp,cu,facut)
                 route.continue_(post_data=json.dumps(corp))
             pagina.route("**/confirma-storno",falsifica)
