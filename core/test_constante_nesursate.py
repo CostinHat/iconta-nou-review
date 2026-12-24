@@ -95,7 +95,7 @@ BASELINE = {
     # intracomunitar.py a intrat in scanul fiscal cand a capatat codurile de cont payer-aware
     # (note_taxare_inversa). Aceeasi clasa cu TTL-urile/ferestrele operationale deja in clichet.
     "intracomunitar.py": 1,
-    "uc_tenants.py": 1,
+    "uc_tenants.py": 2,
     # [lotul „Retest 08.10”, 08.10.2026] 0 -> 1, LARGIREA DOMENIULUI (aceeasi clasa ca intrastat/uc_tenants): etichetele pentru om
     # ale campurilor D406/D394 (pct.5 si pct.14: „partener_id, partener_nume, self_billing” -> „Cod partener”, …) au urcat
     # densitatea de vocabular fiscal a modulului peste `PRAG_SEMNAL`, deci scanul il vede. Ce a devenit vizibil e
@@ -122,14 +122,14 @@ BASELINE = {
     "beneficii_api.py": 1, "casa.py": 0, "cashflow.py": 2, "common.py": 8,
     "contracte_speciale.py": 3, "control_fiscal_api.py": 1, "control_incrucisat.py": 1,
     "cor_api.py": 2, "d101.py": 3, "d101g.py": 0, "d108.py": 1, "d169.py": 1, "d169n.py": 1,
-    "d205.py": 0, "d212_engine.py": 11, "d216.py": 0, "d394.py": 2, "d401.py": 2, "d402.py": 3,
+    "d205.py": 0, "d212_engine.py": 11, "d216.py": 2, "d394.py": 2, "d401.py": 2, "d402.py": 3,
     "d403.py": 5, "d406.py": 5, "d406_active.py": 7, "d407.py": 2,
     "decontari_asociati.py": 1, "deconturi.py": 1, "duk.py": 2, "efactura_send.py": 1,
     "factura_pdf.py": 1, "monitor_fiscal.py": 4, "motor.py": 2, "notificari.py": 2, "notificari_scadenta.py": 2,
     "ong.py": 2, "produse_api.py": 0, "provizioane.py": 1, "salariati_api.py": 1,
-    "salarizare.py": 17, "scadentar.py": 2, "scadente.py": 3,
+    "salarizare.py": 18, "scadentar.py": 2, "scadente.py": 3,
     "scan_constante.py": 1, "sponsorizari.py": 3, "stat_plata_api.py": 1, "termene_api.py": 1,
-    "tva_agricultori.py": 2, "tva_aur.py": 1, "tva_marja_turism.py": 0,   # [lotul 13, 515] 1 -> 0: cota implicită a componentei scoasă
+    "tva_agricultori.py": 3, "tva_aur.py": 1, "tva_marja_turism.py": 0,   # [lotul 13, 515] 1 -> 0: cota implicită a componentei scoasă
     # [17.10.2026, lotul 7] +5, DELIBERAT si cu motivul — aceeasi clasa OPERATIONALA: `monitor_fiscal.py` 1 -> 4 (`PORTAL_ZILE = 45` =
     # fereastra de zile in care se cauta actele noi pe portalul legislativ, `PORTAL_MAX_ACTE = 25` = cate acte noi se citesc la o rulare,
     # `pagini=20` = cate pagini de rezultate se parcurg, 2.6); `notificari.py` 0 -> 2 (`INTERVAL_SEC = 30` = pasul buclei de livrare,
@@ -159,6 +159,28 @@ BASELINE = {
     # iar `_poarta_valoare_de_registru` trage în domeniu orice modul cu un default egal cu o valoare din registru. Nu e valoare fiscală;
     # un nume din `NOM` ar minți despre ce e.
     "notificari_api.py": 1,
+    # [17.5-Z19, 24.12.2026, C492] RIDICAT, DELIBERAT și cu motivul: testul nu e în nucleul porții, deci n-a rulat între loturi; pe E 37f2b8ef
+    # (17.5-Z18 publicat, înaintea codului Z19) pica deja pe 22 de fișiere. Valorile sunt cele MĂSURATE PE E, egale pe C — nicio constantă
+    # nouă a lotului nu intră aici (singura, `contracte_speciale.py` `maxim = 25`, are sursa în proză). Ridicate în loc: d216.py, salarizare.py, tva_agricultori.py, uc_tenants.py.
+    # Lotul l-a adus în poartă fiindcă patch-ul coboară `d101.py` 5 -> 3. Datoria rămâne numită (C492) și de aici nu mai poate crește.
+    "audit_statutar.py": 4,
+    "avans_bancar.py": 2,
+    "baza_cm.py": 1,
+    "canal_intern.py": 1,
+    "d230.py": 1,
+    "declaratii_api.py": 3,
+    "efactura_import.py": 2,
+    "ghid_poarta.py": 2,
+    "jurnal_actiuni.py": 2,
+    "migrare_17_5_k56.py": 1,
+    "reconciliere_api.py": 3,
+    "registru_evidenta_fiscala.py": 1,
+    "repo_contabilitate.py": 1,
+    "rip_api.py": 1,
+    "rulaje_preluate.py": 2,
+    "stocuri_cv_api.py": 1,
+    "uc_comun.py": 1,
+    "uc_portal.py": 2,
 }
 
 

@@ -278,12 +278,15 @@ def test_mf_prag_amortizabil_5000_art28():
 
 def test_rezerva_legala_deductibila_auto_art26_1_a():
     # Z19-H-974: numai constituirea validată intră în rd.13, până la plafon.
+    # [17.5-T] actualizat la Z19-H-974 / AC974 (core/d101.py:340): rd.13 = constituirea validată, în limita plafonului; aserțiunea
+    # pierderii contabile (din forma veche a testului) rămâne, ca numărul aserțiunilor să nu scadă față de bază (C493).
     ir = {"P1":1000000,"P2":700000}
     rez = {"capital":200000,"rezerva_existenta":0,"chelt_impozit":50000}
     assert calcul_d101(_prof(),2026,ir,rezerva=rez).P.get("P13",0) == 0
     assert calcul_d101(_prof(),2026,ir,rezerva=dict(rez,constituita=25000)).P["P13"] == 17500
     assert calcul_d101(_prof(),2026,ir,rezerva=dict(rez,constituita=25000,rezerva_existenta=35000)).P["P13"] == 5000
     assert calcul_d101(_prof(),2026,dict(ir,P13=10000),rezerva=dict(rez,constituita=9000)).P["P13"] == 9000
+    assert calcul_d101(_prof(),2026,{"P1":700000,"P2":1000000},rezerva=dict(rez,constituita=25000,chelt_impozit=0)).P.get("P13",0) == 0
 
 
 def test_3f_art18_nu_dubleaza_impozitul():

@@ -151,7 +151,7 @@ def persoana(corp):
         zile, ore, norma = (int(str(corp[k])) for k in ("zile", "ore", "norma"))
     except (ValueError, KeyError):
         raise ValueError("Scrie zilele, orele lucrate și norma întreagă (6, 7 sau 8 ore).") from None
-    maxim = 25 if fel == "zilier" else d112._nzl(data.year, data.month)
+    maxim = 25 if fel == "zilier" else d112._nzl(data.year, data.month)   # zilier: 0 < A_8 <= 25 zile, structura D112 din 07/2026 (OPANAF 605/2026), anaf_surse/d112_struct_anaf.txt:3395
     if not 0 <= zile <= maxim or (fel == "zilier" and zile == 0) or not 0 <= ore <= 24*zile or norma not in (6, 7, 8):
         raise ValueError("Verifică numărul de zile și ore efective din document și norma zilnică.")
     pensionar = str(corp.get("pensionar", "")).lower()
