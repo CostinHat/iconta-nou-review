@@ -8,7 +8,7 @@
 //   ← stânga-sus -> UN PAS ÎNAPOI pe traseul parcurs (apare doar când există drum);
 //   X dreapta-sus -> ÎNCHIDE fereastra (acasă). Traseul e memorat de navigator (nav.mergi).
 
-import { mutaPastrandFocusul } from "./ds_piese.js?v=fb29c24463";
+import { mutaPastrandFocusul } from "./ds_piese.js?v=7b530358a6";
 import { uitaFereastra, memoreazaFereastra, memoreazaCampul } from "./restaurare.js?v=2e679a8748";   // [15.1, 725; 15.1-E3, 725.3]
 import { sesiune } from "./sesiune.js?v=6c87afbac5";
 import { api, esc, inchidereDialog, cate, ultimaCerere, dataRo, semnAjutor, semnAjutorGrup, confirmaCaseta } from "./api.js?v=3a4bdf5ed0";  // esc canonic (cap.10): strip-html data-lossy inlocuit
@@ -130,7 +130,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
   function leagaAlegerea(zona) {
     const buton = zona.querySelector("button[data-schimba-firma]");
     if (buton) buton.addEventListener("click", async () => {
-      const m = await import("./ecrane/firme.js?v=eec36bbd92");
+      const m = await import("./ecrane/firme.js?v=d32d1b612c");
       m.alegeFirmaDinBara(nav);
     });
   }
@@ -224,7 +224,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
         // [17.5-Z7, AC802] fereastra firmei cere înregistrarea ei întreagă (regimul contabil decide cardurile): se ia din lista firmelor contului,
         // ca la căutare (`cautare.js::firmaInLucruDinLista`); numele, id-ul și CUI-ul din bară nu ajung
         if (redeschide) redeschide.addEventListener("click", async () => {
-          const [m, t] = await Promise.all([import("./ecrane/firme.js?v=eec36bbd92"), firmaInLucruDinLista(nav)]);
+          const [m, t] = await Promise.all([import("./ecrane/firme.js?v=d32d1b612c"), firmaInLucruDinLista(nav)]);
           if (t) m.deschideFirma(t, nav);
         });
       }
@@ -1150,7 +1150,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             if (!Number.isFinite(tid)) { console.warn("[clopot] link jurnal malformat:", n.link); return; }
             try {
               const { api } = await import("./api.js?v=3a4bdf5ed0");
-              const { ecranJurnal } = await import("./ecrane/firme.js?v=eec36bbd92");
+              const { ecranJurnal } = await import("./ecrane/firme.js?v=d32d1b612c");
               const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tid);
               if (!t) { console.warn("[clopot] firma notificării nu e în lista ta:", tid); return; }
               window._navGlobal.acasa();

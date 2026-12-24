@@ -3,7 +3,7 @@
 import { api, ultimaCerere, activ, inactiv, dataRo, cate, cantitate, cursValutar, esc, bani, arataMesaj, semnAjutor, descarca, dataIso, stareNota, pasNota, eroareCamp, curataEroriCamp, dupaGenerare, noteGenerate, alegereButoane } from "../api.js?v=3a4bdf5ed0";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 import { cerereSincrona } from "./rip_ecran.js?v=ed43bf55cb";   // [17.5-Z4, AC429] lista facturilor de cost, citită la deschiderea formularului
-import { formularGrupat, actualizeazaGrupe, cardRezumat, latimeCamp, listaCuCautare } from "../ds_piese.js?v=fb29c24463";   // [15.1] piesele formularului grupat
+import { formularGrupat, actualizeazaGrupe, cardRezumat, latimeCamp, listaCuCautare } from "../ds_piese.js?v=7b530358a6";   // [15.1] piesele formularului grupat
 import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748";   // [15.1, 725] F5 readuce fereastra
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";   // [15.1, 721] ciorna formularului, pe server
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */
@@ -936,7 +936,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=eec36bbd92");
+      const { ecranJurnal } = await import("./firme.js?v=d32d1b612c");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };

@@ -13,6 +13,7 @@ from core import afirmatii as _af
 from core import reconciliere as _m
 from core.unde import Unde as _Unde
 from core.common import cate as _cate
+from core.pdf_util import serie_nr as _serie_nr   # [17.5-Z17, AC845.1] seria și numărul, o singură dată (sursa unică a afișării)
 
 CONT_CLIENTI, CONT_FURNIZORI = "4111", "401"
 
@@ -532,7 +533,7 @@ def _linie_cu_cont(cur, schema, linie_id, blocheaza=False):
     return cur.fetchone()
 
 
-def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None, tratament_rest=None, cota_avans=None):
+def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None, tratament_rest=None, cota_avans=None, nota_noua=False):
     """Contează o linie: câte o înregistrare per factură alocată.
     incasare: 5121/5124 = 4111; plata: 401 = 5121/5124.
     alocari=None → folosește alocările din matching.
@@ -540,7 +541,9 @@ def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None, tra
     fără facturi, `cont` = contul corespondent ales (AC525) și `partener` = {cui, nume} (AC526 / AC509), prin `nota_aleasa`.
     [17.5-K56, AC788 / AC794] O încasare nu se contează cu o parte nealocată: restul (toată suma, fără facturi) se tratează explicit —
     `tratament_rest="avans"` + `cota_avans` + `partener` = avans de la client (factura de avans, nota încasării, legătura: `avans_bancar`);
-    fără alegere, refuz înaintea oricărei scrieri, iar linia rămâne necontată."""
+    fără alegere, refuz înaintea oricărei scrieri, iar linia rămâne necontată.
+    [17.5-Z17, AC861.1] Fără facturi, o linie a cărei sumă are deja o notă în evidență (`note_existente`: Operațiuni speciale, nota manuală) nu
+    scrie a doua notă: refuz care numește nota, linia rămâne «nou»; contabilul o asociază notei sau confirmă că e altă operațiune (`nota_noua`)."""
     from core import avans_bancar as _ab
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         l = _linie_cu_cont(cur, schema, linie_id, blocheaza=True)
@@ -573,6 +576,10 @@ def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None, tra
                                      "avans": {"factura_id": fid, "suma": str(rest)}}), linie_id))
             return {"inregistrari": [nid], "nota": "%s=4111" % (l.get("cont_bancar") or _cont_banca(l["valuta"])), "factura_avans": fid}
         if not aloc:
+            if not nota_noua:
+                existente = note_existente(cur, schema, l)
+                if existente:
+                    return {"eroare": refuz_nota_existenta(cur, schema, l, existente), "note_existente": existente}
             np, motiv = nota_aleasa(conn, schema, l, cont, partener)
             if motiv:
                 return {"eroare": motiv}
@@ -790,6 +797,19 @@ def note_existente(cur, schema, l, legate=None):
              "credit": r["cont_credit"], "suma": str(r["suma"])} for r in cur.fetchall() if r["id"] not in legate]
 
 
+def refuz_nota_existenta(cur, schema, l, existente):
+    """[17.5-Z17, AC861.1] Refuzul contării unei linii a cărei sumă are deja nota (notele `existente`): numește nota cum o arată Registrul jurnal
+    și spune cele două ieșiri. Nimic nu se scrie."""
+    from core import eticheta_nota as _et
+    from core import pdf_util as _pu
+    n = existente[0]
+    numita = "nota %s (%s = %s)" % (_et.nota(cur, schema, n["id"]) or "din " + _pu.data_ro(n["data"]), n["debit"], n["credit"])
+    if len(existente) > 1:
+        numita = "%d note; prima e %s" % (len(existente), numita)
+    return ("Pentru suma de %s lei există deja în evidență %s: contarea ar dubla suma. Alege «Asociază nota existentă» sau, dacă e altă "
+            "operațiune, «E altă operațiune, scrie nota». Linia rămâne necontată." % (_pu.bani(abs(Decimal(str(l["suma"])))), numita))
+
+
 def asociaza_nota(conn, schema, tenant_id, linie_id, user_id, nota_id):
     """[AC861] Leagă linia nouă a extrasului de nota existentă aleasă, fără o a doua notă. -> {inregistrari: [], asociata, mesaj} / {eroare}."""
     try:
@@ -941,7 +961,7 @@ def realoca_factura(conn, schema, tenant_id, linie_id, user_id, factura_id, poat
             return {"eroare": "Nota liniei nu are rândul băncii: se corectează în Registrul jurnal."}
         p_cui, p_nume = _partener_facturii(cur, schema, factura_id)
         tva_noua = _tv.linii_la_incasare(cur, schema, factura_id, suma)
-        nr_f = ((f["serie"] or "") + " " + f["numar"]).strip()
+        nr_f = _serie_nr(f["serie"], f["numar"])   # [17.5-Z17, AC845.1] seria o singură dată («INC-2», nu «INC- INC-2»)
         if n["status"] != "validata":
             cur.execute(f"UPDATE {schema}.inregistrari SET factura_id = %s WHERE id = %s", (factura_id, nid))
             cur.execute(f"UPDATE {schema}.inregistrari_linii SET partener_cui = %s, partener_nume = %s WHERE id = %s", (p_cui, p_nume, princ["id"]))
@@ -1121,7 +1141,8 @@ def documente_justificative(conn, schema):
                         FROM {schema}.facturi f WHERE f.directie = 'primita' AND f.storno_din_id IS NULL
                           AND EXISTS (SELECT 1 FROM {schema}.inregistrari i WHERE i.factura_id = f.id AND i.status = 'validata')
                         ORDER BY f.data_emitere DESC, f.id DESC LIMIT 200""")
-        return [{"factura_id": r["id"], "numar": ((r["serie"] or "") + " " + r["numar"]).strip(), "data": r["data_emitere"].isoformat(),
+        return [{"factura_id": r["id"], "numar": _serie_nr(r["serie"], r["numar"]),   # [17.5-Z17, AC845.1]
+                 "data": r["data_emitere"].isoformat(),
                  "furnizor": r["tert_nume"] or "", "total": float(r["total"])} for r in cur.fetchall()]
 
 
@@ -1167,7 +1188,7 @@ def corectie_documentata(conn, schema, tenant_id, linie_id, user_id, factura_id,
         suma = sum(Decimal(str(x["suma"])) for x in linii if x["cont_debit"] == CONT_FARA_DOCUMENT and x["cont_credit"] == "542")
         cur.execute(f"SELECT {schema}.eticheta_nota(%s) AS e", (orig["id"],))
         et_orig = cur.fetchone()["e"]
-        nr_f = ((f["serie"] or "") + " " + f["numar"]).strip()
+        nr_f = _serie_nr(f["serie"], f["numar"])   # [17.5-Z17, AC845.1] seria o singură dată («INC-2», nu «INC- INC-2»)
         cur.execute(f"""INSERT INTO {schema}.inregistrari (data, descriere, sursa, status, document_ref)
                         VALUES (%s,%s,'banca','ciorna',%s) RETURNING id""",
                     (orig["data"], ("Stornare %s: plata are documentul justificativ %s — %s" % (et_orig, nr_f, motiv))[:200], orig["document_ref"]))

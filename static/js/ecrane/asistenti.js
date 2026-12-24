@@ -115,7 +115,7 @@ function randActor(a, corp, nav) {
         <div class="asi-rol">${rolText} · ${cate(a.nr_firme, "firmă", "firme")}${a.cod_operator ? ` · <span class="asi-cod" title="Codul permanent al operatorului: apare în jurnalul acțiunilor; nu e parolă și nu dă acces">cod ${esc(a.cod_operator)}</span>` : ""}</div>
       </div>
       <div class="asi-actiuni-rand">
-        <button class="buton-mic mig-buton-mic" data-act="edit">Editează</button>
+        <button class="buton-secundar buton-mic mig-buton-mic" data-act="edit">Editează</button>
       </div>
     </div>
     <div class="asi-perms">${perms}</div>

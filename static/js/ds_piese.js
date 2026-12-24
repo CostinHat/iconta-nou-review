@@ -798,7 +798,10 @@ export function listeDSAplica(corp) {
     if (lista.closest("template, [data-fara-piesa], .ds-tabel-cutie, table, .fereastra-antet, .ds-lista, .ds-semnale") || lista.matches(".bara-fixa")) continue;
     // rândurile cu câmpuri (bife, câmpuri de editat) sau cu mai mult de două butoane nu intră în tabel: rămân cum sunt
     if (lista.querySelector("input, select, textarea") || [...lista.children].some((r) => r.querySelectorAll("button").length > 2)) continue;
-    if (lista.querySelector(":scope > .ds-tabel-cutie:not(.ds-tabel-lista), :scope > table")) continue;   // ecranul și-a desenat deja tabelul DS în listă
+    // ecranul și-a desenat deja tabelul în listă — [17.5-Z17, AC941] oriunde în ea: direct, într-o zonă de derulare (`.zona-derulare`, pusă de navigator
+    // sau declarată de ecran cu `data-zona-derulare`) ori într-un rând (Verificări: reconcilierea TVA). Altfel tabelul ajungea rând într-un al doilea
+    // tabel, «Înregistrare», cu capul lui peste rând (Registrul jurnal cu una sau două note) sau cu lista strânsă în jumătatea ferestrei (Verificări)
+    if (lista.querySelector(":scope > .ds-tabel-cutie:not(.ds-tabel-lista), table:not(.ds-tabel-lista-tabel)")) continue;
     let cutie = lista.querySelector(":scope > .ds-tabel-cutie.ds-tabel-lista");
     const straine = [...lista.children].filter((k) => k !== cutie && !k.matches(".ds-tabel-cauta-rand, .ds-tabel-cutie, table, .ecran-nota, .ds-rezumat, .ds-rezumat-detalii, .ds-semnale-sub, .ds-grup-titlu, .stare-goala, h2, h3, h4, .ds-sectiune-titlu, script, style, template") && !k.hidden && k.tagName !== "P");
     if (!straine.length && !cutie) continue;

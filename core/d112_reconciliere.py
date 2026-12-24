@@ -65,7 +65,7 @@ independent, pe aceeași regulă scrisă din lege, nu din `calcul_salariu`.
 LIMITE suplimentare: input partajat gresit (ambele cai citesc acelasi brut gresit) = §8.
 """
 
-from core.pdf_util import diferenta as _dif, bani as _bani   # [Retest 2 pct.2] diferența în cuvinte
+from core.pdf_util import diferenta as _dif   # [Retest 2 pct.2] diferența în cuvinte
 from core import afirmatii as _af  # [P8] blocajul numeste regula
 import calendar as _cal
 from datetime import date as _date
@@ -75,7 +75,7 @@ from core import repo_d112_reconciliere as _repo
 
 class ReconciliereD112(ValueError):
     """Cele doua cai nu se reconciliaza pe contributiile cazului simplu, SAU un angajat emis are
-    date corupte (brut lipsa / sub minimul legal). Poarta angajatul si ambele valori."""
+    date corupte (brut lipsa). Poarta angajatul si ambele valori."""
 
 
 def _q(x):
@@ -113,7 +113,8 @@ def reconciliaza(conn, schema, an, luna, salariati_generator):
     """Recalcul independent al CAS/CASS pe cazul simplu, confruntat cu valorile generatorului.
     NU ridica. Intoarce:
       divergente   - CAS/CASS ale cazului simplu care nu se leaga (bug de contributie);
-      suspecte     - angajat EMIS de generator cu DATE CORUPTE (brut lipsa / sub minimul legal):
+      suspecte     - angajat EMIS de generator cu DATE CORUPTE (brut lipsa; [17.5-Z17, AC953] brutul sub minim la normă întreagă
+                     se reconciliază la baza minimă, ca la timpul parțial):
                      skip-SUSPECT, semnalat (nu tacut) - "null base = eroare pana la proba contrarie";
       reconciliati - ids confruntati COMPLET (CAS+CASS: cazul simplu + facilitatea la minim 1a);
       reconciliati_cas_doar - ids confruntati DOAR pe CAS (sub-caz 1b, tichete de masa; CASS numit-afara);
@@ -178,9 +179,13 @@ def reconciliaza(conn, schema, an, luna, salariati_generator):
             if (da and da > luna_inc) or (di and di < luna_sf) or sid in partiala_ids:
                 sarite.append(sid); continue   # luna nu e intreaga (angajare/incetare/schimbare salariu/suspendare) -> proratare -> afara
             # --- SUB-CAZ 1c-PT (05.08): PART-TIME suprataxare art.146 alin.(5^6) ---
-            if este_pt:
+            # [17.5-Z17, AC953] și NORMĂ ÎNTREAGĂ cu brutul sub minim: CF art.146 alin.(5^6) / art.168 alin.(6^1) cer contribuția la nivelul minim
+            # „în baza unui contract individual de muncă cu normă întreagă sau cu timp parțial” — același nivel de referință (diminuat) al lunii,
+            # recalculat aici independent; statul de plată îl calculează la fel și îl marchează «sub minim». Diferența reală rămâne divergență.
+            sub_minim_intreaga = (not este_pt) and brut < sm
+            if este_pt or sub_minim_intreaga:
                 if are_tichete_masa:
-                    sarite.append(sid); continue   # part-time + tichete = combo ulterior, NEACOPERIT (numit)
+                    sarite.append(sid); continue   # part-time (sau sub minim) + tichete = combo ulterior, NEACOPERIT (numit)
                 # Nivelul minim = salariul minim INTEGRAL (part-time n-are facilitate). Full month + fara CM ->
                 # zile_lucr = nzl -> prag_zile = prag_pt EXACT, fara proratare/pontaj (d112.py:517-520).
                 # Emisul per angajat pe baza RIDICATA: cas_min_pt/cass_min_pt daca s-a aplicat pragul
@@ -228,15 +233,6 @@ def reconciliaza(conn, schema, an, luna, salariati_generator):
                         divergente.append({"salariat": sid, "cine": cine, "camp": camp,
                                            "generator": got, "cale2": exp[camp], "diferenta": got - exp[camp]})
                 continue
-            # --- SKIP-SUSPECT: sub minimul legal pentru angajat full-time luna intreaga ---
-            if brut < sm:
-                suspecte.append(dict(_af.afirmatie(
-                    "neconformitate", "d112",
-                    "salariul brut %s e sub salariul minim %s, deși angajatul lucrează cu normă întreagă "
-                    "toată luna - datele sunt probabil greșite" % (_bani(_q(brut), "lei"), _bani(_q(sm), "lei")),
-                    unde="salariatul %s" % cine, regula="brut_sub_salariul_minim"),
-                    salariat=sid, cine=cine))
-                continue
             # --- SUB-CAZ 1b (05.08): angajat PESTE MINIM cu TICHETE DE MASA -> CAS reconciliabil, CASS numit-afara ---
             if are_tichete_masa:
                 exp_cas = _q(realizat * cota_cas)   # tichetele de masa NU ating baza CAS (salarizare.py)
@@ -261,7 +257,7 @@ def reconciliaza(conn, schema, an, luna, salariati_generator):
 
 def verifica_reconciliere(conn, schema, an, luna, salariati_generator):
     """POARTA (hard-block): ridica ReconciliereD112 daca (a) CAS/CASS ale cazului simplu diverg, SAU
-    (b) un angajat emis are DATE CORUPTE (brut lipsa / sub minim) - skip-suspect, semnalat nu tacut.
+    (b) un angajat emis are DATE CORUPTE (brut lipsa) - skip-suspect, semnalat nu tacut.
     Numeste angajatul si AMBELE valori. NU repara tacit (tipar DECIZII 05.08)."""
     rap = reconciliaza(conn, schema, an, luna, salariati_generator)
     parti = []

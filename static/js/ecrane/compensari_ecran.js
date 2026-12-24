@@ -1,4 +1,4 @@
-import { insereazaFragmentUnic, urmaresteCompletarea } from "../ds_piese.js?v=fb29c24463";
+import { insereazaFragmentUnic, urmaresteCompletarea } from "../ds_piese.js?v=7b530358a6";
 // [lotul 10, deficiența 428, decizia Costin 20.10.2026 „Construiesc acum”] Compensarea creanțelor și datoriilor reciproce cu același
 // partener: „tabelă de compensări (factura emisă ↔ factura primită, suma, data) și ecran; fiecare compensare stinge cele două facturi și
 // mută TVA-ul prin același punct ca banca și casa.” Temeiul: Codul civil art.1616 (până la concurența celei mai mici datorii), HG 685/1999

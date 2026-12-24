@@ -196,6 +196,37 @@ def separa_inainte_de_preluare(lipsa, urmarit, preluare):
         return rest
     return _imparte(lipsa), _imparte(urmarit), inainte
 
+def separa_inainte_de_evidenta(conn_schema, schema, vector, lipsa, urmarit):
+    """[17.5-Z17, AC951] (lipsa, urmarit, inainte) — D300, D394, D406, D390 și D301 (`rulaje_preluate.DIN_OPERATII`) pe o perioadă încheiată până la
+    data soldurilor de preluare nu sunt restanțe: evidența perioadei e în programul vechi, iar generarea lor se refuză (`declaratii_api.genereaza`).
+    Stau cu cele „înainte de preluare”, marcabile „depusă în afara iConta.eu”. Aceeași regulă ca generarea (`rulaje_preluate.perioada_preluata`)."""
+    import datetime as _dt
+    from psycopg2.extras import RealDictCursor
+    from core import bilant_api as _ba, declaratii_api as _da, rulaje_preluate as _rp
+    from core.pdf_util import data_ro
+    candidati = [e for e in lipsa + urmarit if str(e.get("tip") or "").lower() in _rp.DIN_OPERATII and e.get("luna")]
+    if not candidati:
+        return lipsa, urmarit, []
+    with conn_schema.cursor(cursor_factory=RealDictCursor) as cur:
+        ref = _ba.data_soldurilor(cur, schema)
+        if ref is None:
+            return lipsa, urmarit, []
+        mutate = set()
+        for e in candidati:
+            tip = str(e["tip"]).lower()
+            luni = _rp.LUNI_PERIOADA.get(_da.periodicitate_firma(tip, vector), 1)
+            if e["luna"] < luni:
+                continue
+            de_la, pana_la = _rp.fereastra_perioadei(e["an"], e["luna"], luni)
+            if pana_la - _dt.timedelta(days=1) <= ref:
+                lipsa_ = _rp.perioada_preluata(cur, schema, de_la, pana_la)
+                if lipsa_ and lipsa_["intreaga"]:
+                    mutate.add(id(e))
+    motiv = "evidența perioadei e în programul vechi (soldurile de preluare la %s)" % data_ro(ref)
+    inainte = [dict(e, motiv=e.get("motiv") or motiv) for e in lipsa + urmarit if id(e) in mutate]
+    return [e for e in lipsa if id(e) not in mutate], [e for e in urmarit if id(e) not in mutate], inainte
+
+
 #: [17.5-F154, AC330] categoriile obligațiilor reconciliate, în ordinea în care se arată
 CATEGORII_DATORATE = (("depusa", "depusă la termen"), ("depusa_cu_intarziere", "depusă după termen"), ("restanta", "restanță"),
                       ("de_urmarit", "de urmărit"), ("in_termen", "în termen"))
@@ -1299,6 +1330,8 @@ def evalueaza_firma(conn_schema, conn_public, tenant_id, schema, azi=None, *, cu
         _fp = _rfp.fapte_preluare(_cur_p)
     preluare = _lp.din_fapte(_fp, _creat_la)
     lipsa, urmarit, inainte_de_preluare = separa_inainte_de_preluare(lipsa, urmarit, preluare)
+    lipsa, urmarit, _din_vechi = separa_inainte_de_evidenta(conn_schema, schema, vector, lipsa, urmarit)   # [17.5-Z17, AC951]
+    inainte_de_preluare += _din_vechi
     neclar, _neclar_inainte = separa_neclar_inainte_de_preluare(neclar, preluare)   # [retest 08.10 pct.8]
     inainte_de_preluare += _neclar_inainte
     with conn_public.cursor() as _cur_e:

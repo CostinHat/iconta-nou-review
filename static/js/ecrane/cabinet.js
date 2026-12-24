@@ -6,11 +6,11 @@ import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=5f072d24c2";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme } from "./firme.js?v=eec36bbd92";
+import { randeazaListaFirme } from "./firme.js?v=d32d1b612c";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
 import { ecranOperatiuni } from "./operatiuni_ecran.js?v=98e34f5eb2";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
-import { tabelDS } from "../ds_piese.js?v=fb29c24463";   // [17.5-F6] lista firmelor fiecărui card de consultanță
-import { randeazaMigrare } from "./migrare.js?v=666638f094";
+import { tabelDS } from "../ds_piese.js?v=7b530358a6";   // [17.5-F6] lista firmelor fiecărui card de consultanță
+import { randeazaMigrare } from "./migrare.js?v=f1b408d90e";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
 import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=9c44693285"; // [p17_activitate]
 import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=751930ad7f";   // [17.5-L2, J1] jurnalul acțiunilor
@@ -21,7 +21,7 @@ import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
 import { randeazaTermene, etichetaZile } from "./termene.js?v=d486fea74d";
 import { randeazaValidat, titluCardCoada, noteDeValidatInCoada } from "./validat.js?v=c634aa6864";
 import { randeazaSupervizor } from "./supervizor.js?v=1e447c47be"; // [supervizor] rulare LA CERERE
-import { randeazaAsistenti } from "./asistenti.js?v=69951202e6";
+import { randeazaAsistenti } from "./asistenti.js?v=c9c1edcd22";
 import { randeazaCapacitate } from "./capacitate.js?v=696bc88a86"; // [p71_capacitate]
 import { randeazaTipare } from "./tipare.js?v=6ceb0b2ba6"; // [p72_tipare]
 

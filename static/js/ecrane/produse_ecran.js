@@ -4,7 +4,7 @@
 // (PUT /produse/{id}, consemnat în `produse_cota_jurnal`); [471] articolele din stoc fără produs vin cu cota propusă (NIR / potrivire).
 // Apelare: randeazaProduse(corp, nav, tenantId, { inapoi })
 import { api, semnAjutor, semnAjutorGrup, ultimaCerere, arataMesaj, confirmaCaseta, esc, bani, focusFaraSalt, eroareCamp, curataEroriCamp, arataRefuzul, cereCompletate } from "../api.js?v=3a4bdf5ed0";  /* cap6_catch_v1b + investigatie_identitate_v1 */
-import { meniuActiuni } from "../ds_piese.js?v=fb29c24463";
+import { meniuActiuni } from "../ds_piese.js?v=7b530358a6";
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [lotul 12, 471] propunerea automată a cotei, numai cu dreptul ei */
 
 const SVG_BACK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
@@ -25,7 +25,7 @@ export async function randeazaProduse(corp, nav, tenantId, opt = {}) {
   } catch (e) {
     /* [B7 fix] load esuat: NU referi 'zona' (nedeclarata aici -> ReferenceError) si NU continua la
        randarea listei goale (parea reusit). Stare-goala cap.6 (gol + cauza + iesire), apoi return. */
-    corp.innerHTML = `<div class="stare-goala">Nu s-au putut încărca produsele${e && e.mesaj ? " (" + esc(e.mesaj) + ")" : ""}. <button class="buton-mic" id="pr-reincarca">Reîncearcă</button></div>`;
+    corp.innerHTML = `<div class="stare-goala">Nu s-au putut încărca produsele${e && e.mesaj ? " (" + esc(e.mesaj) + ")" : ""}. <button class="buton-secundar buton-mic" id="pr-reincarca">Reîncearcă</button></div>`;
     const _rb = corp.querySelector("#pr-reincarca");
     if (_rb) _rb.addEventListener("click", () => randeazaProduse(corp, nav, tenantId, opt));
     return;

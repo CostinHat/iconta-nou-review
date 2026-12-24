@@ -177,10 +177,12 @@ def avertisment(cur, schema, an, cititor):
 # (regula ferestrei de mai sus: rulajele preluate sunt un singur cumul, nu se împart pe luni). Deci: bilanțul și D101 (anul întreg) și
 # D100 pe profit (cumulat de la 01.01) folosesc rulajele importate; D100 micro pe un trimestru care începe după 1 ianuarie nu le poate
 # folosi și rămâne refuzat — venitul lunilor dinaintea preluării nu se poate separa de al celorlalte luni din cumul.
-def lipsa_in_fereastra(cur, schema, de_la, pana_la):
+def lipsa_in_fereastra(cur, schema, de_la, pana_la, cu_rulaje=True):
     """None când evidența (notele din iConta.eu plus rulajele preluate care intră în fereastră) acoperă fereastra [de_la, pana_la);
     altfel {"ref": data preluării, "de_la": prima zi lipsă, "pana_la": ultima zi lipsă, "cu_import": balanța de deschidere a adus rulajele
-    anului preluării}. Zilele dinaintea înființării firmei nu lipsesc (nu există). `cur` = RealDictCursor."""
+    anului preluării}. Zilele dinaintea înființării firmei nu lipsesc (nu există). `cur` = RealDictCursor.
+    [17.5-Z17, AC951] `cu_rulaje=False`: rulajele importate nu acoperă nimic (declarațiile din operații — facturi, jurnale, SAF-T — nu se
+    pot face din rulajele conturilor)."""
     from core import bilant_api as _ba
     ref = _ba.data_soldurilor(cur, schema)
     if ref is None:
@@ -190,7 +192,7 @@ def lipsa_in_fereastra(cur, schema, de_la, pana_la):
     ultima = min(ref, pana_la - _dt.timedelta(days=1))
     if prima > ultima:
         return None
-    cu_import = are_rulaje(cur, schema, ref.year)
+    cu_import = are_rulaje(cur, schema, ref.year) if cu_rulaje else False
     if cu_import and de_la <= _dt.date(ref.year, 1, 1) and ref < pana_la:
         return None          # fereastra cuprinde întreg intervalul preluat [01.01, ref]: rulajele importate intră în calcul
     return {"ref": ref, "de_la": prima, "pana_la": ultima, "cu_import": cu_import}
@@ -225,3 +227,51 @@ def refuza_fereastra(cur, schema, de_la, pana_la, ce):
     if lipsa:
         # ecranul „Import date › Solduri inițiale” își are butonul lângă refuz (`ecran_destinatie.ECRANE.import_solduri`) când importul ajută
         raise RefuzGenerare(text_lipsa(lipsa, ce), ecran="import_solduri" if not lipsa["cu_import"] and lipsa["de_la"].year == lipsa["ref"].year else None)
+
+
+#: [17.5-Z17, AC951] declarațiile de perioadă făcute din operațiile firmei (facturi, jurnalele de TVA, SAF-T, achizițiile intracomunitare):
+#: pentru o perioadă dinaintea evidenței în iConta.eu ar ieși pe zero, valide, gata de depus. D112, D100 și D101 își au regula lor.
+DIN_OPERATII = ("d300", "d394", "d406", "d390", "d301")
+#: luni pe perioadă, după periodicitatea efectivă a declarației
+LUNI_PERIOADA = {"lunar": 1, "trimestrial": 3, "semestrial": 6, "anual": 12}
+
+
+def fereastra_perioadei(an, luna_sfarsit, luni):
+    """Perioada de `luni` luni care se încheie cu luna `luna_sfarsit` din `an` -> (prima zi, ziua de după ultima)."""
+    inceput = _dt.date(an, luna_sfarsit - luni + 1, 1)
+    sfarsit = _dt.date(an + 1, 1, 1) if luna_sfarsit == 12 else _dt.date(an, luna_sfarsit + 1, 1)
+    return inceput, sfarsit
+
+
+def perioada_preluata(cur, schema, de_la, pana_la):
+    """[17.5-Z17, AC951] Perioada [de_la, pana_la) a unei declarații din operații, față de data soldurilor de preluare (`lipsa_in_fereastra`, fără
+    rulaje) -> None (perioada e în evidență), {"intreaga": True, ...} (încheiată până la data preluării) sau {"intreaga": False, ...} (în parte).
+    Regula cere soldurile de preluare datate (`solduri_initiale.data_referinta`): o firmă fără ele n-are „data soldurilor de preluare”, iar
+    operațiile scrise de contabil pe orice lună ajung în declarație ca până acum."""
+    cur.execute(f"SELECT max(data_referinta) AS d FROM {schema}.solduri_initiale")
+    r = cur.fetchone()
+    if (r["d"] if isinstance(r, dict) else r[0]) is None:
+        return None
+    lipsa = lipsa_in_fereastra(cur, schema, de_la, pana_la, cu_rulaje=False)
+    if not lipsa:
+        return None
+    return dict(lipsa, intreaga=lipsa["pana_la"] >= pana_la - _dt.timedelta(days=1))
+
+
+def acoperire_declaratie(cur, schema, de_la, pana_la, ce):
+    """[17.5-Z17, AC951] Declarația `ce` (ex. „D300 pe 09/2026”) din operații: refuz (`RefuzGenerare`, cu data și motivul) când perioada s-a încheiat
+    până la data soldurilor de preluare — evidența ei e în programul vechi; avertismentul zilelor lipsă când perioada e acoperită numai în parte
+    (-> text); None când perioada e în evidență. Nu cere importul rulajelor: rulajele conturilor nu fac aceste declarații."""
+    from core.erori import RefuzGenerare
+    from core.pdf_util import data_ro
+    lipsa = perioada_preluata(cur, schema, de_la, pana_la)
+    if not lipsa:
+        return None
+    ref = data_ro(lipsa["ref"])
+    if lipsa["intreaga"]:
+        raise RefuzGenerare("%s nu se generează din iConta.eu: perioada s-a încheiat până la data soldurilor de preluare (%s), deci evidența ei "
+                            "e în programul vechi, nu în iConta.eu, iar declarația ar ieși pe zero. Depune-o din evidența programului vechi; din "
+                            "iConta.eu se depun perioadele de după %s." % (ce, ref, ref))
+    return ("%s: zilele de la %s până la %s sunt dinaintea preluării firmei în iConta.eu (soldurile de preluare la %s), deci operațiunile lor "
+            "nu sunt în declarație. Adaugă-le din evidența programului vechi înainte de depunere." % (ce, data_ro(lipsa["de_la"]),
+                                                                                                  data_ro(lipsa["pana_la"]), ref))

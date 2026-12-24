@@ -1,7 +1,7 @@
 // firme.js — lista de firme a cabinetului (parte din desktop, NU fereastră).
 // Click pe o firmă -> aceea se deschide central (fereastra firmei + "În lucru").
 
-import { urmaresteCompletarea, tabelDS, insereazaFragmentUnic, semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica, semnalHtml, legaSemnale, tabelDSHtml } from "../ds_piese.js?v=fb29c24463";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
+import { urmaresteCompletarea, tabelDS, insereazaFragmentUnic, semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica, semnalHtml, legaSemnale, tabelDSHtml } from "../ds_piese.js?v=7b530358a6";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
 import { api, textScurt, dataRo, arataMesaj, aduInVedere, confirmaCaseta, deschideLupa, bani, esc, CULORI_CARD, pct, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, cereBlob, dataIso, numarCuSerie, cantitate, stocLaAlegere, pretUnitar, ALEGE, alegeDacaLipseste, selectDaNu, daNu, cereAlegerile, focusFaraSalt, cate, dupaNumar, refuzPeRand, stareNota, pasNota, refuzuriInterne, TEXT_NOTA_INTERNA, atributeInactiv, micsoreazaImaginea } from "../api.js?v=3a4bdf5ed0";  /* msg_conventie_fe_v1 + generalizare_zi_v1 */
 import { htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul pe salariați și pe mijloace fixe
 import { dupaGenerare, butonGenerat, butonDeGenerat, noteGenerate } from "../api.js?v=3a4bdf5ed0";  /* [8c] după generarea unei note — DS cap.6 v2.98 */
@@ -80,11 +80,11 @@ import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] �
 import { ecranBorderou } from "./borderou_ecran.js?v=49b400e0ca";   /* [lotul 11, 450 / pct.23] borderoul de achiziție, lângă NIR */
 import { ecranEtransport } from "./etransport_ecran.js?v=30e8ce6cad";
 import { cnpCorect } from "./tari_partener.js?v=e18eadcd15";   // [17.5-Z1] CNP-ul, regula unică
-import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=666638f094";  // [p96_import_firma] + [Q4] import in masa
+import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=f1b408d90e";  // [p96_import_firma] + [Q4] import in masa
 import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
 import { declaratiiPerFirma } from "./declaratii.js?v=3bc377b3ec";  // [decl_firma_v1]
 import { CULORI as CULORI_VERDICT, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=f12d5e8db3";  // renderer unic verdict control fiscal (DS cap.20)
-import { randeazaProduse } from "./produse_ecran.js?v=f08d8dedff";  // [produse_firma_v1]
+import { randeazaProduse } from "./produse_ecran.js?v=cf782841f6";  // [produse_firma_v1]
 import { ecranMagazin } from "./woo_ecran.js?v=32953b7ad4";  // [wc_extras_v1]
 import { randeazaDateFirma } from "./date_firma.js?v=6e628cd09a";  // [date_firma_v1]
 import { ecranMijloace } from "./mijloace_ecran.js?v=8b9b2c9095";  // [ecran_mf_v1]
@@ -5818,6 +5818,9 @@ const EXPLICATII_BK = {
   partial: { atentie: false, titlu: "Potrivire parțială", sg: "potrivire parțială", pl: "potriviri parțiale", text: "suma liniei nu acoperă exact facturile găsite: în detaliu e ce se stinge." },
   nota_propusa: { atentie: false, titlu: "Operațiune a băncii", sg: "operațiune a băncii", pl: "operațiuni ale băncii",
     text: "linia e recunoscută din descriere (comision, dobândă, TVA …): se contează pe nota propusă, fără factură." },
+  // [17.5-Z17, AC861.1] suma liniei are deja o notă în evidență: «Contează» refuză, ca să nu se dubleze suma
+  nota_existenta: { atentie: true, titlu: "Notă existentă", sg: "linie cu notă existentă", pl: "linii cu notă existentă",
+    text: "suma liniei are deja o notă în evidență (Operațiuni speciale sau nota manuală): asociaz-o cu „Asociază nota existentă”, din detaliul liniei, în loc să o contezi a doua oară." },
   nevalidata: { atentie: false, titlu: "Contată, notă nevalidată", sg: "contată, notă nevalidată", pl: "contate, note nevalidate", text: "nota liniei intră în evidență după validare (Registru jurnal)." },
 };
 const STARI_BK = [["", "Toate liniile"], ["de_lucru", "De contat"], ["contat", "Contate"], ["ignorat", "Puse deoparte"]];
@@ -5873,7 +5876,8 @@ async function ecranBanca(corp, nav, t) {
       ? { fel: "contat", text: `Contată · ${stareNotaCasa(ns, t)}${ns.nevalidate > 1 ? ` (${cate(ns.nevalidate, "notă", "note")})` : ""}`, culoare: "var(--galben-text)", semne: [{ fel: "nevalidata", text: "notă nevalidată" }] }
       : { fel: "contat", text: "Contat ✓", culoare: "var(--gri)", semne: [] };
     const inc = (l.alocari || {}).incredere;
-    const semnInc = inc === "de_verificat" ? [{ fel: "de_verificat", text: "de verificat" }] : inc ? [{ fel: "incredere", text: inc === "sigur" ? "sigur" : "probabil" }] : [];
+    const semnInc = [...(inc === "de_verificat" ? [{ fel: "de_verificat", text: "de verificat" }] : inc ? [{ fel: "incredere", text: inc === "sigur" ? "sigur" : "probabil" }] : []),
+      ...((l.note_existente || []).length ? [{ fel: "nota_existenta", text: "notă existentă" }] : [])];   // [17.5-Z17, AC861.1] rândul arată că nota există
     const m = (l.alocari || {}).status_match;
     if (m === "verde") return { fel: "de_lucru", text: "Potrivire exactă", culoare: CUL.verde, semne: semnInc };
     if (m === "galben") return { fel: "de_lucru", text: "Parțial", culoare: "var(--galben-text)", semne: [{ fel: "partial", text: "parțial" }, ...semnInc] };
@@ -6254,13 +6258,48 @@ async function ecranBanca(corp, nav, t) {
     } catch { if (!actuala()) return; arataMesaj(zonaLista, "Nu s-au putut încărca liniile.", "eroare"); }
   }
 
-  async function conteaza(id, alocari, ales, buton) {
+  async function conteaza(id, alocari, ales, buton, notaNoua) {
     zonaMesaj.innerHTML = "";
     try {
-      const r = await api.post(`/tenants/${t.id}/banca/reconciliere/${id}/conteaza`, alocari ? { alocari } : ales ? { cont: ales.cont, partener: ales.partener } : {});
+      const corpC = alocari ? { alocari } : ales ? { cont: ales.cont, partener: ales.partener } : {};
+      if (notaNoua) corpC.nota_noua = true;   // [17.5-Z17, AC861.1] contabilul a confirmat că e altă operațiune decât nota existentă
+      const r = await api.post(`/tenants/${t.id}/banca/reconciliere/${id}/conteaza`, corpC);
       arataMesaj(zonaMesaj, mesajContareBanca(r, ceLinie(liniiAfisate.find((x) => x.id === id))), "ok");
       incarca();
-    } catch (e) { if (buton) refuzPeRand(buton, e.mesaj || "Eroare la contare"); else arataMesaj(zonaMesaj, e.mesaj || "Eroare la contare", "eroare"); }
+    } catch (e) {
+      // [17.5-Z17, AC861.1] refuzul «există deja o notă pentru sumă» stă pe rândul liniei, sub «Contează», cu cele două ieșiri lângă el
+      const l = liniiAfisate.find((x) => x.id === id);
+      const notaExistenta = !alocari && !notaNoua && l && (l.note_existente || []).length;
+      const loc = buton || (notaExistenta ? zonaLista.querySelector(`[data-cont="${CSS.escape(String(id))}"]`) : null);
+      if (loc) refuzPeRand(loc, e.mesaj || "Eroare la contare"); else arataMesaj(zonaMesaj, e.mesaj || "Eroare la contare", "eroare");
+      if (notaExistenta && loc) actiuniNotaExistenta(l, ales, loc);
+    }
+  }
+  // [17.5-Z17, AC861.1] lângă refuzul «există deja o notă pentru sumă»: cele două ieșiri ale contabilului — asocierea notei existente (fără a
+  // doua notă) sau confirmarea că e altă operațiune, care scrie nota (`nota_noua`)
+  function actiuniNotaExistenta(l, ales, buton) {
+    const refuz = [buton.nextElementSibling, ...(buton.closest("td, .pf-frand") || document).querySelectorAll(".msg-refuz-rand")].find((x) => x && x.classList.contains("msg-refuz-rand"));
+    if (!refuz) return;
+    const c = l.note_existente, oNota = c.length === 1;
+    const p = document.createElement("p");
+    p.className = "pf-frand-sub bk-nota-existenta";
+    p.innerHTML = `<button type="button" class="buton-secundar" data-nx-asociaza${oNota ? ' data-actiune="POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/conteaza"' : ' aria-expanded="false" data-fara-actiune="deschide alegerea notei; confirmarea poartă acțiunea"'}>Asociază nota existentă</button>
+      <button type="button" class="buton-secundar" data-nx-noua data-actiune="POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/conteaza">E altă operațiune, scrie nota</button>`;
+    refuz.insertAdjacentElement("afterend", p);
+    p.querySelector("[data-nx-asociaza]").addEventListener("click", async (ev) => {
+      if (oNota) {
+        try {
+          const r = await api.post(`/tenants/${t.id}/banca/reconciliere/${l.id}/conteaza`, { nota_existenta_id: Number(c[0].id) });
+          arataMesaj(zonaMesaj, `${ceLinie(l)}${r.mesaj}`, "ok"); incarca();
+        } catch (er) { refuzPeRand(ev.currentTarget, er.mesaj || "Asocierea nu s-a făcut."); }
+        return;
+      }
+      const k = String(l.id), det = zonaLista.querySelector(`#bk-det-${CSS.escape(k)}`), z = zonaLista.querySelector(`#bk-asociaza-${CSS.escape(k)}`);
+      if (det) { deschise.add(k); det.hidden = false; }
+      if (z) { z.hidden = false; const r0 = z.querySelector("input[type=radio]"); if (r0) focusFaraSalt(r0); }
+      ev.currentTarget.setAttribute("aria-expanded", "true");
+    });
+    p.querySelector("[data-nx-noua]").addEventListener("click", () => conteaza(l.id, null, ales, buton, true));
   }
 
   // [lotul 12, C121] extrasul altui cont decât al firmei: serverul nu scrie nimic și întreabă (`cere_confirmare`); importul se reia numai

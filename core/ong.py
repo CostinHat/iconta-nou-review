@@ -22,6 +22,11 @@ B = Decimal("0.01")
 CONT_VENIT = {"cotizatie": "731", "contributie": "731", "donatie": "733",
               "sponsorizare": "733", "financiar": "734", "fonduri": "736",
               "ocazional": "737", "alte": "7388", "redirectionare_230": "7388"}
+#: [17.5-Z17, AC860.1] denumirea venitului în explicația notei, ca în lista «Fel venit» din Operațiuni ONG (static/js/ecrane/operatiuni_ecran.js),
+#: nu cheia internă; felurile din afara listei poartă numele contului lor din OMFP 3103/2017 (anaf_surse/omfp_3103_2017.txt, grupa 73)
+DENUMIRE_VENIT = {"cotizatie": "Cotizație", "contributie": "Contribuție", "donatie": "Donație", "sponsorizare": "Sponsorizare primită",
+                  "financiar": "Financiar", "redirectionare_230": "Sume redirecționate prin formularul 230",
+                  "fonduri": "Subvenții de exploatare", "ocazional": "Acțiuni ocazionale", "alte": "Alte venituri"}
 #: [AC860] temeiul venitului afișat lângă notă (sumele 230 sunt neimpozabile)
 TEMEI_VENIT = {"redirectionare_230": ("Sumele redirecționate prin formularul 230 din impozitul pe venit al persoanelor fizice sunt venituri "
                                       "neimpozabile (CF art. 15 alin. (2) lit. o)); se înregistrează în 7388 «Alte venituri din activitățile "

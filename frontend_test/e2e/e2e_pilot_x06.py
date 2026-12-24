@@ -34,7 +34,10 @@ DOVEZI = os.path.join(RAD, "docs", "dovezi", "17_1")
 # [17.5-T] actualizat la [17.5-Z14, AC378] cardul «Audit» (partidă dublă, ultimul din «Termene», static/js/ecrane/firme.js, cheia «audit»): copia Z3 a
 # oracolului (docs/dovezi/17_5_Z14/x06_pasi.json) — a.1 = 40 de carduri la F1, a.16 = Control fiscal, Bilanț anual, Audit; restul aserțiunilor neschimbate;
 # copia K63 rămâne dovada publicării ei
-PASI_X06 = os.path.join(RAD, "docs", "dovezi", "17_5_Z16", "x06_pasi.json")
+# [17.5-T] actualizat la [17.5-Z4, AC720] cardul «Operațiuni speciale» și la partida simplă, după «Mijloace fixe» (static/js/ecrane/firme.js:632, regim «ambele»):
+# copia Z17 a oracolului (docs/dovezi/17_5_Z17/x06_pasi.json) — e.1 = 28 de carduri la F4, e.8 = Salariați, Mijloace fixe, Operațiuni speciale, iar e.5 nu mai
+# numără #fa-operatiuni printre cardurile absente la F4; restul aserțiunilor neschimbate; copia Z16 rămâne dovada publicării ei
+PASI_X06 = os.path.join(RAD, "docs", "dovezi", "17_5_Z17", "x06_pasi.json")
 ADMIN = "dovada.71507@sesiuneab.test"
 DEFICIENTE_PROBATE = ("788", "790")   # numerele dovedite de test (praguri_17_1.txt: „numere: 788, 790”); core/test_deficiente.py::plasa_e2e citește tuplul ca literal
 
@@ -50,7 +53,7 @@ HARTA = {
     "b": ("17.1", "X06 (2): clic pe „Contabilitate” îl deschide"),
     "c": ("17.1", "X06 (2): al doilea clic îl pliază"),
     "d": ("17.1", "X06 (2): starea nu se reține după reîncărcare"),
-    "e": ("17.1", "X06 (3): F4 PFA, 7 grupuri, 27 de carduri, ordinea cardurilor"),
+    "e": ("17.1", "X06 (3): F4 PFA, 7 grupuri, 28 de carduri, ordinea cardurilor"),   # [17.5-T] actualizat la [17.5-Z4, AC720] (static/js/ecrane/firme.js:632)
     "f": ("17.1", "X06 (5): meniul „Firme” are o singură intrare spre Migrare cabinet"),
     "g": ("17.1, 788", "X06 (5)+(6): „Firme existente” fără „Import în masă (CSV)”, lista este zona de derulare, fereastra fixă"),
     "h": ("17.1", "X06 (2): aceeași firmă redeschisă după „←”, fără reîncărcare, păstrează „Contabilitate” deschis"),

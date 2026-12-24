@@ -1,4 +1,4 @@
-import { insereazaFragmentUnic } from "../ds_piese.js?v=fb29c24463";
+import { insereazaFragmentUnic } from "../ds_piese.js?v=7b530358a6";
 // raporteaza.js — cardul Raporteaza (perspectiva utilizatorului care proceseaza).
 // Trimite o observatie catre Admin iConta; vede firul cu raspunsuri; bec rosu = raspunsuri necitite.
 // Strat 2 (text + fir). Imagini: strat 3.

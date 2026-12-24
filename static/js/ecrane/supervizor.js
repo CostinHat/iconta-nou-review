@@ -19,7 +19,7 @@
 
 import { api, esc, dupaNumar, dataRo, semnAjutor } from "../api.js?v=3a4bdf5ed0";
 import { randA as randConstatare } from "./control_verdict.js?v=f12d5e8db3";
-import { semnalHtml, legaSemnale } from "../ds_piese.js?v=fb29c24463";   // [15.1-E3] semnale pe rând
+import { semnalHtml, legaSemnale } from "../ds_piese.js?v=7b530358a6";   // [15.1-E3] semnale pe rând
 
 function perioada(r) {
   return dataRo(new Date(r.an, r.luna - 1, 1), "luna_an_numeric");   // DS cap.4: „10/2026”, din formatorul unic

@@ -1,4 +1,4 @@
-import { insereazaFragmentUnic } from "../ds_piese.js?v=fb29c24463";
+import { insereazaFragmentUnic } from "../ds_piese.js?v=7b530358a6";
 // migrare.js  // [p127_mig_loading] — Migrare cabinet  // [p86_fara_intro]  // [p85_fix]: meniu de operațiuni (straturi) + wizard per strat.
 // Strat 1 (Firme) e funcțional: import ANAF -> decizie de finalizare (gata / mai am + notă).
 // Restul straturilor: placeholder până le construim. Starea fiecăruia vine din /migrare/status.
@@ -101,7 +101,7 @@ async function _existaPas(corp, firma, strat, nav = null) {
           an = z.getFullYear(); luna = z.getMonth() + 1;
         }
       } catch { /* fără dată citită: luna de lucru */ }
-      const { deschideBalanta } = await import("./firme.js?v=eec36bbd92");
+      const { deschideBalanta } = await import("./firme.js?v=d32d1b612c");
       await deschideBalanta(nav, firma.tenant_id, an, luna);
     });
     el.append(" ", b);
@@ -175,9 +175,11 @@ function _cuFirmaConfirmata(zona, date, continua) {
   if (!_firmaDifera(date)) { continua(); return; }
   _confirmaInLoculButonului(zona, esc(date.firma_fisier.intrebare), "Da, sunt ale acestei firme", continua);
 }
+// [17.5-Z17, AC950] confirmarea arată, înaintea întrebării, textul serverului (`avertisment_inlocuire`: ce există și ce aduce fișierul, cu totalurile
+// vechi și noi), la toate importurile care îl au: contabilul vede ce înlocuiește în momentul în care confirmă
 function _confirmaInlocuirea(zona, date, textOk, salveaza, intrebare) {
   if (!date.avertisment_inlocuire) { salveaza(false); return; }
-  _confirmaInLoculButonului(zona, esc(intrebare), textOk, () => salveaza(true));
+  _confirmaInLoculButonului(zona, `${esc(date.avertisment_inlocuire)} ${esc(intrebare)}`, textOk, () => salveaza(true));
 }
 function _inlocuire409(e, inlocuieste, zona, textOk, salveaza) {
   if (!(e && e.cod === 409 && !inlocuieste)) return false;
@@ -1225,6 +1227,7 @@ function importSolduriFirma(corp, nav, firma, app = null) {   // [270] `app` = a
   corp.innerHTML = `
     <h2 class="pf-titlu">${esc(nav.titluCurent ? nav.titluCurent() : "")} <span class="semne-ajutor">${semnAjutorGrup(["F084", "F267"], (nav.titluCurent ? nav.titluCurent() : "Migrare"))}</span></h2>
     <p class="mig-intro"><b>${esc(firma.nume)}</b> · Încarcă balanța de deschidere (cont · denumire · sold debitor · sold creditor) sau balanța de verificare exportată din programul vechi.</p>
+    <p class="ecran-nota" id="mig-nota-117">Dacă ai deja note pe contul 117 scrise înainte de înlocuire, verifică-le: rezultatul reportat s-ar dubla.</p>
     <div id="mig-carduri"></div>
     ${_exportHTML(app, "solduri") || `<button type="button" class="buton-secundar mig-model" id="mig-model">Descarcă model (CSV)</button>`}
     <div class="mig-drop mig-drop-pasiv" id="mig-drop">

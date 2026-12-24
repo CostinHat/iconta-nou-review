@@ -772,6 +772,13 @@ def calcul_d112(prof, salariati, an, luna):
         asigexc = 0
         if bool(s.get("scutit")) and _d112int(s.get("motiv_exceptare")) in (1, 2, 3, 4, 5):  # d112_motivexc_v1
             asigexc = 1
+        if pt_ap and not s.get("part_time"):
+            # [17.5-Z17, AC953] același tratament ca statul de plată (semnul «sub minim», `stat_plata_api`): normă întreagă cu salariul de bază sub
+            # minim = contribuțiile la baza minimă (CF art.146 alin.(5^6), art.168 alin.(6^1)); declarația se generează, cu avertismentul
+            av.append("D112 %02d/%d: %s %s are normă întreagă cu salariul de bază %s sub salariul minim: CAS și CASS se declară la baza minimă "
+                      "(%s), diferența o plătește angajatorul. Salariul din contract e sub minim: verifică-l înainte de depunere."
+                      % (luna, an, _nume_s, str(s.get("prenume") or "").strip(), bani(_d112int(s.get("brut_contractual", s.get("brut"))), "lei"),
+                         bani(_d112int(s.get("baza_minim_pt")), "lei")))
         if pt_ap:
             b4_5p = b4_7p = _d112int(s.get("baza_minim_pt"))
             b4_6p = _d112int(s.get("cass_min_pt"))

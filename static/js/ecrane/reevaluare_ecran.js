@@ -1,4 +1,4 @@
-import { insereazaFragmentUnic } from "../ds_piese.js?v=fb29c24463";
+import { insereazaFragmentUnic } from "../ds_piese.js?v=7b530358a6";
 // [lotul 10, deficiența 429, comanda Costin 10.1 pct.8] Reevaluarea lunară în valută, PROPUSĂ de aplicație: „La închiderea lunii,
 // aplicația propune singură creanțele și datoriile în valută neîncasate (pe factură), disponibilitățile în valută, cursul din evidență,
 // cursul BNR din ultima zi bancară și diferența pe 665/765; contabilul verifică și generează nota.” Temeiul: OMFP 1802/2014 pct.325

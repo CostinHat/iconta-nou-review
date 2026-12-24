@@ -8,7 +8,7 @@
 // Apelare: randeazaDateFirma(corp, nav, tenantId, { inapoi })
 import { api, semnAjutor, arataMesaj, esc, eroareCamp, curataEroriCamp, dataRo, alegeDacaLipseste, focusFaraSalt, cate, confirmaCaseta, refuzPeRand, bani, arataRefuzul, numarCuSerie, atributeInactiv, numarRo, selectDaNu, cereAlegerile } from "../api.js?v=3a4bdf5ed0";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
-import { urmaresteCompletarea } from "../ds_piese.js?v=fb29c24463";   // [17.5-Z1] garda salvării, piesa comună
+import { urmaresteCompletarea } from "../ds_piese.js?v=7b530358a6";   // [17.5-Z1] garda salvării, piesa comună
 import { motivCodRomanesc } from "./tari_partener.js?v=e18eadcd15";   // [17.5-Z1, AC592] CNP / CUI-ul asociatului, regula serverului
 
 // camp -> {eticheta, obligatoriu, ajutor}. Obligatoriile vin din validatoarele

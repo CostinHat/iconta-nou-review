@@ -2304,8 +2304,8 @@ def tenant_jurnal(tenant_id, an, luna, ctx):
             for _nid, _rel in _j.storno_pe_note(cur, schema, tenant_id, list(note)).items():
                 note[_nid]["storno_rel"] = _rel
             for _nid, _n in note.items():
-                if _n["status"] == "validata" and (_n["sursa"] or "manual") == "manual" and not _n.get("storno_rel") \
-                        and not _nd.documentul_sursa(cur, schema, _nid):
+                if _n["status"] == "validata" and not _n.get("storno_rel") \
+                        and _j.se_storneaza_din_jurnal(_n, _nd.documentul_sursa(cur, schema, _nid)):   # [17.5-Z17, AC942] și Operațiuni speciale
                     _n["se_storneaza"] = True
                 if _n["status"] == "ciorna":
                     _doc = _nd.documentul_sursa(cur, schema, _nid)
@@ -3282,7 +3282,8 @@ def banca_rec_conteaza(tenant_id, linie_id, corp, ctx):
         else:
             rez = _rec.conteaza(conn, schema, linie_id, corp.get("alocari"), cont=corp.get("cont"),
                                 partener={"cui": p.get("cui"), "nume": p.get("nume")} if p else None,
-                                tratament_rest=corp.get("tratament_rest"), cota_avans=corp.get("cota_avans"))   # [17.5-K56, AC788 / AC794]
+                                tratament_rest=corp.get("tratament_rest"), cota_avans=corp.get("cota_avans"),   # [17.5-K56, AC788 / AC794]
+                                nota_noua=corp.get("nota_noua") is True)   # [17.5-Z17, AC861.1] altă operațiune decât nota existentă, confirmată
         if rez and not rez.get("eroare"):
             from core import eticheta_nota as _et   # [258] notele create, numite ca în Registrul jurnal (nu prin id)
             with conn.cursor() as _c:
@@ -8753,8 +8754,10 @@ def nota_ong(tenant_id, corp, ctx):
                                corp.get("sursa", "casa"))
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
+        # [17.5-Z17, AC860.1] explicația notei numește venitul ca ecranul (`ong.DENUMIRE_VENIT`), nu prin cheia internă («redirectionare_230»)
+        _fel = corp.get("fel", "cotizatie")
         descr = (corp.get("descriere") or
-                 f"Venit AFSP {corp.get('fel', 'cotizatie')} pe {r['cont_venit']}") +                 " - OMFP 3103/2017"
+                 f"Venit AFSP: {_on.DENUMIRE_VENIT.get(_fel, _fel)} pe {r['cont_venit']}") + " - OMFP 3103/2017"
         with conn.cursor() as cur:
             iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr[:200])[0]
             for dd, cc, ss in r["linii"]:

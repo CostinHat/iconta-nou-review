@@ -860,12 +860,33 @@ def genereaza(conn, schema, tip, body):
     # T1->luna 3, T2->6, T3->9, T4->12 (DUK regula R18: trimestrial cere luna în 03/06/09/12).
     if per_ef == "trimestrial" and body.get("trim") and body.get("luna") is None:
         body = {**body, "luna": int(body["trim"]) * 3}
+    _avert_preluare = _acoperire_preluare(conn, schema, tip, body, per_ef)   # [17.5-Z17, AC951] refuz înainte de XML; în parte = avertisment
     _per, adaptor = _inregistrare(tip)
     # [lotul 11, C77] formularele cu bifa „rectificativă” în `manual`: bifa o pun depunerile înregistrate pe perioadă
     from core import rectificativa as _rect
     body, _st_rect = _rect.pe_cerere(conn, schema, tip, body)
     xml, res = adaptor(conn, schema, body)
+    if _avert_preluare and isinstance(getattr(res, "avertismente", None), list):
+        res.avertismente.insert(0, _avert_preluare)
     return xml, _rect.pe_rezultat(res, _st_rect)
+
+
+def _acoperire_preluare(conn, schema, tip, body, per_ef):
+    """[17.5-Z17, AC951] D300, D394, D406, D390 și D301 (`rulaje_preluate.DIN_OPERATII`) pe o perioadă încheiată până la data soldurilor de preluare
+    se refuză (RefuzGenerare, cu data și motivul): evidența acelei perioade e în programul vechi, iar declarația ar ieși pe zero, validă, gata de
+    depus. Perioada acoperită numai în parte se generează, cu avertismentul zilelor lipsă (-> text sau None)."""
+    from psycopg2.extras import RealDictCursor
+    from core import rulaje_preluate as _rp
+    if tip not in _rp.DIN_OPERATII or not isinstance(body.get("an"), int) or not isinstance(body.get("luna"), int):
+        return None
+    luni = _rp.LUNI_PERIOADA.get(per_ef or periodicitate(tip), 1)
+    if body["luna"] < luni:
+        return None
+    de_la, pana_la = _rp.fereastra_perioadei(body["an"], body["luna"], luni)
+    ce = "%s pe %s" % (tip.upper(), "%02d/%d" % (body["luna"], body["an"]) if luni == 1 else
+                       "T%d/%d" % (body["luna"] // 3, body["an"]) if luni == 3 else "%02d–%02d/%d" % (body["luna"] - luni + 1, body["luna"], body["an"]))
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        return _rp.acoperire_declaratie(cur, schema, de_la, pana_la, ce)
 
 
 # ============================================================

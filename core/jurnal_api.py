@@ -539,6 +539,18 @@ def _linii_notei(cur, schema, nota_id):
     return cur.fetchall()
 
 
+#: [17.5-Z17, AC942] sursele notelor care se stornează din Registrul jurnal, ca nota manuală, numai fără document propriu în aplicație
+#: (`note_derivate.documentul_sursa`): nota manuală și nota din Operațiuni speciale. Notele din facturi, salarii, amortizare, bancă, casă și
+#: stocuri rămân la documentul lor.
+SURSE_STORNO_JURNAL = frozenset(("manual", "operatiuni"))
+
+
+def se_storneaza_din_jurnal(n, doc):
+    """[17.5-Z17, AC942] Nota `n` (dict cu `sursa`), cu documentul ei `doc` (`note_derivate.documentul_sursa` sau None), se stornează din Registrul
+    jurnal: regula comună refuzului (`_refuz_storno`) și butonului «Stornează» din detaliul notei."""
+    return not doc and (n.get("sursa") or "manual") in SURSE_STORNO_JURNAL
+
+
 def _refuz_storno(cur, schema, n, tenant_id, rol):
     """Refuzul comun stornării și confirmării perechii pe nota `n` (dict) sau None."""
     if not n:
@@ -547,7 +559,7 @@ def _refuz_storno(cur, schema, n, tenant_id, rol):
         return _refuz("Se stornează numai o notă validată. O ciornă se corectează sau se șterge direct.", TEMEI_STORNO)
     from core import note_derivate as _nd
     doc = _nd.documentul_sursa(cur, schema, n["id"])
-    if doc or (n.get("sursa") or "manual") != "manual":
+    if not se_storneaza_din_jurnal(n, doc):
         return _refuz("Nota %s e scrisă dintr-un document (%s): se corectează din documentul ei, nu din Registrul jurnal."
                       % (_eticheta(cur, schema, n["id"]), eticheta_sursa(n.get("sursa")) if not doc else doc[1]), TEMEI_STORNO)
     if _cf.luna_blocata(cur, schema, n["data"]):
@@ -568,7 +580,8 @@ def _eticheta(cur, schema, nota_id):
 
 
 def storneaza_manuala(conn, schema, tenant_id, nota_id, user_id, motiv=None):
-    """[17.5-K60, AC833] «Stornează» pe nota manuală validată: o singură notă nouă, ciornă de validat, cu toate liniile originalului cu
+    """[17.5-K60, AC833] «Stornează» pe nota manuală validată ([17.5-Z17, AC942] și pe nota din Operațiuni speciale fără document propriu,
+    `se_storneaza_din_jurnal`): o singură notă nouă, ciornă de validat, cu toate liniile originalului cu
     semn opus (aceleași conturi, parteneri, centre de cost, același document justificativ), în data originalului; originalul nu se
     atinge. Cererea repetată sau simultană (originalul blocat `FOR UPDATE`) întoarce stornarea existentă, fără a doua.
     -> {ok, storno_id, existent?} sau {eroare}."""

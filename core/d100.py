@@ -420,6 +420,33 @@ def _suma_profit(randuri):
     return sum(_i(o.get("suma_plata", o.get("suma_dat", 0)) or 0) for o in obl)
 
 
+def _refuz_trimestre_dinaintea_preluarii(conn, schema, perioada, fara_d100):
+    """[17.5-Z17, AC952] Trimestrele `fara_d100` (fără D100 consemnat) încheiate până la data soldurilor de preluare: impozitul lor nu e cunoscut
+    (declarat din programul vechi) -> RefuzGenerare care le numește și trimite la Import date › Istoric declarații. Fără ele, nimic."""
+    import datetime as _dt
+    from psycopg2.extras import RealDictCursor
+    from core import bilant_api as _ba
+    from core.erori import RefuzGenerare
+    from core.pdf_util import data_ro as _data_ro
+    if not fara_d100:
+        return
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        ref = _ba.data_soldurilor(cur, schema)
+    if ref is None:
+        return
+    an = perioada.an
+    vechi = [q for q in fara_d100 if _dt.date(an, 3 * q + 1, 1) - _dt.timedelta(days=1) <= ref]   # ultima zi a trimestrului (q <= 3)
+    if not vechi:
+        return
+    numite = " și ".join(", ".join("T%d/%d" % (q, an) for q in vechi).rsplit(", ", 1))
+    raise RefuzGenerare(
+        "D100 pe T%d/%d nu se poate calcula: impozitul declarat pe %s nu e cunoscut. %s încheiat până la data soldurilor de preluare (%s), "
+        "deci D100 a fost depus din programul vechi, iar iConta.eu nu are suma lui — fără ea, tot impozitul cumulat al anului ar ajunge pe "
+        "T%d/%d. Completează suma de plată declarată pe %s în Import date › Istoric declarații (și 0, dacă nu s-a datorat nimic), apoi "
+        "generează din nou." % (perioada.trim, an, numite, "Trimestrul s-a" if len(vechi) == 1 else "Trimestrele s-au", _data_ro(ref),
+                                perioada.trim, an, numite))
+
+
 def profit_trimestru(conn, schema, perioada, cota=None):
     """[deficiențele 376–378, 18.10.2026] D100 pe impozitul pe profit, pentru trimestrul de raportare (I–III; IV se definitivează în D101,
     CF art.41 alin.(1)): impozitul stabilit cumulat la sfârșitul trimestrului (`_impozit_cumulat`) minus impozitul DEJA DECLARAT pe
@@ -427,6 +454,9 @@ def profit_trimestru(conn, schema, perioada, cota=None):
     dacă a fost depus prin iConta sau înainte de preluare, și arată de unde vine cifra”). Un trimestru anterior nedepus nu se mută aici: i se
     scade diferența stabilită (OPANAF 587/2016 anexa 4 pct.3.1.2: fiecare D100 declară diferența cumulatului față de trimestrul precedent)
     și se semnalează restanța; unul depus fără suma păstrată oprește calculul (impozitul lui s-ar cere încă o dată).
+    [17.5-Z17, AC952] Un trimestru anterior fără D100 consemnat, încheiat până la data soldurilor de preluare (`bilant_api.data_soldurilor`), nu e
+    „nedepus cu 0,00 lei”: impozitul lui e declarat din programul vechi și nu e cunoscut aici — refuz care numește trimestrele și trimite la
+    Import date › Istoric declarații; completat istoricul (și cu 0), suma lui se scade. Un trimestru nedepus de după preluare rămâne restanță.
     -> {"suma", "cumulat", "anterioare": [{trim, suma, sursa, data, fel}], "linii", "avertismente"}."""
     import datetime as _dt
     from core.pdf_util import bani as _bani, data_ro as _data_ro
@@ -438,6 +468,7 @@ def profit_trimestru(conn, schema, perioada, cota=None):
     cumul = [_impozit_cumulat(conn, schema, perioada.an, q, cota) for q in range(1, trim + 1)]
     with conn.cursor() as cur:
         depuse = {int(l): (rd, s, d) for l, rd, s, d in _repo.d100_depuse_an(cur, schema, perioada.an)}
+    _refuz_trimestre_dinaintea_preluarii(conn, schema, perioada, [q for q in range(1, trim) if depuse.get(q * 3) is None])
     anterioare, avert = [], []
     for q in range(1, trim):
         dep = depuse.get(q * 3)

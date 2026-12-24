@@ -3849,6 +3849,8 @@ textarea.em-adresa { overflow: hidden; }
 /* [15.1-E3, 12] Verificări: cardurile verificărilor pe grila ferestrei (două coloane de la 900 px) — fereastra încape la 1366 × 768 fără derulare */
 .vf-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
 @media (max-width: 899px) { .vf-lista { grid-template-columns: 1fr; } }
+/* [17.5-Z17, AC941] rândul care poartă un tabel (reconcilierea TVA, șapte coloane) ocupă rândul întreg al grilei: într-o singură coloană tabelul se tăia la dreapta */
+.vf-lista > .pf-frand:has(table) { grid-column: 1 / -1; }
 .cv-bloc { margin-bottom: 0; }
 .ds-tabel td.ds-tabel-actiuni:has(.cf-extern-form) { height: auto; white-space: normal; }
 .cf-extern-form { justify-content: flex-end; }

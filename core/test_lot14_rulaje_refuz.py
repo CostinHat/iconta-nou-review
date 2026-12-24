@@ -93,10 +93,17 @@ def test_695_d100_micro_cu_import_ramane_refuzat_pe_trimestrul_care_nu_incepe_la
     assert r3.ecran is None, r3.ecran      # importul există: nu mai trimite la import (ar fi un cerc), refuzul își spune singur motivul
 
 
-def test_695_d100_pe_profit_foloseste_rulajele_importate(cu_rulaje):
+def test_695_d100_pe_profit_foloseste_rulajele_importate(cu_rulaje, monkeypatch):
     """695, D100 pe profit (cumulul 01.01–sfârșitul trimestrului): după import fereastra T3 cuprinde [01.01, 30.09], deci NU se refuză și
     impozitul cumulat pleacă de la rulajele importate (180.000 venituri); T2 (până la 30.06) nu le poate folosi și se refuză. MUTAȚIE:
-    `lipsa_in_fereastra` care ignoră importul -> T3 refuzat -> pică."""
+    `lipsa_in_fereastra` care ignoră importul -> T3 refuzat -> pică.
+    [17.5-T] actualizat la AC952 (core/d100.py:471): T1 și T2 s-au încheiat până la data soldurilor de preluare (30.09.2026), iar firma n-are
+    istoricul D100: impozitul lor nu e cunoscut, deci T3 se refuză întâi cu trimiterea la Import date › Istoric declarații; cu istoricul completat
+    (0 lei pe T1 și T2) se generează, cu aceleași cifre ca înainte."""
+    r0 = _genereaza(d100.genereaza, Perioada(2026, trim=3), regim="profit")
+    assert isinstance(r0, RefuzGenerare) and "Istoric declarații" in str(r0) and "T1/2026 și T2/2026" in str(r0), r0
+    zero = {"obligatii": [{"cod_oblig": "103", "suma_plata": 0}]}
+    monkeypatch.setattr(d100._repo, "d100_depuse_an", lambda cur, s, an: [(3, zero, "migrare", None), (6, zero, "migrare", None)])
     r3 = _genereaza(d100.genereaza, Perioada(2026, trim=3), regim="profit")
     assert isinstance(r3, tuple) and _radacina(r3[0]) == "declaratie100", r3
     # rezultatul contabil cumulat 01.01–30.09 din rulajele importate = 180.000 − 136.675 = 43.325; minus rezerva legală (5%, plafon 20% din

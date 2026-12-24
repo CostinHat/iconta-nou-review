@@ -360,7 +360,11 @@ def intrare_din_factura(conn, schema, factura_id, cont_stoc, data, cont_cheltuia
             return {"stare": "deja_intrat", "factura_id": factura_id, "linii": 0}
         # [08.10.2026, decizia Costin §6 pct.1] factura LEGATĂ de un NIR „fără factură”: marfa a intrat în fișă prin NIR — „fără a
         # doua intrare în stoc”
-        cur.execute(f"SELECT id FROM {schema}.nir WHERE factura_id = %s LIMIT 1", (factura_id,))
+        # [AC954] NIR-ul scris chiar din factură (AC869) nu mai ține marfa dacă intrările lui au fost stornate la respingere (o intrare vie a
+        # facturii a ieșit deja mai sus): refacerea o scrie din nou, pe același NIR
+        cur.execute(f"""SELECT n.id FROM {schema}.nir n WHERE n.factura_id = %s AND NOT EXISTS (
+                          SELECT 1 FROM {schema}.miscari_stoc m WHERE m.nir_id = n.id AND m.factura_id = n.factura_id AND m.tip = 'intrare') LIMIT 1""",
+                    (factura_id,))
         _nir = cur.fetchone()
         if _nir:
             return {"stare": "intrat_prin_nir", "factura_id": factura_id, "nir_id": _nir["id"], "linii": 0}

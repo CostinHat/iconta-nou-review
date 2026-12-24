@@ -209,17 +209,18 @@ def test_skip_suspect_brut_lipsa_e_semnalat_nu_tacut(conn_recon):
 
 @pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
 def test_skip_suspect_brut_sub_minim_e_semnalat(conn_recon):
-    """Angajat full-time luna intreaga cu brut SUB minimul legal -> date probabil corupte -> semnalat."""
+    """[17.5-T] actualizat la AC953 (core/d112_reconciliere.py:182): angajat full-time luna intreaga cu brut SUB minimul legal -> CAS/CASS la
+    nivelul minim al lunii (CF art.146 alin.(5^6), art.168 alin.(6^1)), ca in statul de plata; emise pe brut (750 / 300) = divergenta, refuz."""
     with conn_recon.cursor() as cur:
         cur.execute("INSERT INTO salariati (id,nume,prenume,cnp,data_angajare,ore_zi,part_time) OVERRIDING SYSTEM VALUE VALUES (5,'SUBMINIM','E','1900101410015','2025-01-01',8,false)")
         cur.execute("INSERT INTO salariu_istoric (salariat_id,valabil_din,salariu_brut) VALUES (5,'2025-01-01',3000)")
-    sal = [{"id": 5, "cas": 750, "cass": 300}]   # 3000 x 25/10 - dar brutul e sub minim
+    sal = [{"id": 5, "cas": 750, "cass": 300}]   # 3000 x 25/10 - dar brutul e sub minim, contributia minima nu e aplicata
     rap = reconciliaza(conn_recon, _SCHEMA, 2026, 6, sal)
-    assert any(s["salariat"] == 5 for s in rap["suspecte"]), rap
-    assert 5 not in rap["reconciliati"] and 5 not in rap["sarite"]
+    assert {d["camp"] for d in rap["divergente"] if d["salariat"] == 5} == {"cas", "cass"}, rap
+    assert 5 in rap["reconciliati"] and 5 not in rap["sarite"] and not rap["suspecte"], rap
     with pytest.raises(ReconciliereD112) as ei:
         verifica_reconciliere(conn_recon, _SCHEMA, 2026, 6, sal)
-    assert "sub salariul minim" in str(ei.value)
+    assert "contribuții care nu se potrivesc" in str(ei.value) and "750,00 lei" in str(ei.value)
 
 
 # ============================================================
