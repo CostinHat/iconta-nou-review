@@ -3,6 +3,7 @@ frontend_test/e2e/e2e_lot12_verif.py	ea5dd13306e84f7a0065746a12387339deb9e6b85ef
 frontend_test/e2e/e2e_lot72_facturi.py	01951fcb05a1c418de3f6a2e50667d34785d04ef0dbda8f7644ac1b66c6d537d	7	python -m pytest -q frontend_test/e2e/e2e_lot72_facturi.py
 frontend_test/e2e/e2e_pilot_luna.py	a0bf3d71a3a6244fdac9c3a2164544c15fa3bbfc30fb7edcc8c2e6e697e868b2	40	python -m pytest -q frontend_test/e2e/e2e_pilot_luna.py
 frontend_test/e2e/e2e_pozitii_validate.py	5f5b5d99e32c7b3fb975d3e88186ed7ce8950ba7c50275a5851b9560a239e3d8	17	python -m pytest -q frontend_test/e2e/e2e_pozitii_validate.py
+frontend_test/e2e/e2e_pilot_x09.py	11bfa9c059b5362a82506dbe807a759ca6e4b8875be734df50cf7d376c491fc3	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x09.py
 frontend_test/e2e/e2e_pilot_f017.py	2c9b4fab2bfb3d9f833ea5afc6f5ed45b3e7a08b097a6c5dcd4a2fd061c4315e	1	python -m pytest -q frontend_test/e2e/e2e_pilot_f017.py
 frontend_test/e2e/e2e_pilot_f054.py	f1212415d8dbf319e328cd2a62a5bf7b4d54aa899a394c5e85ccb3c88506ff1f	1	python -m pytest -q frontend_test/e2e/e2e_pilot_f054.py
 frontend_test/e2e/e2e_luna_lucru_17_5_C.py	6554d43464e57050568e4c8c00b3c5edca0730a2f1eada4a78f2a634eca5e7ae	1	python -m pytest -q frontend_test/e2e/e2e_luna_lucru_17_5_C.py
@@ -24,7 +25,6 @@ frontend_test/e2e/e2e_pilot_17_5_Y.py	719c3ef33b6344b0eb82d15933d0f63a9d3868f638
 frontend_test/e2e/e2e_securitate_17_5_S8.py	4a6174f2f9b5d3c23635401ae6b2e65312a7552e2ddbe5e5b9b026d13ee28394	8	python -m pytest -q frontend_test/e2e/e2e_securitate_17_5_S8.py
 frontend_test/e2e/e2e_reorganizare_17_5_S1.py	93f340bb2014d71e4440cead30f2422165e2e03025bd9f4635b703b9a655cbdc	17	python -m pytest -q frontend_test/e2e/e2e_reorganizare_17_5_S1.py
 frontend_test/e2e/e2e_cabinet_17_5_M.py	8aafc8ed32dafd5a8b816e281429e6673cd86471dff815aec6ae7fa6a1d87798	1	python -m pytest -q frontend_test/e2e/e2e_cabinet_17_5_M.py
-frontend_test/e2e/e2e_pilot_x09.py	11bfa9c059b5362a82506dbe807a759ca6e4b8875be734df50cf7d376c491fc3	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x09.py
 frontend_test/e2e/e2e_pilot_x06.py	c0c5fa875be2ca66776d8e332ca8a818ab8d36ecce404e187a88d44f51cb2234	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x06.py
 frontend_test/e2e/e2e_actiune_principala_17_5_D.py	5041655cc2f5ff5dea267f126267986e1ce0e57cbb7737ee7c6a3f1b8a4562e3	1	python -m pytest -q frontend_test/e2e/e2e_actiune_principala_17_5_D.py
 frontend_test/e2e/e2e_alegere_unica_17_5_E.py	6db1d160a8224d7fb566d646a7d270e0c49487f769db6205f534cfe14f0aaf6e	1	python -m pytest -q frontend_test/e2e/e2e_alegere_unica_17_5_E.py
