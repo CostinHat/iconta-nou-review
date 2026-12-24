@@ -15,7 +15,7 @@ import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataA
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444]
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";
-import { cerereSincrona } from "./rip_ecran.js?v=3975623ff9";   // [17.5-Z4, AC872] validarea sincronă la partida simplă   // [lotul 12, 459.1] datele aduse de la ANAF țin de CUI-ul lor
+import { cerereSincrona } from "./rip_ecran.js?v=ed43bf55cb";   // [17.5-Z4, AC872] validarea sincronă la partida simplă   // [lotul 12, 459.1] datele aduse de la ANAF țin de CUI-ul lor
 import { optiuniTara, taraDinCui, TARI_UE_JS, motivCodRomanesc } from "./tari_partener.js?v=e18eadcd15";
 import { campuriMf, pornesteMf } from "./mf_din_factura.js?v=de15131629";   // [lotul 13, 601] mijlocul fix de pe linia de imobilizare   // [lotul 12, C160] țara clientului pe șablonul facturii recurente
 

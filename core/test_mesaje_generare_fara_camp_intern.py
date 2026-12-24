@@ -94,3 +94,37 @@ def test_criteriu_are_dinti():
     assert _SNAKE.search("fara numar document (nr_doc gol).")
     assert not _SNAKE.search("fara numar document.")
     assert not _SNAKE.search("Operatiunea 3: completeaza numarul documentului.")
+
+
+# [AC949] Rândul pe care previzualizarea îl dă ecranului trece prin modelul salvării: ecranul îl trimite înapoi întreg.
+_CNP = "2900215410011"
+_IMPORTURI = [
+    ("salariati_import_api", "SalariatRand", {"cor_denumire": "contabil"},
+     "nume;prenume;cnp;data angajare;functie;norma;ore;functie de baza;scutit contributie minima;persoane in intretinere;brut;judet;cor;iban\n"
+     "Popescu;Ana;%s;2020-01-15;Contabil;intreaga;8;da;nu;0;5000;B;331302;RO49AAAA1B31007593840000\n" % _CNP, ("cnp", "salariu_brut", "cor", "iban")),
+    ("asociati_import_api", "AsociatRand", {}, "nume;cnp/cui;cota %%\nPopescu Ana;%s;60\n" % _CNP, ("cnp", "cota")),
+    ("mijloace_fixe_import_api", "MijlocFixRand", {},
+     "cod;denumire;valoare intrare;data PIF;durata luni;metoda;cont imobilizare;cont amortizare;amortizare cumulata\n"
+     "MF001;Laptop;6000;2024-03-15;36;liniara;2131;2813;3300\n", ("valoare", "amortizat_preluat", "cont_imobilizare")),
+    ("istoric_declaratii_import_api", "IstoricDeclRand", {"perioada": "T1/2026"},
+     "tip;an;luna;data depunere;suma de plata\nD100;2026;3;2026-04-24;1200\n", ("tip", "an", "luna", "suma")),
+    ("solduri_parteneri_api", "PartenerRand", {}, "cont;cui;denumire;sold debitor;sold creditor\n4111;RO14399840;DANTE;5000;0\n", ("cont", "cui", "debit")),
+]
+
+
+@pytest.mark.parametrize("modul,model,ecran,fisier,pastrate", _IMPORTURI, ids=[i[0] for i in _IMPORTURI])
+def test_ac949_randul_previzualizat_se_poate_salva(modul, model, ecran, fisier, pastrate):
+    import importlib
+    import main
+    r = importlib.import_module("core." + modul).extrage(fisier.encode("utf-8"), "model.csv")
+    rand = dict((r["randuri"] if isinstance(r, dict) else r)[0], stare="intra", motive=[], semnale=[], **ecran)
+    salvat = getattr(main, model)(**rand).model_dump()
+    assert all(salvat[k] == rand[k] and salvat[k] not in (None, "") for k in pastrate), salvat
+
+
+def test_ac949_coloana_straina_ramane_refuzata():
+    import main
+    from pydantic import ValidationError
+    with pytest.raises(ValidationError):
+        main.AsociatRand(nume="Popescu Ana", cota=60, coloana_straina="x")
+

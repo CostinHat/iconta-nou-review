@@ -7,6 +7,7 @@ const MESAJ_ORDINE_CM = "Data de sfârșit nu poate fi înaintea datei de încep
 // [17.5-Z4, AC891] accidentul de muncă / boala profesională (02/03/04): regimul îl decide avizul casei de pensii / DSP (Legea 346/2002 art. 32)
 const CODURI_ACCIDENT = ["02", "03", "04"];
 const MESAJ_AVIZ = "Alege dacă există avizul casei teritoriale de pensii sau al direcției de sănătate publică: de el depinde regimul indemnizației.";
+import { cerereSincrona } from "./rip_ecran.js?v=ed43bf55cb";   // [17.5-Z4] cererea sincronă comună
 import { meniuActiuni } from "../ds_piese.js?v=fb29c24463";
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";  // [267, clasa] ciorna formularelor lungi de creare
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  // [lotul 13, 655] suma scrisă de om, prin `numarRo`
@@ -441,7 +442,8 @@ export async function fluxConcediu(nav, t, sal, dupaSalvare) {
       const salveaza = async (corpCerere) => {
         btn.disabled = true; btn.textContent = "Se salveaz\u0103\u2026";
         try {
-          const r = await api.post(`/tenants/${t.id}/salariati/${sal.id}/concedii`, corpCerere);
+          // [17.5-Z4, AC612] cerere sincronă: rezultatul ori refuzul (cu motivul serverului) e pe ecran când apăsarea s-a încheiat
+          const r = cerereSincrona("POST", `/tenants/${t.id}/salariati/${sal.id}/concedii`, corpCerere);
           if (r && r.cod === "CONFIRMA_ZILE_PESTE_INTERVAL") {
             btn.disabled = false; btn.textContent = "Calculeaz\u0103 \u0219i salveaz\u0103";
             confirmaCaseta(btn.parentElement || btn, esc(r.mesaj), () => salveaza({ ...corpCerere, confirma_zile_peste_interval: true }),

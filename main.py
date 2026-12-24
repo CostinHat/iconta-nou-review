@@ -1591,7 +1591,12 @@ class NumerotareIn(BaseModel):
 #   citește din cerere — serverul îl RECALCULEAZĂ la scriere (câmpurile în plus se ignoră);
 # - `rand_fisier` = rândul din fișier, ca refuzul de la salvare să numească același rând ca previzualizarea.
 # Gard: `core/test_import_modele_salvare.py` — ieșirea fiecărui `extrage` trece prin modelul rutei ei, fără pierderi.
-CHEI_PREVIZUALIZARE_IMPORT = frozenset({"stare", "motive", "semnale"})   # [17.5-A4, AC611] puse de ecranul previzualizării, nu date
+CHEI_PREVIZUALIZARE_IMPORT = frozenset({"stare", "motive", "semnale",   # [17.5-A4, AC611] puse de ecranul previzualizării, nu date
+    # [AC949] ce calculează previzualizarea și ecranul trimite înapoi pe rând; serverul recalculează la scriere. Fără ele, salvarea
+    # salariaților, asociaților, mijloacelor fixe și a istoricului de declarații era refuzată la orice fișier
+    "cnp_valid", "cnp_motiv", "cor_denumire", "functie",     # salariați (funcția se păstrează prin codul COR), asociați
+    "amortizat_calculat", "semnale_extra",                   # mijloace fixe
+    "tip_cunoscut", "anuala", "perioada"})                   # istoric declarații
 
 
 class RandImport(BaseModel):

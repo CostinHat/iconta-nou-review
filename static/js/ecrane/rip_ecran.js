@@ -24,7 +24,8 @@ export function cerereSincrona(metoda, cale, corp) {
   }
   const d = date && date.detail;
   const mesaj = typeof d === "string" ? d : (d && d.mesaj) || (x.status === 401 ? "Sesiunea a expirat: intră din nou în cont și reia operațiunea." : "Operațiunea nu s-a putut face. Încearcă din nou.");
-  throw { mesaj, status: x.status };
+  // aceeași formă ca refuzul din api.js: codul, mesajul și erorile pe câmp (refuzul arătat lângă câmpurile lui, `arataRefuzul`)
+  throw { mesaj, status: x.status, cod: x.status, erori_campuri: (d && typeof d === "object" && d.erori_campuri) || [], detaliu: d };
 }
 
 const CATEGORII_INC = [
