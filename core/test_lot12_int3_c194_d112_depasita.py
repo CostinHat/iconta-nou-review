@@ -143,7 +143,7 @@ def test_c194_garda_toate_tabelele_citite_de_d112_pull_sunt_in_amprenta(lume):
             citite = {t for t, n in cur.fetchall() if n > inainte.get(t, 0)}
         c.rollback()
     assert {"salariati", "concedii_medicale", "pontaj", "salariu_istoric"} <= citite, citite   # garda vede citirile
-    lipsa = citite - {t for t, _ in ca.SURSE_SALARII} - {"firma_profil"}
+    lipsa = citite - {t for t, _ in ca.SURSE_SALARII + ca.SURSE_CONTRACTE} - {"firma_profil"}
     assert not lipsa, "D112 citește %s, dar amprenta salariaților nu le cuprinde (coada_api.SURSE_SALARII)" % sorted(lipsa)
 
 

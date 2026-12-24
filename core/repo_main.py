@@ -101,6 +101,34 @@ def select_public_4(cur, tid):
     return cur.fetchall()
 
 
+def perioade_depuse_termene(cur, tid):
+    """În luna de trimestru o D100 poate acoperi reținerea, profitul sau ambele."""
+    from xml.etree import ElementTree as ET
+    depuse = {tuple(r) for r in select_public_4(cur, tid) if r[0] != "d100"}
+    cur.execute("SELECT an,luna,randuri,xml FROM public.declaratii_depuse WHERE tenant_id=%s AND tip='d100' ORDER BY nr_depunere", (tid,))
+    for an, luna, randuri, xml in cur.fetchall():
+        pozitii = (randuri or {}).get("obligatii", [])
+        if xml:
+            try:
+                pozitii = ET.fromstring(xml).findall(".//{*}obligatie")
+            except (TypeError, ValueError, ET.ParseError):
+                pass
+        coduri = {str(o.get("cod_oblig")) for o in pozitii} - {"None"}
+        if not coduri & {"604", "690", "103", "121"}:
+            # Depunerea marcată din afara aplicației ori preluată fără sumă nu are coduri: acoperă toată luna, ca până acum. Cu alte coduri
+            # acoperă numai obligația unică a lunii (`termene_api`: la două obligații pe aceeași lună rămân amândouă vizibile).
+            depuse.add(("d100", an, luna))
+            if not coduri:
+                depuse.add(("d100", an, luna, "%02d/%d" % (luna, an)))
+                if luna in (3, 6, 9, 12):
+                    depuse.add(("d100", an, luna, "T%d/%d" % (luna // 3, an)))
+        if coduri & {"604", "690"}:
+            depuse.add(("d100", an, luna, "%02d/%d" % (luna, an)))
+        if coduri & {"103", "121"} and luna in (3,6,9,12):
+            depuse.add(("d100", an, luna, "T%d/%d" % (luna//3, an)))
+    return depuse
+
+
 def select_firma_profil_2(cur):
     cur.execute("SELECT platitor_tva FROM firma_profil LIMIT 1")
     return cur.fetchone()

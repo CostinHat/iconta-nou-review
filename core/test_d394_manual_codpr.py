@@ -27,7 +27,7 @@ def test_manual_C_art331_emite_op11_codPR():
                               "cuiP": "RO999", "denP": "FURN SRL", "nrFact": 1,
                               "baza": 1000, "tva": 190, "categorie_331": "deseuri"}]}
     res = _calc(manual)
-    k = ("C", 1, 19, "RO999", "FURN SRL")
+    k = ("C", 1, 19, "999", "FURN SRL")
     assert k in res.op11, "op11 lipseste pentru C manual art.331 (R233.5)"
     assert res.op11[k]["codPR"] == "22"
     assert res.op11[k]["tvaPR"] == 190          # C: tvaPR completat
@@ -41,7 +41,7 @@ def test_manual_V_cereale_subcod_emite_op11_codPR():
                               "cuiP": "RO888", "denP": "CLIENT SRL", "nrFact": 1,
                               "baza": 2000, "tva": 380, "categorie_331": "1005"}]}
     res = _calc(manual)
-    k = ("V", 1, 0, "RO888", "CLIENT SRL")     # V -> cota fortata la 0 (R217.2)
+    k = ("V", 1, 0, "888", "CLIENT SRL")     # V -> cota fortata la 0 (R217.2)
     assert k in res.op11, "op11 lipseste pentru V manual art.331 (R233.5)"
     assert res.op11[k]["codPR"] == "1005"       # subcod NC, nu centralizatorul 21
     assert res.op11[k]["bun"] == "21"           # detaliu.bun = categoria cereale

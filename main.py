@@ -9,6 +9,7 @@ Mediu:    DB_* + JWT_SECRET + BREVO_API_KEY din /home/costin/.iconta/*.env
 from __future__ import annotations
 import os
 from contextlib import asynccontextmanager
+from datetime import date as _DataCorectie
 from typing import Annotated, List, Optional
 
 from fastapi import FastAPI, HTTPException, Depends, Header, Body, UploadFile, File, Form, Request
@@ -1571,6 +1572,7 @@ class EmitereIn(BaseModel):
     tert_pf: bool = False
     # [17.5-K56, AC793] «Regularizare avans»: avansul încasat prin bancă (linia de extras) și partea lui consumată de această factură
     avans_extras_id: Optional[int] = None
+    avans_casa_id: Optional[int] = None
     # [17.5-K62, AC844] alegerea contului de venit implicit la prima factură cu linie liberă (701 / 704 / 707), scrisă odată cu factura
     cont_venit_implicit_ales: Optional[str] = None
     # [17.5-K63, AC844] cererea vine din ecranul «Emite factură» (alegerea interactivă se cere numai acolo); căile automate și API-ul fără
@@ -2033,6 +2035,21 @@ class ClientAccesIn(BaseModel):
     email: str
     nume: str = ""
     mesaj: str = ""  # client_mesaj_v1
+
+@app.get("/tenants/{tenant_id}/avansuri-disponibile")
+def avansuri_disponibile(tenant_id: int, moneda: str, data: str, cui: str = "", nume: str = "", ctx=Depends(cere_cabinet)):
+    from datetime import date
+    from core import uc_comun, avans_bancar
+    try:
+        zi = date.fromisoformat(data)
+        schema = uc_comun._schema_sau_404(ctx, tenant_id)
+        with db.get_conn(schema) as conn:
+            return {"avansuri": avans_bancar.lista(conn, cui, moneda, zi, nume)}
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
 
 @app.get("/tenants/{tenant_id}/client-acces")
 def client_acces_lista(tenant_id: int, ctx=Depends(cere_rol("admin_firma", "angajat"))):
@@ -2956,6 +2973,33 @@ def control_fiscal_detaliu(tenant_id: int, an: int | None = None, luna: int | No
     comparată declarații–contabilitate; implicit, ultima lună încheiată."""
     try:
         return _uc_control_fiscal.control_fiscal_detaliu(tenant_id, ctx, an, luna)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/control-fiscal/{tenant_id}/reclasificari/{nota_id}")
+def reclasifica_factura(tenant_id: int, nota_id: int, data: _DataCorectie, ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    from core import corectii_z19
+    try:
+        return corectii_z19.scrie(tenant_id, nota_id, data, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/repartizare-an/{fel}")
+def repartizare_an(tenant_id: int, fel: str, an: int, ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    from core import repartizare_an
+    try:
+        return repartizare_an.propune(tenant_id, an, fel, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/tenants/{tenant_id}/d300-report")
+def confirma_report_d300(tenant_id: int, an: int, luna: int, corp: dict=Body(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    from core import d300_report
+    try:
+        return d300_report.confirma(tenant_id,an,luna,corp,ctx)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 
@@ -8016,9 +8060,7 @@ def nota_perisabilitati(tenant_id: int, corp: dict = Body(...), ctx=Depends(cere
 
 @app.post("/tenants/{tenant_id}/nota-contract-special")
 def nota_contract_special(tenant_id: int, corp: dict = Body(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
-    """corp: {data, fel zilier|cenzor|mandat, brut, sursa casa|banca, descriere?}.
-    Zilieri: impozit 10%+CAS 25% fara CASS (L52/2011). Cenzor/mandat: CAS+CASS+
-    impozit, fara CAM (art. 76(2)g/i)."""
+    """Înregistrează persoana și nota în ciornă sau identifică o notă istorică prin nota_veche_id."""
     try:
         return _uc_tenants.nota_contract_special(tenant_id, corp, ctx)
     except _erori.EroareDeDomeniu as e:

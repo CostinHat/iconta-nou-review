@@ -21,8 +21,8 @@ B = Decimal("0.01")
 def _d(x):
     return Decimal(str(x or 0)).quantize(B, rounding=ROUND_HALF_UP)
 
-def _p(baza, pct):
-    return (_d(baza) * Decimal(str(pct)) / 100).quantize(B, rounding=ROUND_HALF_UP)
+def _p(baza, pct, unitate=Decimal(1)):
+    return (_d(baza) * Decimal(str(pct)) / 100).quantize(unitate, rounding=ROUND_HALF_UP)
 
 def _calcul_zilier_2018(brut):
     """2018-01-01 .. 2019-04-30: DOAR impozit 10%% pe brut integral. Zilierii NU datorau CAS
@@ -84,7 +84,7 @@ def calcul_mandat(brut, cu_cam=False):
     cas = _p(b, 25)
     cass = _p(b, 10)
     impozit = _p(b - cas - cass, 10)
-    cam = _p(b, Decimal("2.25")) if cu_cam else Decimal("0.00")
+    cam = _p(b, Decimal("2.25"), B) if cu_cam else Decimal("0.00")
     return {"brut": b, "cas": cas, "cass": cass, "cam": cam,
             "impozit": impozit, "net": b - cas - cass - impozit}
 
@@ -103,11 +103,11 @@ def nota(brut, fel="zilier", sursa="casa", la_data=None):
     if fel == "zilier":
         rez = calcul_zilier(brut, _ld)
         cont_ch = "641"
-    elif fel in ("cenzor", "mandat"):
-        rez = calcul_mandat(brut, cu_cam=(fel == "mandat"))   # administrator/director cu mandat -> CAM 2,25%; cenzor -> fara
+    elif fel in ("cenzor", "mandat", "director"):
+        rez = calcul_mandat(brut, cu_cam=(fel in ("mandat", "director")))   # administrator/director cu mandat -> CAM 2,25%; cenzor -> fara
         cont_ch = "621"
     else:
-        raise ValueError(nomenclator_cerut("fel", "zilier|cenzor|mandat"))
+        raise ValueError(nomenclator_cerut("fel", "zilier|cenzor|mandat|director"))
     cont_bani = "5311" if sursa == "casa" else "5121"
     linii = [(cont_ch, "421", rez["brut"]), ("421", "4315", rez["cas"])]
     if rez["cass"] > 0:
@@ -117,3 +117,45 @@ def nota(brut, fel="zilier", sursa="casa", la_data=None):
     if rez.get("cam", 0) > 0:
         linii.append(("646", "436", rez["cam"]))
     return {"linii": linii, **rez}
+
+
+TIP_D112 = {"mandat": 6, "director": 12, "cenzor": 4, "zilier": 3}
+
+
+def persoana(corp):
+    from datetime import date
+    from core import d112, identitate
+    fel = corp.get("fel", "zilier")
+    if fel not in TIP_D112:
+        raise ValueError("Alege felul contractului special.")
+    cnp = str(corp.get("cnp") or "").strip()
+    ok, motiv = identitate.valideaza_cnp(cnp)
+    if not ok:
+        raise ValueError(f"CNP invalid: {motiv}.")
+    nume, prenume = (str(corp.get(k) or "").strip() for k in ("nume", "prenume"))
+    if not nume or not prenume or max(len(nume), len(prenume)) > 75:
+        raise ValueError("Scrie numele și prenumele din actul persoanei (maximum 75 de caractere fiecare).")
+    casa = "_N" if fel == "zilier" else str(corp.get("casa_sn") or "").strip().upper()
+    if casa == "B":
+        casa = "_B"
+    if fel != "zilier" and casa not in d112._enum_xsd("Str_casaAngListSType"):
+        raise ValueError("Scrie codul casei de sănătate a persoanei, de exemplu B sau CJ.")
+    data = date.fromisoformat(str(corp["data"]))
+    try:
+        intrare = date.fromisoformat(str(corp.get("data_intrare")))
+    except ValueError:
+        raise ValueError("Scrie data intrării în categoria de asigurat.") from None
+    if intrare > data:
+        raise ValueError("Data intrării în categoria de asigurat este după nota de plată.")
+    try:
+        zile, ore, norma = (int(str(corp[k])) for k in ("zile", "ore", "norma"))
+    except (ValueError, KeyError):
+        raise ValueError("Scrie zilele, orele lucrate și norma întreagă (6, 7 sau 8 ore).") from None
+    maxim = 25 if fel == "zilier" else d112._nzl(data.year, data.month)
+    if not 0 <= zile <= maxim or (fel == "zilier" and zile == 0) or not 0 <= ore <= 24*zile or norma not in (6, 7, 8):
+        raise ValueError("Verifică numărul de zile și ore efective din document și norma zilnică.")
+    pensionar = str(corp.get("pensionar", "")).lower()
+    if pensionar not in ("0", "1", "true", "false"):
+        raise ValueError("Indică dacă persoana este pensionară.")
+    return dict(cnp=cnp, nume=nume, prenume=prenume, fel=fel, casa_sn=casa, data_intrare=intrare,
+                zile=zile, ore=ore, norma=norma, pensionar=pensionar in ("1","true"))

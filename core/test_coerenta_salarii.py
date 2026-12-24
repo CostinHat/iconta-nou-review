@@ -59,6 +59,8 @@ def _cu_d112(monkeypatch, declarat, brut_nota):
     monkeypatch.setattr(_d112, "genereaza", lambda *a, **k: ('<angajatorB B_sal="3"/>', []))
     monkeypatch.setattr(_ci, "totaluri_d112_din_xml", lambda x: {"602": declarat})
     monkeypatch.setattr(_ci, "toleranta_d112", lambda n: 0)
+    from core import repo_contracte_speciale as _rcs   # [17.5-Z19, AC987] CAM-ul contractelor speciale se citește din bază; cazul de aici n-are niciunul
+    monkeypatch.setattr(_rcs, "cam_stat", lambda conn, schema, an, luna, baza, cam: cam)
     return _sc.control_coerenta([("641", "444", Decimal(str(brut_nota)))], None, "x", 2026, 6)
 
 

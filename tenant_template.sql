@@ -4187,3 +4187,207 @@ FOR EACH ROW EXECUTE FUNCTION TENANT_PLACEHOLDER.valideaza_returul_de_stoc();
 CREATE OR REPLACE TRIGGER pastreaza_miscarea_de_retur BEFORE UPDATE OR DELETE ON TENANT_PLACEHOLDER.retururi_stoc
 FOR EACH ROW EXECUTE FUNCTION TENANT_PLACEHOLDER.pastreaza_legatura_contabila();
 -- [17.5-K56] sfârșit
+
+-- 17.5-Z19 BEGIN
+CREATE TABLE IF NOT EXISTS TENANT_PLACEHOLDER.d300_confirmari_report (
+    an integer NOT NULL, luna integer NOT NULL CHECK(luna BETWEEN 1 AND 12),
+    sursa jsonb NOT NULL, suma bigint NOT NULL CHECK(suma>=0), motiv text NOT NULL,
+    PRIMARY KEY(an,luna)
+);
+ALTER TABLE TENANT_PLACEHOLDER.miscari_stoc ADD COLUMN IF NOT EXISTS intrare_retur_id integer REFERENCES TENANT_PLACEHOLDER.miscari_stoc(id);
+ALTER TABLE TENANT_PLACEHOLDER.facturi ADD COLUMN IF NOT EXISTS cont_sold_preluat text;
+ALTER TABLE TENANT_PLACEHOLDER.ajustari_fiscale DROP CONSTRAINT IF EXISTS ajustari_fiscale_suma_check;
+ALTER TABLE TENANT_PLACEHOLDER.ajustari_fiscale ADD CONSTRAINT ajustari_fiscale_suma_check
+    CHECK (suma > 0 OR (suma=0 AND rand IN ('P26','P27')));
+CREATE TABLE IF NOT EXISTS TENANT_PLACEHOLDER.z19_corectii_storno (
+    linie_sursa integer PRIMARY KEY,
+    inainte numeric NOT NULL,
+    dupa numeric NOT NULL
+);
+CREATE TABLE IF NOT EXISTS TENANT_PLACEHOLDER.avansuri_numerar (
+    casa_id integer PRIMARY KEY REFERENCES TENANT_PLACEHOLDER.casa_operatiuni(id),
+    cerere uuid UNIQUE,
+    factura_avans integer NOT NULL UNIQUE REFERENCES TENANT_PLACEHOLDER.facturi(id),
+    nota_incasare integer NOT NULL REFERENCES TENANT_PLACEHOLDER.inregistrari(id),
+    baza numeric(12,2) NOT NULL CHECK (baza > 0),
+    tva numeric(12,2) NOT NULL CHECK (tva >= 0),
+    baza_folosita numeric(12,2) NOT NULL DEFAULT 0 CHECK (baza_folosita BETWEEN 0 AND baza),
+    tva_folosita numeric(12,2) NOT NULL DEFAULT 0 CHECK (tva_folosita BETWEEN 0 AND tva)
+);
+CREATE TABLE IF NOT EXISTS TENANT_PLACEHOLDER.regularizari_avans_numerar (
+    casa_id integer NOT NULL REFERENCES TENANT_PLACEHOLDER.avansuri_numerar(casa_id),
+    factura_finala integer NOT NULL REFERENCES TENANT_PLACEHOLDER.facturi(id),
+    nota_id integer NOT NULL REFERENCES TENANT_PLACEHOLDER.inregistrari(id),
+    baza numeric(12,2) NOT NULL CHECK (baza > 0),
+    tva numeric(12,2) NOT NULL CHECK (tva >= 0),
+    PRIMARY KEY (casa_id, factura_finala)
+);
+CREATE OR REPLACE FUNCTION TENANT_PLACEHOLDER.consuma_avans_numerar() RETURNS trigger
+LANGUAGE plpgsql AS $fn$
+BEGIN
+    UPDATE TENANT_PLACEHOLDER.avansuri_numerar a SET
+        baza_folosita=a.baza_folosita+NEW.baza, tva_folosita=a.tva_folosita+NEW.tva
+    FROM TENANT_PLACEHOLDER.facturi av, TENANT_PLACEHOLDER.facturi f
+    WHERE a.casa_id=NEW.casa_id AND av.id=a.factura_avans AND f.id=NEW.factura_finala
+      AND av.id<>f.id AND av.directie='emisa' AND f.directie='emisa'
+      AND (nullif(regexp_replace(upper(trim(av.tert_cui)), '^RO', ''),'') =
+           nullif(regexp_replace(upper(trim(f.tert_cui)), '^RO', ''),'')
+           OR (coalesce(btrim(av.tert_cui), '') = '' AND coalesce(btrim(f.tert_cui), '') = ''
+               AND nullif(lower(regexp_replace(btrim(av.tert_nume), '\s+', ' ', 'g')), '') =
+                   lower(regexp_replace(btrim(f.tert_nume), '\s+', ' ', 'g'))))
+      AND a.baza_folosita+NEW.baza<=a.baza AND a.tva_folosita+NEW.tva<=a.tva
+      AND av.moneda=f.moneda AND f.data_emitere>=av.data_emitere
+      AND NEW.tva=round(a.tva*(a.baza_folosita+NEW.baza)/a.baza,2)-a.tva_folosita;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Avans incompatibil sau disponibil depasit' USING ERRCODE='23514'; END IF;
+    RETURN NULL;
+END $fn$;
+CREATE OR REPLACE TRIGGER consuma_avans_numerar AFTER INSERT ON TENANT_PLACEHOLDER.regularizari_avans_numerar
+FOR EACH ROW EXECUTE FUNCTION TENANT_PLACEHOLDER.consuma_avans_numerar();
+
+CREATE OR REPLACE TRIGGER pastreaza_regularizarea_avansului BEFORE UPDATE OR DELETE ON TENANT_PLACEHOLDER.regularizari_avans_numerar
+FOR EACH ROW EXECUTE FUNCTION TENANT_PLACEHOLDER.pastreaza_legatura_contabila();
+-- Identitatea și contractul declarat. Data plății și luna sunt ale notei.
+CREATE TABLE IF NOT EXISTS TENANT_PLACEHOLDER.contracte_speciale_persoane (
+    nota_id integer PRIMARY KEY REFERENCES TENANT_PLACEHOLDER.inregistrari(id) ON DELETE CASCADE,
+    cnp varchar(13) NOT NULL CHECK (cnp ~ '^[0-9]{13}$'),
+    nume varchar(75) NOT NULL, prenume varchar(75) NOT NULL, casa_sn varchar(2) NOT NULL,
+    fel text NOT NULL CHECK (fel IN ('mandat','director','cenzor','zilier')),
+    brut numeric(14,2) NOT NULL CHECK (brut > 0),
+    data_intrare date NOT NULL, zile smallint NOT NULL CHECK (zile BETWEEN 0 AND 31),
+    ore smallint NOT NULL CHECK (ore BETWEEN 0 AND 744), norma smallint NOT NULL CHECK (norma IN (6,7,8)),
+    pensionar boolean NOT NULL,
+    stat_istoric_id integer REFERENCES TENANT_PLACEHOLDER.inregistrari(id),
+    baza_stat_istoric numeric CHECK (baza_stat_istoric >= 0),
+    CHECK ((stat_istoric_id IS NULL) = (baza_stat_istoric IS NULL))
+);
+-- Baza declarată, disponibilă și dacă statul se validează înaintea indemnizației.
+ALTER TABLE TENANT_PLACEHOLDER.inregistrari ADD COLUMN IF NOT EXISTS baza_cam_stat numeric;
+CREATE OR REPLACE FUNCTION TENANT_PLACEHOLDER.cam_contracte_la_validare() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    luna date := date_trunc('month', NEW.data);
+    brut_nou numeric; baza_speciala numeric; baza_stat numeric; contabilizat numeric;
+    diferenta numeric; linie integer; contabilizat_nota numeric; suma_linie numeric; baza_storno numeric; cam_storno numeric;
+BEGIN
+    IF NEW.sursa='rectificare_stat' AND NEW.numar LIKE 'STAT-S-%' THEN RETURN NEW; END IF;
+    SELECT p.brut INTO brut_nou FROM TENANT_PLACEHOLDER.contracte_speciale_persoane p
+     WHERE p.nota_id=NEW.id AND p.fel IN ('mandat','director');
+    IF brut_nou IS NULL AND NEW.baza_cam_stat IS NULL THEN RETURN NEW; END IF;
+    PERFORM pg_advisory_xact_lock(hashtext(TG_TABLE_SCHEMA || ':CAM'), luna - DATE '2000-01-01');
+    -- Bazele nominale din A_5/B1_5 sunt lei întregi pe raport. CAM se rotunjește o singură dată pe suma lor.
+    SELECT coalesce(sum(baza),0) INTO baza_speciala FROM (
+      SELECT round(sum(p.brut)) AS baza FROM TENANT_PLACEHOLDER.contracte_speciale_persoane p
+      JOIN TENANT_PLACEHOLDER.inregistrari n ON n.id=p.nota_id
+      WHERE p.fel IN ('mandat','director') AND n.data>=luna AND n.data<luna+interval '1 month'
+        AND (n.status='validata' OR n.id=NEW.id) GROUP BY p.cnp,p.fel) nominal;
+    SELECT coalesce(sum(n.baza_cam_stat),0) INTO baza_stat FROM TENANT_PLACEHOLDER.inregistrari n
+      WHERE n.status='validata' AND n.data>=luna AND n.data<luna+interval '1 month';
+    IF brut_nou IS NULL AND baza_speciala=0 THEN RETURN NEW; END IF;
+    IF brut_nou IS NOT NULL AND EXISTS(
+          SELECT 1 FROM TENANT_PLACEHOLDER.inregistrari a JOIN TENANT_PLACEHOLDER.inregistrari b
+          ON a.numar='STAT-N-'||substr(b.numar,8)
+          WHERE a.sursa='rectificare_stat' AND b.sursa='rectificare_stat' AND b.numar LIKE 'STAT-S-%'
+            AND a.data>=luna AND a.data<luna+interval '1 month' AND a.status<>b.status) THEN
+        RAISE EXCEPTION 'Finalizează ambele note ale rectificării statului înaintea următoarei validări de mandat.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM TENANT_PLACEHOLDER.inregistrari n
+            WHERE n.status='validata' AND n.sursa='salarii' AND n.numar='SAL '||to_char(luna,'MM/YYYY')
+              AND n.baza_cam_stat IS NULL AND NOT EXISTS (SELECT 1 FROM TENANT_PLACEHOLDER.contracte_speciale_persoane p
+                WHERE p.stat_istoric_id=n.id)) THEN
+        RAISE EXCEPTION 'Verifică baza CAM a statului istoric din luna % înainte de validarea mandatului.', luna;
+    END IF;
+    SELECT baza_stat+coalesce(sum(baza),0) INTO baza_stat FROM (
+        SELECT p.stat_istoric_id,min(p.baza_stat_istoric) AS baza
+          FROM TENANT_PLACEHOLDER.contracte_speciale_persoane p JOIN TENANT_PLACEHOLDER.inregistrari n ON n.id=p.stat_istoric_id
+          WHERE n.status='validata' AND n.data>=luna AND n.data<luna+interval '1 month'
+          GROUP BY p.stat_istoric_id) istoric;
+    SELECT coalesce(sum(l.suma),0) INTO contabilizat
+      FROM TENANT_PLACEHOLDER.inregistrari n
+      JOIN TENANT_PLACEHOLDER.inregistrari_linii l ON l.inregistrare_id=n.id
+      LEFT JOIN TENANT_PLACEHOLDER.contracte_speciale_persoane p ON p.nota_id=n.id
+     WHERE n.status='validata' AND n.data>=luna AND n.data<luna+interval '1 month'
+       AND (p.fel IN ('mandat','director') OR n.baza_cam_stat IS NOT NULL OR EXISTS(
+           SELECT 1 FROM TENANT_PLACEHOLDER.contracte_speciale_persoane a WHERE a.stat_istoric_id=n.id))
+       AND l.cont_credit='436' AND l.cont_debit IN ('646','6461','6462');
+    IF NEW.sursa='rectificare_stat' AND NEW.numar LIKE 'STAT-N-%' THEN
+        -- Dacă nota nouă se validează prima, efectul viitoarei stornări e deja determinat.
+        SELECT coalesce(max(n.baza_cam_stat),0),coalesce(sum(l.suma) FILTER (WHERE l.cont_credit='436' AND l.cont_debit IN ('646','6461','6462')),0)
+          INTO baza_storno,cam_storno FROM TENANT_PLACEHOLDER.inregistrari n LEFT JOIN TENANT_PLACEHOLDER.inregistrari_linii l ON l.inregistrare_id=n.id
+          WHERE n.numar='STAT-S-'||substr(NEW.numar,8) AND n.sursa='rectificare_stat' AND n.status='ciorna';
+        baza_stat := baza_stat+baza_storno;
+        contabilizat := contabilizat+cam_storno;
+    END IF;
+    SELECT coalesce(sum(l.suma),0), max(l.id) INTO contabilizat_nota,linie
+      FROM TENANT_PLACEHOLDER.inregistrari_linii l
+     WHERE l.inregistrare_id=NEW.id AND l.cont_credit='436' AND l.cont_debit IN ('646','6461','6462');
+    diferenta := round((baza_speciala+baza_stat+coalesce(NEW.baza_cam_stat,0))*0.0225)
+                  - contabilizat - contabilizat_nota;
+    IF diferenta=0 THEN RETURN NEW; END IF;
+    IF linie IS NULL THEN
+        INSERT INTO TENANT_PLACEHOLDER.inregistrari_linii (inregistrare_id,cont_debit,cont_credit,suma)
+        VALUES(NEW.id,'646','436',diferenta);
+    ELSE
+        UPDATE TENANT_PLACEHOLDER.inregistrari_linii SET suma=suma+diferenta WHERE id=linie RETURNING suma INTO suma_linie;
+        IF suma_linie=0 THEN DELETE FROM TENANT_PLACEHOLDER.inregistrari_linii WHERE id=linie; END IF;
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER cam_contracte_la_validare BEFORE UPDATE OF status ON TENANT_PLACEHOLDER.inregistrari
+FOR EACH ROW WHEN (OLD.status='ciorna' AND NEW.status='validata') EXECUTE FUNCTION TENANT_PLACEHOLDER.cam_contracte_la_validare();
+-- Reconciliere la validare: două plăți ale aceleiași persoane în aceeași categorie fiscală.
+CREATE OR REPLACE FUNCTION TENANT_PLACEHOLDER.retineri_contract_la_validare() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    p TENANT_PLACEHOLDER.contracte_speciale_persoane%ROWTYPE;
+    luna date := date_trunc('month',NEW.data);
+    brut_total numeric; ret_cas numeric; ret_cass numeric; ret_imp numeric;
+    precedent_cas numeric; precedent_cass numeric; precedent_imp numeric;
+    brut_nota numeric; cont_bani text; cont text; suma_noua numeric; linie integer;
+BEGIN
+    SELECT * INTO p FROM TENANT_PLACEHOLDER.contracte_speciale_persoane WHERE nota_id=NEW.id;
+    IF NOT FOUND THEN RETURN NEW; END IF;
+    PERFORM pg_advisory_xact_lock(hashtext(TG_TABLE_SCHEMA || ':CAM'), luna - DATE '2000-01-01');
+    SELECT sum(suma) FILTER (WHERE cont_debit IN ('621','641') AND cont_credit='421'),
+           max(cont_credit) FILTER (WHERE cont_debit='421' AND (cont_credit LIKE '512%' OR cont_credit='5311'))
+      INTO brut_nota,cont_bani FROM TENANT_PLACEHOLDER.inregistrari_linii WHERE inregistrare_id=NEW.id;
+    IF brut_nota IS DISTINCT FROM p.brut OR cont_bani IS NULL THEN
+        RAISE EXCEPTION 'Nota % diferă de brutul sau plata din contractul special. Verifică documentul.', NEW.id;
+    END IF;
+    WITH anterioare AS (
+        SELECT p2.nota_id,p2.brut FROM TENANT_PLACEHOLDER.contracte_speciale_persoane p2
+        JOIN TENANT_PLACEHOLDER.inregistrari n ON n.id=p2.nota_id
+        WHERE n.status='validata' AND n.data>=luna AND n.data<luna+interval '1 month'
+          AND p2.cnp=p.cnp AND p2.fel=p.fel
+    )
+    SELECT p.brut+coalesce((SELECT sum(brut) FROM anterioare),0),
+           coalesce(sum(l.suma) FILTER (WHERE l.cont_credit='4315'),0),
+           coalesce(sum(l.suma) FILTER (WHERE l.cont_credit='4316'),0),
+           coalesce(sum(l.suma) FILTER (WHERE l.cont_credit='444'),0)
+      INTO brut_total,precedent_cas,precedent_cass,precedent_imp
+      FROM anterioare a JOIN TENANT_PLACEHOLDER.inregistrari_linii l ON l.inregistrare_id=a.nota_id
+     WHERE l.cont_debit='421';
+    -- Calculurile rămân cele ale regimului notei, inclusiv L52 înainte de mai 2019.
+    ret_cas := CASE WHEN p.fel='zilier' AND NEW.data<DATE '2019-05-01' THEN 0 ELSE round(brut_total*0.25) END;
+    ret_cass := CASE WHEN p.fel='zilier' THEN 0 ELSE round(brut_total*0.10) END;
+    ret_imp := round((brut_total-ret_cas-ret_cass)*0.10)-precedent_imp;
+    ret_cas := ret_cas-precedent_cas;
+    ret_cass := ret_cass-precedent_cass;
+    FOR cont,suma_noua IN VALUES ('4315',ret_cas),('4316',ret_cass),('444',ret_imp),(cont_bani,p.brut-ret_cas-ret_cass-ret_imp)
+    LOOP
+        SELECT id INTO linie FROM TENANT_PLACEHOLDER.inregistrari_linii
+         WHERE inregistrare_id=NEW.id AND cont_debit='421' AND cont_credit=cont;
+        IF suma_noua<0 THEN RAISE EXCEPTION 'Nota % cere regularizarea reținerilor istorice.',NEW.id; END IF;
+        IF linie IS NOT NULL AND suma_noua=0 THEN
+            DELETE FROM TENANT_PLACEHOLDER.inregistrari_linii WHERE id=linie;
+        ELSIF linie IS NOT NULL THEN
+            UPDATE TENANT_PLACEHOLDER.inregistrari_linii SET suma=suma_noua WHERE id=linie AND suma<>suma_noua;
+        ELSIF suma_noua>0 THEN
+            INSERT INTO TENANT_PLACEHOLDER.inregistrari_linii(inregistrare_id,cont_debit,cont_credit,suma)
+            VALUES(NEW.id,'421',cont,suma_noua);
+        END IF;
+    END LOOP;
+    RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER retineri_contract_la_validare BEFORE UPDATE OF status ON TENANT_PLACEHOLDER.inregistrari
+FOR EACH ROW WHEN (OLD.status='ciorna' AND NEW.status='validata') EXECUTE FUNCTION TENANT_PLACEHOLDER.retineri_contract_la_validare();
+-- 17.5-Z19 END

@@ -61,11 +61,21 @@ RANDURI = {
 #: fiindcă omisiunea lui SUBEVALUEAZĂ impozitul (direcția care costă la control); partea deductibilă se scoate scriind rândul 25 cu
 #: suma nedeductibilă reală. Alternativa respinsă: rândul gol până îl scrie omul (retestul 19.10 arată exact ce produce: amenda intră ca
 #: deductibilă, fără niciun semn). De reconfirmat dacă apare o normă care transează.
-DIN_CONTURI = {"P25": ("amenzi", "contul 6581 — despăgubiri, amenzi și penalități")}
+DIN_CONTURI = {"P23": ("chelt_impozit", "contul 691 — cheltuieli cu impozitul pe profit"),
+               "P26": ("exces_protocol", "protocol 6231 peste limita de 2%"),
+               "P27": ("sponsor_cheltuiala", "sponsorizări 6584, cheltuiala nedeductibilă"),
+               "P25": ("amenzi", "contul 6581 — despăgubiri, amenzi și penalități")}
 
 
 def din_conturi(rulaje):
     """{rand D101: suma} — rândurile `DIN_CONTURI`, din rulajele întoarse de `repo_d101.select_inregistrari_linii`."""
+    rulaje = dict(rulaje)
+    protocol = Decimal(str(rulaje.get("protocol") or 0))
+    rezultat = sum((Decimal(str(rulaje.get(k) or 0))*sens for k,sens in
+                    (("ven_expl",1),("ven_fin",1),("chelt_expl",-1),("chelt_fin",-1))), Decimal(0))
+    limita = max(Decimal(0), (rezultat + Decimal(str(rulaje.get("chelt_impozit") or 0)) + protocol) * Decimal(".02"))
+    rulaje["exces_protocol"] = max(0, protocol - limita)
+    rulaje["sponsor_cheltuiala"] = Decimal(str(rulaje.get("sponsorizari") or 0)) - Decimal(str(rulaje.get("sponsor_alte_nedeductibile") or 0))
     return {rand: Decimal(str(rulaje.get(cheie) or 0)) for rand, (cheie, _) in DIN_CONTURI.items()
             if Decimal(str(rulaje.get(cheie) or 0)) > 0}
 
@@ -102,7 +112,7 @@ def valideaza(an, trim, rand, suma):
         s = Decimal(str(suma))
     except Exception:  # noqa: BLE001 — orice intrare nenumerică are același răspuns
         return "Suma trebuie să fie un număr."
-    if s <= 0:
+    if not s.is_finite() or s < 0 or (s == 0 and rand not in ("P26","P27")):
         return "Suma trebuie să fie mai mare ca 0; ajustarea greșită se șterge, nu se scade cu o sumă negativă."
     return None
 

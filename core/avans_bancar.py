@@ -34,12 +34,18 @@ def imparte(suma, cota):
     return baza, s - baza
 
 
-def disponibil(cur, schema, extras_id, blocheaza=False):
+def _tabele(numerar):
+    return ("avansuri_numerar", "regularizari_avans_numerar", "casa_id") if numerar else (
+        "avansuri_bancare_incasate", "regularizari_avans_bancar", "extras_id")
+
+
+def disponibil(cur, schema, extras_id, blocheaza=False, numerar=False):
     """Avansul bancar al liniei de extras, cu factura lui și ce a rămas de consumat; None = linia nu e un avans încasat."""
-    cur.execute(f"""SELECT a.extras_id, a.factura_avans, a.baza, a.tva, a.baza_folosita, a.tva_folosita,
+    avansuri, _, cheie = _tabele(numerar)
+    cur.execute(f"""SELECT a.{cheie}, a.factura_avans, a.baza, a.tva, a.baza_folosita, a.tva_folosita,
                            f.tert_cui, f.tert_nume, f.moneda, f.data_emitere, f.serie, f.numar
-                      FROM {schema}.avansuri_bancare_incasate a JOIN {schema}.facturi f ON f.id = a.factura_avans
-                     WHERE a.extras_id = %s{" FOR UPDATE OF a" if blocheaza else ""}""", (extras_id,))
+                      FROM {schema}.{avansuri} a JOIN {schema}.facturi f ON f.id = a.factura_avans
+                     WHERE a.{cheie} = %s{" FOR UPDATE OF a" if blocheaza else ""}""", (extras_id,))
     r = cur.fetchone()
     if r is None:
         return None
@@ -54,20 +60,34 @@ def tva_cuvenita(av, baza):
     return (av["tva"] * (av["baza_folosita"] + baza) / av["baza"]).quantize(DOI, rounding=ROUND_HALF_UP) - av["tva_folosita"]
 
 
-def motiv_regularizare(cur, schema, extras_id, baza, tva, tert_cui, moneda, data):
+def _acelasi_client(cui_a, nume_a, cui_b, nume_b):
+    """Același client: codul fiscal; persoana fizică fără cod, numele scris la fel (fără diferența de majuscule și spații)."""
+    if _cui(cui_a) or _cui(cui_b):
+        return _cui(cui_a) == _cui(cui_b)
+    nume = [" ".join(str(n or "").split()).lower() for n in (nume_a, nume_b)]
+    return bool(nume[0]) and nume[0] == nume[1]
+
+
+def cota_numerar(conn, cota):
+    """Firma neplătitoare de TVA nu alege cota: avansul ei se facturează cu 0."""
+    from core.uc_comun import _platitor_tva_firma
+    return cota if _platitor_tva_firma(conn) else 0
+
+
+def motiv_regularizare(cur, schema, extras_id, baza, tva, tert_cui, moneda, data, numerar=False, tert_nume=None):
     """Refuzul alegerii «Regularizare avans» înaintea oricărei scrieri (AC793), sau None. Blochează rândul avansului (FOR UPDATE): două
     finale simultane pe același avans se așteaptă una pe alta, iar a doua vede disponibilul rămas."""
     try:
         baza, tva = _d(baza), _d(tva)
     except Exception:
         return "Suma avansului de regularizat nu e un număr."
-    av = disponibil(cur, schema, extras_id, blocheaza=True)
+    av = disponibil(cur, schema, extras_id, blocheaza=True, numerar=numerar)
     if av is None:
-        return "Avansul ales nu e o încasare în avans din Bancă. Alege avansul clientului din lista avansurilor încasate."
+        return "Avansul ales nu e o încasare în avans documentată. Alege avansul clientului din lista avansurilor încasate."
     doc = "%s%s" % (av["serie"] or "", av["numar"] or "")
-    if _cui(av["tert_cui"]) != _cui(tert_cui):
+    if not _acelasi_client(av["tert_cui"], av["tert_nume"], tert_cui, tert_nume):
         return ("Avansul din factura %s e al clientului %s (%s), nu al partenerului acestei facturi: se regularizează numai la factura "
-                "aceluiași client." % (doc, av["tert_nume"] or "", av["tert_cui"] or ""))
+                "aceluiași client." % (doc, av["tert_nume"] or "", av["tert_cui"] or "fără cod fiscal"))
     if (av["moneda"] or "RON") != (moneda or "RON"):
         return "Avansul din factura %s e în %s, iar factura finală în %s: alege un avans în aceeași monedă." % (doc, av["moneda"], moneda)
     if data is not None and str(data) < str(av["data_emitere"]):
@@ -90,21 +110,38 @@ def _ro(x):
     return _pu.bani(x)
 
 
-def regularizeaza(cur, schema, factura_finala, extras_id, baza, tva, data, cui, nume):
+def regularizare_pe_linii(linii, baza, tva):
+    """Numai linia declarată pe 419 și reconciliată cu documentul ales stinge avansul pe factură."""
+    from core import tva_calcul
+    alese = [l for l in linii if (l.get("cont_venit") or "").strip() == "419"]
+    if not alese:
+        return False
+    if any(tva_calcul.net_linie(l["cantitate"], l["pret_unitar"], l.get("valoare_neta")) >= 0 for l in alese):
+        raise ValueError("Linia 419 de regularizare trebuie să scadă avansul ales.")
+    cote = tva_calcul.pe_cote(alese)
+    if -sum(b for b, _ in cote.values()) != _d(baza) or -sum(t for _, t in cote.values()) != _d(tva):
+        raise ValueError("Baza și TVA de pe liniile 419 nu corespund documentului de avans ales.")
+    return True
+
+
+def regularizeaza(cur, schema, factura_finala, extras_id, baza, tva, data, cui, nume, numerar=False, nota_facturii=None):
     """Documentul de compensare al finalei (419 = 4111, 4427 = 4111), legat de finală, și legătura cu avansul (declanșatorul verifică
     limita). Se cheamă după `motiv_regularizare` fără refuz, în aceeași tranzacție cu finala. -> id-ul notei."""
-    av = disponibil(cur, schema, extras_id)
-    doc = "%s%s" % (av["serie"] or "", av["numar"] or "")
-    cur.execute(f"""INSERT INTO {schema}.inregistrari (data, factura_id, descriere, sursa, status, document_ref)
-                    VALUES (%s, %s, %s, 'regularizare_avans', 'ciorna', %s) RETURNING id""",
-                (data, factura_finala, "Regularizare avans încasat prin bancă (factura de avans %s)" % doc, "Regularizare avans %s" % doc))
-    r = cur.fetchone()
-    nid = r["id"] if isinstance(r, dict) else r[0]
-    for deb, suma in (("419", _d(baza)), ("4427", _d(tva))):
-        if suma > 0:
-            cur.execute(f"""INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, partener_cui, partener_nume)
-                            VALUES (%s, %s, '4111', %s, %s, %s)""", (nid, deb, suma, cui, nume))
-    cur.execute(f"""INSERT INTO {schema}.regularizari_avans_bancar (extras_id, factura_finala, nota_id, baza, tva)
+    _, regularizari, cheie = _tabele(numerar)
+    nid = nota_facturii
+    if nid is None:
+        av = disponibil(cur, schema, extras_id, numerar=numerar)
+        doc = "%s%s" % (av["serie"] or "", av["numar"] or "")
+        cur.execute(f"""INSERT INTO {schema}.inregistrari (data, factura_id, descriere, sursa, status, document_ref)
+                        VALUES (%s, %s, %s, 'regularizare_avans', 'ciorna', %s) RETURNING id""",
+                    (data, factura_finala, "Regularizare avans încasat (factura de avans %s)" % doc, "Regularizare avans %s" % doc))
+        r = cur.fetchone()
+        nid = r["id"] if isinstance(r, dict) else r[0]
+        for deb, suma in (("419", _d(baza)), ("4427", _d(tva))):
+            if suma > 0:
+                cur.execute(f"""INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, partener_cui, partener_nume)
+                                VALUES (%s, %s, '4111', %s, %s, %s)""", (nid, deb, suma, cui, nume))
+    cur.execute(f"""INSERT INTO {schema}.{regularizari} ({cheie}, factura_finala, nota_id, baza, tva)
                     VALUES (%s, %s, %s, %s, %s)""", (extras_id, factura_finala, nid, _d(baza), _d(tva)))
     return nid
 
@@ -116,7 +153,7 @@ def _pe_firma(conn, schema):
         cur.execute(sql.SQL("SET LOCAL search_path TO {}, public").format(sql.Identifier(schema)))
 
 
-def motiv_avans(conn, l, rest, cota, partener, schema=None):
+def motiv_avans(conn, l, rest, cota, partener, schema=None, numerar=False):
     """Refuzul tratării restului ca avans de la client (AC794 / AC788), înaintea oricărei scrieri, sau None."""
     if l["tip"] != "incasare":
         return "Avansul de la client se alege numai pe o încasare. O plată în avans către furnizor se înregistrează din Casă sau din Registru jurnal."
@@ -125,7 +162,10 @@ def motiv_avans(conn, l, rest, cota, partener, schema=None):
     if rest <= 0:
         return "Nu rămâne nimic de tratat ca avans: suma liniei e alocată integral facturilor."
     p = partener or {}
-    if not _cui(p.get("cui")):
+    if numerar and not _cui(p.get("cui")):   # persoana fizică fără cod fiscal: factura de avans se emite pe numele ei
+        if not str(p.get("nume") or "").strip():
+            return "Scrie numele clientului care a plătit avansul: factura de avans se emite pe numele lui."
+    elif not _cui(p.get("cui")):
         return "Alege clientul care a plătit avansul (codul fiscal): factura de avans se emite pe numele lui."
     if l.get("cui_detectat") and _cui(l["cui_detectat"]) != _cui(p.get("cui")):
         return ("Clientul ales (%s) nu e plătitorul din extras (%s): avansul se emite pe numele celui care a plătit."
@@ -168,3 +208,53 @@ def incaseaza_avans(conn, schema, l, rest, cota, partener, doc, banca):
         cur.execute(f"""INSERT INTO {schema}.avansuri_bancare_incasate (extras_id, factura_avans, nota_incasare, baza, tva)
                         VALUES (%s, %s, %s, %s, %s)""", (l["id"], fid, nid, baza, tva))
     return fid, nid
+
+
+def lista(conn, cui, moneda, zi, nume=None):
+    from core import cui_forma
+    if cui_forma.stocare(cui):
+        client, valoare = cui_forma.SQL.format(c="f.tert_cui") + "=%s", cui_forma.stocare(cui)
+    else:
+        client = cui_forma.SQL.format(c="f.tert_cui") + "='' AND lower(regexp_replace(btrim(f.tert_nume), '\\s+', ' ', 'g'))=%s"
+        valoare = " ".join(str(nume or "").split()).lower()
+        if not valoare:
+            return []
+    from psycopg2.extras import RealDictCursor
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        rezultat = []
+        for numerar in (False, True):
+            tabel, _, cheie = _tabele(numerar)
+            cur.execute(f"""SELECT a.{cheie}, f.serie, f.numar, f.moneda, f.data_emitere,
+                              (a.baza-a.baza_folosita)::text AS baza, (a.tva-a.tva_folosita)::text AS tva
+                       FROM {tabel} a JOIN facturi f ON f.id=a.factura_avans
+                       WHERE """ + client +
+                    " AND f.moneda=%s AND f.data_emitere<=%s AND a.baza>a.baza_folosita ORDER BY f.data_emitere,f.id",
+                    (valoare, moneda, zi))
+            rezultat.extend(cur.fetchall())
+        return rezultat
+
+
+def documenteaza_numerar(conn, schema, op, incasare):
+    """Factura și TVA la data încasării, în tranzacția chitanței."""
+    from core import facturi_api, casa_api
+    from core.uc_comun import _platitor_tva_firma
+    cota = cota_numerar(conn, op.get("cota_avans"))
+    client = dict(nume=op.get("partener"), cui=op.get("cui"))
+    motiv = motiv_avans(conn, dict(tip="incasare"), _d(incasare["suma"]), cota, client, schema, numerar=True)
+    if motiv:
+        raise ValueError(motiv)
+    baza, tva = imparte(incasare["suma"], cota)
+    r = facturi_api.emite_factura(conn, [dict(descriere="Avans în numerar",cantitate=1,um="buc",
+                           pret_unitar=baza,cota_tva=int(Decimal(str(cota))),cont_venit="419")],
+                           tert_nume=client["nume"], tert_cui=client["cui"], data_emitere=str(op["data"]),
+                           data_scadenta=str(op["data"]), moneda="RON", platitor_tva=_platitor_tva_firma(conn),
+                           tip_operatiune="avans", tert_tara=op.get("tert_tara") or "RO",
+                           tert_pf=not _cui(client["cui"]))
+    fid = r["factura_id"]
+    legatura = casa_api.leaga(conn, schema, incasare["id"], fid)
+    if not legatura or not legatura.get("ok"):
+        raise ValueError((legatura or {}).get("eroare","Încasarea nu se poate lega de factura de avans."))
+    with conn.cursor() as c:
+        c.execute(f"""INSERT INTO {schema}.avansuri_numerar(cerere,casa_id,factura_avans,nota_incasare,baza,tva)
+                      VALUES (%s,%s,%s,%s,%s,%s)""", (op.get("cerere_avans"),incasare["id"],fid,incasare["inregistrare_id"],baza,tva))
+    incasare["factura_id"] = fid

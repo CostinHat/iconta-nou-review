@@ -170,6 +170,14 @@ def cod_partener_in_descriere(facturi_deschise, descriere, tip):
     return gasite.pop() if len(gasite) == 1 else None
 
 
+def _numite_integral(suma, numite, eligibile):
+    """PURĂ. Mai multe facturi numite în descriere, toate ale plătitorului, iar suma liniei e exact restul lor împreună: plata le stinge pe
+    toate. Orice altă sumă rămâne la alegerea contabilului."""
+    return (len(numite) > 1 and len(eligibile) == len(numite)
+            and len({str(f.get("moneda") or "RON").upper() for f in eligibile}) == 1
+            and sum((_d(f.get("sold", 0)) for f in eligibile), Decimal(0)) == suma)
+
+
 def potriveste_linie(linie, facturi_deschise):
     """Matching pentru o linie de extras. Vezi docstring modul pentru contract.
     [lotul 12, deficiența 480] Când CUI-ul din descriere nu duce la nicio factură deschisă (sau lipsește), se caută întâi numărul facturii
@@ -181,9 +189,38 @@ def potriveste_linie(linie, facturi_deschise):
     suma = _d(linie.get("suma", 0)).copy_abs()
     cui = _forma_cui.stocare(linie.get("cui"))
     facturi = facturi_partener(facturi_deschise, cui, linie.get("tip")) if cui else []
+    if facturi:
+        descriere = linie.get("descriere")
+        tip = linie.get("tip")
+        referinte = {f["id"]: f for complet in (False, True)
+                     for f in facturi_dupa_numar(facturi_deschise, descriere, tip, complet=complet)}
+        if referinte:
+            eligibile = [f for f in referinte.values() if f in facturi
+                         and (str(f.get("moneda") or "RON").upper() != "RON") == bool(linie.get("valuta"))
+                         and (not linie.get("data") or not f.get("data_emitere") or str(f["data_emitere"]) <= str(linie["data"]))]
+            if _numite_integral(suma, list(referinte.values()), eligibile):
+                return _pe_facturi(suma, sorted(eligibile, key=lambda f: (str(f.get("data_emitere") or ""), f["id"])), cui,
+                                   "referințele facturilor din descriere")
+            if len(referinte) != 1 or len(eligibile) != 1:
+                return dict(_af.afirmatie("fapt", "reconciliere extras", "Referință ambiguă sau incompatibilă: alege factura.",
+                                          unde=_Unde("linie_extras", cui, str(suma)),
+                                          temei_completitudine="documentele deschise numite în descriere"), status="rosu", alocari=[])
+            return _pe_facturi(suma, eligibile, cui, "referința facturii din descriere")
     if not facturi:
         dupa_nr = facturi_dupa_numar(facturi_deschise, linie.get("descriere"), linie.get("tip"))
         if dupa_nr:
+            factura = dupa_nr[0]
+            moneda = (factura.get("moneda") or "RON").upper()
+            incompatibila = ((cui and _forma_cui.stocare(factura.get("tert_cui")) != cui) or
+                             (moneda != "RON") != bool(linie.get("valuta")) or
+                             (linie.get("data") and factura.get("data_emitere") and str(factura["data_emitere"]) > str(linie["data"])))
+            if incompatibila or (len(dupa_nr) != 1 and not (
+                    len({(_forma_cui.stocare(f.get("tert_cui")), str(f.get("moneda") or "RON").upper()) for f in dupa_nr}) == 1
+                    and not any(linie.get("data") and f.get("data_emitere") and str(f["data_emitere"]) > str(linie["data"]) for f in dupa_nr)
+                    and _numite_integral(suma, dupa_nr, dupa_nr))):
+                return dict(_af.afirmatie("fapt", "reconciliere extras", "Referință ambiguă sau incompatibilă: alege factura.",
+                                          unde=_Unde("linie_extras", cui or "număr factură", str(suma)),
+                                          temei_completitudine="documentele deschise numite în descriere"), status="rosu", alocari=[])
             from core.pdf_util import serie_nr
             et = ", ".join(serie_nr(f.get("serie"), f.get("numar")).replace(" nr. ", " ") for f in dupa_nr)
             return _pe_facturi(suma, dupa_nr, cui or "număr factură", "numărul facturii din descriere (%s)" % et)

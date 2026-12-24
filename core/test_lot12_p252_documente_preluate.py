@@ -160,7 +160,7 @@ def test_def_252_import_scadentar_incasare_din_banca_stinge(conn):
                                             "cui": ALFA[0]},
                                            {"data": "17.09.2026", "suma": -1500, "detalii": "Plata G-55 CUI RO%s" % GAMMA[0],
                                             "cui": GAMMA[0]}], fisier="extras_092026.csv")
-    assert [(x["status"], x["motiv"]) for x in r["linii"]] == [("potrivit", "potrivire exactă pe o factură")] * 2, r
+    assert [(x["status"], x["motiv"]) for x in r["linii"]] == [("potrivit", "potrivire după referința facturii din descriere"), ("potrivit", "potrivire exactă pe o factură")], r   # [17.5-Z19, AC917] factura numită în descriere, înaintea sumei
     for x in r["linii"]:
         assert rec.conteaza(conn, SCHEMA, x["id"])["nota"] in ("5121=4111", "401=5121")
     with conn.cursor() as cur:

@@ -370,7 +370,10 @@ def are_salariat_activ_luna(conn, schema, an, luna):
     with conn.cursor() as cur:
         if _repo.select_2(cur, schema)[0] is None:
             return False
-        return _repo.select_salariati(cur, schema, ultima, prima) is not None
+        if _repo.select_salariati(cur, schema, ultima, prima) is not None:
+            return True
+        from core import repo_contracte_speciale
+        return repo_contracte_speciale.exista_plata(cur, schema, prima)
 
 
 def existenta_firma_an(conn, schema, an):
@@ -857,6 +860,13 @@ def verifica_d112(conn, schema, an, luna):
         # Generarea ramane PRIMA, ca semantica erorilor sa nu se schimbe: "gri daca declaratia nu se
         # poate genera" e contractul functiei, si el se decide inainte de orice preferinta de sursa.
         xml, _av = _d112.genereaza(conn, schema, Perioada(an=an, luna=luna))
+        lipsa = getattr(_av, "contracte_fara_persoana", ())
+        if lipsa:
+            constatari = [_gri_liber("d112", "Contract special", "D112, evidența nominală.", mesaj, an, luna,
+                           {"fel":"investigatie", "cauza":mesaj, "actiune":"Completează persoana în Operațiuni speciale.", "facturi":[]})
+                           for mesaj in lipsa]
+            return {"an":an,"luna":luna,"stare":"gri","constatari":constatari,
+                    "limita":"D112 incompletă: lipsesc identități în notele istorice.","modul":MODUL,"reguli":REGULI}
         depus = _d112_depus_xml(conn, schema, an, luna)
         if depus:
             xml, sursa_declarat = depus, "depus"
@@ -886,7 +896,7 @@ def verifica_d112(conn, schema, an, luna):
     rulaje = rulaje_luna(conn, schema, an, luna, ("444", "4315", "4316", "436"))
     ciorne = note_salarii_ciorna(conn, schema, an, luna)
     nr_sal = int(totaluri.get("_nr_salariati", 0))
-    if nr_sal == 0:
+    if nr_sal == 0 and not getattr(_av, "asigurati", ()):
         return _d112_nedatorata(an, luna)
     constatari = compara_d112(totaluri, rulaje, ciorne, nr_sal,
                               sursa_declarat=sursa_declarat,

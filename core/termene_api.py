@@ -46,6 +46,9 @@ def termene_firma(vector, are_salariati, depuse, azi=None, *, d390_fapt=None, d1
     """
     azi = azi or azi_ro()   # [fus] fereastra termenelor decide ce apare -> zi RO, robust la OS TZ
     # [deficiența 300, 17.10.2026] D112 din FAPT (salariat activ în lună), ca semaforul — nu din „are salariați” azi aplicat oricărei luni
+    def cheie(d):
+        return d["tip"], d["an"], d["luna"], d.get("perioada")
+
     def _datorate(limita, fapt_admis):
         rez = cf.obligatii_datorate(vector, are_salariati, azi, jos=limita, sus_zile=ORIZONT_ZILE, d390_fapt=d390_fapt, d112_fapt=d112_fapt,
                                     d390_luni_neplatitor=d390_luni_neplatitor)
@@ -54,18 +57,23 @@ def termene_firma(vector, are_salariati, depuse, azi=None, *, d390_fapt=None, d1
             vazute = {(d["tip"], d["an"], d["luna"]) for d in out}
             out += [d for d in _d212_partida_simpla(azi, limita) if (d["tip"], d["an"], d["luna"]) not in vazute and fapt_admis(d)]
         if declaratii_fapt is not None:   # [lotul 13, 538 / 591] D301 / D205 din operațiile înregistrate, pe aceeași fereastră
-            vazute = {(d["tip"], d["an"], d["luna"]) for d in out}
-            out += [d for d in (declaratii_fapt(limita, ORIZONT_ZILE) or {}).get("datorate", [])
-                    if (d["tip"], d["an"], d["luna"]) not in vazute and fapt_admis(d)]
+            vazute = {cheie(d) for d in out}
+            for d in (declaratii_fapt(limita, ORIZONT_ZILE) or {}).get("datorate", []):
+                if fapt_admis(d) and cheie(d) not in vazute:
+                    out.append(d)
+                    vazute.add(cheie(d))
         return out
     datorate = _datorate(azi, lambda d: azi.isoformat() <= d["termen"])
     if restante:
         # [719] restanțele vin dintr-o a doua trecere pe același motor, FĂRĂ limită jos: din ea se iau numai cele cu termenul trecut. Privirea înainte
         # rămâne cea de până acum (luna deschisă cu operațiuni intracomunitare declarate = „posibilă”, nu gri ca la semafor)
-        vazute = {(d["tip"], d["an"], d["luna"]) for d in datorate}
+        vazute = {cheie(d) for d in datorate}
         datorate += [d for d in _datorate(None, lambda d: True)
-                     if str(d["termen"])[:10] < azi.isoformat() and (d["tip"], d["an"], d["luna"]) not in vazute]
-    out = [d for d in datorate if (d["tip"], d["an"], d["luna"]) not in depuse]
+                     if str(d["termen"])[:10] < azi.isoformat() and cheie(d) not in vazute]
+    from collections import Counter
+    grupuri = Counter(cheie(d)[:3] for d in datorate)
+    out = [d for d in datorate if cheie(d) not in depuse and
+           (cheie(d)[:3] not in depuse or (d["tip"] == "d100" and grupuri[cheie(d)[:3]] > 1))]
     if restante:   # [719] termenul trecut + nedepusă = restanță; restanțele primele, apoi după termen
         out = [dict(d, restanta=str(d["termen"])[:10] < azi.isoformat()) for d in out]
         out.sort(key=lambda d: (str(d["termen"])[:10], d["tip"]))
@@ -95,13 +103,12 @@ def portofoliu(firme_eval, azi=None, neevaluate=None):
     Grupat pe data termen, apoi pe tip, cu numarul si lista de firme.
     """
     azi = azi or azi_ro()   # [fus] fereastra termenelor decide ce apare -> zi RO, robust la OS TZ
-    # acumulator: termen -> tip -> {an, incert, firme}. (an+incert sunt determinate de PERIOADA, deci egale
-    # pentru toate firmele dintr-un grup (termen,tip) - un termen+tip = o singura perioada.)
+    # D100 poate avea în aceeași zi atât luna, cât și trimestrul aceleiași firme.
     acc = {}
     for fe in firme_eval:
         for t in fe["termene"]:
             g = acc.setdefault(t["termen"], {}).setdefault(
-                t["tip"], {"an": t["an"], "incert": bool(t.get("incert")), "firme": []})
+                (t["tip"], t["perioada"] if t["tip"] == "d100" else ""), {"an": t["an"], "incert": bool(t.get("incert")), "firme": []})
             g["firme"].append({"tenant_id": fe["tenant_id"], "nume": fe["nume"],
                                "cui": fe.get("cui"), "tip_firma": fe.get("tip_firma"),   # [P2] deschideFirma cere {id,nume,cui,tip_firma}
                                "regim_contabil": fe.get("regim_contabil"),               # [regim_card] contract strict meniuFirma
@@ -112,8 +119,9 @@ def portofoliu(firme_eval, azi=None, neevaluate=None):
     grupuri = []
     for termen in sorted(acc.keys()):
         items = []
-        for tip in sorted(acc[termen].keys()):
-            g = acc[termen][tip]
+        for cheie in sorted(acc[termen]):
+            tip, perioada = cheie
+            g = acc[termen][cheie]
             items.append({"tip": tip, "nr_firme": len(g["firme"]), "an": g["an"],   # [P1c] an perioada
                           "incert": g["incert"], "firme": g["firme"]})               # [P4] perioada deschisa
         zile = (datetime.date.fromisoformat(termen) - azi).days

@@ -11,7 +11,7 @@ import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275] */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
-import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=4d1063159b";
+import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=182dd2d2cd";
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444]
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";
@@ -319,6 +319,9 @@ function primitaDetaliu(corp, nav, tenantId, p, opt, categorii331 = []) {
         <select class="camp-input" id="pr-c331" aria-label="Categoria art.331"><option value="">— alege —</option>${categorii331.map((c) => `<option value="${esc(c)}">${esc(c.replace(/_/g, " "))}</option>`).join("")}</select></label>` : ""}
     </div>
     <div style="margin-top:14px">
+      ${(p.linii || []).some(l => Number(l.cantitate)<0) ? `<label class="camp"><span class="camp-eticheta">Corecție pentru marfă<span class="oblig">*</span></span>
+        <select class="camp-input" id="pr-retur" data-butoane aria-label="Corecție pentru marfă">${ALEGE}<option value="da">Retur fizic la furnizor</option>
+        <option value="nu">Doar corecție valorică</option></select></label>` : ""}
       <button class="buton-primar" id="pr-valideaza" data-actiune="POST /tenants/{tenant_id}/facturi-primite/{primita_id}/valideaza"${p.neconcordanta_tva ? ` aria-describedby="pr-neconcordanta"${atributeInactiv("Factura nu se poate contabiliza: TVA-ul din XML nu se reconciliază cu defalcarea pe cote (vezi caseta de sus).")}` : ""}>Validează (scrie nota pe contul ales)</button>
       <button data-actiune="POST /tenants/{tenant_id}/facturi-primite/{primita_id}/respinge" class="btn-link" id="pr-respinge" style="margin-left:10px">Respinge</button>
       <button type="button" class="btn-link" id="pr-xml">Vezi XML brut</button>
@@ -342,6 +345,7 @@ function primitaDetaliu(corp, nav, tenantId, p, opt, categorii331 = []) {
         // [decizia 08.10 pct.2] factura de marfă cu NIR „fără factură” nelegat la același furnizor: serverul cere alegerea
         const r = await cuLegareaNir(zona, "POST /tenants/{tenant_id}/facturi-primite/{primita_id}/valideaza", (alegere) =>
           api.post(`/tenants/${tenantId}/facturi-primite/${p.id}/valideaza`, {
+            ...(corp.querySelector("#pr-retur")?.value ? {retur_fizic:corp.querySelector("#pr-retur").value==="da"} : {}),
             cont: corp.querySelector("#pr-cont").value.trim(),
             furnizor_tva_incasare: daNu(corp.querySelector("#pr-furnizor-incasare")),  // [B1 D300] ales de om
             tert_platitor_tva: daNu(corp.querySelector("#pr-platitor")),   // [273c] tipul furnizorului în D394
@@ -884,7 +888,7 @@ function butonNota(zona, nav, tenantId, ct, data, id) {
   const bn = document.createElement("button");
   bn.type = "button"; bn.className = "buton-secundar"; bn.id = id; bn.textContent = "Vezi nota în Registrul jurnal";
   bn.addEventListener("click", async () => {
-    const { ecranJurnal } = await import("./firme.js?v=d32d1b612c");   // dinamic, ca „nota …” din detaliul facturii
+    const { ecranJurnal } = await import("./firme.js?v=e4903cf4c8");   // dinamic, ca „nota …” din detaliul facturii
     const [an, luna] = String(data || dataIso()).slice(0, 10).split("-").map(Number);
     nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: tenantId }, { an, luna, evidentiaza: ct.inregistrare_id }), { lat: "tabel" });
   });
@@ -1877,7 +1881,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         <div id="fd-nota-linii" class="fd-nota-linii">${nota && nota.linii.length ? liniiNotaHtml(nota.linii) : "Nota n-are rânduri de afișat."}</div>
         <p style="margin-top:12px"><button type="button" class="buton-secundar" id="fd-nota-jurnal" data-fara-actiune="navigare la Registrul jurnal; validarea de acolo poartă acțiunea">Deschide în Registrul jurnal</button></p>`;
       c2.querySelector("#fd-nota-jurnal").addEventListener("click", async () => {
-        const { ecranJurnal } = await import("./firme.js?v=d32d1b612c");   // dinamic: firme.js importă deja ecranul facturilor
+        const { ecranJurnal } = await import("./firme.js?v=e4903cf4c8");   // dinamic: firme.js importă deja ecranul facturilor
         const [an, luna] = String(nc.data).split("-").map(Number);
         nav.deschide("Registru jurnal", (c3) => ecranJurnal(c3, nav, { id: tenantId }, { an, luna, evidentiaza: nc.id }), { lat: "tabel" });   // [394] [470] pe nota facturii
       });
@@ -1960,7 +1964,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
       // [deficiența 419] factura care a descărcat stocul: întrebarea „marfa se întoarce?” — alegere explicită, fără răspuns implicit
       const iesiri = f.iesiri_stoc || [];
       const intrebareRetur = iesiri.length ? `
-          <label class="camp" style="margin-top:10px;display:block"><span class="camp-eticheta">Marfa ieșită cu factura (${esc(iesiri.map((x) => x.articol + " × " + x.cantitate_text).join("; "))}) se întoarce în stoc?<span class="oblig">*</span></span>
+          <label class="camp" style="margin-top:10px;display:block"><span class="camp-eticheta">Marfa din cantitățile stornate se întoarce în stoc? <span id="fd-retur-selectie"></span><span class="oblig">*</span></span>
             ${selectDaNu('id="fd-storno-retur"', null, "Marfa se întoarce în stoc")}
             <span class="camp-ajutor">Da = retur: marfa revine în magazie, iar costul ieșirii se stornează. Nu = marfa rămâne la client (numai corecția valorii): stocul nu se schimbă.</span></label>` : "";
       // [17.5-K57, AC796] stornarea pe linie: liniile bifate, cu cantitatea fiecăreia (cel mult cât a rămas nestornat), și data stornării;
@@ -1998,6 +2002,20 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
           };
           retur0.addEventListener("change", stare0);
           stare0();
+        }
+        const selectieRetur = c2.querySelector("#fd-retur-selectie");
+        if (selectieRetur) {
+          const campuri = [...c2.querySelectorAll(".fd-storno-cant")];
+          const actualizeaza = () => {
+            const partiala = campuri.some((camp) => camp.value.trim());
+            selectieRetur.textContent = campuri.flatMap((camp) => {
+              const linie = liniiSt.find((l) => String(l.id) === camp.dataset.linie);
+              const valoare = partiala ? camp.value.trim().replace(",", ".") : camp.dataset.rest;
+              return linie.articol_id && Number(valoare) > 0 ? [linie.descriere + " " + cantitate(valoare, linie.um)] : [];
+            }).join(", ");
+          };
+          campuri.forEach((camp) => camp.addEventListener("input", actualizeaza));
+          actualizeaza();
         }
         c2.querySelector("#fd-storno-ok").addEventListener("click", async () => {
           const rez = c2.querySelector("#fd-storno-rez");

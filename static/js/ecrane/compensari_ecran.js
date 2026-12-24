@@ -6,7 +6,7 @@ import { insereazaFragmentUnic, urmaresteCompletarea } from "../ds_piese.js?v=7b
 // CF art.282 alin.(3), (8) — `core/compensari_api.py`.
 // DS: fereastra cu tabel (cap.9 v2.96): rezumatul lipit sus `.rezumat-fix` (partenerul, ordinul, totalul), tabelul `.fd-tabel` cu cifrele
 // în `.fd-td-num`, acțiunea și mesajul ei lipite jos `.bara-fixa`; confirmarea numește notele și trimite la ele (cap.27).
-import { api, semnAjutor, ultimaCerere, arataMesaj, bani, curataEroriCamp, dataIso, dataRo, dupaGenerare, esc, eroareCamp, noteGenerate, ALEGE } from "../api.js?v=3a4bdf5ed0";
+import { api, semnAjutor, ultimaCerere, arataMesaj, bani, curataEroriCamp, dataIso, dataRo, dupaGenerare, esc, eroareCamp, noteGenerate, numarRo, ALEGE } from "../api.js?v=3a4bdf5ed0";
 
 /** „CZ1 din 10.10.2026 · rest 1.210,00” — factura cum o citește omul. */
 function doc(f) {
@@ -59,7 +59,9 @@ export async function ecranCompensari(corp, nav, t, opt = {}) {
         <td>${doc(f)}<div class="tip-desc">${esc(tva(f))}</div></td>
         <td class="fd-td-num">${bani(f.rest)}</td>
         <td class="fd-td-num"><input class="camp-input cz-suma" id="cz-suma-${i}" data-pereche="${i}" inputmode="decimal" style="width:9em"
-          aria-label="Suma compensată, ${esc(e.document)} cu ${esc(f.document)}" value="${esc(String(suma(i)))}"></td>
+          aria-label="Suma compensată, ${esc(e.document)} cu ${esc(f.document)}" value="${esc(String(suma(i)))}">
+          ${Object.keys(f.conturi || {}).length > 1 ? `<label class="camp"><span class="camp-eticheta">Din care pe 404 (rest ${bani(f.conturi["404"])} lei)</span>
+            <input class="camp-input" id="cz-404-${i}" inputmode="decimal" style="width:9em" aria-label="Suma pe 404, ${esc(f.document)}"></label>` : ""}</td>
       </tr>`;
     };
     const opriteDe = x ? [...x.emise, ...x.primite].filter((f) => f.afirmatie) : [];   // afirmația tipată a opririi (`motiv`)
@@ -67,9 +69,10 @@ export async function ecranCompensari(corp, nav, t, opt = {}) {
       <div class="rezumat-fix" id="cz-rezumat">
         <h2 class="pf-titlu">Compensări ${semnAjutor("F262")}</h2>
         <p class="pf-intro">Datoriile reciproce cu același partener se sting prin compensare până la cea mai mică dintre ele (Codul civil
-          art.1616), la data ordinului de compensare (HG 685/1999). Fiecare pereche primește o notă 401 = 4111; pe o factură în sistemul TVA
+          art.1616), la data ordinului de compensare (HG 685/1999). Fiecare pereche stinge datoria pe 401 sau 404 și creanța pe 4111; pe o factură în sistemul TVA
           la încasare, partea compensată mută și TVA-ul, ca o încasare sau o plată.</p>
       </div>
+      ${(p.excluse || []).length ? `<div class="caseta-info">Nu intră în compensare: ${p.excluse.map(f => doc(f) + " — " + esc(f.afirmatie.motiv)).join("; ")}</div>` : ""}
       <button type="button" class="buton-secundar ds-selectie" aria-expanded="false" aria-controls="zona-cz" data-selectie="cz" data-fara-zona data-fara-actiune="arată formularul la cerere">Compensare nouă</button>
       <div id="zona-cz" data-formular-ds hidden>
         ${parteneri.length ? `<div class="grila-doc">
@@ -117,7 +120,9 @@ export async function ecranCompensari(corp, nav, t, opt = {}) {
     }));
     if (mesajDupa) {
       const z = corp.querySelector("#cz-mesaj");
-      dupaGenerare(z, corp.querySelector("#cz-genereaza"), { titlu: mesajDupa.text, note: mesajDupa.notele });
+      dupaGenerare(z, corp.querySelector("#cz-genereaza"), {
+        titlu: mesajDupa.text, note: mesajDupa.notele, motiv: "Vezi nota în Registrul jurnal.",
+      });
       if (opt.jurnal && mesajDupa.note.length) {
         insereazaFragmentUnic(z, "afterend", `<p><button class="buton-secundar" id="cz-jurnal" data-actiune="GET /tenants/{tenant_id}/jurnal">Vezi notele în Registrul jurnal →</button></p>`);
         const ids = mesajDupa.note;
@@ -145,6 +150,18 @@ export async function ecranCompensari(corp, nav, t, opt = {}) {
         suma: String(suma(i)) }));   // [655] forma canonică a câmpului numeric („1210.50”)
       trimise.forEach((q, i) => {
         const v = Number(q.suma);
+        const ales404 = corp.querySelector(`#cz-404-${i}`)?.value.trim();
+        if (ales404) {
+          const n404 = numarRo(ales404), imob = n404.valoare;
+          if (n404.eroare || imob < 0 || imob > v) {
+            eroareCamp(corp, `cz-404-${i}`, "Completează o sumă în lei și bani, între zero și suma perechii.");
+            rau = true;
+          } else {
+            q.repartizare = {};
+            if (imob > 0) q.repartizare["404"] = imob.toFixed(2);
+            if (v > imob) q.repartizare["401"] = (v-imob).toFixed(2);
+          }
+        }
         const max = Math.min(Number(facturi[q.factura_emisa_id].rest), Number(facturi[q.factura_primita_id].rest));
         if (!(v > 0) || v > max + 0.005) {
           eroareCamp(corp, `cz-suma-${i}`, `Suma compensată e între 0 și ${bani(max)} lei (restul cel mai mic al celor două facturi).`);
@@ -154,11 +171,9 @@ export async function ecranCompensari(corp, nav, t, opt = {}) {
       if (rau) { arataMesaj(zm, "Completează câmpurile marcate, apoi generează compensarea.", "eroare"); return; }
       try {
         const r = await api.post(`/tenants/${t.id}/compensari`, { data, numar, perechi: trimise.filter((q) => Number(q.suma) > 0) });
-        const et = r.note_etichete || [];
+        const confirmare = r.inregistrari?.length > 1 ? "Nota e generată pentru fiecare pereche." : "Nota e generată.";
         mesajDupa = {
-          text: `${r.document}: ${bani(r.total)} lei compensați cu ${r.partener || "partenerul"}, în ${et.length === 1 ? "nota" : "notele"} `
-            + `${et.join(", ")} (ciornă, 401 = 4111${(r.note || []).some((n) => n.linii.length > 1) ? ", cu TVA-ul la încasare mutat" : ""}). `
-            + "Facturile apar încasate / plătite pe partea compensată; notele le validezi din Registrul jurnal.",
+          text: `${confirmare} ${r.document} · ${bani(r.total)} lei compensați cu ${r.partener || "partenerul"}.`,
           note: r.inregistrari || [],
           notele: await noteGenerate(t.id, r.inregistrari || [], data),
         };

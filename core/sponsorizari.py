@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Sponsorizari si redirectionare impozit - motor PUR.
 Surse: art. 25(4)i CF + Legea 32/1994 + Ordinul ANAF 3562/2024 (D177).
-- cheltuiala NEDEDUCTIBILA (6582), dar credit fiscal la impozit pe PROFIT:
+- cheltuiala NEDEDUCTIBILA (6584), dar credit fiscal la impozit pe PROFIT:
   min(0,75% x cifra de afaceri; 20% x impozitul pe profit datorat);
   conditie: beneficiar inscris in Registrul entitatilor/unitatilor de cult
   la data incheierii contractului;
@@ -10,7 +10,7 @@ Surse: art. 25(4)i CF + Legea 32/1994 + Ordinul ANAF 3562/2024 (D177).
   2015-2021 utilizabile pana in 2028);
 - MICROINTREPRINDERI: facilitatea ELIMINATA (OUG 115/2023) - sponsorizarea
   ramane simpla cheltuiala, fara credit fiscal si fara D177;
-- nota contabila: 6582 = 401 (contract) / 5121 (plata directa) / 3xx (in natura)."""
+- nota contabila: 6584 = 401 (contract) / 5121 (plata directa) / 3xx (in natura)."""
 from decimal import Decimal, ROUND_HALF_UP
 
 from core import common as c
@@ -111,11 +111,11 @@ def credit_sponsorizare(cifra_afaceri, impozit_profit, sponsorizari_efectuate,
               beneficiar_institutie_publica=beneficiar_institutie_publica)
 
 def nota_sponsorizare(suma, mod="contract"):
-    """6582 = 401 (contract, plata ulterioara) | 5121 (plata directa)."""
+    """6584 = 401 (contract, plata ulterioara) | 5121 (plata directa)."""
     s = _d(suma)
     if s <= 0:
         raise ValueError("Suma trebuie să fie un număr pozitiv.")
     cont = {"contract": "401", "plata": "5121"}.get(mod)
     if not cont:
         raise ValueError(nomenclator_cerut("mod", "contract|plata"))
-    return {"linii": [("6582", cont, s)]}
+    return {"linii": [("6584", cont, s)]}

@@ -255,7 +255,12 @@ def note_lunare(conn, schema, an, luna, xml_d112=None, ponderi=None):
             k = (n["debit"], n["credit"])
             agg[k] = agg.get(k, Decimal("0")) + _d(n["suma"])
     # [R34] cele patru pozitii, CITITE din obligatiile declarate ale perioadei
+    if xml_d112 is None:
+        xml_d112, _ = _d112.genereaza(conn, schema, Perioada(an=an, luna=luna), doar_cim=True)
     obl = _d112.obligatii(conn, schema, Perioada(an=an, luna=luna), xml_d112)
+    from core import repo_contracte_speciale
+    obl["480"] = repo_contracte_speciale.cam_stat(conn, schema, an, luna,
+        _suma_din_xml(xml_d112, "angajatorC4", ("C4_baza",)), obl.get("480", 0))
     cu_cm = (cm_ang + cm_fnuass) > 0
     for cod, debit, credit in CONT_D112:
         v = _d(obl.get(cod, 0))
@@ -403,8 +408,11 @@ def control_coerenta(note, conn, schema, an, luna, xml_d112=None):
     NU ridica si nu refuza nimic: semnalul e informatie pentru om, nu o poarta."""
     from core import d112 as _d112
     from core import control_incrucisat as _ci
-    xml = xml_d112 if xml_d112 is not None else _d112.genereaza(conn, schema, Perioada(an=an, luna=luna))[0]
+    xml = xml_d112 if xml_d112 is not None else _d112.genereaza(conn, schema, Perioada(an=an, luna=luna), doar_cim=True)[0]
     totaluri = _ci.totaluri_d112_din_xml(xml)
+    from core import repo_contracte_speciale
+    totaluri["480"] = repo_contracte_speciale.cam_stat(conn, schema, an, luna,
+        _suma_din_xml(xml, "angajatorC4", ("C4_baza",)), totaluri.get("480",0))
     rulaj = {}
     for d, c, s in note:
         rulaj.setdefault(c, {"credit": Decimal("0"), "debit": Decimal("0")})["credit"] += s
@@ -438,7 +446,7 @@ def propunere(conn, schema, an, luna):
     din interior nu persista (verificat: `d112.py`, `d112_reconciliere.py` si `reconciliere_emis.py`
     n-au niciun INSERT/UPDATE/DELETE)."""
     from core import d112 as _d112
-    xml, _av = _d112.genereaza(conn, schema, Perioada(an=an, luna=luna))   # [R34] o singura generare pe raspuns
+    xml, _av = _d112.genereaza(conn, schema, Perioada(an=an, luna=luna), doar_cim=True)   # [R34] o singura generare pe raspuns
     from core import stat_plata_api as _sp
     from core import centre_cost_api as _cc
     ponderi = {}
@@ -466,6 +474,7 @@ def propunere(conn, schema, an, luna):
         "an": an, "luna": luna,
         "document_ref": document_ref(an, luna),
         "nr_salariati": nr,
+        "baza_cam_stat": _suma_din_xml(xml, "angajatorC4", ("C4_baza",)),
         # [lotul 13, 536] rândurile de cheltuială pe centrele de cost ale salariaților (controalele de mai sus rămân pe nota întreagă)
         "note": [dict({"debit": d, "credit": c, "suma": _bani(v)}, **({"centru_cost_id": cc} if cc else {}))
                  for d, c, v, cc in pe_centre(note, ponderi, centre)],

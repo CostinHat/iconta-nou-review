@@ -164,6 +164,7 @@ _SUM = re.compile(r"\bsum\s*\(", re.I)
 #: singurele SQL-uri care însumează note pe un cont de casă fără să fie soldul casei — fiecare cu motivul (ratchet: unul nou pică)
 _PERMISE = {
     ("core/repo_d205_reconciliere.py", "456"): "plata dividendelor interimare (456 = 512x / 531x), nu soldul casei",
+    ("core/d300_report.py", "4423"): "[17.5-Z19, AC964] plata TVA-ului datorat (4423 = 512x / 531x), nu soldul casei",
 }
 #: funcțiile soldului casei și singurele module care le cheamă (registrul, refuzul) — un al doilea apelant ar fi un al doilea registru
 _APELANTI = {"note_casa": {"core/casa_sold.py", "core/casa_api.py"}, "sold_inainte": {"core/casa_sold.py", "core/casa_api.py"},

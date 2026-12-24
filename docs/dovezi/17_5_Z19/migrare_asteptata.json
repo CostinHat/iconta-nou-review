@@ -1,0 +1,7 @@
+{
+  "lot": "17.5-Z19",
+  "fisier": "core/migrare_17_5_z19.py",
+  "tabel": "avansuri_numerar",
+  "coloana": "casa_id",
+  "digest": "3a6cae2509eccd52d774a1fd618e68def742b20a3453d48952012f52d9ed49aa"
+}

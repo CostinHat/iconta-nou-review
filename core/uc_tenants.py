@@ -1918,6 +1918,9 @@ def salarii_contare_propunere(tenant_id, an, luna, ctx):
         # înlocuirea — „nu rămâne niciodată o ciornă cu alte sume decât statul afișat”
         from core import note_derivate as _nd
         with db.get_conn(schema) as conn, conn.cursor() as cur:
+            if p.get("nota_status") == "validata":
+                from core import salarii_rectificare
+                p["rectificare"] = salarii_rectificare.comparatie(cur, schema, r[0], p)
             p["ciorna_alte_sume"] = bool(_nd.ciorna_nevalidata(cur, schema, r[0]) and repo_contabilitate.liniile_si_data(cur, r[0])
                                          != (str(_uc_comun.ultima_zi_a_lunii(an, luna)),
                                              sorted((n["debit"], n["credit"], "%.2f" % n["suma"]) for n in p["note"])))
@@ -2024,6 +2027,9 @@ def perioada_blocheaza(tenant_id, an, luna, ctx, confirma_amortizare=False, conf
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
         # [08.10.2026, W2 + W3] controalele închiderii, o singură definiție (și pentru ecranul „Închidere lună”)
+        from core import salarii_rectificare
+        with conn.cursor() as cur:
+            salarii_rectificare.blocheaza_luna(cur, schema, an, luna)
         ctl = _uc_comun.controale_inchidere(conn, schema, an, luna)
         trecute = [b for b in ctl["blocaje"] if confirma_amortizare and b.get("confirmabil")]
         ctl = dict(ctl, blocaje=[b for b in ctl["blocaje"] if b not in trecute])
@@ -3821,7 +3827,27 @@ def casa_adauga(tenant_id, corp, ctx):
                 nume = [r[0] for r in cur.fetchall() if r[0]]
             if len(nume) == 1:
                 corp = dict(corp, partener=nume[0])
+        cerere = corp.get("cerere_avans") if serie else None
+        if cerere:
+            from uuid import UUID
+            try:
+                cerere = str(UUID(str(cerere)))
+            except ValueError:
+                raise _erori.DateInvalide("Identificatorul operațiunii de casă este invalid.")
+            with conn.cursor() as cur:
+                cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (cerere,))
+                cur.execute(f"SELECT casa_id FROM {schema}.avansuri_numerar WHERE cerere=%s", (cerere,))
+                if cur.fetchone():
+                    raise _erori.DateInvalide("Această încasare are deja factură de avans și chitanță.")
         rez = _c.adauga(conn, schema, corp)
+        if serie and not rez.get("eroare"):
+            from core import avans_bancar
+            for incasare in rez["operatiuni"]:
+                if incasare["avans"] and not incasare["factura_id"]:
+                    try:
+                        avans_bancar.documenteaza_numerar(conn, schema, corp, incasare)
+                    except ValueError as e:
+                        raise _erori.DateInvalide(str(e)) from e
         if serie and not rez.get("eroare"):
             with conn.cursor() as cur:
                 rez["chitante"] = chitante_pe_incasare(cur, schema, serie, rez, corp)
@@ -6073,7 +6099,8 @@ def import_extracomunitar(tenant_id, corp, ctx):
         doc_dvi = _j.eticheta_document("DVI", str(corp["numar_dvi"]).strip(), corp["data"])
         furnizor = str(corp.get("furnizor_nume") or "").strip()
         descr = (corp.get("descriere") or "Import extracomunitar de la %s" % furnizor) + " - " + doc_dvi + ", " + mod_txt
-        linii = [(cont, "401", val)]
+        from core.contare_facturi import cont_furnizor
+        linii = [(cont, cont_furnizor(cont), val)]
         if r["taxa_vamala"] > 0:
             linii.append((cont, "446", r["taxa_vamala"]))
         if r["mod_tva"] == "decont":
@@ -6083,15 +6110,24 @@ def import_extracomunitar(tenant_id, corp, ctx):
         else:
             linii.append((cont, "446", r["tva"]))
         with conn.cursor() as cur:
+            cur.execute("SAVEPOINT inregistrare_dvi")
             iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr[:200], document_ref=doc_dvi)[0]
             for d, c, s in linii:
-                if c == "401":
+                if c in ("401","404"):
                     repo_contabilitate.adauga_linie_partener(cur, schema, iid, d, c, s, None, furnizor)
                 else:
                     repo_contabilitate.adauga_linie(cur, schema, iid, d, c, s)
+        from core import stoc_import_dvi
+        try:
+            costuri = r["taxa_vamala"] + (r["tva"] if r["mod_tva"] == "cost" else 0)
+            nir = stoc_import_dvi.receptie(conn,schema,corp,cont,val,costuri,doc_dvi,iid)
+        except (ValueError,TypeError) as exc:
+            with conn.cursor() as cur:
+                cur.execute("ROLLBACK TO SAVEPOINT inregistrare_dvi")
+            raise _erori.DateInvalide(str(exc)) from exc
         conn.commit()
     acc = Decimal(str(corp.get("accesorii") or 0))
-    return _uc_comun.cu_eticheta(schema, {"inregistrare_id": iid, "taxa_vamala": str(r["taxa_vamala"]),
+    return _uc_comun.cu_eticheta(schema, {"inregistrare_id": iid, "nir_id": nir, "taxa_vamala": str(r["taxa_vamala"]),
             "baza_tva": str(r["baza_tva"]), "tva": str(r["tva"]), "mod_tva": r["mod_tva"],
             "avertisment": ("Accesoriile (%s lei) au intrat în baza TVA din vamă; costul lor intră în stoc prin factura transportatorului — "
                             "înregistreaz-o în Facturi primite." % bani(acc)) if acc > 0 else None})
@@ -6266,6 +6302,12 @@ def nota_leasing(tenant_id, corp, ctx):
         descr = (corp.get("descriere") or d0) + " - OMFP 1802 pct. 212-217"
         info = {}
         with conn.cursor() as cur:
+            if tip in ("rata", "reziduala"):
+                from core import ops_sold
+                cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (schema + ":leasing:167",))
+                capital = sum(s for d,c,s in r["linii"] if d == "167")
+                ops_sold.cere_sold(cur, schema, "167", corp["data"], capital, "creditor", "Capitalul leasingului (Primire bun sau soldurile inițiale)",
+                                   partener_cui=locator[0], partener=locator[1])
             if tip == "operational":   # [17.5-A4, AC719] la neplătitor TVA-ul ratei intră în cheltuiala ei (612), fără 4426
                 r = dict(r, linii=_tva_nerecuperabila(cur, schema, corp["data"], r["linii"]))
             _refuza_deducere_imediata(cur, schema, corp["data"], r["linii"])   # [714]
@@ -6356,6 +6398,8 @@ def nota_credit(tenant_id, corp, ctx):
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
         descr = (corp.get("descriere") or d0) + " - OMFP 1802"
+        from core import conturi_bancare
+        r["linii"] = conturi_bancare.linii_operatiune(conn, schema, corp, r["linii"])
         out = {"linii": [[a, b, str(c)] for a, b, c in r["linii"]], **info}
         with conn.cursor() as cur:
             if r["linii"]:
@@ -6434,6 +6478,8 @@ def nota_avans(tenant_id, corp, ctx):
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
         descr = (corp.get("descriere") or d0) + " - art. 282(2)b CF"
+        from core import conturi_bancare
+        r["linii"] = conturi_bancare.linii_operatiune(conn, schema, corp, r["linii"])
         with conn.cursor() as cur:
             if op in ("avans_platit", "regularizare_platit"):
                 r = dict(r, linii=_tva_nerecuperabila(cur, schema, corp.get("data"), r["linii"]))   # [17.5-A4, AC719]
@@ -7190,7 +7236,7 @@ def _sursa_profitului(cur, schema, data_hot, brut):
         m += " Profitul e împărțit între 117 și 1171: reclasifică soldul 117 pe 1171 (nota 117 = 1171), apoi generează din nou."
     s121 = creditor(lambda k: k.startswith("121"))
     if s121 > 0:
-        m += (" Profitul anului încheiat e încă în contul 121 (%s): după închiderea anului (121 = 117) devine profit nerepartizat."
+        m += (" Profitul anului încheiat e încă în contul 121 (%s): după închiderea anului folosește Bilanț › Propune reportul la 01.01 și validează nota pe 1171."
               % bani(s121, "lei"))
     raise _refuz_dividend(m, "op-brut")
 
@@ -7663,6 +7709,11 @@ def nota_asociati(tenant_id, corp, ctx):
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
         descr = (corp.get("descriere") or d0)
+        from core import conturi_bancare
+        r["linii"] = conturi_bancare.linii_operatiune(conn, schema, corp, r["linii"])
+        if div:
+            for parte in r["parti"]:
+                parte["linii"] = conturi_bancare.linii_operatiune(conn, schema, corp, parte["linii"])
         with conn.cursor() as cur:
             # [430c] documentul notei de dividende e hotărârea adunării / decizia asociatului unic, nu „Notă de calcul”
             # [17.5-F12, 501.4] documentul notei de acordare e contractul de împrumut (numărul, data, scadența), legat de beneficiar pe rând
@@ -7736,11 +7787,13 @@ def nota_sponsorizare_ep(tenant_id, corp, ctx):
                 # abrogat de la 01.01.2024 (OUG 115/2023, art. LIII pct.43); nota rămâne cheltuială, fără plafon de profit și fără D177
                 info = {"cifra_afaceri_an": str(ca), "in_registru": in_registru, "regim": "micro",
                         "credit": "Firma e microîntreprindere: din 2024 sponsorizarea nu mai scade impozitul pe veniturile microîntreprinderii "
-                                  "(CF art.56 alin.(1^1), abrogat de OUG 115/2023, art. LIII pct.43). Nota rămâne cheltuială de sponsorizare (6582), "
+                                  "(CF art.56 alin.(1^1), abrogat de OUG 115/2023, art. LIII pct.43). Nota rămâne cheltuială de sponsorizare (6584), "
                                   "fără credit fiscal în anul %d." % an}
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
-        descr = (corp.get("descriere") or "Sponsorizare %s (6582, nedeductibil, credit fiscal art. 25(4)i)" % beneficiar[1])
+        descr = (corp.get("descriere") or "Sponsorizare %s (6584, nedeductibil, credit fiscal art. 25(4)i)" % beneficiar[1])
+        from core import conturi_bancare
+        r["linii"] = conturi_bancare.linii_operatiune(conn, schema, corp, r["linii"])
         with conn.cursor() as cur:
             iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr[:200])[0]
             for dd, cc, ss in r["linii"]:
@@ -7795,6 +7848,8 @@ def nota_subventie(tenant_id, corp, ctx):
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
         descr = (corp.get("descriere") or d0) + " - OMFP 1802 pct. 392-402"
+        from core import conturi_bancare
+        r["linii"] = conturi_bancare.linii_operatiune(conn, schema, corp, r["linii"])
         with conn.cursor() as cur:
             iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr[:200])[0]
             for dd, cc, ss in r["linii"]:
@@ -8162,6 +8217,8 @@ def nota_decont_deplasare(tenant_id, corp, ctx):
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
         descr = (corp.get("descriere") or d0) + " - art. 76(2)k CF"
+        from core import conturi_bancare
+        r["linii"] = conturi_bancare.linii_operatiune(conn, schema, corp, r["linii"])
         with conn.cursor() as cur:
             iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr[:200])[0]
             for dd, cc, ss in r["linii"]:
@@ -8208,6 +8265,8 @@ def nota_bacsis(tenant_id, corp, ctx):
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
         descr = (corp.get("descriere") or d0) + " - Legea 376/2022"
+        from core import conturi_bancare
+        r["linii"] = conturi_bancare.linii_operatiune(conn, schema, corp, r["linii"])
         with conn.cursor() as cur:
             iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr[:200])[0]
             for dd, cc, ss in r["linii"]:
@@ -8253,6 +8312,8 @@ def nota_sgr(tenant_id, corp, ctx):
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
         descr = (corp.get("descriere") or d0) + " - HG 1074/2021"
+        from core import conturi_bancare
+        r["linii"] = conturi_bancare.linii_operatiune(conn, schema, corp, r["linii"])
         with conn.cursor() as cur:
             iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr[:200])[0]
             for dd, cc, ss in r["linii"]:
@@ -8298,22 +8359,46 @@ def nota_contract_special(tenant_id, corp, ctx):
         schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
-        _uc_comun._cere_luna_deschisa(conn, schema, corp.get("data"))
+        from core import repo_contracte_speciale as _speciale
         try:
-            _uc_comun._campuri_lipsa(corp, ("brut",))   # [lotul 11, 440 / A4]
-            r = _cs.nota(corp["brut"], corp.get("fel", "zilier"),
-                         corp.get("sursa", "casa"), la_data=corp.get("data"))
+            with conn.cursor() as cur:
+                veche = corp.get("nota_veche_id")
+                if veche:
+                    iid = int(veche)
+                    veche = _speciale.nota_veche(cur, schema, iid)
+                    if not veche:
+                        raise ValueError("ID-ul nu indică o notă de contract special fără persoană.")
+                    if str(veche[0]) != str(corp.get("data")):
+                        raise ValueError("Data introdusă diferă de data notei istorice.")
+                else:
+                    _uc_comun._cere_luna_deschisa(conn, schema, corp.get("data"))
+                obligatorii = ("brut","data","cnp","nume","prenume","data_intrare","zile","ore","norma","pensionar")
+                if corp.get("fel","zilier") != "zilier":
+                    obligatorii += ("casa_sn",)
+                _uc_comun._campuri_lipsa(corp, obligatorii)
+                pers = _cs.persoana(corp)
+                fel = pers["fel"]
+                r = _cs.nota(corp["brut"], fel, corp.get("sursa", "casa"), la_data=corp["data"])
+                if veche:
+                    existente = _speciale.linii_nota(cur, schema, iid)
+                    # Documentul vechi poate identifica un analitic bancar precis.
+                    normalizate = [(d, "5121" if corp.get("sursa")=="banca" and c.split(".")[0]=="5121" else c, suma)
+                                   for d,c,suma in existente]
+                    if sorted(normalizate) != sorted(r["linii"]):
+                        raise ValueError("Felul, brutul sau reținerile diferă de liniile notei istorice. Verifică documentul și regularizarea.")
+                else:
+                    from core import conturi_bancare
+                    r["linii"] = conturi_bancare.linii_operatiune(conn, schema, corp, r["linii"])
+                    descr = (corp.get("descriere") or f"Remunerație {fel} – {pers['nume']} {pers['prenume']}")[:160]
+                    descr += " - L52/2011" if fel == "zilier" else " - art. 76(2)g/i CF"
+                    iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr)[0]
+                    for dd, cc, ss in r["linii"]:
+                        repo_contabilitate.adauga_linie(cur, schema, iid, dd, cc, ss)
+                _speciale.inscrie(cur, schema, iid, r["brut"], pers)
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
-        fel = corp.get("fel", "zilier")
-        descr = (corp.get("descriere") or
-                 f"Remuneratie {fel} brut {bani(r['brut'], 'lei')} (net {bani(r['net'], 'lei')})") +                 (" - L52/2011" if fel == "zilier" else " - art. 76(2)g/i CF")   # [lotul 10, 430e, clasa]
-        with conn.cursor() as cur:
-            iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr[:200])[0]
-            for dd, cc, ss in r["linii"]:
-                repo_contabilitate.adauga_linie(cur, schema, iid, dd, cc, ss)
         conn.commit()
-    return _uc_comun.cu_eticheta(schema, {"inregistrare_id": iid, "brut": str(r["brut"]), "cas": str(r["cas"]),
+    return _uc_comun.cu_eticheta(schema, {"inregistrare_id": iid, "persoana_completata": bool(veche), "brut": str(r["brut"]), "cas": str(r["cas"]),
             "cass": str(r["cass"]), "impozit": str(r["impozit"]), "net": str(r["net"]),
             "linii": [[a, b, str(c)] for a, b, c in r["linii"]]})
 
@@ -8673,6 +8758,8 @@ def nota_lichidare(tenant_id, corp, ctx):
                 raise ValueError(nomenclator_cerut("operatie", "vanzare_activ|partaj"))
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
+        from core import conturi_bancare   # [17.5-Z19, AC983] importul lipsă din patch (F821 la hook), ca la celelalte operațiuni speciale
+        r["linii"] = conturi_bancare.linii_operatiune(conn, schema, corp, r["linii"])
         descr = (corp.get("descriere") or d0) + " - OMFP 897/2015"
         with conn.cursor() as cur:
             iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr[:200])[0]
@@ -8758,6 +8845,8 @@ def nota_ong(tenant_id, corp, ctx):
         _fel = corp.get("fel", "cotizatie")
         descr = (corp.get("descriere") or
                  f"Venit AFSP: {_on.DENUMIRE_VENIT.get(_fel, _fel)} pe {r['cont_venit']}") + " - OMFP 3103/2017"
+        from core import conturi_bancare
+        r["linii"] = conturi_bancare.linii_operatiune(conn, schema, corp, r["linii"])
         with conn.cursor() as cur:
             iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr[:200])[0]
             for dd, cc, ss in r["linii"]:
@@ -9057,6 +9146,8 @@ def facturi_emite(tenant_id, date, ctx):
     _uc_comun._preincalzeste_cursul(date.moneda, date.data_emitere)   # [P5 val 3] descărcarea BNR, înainte de tranzacție
     _tert_pl = _uc_comun._platitor_tva_tert(date.tert_cui, date.tert_tara)   # [pct.5] „RO” pe factură, tot înainte de tranzacție
     schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    if date.tip_operatiune == "regularizare_avans" and getattr(date, "avans_extras_id", None) is None and getattr(date, "avans_casa_id", None) is None:
+        raise _erori.DateInvalide({"cod": "AVANS_REGULARIZARE", "mesaj": "Alege avansul documentat al clientului înainte de emiterea facturii finale."})
     linii = [l.model_dump() for l in date.linii]
     if not (date.tert_nume or "").strip():
         # [lotul 11, deficiența 440] denumirea lipsă și liniile incomplete (`facturi_api.linii_campuri_lipsa`, aceeași validare ca la
@@ -9077,7 +9168,7 @@ def facturi_emite(tenant_id, date, ctx):
             raise _erori.DateInvalide(MESAJ_FACTURA_BON_STOC)
         # poarta doar la FACTURA (nu proforma/aviz), cu linie de stoc; nu și la factura din bon (fără descărcare) — aceeași condiție
         # ca la transformarea proformei / avizului (C63)
-        poarta_ceruta = facturi_api.poarta_marfa_ceruta(date.tip, linii, date.bon_fiscal_nr)
+        poarta_ceruta = facturi_api.poarta_marfa_ceruta(date.tip, linii, date.bon_fiscal_nr, date.tip_operatiune)
         # [lotul 13, regula UM — `facturi.um_lipsa`, decizia sesiunii principale 26.10.2026] UM-ul gol nu devine „buc”: se refuză lângă
         # câmpul liniei (al articolului din nomenclator se ia de la articol), împreună cu celelalte câmpuri lipsă ale liniilor (440)
         _um_lipsa = facturi_api.um_lipsa_emitere(conn, linii)
@@ -9098,6 +9189,11 @@ def facturi_emite(tenant_id, date, ctx):
         # iar compensarea avansului e documentul ei, în aceeași tranzacție. Refuzurile (alt client, peste disponibil, a doua consumare) vin
         # înaintea oricărei scrieri; rândul avansului e blocat până la sfârșitul tranzacției.
         _av = getattr(date, "avans_extras_id", None)
+        _numerar = getattr(date, "avans_casa_id", None) is not None
+        if _numerar:
+            if _av is not None:
+                raise _erori.DateInvalide("Alege un singur document de avans.")
+            _av = date.avans_casa_id
         _tip_op = date.tip_operatiune
         if _av is not None:
             from core import avans_bancar as _ab
@@ -9105,12 +9201,21 @@ def facturi_emite(tenant_id, date, ctx):
             if (date.tip_operatiune or "") != "regularizare_avans":
                 raise _erori.DateInvalide("Avansul încasat se alege numai cu tipul operațiunii «Regularizare avans».")
             with conn.cursor(cursor_factory=_E_av.RealDictCursor) as _cav:
-                _m_av = _ab.motiv_regularizare(_cav, schema, _av, date.avans_baza or 0, date.avans_tva or 0, date.tert_cui,
-                                               date.moneda, date.data_emitere)
+                tva_avans = date.avans_tva
+                if tva_avans is None:
+                    avans = _ab.disponibil(_cav, schema, _av, blocheaza=True, numerar=_numerar)
+                    if avans is not None:
+                        from decimal import Decimal
+                        tva_avans = _ab.tva_cuvenita(avans, Decimal(str(date.avans_baza or 0)))
+                _m_av = _ab.motiv_regularizare(_cav, schema, _av, date.avans_baza or 0, tva_avans or 0, date.tert_cui,
+                                               date.moneda, date.data_emitere, numerar=_numerar, tert_nume=date.tert_nume)
             if _m_av:
                 raise _erori.DateInvalide({"cod": "AVANS_REGULARIZARE", "mesaj": _m_av,
                                            "erori_campuri": [{"camp": "em-avans", "mesaj": _m_av}]})
-            _tip_op = "normal"
+            try:
+                pe_factura = _ab.regularizare_pe_linii(linii, date.avans_baza, tva_avans)
+            except ValueError as exc:
+                raise _erori.DateInvalide(str(exc)) from exc
         try:
             r = facturi_api.emite_factura(
                 conn, linii, client_id=date.client_id, tert_nume=date.tert_nume,
@@ -9170,12 +9275,15 @@ def facturi_emite(tenant_id, date, ctx):
             with conn.cursor() as cur:
                 repo_facturi.jurnalizeaza_cota_aleasa(cur, r["factura_id"], linii, ctx["uid"])
         if _av is not None and isinstance(r, dict) and r.get("factura_id"):
+            if pe_factura and not (r.get("contare") or {}).get("inregistrare_id"):
+                raise _erori.DateInvalide("Factura cu avans pe linie nu a putut fi contabilizată. Verifică liniile.")
             import psycopg2 as _pg_av
             import psycopg2.extras as _E_av
             try:
                 with conn.cursor(cursor_factory=_E_av.RealDictCursor) as _cav:
-                    r["nota_regularizare_avans"] = _ab.regularizeaza(_cav, schema, r["factura_id"], _av, date.avans_baza, date.avans_tva,
-                                                                    date.data_emitere, date.tert_cui, date.tert_nume)
+                    r["nota_regularizare_avans"] = _ab.regularizeaza(_cav, schema, r["factura_id"], _av, date.avans_baza, tva_avans,
+                                                                    date.data_emitere, date.tert_cui, date.tert_nume, numerar=_numerar,
+                        nota_facturii=(r.get("contare") or {}).get("inregistrare_id") if pe_factura else None)
             except _pg_av.errors.CheckViolation:
                 raise _erori.DateInvalide("Avansul ales nu mai are disponibil pentru această regularizare (consumat între timp de altă "
                                           "factură). Nimic nu s-a emis; reîncarcă avansurile clientului.")
@@ -9308,6 +9416,9 @@ def salarii_contare_scrie(tenant_id, an, luna, ctx, confirma=False):
         # [lotul 07.10 pct.7, decizia Costin 06.10.2026] Forma veche scria ziua 28 sub comentariul de mai sus: nicio normă nu
         # cere 28 (a venit cu afb592ac, R33, fără temei), deci data e ultima zi a lunii — cea pe care comentariul o promitea.
         ultima = _uc_comun.ultima_zi_a_lunii(an, luna)
+        from core import salarii_rectificare as rect
+        with conn.cursor() as cur:
+            rect.blocheaza_luna(cur, schema, an, luna)
         _uc_comun._cere_luna_deschisa(conn, schema, ultima)
         try:
             p = _sc.propunere(conn, schema, an, luna)
@@ -9329,7 +9440,12 @@ def salarii_contare_scrie(tenant_id, an, luna, ctx, confirma=False):
                 from core import coada_api as _cq
                 if not _nd.respinsa(cur, schema, r[0]):
                     if not _nd.ciorna_nevalidata(cur, schema, r[0]):
-                        return {**p, "deja_contata": True, "nota_id": r[0], "cod": "DEJA_CONTATA"}
+                        schimbare = rect.comparatie(cur, schema, r[0], p)
+                        if schimbare and confirma and schimbare.get("diferente"):
+                            pereche = rect.scrie(cur, schema, an, luna, schimbare, p["note"], p["baza_cam_stat"])
+                            conn.commit()
+                            return {**p, "deja_contata": True, "nota_id": pereche[1], "pereche": pereche, "cod": "RECTIFICATA"}
+                        return {**p, "deja_contata": True, "nota_id": r[0], "rectificare": schimbare, "cod": "DEJA_CONTATA"}
                     ciorna_veche = r[0]
                     repo_contabilitate.punct_de_revenire(cur, "salarii_ciorna")
                 else:
@@ -9345,6 +9461,8 @@ def salarii_contare_scrie(tenant_id, an, luna, ctx, confirma=False):
             # (`ciorne_depasite`), ca nota scrisă și cea comparată la validare să nu poată spune lucruri diferite
             _data, _nr, _descr, _doc = _sc.antet_nota(an, luna)
             nota_id = repo_contabilitate.nota_cu_sursa_si_status(cur, _data, _nr, _descr, "salarii", _uc_comun.STARE_CIORNA, _doc)[0]
+            from core import repo_contracte_speciale as _speciale
+            _speciale.baza_stat(cur, schema, nota_id, p["baza_cam_stat"])
             for n in p["note"]:   # [lotul 13, 536] rândurile de cheltuială cu centrul salariaților lor
                 repo_contabilitate.adauga_linie_fara_schema(cur, nota_id, n["debit"], n["credit"], n["suma"], n.get("centru_cost_id"))
             if ciorna_veche:
@@ -9793,9 +9911,11 @@ def banca_rec_import(tenant_id, continut, nume_fisier, ctx, confirma_cont=False,
         from core import repo_banca as _rb
         with conn.cursor() as cur:
             context = _rb.context_regula(cur, schema)
+        context["ibanuri_proprii"] = [c["iban"] for c in _cb.lista(conn,schema) if not c["de_clarificat"]]
         for t in tranzactii:
             r = _bk.regula_cont({"sens": "debit" if t["suma"] < 0 else "credit",
-                                 "suma": abs(t["suma"]), "descriere": t.get("detalii", "")}, context)
+                                 "suma": abs(t["suma"]), "descriere": t.get("detalii", ""), "cont_extras":extras["cont"],
+                                 "cont_partener":t.get("cont_partener"),"valuta":t.get("valuta")}, context)
             t["sens_invers"] = bool(r.get("sens_invers"))
             t["cui"], t["tip"], t["nota"], t["tip_detectat"] = r.get("cui"), r.get("tip"), r.get("nota"), r.get("tip_detectat")
             t["sigur"], t["cere"] = r.get("sigur", True), r.get("cere")
@@ -10540,6 +10660,9 @@ def operatiuni_date(tenant_id, ce, parametri, ctx):
                 return {"facturi": [{"id": f["id"], "document": _serie_nr(f.get("serie"), f["numar"]), "partener": f["tert_nume"],
                                      "sold": f["sold"], "scadenta": str(scad.get(f["id"]) or ""),
                                      "zile": (data - scad[f["id"]]).days if scad.get(f["id"]) else None} for f in fs]}
+            if ce == "contracte_fara_persoana":   # [17.5-Z19, AC988] notele vechi de contract special cărora le lipsește persoana
+                from core import repo_contracte_speciale as _rcs
+                return {"note": _rcs.fara_persoana(cur, schema)}
             if ce == "facturi_cost":   # [17.5-Z4, AC429] facturile primite ale firmei (costul marjei agenției de turism se ia din document)
                 from core.pdf_util import serie_nr as _serie_nr
                 return {"facturi": [{"id": fid, "document": _serie_nr(serie, numar), "partener": tert, "data": str(data_f), "total": str(total)}

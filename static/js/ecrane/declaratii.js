@@ -114,6 +114,7 @@ export async function randeazaDeclaratii(corp, nav, firmaFixa, preset = null) {
     if (inLucru && S.firme.some((fr) => fr.id === inLucru)) S.tenant_id = inLucru;
     if (preset && S.firme.some((fr) => fr.id === preset.tenant_id)) {
       S.tenant_id = preset.tenant_id; S.tip = preset.tip || null;
+      S.d100Lunar = S.tip === "d100" && !!preset.luna && !preset.trim;
       if (preset.an) S.an = preset.an;
       if (preset.luna) { S.luna = preset.luna; S.trim = Math.ceil(preset.luna / 3); }
       else if (preset.trim) { S.trim = preset.trim; S.luna = preset.trim * 3; }
@@ -175,7 +176,7 @@ function pas1(corp, nav) {
   if (nav && nav.setInapoi) nav.setInapoi(undefined);
   const f = corp.closest(".fereastra"); if (f) f.classList.remove("fer-larg");
   S.pas = 1;
-  const per = S.tip ? S.periodicitate[S.tip] : null;
+  const per = periodicitateAleasa();
 
   // [G1] optiunile de tip depind de FIRMA: fara firma -> selectorul cere firma; tipurile neaplicabile prin
   // forma (D101/D406 la un PFA) apar DEZACTIVATE cu temeiul scurt (nu ascunse tacit; temei complet in title).
@@ -190,8 +191,8 @@ function pas1(corp, nav) {
     // [17.5-Q, AC104] perioada dinainte de preluare nu se numără la restanțe (regula din Control fiscal): poartă «termen de depunere … · înainte de preluare»,
     // nu «restanță», oricare ar fi d.restanta; restanța reală și termenul obișnuit rămân neschimbate
     const optDatorata = (d) => { const restanta = d.restanta && !d.inainte_de_preluare;
-      return `<option value="${d.tip}" data-an="${d.an}" data-luna="${d.luna}"${d.retineri ? ' data-retineri="1"' : ""} data-nume="${esc(d.tip.toUpperCase())} · ${esc(d.perioada)} · termen ${esc(dataRo(d.termen))}"`
-      + ` data-motiv="${d.inainte_de_preluare ? "înainte de preluare" : restanta ? "restanță" : ""}"${d.tip === S.tip && d.an === S.an && d.luna === S.lunaDatorata ? " selected" : ""}>`
+      return `<option value="${d.tip}" data-an="${d.an}" data-luna="${d.luna}"${d.tip === "d100" && (d.retineri || /^\d{2}\//.test(d.perioada)) ? ' data-retineri="1"' : ""} data-nume="${esc(d.tip.toUpperCase())} · ${esc(d.perioada)} · termen ${esc(dataRo(d.termen))}"`
+      + ` data-motiv="${d.inainte_de_preluare ? "înainte de preluare" : restanta ? "restanță" : ""}"${d.tip === S.tip && d.an === S.an && d.luna === S.lunaDatorata && (d.tip !== "d100" || !!(d.retineri || /^\d{2}\//.test(d.perioada)) === !!S.d100Lunar) ? " selected" : ""}>`
       + `${esc(d.tip.toUpperCase())} · ${esc(d.perioada)}${d.retineri ? " · lunar, reținere la sursă" : ""} · ${restanta ? "restanță — termenul a fost " : "termen de depunere "}${esc(dataRo(d.termen))}${d.inainte_de_preluare ? " · înainte de preluare" : ""}</option>`; };
     // [lotul 10, deficiența 432] obligațiile pe perioade dinaintea preluării rămân vizibile (termenul cade după preluare), dar într-un grup
     // separat, marcate — regula de la 157 (decizia U2, 08.10); marcajul vine din motorul termenelor (`luna_preluare.inainte`)
@@ -288,7 +289,7 @@ ${S.firmaFixa ? "" : `      <label class="camp">
       S.an = pi.an; S.luna = pi.luna; S.trim = Math.ceil(pi.luna / 3);
     }
     tipAnterior = S.tip;
-    const p = S.tip ? (S.d100Lunar ? "lunar" : S.periodicitate[S.tip]) : null;
+    const p = periodicitateAleasa();
     zonaP.innerHTML = D406_FISIERE[S.tip] ? randD406(S.tip) : randPerioada(p);
     legPerioada(zonaP);
     cont.disabled = !(S.tenant_id && S.tip);
@@ -538,7 +539,7 @@ function legPerioada(zona) {
 // Până azi pasul 3 își construia corpul separat, fără formularul manual și fără obligațiile D710 -> orice declarație cu formular
 // (D311, D307, … D710) era refuzată la „Trimite în coadă” („nu are ce genera”), deși trecuse de validator la pasul 2.
 function corpGenerare() {
-  const per = S.tip === "d100" && S.d100Lunar ? "lunar" : S.periodicitate[S.tip];   // [17.5-Z4, AC881] D100 lunar al reținerilor
+  const per = periodicitateAleasa();   // [17.5-Z4, AC881] D100 lunar al reținerilor
   const body = { tenant_id: S.tenant_id, an: S.an };
   if (per === "lunar" || per === "semestrial") body.luna = S.luna;
   if (per === "trimestrial") body.trim = S.trim;
@@ -571,7 +572,11 @@ function corpGenerare() {
   return body;
 }
 
-function _cheieRect() { return [S.tenant_id, S.tip, S.an, S.periodicitate[S.tip] === "trimestrial" ? "T" + S.trim : S.luna].join("|"); }
+function periodicitateAleasa() {
+  return S.tip === "d100" && S.d100Lunar ? "lunar" : S.periodicitate[S.tip];
+}
+
+function _cheieRect() { return [S.tenant_id, S.tip, S.an, periodicitateAleasa() === "trimestrial" ? "T" + S.trim : S.luna].join("|"); }
 
 // [lotul 13, deficiențele 651, 659, 594, 637] Declarațiile făcute dintr-un FORMULAR (beneficiari, facturi, sume scrise de contabil): la
 // intrarea în pasul 2 nu se cere serverului nimic — formularul e gol, iar refuzul „D207 nu are ce genera” apărea roșu, ca o eroare, deși e
@@ -1031,7 +1036,7 @@ function legaturiFacturi(zona, nav, tenantId, documente) {
   zona.appendChild(lista);
   lista.querySelectorAll("[data-factura]").forEach((b) => b.addEventListener("click", async () => {
     const d = documente[parseInt(b.dataset.factura, 10)];
-    const { deschideFactura } = await import("./facturi_ecran.js?v=56cb59c26d");
+    const { deschideFactura } = await import("./facturi_ecran.js?v=0b1636be81");
     deschideFactura(nav, tenantId, d.factura_id);
   }));
 }
@@ -3842,6 +3847,13 @@ async function randeazaManualD300(zona, declaratie) {
   const optiuni = disp.map((r) => `<option value="${esc(r.cod)}" data-cutva="${r.cu_tva ? 1 : 0}" data-cubaza="${r.cu_baza === false ? 0 : 1}">${esc(r.cod)} — ${esc(r.eticheta)}</option>`).join("");
   zona.innerHTML = `<h2 class="pf-titlu">Rânduri manuale D300 ${semnAjutor("F251")}</h2>
     <p class="pf-intro">${etPerioada()} · ${cate(randuri.length, "rând manual", "rânduri manuale")}</p>
+    ${d.report ? `<fieldset><legend>Sold TVA de plată reportat · rd.38</legend>
+     <p>Decont ${esc(d.report.sursa.perioada)}: ${bani(d.report.sursa.precedent)} lei. Plăți alocate: ${d.report.sursa.plati.map(([, v]) => bani(v) + " lei").join(", ") || "niciuna"}.
+     Propunere: ${bani(d.report.propunere)} lei. ${d.report.anterioara != null ? "Confirmare anterioară: "+bani(d.report.anterioara)+" lei." : ""}</p>
+     ${d.report.sursa.nealocate.length ? "<p>Plăți cu alocare de verificat: "+d.report.sursa.nealocate.map(([, v]) => bani(v) + " lei").join(", ")+"</p>" : ""}
+     <label class="camp" style="width:160px"><span class="camp-eticheta">Rd.38 (lei)<span class="oblig">*</span></span><input class="camp-input" id="d300-report-suma" type="number" min="0" step="1" value="${esc(d.report.confirmata ? d.report.anterioara : d.report.propunere)}"></label>
+     <label class="camp" style="max-width:440px"><span class="camp-eticheta">Documente pentru modificări sau excepții</span><input class="camp-input" id="d300-report-motiv" value="${esc(d.report.motiv || "")}"></label>
+     <button id="d300-report-confirma" class="buton-secundar" data-actiune="POST /tenants/{tenant_id}/d300-report">Confirmă rd.38</button></fieldset>` : ""}
     ${grila}
     ${disp.length ? `<div class="camp-eticheta" style="margin:10px 0 4px">Adaugă rând:</div>
     <div class="dec-man-form">
@@ -3855,6 +3867,13 @@ async function randeazaManualD300(zona, declaratie) {
     <div id="d300-msg"></div>
 `;
   const gv = (id) => zona.querySelector(id);
+  gv("#d300-report-confirma")?.addEventListener("click", async () => {
+    try {
+      await api.post(`/tenants/${S.tenant_id}/d300-report?an=${S.an}&luna=${S.luna}`,{sursa:d.report.sursa,
+        suma:gv("#d300-report-suma").value,motiv:gv("#d300-report-motiv").value});
+      _panouModificat(declaratie); randeazaManualD300(zona,declaratie);
+    } catch(e) { arataMesaj(gv("#d300-msg"),e.mesaj || "Verifică reportul TVA.","eroare"); }
+  });
   function sincTva() {
     const sel = gv("#d300-rand"); if (!sel) return;
     const o = sel.selectedOptions[0];
@@ -4047,7 +4066,7 @@ function _titluPas2() {
 }
 
 function etPerioada() {
-  const per = S.periodicitate[S.tip];
+  const per = periodicitateAleasa();
   if (per === "anual") return `anul ${S.an}`;
   if (per === "semestrial") return `semestrul ${S.luna === 6 ? "I" : "II"} ${S.an}`;
   if (per === "trimestrial") return `T${S.trim}/${S.an} (${LUNI_TRIM[S.trim - 1]})`;   // [Retest 2 pct.14] DS cap.4 v2.85: „T3/2026”
@@ -4066,7 +4085,7 @@ function etPerioada() {
 // perioada lui și formularul stau pe ciorna declarației (`ciorne_formular`, `decl_<cod>`), a utilizatorului pe firma aleasă: la redeschidere
 // se păstrează; la altă firmă, alt formular sau altă perioadă se cere confirmarea aplicabilă noii ciorne. Fără câmp nou în Date firmă.
 function _spCheiePerioada() {
-  const per = S.periodicitate[S.tip];
+  const per = periodicitateAleasa();
   return per === "anual" ? String(S.an) : per === "trimestrial" ? `${S.an}-T${S.trim}` : `${S.an}-${String(S.luna).padStart(2, "0")}`;
 }
 function _spEtPerioada() { return etPerioada(); }

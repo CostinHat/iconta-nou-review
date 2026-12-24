@@ -1391,6 +1391,14 @@ def marcheaza_depusa(conn, coada_id, spv_index=None, depus_de=None, depus_de_id=
         if refuz:
             return refuz
         p = r["payload"] or {}
+        if str(r["tip"]).lower()=="d300" and p.get("xml"):
+            from core import d300_report
+            cur.execute("SELECT schema_name FROM public.tenants WHERE id=%s",(r["tenant_id"],))
+            firma=cur.fetchone()
+            if firma:
+                motiv=d300_report.refuz(conn,firma["schema_name"],int(p["_an"]),int(p["_luna"]),p["xml"])
+                if motiv:
+                    return {"ok":False,"cod":"REPORT_TVA_SCHIMBAT","mesaj":motiv}
         # [383, lotul 9] „O declarație nu se oferă spre depunere înainte de încheierea perioadei.” — tranziția ireversibilă o refuză și ea,
         # pe orice drum ar veni (ecranul nu mai oferă butonul: `lista_coada`, „perioada_neincheiata”)
         neinch = perioada_neincheiata(p.get("_an"), p.get("_luna"), p.get("_trim"), tip=r["tip"],
@@ -1531,6 +1539,12 @@ SURSE_SALARII = (
     # [lotul 13, 670 b] excedentul de diurnă al lunii (venit salarial, `core/diurna_salariat.py`): un decont refăcut schimbă D112
     ("diurna_excedent", "t.an = %(an)s AND t.luna = %(luna)s"),
 )
+#: [17.5-Z19, AC988] contractele speciale ale lunii (persoana și nota ei, cu starea: ciorna nu intră în D112). Se adaugă la amprentă numai când
+#: există, ca o D112 aflată deja în coadă fără astfel de contracte să nu devină «depășită» fără nicio schimbare. `{q}` = schema firmei.
+SURSE_CONTRACTE = (
+    ("contracte_speciale_persoane", "EXISTS (SELECT 1 FROM {q}inregistrari n WHERE n.id = t.nota_id AND n.data >= %(de_la)s AND n.data < %(pana_la)s)"),
+    ("inregistrari", "t.data >= %(de_la)s AND t.data < %(pana_la)s AND EXISTS (SELECT 1 FROM {q}contracte_speciale_persoane p WHERE p.nota_id = t.id)"),
+)
 
 
 def amprenta_salarii(cur, schema, de_la, pana_la):
@@ -1548,7 +1562,11 @@ def amprenta_salarii(cur, schema, de_la, pana_la):
     exista = list(r.values()) if isinstance(r, dict) else list(r)
     parti = [("COALESCE((SELECT md5(string_agg(t::text, ';' ORDER BY t::text)) FROM " + q + tab + " t WHERE " + cond + "), '')")
              if e else "'%s lipsă'" % tab for (tab, cond), e in zip(SURSE_SALARII, exista)]
-    cur.execute("SELECT md5(" + " || '#' || ".join(parti) + ")",
+    cur.execute("SELECT to_regclass(%s) IS NOT NULL AS e", (q + "contracte_speciale_persoane",))
+    r = cur.fetchone()
+    contracte = "".join(" || COALESCE((SELECT '#' || md5(string_agg(t::text, ';' ORDER BY t::text)) FROM " + q + tab + " t WHERE " + cond.replace("{q}", q)
+                        + "), '')" for tab, cond in SURSE_CONTRACTE) if (list(r.values())[0] if isinstance(r, dict) else r[0]) else ""
+    cur.execute("SELECT md5(" + " || '#' || ".join(parti) + contracte + ")",
                 {"de_la": str(de_la)[:10], "pana_la": str(pana_la)[:10], "an": d0.year, "luna": d0.month})
     r = cur.fetchone()
     return list(r.values())[0] if isinstance(r, dict) else r[0]

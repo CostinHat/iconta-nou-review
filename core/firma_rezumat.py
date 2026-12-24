@@ -1171,7 +1171,7 @@ def _termene_una_firma(f, ctx, azi, restante_cf=None):
                 return (None, neevaluate[0] if neevaluate else None)
             with cs.cursor() as cur:   # [C201] pe conexiunea firmei (`public.*` calificat), nu pe o a doua ținută deodată
                 # [F163v2] vederea = depunerea curentă
-                depuse = {(t, a, l) for (t, a, l) in _repo.select_public_4(cur, tid)}
+                depuse = _repo.perioade_depuse_termene(cur, tid)
             # [D390-fapt] termene intreaba faptul lunar prin cs (conn pe schema firmei, cat timp e deschis):
             # luna deschisa -> AFISAM (nu putem exclude operatiuni pana la finalul lunii); vezi obligatii_datorate.
             from core import d390 as _d390

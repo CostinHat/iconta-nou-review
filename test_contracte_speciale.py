@@ -6,9 +6,9 @@ from core import contracte_speciale as m
 def test_zilier():
     c = m.calcul_zilier(2500)
     assert c["cas"] == Decimal("625.00")
-    assert c["impozit"] == Decimal("187.50")
+    assert c["impozit"] == Decimal("188.00")
     assert c["cass"] == Decimal("0.00")
-    assert c["net"] == Decimal("1687.50")
+    assert c["net"] == Decimal("1687.00")
 
 def test_mandat():
     c = m.calcul_mandat(5000)
@@ -21,8 +21,8 @@ def test_nota_zilier():
     r = m.nota(2500, "zilier")
     assert ("641", "421", Decimal("2500.00")) in r["linii"]
     assert ("421", "4315", Decimal("625.00")) in r["linii"]
-    assert ("421", "444", Decimal("187.50")) in r["linii"]
-    assert ("421", "5311", Decimal("1687.50")) in r["linii"]
+    assert ("421", "444", Decimal("188.00")) in r["linii"]
+    assert ("421", "5311", Decimal("1687.00")) in r["linii"]
     assert not any(l[1] == "4316" for l in r["linii"])
 
 def test_nota_cenzor():

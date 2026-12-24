@@ -3,8 +3,8 @@
 
 import { api, semnAjutor, semnAjutorGrup, cate, dupaNumar, dataRo, esc } from "../api.js?v=3a4bdf5ed0";
 import { tabelDS } from "../ds_piese.js?v=7b530358a6";   // [15.1-E3] lista scadențelor pe tabelul DS
-import { deschideFirma } from "./firme.js?v=d32d1b612c";
-import { randeazaDeclaratii } from "./declaratii.js?v=3bc377b3ec";   // [17.5-M, AC014] „Deschide declarația” din Detaliu termen; declaratii.js nu importă termene.js (fără ciclu)   // [P2] refolosim fisa firmei (firme.js:146), nu ruta noua; ?v=7 aliniat cu cabinet/asistent ca sa nu apara o a doua instanta a modulului
+import { deschideFirma } from "./firme.js?v=e4903cf4c8";
+import { randeazaDeclaratii } from "./declaratii.js?v=467fb2e832";   // [17.5-M, AC014] „Deschide declarația” din Detaliu termen; declaratii.js nu importă termene.js (fără ciclu)   // [P2] refolosim fisa firmei (firme.js:146), nu ruta noua; ?v=7 aliniat cu cabinet/asistent ca sa nu apara o a doua instanta a modulului
 
 // [P1c] anul se afiseaza pe eticheta de perioada DOAR cand difera de asta (fereastra de 60z poate trece in an+1).
 const ANUL_CURENT = new Date().getFullYear();
@@ -48,7 +48,7 @@ export async function randeazaTermene(corp, nav) {
 
   // [15.1-E3, 7] lista scadențelor = tabelul DS: Termen · Declarație · Firme · Stare (pastila) · butonul XS „Deschide” pe fiecare rând (nu rând apăsabil cu „Click pe o declarație”)
   const randuri = grupuri.flatMap((g) => g.items.map((it) => ({
-    celule: { termen: dataRo(g.termen), decl: (it.tip || "").toUpperCase(),
+    celule: { termen: dataRo(g.termen), decl: (it.tip || "").toUpperCase() + (it.tip === "d100" && it.firme?.[0]?.perioada ? " · " + it.firme[0].perioada : ""),
       firme: cate(it.nr_firme, "firmă", "firme") + (it.incert ? " (posibil — perioadă deschisă)" : "") },   // [P4] perioada DESCHISĂ -> D390 posibil, nu ferm
     stare: { text: etichetaZile(g.zile), ton: g.zile < 0 ? "eroare" : g.zile <= 7 ? "avertisment" : "info" },   // și restanțele (zile negative)
     actiuni: [{ eticheta: "Deschide", laClic: () => nav.deschide("Detaliu termen", (cc, nn) => detaliuTermen(cc, nn, g, it)), faraActiune: "deschide firmele cu acest termen" }] })));  // [p122_nav_stiva]
@@ -106,7 +106,8 @@ function detaliuTermen(corp, nav, grup, item) {
     // [17.5-M, AC014] drum spre declarația firmei: firma rândului, tipul grupului, perioada rândului; rândul își păstrează clicul spre fișa firmei
     rand.querySelector("[data-fara-actiune]").addEventListener("click", (ev) => {
       ev.stopPropagation();
-      nav.deschide("Declarații", (c2) => randeazaDeclaratii(c2, nav, null, { tenant_id: f.tenant_id, tip: item.tip, an: item.an, luna: f.luna }), { lat: "tabel" });
+      const perioada = item.tip === "d100" && /^T[1-4]\//.test(f.perioada) ? { trim: Math.ceil(f.luna / 3) } : { luna: f.luna };
+      nav.deschide("Declarații", (c2) => randeazaDeclaratii(c2, nav, null, { tenant_id: f.tenant_id, tip: item.tip, an: item.an, ...perioada }), { lat: "tabel" });
     });
     // [P2] tenant_id -> id; deschideFirma->meniuFirma cere {id, nume, cui, tip_firma} (contract strict, meniuFirma:241).
     // tip_firma lipsea din payload -> t.tip_firma.toLowerCase() crapa la randarea fisei. Adaugat in /termene.

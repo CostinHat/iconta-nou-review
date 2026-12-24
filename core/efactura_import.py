@@ -123,6 +123,27 @@ def linii_nivel_document(root):
     return out
 
 
+def _credit(root):
+    return root.tag == "{urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2}CreditNote"
+
+
+def _sens_document(root):
+    from decimal import Decimal
+    if not (_credit(root) or _txt(root, "cbc:InvoiceTypeCode") == "381"):
+        return 1
+    total = _txt(root, "cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount") or "0"
+    return -1 if Decimal(total) >= 0 else 1
+
+
+def _semnat(text, sens):
+    from decimal import Decimal
+    return str(-Decimal(text)) if sens < 0 and text not in (None, "") else text
+
+
+def _linii_ubl(root):
+    return root.findall("cac:CreditNoteLine" if _credit(root) else "cac:InvoiceLine", NS)
+
+
 def tva_cote_din_xml(continut):
     """[lotul 11, C79] TVA-ul FACTURII pe cote, cum l-a scris furnizorul — nu recalculat din baze.
 
@@ -143,6 +164,7 @@ def tva_cote_din_xml(continut):
         continut = continut.decode("utf-8-sig", errors="replace")
     root = ET.fromstring(continut) if isinstance(continut, str) else continut
     moneda = _txt(root, "cbc:DocumentCurrencyCode") or "RON"
+    sens = _sens_document(root)
     tt = _tax_total_document(root, moneda)
     if tt is None:
         return []
@@ -150,11 +172,11 @@ def tva_cote_din_xml(continut):
     for st in tt["el"].findall("cac:TaxSubtotal", NS):
         out.append({"categorie": (_txt(st, "cac:TaxCategory/cbc:ID") or "").strip().upper() or None,
                     "cota": _txt(st, "cac:TaxCategory/cbc:Percent") or "0",
-                    "baza": _txt(st, "cbc:TaxableAmount") or "0",
-                    "tva": _txt(st, "cbc:TaxAmount") or "0", "sursa": "BG-23"})
+                    "baza": _semnat(_txt(st, "cbc:TaxableAmount") or "0", sens),
+                    "tva": _semnat(_txt(st, "cbc:TaxAmount") or "0", sens), "sursa": "BG-23"})
     if out:
         return out
-    linii = root.findall("cac:InvoiceLine", NS)
+    linii = _linii_ubl(root)
     doc = linii_nivel_document(root)   # [lotul 11, C80] reducerile / taxele de document au și ele cota lor (BT-96 / BT-103)
     cote = {_txt(ln, "cac:Item/cac:ClassifiedTaxCategory/cbc:Percent") or "0" for ln in linii} | {d["cota_tva"] for d in doc}
     if len(cote) == 1 and tt["tva"]:
@@ -164,14 +186,14 @@ def tva_cote_din_xml(continut):
         baza = (_txt(root, "cac:LegalMonetaryTotal/cbc:TaxExclusiveAmount")
                 or str(sum((Decimal(_txt(ln, "cbc:LineExtensionAmount") or "0") for ln in linii), Decimal(0))
                        + sum((Decimal(d["valoare_neta"]) for d in doc), Decimal(0))))
-        return [{"categorie": cat.pop() if len(cat) == 1 else None, "cota": cote.pop(), "baza": baza, "tva": tt["tva"],
+        return [{"categorie": cat.pop() if len(cat) == 1 else None, "cota": cote.pop(), "baza": _semnat(baza, sens), "tva": _semnat(tt["tva"], sens),
                  "sursa": "BT-110"}]
     return []
 
 
 def _um_linie(ln):
     from core import efactura_send as _es
-    q = ln.find("cbc:InvoicedQuantity", NS)
+    q = ln.find("cbc:CreditedQuantity" if ln.tag.endswith("}CreditNoteLine") else "cbc:InvoicedQuantity", NS)
     return _es.um_din_unece(q.get("unitCode") if q is not None else None)
 
 
@@ -183,8 +205,9 @@ def parseaza_xml(continut, cui_firma):
         root = ET.fromstring(continut)
     except ET.ParseError as e:
         raise ValueError(f"XML invalid: {e}")
-    if not root.tag.endswith("}Invoice"):
-        raise ValueError("nu este factura UBL (root != Invoice)")
+    if root.tag != "{%s}Invoice" % NS["inv"] and not _credit(root):
+        raise ValueError("Documentul %s nu este o factură UBL." % root.tag.rsplit("}",1)[-1])
+    sens = _sens_document(root)
     numar = _txt(root, "cbc:ID")
     data = _txt(root, "cbc:IssueDate")
     if not numar or not data:
@@ -201,8 +224,8 @@ def parseaza_xml(continut, cui_firma):
     emisa = (_forma_cui.stocare(furn_cui) or "") == (_forma_cui.stocare(cui_firma) or "")
     tert = (cli_nume, cli_cui) if emisa else (furn_nume, furn_cui)
     linii = []
-    for ln in root.findall("cac:InvoiceLine", NS):
-        cant = _txt(ln, "cbc:InvoicedQuantity") or "1"
+    for ln in _linii_ubl(root):
+        cant = _txt(ln, "cbc:CreditedQuantity" if _credit(root) else "cbc:InvoicedQuantity") or "1"
         linii.append({
             "descriere": _txt(ln, "cac:Item/cbc:Name"),
             "cantitate": cant,
@@ -223,6 +246,9 @@ def parseaza_xml(continut, cui_firma):
         })
     # [lotul 11, C80] reducerile / taxele la nivelul facturii (BG-20 / BG-21), ca linii pe cota lor: Σ liniilor = BT-109 (BR-CO-13)
     linii += linii_nivel_document(root)
+    for linie in linii:
+        linie["valoare_neta"] = _semnat(linie["valoare_neta"], sens)
+        linie["cantitate"] = _semnat(linie["cantitate"], sens)
     # [deficiența 418a] BT-31, codul de TVA al vânzătorului (`PartyTaxScheme` cu schema VAT): îl are numai vânzătorul înregistrat în scopuri
     # de TVA (EN 16931 BR-S-02: factura cu TVA standard cere BT-31)
     furn_cod_tva = None
@@ -239,11 +265,13 @@ def parseaza_xml(continut, cui_firma):
         # [lotul 12, C161] BT-55, codul țării din adresa cumpărătorului (ISO 3166-1 alpha-2), cum îl scrie XML-ul; None dacă lipsește
         "cumparator_tara": (_txt(root, "cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cac:Country/cbc:IdentificationCode")
                             or "").strip().upper() or None,
-        "total": total, "tva": tva, "moneda": moneda,
+        "total": _semnat(total,sens), "tva": _semnat(tva,sens), "moneda": moneda,
+        "creditare": _credit(root) or _txt(root,"cbc:InvoiceTypeCode") == "381",
+        "factura_referita": _txt(root,"cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID"),
         # [lotul 11, C79] TVA-ul FACTURII pe cote (BG-23), cum l-a scris furnizorul — sursa TVA-ului deductibil (`tva_cote_din_xml`)
         "tva_cote": tva_cote_din_xml(root),
         # [lotul 11, C81] BT-111: TVA-ul facturii în lei, scris de furnizor (factura în valută cu BT-6 = RON), sau None
-        "tva_lei_xml": tva_lei_din_xml(root, moneda),
+        "tva_lei_xml": _semnat(tva_lei_din_xml(root, moneda),sens),
         # [273] o factură primită cu linii „AE” e cu taxare inversă: la beneficiar 4426 = 4427 (art.331), în D300 rd.12 / rd.25
         "taxare_inversa": any(l["categorie_tva"] == "AE" for l in linii),
         "linii": linii, "xml": continut,
@@ -267,7 +295,7 @@ def neconcordanta_tva(f):
         # BT-109 (totalul fără TVA) din XML-ul facturii (`xml`), citit aici: forma facturii (cheile lui `parseaza_xml`) rămâne aceeași
         _r = ET.fromstring(f["xml"].encode("utf-8") if isinstance(f.get("xml"), str) else f["xml"]) if f.get("xml") else None
         _net = _txt(_r, "cac:LegalMonetaryTotal/cbc:TaxExclusiveAmount") if _r is not None else None
-        net = Decimal(str(_net)) if _net not in (None, "") else None
+        net = Decimal(_semnat(_net, _sens_document(_r))) if _net not in (None, "") else None
     except (InvalidOperation, ValueError, ET.ParseError):
         return None
     suma = sum(sub, Decimal(0))

@@ -78,7 +78,7 @@ def _sold(conn, fid):
 def test_278_incasarea_leaga_factura_si_separa_avansul(conn):
     fid = _factura(conn)
     op = {"data": "2026-10-16", "categorie": "incasare_client", "suma": 6000, "partener": "FISCALOS ICONTA SRL", "cui": CUI_CLIENT,
-          "document": "DI-1", "facturi": [{"factura_id": fid, "suma": "242.00"}]}
+          "document": "DI-1", "facturi": [{"factura_id": fid, "suma": "242.00"}], "cota_avans": 21}   # [17.5-Z19, AC918] avansul în numerar cere cota TVA
     r = _ca.adauga(conn, _SCH, op)
     assert not r.get("eroare"), r
     assert [(o["suma"], o["factura_id"], o["avans"]) for o in r["operatiuni"]] == [("242.00", fid, False), ("5758.00", None, True)]
@@ -119,13 +119,13 @@ def test_278c_plafonul_apare_din_formular_si_se_socoteste_corect(conn):
 
 
 def test_278_avansul_se_leaga_de_factura_de_avans_iar_nota_validata_nu(conn):
-    r = _ca.adauga(conn, _SCH, {"data": "2026-10-16", "categorie": "incasare_client", "suma": 1210, "cui": CUI_CLIENT, "avans": True})
+    r = _ca.adauga(conn, _SCH, {"data": "2026-10-16", "categorie": "incasare_client", "suma": 1210, "cui": CUI_CLIENT, "avans": True, "cota_avans": 21})
     assert r["operatiuni"][0]["avans"] is True and r["avans"]["suma"] == "1210.00"
     fav = _factura(conn, numar="5", total="1210.00", tip="avans", data="2026-10-20")
     assert _ca.leaga(conn, _SCH, r["id"], fav) == {"ok": True, "factura": "F1A nr. 5"}   # [lotul 11, 443] seria și numărul separat
     assert _sold(conn, fav) == 0
     assert _ca.leaga(conn, _SCH, r["id"], fav)["cod"] == _ca.COD_DEJA_LEGATA
-    r2 = _ca.adauga(conn, _SCH, {"data": "2026-10-16", "categorie": "incasare_client", "suma": 100, "cui": CUI_CLIENT, "avans": True,
+    r2 = _ca.adauga(conn, _SCH, {"data": "2026-10-16", "categorie": "incasare_client", "suma": 100, "cui": CUI_CLIENT, "avans": True, "cota_avans": 21,
                                  "document": "DI-2"})
     with conn.cursor() as cur:
         cur.execute("UPDATE inregistrari SET status = 'validata' WHERE id = %s", (r2["inregistrare_id"],))

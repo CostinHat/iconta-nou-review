@@ -345,6 +345,7 @@ class CalculD112:
     antet: dict
     asigurati_xml: list
     c2: dict | None = None
+    contracte: dict = field(default_factory=dict)
     c3: dict | None = None   # [17.5-Z4, AC891] accidentele de muncă confirmate (angajatorC3)
 
 
@@ -355,7 +356,7 @@ def _accidente_confirmate(cur, schema):
     return {(r["id"] if isinstance(r, dict) else r[0]) for r in cur.fetchall()}
 
 
-def calcul_d112(prof, salariati, an, luna):
+def calcul_d112(prof, salariati, an, luna, contracte=()):
     """D112: structura + angajator (impozit + CAS/CASS/CAM + C1) + asigurat grup B
     (contributii) + E1 (agregat impozit) + E3 (impozit). Intoarce `CalculD112`; XML-ul il scrie `build_xml`.
     Refuzurile (CUI/CAEN/CNP/certificat invalid) raman AICI, inainte de orice XML."""
@@ -904,7 +905,7 @@ def calcul_d112(prof, salariati, an, luna):
     # [17.5-C9, decizia D2 / F028] luna rezumatului la sursă în forma listei: „luna 09/2026” (titlul pasului 2: «septembrie 2026 (09/2026)», D1)
     sinteza = ["D112: %s - impozit %s, CAS %s, CASS %s, CAM %s lei (luna %02d/%d)."
                % (_cate(n, "salariat", "salariați"), bani(sum_imp), bani(sum_cas), bani(sum_cass), bani(cam_total), luna, an)]   # [08.10, V5] nu e avertisment
-    return CalculD112(
+    calc = CalculD112(
         rezultat=RezultatD112(an=an, luna=luna, prof=prof, obligatii=obligatii, asigurati=asigurati,
                               total_plata_a=int(total_plata), avertismente=av, sinteza=sinteza),
         antet={"nume_declar": nume_d, "prenume_declar": pren_d, "functie_declar": func_d, "cif": cui_f,
@@ -915,6 +916,10 @@ def calcul_d112(prof, salariati, an, luna):
         asigurati_xml=AS, c2=c2,
         c3=({"cazuri": len(_c3_cazuri), "zile": sum(c[0] for c in _c3_cazuri), "total": sum(c[1] for c in _c3_cazuri),
              "fond": sum(c[2] for c in _c3_cazuri)} if _c3_cazuri else None))
+    if contracte:
+        from core import d112_contracte
+        d112_contracte.include(calc, contracte, _cota_cam)
+    return calc
 
 
 def build_xml(calc):
@@ -960,7 +965,7 @@ def build_xml(calc):
     # pentru care angajatorul datorează contribuţia asiguratorie pentru muncă.” Aceeași sumă ca baza CAM (`sum_baza_cam`, 482): o singură
     # sursă. Până la 23.10.2026 rândul lua `sum_bazac` (fără indemnizația angajatorului).
     H.append('    <angajatorB B_cnp="%d" B_sanatate="%d" B_pensie="%d" B_brutSalarii="%d" B_sal="%d"/>'
-             % (n_somaj, n, n_pensie, h["sum_baza_cam"], n))
+             % (n_somaj+h.get("n_somaj_special",0), n+h.get("n_ci_special",0), n_pensie+h.get("n_cas_special",0), h["sum_baza_cam"], n))
     H.append('    <angajatorC1 C1_11="%d" C1_12="%d" C1_T1="%d" C1_T2="%d" C1_T="0"/>'
              % (h["c1_11"], h["c1_12"], h["c1_11"], h["c1_12"]))
     c2 = calc.c2
@@ -1088,7 +1093,17 @@ def build_xml(calc):
                  % (x["tip_asig"], e3["e3_3"], x["brute"], e3["contributii"], e3["persoane"], e3["ded"], e3["ded_baza"],
                     e3["ded_supl"], e3["ded_tineri"], e3["ded_copii"], e3["baza_imp"], x["imp"], _e82, _e83))
         a.append('  </asigurat>')
-        H.append("\n".join(a))
+        text = "\n".join(a)
+        if x["cnp"] in calc.contracte:
+            from core.d112_contracte import rand_persoana
+            text = rand_persoana(calc.contracte[x["cnp"]], xml_cim=text)
+        H.append(text)
+    if calc.contracte:
+        from core.d112_contracte import rand_persoana
+        cnp_cim = {s["cnp"] for s in calc.asigurati_xml}
+        libere = (r for cnp,r in calc.contracte.items() if cnp not in cnp_cim)
+        for idx,r in enumerate(libere, start=len(calc.asigurati_xml)+1):
+            H.append(rand_persoana(r, idx))
     H.append('</declaratieUnica>')
     return "\n".join(H)
 
@@ -1108,6 +1123,10 @@ _COLOANE_SALARIAT = ("id", "nume", "prenume", "cnp", "data_angajare",
                      "ore_zi", "judet_casa", "part_time", "persoane_intretinere",
                      "scutit_contrib_minim", "motiv_exceptare", "tichet_masa_valoare", "data_incetare",
                      "functie_baza")
+
+
+class SalariatiLuna(list):
+    """Înregistrările CIM cu notele din operațiuni speciale ale aceleiași luni."""
 
 
 def pull(conn, schema, perioada):
@@ -1376,6 +1395,9 @@ def pull(conn, schema, perioada):
             s["cas_min_pt"] = _d112int(r["cas_min_pt"])
             s["cass_min_pt"] = _d112int(r["cass_min_pt"])
     _cs_sal.close()
+    from core import repo_contracte_speciale
+    salariati = SalariatiLuna(salariati)
+    salariati.contracte = repo_contracte_speciale.luna(conn, schema, an, luna)
     return prof, salariati
 
 
@@ -1601,7 +1623,7 @@ def refuz_alegere_lipsa(res):
     return _refuz_alegere_cls()(getattr(res, "cim_fara_zile", None) or lipsa, res.an, res.luna)
 
 
-def genereaza(conn, schema, perioada):
+def genereaza(conn, schema, perioada, *, doar_cim=False):
     """(xml, RezultatD112) — contractul uniform A1: pull -> erori_generare -> calcul_d112 -> build_xml."""
     an, luna = _an_luna(perioada)
     prof, salariati = pull(conn, schema, perioada)
@@ -1631,8 +1653,18 @@ def genereaza(conn, schema, perioada):
     # vedea PRE-emisia din pull (blind-spot pe layerul de emisie - descoperit pe CM). Divergenta = HARD-BLOCK
     # care numeste ambele valori. Vezi core/d112_reconciliere.py.
     # [17.5-K61, AC856] CIM fără nicio zi lucrătoare rămasă: alegerea confirmată a contabilului decide dacă persoana intră în luna aceasta
+    speciale = [] if doar_cim else getattr(salariati, "contracte", ())
     salariati, _cazuri = _aplica_alegerile(conn, schema, salariati, an, luna)
     calc = calcul_d112(prof, salariati, an, luna)
+    if speciale:
+        from core import repo_contracte_speciale, d112_contracte
+        validate = [r for r in speciale if r["cnp"] and r["status"] == "validata"]
+        if validate:
+            from datetime import date
+            from core.common import cota
+            d112_contracte.include(calc, validate, cota("cam", date(an, luna, 1))[0])
+        calc.rezultat.avertismente.extend(repo_contracte_speciale.avertismente(speciale))
+        calc.rezultat.contracte_fara_persoana = repo_contracte_speciale.avertismente([r for r in speciale if not r["cnp"]])
     calc.rezultat.cim_fara_zile = _cazuri
     for c in _cazuri:
         if c["alegere"] == "include":

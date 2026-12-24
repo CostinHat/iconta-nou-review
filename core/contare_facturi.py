@@ -366,7 +366,7 @@ def cont_venit_linie(cont_venit, cont_venit_implicit=None, tip_operatiune=None):
     [deficiența 380, comanda Costin 8.2, 18.10.2026: „Contul de venit vine dintr-o singură sursă”] D406 punea pe linii 707 fix, iar nota
     contul liniei (704 la servicii): aceeași factură apărea pe două conturi. Ordinea: contul liniei; altfel contul de venit implicit al
     firmei; altfel 707. Factura de avans (și regularizarea ei) e pe 419 (OMFP 1802/2014, funcțiunea contului 419)."""
-    if (tip_operatiune or "normal") in ("avans", "regularizare_avans"):
+    if tip_operatiune == "avans":
         return CONT_AVANS_CLIENT
     return (cont_venit or "").strip() or (cont_venit_implicit or "").strip() or "707"
 
@@ -615,21 +615,11 @@ def genereaza_note(cur, schema, f, pe_4428, cont_venit_implicit, cont_cheltuiala
 
     if directie == "emisa":
         cvi = cont_venit_implicit or "707"
-        # [lotul 6 pct.3b, 278] Factura de AVANS (și regularizarea ei) nu e venit: OMFP 1802/2014, funcțiunea contului 419 — „În creditul
-        # contului 419 «Clienți - creditori» se înregistrează: sumele facturate clienților reprezentând avansuri pentru livrări de bunuri
-        # sau prestări de servicii (411)”. Nota: 4111 = 419 + 4427; regularizarea (rândurile cu minus) o inversează. Până azi ieșea
-        # 4111 = 707 + 4427, adică venit înaintea livrării.
-        if (f.get("tip_operatiune") or "normal") in ("avans", "regularizare_avans"):
-            linii = _linii_facturii(cur, schema, fid)
-            if not linii or any(l["cota_tva"] is None for l in linii):
-                raise RefuzContare("FARA_COTA", MSG_FARA_COTA)
-            return _note_pe_cote([dict(l, cont=CONT_AVANS_CLIENT) for l in linii], _curs,
-                                 lambda c, s: ("4111", c, s), lambda s: ("4111", "4428" if tvai else "4427", s))
         # [380] contul liniei prin `cont_venit_linie` (aceeași regulă ca D406), grupat pe (cont, cotă)
-        linii = [dict(l, cont=cont_venit_linie(l["cont_venit"], cvi)) for l in _linii_facturii(cur, schema, fid)]
-        total_baza = sum(((Decimal(str(l["valoare_neta"])) if l.get("valoare_neta") is not None
-                      else Decimal(str(l["cantitate"] or 0)) * Decimal(str(l["pret_unitar"] or 0))) for l in linii), Decimal(0))   # [lotul 11, C82]
-        if total_baza == 0:
+        linii = [dict(l, cont=cont_venit_linie(l["cont_venit"], cvi, f.get("tip_operatiune"))) for l in _linii_facturii(cur, schema, fid)]
+        if not linii:
+            if f.get("tip_operatiune") in ("avans","regularizare_avans"):
+                raise RefuzContare("FARA_COTA", MSG_FARA_COTA)
             # factură fără linii (legacy): cade pe antet, un singur cont. Antetul IN LEI.
             _tl, _vl = _sl.antet_lei(f)
             baza = _tl - _vl
@@ -643,7 +633,12 @@ def genereaza_note(cur, schema, f, pe_4428, cont_venit_implicit, cont_cheltuiala
                                      tva_incasare=tvai, cont_venit=cvi)
         if any(l["cota_tva"] is None for l in linii):
             raise RefuzContare("FARA_COTA", MSG_FARA_COTA)
-        return _note_pe_cote(linii, _curs, lambda c, s: ("4111", c, s), lambda s: ("4111", "4428" if tvai else "4427", s))
+        # La compensarea pe document, TVA aferentă avansului rămâne identificabilă separat.
+        grupe = [linii]
+        if f.get("tip_operatiune") == "regularizare_avans":
+            grupe = [[l for l in linii if (l["cont"] == CONT_AVANS_CLIENT) == avans] for avans in (False, True)]
+        return [nota for grup in grupe if grup for nota in _note_pe_cote(
+            grup, _curs, lambda c, s: ("4111", c, s), lambda s: ("4111", "4428" if tvai else "4427", s))]
 
     # [E1/A6-runda2, 18.09.2026] PRIMITĂ pe COTE, ca emisa — nu `MAX(cota_tva)` pe toată factura.
     # O factură mixtă 21/11 aplica 21% pe toată baza -> 4426 supraevaluat, iar controlul încrucișat cu
@@ -718,11 +713,15 @@ def genereaza_note(cur, schema, f, pe_4428, cont_venit_implicit, cont_cheltuiala
 CONT_FURNIZORI_IMOBILIZARI = "404"
 
 
+def cont_furnizor(destinatie):
+    return "404" if str(destinatie).startswith("2") else "401"
+
+
 def furnizor_imobilizari(note):
     """[17.5-K57, AC799] Notele facturii primite cu datoria pe 404 pentru partea de imobilizări: rândurile „2xx = 401” devin „2xx = 404”,
     iar TVA-ul (4426 / 4428 = 401) se împarte pe cele două datorii după bazele lor (la ban, restul pe 401). O factură fără linii pe clasa 2
     rămâne neschimbată."""
-    baza_imob = sum((n["suma"] for n in note if n["credit"] == "401" and str(n["debit"]).startswith("2")), Decimal(0))
+    baza_imob = sum((n["suma"] for n in note if n["credit"] == "401" and cont_furnizor(n["debit"]) == "404"), Decimal(0))
     if not baza_imob:
         return note
     baza_tot = sum((n["suma"] for n in note if n["credit"] == "401" and not str(n["debit"]).startswith(("4426", "4428"))), Decimal(0))
@@ -730,7 +729,7 @@ def furnizor_imobilizari(note):
     for n in note:
         if n["credit"] != "401":
             out.append(n)
-        elif str(n["debit"]).startswith("2"):
+        elif cont_furnizor(n["debit"]) == "404":
             out.append(dict(n, credit=CONT_FURNIZORI_IMOBILIZARI))
         elif str(n["debit"]).startswith(("4426", "4428")) and baza_tot:
             parte = (n["suma"] * baza_imob / baza_tot).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

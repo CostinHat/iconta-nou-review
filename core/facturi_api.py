@@ -26,11 +26,11 @@ MESAJ_INTREABA_MARFA = "Răspunde la întrebare: pleacă marfa acum? (Da: se des
 COD_INTREABA_DOVADA = "INTREABA_DOVADA_TRANSPORT"
 
 
-def poarta_marfa_ceruta(tip, linii, bon_fiscal_nr=None):
+def poarta_marfa_ceruta(tip, linii, bon_fiscal_nr=None, tip_operatiune=None):
     """[304 / C63] Când se întreabă „Pleacă marfa acum?”: la FACTURĂ (nu proformă / aviz) cu o linie pe articol de stoc, care nu e emisă
     din bon fiscal (marfa a ieșit cu bonul, deci nu se mai descarcă). O singură condiție pentru toate drumurile care emit o factură:
     formularul (`uc_tenants.facturi_emite`) și transformarea proformei / avizului (`uc_tenants.proforma_transforma`)."""
-    return tip == "factura" and any(l.get("articol_id") for l in linii) and not str(bon_fiscal_nr or "").strip()
+    return tip_operatiune != "avans" and tip == "factura" and any(l.get("articol_id") for l in linii) and not str(bon_fiscal_nr or "").strip()
 
 
 class LiniiIncomplete(ValueError):
@@ -946,6 +946,11 @@ def _cu_stare_incasare(cur, facturi):
                 "GROUP BY storno_din_id", (ids,))
     stornat = {(r["storno_din_id"] if isinstance(r, dict) else r[0]): _D(str(r["coalesce"] if isinstance(r, dict) else r[1]))
                for r in cur.fetchall()}
+    cur.execute("""SELECT l.factura_id, bool_and(coalesce(q.stornata,0) >= abs(l.cantitate)) AS integral
+                   FROM factura_linii l LEFT JOIN cantitati_stornate_linii q ON q.linie_sursa=l.id
+                   WHERE l.factura_id=ANY(%s) GROUP BY l.factura_id HAVING bool_or(q.stornata>0)""", (ids,))
+    cantitati = {r["factura_id"] if isinstance(r,dict) else r[0]:
+                 r["integral"] if isinstance(r,dict) else r[1] for r in cur.fetchall()}
     from core import repo_facturi as _rf_st   # [416] toleranța stornării, lângă SQL_STORNARI
     for f in facturi:
         if f["id"] not in ids:
@@ -962,7 +967,7 @@ def _cu_stare_incasare(cur, facturi):
         # furnizorului — totalul de plată e baza (`facturi.total_de_plata`, aceeași definiție peste tot)
         total = _fc_tp.total_de_plata(f, total, tva_lei)
         st = stornat.get(f["id"], _D(0))
-        if st and total + st <= _D(str(_rf_st.TOLERANTA_STORNATA)):
+        if cantitati.get(f["id"], bool(st) and abs(total + st) <= _D(str(_rf_st.TOLERANTA_STORNATA))):
             f["stare_incasare"] = {"stare": "stornata", "incasat": "%.2f" % incasat.get(f["id"], _D(0)), "total": "%.2f" % total,
                                    "stornat": "%.2f" % -st}
             continue
@@ -998,6 +1003,12 @@ def _motiv_legatura_la_stergere(cur, factura_id):
               FROM regularizari_avans_bancar r
               JOIN avansuri_bancare_incasate a USING (extras_id)
              WHERE r.factura_finala = %(fid)s
+            UNION ALL   -- [17.5-Z19, AC918] avansul încasat în numerar
+            SELECT 5, 'avans_numerar', factura_avans FROM avansuri_numerar WHERE factura_avans = %(fid)s
+            UNION ALL
+            SELECT 6, 'regularizare', a.factura_avans
+              FROM regularizari_avans_numerar r JOIN avansuri_numerar a USING (casa_id)
+             WHERE r.factura_finala = %(fid)s
             UNION ALL
             SELECT 3, 'origine', factura_storno FROM stornari_facturi WHERE factura_sursa = %(fid)s
             UNION ALL
@@ -1010,6 +1021,7 @@ def _motiv_legatura_la_stergere(cur, factura_id):
     document = _et.factura(cur, "", legatura["document"])
     mesaje = {
         "avans": "Încasarea bancară este legată de %s. Verifică factura de avans și încasarea în Bancă.",
+        "avans_numerar": "Încasarea în numerar este legată de %s. Verifică factura de avans și chitanța în Casă.",
         "regularizare": "Factura regularizează avansul din %s. Verifică documentele avansului.",
         "origine": "Factura are o stornare înregistrată prin %s. Verifică documentele de stornare.",
         "storno": "Această stornare corectează %s. Verifică factura de origine.",
@@ -1161,7 +1173,8 @@ def sterge_factura(conn, factura_id):
         if _t and _nsf_sp.e_sold_preluat(_t["tip"]):
             raise _cf.RefuzContare("SOLD_PRELUAT", _nsf_sp.MESAJ_SOLD_PRELUAT)
         if _t:
-            # [17.5-K57, AC783] legăturile fără ON DELETE (avansuri_bancare_incasate, regularizari_avans_bancar, stornari_facturi) se citesc
+            # [17.5-K57, AC783] legăturile fără ON DELETE (avansuri_bancare_incasate, avansuri_numerar, regularizari_avans_bancar,
+            # regularizari_avans_numerar, stornari_facturi) se citesc
             # aici, înaintea ștergerii: refuzul numit, nu eroarea bazei
             motiv = _motiv_legatura_la_stergere(cur, factura_id)
             if motiv:
@@ -1910,7 +1923,7 @@ def emite_factura(conn, linii, client_id=None, intreaba_marfa=False, tert_nume=N
         _e = ValueError("Răspunde la întrebare: " + _ic.INTREBARE_DOVADA_TRANSPORT)
         _e.cod, _e.intrebare = COD_INTREABA_DOVADA, _ic.INTREBARE_DOVADA_TRANSPORT
         raise _e
-    if tip == "factura" and not str(bon_fiscal_nr or "").strip() and pleaca_marfa is not False:
+    if tip == "factura" and tip_operatiune != "avans" and not str(bon_fiscal_nr or "").strip() and pleaca_marfa is not False:
         verifica_marfa_si_metoda(conn, linii, pleaca_marfa)   # [06.10.2026 §6.3] o singură descărcare pe ieșire
     # [C1] rezervare ATOMICĂ a numărului (UPDATE ... +1 RETURNING), nu citire-apoi-increment.
     if tip == "factura":
@@ -2268,7 +2281,7 @@ def storneaza(conn, factura_id, retur=None, data=None, linii=None, cerere=None):
 
 def _linii_de_stornat(conn, orig, linii):
     """[17.5-K57, AC796] None = stornarea integrală a unei facturi fără stornări pe linie; altfel [{linie, cantitate}] cu rândurile
-    `cantitati_stornate_linii` blocate și actualizate (tranzacția apelantului). Refuz (ValueError) pentru o linie a altei facturi, o
+    `cantitati_stornate_linii` blocate până la înregistrarea liniilor (tranzacția apelantului). Refuz (ValueError) pentru o linie a altei facturi, o
     cantitate nepozitivă sau peste ce a rămas nestornat — nimic scris."""
     toate = {int(l["id"]): l for l in orig.get("linii", [])}
     with conn.cursor() as cur:
@@ -2301,7 +2314,7 @@ def _linii_de_stornat(conn, orig, linii):
             if q > vand - storn:
                 raise ValueError("Linia «%s»: cantitatea de stornat (%s) depășește cantitatea disponibilă (%s: vândută %s, stornată deja %s)."
                                  % (toate[lid].get("descriere"), _fmt_q(q), _fmt_q(vand - storn), _fmt_q(vand), _fmt_q(storn)))
-            cur.execute("UPDATE cantitati_stornate_linii SET stornata = stornata + %s WHERE linie_sursa = %s", (q, lid))
+            # Triggerul de pe stornari_facturi_linii consumă cantitatea în aceeași tranzacție.
             alese.append({"linie": toate[lid], "cantitate": q})
     return alese
 

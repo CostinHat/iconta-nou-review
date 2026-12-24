@@ -139,6 +139,8 @@ def control_fiscal_detaliu(tenant_id, ctx, an=None, luna=None):
     comparata = _luna_comparata(an, luna, azi)
     with db.get_conn(schema) as cs:   # [C201] o singură conexiune pe cerere (`evalueaza_firma`: conn_public = conn_schema)
         r = control_fiscal_api.evalueaza_firma(cs, cs, tenant_id, schema, azi, luna_comparata=comparata)
+        from core import corectii_z19
+        r["reclasificari_facturi"] = corectii_z19.propuneri(cs, schema)
     # [deficiența 463] e-Factura: facturile emise de la luna preluării care trebuie transmise în SPV și nu sunt, cu termenul fiecăreia —
     # secțiunea «e-Factura — transmiterea în SPV» (starea dreptului SPV o citește ecranul din aceeași rută ca fereastra firmei)
     try:

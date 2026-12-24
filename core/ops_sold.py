@@ -52,7 +52,18 @@ def sold_net(cur, schema, cont, data, partener_cui=None):
                     "WHERE cont = %%s OR cont LIKE %%s" % p, (c, an))
         initial = Decimal(str(_unu(cur.fetchone()) or 0))
     filtru = " AND l.partener_cui = %s" if partener_cui else ""
-    args = (c, an, c, an, data) + ((partener_cui,) if partener_cui else ())
+    parametri = [partener_cui] if partener_cui else []
+    if partener_cui and c == "167":
+        # Sold documentat pe locator la data preluării. Soldul sintetic al firmei nu identifică partenerul.
+        cur.execute("SELECT data_referinta, SUM(sold_debitor-sold_creditor) FROM %ssolduri_parteneri "
+                    "WHERE cui=%%s AND (cont=%%s OR cont LIKE %%s) AND data_referinta<=%%s "
+                    "GROUP BY data_referinta ORDER BY data_referinta DESC LIMIT 1" % p,(partener_cui,c,an,data))
+        preluare=cur.fetchone()
+        if preluare:
+            zi,initial=(preluare["data_referinta"],preluare["sum"]) if isinstance(preluare,dict) else preluare
+            filtru += " AND i.data > %s"
+            parametri.append(zi)
+    args = (c, an, c, an, data, *parametri)
     cur.execute("SELECT COALESCE(SUM(CASE WHEN l.cont_debit = %%s OR l.cont_debit LIKE %%s THEN l.suma ELSE 0 END), 0) "
                 "- COALESCE(SUM(CASE WHEN l.cont_credit = %%s OR l.cont_credit LIKE %%s THEN l.suma ELSE 0 END), 0) "
                 "FROM %sinregistrari_linii l JOIN %sinregistrari i ON i.id = l.inregistrare_id "
@@ -60,7 +71,7 @@ def sold_net(cur, schema, cont, data, partener_cui=None):
     return initial + Decimal(str(_unu(cur.fetchone()) or 0))
 
 
-def ciorne_care_misca(cur, schema, cont, sens_stingere):
+def ciorne_care_misca(cur, schema, cont, sens_stingere, partener_cui=None):
     """Notele NEVALIDATE care mișcă `cont`: {"creeaza": [(id, suma)], "sting": [(id, suma)]}. `sens_stingere` = partea pe care o scrie
     operațiunea care stinge („debit” pentru un cont creditor, „credit” pentru unul debitor). O ciornă care creează soldul îl va crea
     abia la validare; una care îl stinge îl consumă deja."""
@@ -71,7 +82,8 @@ def ciorne_care_misca(cur, schema, cont, sens_stingere):
                 "COALESCE(SUM(CASE WHEN l.cont_credit = %%s OR l.cont_credit LIKE %%s THEN l.suma ELSE 0 END), 0) AS cre "
                 "FROM %sinregistrari i JOIN %sinregistrari_linii l ON l.inregistrare_id = i.id "
                 "WHERE i.status <> 'validata' AND (l.cont_debit = %%s OR l.cont_debit LIKE %%s OR l.cont_credit = %%s OR "
-                "l.cont_credit LIKE %%s) GROUP BY i.id ORDER BY i.id" % (p, p), (c, an, c, an, c, an, c, an))
+                "l.cont_credit LIKE %%s) %s GROUP BY i.id ORDER BY i.id" % (p, p, "AND l.partener_cui = %s" if partener_cui else ""),
+                (c, an, c, an, c, an, c, an) + ((partener_cui,) if partener_cui else ()))
     out = {"creeaza": [], "sting": []}
     for r in cur.fetchall():
         nid, deb, cre = (r["id"], r["deb"], r["cre"]) if isinstance(r, dict) else r
@@ -89,7 +101,7 @@ def disponibil(cur, schema, cont, data, sens, partener_cui=None):
         raise ValueError("Sensul soldului %r nu e „debitor” sau „creditor” — o greșeală a programului, nu a datelor." % sens)
     net = sold_net(cur, schema, cont, data, partener_cui)
     sold = -net if sens == "creditor" else net
-    ciorne = ciorne_care_misca(cur, schema, cont, "debit" if sens == "creditor" else "credit")
+    ciorne = ciorne_care_misca(cur, schema, cont, "debit" if sens == "creditor" else "credit", partener_cui)
     consumat = sum((s for _i, s in ciorne["sting"]), Decimal("0"))
     return sold - consumat, sold, ciorne
 

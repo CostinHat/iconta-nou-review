@@ -10,7 +10,8 @@ lei/ambalaj, administrator RetuRO). Tratament MFP/CECCAR:
   RetuRO: incasare garantii returnate 5121=461.SGR + tarif gestionare
   4111=708+4427; virarea garantiilor incasate si neretinute catre amonte:
   462.SGR=401/5121."""
-from decimal import Decimal, ROUND_HALF_UP
+from core.pdf_util import bani
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 B = Decimal("0.01")
 GARANTIE_UNITARA = Decimal("0.50")
@@ -19,15 +20,26 @@ def _d(x):
     return Decimal(str(x or 0)).quantize(B, rounding=ROUND_HALF_UP)
 
 def _suma(nr_ambalaje=None, suma=None):
-    if suma is not None:
-        s = _d(suma)
-    elif nr_ambalaje:
-        s = (GARANTIE_UNITARA * int(nr_ambalaje)).quantize(B, rounding=ROUND_HALF_UP)
-    else:
+    if nr_ambalaje is None and suma is None:
         raise ValueError("Completează numărul de ambalaje sau suma garanției.")
-    if s <= 0:
+    try:
+        numar = Decimal(str(nr_ambalaje)) if nr_ambalaje is not None else None
+        valoare = Decimal(str(suma)) if suma is not None else None
+    except InvalidOperation as exc:
+        raise ValueError("Numărul de ambalaje și suma garanției trebuie să fie numerice.") from exc
+    if numar is not None and (not numar.is_finite() or numar <= 0 or numar != numar.to_integral_value()):
+        raise ValueError("Numărul de ambalaje trebuie să fie întreg și pozitiv.")
+    asteptata = GARANTIE_UNITARA * numar if numar is not None else None
+    if valoare is None:
+        return asteptata
+    if not valoare.is_finite() or valoare <= 0:
         raise ValueError("Suma trebuie să fie un număr pozitiv.")
-    return s
+    if asteptata is not None and valoare != asteptata:
+        raise ValueError("Garanția pentru %s ambalaje este %s. Ai introdus %s." % (numar, bani(asteptata, "lei"), bani(valoare, "lei")))
+    if valoare % GARANTIE_UNITARA:
+        raise ValueError("Suma garanției trebuie să fie multiplu de 0,50 lei.")
+    return valoare.quantize(B)
+
 
 def nota_garantie_achizitie(nr_ambalaje=None, suma=None):
     """Garantia platita furnizorului la achizitia marfii: 461.SGR=401, fara TVA."""

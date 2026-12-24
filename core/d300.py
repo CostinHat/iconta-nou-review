@@ -1335,17 +1335,21 @@ def _pull_regularizari_avans(cur, inceput, sfarsit):
     baza și TVA-ul ei întregi (factura), iar avansul deja declarat la încasare (CF art. 282 alin. (2) lit. b) se scade în aceeași perioadă,
     pe cota avansului, cu semn minus — ca o regularizare de avans pe factură (CF art. 287 lit. d nu se aplică: nu e o reducere de preț).
     Fără tabelă (schema de dinainte de K56): nimic."""
-    cur.execute("SELECT to_regclass('regularizari_avans_bancar') AS t")
-    if cur.fetchone()["t"] is None:
-        return []
-    cur.execute("""SELECT r.factura_finala, r.baza, r.tva, f.data_emitere, f.tert_cui, f.tert_tara, f.serie, f.numar,
-                          (SELECT max(l.cota_tva) FROM factura_linii l WHERE l.factura_id = a.factura_avans) AS cota
-                     FROM regularizari_avans_bancar r JOIN avansuri_bancare_incasate a USING (extras_id)
-                     JOIN facturi f ON f.id = r.factura_finala
-                    WHERE f.data_emitere >= %s AND f.data_emitere < %s AND """ + _STATUS_FINAL + " ORDER BY r.factura_finala",
-                (inceput, sfarsit))
+    randuri = []
+    for regul, avans, cheie in (("regularizari_avans_bancar", "avansuri_bancare_incasate", "extras_id"),
+                                ("regularizari_avans_numerar", "avansuri_numerar", "casa_id")):
+        cur.execute("SELECT to_regclass(%s) AS t", (regul,))
+        if cur.fetchone()["t"] is None:
+            continue
+        cur.execute(f"""SELECT r.factura_finala, r.baza, r.tva, f.data_emitere, f.tert_cui, f.tert_tara, f.serie, f.numar,
+                         (SELECT max(l.cota_tva) FROM factura_linii l WHERE l.factura_id=a.factura_avans) AS cota
+                     FROM {regul} r JOIN {avans} a USING ({cheie})
+                     JOIN facturi f ON f.id=r.factura_finala JOIN inregistrari i ON i.id=r.nota_id
+                    WHERE i.sursa='regularizare_avans' AND f.data_emitere >= %s AND f.data_emitere < %s AND """
+                    + _STATUS_FINAL + " ORDER BY r.factura_finala", (inceput, sfarsit))
+        randuri.extend(cur.fetchall())
     out = []
-    for r in cur.fetchall():
+    for r in randuri:
         b, t = Decimal(str(r["baza"])), Decimal(str(r["tva"]))
         out.append({"directie": "emisa", "taxare_inversa": False, "categorie_331": None, "tert_tara": r["tert_tara"] or "RO",
                     "cui": (r["tert_cui"] or "").strip(), "an_exig": r["data_emitere"].year, "luna_exig": r["data_emitere"].month,
@@ -1520,6 +1524,13 @@ def genereaza(conn, schema, perioada, manual=None, reclasificari=None):
     if manual is None and conn is not None:
         from core import d300_manual_api as _dm
         manual = _dm.incarca_manual(conn, schema, perioada.an, perioada.luna)
+        from core import d300_report
+        report=d300_report.propunere(conn,schema,perioada.an,perioada.luna)
+        if report and not manual.get("R38_2"):
+            if report["confirmata"]:
+                manual["R35_2"] = report["anterioara"]
+            elif "R35_2" not in manual:
+                manual["R35_2"] = report["propunere"]
     # POARTA (27.07.2026): profil incomplet -> STOP cu mesaj clar, nu XML respins de ANAF.
     erori = erori_generare(prof)
     if erori:

@@ -71,7 +71,7 @@ def motiv_dublura(veche):
             % (_pu.data_ro(veche["data"]), fis))
 
 
-def facturi_deschise(conn, schema, cu_asteptare=False):
+def facturi_deschise(conn, schema, cu_asteptare=False, la_data=None, raport=False):
     """Facturi cu sold > 0. Sold = total_lei(±total) - sume decontate prin
     inregistrari legate cu factura_id (credit 4111 la emise / debit 401 la primite).
     [17.10.2026, lotul 6, 278] Nota unei chitanțe de dinainte de 278 n-are `factura_id` (atunci nu se punea), iar o notă validată nu se
@@ -83,9 +83,13 @@ def facturi_deschise(conn, schema, cu_asteptare=False):
     from core import compensari_api as _cz, nomenclator_status_factura as _nsf
     from core import facturi as _fc_tp   # [lotul 13, 546] totalul de plată: factura primită cu taxare inversă, fără TVA-ul beneficiarului
     stinge = _cz.nota_stinge_factura("i", "f.id", f"{schema}.")   # [lotul 12, C153] condiția unică: nota legată, chitanța veche, compensarea
+    pana = " AND i.data <= %(zi)s" if la_data is not None else ""
+    if raport:
+        pana += " AND i.status='validata'"
+    filtre = {"zi": la_data, "client": CONT_CLIENTI, "furnizor": CONT_FURNIZORI}
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(f"""
-            SELECT f.id, f.tert_cui, f.tert_nume, f.directie, f.data_emitere, f.serie, f.numar, f.moneda,
+            SELECT f.id, f.tert_cui, f.tert_nume, f.directie, f.data_emitere, f.data_scadenta, f.tip, f.serie, f.numar, f.moneda,
                    -- [17.5-K57, AC799] contul datoriei / creanței documentului: 404 la factura de imobilizări (nota ei), altfel 401 / 4111
                    CASE WHEN f.directie = 'emisa' THEN '4111'
                         WHEN EXISTS (SELECT 1 FROM {schema}.inregistrari i4 JOIN {schema}.inregistrari_linii l4 ON l4.inregistrare_id = i4.id
@@ -95,38 +99,40 @@ def facturi_deschise(conn, schema, cu_asteptare=False):
                    COALESCE((SELECT SUM(l.suma)
                              FROM {schema}.inregistrari i
                              JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
-                             WHERE {stinge}
-                               AND ((f.directie='emisa'   AND l.cont_credit=%s)
-                                 OR (f.directie='primita' AND l.cont_debit IN (%s, '404')))), 0) AS decontat,
+                             WHERE {stinge} {pana}
+                               AND ((f.directie='emisa'   AND l.cont_credit=%(client)s)
+                                 OR (f.directie='primita' AND l.cont_debit IN (%(furnizor)s, '404')))), 0) AS decontat,
                    (SELECT array_agg(DISTINCT i.id ORDER BY i.id)
                       FROM {schema}.inregistrari i
                       JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
-                     WHERE {stinge} AND i.status <> 'validata'
-                       AND ((f.directie='emisa' AND l.cont_credit=%s) OR (f.directie='primita' AND l.cont_debit IN (%s, '404')))) AS note_nevalidate,
+                     WHERE {stinge} {pana} AND i.status <> 'validata'
+                       AND ((f.directie='emisa' AND l.cont_credit=%(client)s) OR (f.directie='primita' AND l.cont_debit IN (%(furnizor)s, '404')))) AS note_nevalidate,
                    COALESCE((SELECT SUM(l.suma)
                              FROM {schema}.inregistrari i
                              JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
-                             WHERE {stinge} AND i.status <> 'validata'
-                               AND ((f.directie='emisa'   AND l.cont_credit=%s)
-                                 OR (f.directie='primita' AND l.cont_debit IN (%s, '404')))), 0) AS decontat_nevalidat,
+                             WHERE {stinge} {pana} AND i.status <> 'validata'
+                               AND ((f.directie='emisa'   AND l.cont_credit=%(client)s)
+                                 OR (f.directie='primita' AND l.cont_debit IN (%(furnizor)s, '404')))), 0) AS decontat_nevalidat,
                    COALESCE((SELECT SUM(COALESCE(st.total_lei, st.total))
                              FROM {schema}.facturi st
-                             WHERE st.storno_din_id = f.id), 0) AS storno
+                             WHERE st.storno_din_id = f.id AND st.status<>'anulata'
+                               {"AND st.data_emitere <= %(zi)s" if la_data is not None else ""}), 0) AS storno
             FROM {schema}.facturi f
             WHERE f.status NOT IN ('anulata','storno')
               AND f.storno_din_id IS NULL
+              {"AND f.data_emitere <= %(zi)s" if la_data is not None else ""}
               AND {_nsf.clauza_tip_cu_incasare("f")}
               AND {_fc_tp.clauza_nu_din_bon("f")}
-        """, (CONT_CLIENTI, CONT_FURNIZORI) * 3)   # [17.5-Q8, FISC.6 / F073] factura emisă pe bon fiscal e încasată la casa de marcat: nu se mai propune la alocare   # [lotul 12, C144] numai documentele cu încasare (nu proforme, avize)
+        """, filtre)   # [17.5-Q8, FISC.6 / F073] factura emisă pe bon fiscal e încasată la casa de marcat: nu se mai propune la alocare   # [lotul 12, C144] numai documentele cu încasare (nu proforme, avize)
         rez = []
         for r in cur.fetchall():
             sold = Decimal(r["total"] or 0) - Decimal(r["decontat"] or 0) + Decimal(r["storno"] or 0)
-            if sold > Decimal("0.01"):
+            if (sold != 0 if raport else sold > Decimal("0.01")):
                 # [480] seria și numărul: potrivirea după numărul facturii scris în descrierea liniei (`reconciliere.facturi_dupa_numar`)
                 rez.append({"id": r["id"], "tert_cui": r["tert_cui"], "tert_nume": r["tert_nume"],   # [17.5-Z4, AC872] numit la ambiguitate
                             "directie": r["directie"],
                             "data_emitere": r["data_emitere"], "sold": sold, "serie": r["serie"], "numar": r["numar"],
-                            "moneda": r["moneda"], "cont": r["cont_tert"]})
+                            "data_scadenta": r["data_scadenta"], "preluata": r["tip"] == "preluata", "moneda": r["moneda"], "cont": r["cont_tert"]})
             elif cu_asteptare and sold + Decimal(r["decontat_nevalidat"] or 0) > Decimal("0.01"):
                 # [deficiența 310] stinsă numai de o încasare / plată a cărei notă e încă la validare: nu e deschisă, dar se spune de ce
                 rez.append({"id": r["id"], "tert_cui": r["tert_cui"], "directie": r["directie"], "data_emitere": r["data_emitere"],
@@ -510,6 +516,8 @@ def nota_aleasa(conn, schema, l, cont=None, partener=None):
             if str(np_.get(k)) in ("5121", "5124") and l.get("cont_bancar"):
                 np_[k] = l["cont_bancar"]
     corespondent = _cont_corespondent(np_, l["tip"])
+    if l["tip"] == "incasare" and corespondent.split(".")[0] == "419":
+        return None, "Înregistrează avansul de la client cu documentul, destinația și cota de TVA a operațiunii. Alege tratamentul de avans pentru suma nestinsă."
     p = dict(partener or {})
     if not (p.get("cui") or p.get("nume")):
         if np_.get("partener_nume") or np_.get("partener_cui"):
@@ -592,17 +600,28 @@ def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None, tra
                 VALUES (%s,%s,'banca','ciorna',%s) RETURNING id
             """, (l["data"], (l["descriere"] or "")[:200] or "operatiune bancara", doc))
             iid = cur.fetchone()["id"]
-            cur.execute(f"""
-                INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, partener_cui, partener_nume)
-                VALUES (%s,%s,%s,%s,%s,%s)
-            """, (iid, np["debit"], np["credit"], Decimal(str(np.get("suma") or l["suma"])), np.get("partener_cui"), np.get("partener_nume")))
+            repartizare = np.get("repartizare_taxe") if not cont else None
+            if repartizare:
+                from core import ops_sold
+                cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(schema+":taxe_salarii",))
+                if sum(Decimal(v) for v in repartizare.values()) != l["suma"]:
+                    raise ValueError("Repartizarea obligațiilor nu corespunde sumei extrasului.")
+                for debit, valoare in repartizare.items():
+                    ops_sold.cere_sold(cur,schema,debit,l["data"],valoare,"creditor","Plata obligațiilor salariale")
+                    cur.execute(f"INSERT INTO {schema}.inregistrari_linii(inregistrare_id,cont_debit,cont_credit,suma) VALUES(%s,%s,%s,%s)",
+                                (iid,debit,np["credit"],valoare))
+            else:
+                cur.execute(f"""
+                    INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, partener_cui, partener_nume)
+                    VALUES (%s,%s,%s,%s,%s,%s)
+                """, (iid, np["debit"], np["credit"], Decimal(str(np.get("suma") or l["suma"])), np.get("partener_cui"), np.get("partener_nume")))
             cur.execute(f"UPDATE {schema}.extras_linii SET status='contat', alocari=%s WHERE id=%s",
                         (json.dumps({**(l.get("alocari") or {}), "inregistrari_ids": [iid],
                                      "nota_contata": {k: np.get(k) for k in ("debit", "credit", "partener_cui", "partener_nume")}}), linie_id))
             # [05.10.2026, comanda Costin pct.8] se OPREȘTE aici. Înainte cădea în ramura alocărilor: fără alocări nu
             # scria nimic, rescria `inregistrari_ids` cu [] (legătura notei pierdută) și răspundea cu nota din tipul
             # liniei („Nota 401=5121 — 0 înregistrări create”) deși se crease 627=5121.
-            return {"inregistrari": [iid], "nota": "%s=%s" % (np["debit"], np["credit"])}
+            return {"inregistrari": [iid], "nota": "%s=%s" % (" + ".join(repartizare) if repartizare else np["debit"], np["credit"])}
         banca = l.get("cont_bancar") or _cont_banca(l["valuta"])
         debit, credit = (banca, CONT_CLIENTI) if l["tip"] == "incasare" else (CONT_FURNIZORI, banca)
         create = []

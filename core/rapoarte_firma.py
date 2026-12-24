@@ -114,19 +114,21 @@ def _contributii_note(cur, schema, cheie, de, pana):
     return out
 
 
-def _facturi(cur, schema, directie, de, pana):
-    cur.execute(f"""SELECT f.id, f.serie, f.numar, f.data_emitere, f.data_scadenta, f.tert_nume, f.tert_cui,
+def _facturi(cur, schema, directie, de, pana, solduri=False):
+    selectie = ("f.data_emitere <= %s AND coalesce(f.tip,'factura') IN ('factura','preluata')" if solduri else
+                "f.data_emitere BETWEEN %s AND %s AND coalesce(f.tip,'factura')='factura'")
+    parametri = (directie,pana) if solduri else (directie,de,pana)
+    cur.execute(f"""SELECT f.id, f.tip, f.serie, f.numar, f.data_emitere, f.data_scadenta, f.tert_nume, f.tert_cui,
                            COALESCE(f.total_lei, f.total) AS total, COALESCE(f.tva_lei, f.tva) AS tva
                     FROM {schema}.facturi f
-                    WHERE f.directie = %s AND f.data_emitere BETWEEN %s AND %s AND COALESCE(f.status, '') NOT IN ('anulata')
-                      AND COALESCE(f.tip, 'factura') = 'factura' ORDER BY f.data_emitere, f.id""", (directie, de, pana))
+                    WHERE f.directie = %s AND {selectie} AND COALESCE(f.status,'') <> 'anulata' ORDER BY f.data_emitere, f.id""", parametri)
     return cur.fetchall()
 
 
 def _doc_factura(f, directie):
     from core.pdf_util import numar_cu_serie
     ref = numar_cu_serie(f["serie"], f["numar"]) if f["serie"] else (f["numar"] or "Factura %s" % f["id"])
-    return {"ref": ref, "data": f["data_emitere"].isoformat(), "fel": "Factură emisă" if directie == "emisa" else "Factură primită",
+    return {"ref": ref, "data": f["data_emitere"].isoformat(), "fel": "Factură preluată" if f.get("tip") == "preluata" else ("Factură emisă" if directie == "emisa" else "Factură primită"),
             "descriere": "%s%s" % (f["tert_nume"] or "", (" · CUI " + f["tert_cui"]) if f["tert_cui"] else ""),
             "detalii": ["Total %s lei, din care TVA %s lei" % (_bani(f["total"]), _bani(f["tva"]))]}
 
@@ -151,21 +153,21 @@ def _contributii_facturi(conn, cur, schema, cheie, de, pana):
                         "valori": {"baza": t - v, "tva": v, "total": t}})
         return out
     from core import reconciliere_api as _rec
-    rest = {x["id"]: _d(x["sold"]) for x in _rec.facturi_deschise(conn, schema)}
+    rest = {x["id"]: _d(x["sold"]) for x in _rec.facturi_deschise(conn, schema, la_data=pana, raport=True)}
     for directie in ("emisa", "primita"):
-        for f in _facturi(cur, schema, directie, de, pana):
+        for f in _facturi(cur, schema, directie, de, pana, solduri=True):
             r = rest.get(f["id"], Decimal(0))
-            if cheie == "scadentar" and not r:
+            if not r and (cheie == "scadentar" or f["data_emitere"] < de or f["tip"] == "preluata"):
                 continue
             inc, pl = (r, Decimal(0)) if directie == "emisa" else (Decimal(0), r)
             doc = _doc_factura(f, directie)
-            doc["detalii"].append("Rest de %s azi: %s lei" % ("încasat" if directie == "emisa" else "plătit", _bani(r)))
+            doc["detalii"].append("Rest de %s la %s: %s lei" % ("încasat" if directie == "emisa" else "plătit", _data_ro(pana), _bani(r)))
             if cheie == "parteneri":
-                val = {"de_incasat": inc, "de_platit": pl, "facturat": _d(f["total"])}
+                val = {"de_incasat": inc, "de_platit": pl, "facturat": _d(f["total"]) if f["data_emitere"] >= de and f["tip"] != "preluata" else Decimal(0)}
                 chei = {"partener": f["tert_nume"] or ""}
             else:
                 scad = f["data_scadenta"] or f["data_emitere"]
-                val = {"de_incasat": inc, "de_platit": pl, "restant": inc if scad < pana else Decimal(0)}
+                val = {"de_incasat": inc, "de_platit": pl, "restant": r if f["data_scadenta"] and scad < pana else Decimal(0)}
                 chei = {"partener": f["tert_nume"] or "", "scadenta": _luna(scad)}
                 doc["detalii"].append("Scadența: %s" % _data_ro(scad))
             out.append({"doc": doc, "chei": chei, "valori": val})

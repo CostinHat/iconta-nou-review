@@ -471,6 +471,17 @@ def adauga(conn, schema, op, linii=None):
     if cat == "avans_decontare":
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             op, sal = _cu_salariat(cur, schema, op, er)   # [683] salariatul e partenerul; refuz numit lângă `c-salariat`
+    if cat == "incasare_client" and any(av for _, _, _, av, _ in parti):
+        from core import avans_bancar
+        avans_bancar._pe_firma(conn, schema)
+        cota_avans = avans_bancar.cota_numerar(conn, op.get("cota_avans"))
+        for suma_avans, _, _, av, _ in parti:
+            if av:
+                motiv = avans_bancar.motiv_avans(conn, {"tip":"incasare"}, suma_avans, cota_avans,
+                                                  {"cui":op.get("cui"), "nume":op.get("partener")}, schema, numerar=True)
+                if motiv:
+                    er.camp("c-cota-avans", motiv)
+                    break
     if er:
         return _refuz_adunat(er, coduri)
     sem = semnale(conn, schema, op)
@@ -533,7 +544,9 @@ def previzualizare(conn, schema, op):
     ops = _pentru_motor(rows) + _pentru_motor([{"data": _date_iso(op["data"]), "tip": "incasare" if op.get("categorie") in CATEGORII_INCASARE
                                                 else "plata", "suma": Decimal(str(op.get("suma") or 0)), "partener": op.get("partener"),
                                                 "cui": op.get("cui"), "categorie": op.get("categorie")}])
-    return dict(semnale(conn, schema, op), avertismente=_fara_decimal(_m.verifica_plafon(ops, sold_initial)), refuz=refuz,
+    from core import avans_bancar as _ab
+    _ab._pe_firma(conn, schema)
+    return dict(semnale(conn, schema, op), cere_cota_avans=_ab.cota_numerar(conn, None) is None, avertismente=_fara_decimal(_m.verifica_plafon(ops, sold_initial)), refuz=refuz,
                 facturi=facturi_partener(conn, schema, op.get("categorie"), op.get("cui")),
                 niruri=niruri_neplatite(conn, schema, op.get("categorie"), op.get("cui")),   # [405]
                 facturi_asteptare=facturi_in_asteptare(conn, schema, op.get("categorie"), op.get("cui")))

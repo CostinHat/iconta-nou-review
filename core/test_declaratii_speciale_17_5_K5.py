@@ -141,15 +141,15 @@ def _date394(canon):
 
 
 def test_d394_acelasi_cui_cu_doua_denumiri_un_singur_op1():
-    """AC440: cu fișa partenerului identificată univoc, un singur op1 (2 facturi, baza și TVA cumulate), fără R218.4; fără fișă, avertismentul
-    cere alegerea sau corectarea fișei."""
+    """AC440: cu fișa partenerului identificată univoc, un singur op1 (2 facturi, baza și TVA cumulate), fără R218.4; fără fișă, ultima factură stabilește denumirea raportată."""
     from core import d394
     prof = {"tip_decont": "lunar", "platitor_tva": True, "cui": "14399840", "nume": "X"}
     r = d394.calcul_d394(prof, Perioada(2026, luna=11), _date394({"403000015": "F2 Profit Amortizare SRL"}))
     assert list(r.op1.items()) == [(("L", 1, 21, "403000015", "F2 Profit Amortizare SRL"), [2, 300, 63])]
     assert not [a for a in r.avertismente if "R218.4" in a]
     r = d394.calcul_d394(prof, Perioada(2026, luna=11), _date394({}))
-    assert len(r.op1) == 2 and any("corectează fișa partenerului" in a for a in r.avertismente)
+    assert list(r.op1.items()) == [(("L", 1, 21, "403000015", "Proba Adresa Q11 SRL"), [2, 300, 63])]
+    assert any("Proba Adresa Q11 SRL" in a and "F2 Profit Amortizare SRL" in a for a in r.avertismente)
 
 
 def test_d394_trimestrial_rezumatul_arata_trimestrul():

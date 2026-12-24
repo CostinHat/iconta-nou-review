@@ -121,7 +121,8 @@ def note_taxare_inversa(cont, val, tva, beneficiar_platitor):
       cu principalul), 446 = TVA de plata catre stat. Oglindeste modul "cost" de la extracomunitar.
     Intoarce (linii, mentiune). Fara valoare implicita de platitor: apelantul o citeste din profil."""
     val = Decimal(str(val)); tva = Decimal(str(tva))
-    baza = (cont, "401", val)
+    from core.contare_facturi import cont_furnizor
+    baza = (cont, cont_furnizor(cont), val)
     if beneficiar_platitor:
         return [baza, ("4426", "4427", tva)], "taxare inversă 4426 = 4427 (deductibilă, art. 297)"
     return [baza, (cont, "446", tva)], ("neplătitor art. 317 - TVA nedeductibilă în costul "

@@ -333,7 +333,11 @@ def valideaza(conn, schema, f, corp, statut, primita_id=None):
     _conturi_ef = [(str(c or "").strip() or cont or "") for c in (corp.get("conturi") or [])] or [cont or ""]
     if fid_final and any(any(c.startswith(p) for p in _cf.CONTURI_FOND_EXACT) for c in _conturi_ef):
         from core import stocuri_cv_api as _cv
+        from core import retur_furnizor
+        miscari_retur = retur_furnizor.descarca(conn,schema,fid_final,contare.get("inregistrare_id"),cont or "",corp.get("retur_fizic"))
         stoc = _cv.intrare_din_factura(conn, schema, fid_final, cont or "", f.get("data_emitere"))
+        if miscari_retur:
+            stoc = dict(stoc or {}, retururi=miscari_retur)
     curs_lipsa = _anunt_curs(conn, schema, fid_final)
     conn.commit()
     return {"stare": "validata", "factura_id": fid_final, "contare": contare, "stoc": stoc, "curs_zilei_lipsa": curs_lipsa,

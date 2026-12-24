@@ -654,12 +654,39 @@ def calcul_d394(prof, perioada, date, manual=None):
     judete_p, cuiuri_p = {}, {}
     # [17.5-K5, AC440] numai CUI-urile scrise cu mai multe denumiri pe documentele perioadei primesc denumirea fișei (cealaltă cale, o singură
     # denumire, rămâne exact ca înainte)
-    _nume_pe_cui = {}
-    for _f in facturi:
-        _c = "".join(ch for ch in str(_f.get("cui") or "") if ch.isdigit())
-        if _c:
-            _nume_pe_cui.setdefault(_c, set()).add(str(_f.get("nume") or "").strip())
-    _canon_cui = {c: n for c, n in (date.get("denumiri_fise") or {}).items() if len(_nume_pe_cui.get(c, ())) > 1}
+    nume_pe_cui = {}
+    ultima_factura = {}
+    for factura in facturi:
+        tip_partener, cui = clasifica_partener(factura.get("cui"), factura.get("platitor_tva"))
+        nume = str(factura.get("nume") or "").strip()
+        if not cui or tip_partener == P_INVALID:
+            continue
+        nume_pe_cui.setdefault(cui, set()).add(nume)
+        if nume:
+            ordine = (str(factura.get("data_emitere") or ""), factura.get("factura_id") or 0)
+            if cui not in ultima_factura or ordine > ultima_factura[cui][0]:
+                ultima_factura[cui] = (ordine, nume)
+    nume_manual = {}
+    for op in ops:
+        _, cui = clasifica_partener(str(op.get("cuiP") or ""))
+        nume = str(op.get("denP") or "").strip()
+        if cui:
+            nume_pe_cui.setdefault(cui, set()).add(nume)
+            if nume:
+                nume_manual[cui] = nume
+    _canon_cui = {}
+    for cui, denumiri in sorted(nume_pe_cui.items()):
+        if len(denumiri) > 1:
+            fisa = (date.get("denumiri_fise") or {}).get(cui)
+            if fisa:
+                ales, sursa = fisa, "fișa partenerului"
+            elif cui in ultima_factura:
+                ales, sursa = ultima_factura[cui][1], "ultima factură"
+            else:
+                ales, sursa = nume_manual[cui], "ultima operațiune manuală"
+            _canon_cui[cui] = ales
+            avert.append("Partener %s: denumiri pe documente: %s. Denumirea folosită în D394: %s (%s)."
+                         % (cui, ", ".join(sorted(denumiri)), ales, sursa))
 
     def _adauga(tip, tp, cota, cuiP, denP, nrFact, baza, tva, cat=None, fid=None, judet=None, cui_brut=None):
         # [V_cota0 10.08.2026] R217.2 (validator, PROBAT pe date populate + DUK): tip in
@@ -671,8 +698,10 @@ def calcul_d394(prof, perioada, date, manual=None):
         # bunului. Centralizat aici ca sa acopere ambele cai (facturi + manual).
         # [17.5-K5, AC440] același CUI cu denumiri diferite pe documente: în declarație intră denumirea din fișa partenerului, când fișa e
         # identificată univoc (o singură denumire pe acel CUI); facturile se cumulează în grupul legal (tip, tip_partener, cotă, CUI) cerut
-        # de R218.4; documentele-sursă își păstrează denumirea lor. Fișă lipsă sau ambiguă: denumirea documentului, cu avertismentul de mai jos.
-        _canon = _canon_cui.get("".join(ch for ch in str(cuiP or "") if ch.isdigit()))
+        # de R218.4; documentele-sursă își păstrează denumirea lor. În lipsa fișei folosim denumirea ultimului document identificat.
+        if cuiP:
+            _, cuiP = clasifica_partener(str(cuiP))
+        _canon = _canon_cui.get(cuiP)
         if cuiP and _canon:
             denP = _canon
         k = (tip, tp, (0 if tip == "V" else int(cota)), cuiP or "", (denP or "")[:200])
@@ -1381,7 +1410,7 @@ def valideaza(res):
     return erori
 
 
-def pull(conn, schema, perioada):
+def pull(conn, schema, perioada, operatiuni=()):
     """Facturile lunii, cu cota din linii. O factura cu doua cote da doua intrari:
     op1 e unic pe (cuiP, tip, cota) — pct. 218. Intoarce (prof, {facturi, serii})."""
     an, luna = perioada.an, perioada.luna  # [fix NameError 10.08.2026] folosite la cota_standard (taxare inversa primita fara linii)
@@ -1451,7 +1480,7 @@ def pull(conn, schema, perioada):
             _curs = _sl.curs_factura(r)
         except _sl.LipsaCurs:
             continue
-        comun = {"cui": cui, "nume": nume, "directie": r["directie"],
+        comun = {"data_emitere": r.get("data_emitere"), "cui": cui, "nume": nume, "directie": r["directie"],
                  # [lotul 10, C69] județul partenerului de pe factură (judP la partenerul neînregistrat fără cod): `facturi.tert_judet`,
                  # când selecția facturilor îl aduce (`repo_d394.select_facturi`)
                  "judet": (r.get("tert_judet") or "").strip(),
@@ -1514,20 +1543,23 @@ def pull(conn, schema, perioada):
                                 tva=(baza * Decimal(cota) / Decimal(100)
                                      if bool(r["ti"]) and r["directie"] == "primita" else tva)))
     # [17.5-K5, AC440] denumirea din fișa partenerului pe fiecare CUI al perioadei, numai când e unică (clienți și furnizori la un loc)
-    _cuiuri = sorted({"".join(ch for ch in str(f.get("cui") or "") if ch.isdigit()) for f in facturi} - {""})
+    _cuiuri = {clasifica_partener(f.get("cui"))[1] for f in facturi} - {None, ""}
+    _cuiuri.update(cod for op in operatiuni if (cod := clasifica_partener(str(op.get("cuiP") or ""))[1]))
     denumiri_fise = {}
     if _cuiuri:
         with conn.cursor() as cur:
-            cur.execute("SELECT regexp_replace(coalesce(cui, ''), '[^0-9]', '', 'g'), btrim(nume) FROM clienti "
-                        "WHERE regexp_replace(coalesce(cui, ''), '[^0-9]', '', 'g') = ANY(%s) AND coalesce(btrim(nume), '') <> '' "
-                        "UNION SELECT regexp_replace(coalesce(cui, ''), '[^0-9]', '', 'g'), btrim(nume) FROM furnizori "
-                        "WHERE regexp_replace(coalesce(cui, ''), '[^0-9]', '', 'g') = ANY(%s) AND coalesce(btrim(nume), '') <> ''",
-                        (_cuiuri, _cuiuri))
-            _toate = {}
-            for _r in cur.fetchall():
-                _c, _n = (list(_r.values()) if isinstance(_r, dict) else _r)[:2]
-                _toate.setdefault(_c, set()).add(_n)
-        denumiri_fise = {c: next(iter(n)) for c, n in _toate.items() if len(n) == 1}
+            # Păstrăm prefixele străine. Două coduri cu aceleași cifre în țări diferite sunt două identități.
+            cheie = "regexp_replace(replace(upper(btrim(cui)), ' ', ''), '^RO', '')"
+            cur.execute(f"SELECT {cheie} AS cod, btrim(nume) AS denumire FROM clienti "
+                        f"WHERE {cheie} = ANY(%s) AND coalesce(btrim(nume), '') <> '' "
+                        f"UNION SELECT {cheie}, btrim(nume) FROM furnizori "
+                        f"WHERE {cheie} = ANY(%s) AND coalesce(btrim(nume), '') <> ''",
+                        (sorted(_cuiuri), sorted(_cuiuri)))
+            toate = {}
+            for rand in cur.fetchall():
+                cod, nume = (rand["cod"], rand["denumire"]) if isinstance(rand, dict) else rand
+                toate.setdefault(cod, set()).add(nume)
+        denumiri_fise = {cod: next(iter(nume)) for cod, nume in toate.items() if len(nume) == 1}
     return prof, {"facturi": facturi, "rapoarte_z": rapoarte_z, "facturi_din_bon": din_bon, "denumiri_fise": denumiri_fise,
                   "chitante_i2": chitante_i2, "casa_nelegate": casa_nelegate,
                   "serii": serii_emise(conn, schema, inceput, sfarsit),
@@ -1646,7 +1678,8 @@ def genereaza(conn, schema, perioada, manual=None):
     manual = cheie_manual(manual, "operatiuni")
     if perioada.luna is None or not (1 <= perioada.luna <= 12):
         raise ValueError("D394 lunar: luna invalidă: %r" % perioada.luna)
-    prof, date = pull(conn, schema, perioada)
+    operatiuni = (manual or {}).get("operatiuni") or []
+    prof, date = pull(conn, schema, perioada, operatiuni) if operatiuni else pull(conn, schema, perioada)
     _er = erori_generare(prof)
     if _er:
         raise ValueError("D394 nu se poate genera: " + " ".join(_er))

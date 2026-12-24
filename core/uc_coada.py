@@ -314,6 +314,11 @@ def coada_adauga(date, ctx):
     try:
         with db.get_conn(schema) as conn:
             xml, res = declaratii_api.genereaza(conn, schema, date.tip, body)
+            if str(date.tip).lower()=="d300":
+                from core import d300_report
+                motiv=d300_report.refuz(conn,schema,int(body["an"]),int(body["luna"]),xml)
+                if motiv:
+                    raise _erori.DateInvalide(motiv)
             # [lotul 12, C19] porțile cererii, ca la pasul 2 al Declarațiilor: rectificativa D394 numai confirmată (și la reluarea automată)
             poarta_cererii(conn, schema, date.tip, body, xml, res)
             if date.tip in ("d300", "d394", "d406"):

@@ -105,6 +105,7 @@ DUPA = {
     "core/migrare_17_5_k56.py": ("core/migrare_categorie_tva_linie.py", "core/migrare_punte_stoc.py"),
     # [17.5-K1] migrarea lotului adaugă coloane pe tabelele create de acestea (asociati_istoric, perioade_inchideri) și citește
     # coloanele lor (extras_linii.cont_extras, inregistrari pentru legăturile notelor)
+    "core/migrare_17_5_z19.py": ("core/migrare_17_5_k56.py", "core/migrare_ajustari_fiscale.py"),
     "core/migrare_17_5_k1.py": ("core/migrare_asociati_istoric.py", "core/migrare_extras_miscare.py", "core/migrare_inchideri.py",
                                 "core/migrare_validare_note.py"),
     # [lotul 12] migrările noi, după cele ale tabelelor pe care le citesc
@@ -307,22 +308,22 @@ def _plan_k56(plan):
         "core/migrare_17_5_k56.py", "avansuri_bancare_incasate", "extras_id") and plan.lot in ("17.5-K56", "17.5-K57", "17.5-K58")
 
 
-def _structura_k56(q, schema):
+def _structura_k56(q, schema, tabele=_K56_TABELE, functii=_K56_FUNCTII):
     q.execute("""SELECT c.relname,a.attname,format_type(a.atttypid,a.atttypmod),a.attnotnull,
                        pg_get_expr(d.adbin,d.adrelid)
                  FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid
                  LEFT JOIN pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum
                  WHERE c.relnamespace=%s::regnamespace AND c.relname=ANY(%s) AND a.attnum>0 AND NOT a.attisdropped
-                 ORDER BY 1,a.attnum""",(schema,list(_K56_TABELE)))
+                 ORDER BY 1,a.attnum""",(schema,list(tabele)))
     result={"coloane":q.fetchall()}
     for key,query in (
         ("constrangeri","SELECT c.relname,k.conname,k.convalidated,pg_get_constraintdef(k.oid) FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid"),
         ("triggere","SELECT c.relname,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid AND NOT t.tgisinternal"),
         ("indexuri","SELECT c.relname,i.indexrelid::regclass::text,i.indisvalid,i.indisready,pg_get_indexdef(i.indexrelid) FROM pg_index i JOIN pg_class c ON c.oid=i.indrelid")):
-        q.execute(query+" WHERE c.relnamespace=%s::regnamespace AND c.relname=ANY(%s) ORDER BY 1,2",(schema,list(_K56_TABELE)))
+        q.execute(query+" WHERE c.relnamespace=%s::regnamespace AND c.relname=ANY(%s) ORDER BY 1,2",(schema,list(tabele)))
         result[key]=q.fetchall()
     q.execute("""SELECT proname,pg_get_functiondef(oid) FROM pg_proc WHERE pronamespace=%s::regnamespace
-                 AND proname=ANY(%s) ORDER BY proname""",(schema,list(_K56_FUNCTII)))
+                 AND proname=ANY(%s) ORDER BY proname""",(schema,list(functii)))
     result["functii"]=q.fetchall()
     def normalizat(val):
         if isinstance(val, str):
@@ -332,6 +333,57 @@ def _structura_k56(q, schema):
         return val
     return {k: normalizat(v) for k, v in result.items()}
 
+
+
+def _plan_z19(plan):
+    return plan is not None and (plan.lot, plan.fisier, plan.tabel, plan.coloana) == (
+        "17.5-Z19", "core/migrare_17_5_z19.py", "avansuri_numerar", "casa_id")
+
+
+def _structura_z19(cur, schema):
+    """Tabelele, triggerele și funcțiile lotului, plus coloanele și constrângerea adăugate pe tabele existente (ordinea coloanelor lor nu contează)."""
+    from core import migrare_17_5_z19 as z19
+    rezultat = _structura_k56(cur, schema, z19.TABELE, z19.FUNCTII)
+    for tabel, coloane in z19.COLOANE.items():
+        for coloana in coloane:
+            cur.execute("SELECT format_type(atttypid,atttypmod),attnotnull FROM pg_attribute WHERE attrelid=%s::regclass "
+                        "AND attname=%s AND NOT attisdropped", ("%s.%s" % (schema, tabel), coloana))
+            rezultat["%s.%s" % (tabel, coloana)] = cur.fetchall()
+    cur.execute("SELECT convalidated,pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid=%s::regclass "
+                "AND conname='ajustari_fiscale_suma_check'", (schema + ".ajustari_fiscale",))
+    rezultat["ajustari_fiscale_suma_check"] = cur.fetchall()
+    cur.execute("SELECT tgname,tgenabled,replace(pg_get_triggerdef(oid),%s,'<firma>.') FROM pg_trigger WHERE tgrelid=%s::regclass "
+                "AND tgname=ANY(%s) ORDER BY 1", (schema + ".", schema + ".inregistrari", list(z19.FUNCTII)))
+    rezultat["triggere_note"] = cur.fetchall()
+    return rezultat
+
+
+def _schema_z19(cur, scheme, template, instalata):
+    """Înainte: nimic din structura lotului și niciun contor de stornare nelămurit. După: structura șablonului în fiecare firmă."""
+    from core import migrare_17_5_z19 as z19
+    from core.tenant_provisioning import parametrizeaza_template
+    from uuid import uuid4
+    if not scheme:
+        return ["Nicio firmă în inventar"]
+    if not instalata:
+        for firma in scheme:
+            cur.execute("SELECT 1 FROM pg_class WHERE relnamespace=%s::regnamespace AND relname=ANY(%s) UNION ALL "
+                        "SELECT 1 FROM pg_proc WHERE pronamespace=%s::regnamespace AND proname=ANY(%s)",
+                        (firma, list(z19.TABELE), firma, list(z19.FUNCTII)))
+            if cur.fetchone():
+                return ["Structură Z19 parțială în " + firma]
+        return ["%s: contorul de stornare al liniei %s (%s) nu se reconciliază cu documentele (%s)" % x
+                for x in z19.verifica(cur.connection, scheme)]
+    ref = "z19_reper_" + uuid4().hex
+    cur.execute("SAVEPOINT z19_reper")
+    try:
+        cur.execute("SET LOCAL search_path TO pg_catalog, public")
+        cur.execute(parametrizeaza_template(template, ref))
+        reper = _structura_z19(cur, ref)
+        return ["Structură Z19 diferită în " + firma for firma in scheme if _structura_z19(cur, firma) != reper]
+    finally:
+        cur.execute("ROLLBACK TO SAVEPOINT z19_reper")
+        cur.execute("RELEASE SAVEPOINT z19_reper")
 
 
 def _plan_z4(plan):
@@ -377,7 +429,7 @@ def _schema_k56(cur, scheme, template, instalata):
         cur.execute("RELEASE SAVEPOINT etalon_structura_k56")
 
 
-def _decizie_k56(ev, plan):
+def _decizie_k56(ev, plan, tabele=_K56_TABELE, triggere=_K56_TRIGGERE, coloane=None):
     scheme, drift, randuri = ev.get("scheme"), ev["drift"], ev.get("randuri")
     if not scheme or randuri is None or ev.get("schema") is None:
         return "necunoscut", "Inventarul firmelor sau registrul migrărilor lipsește"
@@ -385,14 +437,14 @@ def _decizie_k56(ev, plan):
         return "refuz", "; ".join(ev["schema"])
     if not ev["lipsa"]:
         if drift or randuri != [(plan.fisier, plan.digest, "rulata", plan.e)]:
-            return "refuz", "Schema sau confirmarea migrării K56 diferă"
+            return "refuz", "Schema sau confirmarea migrării diferă"
         return "pregatit", ""
     if randuri or ev["lipsa"] != [(plan.fisier, plan.digest)] or set(drift) != set(scheme):
         return "refuz", "Migrare parțială, registru discordant sau altă migrare restantă"
     for s, d in drift.items():
-        if (d.get("tabele_lipsa") != list(_K56_TABELE) or d.get("triggere_lipsa") != list(_K56_TRIGGERE)
-                or d.get("coloane_lipsa") != {} or d.get("tip_dif") != [] or d.get("nullable_dif") != []):
-            return "refuz", "Derivă diferită de planul K56 în " + s
+        if (d.get("tabele_lipsa") != list(tabele) or d.get("triggere_lipsa") != list(triggere)
+                or d.get("coloane_lipsa") != (coloane or {}) or d.get("tip_dif") != [] or d.get("nullable_dif") != []):
+            return "refuz", "Derivă diferită de planul declarat în " + s
     return "asteapta_migrare", ""
 
 
@@ -906,6 +958,10 @@ def evalueaza(sha, conn=None, plan=None, operatie_dir=None):
                     scheme = au._schemele_tenant(cur)
                     template = _git("show", "%s:tenant_template.sql" % sha)
                     schema = _schema_k56(cur, scheme, template, not lipsa)
+                elif _plan_z19(plan):
+                    scheme = au._schemele_tenant(cur)
+                    template = _git("show", "%s:tenant_template.sql" % sha)
+                    schema = _schema_z19(cur, scheme, template, not lipsa)
                 elif _plan_k1(plan):   # [17.5-K1] lista explicită: public înainte (`public`), toate obiectele și datele după (`schema`)
                     scheme = au._schemele_tenant(cur)
                     public = _public_k1(cur)
@@ -972,6 +1028,11 @@ def decizie_plan(ev, plan):
         return "necunoscut", ev.get("motiv") or "stare necunoscută"
     if _plan_k56(plan):
         return _decizie_k56(ev, plan)
+    if plan and (plan.lot == "17.5-Z19" or plan.fisier == "core/migrare_17_5_z19.py"):
+        from core import migrare_17_5_z19 as z19
+        if not _plan_z19(plan):
+            return "refuz", "Identitate Z19 discordantă"
+        return _decizie_k56(ev, plan, z19.TABELE, z19.TRIGGERE, z19.COLOANE)
     if _plan_z1(plan):
         return _decizie_z1(ev, plan)
     if _plan_z12(plan):

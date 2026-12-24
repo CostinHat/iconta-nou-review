@@ -284,6 +284,21 @@ def controale_inchidere(conn, schema, an, luna):
     with conn.cursor() as cur:
         ciorne = _ciorne_in_perioada(cur, schema, an, luna)
         facturi_desch = _facturi_neincheiate_in_perioada(cur, schema, an, luna)
+    from core import salarii_contare, salarii_rectificare
+    with conn.cursor() as cur:
+        cur.execute(f"SELECT id FROM {schema}.inregistrari WHERE sursa='salarii' AND numar=%s AND status='validata'",
+                    (salarii_contare.document_ref(an, luna),))
+        nota_stat = cur.fetchone()
+    if nota_stat:
+        with db.get_conn(schema) as conn_stat, conn_stat.cursor() as cur:
+            try:
+                stat = salarii_contare.propunere(conn_stat, schema, an, luna)
+                diferenta = salarii_rectificare.comparatie(cur, schema, nota_stat[0], stat)
+                mesaj = "Statul de plată diferă de nota validată sau are o rectificare în așteptare."
+            except ValueError as exc:
+                diferenta, mesaj = True, str(exc)
+            if diferenta:
+                blocaje.append(_ctl("STAT_DIFERIT", mesaj + " Verifică Salarii › Contabilizează statul."))
     in_curs = _il.luna_in_curs(an, luna)   # [retest 08.10 pct.11] o lună se închide după ce s-a încheiat
     if in_curs:
         blocaje.append(_ctl("LUNA_IN_CURS", in_curs))
@@ -1754,6 +1769,17 @@ def _factura_din_parsat(cur, schema, f):
                                       [cl["tert_tara"], cl["axa_ic"], cl["taxare_inversa"], fid])
         _rfi.actualizeaza_categorii_linii(cur, schema, fid, cl["categorii"])
         f["avertismente"] = cl["avertismente"]
+    if f.get("creditare") and f.get("factura_referita"):
+        cur.execute(f"""SELECT id FROM {schema}.facturi WHERE directie=%s AND id<>%s
+                        AND numar=%s AND upper(regexp_replace(coalesce(tert_cui,''),'^RO','','i'))=
+                        upper(regexp_replace(%s,'^RO','','i')) AND coalesce(tert_cui,'')<>'' AND moneda=%s
+                        AND data_emitere<=%s AND storno_din_id IS NULL ORDER BY id""",
+                    (f["directie"],fid,f["factura_referita"],f.get("tert_cui") or "",f["moneda"],f["data_emitere"]))
+        potriviri = cur.fetchall()
+        if len(potriviri) == 1:
+            cur.execute(f"UPDATE {schema}.facturi SET storno_din_id=%s WHERE id=%s", (potriviri[0][0],fid))
+        else:
+            f.setdefault("avertismente",[]).append("Referința %s din XML nu identifică o factură locală unică." % f["factura_referita"])
     return fid, True
 
 

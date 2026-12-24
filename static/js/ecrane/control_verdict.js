@@ -6,7 +6,7 @@
 // Regula DS cap.20: sectiunile pot diferi intre ecrane, cheile dintr-o sectiune randata NU. Garda
 // VERDICT_PARITATE (verificator) impune paritatea prin inventarul declarat VC_RANDATE de mai jos.
 import { VERDICT_POZITIV } from "./verdict.js?v=fb322c8d48";  // [P13c] punctul unic de verdict
-import { api, semnAjutor, semnAjutorGrup, ultimaCerere, pastreazaCampulActiv, cate, esc, dataRo, confirmaCaseta, arataMesaj, bani, focusFaraSalt, refuzPeRand, atributeInactiv, minusReal, baniSemn, motivLangaControl } from "../api.js?v=3a4bdf5ed0";
+import { api, semnAjutor, semnAjutorGrup, ultimaCerere, pastreazaCampulActiv, cate, esc, dataRo, confirmaCaseta, arataMesaj, bani, focusFaraSalt, refuzPeRand, atributeInactiv, minusReal, baniSemn, motivLangaControl, numarCuSerie } from "../api.js?v=3a4bdf5ed0";
 import { semnalHtml, rezumatHtml, tabelDSHtml, legaSemnale } from "../ds_piese.js?v=7b530358a6";   // [15.1-E3] semnale pe rând, card-rezumat, tabel DS
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { ECRANE as ECRANE_DESTINATIE } from "./ecran_destinatie.js?v=b3d45000bd";   // [D2, 14.3] butonul „de lămurit” spre Date firmă
@@ -456,7 +456,13 @@ export function randeazaCorpVerdict(d, opt = {}) {
   })();
 
   // [lotul 14, 687] verdictul stă într-o zonă proprie de derulare (titlul și starea firmei rămân sus): fereastra nu derulează
-  return `<div class="cf-corp" data-zona-derulare>` + declaratii + sectIncrucisat + sectCota + sectTva + sectDocumente + sectContabil + sectEfactura + gata
+  const reclas = (d.reclasificari_facturi || []).map(x =>
+    `<div class="caseta-atentie">Factura ${esc(numarCuSerie(x.serie, x.numar))}, ${esc(x.tert_nume)} · nota ${esc(x.nota_eticheta || dataRo(x.data))}.
+     ${x.linii.map(([d,c,s]) => esc(d) + " = " + esc(c) + " " + baniSemn(s) + " lei").join(", ")}
+     <label class="camp"><span class="camp-eticheta">Data corecției<span class="oblig">*</span></span><input type="date" class="camp-input cf-data-corectie"></label>
+     <button class="buton-secundar cf-reclasifica" data-actiune="POST /control-fiscal/{tenant_id}/reclasificari/{nota_id}" data-nota="${esc(x.nota)}">Generează ciorna de corecție</button>
+     <span role="status"></span></div>`).join("");
+  return `<div class="cf-corp" data-zona-derulare>` + reclas + declaratii + sectIncrucisat + sectCota + sectTva + sectDocumente + sectContabil + sectEfactura + gata
        + sectLimite + audit + `</div>`;
 }
 
@@ -488,6 +494,15 @@ function perioadaButonului(b) {
 }
 
 export function legaVerdict(corp, nav, firma) {
+  for (const b of corp.querySelectorAll(".cf-reclasifica")) b.addEventListener("click", async () => {
+    const data = b.parentElement.querySelector("input").value, stare = b.parentElement.querySelector('[role="status"]');
+    if (!data) { stare.textContent = "Alege data corecției."; return; }
+    b.disabled = true;
+    try {
+      const r = await api.post(`/control-fiscal/${firma.tenant_id}/reclasificari/${b.dataset.nota}?data=${data}`, {});
+      stare.textContent = "Ciorna corecției (" + (r.nota_eticheta || dataRo(data)) + ") e în Registrul jurnal, de validat.";
+    } catch (e) { stare.textContent = e.mesaj || "Corecția nu s-a putut scrie."; b.disabled = false; }
+  });
   legaSemnale(corp);   // [15.1-E3] pliarea semnalelor și a card-rezumatelor din corp
   // [17.5-X, 484] «Luna comparată»: se cere verdictul pe luna aleasă (`GET /control-fiscal/{id}?an=&luna=`) și se redesenează corpul lui; același renderer, aceleași legări
   // [17.5-X2, C103] cereri în zbor: numai răspunsul ultimei luni alese ajunge pe ecran (`ultimaCerere`, api.js), iar la redesenare câmpul activ își păstrează valoarea
@@ -533,7 +548,7 @@ export function legaVerdict(corp, nav, firma) {
   // [D2, 14.3] o necunoaștere cu `ecran` (D398 „de lămurit”) are buton direct spre ecranul unde se lămurește (aceeași tabelă ca refuzurile)
   // [694.1 b, 14.3] „Regularizează TVA-ul perioadei”: Închidere lună, pe luna de sfârșit a perioadei fiscale
   corp.querySelectorAll("button.cf-regulariza-tva").forEach((b) => b.addEventListener("click", async () => {
-    const { deschideInchidereLuna } = await import("./firme.js?v=d32d1b612c");
+    const { deschideInchidereLuna } = await import("./firme.js?v=e4903cf4c8");
     deschideInchidereLuna(nav, firma.tenant_id, Number(b.dataset.an), Number(b.dataset.luna));
   }));
   // [17.5-Q12, F183] ascultarea e delegată pe corp: secțiunea „Audit de preluare” își desenează divergențele (cu butoanele lor spre import) DUPĂ
@@ -574,7 +589,7 @@ export function legaVerdict(corp, nav, firma) {
     focusFaraSalt(lista.querySelector("button"));
   }));
   corp.querySelectorAll("button.cf-nota").forEach((b) => b.addEventListener("click", async () => {
-    const { ecranJurnal } = await import("./firme.js?v=d32d1b612c");
+    const { ecranJurnal } = await import("./firme.js?v=e4903cf4c8");
     const an = Number(b.dataset.an) || undefined, luna = Number(b.dataset.luna) || undefined;
     nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: firma.tenant_id }, { an, luna, evidentiaza: Number(b.dataset.nota) }), { lat: "tabel" });
   }));

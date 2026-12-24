@@ -137,6 +137,32 @@ def regula_cont(linie, context=None):
     sens = linie["sens"]
     suma = _q(linie["suma"])
     banca = "5124" if linie.get("valuta") else "5121"
+    text = _fara_diacritice(linie.get("descriere") or "").lower()
+    conturi = set((context or {}).get("ibanuri_proprii") or [])
+    antet = str(linie.get("cont_extras") or "").replace(" ","").upper()
+    contrapartida = str(linie.get("cont_partener") or "").replace(" ","").upper()
+    if not contrapartida:
+        ibanuri = set(re.findall(r"\bRO[0-9]{2}[A-Z]{4}[A-Z0-9]{16}\b", text.upper())) - {antet}
+        if len(ibanuri) == 1:
+            contrapartida = ibanuri.pop()
+    intern = bool(antet and antet != contrapartida and antet in conturi and contrapartida in conturi)
+    explicit = re.search(r"\b(?:transfer|virament) (?:intern|intre conturi(?:le)? proprii)\b",text)
+    if intern or (explicit and not contrapartida and not re.search(r"\b(?:furnizor|factur\w*)\b",text)):
+        d,k = ("581",banca) if sens=="debit" else (banca,"581")
+        return {"nota":_nota(d,k,suma),"tip":"transfer_intern","cui":None,"tip_detectat":True,"sigur":True}
+    destinatie = (contrapartida + " " + text).upper()
+    unic = bool(re.search(r"\bRO[0-9]{2}TREZ[A-Z0-9]{0,4}5503|\b(?:CONT(?:UL)? UNIC|TREZORERIE)\s+5503\b",destinatie))
+    cam = bool(re.search(r"\bRO[0-9]{2}TREZ[A-Z0-9]{0,4}20470300|\b(?:CAM|TREZORERIE)\s+20470300\b",destinatie))
+    if sens == "debit" and (cam or unic or re.search(r"(?:impozit.*contribut|contribut.*impozit|contribut.*salar)",text)):
+        conturi_taxe = ("436",) if cam else ("4315","4316","444")
+        sold = (context or {}).get("solduri",{})
+        alocate = {k:str(_q(sold[k])) for k in conturi_taxe if _q(sold.get(k,0))>0}
+        if cam == unic or suma != sum((_q(v) for v in alocate.values()), _q(0)):
+            return {"nota":None,"tip":"taxe_salarii","cui":None,"tip_detectat":True,"sigur":False,
+                    "cere":"Verifică destinația și detaliul ordinelor pentru contribuții, impozit și CAM. Totalul trebuie să corespundă plății."}
+        nota = _nota(next(iter(alocate)),banca,suma)
+        nota["repartizare_taxe"] = alocate
+        return {"nota":nota,"tip":"taxe_salarii","cui":None,"tip_detectat":True,"sigur":True}
     tip = detecteaza_tip(linie.get("descriere"))
     cui = extrage_cui(linie.get("descriere"))
     detectat = tip is not None   # [05.10.2026] fals = tipul e PRESUPUS din sens; istoricul învățat poate propune altceva

@@ -473,13 +473,15 @@ def test_ac783_document_liber_stergibil(caz):
 
 def test_ac794_numerar_pastreaza_chitanta_si_legatura_in_casa(caz):
     rows(caz, "UPDATE firma_profil SET serie_chitanta='CT' WHERE id=1")
-    op = ok(req(caz,"POST","casa/operatiuni",dict(data="2026-11-12",categorie="incasare_client",
-                partener="Client dosar", cui=CLIENT, suma=1210, avans=True)))
+    from uuid import uuid4
+
+    op = ok(req(caz, "POST", "casa/operatiuni",
+                dict(data="2026-11-12", categorie="incasare_client", partener="Client dosar",
+                     cui=CLIENT, suma=1210, avans=True, cota_avans=21, cerere_avans=str(uuid4()))))
     [incasare] = op["operatiuni"]
-    assert incasare["avans"] and incasare["factura_id"] is None
-    fid = ok(emisa(caz, [linie("Avans servicii",1000)],zi="2026-11-12",tip_operatiune="avans"))["factura_id"]
+    fid = incasare["factura_id"]
+    assert incasare["avans"] and fid
     cale = f"casa/operatiuni/{incasare['id']}/leaga"
-    assert ok(req(caz,"POST",cale,{"factura_id":fid}))["ok"]
     assert rows(caz, "SELECT factura_id,suma FROM chitante WHERE casa_operatiune_id=%s AND NOT anulata",
                 (incasare["id"],)) == [(fid,1210)]
     assert jurnal(caz,"2026-11-12") == {("5311","4111"):1210,("4111","419"):1000,("4111","4427"):210}

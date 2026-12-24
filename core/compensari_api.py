@@ -111,9 +111,56 @@ def cui_partener(cui):
 def _detalii(cur, schema, ids):
     from core import facturi as _fc_tp   # [lotul 13, 546] totalul de plată: factura primită cu taxare inversă, fără TVA-ul beneficiarului
     cur.execute(f"SELECT id, directie, COALESCE(tip, 'factura') AS tip, serie, numar, data_emitere, COALESCE(moneda, 'RON') AS moneda, "
-                f"tert_nume, tert_cui, {_fc_tp.SQL_TOTAL_DE_PLATA_LEI.format(a='facturi')} AS total_lei FROM {schema}.facturi "
+                f"tert_nume, tert_cui, cont_sold_preluat, {_fc_tp.SQL_TOTAL_DE_PLATA_LEI.format(a='facturi')} AS total_lei FROM {schema}.facturi "
                 f"WHERE id = ANY(%s)", (list(ids),))
     return {r["id"]: dict(r) for r in cur.fetchall()}
+
+
+def disponibil_furnizor(cur, schema, d, rest):
+    """Creditul datoriei din document minus stingerile deja rezervate pe fiecare cont."""
+    legatura = nota_stinge_factura("i", "%(fid)s", schema + ".")
+    cur.execute(f"""SELECT l.cont_debit,l.cont_credit,sum(l.suma) AS suma FROM {schema}.inregistrari i
+        JOIN {schema}.inregistrari_linii l ON l.inregistrare_id=i.id
+        WHERE {legatura} AND (l.cont_debit IN ('401','404') OR l.cont_credit IN ('401','404'))
+        GROUP BY 1,2""", {"fid": d["id"]})
+    sold = {"401": Decimal(0), "404": Decimal(0)}
+    for r in cur.fetchall():
+        if r["cont_debit"] in sold:
+            sold[r["cont_debit"]] -= r["suma"]
+        if r["cont_credit"] in sold:
+            sold[r["cont_credit"]] += r["suma"]
+    if d["tip"] == "preluata":
+        cont = (d["cont_sold_preluat"] or "").split(".")[0]
+        if not cont:
+            cur.execute(f"""SELECT DISTINCT split_part(cont,'.',1) AS cont FROM {schema}.solduri_parteneri
+                            WHERE cui=%s AND split_part(cont,'.',1) IN ('401','404') AND sold_creditor>0""",
+                        (d["tert_cui"],))
+            documentate = cur.fetchall()
+            if len(documentate) == 1:
+                cont = documentate[0]["cont"]
+        if cont in sold:
+            sold[cont] += d["total_lei"]
+    if sum(sold.values()) != rest or any(v < 0 for v in sold.values()):
+        return {}
+    return {k:str(v) for k,v in sold.items() if v}
+
+
+def repartizare(suma, disponibile, alegere=None):
+    if not disponibile:
+        raise RefuzCompensare(COD_STARE, "Contul datoriei și restul de compensat trebuie documentate.")
+    disponibile = {k:Decimal(str(v)) for k,v in disponibile.items() if Decimal(str(v)) > 0}
+    if alegere is None:
+        if sum(disponibile.values()) == suma:
+            return disponibile
+        if len(disponibile) == 1 and suma <= next(iter(disponibile.values())):
+            return {next(iter(disponibile)): suma}
+        raise RefuzCompensare(COD_DATE, "Alege cât compensezi pe fiecare cont 401 și 404.", disponibile)
+    if not isinstance(alegere, dict):
+        raise RefuzCompensare(COD_DATE, "Repartizarea trebuie completată pe conturi.")
+    sume = {k:_suma(v) for k,v in alegere.items()}
+    if sum(sume.values()) != suma or any(v > disponibile.get(k, 0) for k,v in sume.items()):
+        raise RefuzCompensare(COD_DATE, "Repartizarea trebuie să dea suma compensată și să respecte restul fiecărui cont.")
+    return sume
 
 
 def facturi_deschise(conn, schema):
@@ -131,23 +178,26 @@ def facturi_deschise(conn, schema):
         out = []
         for fid, f in sorted(deschise.items(), key=lambda kv: (kv[1]["data_emitere"], kv[0])):
             d = det[fid]
-            if d["tip"] != "factura":
+            if d["tip"] not in ("factura", "preluata"):
                 continue
+            conturi = disponibil_furnizor(cur, schema, d, f["sold"]) if d["directie"] == "primita" else {}
             motiv = regula = None
             if d["moneda"] != "RON":
                 motiv = ("în %s: compensarea în valută nu se face în aplicație — stingerea cere și diferența de curs la data ordinului "
                          "(%s), pe care aplicația n-o calculează; înregistreaz-o din Registrul jurnal, cu diferența pe 665 / 765"
                          % (d["moneda"], TEMEI_VALUTA))
                 regula = REGULA_VALUTA
-            elif not contare.get(fid):
+            elif d["tip"] != "preluata" and not contare.get(fid):
                 motiv = ("nu e contabilizată: compensarea se înregistrează numai după contabilizarea creanței, respectiv a datoriei "
                          "(OMFP 1802/2014 pct.56 alin.(3))")
                 regula = REGULA_CONTARE
             elif not cui_partener(d["tert_cui"]):
                 motiv = "factura n-are codul fiscal al partenerului"
                 regula = REGULA_PARTENER
+            elif d["directie"] == "primita" and not conturi:
+                motiv, regula = "restul pe 401 sau 404 nu este documentat; verifică fișa furnizorului", REGULA_CONTARE
             document = _pu.serie_nr(d["serie"], d["numar"])   # [lotul 11, 443] afișare: „F6 nr. 1”, nu „F61” (nu e identificator)
-            out.append({"id": fid, "directie": d["directie"], "document": document,
+            out.append({"id": fid, "conturi": conturi, "directie": d["directie"], "document": document,
                         "data": str(d["data_emitere"])[:10], "partener": d["tert_nume"], "cui": cui_partener(d["tert_cui"]),
                         "total": str(Decimal(str(d["total_lei"] or 0)).quantize(_BAN, rounding=ROUND_HALF_UP)),
                         "rest": str(Decimal(str(f["sold"])).quantize(_BAN, rounding=ROUND_HALF_UP)), "moneda": d["moneda"],
@@ -180,15 +230,17 @@ def perechi_propuse(emise, primite):
 def propunere(conn, schema):
     """Partenerii cu facturi emise neîncasate ȘI primite neplătite, cu facturile lor și perechile propuse (numai din facturile
     compensabile — fără `afirmatie`). {parteneri: [{cui, partener, emise, primite, perechi, total}]}."""
-    pe = {}
+    pe, excluse = {}, []
     for f in facturi_deschise(conn, schema):
         if not f["cui"]:
+            excluse.append(f)
             continue
         p = pe.setdefault(f["cui"], {"cui": f["cui"], "partener": f["partener"], "emise": [], "primite": []})
         p["emise" if f["directie"] == "emisa" else "primite"].append(f)
     out = []
     for p in sorted(pe.values(), key=lambda x: (x["partener"] or "", x["cui"])):
         if not (p["emise"] and p["primite"]):
+            excluse.extend(f for f in p["emise"] + p["primite"] if f["afirmatie"])
             continue
         conflict = conflict_identitate(p["emise"] + p["primite"])
         if conflict:
@@ -200,7 +252,7 @@ def propunere(conn, schema):
             p["perechi"] = perechi_propuse([f for f in p["emise"] if not f["afirmatie"]], [f for f in p["primite"] if not f["afirmatie"]])
         p["total"] = str(sum((Decimal(x["suma"]) for x in p["perechi"]), Decimal(0)).quantize(_BAN, rounding=ROUND_HALF_UP))
         out.append(p)
-    return {"parteneri": out}
+    return {"parteneri": out, "excluse": excluse}
 
 
 def conflict_identitate(facturi):
@@ -251,8 +303,14 @@ def verifica(conn, schema, data, perechi):
     `facturi_deschise`) sau ridică `RefuzCompensare` cu motivul."""
     if not perechi:
         raise RefuzCompensare(COD_DATE, "Alege cel puțin o pereche de facturi de compensat.")
+    try:
+        ids = sorted({int(p[k]) for p in perechi for k in ("factura_emisa_id","factura_primita_id")})
+    except (TypeError, KeyError, ValueError):
+        raise RefuzCompensare(COD_DATE, "Alege pentru fiecare pereche cele două facturi.")
+    with conn.cursor() as cur:
+        cur.execute(f"SELECT id FROM {schema}.facturi WHERE id=ANY(%s) ORDER BY id FOR UPDATE", (ids,))
     deschise = {f["id"]: f for f in facturi_deschise(conn, schema)}
-    ramas, out, partener = {}, [], None
+    ramas, pe_cont, out, partener = {}, {}, [], None
     for p in perechi:
         try:
             ide, idp = int(p.get("factura_emisa_id")), int(p.get("factura_primita_id"))
@@ -297,7 +355,11 @@ def verifica(conn, schema, data, perechi):
                     {"factura": x["id"], "ramas": rest, "suma": s})
         for x in (e, f):
             ramas[x["id"]] -= s
-        out.append({"emisa": e, "primita": f, "suma": s})
+        disponibil = pe_cont.setdefault(idp, {k:Decimal(v) for k,v in f["conturi"].items()})
+        alocat = repartizare(s, disponibil, p.get("repartizare"))
+        for k,v in alocat.items():
+            disponibil[k] -= v
+        out.append({"emisa": e, "primita": f, "suma": s, "repartizare": alocat})
     return out
 
 
@@ -327,8 +389,10 @@ def scrie(cur, schema, data, document_ref, pereche):
     descr = ("Compensare %s (emisă) cu %s (primită) — %s" % (e["document"], f["document"], e["partener"] or e["cui"]))[:200]
     iid = _rc.nota_operatiune_ciorna(cur, schema, data, descr, document_ref=document_ref)
     iid = iid["id"] if isinstance(iid, dict) else iid[0]
-    linii = [LINIE_COMPENSARE + (s,)]
-    _rc.adauga_linie_partener(cur, schema, iid, LINIE_COMPENSARE[0], LINIE_COMPENSARE[1], s, e["cui"], e["partener"])
+    linii = []
+    for cont, valoare in pereche["repartizare"].items():
+        _rc.adauga_linie_partener(cur, schema, iid, cont, "4111", valoare, e["cui"], e["partener"])
+        linii.append((cont, "4111", valoare))
     cur.execute(f"INSERT INTO {schema}.compensari (data, factura_emisa_id, factura_primita_id, suma, inregistrare_id, document_ref) "
                 f"VALUES (%s,%s,%s,%s,%s,%s)", (data, e["id"], f["id"], s, iid, document_ref))
     for fid in (e["id"], f["id"]):

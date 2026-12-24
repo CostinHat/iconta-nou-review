@@ -392,14 +392,12 @@ def _impozit_cumulat(conn, schema, an, trim, cota=None):
     with conn.cursor() as cur:
         aj = _aj.cumulat(cur, schema, an, trim)
     intrari = {"P1": r.get("ven_expl", 0), "P2": r.get("chelt_expl", 0), "P4": r.get("ven_fin", 0), "P5": r.get("chelt_fin", 0)}
-    rezerva = {"capital": r.get("capital", 0), "rezerva_existenta": r.get("rezerva_existenta", 0),
+    rezerva = {"constituita": r.get("constituita",0), "capital": r.get("capital", 0), "rezerva_existenta": r.get("rezerva_existenta", 0),
                "chelt_impozit": r.get("chelt_impozit", 0)}
     # [17.5-K60, AC843] la D100 rulajul 691 (impozitul-cheltuială, cumulat de la 01.01: impozitul semestrului preluat, nota trimestrului) intră
     # singur la rd.23, nedeductibil (CF art.25 alin.(4) lit.a)); o ajustare P23 scrisă de contabil are întâietate (`d101.calcul_cu_ajustari`),
     # deci nimic nu se dublează. D101 rămâne pe semnal (decizia din core/test_d101_impozit_nededus.py, PRAG 1), până la decizia arhitectului.
     din_conturi = dict(_aj.din_conturi(r))
-    if Decimal(str(r.get("chelt_impozit") or 0)) > 0:
-        din_conturi["P23"] = Decimal(str(r.get("chelt_impozit")))
     res, x = _d101.calcul_cu_ajustari(prof101, an, intrari, aj, fer.interval()[1], cota=cota, cifra_afaceri=r.get("cifra_afaceri", 0),
                                       rezerva=rezerva, din_conturi=din_conturi)
     P = res.P

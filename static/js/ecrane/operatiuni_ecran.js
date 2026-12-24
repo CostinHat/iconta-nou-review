@@ -359,6 +359,8 @@ const REGISTRU = [
     C("data", "Data DVI", "data"),
     C("numar_dvi", "Numărul DVI", "text"),
     C("furnizor_nume", "Furnizorul extern", "text"),
+    C("articole_dvi","Articole pentru stoc cantitativ-valoric","text",{optional:true,ajutor:"Denumire | UM | cantitate | valoare în vamă. Separă pozițiile prin punct și virgulă."}),
+    C("nir_id","NIR existent","numar",{optional:true,ajutor:"Completează numărul intern al recepției deja înregistrate dacă alegi legarea."}),
     C("valoare_vamala", "Valoare vamală (lei, din DVI)", "numar", { ajutor: "Valoarea în vamă în lei, cum o stabilește DVI-ul (art. 290 alin. (1))." }),
     C("cont_destinatie", "Cont destinație", "text", { sugestie: "371" }),
     C("procent_taxa_vamala", "Taxă vamală %", "numar", {}),
@@ -395,9 +397,16 @@ const REGISTRU = [
     C("cazare", "Cazare — baza fără TVA", "numar", { cond: { camp: "fel", val: "decont" }, optional: true }),
     C("cota_cazare", "Cota TVA a cazării %", "numar", { cond: { camp: "fel", val: "decont" }, optional: true, ajutor: "Cazarea hotelieră are cota redusă (art. 291 alin. (2) lit. m))." }),
     C("descriere", "Descriere", "text", { optional: true }) ] },
-  { cat: "Personal și deconturi", cheie: "contract_special", titlu: "Contracte speciale (zilieri, mandat, cenzori)", ruta: "nota-contract-special", frecventa: "lunar", faraPropunere: "zilierii și contractele de mandat nu sunt în Salarizare", campuri: [
+  { cat: "Personal și deconturi", cheie: "contract_special", titlu: "Contracte speciale (zilieri, administratori, directori, cenzori)", ruta: "nota-contract-special", frecventa: "lunar", faraPropunere: "zilierii și contractele de mandat nu sunt în Salarizare", campuri: [
     C("data", "Data", "data"),
-    C("fel", "Fel", "select", { optiuni: [["zilier","Zilier"],["mandat","Mandat administrator"],["cenzor","Cenzor"]] }),
+    C("fel", "Fel", "select", { optiuni: [["zilier","Zilier"],["mandat","Mandat administrator"],["director","Director cu mandat"],["cenzor","Cenzor"]] }),
+    C("nume", "Nume", "text"), C("prenume", "Prenume", "text"), C("cnp", "CNP", "text"),
+    C("data_intrare", "Data intrării în categoria de asigurat", "data"),
+    C("casa_sn", "Cod casă de sănătate (de exemplu CJ sau B)", "text", { cond: { camp: "fel", val: ["mandat","director","cenzor"] } }),
+    C("pensionar", "Pensionar", "select", {optiuni: [["0","Nu"],["1","Da"]], neales:"— alege —"}),
+    C("norma", "Norma zilnică în ore", "select", {optiuni: [["8","8"],["7","7"],["6","6"]]}),
+    C("zile", "Zile lucrate pentru această prestație", "text"), C("ore", "Ore efectiv lucrate", "text"),
+    C("nota_veche_id", "Notă veche de completat cu persoana", "nota_fara_persoana", {optional:true, ajutor:"Numai pentru notele scrise înainte de evidența pe persoane; lasă «notă nouă» pentru o plată nouă."}),
     C("brut", "Suma brută"),
     C("sursa", "Sursa plata", "select", { optiuni: [["casa","Casa"],["banca","Banca"]] }),
     C("descriere", "Descriere", "text", { optional: true }) ] },
@@ -710,7 +719,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     }));
   };
 
-  let facturiCost = null;
+  let facturiCost = null, noteFaraPersoana = [];
   // [17.5-Z4, AC429] costul serviciilor = totalul facturilor de cost bifate (valoarea se vede și se poate corecta; serverul o confruntă)
   const legaFacturiCost = () => {
     const fs = corp.querySelector("#op-factura_cost_id");
@@ -726,11 +735,21 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     if (opCurenta.campuri.some((c) => c.tip === "factura_cost")) {
       try { facturiCost = (cerereSincrona("GET", `/tenants/${t.id}/operatiuni-date?ce=facturi_cost`) || {}).facturi || []; } catch { facturiCost = []; }
     }
+    if (opCurenta.campuri.some((c) => c.tip === "nota_fara_persoana")) {
+      try { noteFaraPersoana = (cerereSincrona("GET", `/tenants/${t.id}/operatiuni-date?ce=contracte_fara_persoana`) || {}).note || []; } catch { noteFaraPersoana = []; }
+    }
     for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#op-motiv-inactiv")) vechi.remove();
     memoreazaFereastra({ nume: t.nume || t.denumire || "", drum: ["#fa-operatiuni", `button[data-op="${String(opCurenta.cheie).replace(/[^\w-]/g, "")}"]`] });   // [15.1, 725] F5 readuce aceeași fereastră
     // [17.5-L23, AC766] formularul care o cere (`ajutorIntreg`: Achiziție intracomunitară — exigibilitatea, cursul BNR, cotele) își arată explicațiile întregi,
     // rupte pe rânduri; celelalte formulare păstrează explicația pe un rând (fără derulare, e2e_lot15_1 670 / 509)
     corp.classList.toggle("op-ajutor-intreg", !!opCurenta.ajutorIntreg);
+    const cuBanca = ["nota-credit","nota-asociati","nota-avans","nota-decont-deplasare","nota-contract-special","nota-bacsis",
+                     "nota-sponsorizare","nota-subventie","nota-sgr","nota-ong"].includes(opCurenta.ruta);
+    let conturiBanca = [];
+    if (cuBanca) {
+      try { conturiBanca = (cerereSincrona("GET", `/tenants/${t.id}/banca/conturi`).conturi || []).filter(c => !c.de_clarificat); }
+      catch { /* Cererea de scriere verifică din nou conturile. */ }
+    }
     const ziAzi = dataIso();
     const camp = (c, clasaLat = "") => {
       // [17.5-A4, AC429] `cond2` = a doua condiție (ambele trebuie îndeplinite); `condNu` = câmpul se ascunde cât celălalt e vizibil cu valoarea dată
@@ -767,6 +786,9 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           <datalist id="op-${esc(c.nume)}-lista"></datalist><div class="em-cui-stare" id="op-${esc(c.nume)}-stare" aria-live="polite"></div>`;
       } else if (c.tip === "cont_trezorerie") {
         input = `<select id="op-${esc(c.nume)}" class="camp-input op-lista-date" data-ce="cont_trezorerie" data-butoane="" aria-label="${esc(c.eticheta)}"><option value="" data-alege>— se încarcă planul de conturi… —</option></select>`;
+      } else if (c.tip === "nota_fara_persoana") {
+        // [17.5-Z19, AC988] notele vechi de contract special, fără persoană, se aleg din lista firmei (nu se scrie un ID)
+        input = `<select id="op-${c.nume}" class="camp-input" aria-label="${esc(c.eticheta)}"><option value="">— notă nouă —</option>${noteFaraPersoana.map((n) => `<option value="${esc(String(n.id))}">${esc(n.eticheta)} · ${esc(n.descriere || "")}</option>`).join("")}</select>`;
       } else if (c.tip === "factura_cost") {
         // [17.5-Z4, AC429] facturile primite ale firmei, citite o dată la deschiderea formularului (lista e pe ecran când formularul apare)
         // bifele aleg documentele (una sau mai multe facturi ale aceluiași pachet); nicio bifă pusă de ecran
@@ -810,6 +832,9 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
       <div class="pf-frand" style="display:block">
         <div id="op-refuz-fel"></div>
         ${formularGrupat(opCurenta.campuri, camp)}
+        ${conturiBanca.length ? `<label class="camp"><span class="camp-eticheta">Cont bancar pentru plăți și încasări prin bancă</span>
+          <select class="camp-input" id="op-cont-bancar" aria-label="Contul bancar al operațiunii">${conturiBanca.length === 1 ? "" : '<option value="">— alege —</option>'}
+          ${conturiBanca.map(c => `<option value="${esc(c.id)}">${esc(c.cont)} · ${esc(c.iban_mascat)} · ${esc(c.valuta)}</option>`).join("")}</select></label>` : ""}
         ${opCurenta.multi ? `<div class="op-multi-bloc"${opCurenta.multiCond ? ` data-cond-camp="${opCurenta.multiCond.camp}" data-cond-val="${[].concat(opCurenta.multiCond.val).join("|")}"` : ""}><div class="pf-frand-nume" style="margin:12px 0 6px">${esc(opCurenta.multiTitlu || "Solduri")}</div><div id="op-multi"></div></div>` : ""}
         ${opCurenta.cheie === "asociati" ? `<div id="op-propunere"></div><section class="op-hotarare-campuri" hidden><h3 class="ds-grup-titlu">Hotărârea (Word și PDF)</h3>
           <div class="ds-grup-campuri">${CAMPURI_HOTARARE.map((c) => camp(c, "ds-lat-" + latimeCamp(c))).join("")}</div>
@@ -826,6 +851,11 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // [lotul 10, deficiența 430b, comanda Costin 20.10.2026] „nu se cer asociații și cotele lor, deci nu se vede cât revine fiecăruia și cât
     // impozit se reține pe fiecare”: la dividend, tabelul împărțirii (asociat, cota, brut, impozit, net) se arată ÎNAINTE de generare, din
     // asociații de la data hotărârii (Date firmă → Asociați) — aceleași reguli ca nota (`GET …/dividende-impartire`, nu scrie nimic)
+    const idNotaVeche = corp.querySelector("#op-nota_veche_id");
+    if (idNotaVeche) idNotaVeche.addEventListener("change", () => {
+      corp.querySelector("#op-trimite").textContent = idNotaVeche.value.trim()
+        ? "Completează persoana notei" : "Generează nota (ciornă)";
+    });
     const zonaProp = corp.querySelector("#op-propunere");
     // [17.5-F6, corecția 1 pct.1] asociatul persoană juridică (`regim`): fără impozit și net pe rândul lui, iar totalul lor nu se arată (`regim_total`)
     const tabelAsociati = (p) => `<table class="fd-tabel" id="op-div-tabel">
@@ -936,7 +966,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=d32d1b612c");
+      const { ecranJurnal } = await import("./firme.js?v=e4903cf4c8");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -1008,7 +1038,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     };
     const btnSpre = corp.querySelector("#op-spre-emitere-buton");
     if (btnSpre) btnSpre.addEventListener("click", async () => {   // [C84] peste formular: „←” readuce operațiunea
-      const { randeazaEmitere } = await import("./emitere_ecran.js?v=4d1063159b");
+      const { randeazaEmitere } = await import("./emitere_ecran.js?v=182dd2d2cd");
       nav.deschide("Emite factură", (c2) => randeazaEmitere(c2, nav, t.id, { inapoi: () => nav.inapoi() }));
     });
     opCurenta.campuri.filter((c) => c.tip === "select").forEach((c) =>
@@ -1087,7 +1117,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         zonaRefuz.innerHTML = "";
         zonaRefuz.appendChild(cardRezumat({ text: "Firma aplică TVA la încasare: factura furnizorului se înregistrează în Facturi primite.", ton: "eroare",
           detalii: r.refuz, actiune: { eticheta: "Deschide Facturi primite", laClic: async () => {
-            const { primiteSPV } = await import("./facturi_ecran.js?v=56cb59c26d");
+            const { primiteSPV } = await import("./facturi_ecran.js?v=0b1636be81");
             nav.deschide("Facturi primite", (c2) => primiteSPV(c2, nav, t.id, {}));
           } } }));
         inactiv(btn, "Nota nu se poate genera: factura se înregistrează în Facturi primite.");
@@ -1541,6 +1571,8 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         if (!corpReq[opCurenta.multi].length) { arataMesaj(zona, "Completează cel puțin un rând.", "eroare"); return; }
       }
       try {
+        const contBancar = corp.querySelector("#op-cont-bancar")?.value;
+        if (contBancar) corpReq.cont_bancar_id = contBancar;
         const r = await api.post(`/tenants/${t.id}/${opCurenta.ruta}`, corpReq);
         if (pastrare) pastrare.sterge();   // [15.1, 721] salvat: formularul se golește
         uitaFereastra();
@@ -1550,6 +1582,10 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         // [258] notele se numesc cum le arată Registrul jurnal (`nota_eticheta` / `note_etichete`, „nr. crt. 5 din 12.03.2026”), nu prin id
         const note = r ? (r.note_etichete || (r.nota_eticheta ? [r.nota_eticheta] : [])) : [];
         const ids = r ? (r.inregistrari || (r.inregistrare_id ? [r.inregistrare_id] : [])) : [];
+        if (r?.persoana_completata) {
+          arataMesaj(zona, "Persoana a fost asociată notei " + (r.nota_eticheta || r.inregistrare_id) + ".", "ok");
+          return;
+        }
         if (note.length) {
           // [lotul 11, 8c — decizia 10.3 „reparația centrală”; P1b] drumul unic al confirmării: caseta verde cu conturile și sumele
           // fiecărei note (citite din Registrul jurnal după id), „Generează nota” inactiv cu motivul, reactivat la o modificare a câmpurilor

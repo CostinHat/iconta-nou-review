@@ -42,6 +42,30 @@ def lista(conn, schema):
                  "de_clarificat": bool(r[5])} for r in cur.fetchall()]
 
 
+def linii_operatiune(conn, schema, corp, linii):
+    """Înlocuiește banca numai pe liniile care ating disponibilul firmei."""
+    radacini = {"5121","5124"}
+    folosite = {c for d,k,*_ in linii for c in (d,k) if c.split(".")[0] in radacini}
+    if not folosite:
+        return linii
+    moneda = str(corp.get("moneda") or "RON").upper()
+    conturi = [c for c in lista(conn,schema) if c["valuta"] == moneda and not c["de_clarificat"]]
+    ales = corp.get("cont_bancar_id")
+    if ales not in (None,""):
+        candidat = next((c for c in conturi if str(c["id"]) == str(ales)), None)
+        if candidat is None:
+            raise _erori.DateInvalide("Contul ales nu este disponibil pentru firma și moneda operațiunii.")
+    elif len(conturi) == 1:
+        candidat = conturi[0]
+    elif conturi:
+        raise _erori.DateInvalide("Alege contul bancar al firmei pentru această operațiune.")
+    elif moneda != "RON" or any(c != "5121" for c in folosite) or lista(conn,schema):
+        raise _erori.DateInvalide("Completează în Date firmă un cont bancar pentru moneda operațiunii.")
+    else:
+        return linii
+    return [(candidat["cont"] if d in folosite else d, candidat["cont"] if k in folosite else k, *rest) for d,k,*rest in linii]
+
+
 def dupa_iban(conn, schema, iban):
     i = iban_norm(iban)
     if not i:

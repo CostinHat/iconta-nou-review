@@ -587,7 +587,11 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
         <option value="normal" selected>Operațiune normală</option>
         <option value="avans">Avans încasat</option>
         <option value="regularizare_avans">Regularizare avans</option>
-      </select></div>
+      </select>
+      <div id="em-alege-avans" hidden><label class="camp-eticheta" for="em-avans">Avans documentat disponibil</label>
+      <select class="camp-input" id="em-avans"><option value="">— alege —</option></select>
+      <label class="camp-eticheta" for="em-avans-baza">Baza de regularizat (lei)</label>
+      <input class="camp-input" id="em-avans-baza" type="number" step="0.01" min="0.01"><span id="em-avans-stare" role="status"></span></div></div>
       <div><label class="camp-eticheta" for="em-bon-nr">Emisă pe baza bonului fiscal — nr. bon (dacă e cazul)</label>
       <input class="camp-input" id="em-bon-nr" type="text" maxlength="30" placeholder="ex. 0042"></div>
       <div><label class="camp-eticheta" for="em-bon-data">Data bonului fiscal</label>
@@ -1301,6 +1305,39 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   // [17.5-F7, AC204] bifa „Partener persoană fizică fără cod fiscal” = excepția explicită a serverului (`tert_pf`, `facturi_api.cere_cod_partener`): bifată,
   // câmpul CUI devine inactiv, cu motivul, și nu mai e cerut (nici „*”, nici în „Completează: …”), iar emiterea trimite `tert_pf: true` cu CUI-ul gol, chiar dacă
   // în câmp rămăsese un cod; debifată, câmpul redevine editabil și obligatoriu
+  let cerereAvans = 0;
+  const selectorAvans = corp.querySelector("#em-avans");
+  const bazaAvans = corp.querySelector("#em-avans-baza");
+  selectorAvans.addEventListener("change", () => {
+    const disponibil = selectorAvans.selectedOptions[0]?.dataset.baza || "";
+    bazaAvans.value = disponibil;
+    bazaAvans.max = disponibil;
+  });
+  async function incarcaAvansuri() {
+    const versiune = ++cerereAvans, regularizare = corp.querySelector("#em-tipop").value === "regularizare_avans";
+    const cui = corp.querySelector("#em-cui").value.trim(), data = corp.querySelector("#em-data").value;
+    corp.querySelector("#em-alege-avans").hidden = !regularizare;
+    selectorAvans.required = regularizare;
+    bazaAvans.required = regularizare;
+    bazaAvans.value = "";
+    selectorAvans.replaceChildren(new Option("— alege —", ""));
+    const stare = corp.querySelector("#em-avans-stare");
+    stare.textContent = "";
+    const pf = !!corp.querySelector("#em-pf")?.checked, nume = pf ? corp.querySelector("#em-nume").value.trim() : "";
+    if (!regularizare || !(pf ? nume : cui) || !data) return;
+    try {
+      const r = await api.get(`/tenants/${tenantId}/avansuri-disponibile?${new URLSearchParams({cui: pf ? "" : cui, nume, moneda: corp.querySelector("#em-moneda").value, data})}`);
+      if (versiune !== cerereAvans) return;
+      for (const a of r.avansuri) {
+        const opt = new Option(`${numarCuSerie(a.serie, a.numar)} din ${dataRo(a.data_emitere)} · bază ${bani(a.baza)} + TVA ${bani(a.tva)} ${a.moneda === "RON" ? "lei" : a.moneda}`, a.casa_id ?? a.extras_id);
+        opt.dataset.camp = a.casa_id ? "avans_casa_id" : "avans_extras_id";
+        opt.dataset.baza = a.baza; opt.dataset.tva = a.tva; selectorAvans.add(opt);
+      }
+      if (!r.avansuri.length) stare.textContent = "Niciun avans disponibil pentru client la această dată și în această monedă.";
+    } catch { if (versiune === cerereAvans) stare.textContent = "Lista avansurilor nu s-a putut citi."; }
+  }
+  for (const id of ["em-tipop","em-cui","em-data","em-moneda","em-pf","em-nume"]) corp.querySelector("#" + id)?.addEventListener("change", incarcaAvansuri);
+  incarcaAvansuri();
   const MOTIV_PF = "Partenerul e persoană fizică fără cod fiscal: codul fiscal nu se cere.";
   const bifaPf = corp.querySelector("#em-pf"), inCui = corp.querySelector("#em-cui");
   const ePf = () => !!(bifaPf && bifaPf.checked);
@@ -1501,6 +1538,10 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       data_emitere: (corp.querySelector("#em-data") || {}).value || null,
       data_scadenta: (corp.querySelector("#em-scadenta") || {}).value || null,
     };
+    if (payload.tip_operatiune === "regularizare_avans" && selectorAvans.value) {
+      const opt = selectorAvans.selectedOptions[0];
+      Object.assign(payload, { [opt.dataset.camp]: Number(opt.value), avans_baza: bazaAvans.value || null });
+    }
     if (cursManual != null) payload.curs_manual = cursManual;
     payload.din_ecran = true;   // [17.5-K63, AC844] emiterea din ecran: aici (și numai aici) se cere alegerea contului de venit al firmei
     if (contVenitAles) payload.cont_venit_implicit_ales = contVenitAles;   // [17.5-K62, AC844] alegerea din caseta primei facturi

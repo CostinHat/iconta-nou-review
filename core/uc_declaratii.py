@@ -362,7 +362,7 @@ def fata_de_balanta(conn, schema, tip, res):
 def _fata_de_balanta_d101(conn, schema, res):
     """[17.5-K59, AC439] D101 față de contabilitate, aceeași formă ca la D300 ({perioada, constatari: [{cont, stare, mesaj}]}): veniturile și
     cheltuielile declarate (rd.1, rd.2, rd.4, rd.5) față de recalculul separat din balanță (`d101_reconciliere`, note validate), și impozitul
-    calculat (rd.41) față de cheltuiala cu impozitul înregistrată în 691; fiecare diferență cuantificată, cu ce o explică."""
+    datorat (rd.48) față de cheltuiala cu impozitul înregistrată în 691; fiecare diferență cuantificată, cu ce o explică."""
     from core import d101_reconciliere as _r
     from core.pdf_util import bani as _b
     try:
@@ -376,11 +376,15 @@ def _fata_de_balanta_d101(conn, schema, res):
         constatari.append({"cont": cont, "stare": "verde" if gen == bal else "galben",
                            "mesaj": "%s: %s în declarație, %s în balanță%s." % (nume, _b(gen, "lei"), _b(bal, "lei"),
                                                                               "" if gen == bal else ", diferență %s (rând completat de mână)" % _b(gen - bal, "lei"))})
-    imp, i691 = int(res.P.get("P41", 0) or 0), int(getattr(res, "chelt_impozit_691", 0) or 0)
-    constatari.append({"cont": "691", "stare": "verde" if imp == i691 else "galben",
-                       "mesaj": "Impozit pe profit calculat (rd.41): %s; cheltuiala cu impozitul înregistrată în contul 691 pe %d: %s%s." % (
-                           _b(imp, "lei"), res.an, _b(i691, "lei"),
-                           "" if imp == i691 else ", diferență %s — se înregistrează nota 691 = 4411 pentru diferență, la închiderea anului" % _b(imp - i691, "lei"))})
+    datorat = int(res.P.get("P48", 0) or 0)
+    inregistrat = int(getattr(res, "chelt_impozit_691", 0) or 0)
+    diferenta = datorat - inregistrat
+    mesaj = ("Impozit pe profit datorat (rd.48): %s. Înregistrat în 691 pe %d: %s."
+             % (_b(datorat, "lei"), res.an, _b(inregistrat, "lei")))
+    if diferenta:
+        conturi = "691 = 4411" if diferenta > 0 else "4411 = 691"
+        mesaj += " Nota propusă la închiderea anului: %s, %s." % (conturi, _b(abs(diferenta), "lei"))
+    constatari.append({"cont": "691", "stare": "verde" if not diferenta else "galben", "mesaj": mesaj})
     return {"perioada": "anul %d" % res.an, "constatari": constatari}
 
 

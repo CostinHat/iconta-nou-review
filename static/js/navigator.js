@@ -130,7 +130,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
   function leagaAlegerea(zona) {
     const buton = zona.querySelector("button[data-schimba-firma]");
     if (buton) buton.addEventListener("click", async () => {
-      const m = await import("./ecrane/firme.js?v=d32d1b612c");
+      const m = await import("./ecrane/firme.js?v=e4903cf4c8");
       m.alegeFirmaDinBara(nav);
     });
   }
@@ -224,7 +224,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
         // [17.5-Z7, AC802] fereastra firmei cere înregistrarea ei întreagă (regimul contabil decide cardurile): se ia din lista firmelor contului,
         // ca la căutare (`cautare.js::firmaInLucruDinLista`); numele, id-ul și CUI-ul din bară nu ajung
         if (redeschide) redeschide.addEventListener("click", async () => {
-          const [m, t] = await Promise.all([import("./ecrane/firme.js?v=d32d1b612c"), firmaInLucruDinLista(nav)]);
+          const [m, t] = await Promise.all([import("./ecrane/firme.js?v=e4903cf4c8"), firmaInLucruDinLista(nav)]);
           if (t) m.deschideFirma(t, nav);
         });
       }
@@ -1150,7 +1150,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             if (!Number.isFinite(tid)) { console.warn("[clopot] link jurnal malformat:", n.link); return; }
             try {
               const { api } = await import("./api.js?v=3a4bdf5ed0");
-              const { ecranJurnal } = await import("./ecrane/firme.js?v=d32d1b612c");
+              const { ecranJurnal } = await import("./ecrane/firme.js?v=e4903cf4c8");
               const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tid);
               if (!t) { console.warn("[clopot] firma notificării nu e în lista ta:", tid); return; }
               window._navGlobal.acasa();

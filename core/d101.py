@@ -300,6 +300,12 @@ def _scadenta(an):
     return fn(an)
 
 
+def plafon_rezerva(profit, rezerva):
+    baza = Decimal(str(profit)) + Decimal(str(rezerva.get("chelt_impozit") or 0))
+    disponibil = Decimal(str(rezerva.get("capital") or 0)) * Decimal(".20") - Decimal(str(rezerva.get("rezerva_existenta") or 0))
+    return max(0, min(_i(baza * Decimal(".05")), _i(disponibil)))
+
+
 def calcul_d101(prof, an, intrari=None, cota=None, d_grup=0, cod_obligatie="103", imca=None, rezerva=None,
                 cifra_afaceri=None, profit_art18=None):
     """Reconstruit 01.08.2026 pe FORMULARUL OFICIAL (OPANAF 206/2025, D101_A600 v10,
@@ -329,18 +335,10 @@ def calcul_d101(prof, an, intrari=None, cota=None, d_grup=0, cod_obligatie="103"
     P["P8"] = g("P8")                                   # Elemente similare veniturilor
     P["P9"] = g("P9")                                   # Elemente similare cheltuielilor
     P["P10"] = P["P7"] + P["P8"] - P["P9"]              # P10=P7+P8-P9
-    # P13 Rezerva legala deductibila (CF art.26 alin.(1) lit.a), AUTO din contabilitate cand nu e dat
-    # manual. Baza = profitul contabil BRUT = P7 + cheltuiala CONTABILA cu impozitul (cont 691, se
-    # adauga inapoi - cifra contabila, NU impozitul calculat de D101 -> fara circularitate). Deductibil =
-    # min(5%% x baza; 20%% x capital subscris/varsat (1012) - rezerva existenta (1061)), >= 0. Fara ea,
-    # firma supra-declara impozitul pe profit (deducerea nu se aplica desi conditiile sunt indeplinite).
-    if "P13" not in I and rezerva:
-        _baza_rez = P["P7"] + _i(rezerva.get("chelt_impozit", 0))
-        if _baza_rez > 0:
-            _cota_rez = _i(Decimal(str(_baza_rez)) * Decimal("0.05"))
-            _plafon_rez = (_i(Decimal(str(rezerva.get("capital", 0) or 0)) * Decimal("0.20"))
-                           - _i(rezerva.get("rezerva_existenta", 0)))
-            I["P13"] = max(0, min(_cota_rez, _plafon_rez))
+    if rezerva is not None:
+        plafon = plafon_rezerva(P["P7"], rezerva)
+        justificata = max(0, min(plafon, _i(rezerva.get("constituita", 0))))
+        I["P13"] = min(max(0, _i(I.get("P13", justificata))), justificata)
     # --- Deduceri (rd.11-16) ---
     for k in ("P11", "P12", "P13", "P14", "P15"):
         P[k] = g(k)
@@ -534,6 +532,7 @@ def baza_contabila(rl):
         return _s(lat, pref, fara) - _s("d" if lat == "c" else "c", pref, fara)
     return {"ven_fin": _net("c", "76"), "ven_expl": _net("c", "7", "76"), "cifra_afaceri": _net("c", "70"),
             "chelt_fin": _net("d", "66"), "chelt_expl": _net("d", "6", "66"),
+            "protocol": _net("d","6231"), "sponsorizari": _net("d","6584"),
             "amenzi": _net("d", "6581"), "chelt_impozit": _net("d", "691")}
 
 
@@ -566,6 +565,15 @@ def pull(conn, schema, perioada):
         r["capital"] = (_repo.select_inregistrari_linii_2(cur, _sf) or {}).get("capital", 0) + pc - pd
         pd, pc = _rp.sold_preluat(cur, schema, "1061", _inc)
         r["rezerva_existenta"] = (_repo.select_inregistrari_linii_3(cur, _inc) or {}).get("rez", 0) + pc - pd
+        cur.execute("""SELECT coalesce(sum(CASE WHEN l.cont_credit LIKE '1061%%' THEN l.suma ELSE -l.suma END),0) AS suma
+                       FROM inregistrari_linii l JOIN inregistrari i ON i.id=l.inregistrare_id
+                       WHERE i.status='validata' AND i.data >= %s AND i.data < %s AND
+                       ((l.cont_debit LIKE '129%%' AND l.cont_credit LIKE '1061%%') OR l.cont_debit LIKE '1061%%')""", (_inc,_sf))
+        r["constituita"] = cur.fetchone()["suma"]
+        cur.execute("""SELECT coalesce(sum(a.suma),0) AS suma FROM ajustari_fiscale a JOIN inregistrari i ON i.id=a.inregistrare_id
+                       WHERE i.status='validata' AND i.data >= %s AND i.data < %s AND a.rand='P33'
+                         AND EXISTS(SELECT 1 FROM inregistrari_linii l WHERE l.inregistrare_id=i.id AND l.cont_debit='6584')""", (_inc,_sf))
+        r["sponsor_alte_nedeductibile"] = cur.fetchone()["suma"]
     return prof, r
 
 
@@ -597,7 +605,7 @@ def calcul_cu_ajustari(prof, an, intrari, ajustari, la_data, cota=None, cifra_af
         I["P39a"] = recuperata
         res = calc()
     sponsorizare, credit = _i(I.get("P27", 0)), _i(I.get("P431", 0))
-    if sponsorizare and "P431" not in intrari and res.P.get("P41", 0) > 0:
+    if sponsorizare and "P27" not in folosite and "P431" not in intrari and res.P.get("P41", 0) > 0:
         credit = min(sponsorizare, _i(_sp.plafon_credit(cifra_afaceri, res.P.get("P41", 0), la_data=la_data)["plafon"]))
         if credit:
             I["P431"] = credit
@@ -654,12 +662,13 @@ def genereaza(conn, schema, perioada, manual=None):
     # (17.5-K60): o ajustare P23 scrisă de contabil (în `manual` ori în Registrul de evidență fiscală) are întâietate și nu se dublează;
     # la membrul unui grup fiscal impozitul trece prin 694, deci rândul rămâne al contabilului (semnal)
     _din_conturi = dict(_aj.din_conturi(r))
-    if not d_grup and _i(r.get("chelt_impozit", 0) or 0) > 0:
-        _din_conturi["P23"] = Decimal(str(r.get("chelt_impozit")))
+    if d_grup:
+        _din_conturi.pop("P23", None)
     res, _x = calcul_cu_ajustari(prof, perioada.an, intrari, _ajustari, _dt.date(perioada.an, 12, 31), cota=cota, d_grup=d_grup,
                                 din_conturi=_din_conturi,
                                 cod_obligatie=cod_obligatie, cifra_afaceri=r.get("cifra_afaceri", 0), profit_art18=profit_art18,
                                 rezerva={"capital": r.get("capital", 0),
+                                         "constituita": r.get("constituita",0),
                                          "rezerva_existenta": r.get("rezerva_existenta", 0),
                                          "chelt_impozit": r.get("chelt_impozit", 0)})
     # [02.09.2026, PRAG 1] CHELTUIALA CU IMPOZITUL PE PROFIT RAMASA NEDEDUSA — se SEMNALEAZA.

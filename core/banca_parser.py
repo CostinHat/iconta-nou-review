@@ -123,6 +123,8 @@ def _parse_grid(randuri):
                 if ("detali" in c or "descriere" in c or "explicat" in c
                         or "detaliu" in c) and "detalii" not in col:
                     col["detalii"] = j
+                if ("iban" in c or "cont" in c) and any(n in c for n in ("beneficiar", "partener", "ordonator", "contrapart")):
+                    col["cont_partener"] = j
                 if "debit" in c and "debit" not in col: col["debit"] = j
                 if "credit" in c and "credit" not in col: col["credit"] = j
                 if ("suma" in c or "valoare" in c or "amount" in c) and "suma" not in col:
@@ -144,6 +146,9 @@ def _parse_grid(randuri):
             suma = _extrage_suma(r, celule, col, n_expected)
             det = celule[col["detalii"]] if col.get("detalii") is not None and col["detalii"] < len(celule) else ""
             curenta = {"data": data_v[:10], "detalii": det, "suma": round(suma, 2)}  # round-ok: suma din extras are deja bani; numai curățarea float
+            poz = col.get("cont_partener")
+            if poz is not None and poz < len(celule) and celule[poz]:
+                curenta["cont_partener"] = celule[poz].replace(" ", "").upper()
             if col.get("sold") is not None and col["sold"] < len(celule) and _numar(celule[col["sold"]]) is not None:
                 curenta["sold"] = _numar(celule[col["sold"]])
         elif curenta:

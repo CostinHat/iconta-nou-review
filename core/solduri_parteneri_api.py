@@ -496,10 +496,10 @@ def _scrie_documente(cur, docs):
         tva = d.get("tva") or 0
         # [lotul 13, 252, decizia Costin 13.1] `tva_de_verificat`: TVA-ul neexigibil calculat la cota standard (lipsea din fișier)
         cur.execute("INSERT INTO facturi (numar, data_emitere, data_scadenta, total, tva, moneda, directie, status, tert_nume, tert_cui, tip, "
-                    "total_lei, tva_lei, sursa_externa, furnizor_tva_incasare, tva_de_verificat) "
-                    "VALUES (%s, %s, %s, %s, %s, 'RON', %s, 'importata', %s, %s, %s, %s, %s, 'preluare', %s, %s)",
+                    "total_lei, tva_lei, sursa_externa, furnizor_tva_incasare, tva_de_verificat, cont_sold_preluat) "
+                    "VALUES (%s, %s, %s, %s, %s, 'RON', %s, 'importata', %s, %s, %s, %s, %s, 'preluare', %s, %s, %s)",
                     (d["numar"], d["data"], d["scadenta"], d["suma"], tva, d["directie"], d["tert_nume"], d["tert_cui"], _TIP_PRELUAT, d["suma"],
-                     tva, bool(d.get("furnizor_tva_incasare")), bool(d.get("tva_de_verificat"))))
+                     tva, bool(d.get("furnizor_tva_incasare")), bool(d.get("tva_de_verificat")), d.get("cont")))
 
 
 def rezumat_documente(docs):

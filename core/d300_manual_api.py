@@ -138,7 +138,8 @@ def lista(conn, schema, an, luna):
                             "baza": int(r["baza"] or 0), "tva": int(r["tva"] or 0),
                             "descriere": r["descriere"] or "",
                             "cu_tva": r["rand"] not in _FARA_TVA, "cu_baza": r["rand"] not in _FARA_BAZA})
-    return {"randuri": randuri,
+    from core import d300_report
+    return {"randuri": randuri, "report":d300_report.propunere(conn,schema,an,luna),
             "randuri_disponibile": _disponibile(conn, schema, an, luna, deja)}
 
 

@@ -108,8 +108,9 @@ def pull(conn, schema, azi=None, prag_zile=PRAG_ZILE):
     # ei (404 la imobilizări, 401 altfel) — aceeași sursă cu „Alege facturile” din Bancă (`reconciliere_api.facturi_deschise`)
     from core import reconciliere_api as _rec
     rez["de_plata"] = [{"factura_id": x["id"], "tert_cui": x["tert_cui"], "cont": x.get("cont") or "401", "sold": x["sold"],
-                        "serie": x.get("serie"), "numar": x.get("numar"), "data_emitere": x.get("data_emitere"), "moneda": x.get("moneda")}
-                       for x in _rec.facturi_deschise(conn, schema) if x["directie"] == "primita"]
+                        "serie": x.get("serie"), "numar": x.get("numar"), "data_emitere": x.get("data_emitere"), "moneda": x.get("moneda"),
+                        "preluata": x.get("preluata"), "data_scadenta": x.get("data_scadenta")}
+                       for x in _rec.facturi_deschise(conn, schema, la_data=azi) if x["directie"] == "primita"]
     return rez
 
 
