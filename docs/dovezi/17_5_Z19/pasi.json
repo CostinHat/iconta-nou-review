@@ -1,0 +1,18 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "lista",
+      "operator": "text_vizibil",
+      "valoare": "Contracte speciale",
+      "cheie": "dom:.fereastra-overlay:not(.fundal)|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "contract",
+      "operator": "text_vizibil",
+      "valoare": "Data intrării în categoria de asigurat",
+      "cheie": "dom:.fereastra-overlay:not(.fundal)|text"
+    }
+  ]
+}

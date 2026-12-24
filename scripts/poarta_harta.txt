@@ -190,3 +190,5 @@ static/js/ecrane/jurnal_actiuni.js => e2e_lot14_2.py e2e_lot13_admin2.py
 static/js/ecrane/rapoarte_firma.js => e2e_actiune_principala_17_5_D.py e2e_ferestre_17_5_O.py e2e_bara_jos.py
 static/offline.html => e2e_receptie_17_5_A5.py
 static/sw.js => e2e_receptie_17_5_A5.py
+# [17.5-Z19, R11] uuid_local.js: cheia cererii de avans din casă (firme.js, AC918), deci fluxul Casei
+static/js/uuid_local.js => e2e_casa.py
