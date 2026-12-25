@@ -1,0 +1,111 @@
+produs
+lot: 17.5-Z22
+max hook 77
+max poarta_verificator 56
+max poarta_pytest 882
+max poarta_plasa 3171
+runde_verificator_max: 2
+sursa pragurilor 17.5-Z22: generate de scripts/praguri_automate.py la 2026-12-25T07:04:15+02:00 din .lot_jurnal.log; loturi folosite: 17.5-Z4, 17.5-Z18, 17.5-Z19 (3)
+  hook: maxim 64 s (lotul 17.5-Z4, rularea 3618741-1798070746143) din 16 rulari complete, 0 rulari «intrerupt» ignorate, prag 77 s
+  poarta_verificator: maxim 46 s (lotul 17.5-Z19, rularea 2485548-1798143976292) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 56 s
+  poarta_pytest: maxim 735 s (lotul 17.5-Z19, rularea 2485548-1798144023017) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 882 s
+  poarta_plasa: maxim 2642 s (lotul 17.5-Z19, rularea 2303091-1798140849715) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 3171 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_reorganizare_17_5_S1.py
+durata_istoric frontend_test/e2e/e2e_reorganizare_17_5_S1.py 91 docs/dovezi/17_5_Z19/baza.json
+fisiere_permise:
+  CATALOG_INVALIDITATE.md
+  CLAUDE.md
+  DECIZII.md
+  DEFICIENTE.md
+  PREDARE_LANT.md
+  TRASEE.md
+  TRASEE_VERIFICARI.md
+  core/asociati_import_api.py
+  core/audit_statutar.py
+  core/avans_bancar.py
+  core/casa_api.py
+  core/chei_unice.py
+  core/ciorne_depasite.py
+  core/clienti_api.py
+  core/control_incrucisat.py
+  core/conturi_bancare.py
+  core/d216.py
+  core/d300.py
+  core/deducere_vehicul.py
+  core/documente_api.py
+  core/efactura_import.py
+  core/elemente_salariale.py
+  core/facturi_api.py
+  core/firma_profil_api.py
+  core/hotarare_dividende.py
+  core/import_tabel.py
+  core/jurnal_api.py
+  core/livrare_email.py
+  core/metoda_stoc.py
+  core/plan_omfp.py
+  core/rapoarte_firma.py
+  core/reconciliere.py
+  core/reconciliere_api.py
+  core/registru_evidenta_fiscala.py
+  core/registru_inventar.py
+  core/repo_contracte_speciale.py
+  core/repo_facturi.py
+  core/repo_main.py
+  core/repo_portal.py
+  core/rip_api.py
+  core/salariati_import_api.py
+  core/sgr.py
+  core/stoc_import_dvi.py
+  core/stocuri_cv_api.py
+  core/test_ancore_in_cod.py
+  core/test_audit_17_5_Z20.py (nou)
+  core/test_audit_z20_portal.py (nou)
+  core/test_audit_z20_scrieri.py (nou)
+  core/test_citate_verbatim.py
+  core/test_d216_formular.py
+  core/test_drepturi_rol.py
+  core/test_fara_functii_noi.py
+  core/test_flux_factura_f1_c.py
+  core/test_intrare_date_garduri.py
+  core/test_lot10_c73_chei_unice.py
+  core/test_lot11_a455_chitanta_incasare.py
+  core/test_lot11_a455_sold_casa.py
+  core/test_lot11_w3a_erori.py
+  core/test_lot12_firme1_banca.py
+  core/test_lot12_firme1_casa.py
+  core/test_lot13_portal_p1_cifre.py
+  core/test_lot13_sal_salarizare.py
+  core/test_lot14_rulaje_refuz.py
+  core/test_p7_uc.py
+  core/test_pull_declaratii.py
+  core/test_r191_amortizare_confruntata.py
+  core/test_regresii_17_5_Z20.py (nou)
+  core/test_retest_0810.py
+  core/test_scrieri_pana_in_declaratie.py
+  core/test_selecturi_ecrane.py
+  core/test_trasee.py
+  core/uc_cabinet.py
+  core/uc_comun.py
+  core/uc_control_fiscal.py
+  core/uc_portal.py
+  core/uc_tenants.py
+  core/vector_fiscal_api.py
+  core/vector_fiscal_perioade.py
+  core/z_natura.py
+  docs/dovezi/17_5_H/harta_bara_jos.txt
+  docs/dovezi/17_5_Z20/ (nou)
+  docs/dovezi/17_5_Z22/ (nou)
+  frontend_test/e2e/e2e_audit_17_5_Z20.py (nou; exclus din plasa: test de recepție al lotului, rulare separată E/C)
+  frontend_test/e2e/e2e_lot13_portal_p1.py
+  frontend_test/e2e/e2e_reorganizare_17_5_S1.py
+  main.py
+  scripts/plasa_16_2.manifest (numai SHA-256 ale modulelor istorice; fara teste noi in plasa)
+  scripts/plasa_scoasa.manifest
+  scripts/poarta_harta.txt
+  scripts/praguri_17_5_Z20.txt (nou)
+  scripts/praguri_17_5_Z22.txt (nou)
+  scripts/scan_selecturi_ecrane.py
+  scripts/scan_trasee.py
+  scripts/verificator_design.py
+  static/

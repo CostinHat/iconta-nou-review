@@ -553,7 +553,7 @@ def test_rezumat_trezorerie(pagina,lat,h,pas):
         din_cautare(pagina)
         detaliu(pagina,F5)
         text = window(pagina).locator(".ds-semnal-text").filter(has_text=re.compile("^Cont de trezorerie 5121"))
-        expect(text).to_contain_text("5311")
+        expect(text).not_to_contain_text("5311")   # [17.5-T, AC989] 5311 e creditor numai din două ciorne: verificarea ia notele validate
         assert text.evaluate("e => e.getBoundingClientRect().height <= 2 * parseFloat(getComputedStyle(e).lineHeight) + .5")
         cutie = text.locator("xpath=ancestor::div[contains(@class,'ds-semnal-cutie')][1]")
         cutie.locator(".ds-semnal-plie").press("Enter")
