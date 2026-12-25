@@ -291,8 +291,12 @@ def test_banda_pana_numai_proprietar(browser, lat, h, pas):
         try:
             # Prima citire întoarce o fotografie veche. A doua focalizare, în cursul
             # primei citiri, trebuie să relanseze consultarea înainte de cele 30 s.
-            pg.route("**/admin/incident-email",lambda ruta: ruta.fulfill(json={"inceput":None,"depasiri":[]}),times=1)
-            pg.evaluate("for(let i=0;i<2;i++) window.dispatchEvent(new Event('focus'))")
+            def raspuns_vechi(ruta):
+                # Prima cerere e pornită și încă fără răspuns în momentul celei de-a doua focalizări.
+                actualizeaza()
+                ruta.fulfill(json={"inceput": None, "depasiri": []})
+            pg.route("**/admin/incident-email", raspuns_vechi, times=1)
+            actualizeaza()
             expect(banda).to_contain_text("Plafonul de 20 de alerte",timeout=8000)
             expect(banda).to_contain_text("disc")
             assert "nu se livrează" not in banda.inner_text()

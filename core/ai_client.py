@@ -91,6 +91,8 @@ def genereaza_text(prompt, sistem=None, max_tokens=1200, temperatura=0.7, model=
     if sistem:
         kwargs["system"] = sistem
     resp = client.messages.create(**kwargs)
+    from core import consum_ai
+    consum_ai.inregistreaza(resp)
     # raspunsul e o lista de blocuri; concatenam textul
     parti = []
     for bloc in (resp.content or []):
@@ -114,4 +116,6 @@ def citeste_imagini(lista_imagini, prompt, max_tokens=800):
     continut.append({"type": "text", "text": prompt})
     r = client.messages.create(model="claude-sonnet-4-6", max_tokens=max_tokens,
                                messages=[{"role": "user", "content": continut}])
+    from core import consum_ai
+    consum_ai.inregistreaza(r)
     return "".join(bl.text for bl in r.content if bl.type == "text")

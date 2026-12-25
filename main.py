@@ -11,6 +11,7 @@ import os
 from contextlib import asynccontextmanager
 from datetime import date as _DataCorectie
 from typing import Annotated, List, Optional
+from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Depends, Header, Body, UploadFile, File, Form, Request
 import re as _re_audit
@@ -1504,6 +1505,7 @@ class VectorIn(BaseModel):  # [p82_vector]
     d112_de_la: Optional[str] = None
 
 class ProdusPotrivesteIn(BaseModel):  # [p97_produse_rute]
+    document_ai: Optional[UUID] = None
     denumire: str
     articol: bool = False   # [deficiența 274a] linia are articol de stoc: cota vine numai din nomenclator
     # [lot 19 pct.4d] `platitor_tva` NU mai vine din corp (implicit True -> 21% propus unui neplatitor): ruta il citeste
@@ -1543,6 +1545,7 @@ class LinieEmitereIn(BaseModel):  # [p104_emitere_rute]
     centru_cost_id: Optional[int] = None  # [lotul 13, 536] centrul de cost al liniei (gol = fără centru); contarea îl duce pe rândul de venit
 
 class EmitereIn(BaseModel):
+    document_ai: Optional[UUID] = None
     tip: str = "factura"  # factura|proforma|aviz
     linii: List[LinieEmitereIn]
     tert_nume: Optional[str] = None
@@ -1949,11 +1952,13 @@ def firme_scoase(ctx=Depends(cere_drept(_drepturi.ADMIN))):
 
 
 @app.get("/tenants/{tenant_id}/scoatere")
-def tenant_scoatere_previzualizare(tenant_id: int, ctx=Depends(cere_cabinet)):
+def tenant_scoatere_previzualizare(tenant_id: int, ctx=Depends(cere_cabinet), ecran: bool = False):
     """[R72] Ce se întâmplă dacă firma se scoate: are evidență sau nu, și ce anume s-a găsit.
     Se citește ÎNAINTE de apăsare — un refuz care apare abia după apăsare e o surpriză."""
     try:
-        return _uc_tenants.tenant_scoatere_previzualizare(tenant_id, ctx)
+        from core import tenant_stergere
+        previzualizare = _uc_tenants.tenant_scoatere_previzualizare(tenant_id, ctx)
+        return tenant_stergere.pentru_ecran(previzualizare) if ecran else previzualizare
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 
@@ -3171,7 +3176,7 @@ def produse_lista(tenant_id: int, ctx=Depends(cere_context)):
 def produse_potriveste(tenant_id: int, date: ProdusPotrivesteIn, ctx=Depends(cere_drept(_drepturi.PREGATI))):
     # preview cota (AI), fara salvare - pentru UI la scrierea denumirii; statutul TVA din profilul firmei
     try:
-        return _uc_tenants.produse_potriveste(tenant_id, date.denumire, ctx, din_articol=date.articol)
+        return _uc_tenants.produse_potriveste(tenant_id, date.denumire, ctx, din_articol=date.articol, document_ai=date.document_ai)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 
@@ -3731,6 +3736,30 @@ def factura_sterge(tenant_id: int, factura_id: int,                    ctx=Depen
 # ============================================================
 #  CLIENȚI (în schema tenantului)
 # ============================================================
+@app.get("/consum-ai")
+def raport_consum_ai(an: int, luna: int, ctx=Depends(cere_rol("superadmin", "admin_firma"))):
+    from core import consum_ai
+    try:
+        with db.get_conn() as conn:
+            firme = auth_api.tenantii_userului(conn, ctx["uid"], doar_active=False)
+            return {"randuri": consum_ai.raport(conn, [f["id"] for f in firme], an, luna, ctx["rol"] == "superadmin")}
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.get("/tenants/{tenant_id}/partener-din-evidenta")
+def partener_din_evidenta(tenant_id: int, rol: str, cui: str, ctx=Depends(cere_cabinet)):
+    from core import clienti_api, uc_comun
+    try:
+        schema = uc_comun._schema_sau_404(ctx, tenant_id)
+        with db.get_conn(schema) as conn:
+            return clienti_api.din_evidenta(conn, rol, cui)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
 @app.get("/tenants/{tenant_id}/clienti")
 def clienti_lista(tenant_id: int, status: Optional[str] = None,                   ctx=Depends(cere_cabinet)):
     try:
@@ -4692,12 +4721,12 @@ def tenant_stat_plata(tenant_id: int, an: int, luna: int, ctx=Depends(cere_cabin
 @app.get("/tenants/{tenant_id}/fluturas/{salariat_id}")
 # [R52] Poartă salariul unei PERSOANE — date despre cineva care nu e firma.
 def tenant_fluturas(tenant_id: int, salariat_id: int, an: int, luna: int,
-                    ctx=Depends(cere_drept(_drepturi.PREGATI))):
+                    ctx=Depends(cere_drept(_drepturi.PREGATI)), exemplar_id: int | None = None):
     # [PIVOT 04.10.2026, DECIZII] R52 răsturnat de Costin: „Asistentul cu «Poate pregăti» vede, pe firmele alocate,
     # PDF-ul chitanței, fotografia bonului și fluturașul (salariile le vede oricum în statul de plată; nu poate
     # emite/certifica ce nu vede).” Nota [R52] de deasupra rămâne ca istoric (decoratorul e înghețat).
     try:
-        pdf = _uc_tenants.tenant_fluturas(tenant_id, salariat_id, an, luna, ctx)
+        pdf = _uc_tenants.tenant_fluturas(tenant_id, salariat_id, an, luna, ctx, exemplar_id=exemplar_id) if exemplar_id is not None else _uc_tenants.tenant_fluturas(tenant_id, salariat_id, an, luna, ctx)
         return Response(content=pdf, media_type="application/pdf",
                         headers={"Content-Disposition": f'attachment; filename="fluturas_{salariat_id}_{an}_{luna:02d}.pdf"'})
     except _erori.EroareDeDomeniu as e:

@@ -1106,7 +1106,7 @@ def _platitor_tva_tert(cui, tara="RO", adresa=None):
     return bool(r[0]["platitor_tva"])
 
 
-def _intreaba_modelul(schema, linii):
+def _intreaba_modelul(schema, linii, *, document_ai=None):
     """[R193, comanda Costin 10.10.2026 pct.2, verbatim: „R193: da, cele 10 căi care cer un răspuns AI ținând o conexiune la bază se
     mută înaintea conexiunii.”] Întrebarea către model pentru liniile unei facturi, ÎNAINTEA tranzacției de emitere — ca
     `_preincalzeste_cursul` pentru BNR. Faza 1, tranzacție scurtă: statutul de plătitor și ce linii cer răspunsul
@@ -1116,7 +1116,9 @@ def _intreaba_modelul(schema, linii):
     with db.get_conn(schema) as conn:
         platitor = _platitor_tva_firma(conn)
         de_intrebat = facturi_api.intrebari_model(conn, linii, platitor)
-    return cote_tva.intreaba(de_intrebat, platitor)
+    from core import consum_ai
+    with consum_ai.lucrare(schema, "factura", document=document_ai):
+        return cote_tva.intreaba(de_intrebat, platitor)
 
 
 def _preincalzeste_cursul(moneda, data_emitere):

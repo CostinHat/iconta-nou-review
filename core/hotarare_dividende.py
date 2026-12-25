@@ -283,6 +283,9 @@ def rezumat_cabinet(cur, schema, azi):
     ultima = ultima_hotarare(cur, schema)
     out = {"an": azi.year, "eligibil": False, "disponibil": None, "motiv": None,
            "ultima": {"numar": ultima["numar"], "data": ultima["data"].isoformat(), "fel": ultima["fel"]} if ultima else None}
+    if (profil.get("tip_firma") or "").lower() == "srl" and not (profil.get("forma_juridica") or "").strip():
+        out["motiv"] = "Completează forma juridică în Date firmă."
+        return out
     if forma_juridica(profil) not in FORME_V1:
         out["motiv"] = "forma juridică în afara v1 (numai SRL)"
         return out

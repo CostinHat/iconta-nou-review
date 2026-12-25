@@ -548,7 +548,7 @@ export function legaVerdict(corp, nav, firma) {
   // [D2, 14.3] o necunoaștere cu `ecran` (D398 „de lămurit”) are buton direct spre ecranul unde se lămurește (aceeași tabelă ca refuzurile)
   // [694.1 b, 14.3] „Regularizează TVA-ul perioadei”: Închidere lună, pe luna de sfârșit a perioadei fiscale
   corp.querySelectorAll("button.cf-regulariza-tva").forEach((b) => b.addEventListener("click", async () => {
-    const { deschideInchidereLuna } = await import("./firme.js?v=05f9f70c5c");
+    const { deschideInchidereLuna } = await import("./firme.js?v=bd9aaef5b6");
     deschideInchidereLuna(nav, firma.tenant_id, Number(b.dataset.an), Number(b.dataset.luna));
   }));
   // [17.5-Q12, F183] ascultarea e delegată pe corp: secțiunea „Audit de preluare” își desenează divergențele (cu butoanele lor spre import) DUPĂ
@@ -564,7 +564,7 @@ export function legaVerdict(corp, nav, firma) {
       // nu mai redeschide același pas — altfel contabilul nu se putea întoarce la auditul de preluare ca să-l ruleze din nou
       let pasCerut = b.dataset.pas || null;
       nav.deschide("Import date", async (c2) => {
-        const { meniuMigrarePerFirma } = await import("./migrare.js?v=49f6a6765c");
+        const { meniuMigrarePerFirma } = await import("./migrare.js?v=0a8db57ea2");
         const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === firma.tenant_id);
         if (!t) { c2.innerHTML = `<p class="ecran-nota">Firma nu a fost găsită sau nu mai ai acces la ea.</p>`; return; }
         const pas = pasCerut;
@@ -589,7 +589,7 @@ export function legaVerdict(corp, nav, firma) {
     focusFaraSalt(lista.querySelector("button"));
   }));
   corp.querySelectorAll("button.cf-nota").forEach((b) => b.addEventListener("click", async () => {
-    const { ecranJurnal } = await import("./firme.js?v=05f9f70c5c");
+    const { ecranJurnal } = await import("./firme.js?v=bd9aaef5b6");
     const an = Number(b.dataset.an) || undefined, luna = Number(b.dataset.luna) || undefined;
     nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: firma.tenant_id }, { an, luna, evidentiaza: Number(b.dataset.nota) }), { lat: "tabel" });
   }));

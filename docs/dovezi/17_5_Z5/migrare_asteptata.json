@@ -1,0 +1,7 @@
+{
+  "lot": "17.5-Z5",
+  "fisier": "core/migrare_17_5_z5.py",
+  "tabel": "consum_ai",
+  "coloana": "tenant_id",
+  "digest": "6896ee70c8df76ffaea41c1a6eed360895aaf89f33a2c8d4a3353a0565ff952f"
+}

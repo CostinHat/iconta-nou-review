@@ -1,3 +1,5 @@
+import { uuidLocal } from "../uuid_local.js?v=dddd90d4d5";
+import { completarePartener } from "./partener_evidenta.js?v=d7be5d6c26";
 // emitere_ecran.js  // [p124_orfani]  // [p123_scot_butoane] — emitere facturi (reutilizabil: portal client, gratuit, cabinet).
 // Flux:
 //   1. daca numerotarea nu e configurata -> intreaba "ai mai emis facturi?"
@@ -893,7 +895,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       if (zCota) zCota.innerHTML = "";
       timer = setTimeout(async () => {
         try {
-          const r = await api.post(dinPortal ? `/portal/${tenantId}/facturi/cota-linie` : `/tenants/${tenantId}/produse/potriveste`, { denumire: d, articol: !!l.articol_id });
+          const r = await api.post(dinPortal ? `/portal/${tenantId}/facturi/cota-linie` : `/tenants/${tenantId}/produse/potriveste`, { denumire: d, articol: !!l.articol_id, ...(dinPortal ? {} : { document_ai: documentAi }) });
           if (!actuala()) return;
           if (r && !r.ok && r.cod === "ARTICOL_FARA_COTA") {   // [274a] articolul de stoc fără cotă în nomenclator: se spune, cu drumul spre Produse
             const z = zonaLinii.querySelector("#em-l" + linii.indexOf(l) + "-cota-mesaj");
@@ -1036,7 +1038,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     const clientRo = (corp.querySelector("#em-tara") || {}).value === "RO" && !((corp.querySelector("#em-pf") || {}).checked);
     const lipsaModel = [];
     for (const c of corp.querySelectorAll("#em-fila-factura [required], #em-fila-tva [required]")) {
-      if (c.disabled || String(c.value || "").trim()) continue;
+      if (c.disabled || (clientRo && c.id === "em-judet") || String(c.value || "").trim()) continue;
       const et = c.id && corp.querySelector(`label[for="${c.id}"]`);
       lipsaModel.push(String(et ? et.textContent : c.getAttribute("aria-label") || "câmp obligatoriu").replace(/\*/g, "").replace(/\s+/g, " ").trim());
     }
@@ -1156,7 +1158,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     // [lotul 12, C166] la fel răspunsurile negative (CUI negăsit, cod invalid în VIES, ANAF / VIES care nu răspund); „se verifică…” nu e un
     // răspuns: o ciornă lăsată în timpul verificării nu-l păstrează (la revenire n-ar mai veni nimic după el)
     const _st = corp.querySelector("#em-cui-stare");
-    const c = { v: 1, salvat_la: new Date().toISOString(), linii: linii.map((l) => Object.assign({}, l)), moneda: monedaSel,
+    const c = { v: 1, documentAi, salvat_la: new Date().toISOString(), linii: linii.map((l) => Object.assign({}, l)), moneda: monedaSel,
                 scadentaScrisa, pleacaMarfa: pleacaMarfaCurent, semnMarfa, sesiuneMarfa: _SESIUNE_PAGINII, campuri: {},
                 stareCui: _st && !_st.dataset.seVerifica ? { text: _st.textContent, rau: _st.classList.contains("em-cui-rau") } : null };
     CAMPURI_CIORNA.forEach((id) => { const e = corp.querySelector("#" + id); if (e) c.campuri[id] = e.value; });
@@ -1164,6 +1166,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     scrieCiorna(tenantId, c);
   }
   const ciorna = citesteCiorna(tenantId);
+  const documentAi = ciorna?.documentAi || uuidLocal();
   if (ciorna && Array.isArray(ciorna.linii) && ciorna.linii.length) {
     ciorna.linii.forEach((l) => linii.push(Object.assign(linieNoua(), l)));
     Object.entries(ciorna.campuri || {}).forEach(([id, v]) => { const e = corp.querySelector("#" + id); if (e && v != null) e.value = v; });
@@ -1290,30 +1293,12 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     if (t && sel && sel.value !== t) { sel.value = t; sel.dispatchEvent(new Event("change", { bubbles: true })); salveazaCiorna(); }
     curataRefuzulClientului();
     aratăStrain();
-    din_fisa(ev.target.value);
+    completeazaPartener(ev.target.value);
   });
   // [17.5-K57, AC798] la ieșirea din CUI: denumirea, adresa, localitatea și județul din fișa clientului aceleiași firme, cu proveniența
   // spusă; ce a scris contabilul rămâne, iar o valoare diferită din fișă se spune. «Verifică» (ANAF) rămâne acțiune separată.
-  const cheieCui = (x) => String(x || "").trim().toUpperCase().replace(/^RO/, "");
-  async function din_fisa(scris) {
-    if (dinPortal) return;
-    const cui = cheieCui(scris), sursa = corp.querySelector("#em-cui-sursa");
-    if (sursa) sursa.textContent = "";
-    if (!cui) return;
-    let fisa = null;
-    try { fisa = ((await api.get(`/tenants/${tenantId}/clienti`)).clienti || []).find((x) => cheieCui(x.cui) === cui); } catch { return; }
-    if (!fisa || cheieCui(corp.querySelector("#em-cui").value) !== cui || !sursa) return;
-    const conflicte = [];
-    for (const [id, val, eticheta] of [["em-nume", fisa.nume, "denumirea"], ["em-adresa", fisa.adresa, "adresa"], ["em-oras", fisa.oras, "localitatea"], ["em-judet", fisa.judet, "județul"]]) {
-      const el = corp.querySelector("#" + id);
-      if (!el || !val) continue;
-      if (!String(el.value || "").trim()) { el.value = val; el.dispatchEvent(new Event("change", { bubbles: true })); }
-      else if (String(el.value).trim() !== String(val).trim()) conflicte.push(`${eticheta} din fișă e «${val}»`);
-    }
-    sursa.textContent = `Preluate din fișa clientului ${fisa.nume || cui}.` + (conflicte.length ? ` Diferă de ce ai scris (păstrat): ${conflicte.join("; ")}.` : "");
-    salveazaCiorna();
-  }
-
+  const completeazaPartener = dinPortal ? (() => {}) : completarePartener(corp, tenantId, "clienti", "#em-cui", "#em-cui-sursa",
+      [["nume","em-nume","Denumirea"],["adresa","em-adresa","Adresa"],["oras","em-oras","Localitatea"],["judet","em-judet","Județul"]], salveazaCiorna);
   // verificare CUI
   // [deficiența 303, comanda Costin 17.10.2026 7.2] „«Verifică» CUI nu arată nimic cât așteaptă ANAF; pare stricat”: butonul spune
   // „Se verifică…” și e blocat cât așteaptă; un ANAF care nu răspunde se spune cu mesajul serverului, nu cu „verificarea a eșuat”

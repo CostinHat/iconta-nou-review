@@ -20,7 +20,10 @@ def _factura(conn, directie, cui="14399840", nume="DANTE INTERNATIONAL SA", numa
     with conn.cursor() as cur:
         cur.execute("INSERT INTO facturi (numar, data_emitere, total, tva, directie, status, tip, tert_cui, tert_nume) "
                     "VALUES (%s, '2099-01-05', 121, 21, %s, 'importata', 'factura', %s, %s) RETURNING id", (numar, directie, cui, nume))
-        return cur.fetchone()[0]
+        fid = cur.fetchone()[0]
+        # [17.5-Z5] factura nouă își face singură fișa partenerului; probele de aici pornesc de la facturi rămase fără fișă
+        cur.execute("DELETE FROM %s WHERE cui = %%s" % ("clienti" if directie == "emisa" else "furnizori"), (cui,))
+        return fid
 
 
 @DB

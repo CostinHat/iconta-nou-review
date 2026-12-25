@@ -103,7 +103,9 @@ def analiza_ai(date):
               "Analizează tiparele și propune recomandări."
               % (motive or "(niciunul)", tipuri or "(niciunul)", firme or "(niciuna)"))
     try:
-        text = ai_client.genereaza_text(prompt, sistem=SISTEM_ANALIZA, max_tokens=1000, temperatura=0.2)
+        from core import consum_ai
+        with consum_ai.lucrare(None, "analiza_tipare"):
+            text = ai_client.genereaza_text(prompt, sistem=SISTEM_ANALIZA, max_tokens=1000, temperatura=0.2)
     except Exception as e:
         return {"disponibil": False, "motiv": "Nu s-a putut genera analiza acum (%s)." % type(e).__name__}
     return {"disponibil": True, "analiza": curata_analiza(ai_client.text_simplu(text))}   # [lot 06.10 pct.14] fără marcaje brute pe ecran

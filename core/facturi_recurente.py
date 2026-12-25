@@ -472,7 +472,7 @@ def emite_scadente(schema, azi=None, doar=None):
     with db.get_conn(schema) as conn:
         _scadente = _alese(lista(conn, schema))
         platitor = _uc._platitor_tva_firma(conn)
-        de_intrebat = [d for _s in _scadente for d in facturi_api.intrebari_model(conn, _s["linii"], platitor)]
+        de_intrebat = [(f"{_s['id']}/{azi}", facturi_api.intrebari_model(conn, _s["linii"], platitor)) for _s in _scadente]
     if not _scadente:
         if doar is None:
             _anunta_ciornele(schema, azi)   # [680] și când nimic nu se emite automat azi
@@ -484,7 +484,11 @@ def emite_scadente(schema, azi=None, doar=None):
             _uc_cb.asigura_cursul(_m, azi)
         except Exception:      # noqa: BLE001 — pre-incalzirea nu poate strica emiterea
             pass
-    raspunsuri_ai = cote_tva.intreaba(de_intrebat, platitor)
+    from core import consum_ai
+    raspunsuri_ai = {}
+    for document, intrebari in de_intrebat:
+        with consum_ai.lucrare(schema, "factura_recurenta", document):
+            cote_tva.intreaba(intrebari, platitor, raspunsuri=raspunsuri_ai)
     # [462] plătitorul de TVA al beneficiarului român, din ANAF, înaintea tranzacției de emitere — ca pe drumul obișnuit
     # (`uc_tenants.facturi_emite`: `_platitor_tva_tert`); None = nu se poate ști, factura poartă codul cum e scris (CF art.318 alin.(1))
     platitori_tert = {_s["id"]: _uc._platitor_tva_tert(_s.get("tert_cui"), tara_sablonului(_s)) for _s in _scadente}   # [C160] țara lui

@@ -77,3 +77,43 @@ def partaj(capital_social, rezerve=0, profituri=0, la_data=None):
     linii.append(("456", "5121", net))
     return {"linii": linii, "castig_impozabil": castig, "impozit": impozit,
             "net_asociat": net, "cota": str(cota)}
+
+
+def consemneaza_etapa(conn, schema, corp):
+    """Începutul și bilanțul rămân documente distincte, cu situația de la data semnării."""
+    from psycopg2.extras import Json, RealDictCursor
+    from core import bilant, bilant_api
+
+    etapa = corp["operatie"]
+    zi = date.fromisoformat(corp["data"])
+    acte = {k: str(corp.get(k) or "").strip() for k in ("document", "inventar", "evaluare")}
+    if not all(acte.values()):
+        raise ValueError("Completează documentul etapei, inventarul și raportul de evaluare.")
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(f"LOCK TABLE {schema}.lichidare_etape IN SHARE ROW EXCLUSIVE MODE")
+        cur.execute(f"SELECT * FROM {schema}.lichidare_etape ORDER BY data")
+        vechi = {r["etapa"]: r for r in cur.fetchall()}
+        if etapa in vechi:
+            r = vechi[etapa]
+            if r["data"] != zi or any(r[k] != v for k, v in acte.items()):
+                raise ValueError("Etapa are deja un document diferit.")
+            return dict(r)
+        if etapa == "bilant" and ("incepere" not in vechi or vechi["incepere"]["data"] > zi):
+            raise ValueError("Consemnează întâi începerea lichidării, la data ei.")
+        situatie = {}
+        if etapa == "bilant":
+            solduri = bilant_api.sold_la(cur, schema, zi)
+            if solduri is None:
+                raise ValueError("Soldurile nu sunt cunoscute la data bilanțului.")
+            if any(k.startswith(("6", "7")) and d != c for k, (d, c) in solduri.items()):
+                raise ValueError("Închide conturile de venituri și cheltuieli înaintea bilanțului.")
+            r = bilant.f10_din_balanta(solduri, rotunjit=False)
+            active = r[4] + r[9] + r[10]
+            datorii = r.get(13, 0) + r.get(16, 0)
+            alte_pasive = r.get(17, 0) + r[18]
+            situatie = {k: str(_d(v)) for k, v in dict(active=active, datorii=datorii,
+                        alte_pasive=alte_pasive, activ_net=active-datorii-alte_pasive).items()}
+        cur.execute(f"""INSERT INTO {schema}.lichidare_etape(etapa,data,document,inventar,evaluare,situatie)
+                        VALUES (%s,%s,%s,%s,%s,%s) RETURNING *""",
+                    (etapa, zi, acte["document"], acte["inventar"], acte["evaluare"], Json(situatie)))
+        return dict(cur.fetchone())

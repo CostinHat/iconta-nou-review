@@ -125,6 +125,7 @@ def test_AC965_import_propunere_si_fisa_cu_strada_tarii(firma_tenant,tara,judet,
         fid=repo_main.insert_facturi(c,schema,"importata",factura)[0]
         c.execute("SELECT tert_adresa,tert_oras,tert_judet,tert_tara FROM facturi WHERE id=%s",(fid,))
         assert c.fetchone()==("Str. Lungă 5","Turda",cod,tara)
+        c.execute("DELETE FROM furnizori")   # [17.5-Z5, AC912] factura dinaintea fișei automate: propunerea rămâne pentru firmele existente
         [p]=clienti_api.parteneri_fara_fisa(conn,"furnizori")
         assert (p["adresa"],p["oras"],p["judet"],p["tara"])==("Str. Lungă 5","Turda",cod,tara)
         detaliu = clienti_api.fisa_partenerului(conn, schema, p["cheie"])
@@ -411,6 +412,7 @@ def test_AC965_Chromium_fisa_postata_in_pg(caz, cale, pagina_cu_api):
     with caz["conn"].cursor() as c:
         f=efactura_import.parseaza_xml(text.encode(),apartine_de)
         repo_main.insert_facturi(c,schema,"importata",f)
+    rows(caz, "DELETE FROM furnizori WHERE cui='DE136695976'")   # [17.5-Z5, AC912] factura dinaintea fișei automate
     page = pagina_cu_api
     page.evaluate("""async ([cale,tid]) => {
         const m = await import('/static/js/ecrane/clienti_ecran.js');

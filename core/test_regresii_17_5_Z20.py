@@ -335,8 +335,10 @@ def test_AC965_adresa_furnizorului_din_xml(firma, judet, tara, asteptat):
         fid = repo_main.insert_facturi(c, schema, "importata", f)[0]
         c.execute("SELECT tert_adresa, tert_oras, tert_judet FROM facturi WHERE id=%s", (fid,))
         assert c.fetchone() == ("Str. Lungă 5", "Turda", asteptat)
-    p, = clienti_api.parteneri_fara_fisa(conn, "furnizori")
-    assert (p["oras"], p["judet"]) == ("Turda", asteptat)
+        # [17.5-Z5, AC912] prima factură creează fișa furnizorului, cu adresa din XML; lista celor fără fișă rămâne goală
+        c.execute("SELECT adresa, oras, judet FROM furnizori WHERE cui='14399840'")
+        assert c.fetchall() == [("Str. Lungă 5", "Turda", asteptat)]
+    assert clienti_api.parteneri_fara_fisa(conn, "furnizori") == []
 
 
 def test_AC875_1_redeschiderea_cere_motiv(monkeypatch):

@@ -298,7 +298,7 @@ def cu_totaluri(tip, sectiune, valori):
     return out
 
 
-def f10_din_balanta(s):
+def f10_din_balanta(s, *, rotunjit=True):
     """F10 — bilanțul prescurtat (S1005 și S1003), pe rândurile și listele de conturi ale formularului ANAF 2025 (`F10_NOMENCLATOR`) și
     totalurile lui (`NOMENCLATOR_TOTALURI`). `s` = soldurile finale la 31.12. Un sold pe care nu-l preia niciun rând (cont fără rând în
     formular, sau sold pe latura pe care formularul nu o cere — ex. 401 debitor) oprește generarea: bilanțul n-ar mai fi egal (DUK regula
@@ -309,7 +309,8 @@ def f10_din_balanta(s):
     v = _randuri_din_nomenclator(F10_NOMENCLATOR, s, tva_stoc_la=5)
     for r in (12, 16, 20, 24, 26):                     # NOMENCLATOR_ABATERI_FORMULAR: conturile lor stau pe rândul pereche
         v[r] = Decimal("0")
-    return {k: _i(x) for k, x in cu_totaluri("s1005", "F10", v).items()}
+    totaluri = cu_totaluri("s1005", "F10", v)
+    return {k: _i(x) for k, x in totaluri.items()} if rotunjit else totaluri
 
 
 #: [deficiența 238, retestul Costin 12.10.2026: „Rescrie-l pentru contabil, câte un rând pe cont, cu suma și acțiunea concretă, fără coduri

@@ -1,3 +1,4 @@
+import { butonConsumAI } from "./consum_ai.js?v=4ba68f991a";
 // admin.js — desktopul superadmin (Admin iConta).
 // Spatiu separat de cabinet: doar functiile de administrare iConta.
 // Acum: cardul Raportari (raspuns la sesizari). Extensibil (adaugi un dict in DEF).
@@ -135,6 +136,7 @@ export function desktopAdmin(continut, nav) {
     card.addEventListener("click", () => c.actiune(nav));
     grila.appendChild(card);
   });
+  grila.appendChild(butonConsumAI(nav));
   // [running_head_v1] detector "running == HEAD" (DECIZII/GARZI iulie): superadmin vede un semnal DOAR daca
   // procesul viu ruleaza alt commit decat HEAD. Nimic cand e la zi. Nu reporneste, doar semnaleaza (cap.6).
   (async () => {

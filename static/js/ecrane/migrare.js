@@ -101,7 +101,7 @@ async function _existaPas(corp, firma, strat, nav = null) {
           an = z.getFullYear(); luna = z.getMonth() + 1;
         }
       } catch { /* fără dată citită: luna de lucru */ }
-      const { deschideBalanta } = await import("./firme.js?v=05f9f70c5c");
+      const { deschideBalanta } = await import("./firme.js?v=bd9aaef5b6");
       await deschideBalanta(nav, firma.tenant_id, an, luna);
     });
     el.append(" ", b);
@@ -627,7 +627,7 @@ function pasRezultate(corp, nav, rezultate, ignorate) {
     const sub = r.cui_invalid ? esc(r.motiv)
       : r.deja_in_portofoliu ? `CUI ${esc(r.cui)} · e deja în portofoliu${r.nume_in_portofoliu ? " ca „" + esc(r.nume_in_portofoliu) + "”" : ""} — nu se importă a doua oară`
       : r.gasit ? ("CUI " + esc(r.cui) + " · " + (r.platitor_tva ? "plătitor TVA" : "neplătitor TVA"))
-      : "nu a fost găsit la ANAF";
+      : "CUI-ul nu a putut fi confirmat la ANAF. Verifică numărul și reîncearcă verificarea pentru a putea bifa firma.";
     const stare = r.cui_invalid ? ["mig-nok", "CUI greșit"] : r.deja_in_portofoliu ? ["mig-gri", "deja în portofoliu"]
       : r.gasit ? ["mig-ok", "găsită"] : ["mig-nok", "negăsită"];
     rand.innerHTML = `
@@ -821,6 +821,7 @@ async function wizardVector(corp, nav) {
   const cu = firme.filter((f) => seStie(f) && f.are_vector).length;
   corp.innerHTML = `
     
+    <h2 class="mig-form-titlu">Vector fiscal ${semnAjutor("F100")}</h2>
     <p class="mig-intro">Spune sistemului ce declara\u021bii datoreaz\u0103 fiecare firm\u0103: dac\u0103 e pl\u0103titoare de TVA, ce regim are (micro/profit) \u0219i dac\u0103 face opera\u021biuni intracomunitare. F\u0103r\u0103 vectorul fiscal firma nu poate fi procesat\u0103.</p>
     <div class="mig-progres">${sumarStrat(firme, cu, "au vectorul completat")}</div>
     <div class="mig-lista" id="mig-firme"></div>
@@ -963,7 +964,7 @@ async function formularVectorFirma(corp, nav, f) {
   // [17.5-K57, AC800] fără decizie (nici vector, nici ANAF) nicio opțiune nu e aleasă: contabilul spune Da sau Nu (obligatoriu)
   const tva = tvaInit === true, tvaAles = tvaInit === true || tvaInit === false;
   corp.innerHTML = `
-    <h2 class="mig-form-titlu">Vector fiscal</h2>
+    <h2 class="mig-form-titlu">Vector fiscal ${semnAjutor("F100")}</h2>
     <p class="mig-form-cui">${esc(f.nume)} \u00b7 CUI ${esc(f.cui)}</p>
     <div class="vf-form">
       ${partidaSimpla ? "" : `<div class="vf-grup">
@@ -2708,7 +2709,7 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
     // [17.5-K59, AC797] după solduri: Date firmă, cu lipsurile care opresc emiterea și declarațiile (capitalul propus din 1012, de confirmat)
     { titlu: "Date firmă", desc: "Forma juridică, capitalul, banca, declarantul — ce lipsește oprește facturile și declarațiile", strat: "date_firma", fn: async (c, n) => {
         c.innerHTML = `<p class="ecran-nota">Se încarcă Date firmă: forma juridică, capitalul social, contul bancar și declarantul…</p>`;
-        const { randeazaDateFirma } = await import("./date_firma.js?v=5fe009f2bf");
+        const { randeazaDateFirma } = await import("./date_firma.js?v=de3cdffa1f");
         return randeazaDateFirma(c, n, firma.tenant_id, { inapoiLa: "Import date" });
       } },
     { titlu: "Solduri parteneri", desc: "4111/401 pe client \u0219i furnizor", strat: "solduri_parteneri", fn: (c, n) => importParteneriFirma(c, n, firma) },

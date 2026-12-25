@@ -69,11 +69,11 @@ import { fluxConcediu, calculatorCM } from "./flux_concediu.js?v=95a67cc386";  /
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  /* [lotul 13, 655] suma scrisă de om, prin `numarRo` */
 import { MESAJ_NUMAR_RO } from "../api.js?v=3a4bdf5ed0";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275, 289] */
-import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=9db84865d1";   // [lotul 13, 543] seria chitanțelor pe loc
-import { cautaInLista } from "./emitere_ecran.js?v=7e60cfb870";   /* [lotul 12, 488] căutarea în listele lungi de articole */
-import { ecranRip, scrieSincron, cerereSincrona } from "./rip_ecran.js?v=ed43bf55cb";
+import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=9f99a0ce5a";   // [lotul 13, 543] seria chitanțelor pe loc
+import { cautaInLista } from "./emitere_ecran.js?v=7ae0df0ec7";   /* [lotul 12, 488] căutarea în listele lungi de articole */
+import { ecranRip, scrieSincron, cerereSincrona } from "./rip_ecran.js?v=5229872713";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza, legaturiNote } from "./coada_trimite.js?v=e98a682cd6";  /* [C11, 07.10.2026] bilanțul prin coadă */
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=d4f930f16e";
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=8c77d2f3b0";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F5, funcția 502]
 import { ecranAudit } from "./audit_ecran.js?v=20a71c72ce";   // [17.5-Z14, AC378]
 import { listaRapoarteHtml, legaListaRapoarte } from "./rapoarte_firma.js?v=76e6470f33";   // [17.5-K62, AC609] «Rapoarte» din fereastra firmei
@@ -81,13 +81,13 @@ import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] �
 import { ecranBorderou } from "./borderou_ecran.js?v=49b400e0ca";   /* [lotul 11, 450 / pct.23] borderoul de achiziție, lângă NIR */
 import { ecranEtransport } from "./etransport_ecran.js?v=30e8ce6cad";
 import { cnpCorect } from "./tari_partener.js?v=e18eadcd15";   // [17.5-Z1] CNP-ul, regula unică
-import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=49f6a6765c";  // [p96_import_firma] + [Q4] import in masa
+import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=0a8db57ea2";  // [p96_import_firma] + [Q4] import in masa
 import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
-import { declaratiiPerFirma } from "./declaratii.js?v=3fc2580399";  // [decl_firma_v1]
+import { declaratiiPerFirma } from "./declaratii.js?v=97baf6eb89";  // [decl_firma_v1]
 import { CULORI as CULORI_VERDICT, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=99bb618f90";  // renderer unic verdict control fiscal (DS cap.20)
-import { randeazaProduse } from "./produse_ecran.js?v=cf782841f6";  // [produse_firma_v1]
+import { randeazaProduse } from "./produse_ecran.js?v=48c28d3dc2";  // [produse_firma_v1]
 import { ecranMagazin } from "./woo_ecran.js?v=32953b7ad4";  // [wc_extras_v1]
-import { randeazaDateFirma } from "./date_firma.js?v=5fe009f2bf";  // [date_firma_v1]
+import { randeazaDateFirma } from "./date_firma.js?v=de3cdffa1f";  // [date_firma_v1]
 import { ecranMijloace } from "./mijloace_ecran.js?v=8b9b2c9095";  // [ecran_mf_v1]
 import { ecranReevaluareValuta } from "./reevaluare_ecran.js?v=329618edb5";  // [lotul 10, 429]
 import { ecranCompensari } from "./compensari_ecran.js?v=d670c895e6";  // [lotul 10, 428 — decizia Costin „Construiesc acum”]
@@ -723,7 +723,7 @@ function meniuFirma(corp, nav, t) {
       icon: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>', activ: true },
     // [17.5-K62, AC609] «Rapoarte comerciale», mutat în grupul „Rapoarte și consultanță”, cu lista celor 11 rapoarte ale contabilului (`rapoarte_firma.js`):
     // [17.5-K63] titlul ferestrei rămâne «Rapoarte comerciale» (cadru.js::EXPORT_PDF, harta barei de jos: «Descarcă PDF» e acțiunea ferestrei)
-    { cheie: "rapoarte", regim: "ambele", grup: "rapoarte", titlu: "Rapoarte comerciale", desc: "Vânzări pe partener, încasări, fișă client; balanța, jurnalele, fișele, scadențarul, stocurile, salariile, mijloacele fixe, cu Excel și PDF",  // rap_com_v1
+    { cheie: "rapoarte", regim: "ambele", grup: "rapoarte", titlu: "Rapoarte", desc: "Balanță, fișa contului, registru jurnal, Cartea mare, jurnale de vânzări și cumpărări, fișă partener, scadențar, stocuri, salarii și mijloace fixe. Rapoarte comerciale: vânzări pe partener și încasări.",  // rap_com_v1
       ...CULORI_CARD.violet,
       icon: '<path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/>', activ: true },
     // [17.5-K62, AC609] «Hotărâri AGA» al firmei: distribuirea dividendelor din Decontări asociați (aceeași funcție ca lista cabinetului, F275)
@@ -1862,15 +1862,28 @@ function dinCeSeCalculeaza(s) {
 // lunii, într-o frază: aceeași în statul de plată (rândul desfășurat) și în fereastra salariatului
 function desfasurareBrut(s) {
   const z = s.zile_active != null && s.zile_lucratoare_luna ? `; zile active în contract: ${s.zile_active} din ${cate(s.zile_lucratoare_luna, "zi lucrătoare", "zile lucrătoare")}` : "";
+  const detalii = [[s.cm_brut_ang, "CM suportat de angajator"], [s.cm_brut_declarat, "CM declarat"],
+    [s.cm_retineri, "Rețineri CM"], [s.retinut_tichete, "Rețineri pentru tichete"]]
+    .filter(([v]) => Number(v) !== 0 && v != null).map(([v, nume]) => nume + ": " + bani(v) + " lei");
+  if (s.cadou_taxabil) detalii.push("Cadou taxabil");
+  if (s.vacanta_peste_plafon) detalii.push("Vouchere de vacanță peste plafon");
+  if (s.tichete_zile) detalii.push("Zile cu tichete: " + s.tichete_zile);
+  if (s.pontaj?.cm_fara_certificat) detalii.push("Concediu medical fără certificat în pontaj");
   return `Brut contractual (de încadrare): ${bani(s.brut_contractual || 0)} lei${z}; brutul lunii: ${bani(s.brut || 0)} lei`
     + (Number(s.elemente_variabile) > 0 ? `, din care elemente variabile ${bani(s.elemente_variabile)} lei` : "")
-    + (Number(s.exces_diurna) > 0 ? `, din care excedentul de diurnă ${bani(s.exces_diurna)} lei` : "") + ".";
+    + (Number(s.exces_diurna) > 0 ? `, din care excedentul de diurnă ${bani(s.exces_diurna)} lei` : "") + "." + (detalii.length ? " " + detalii.join(" · ") : "");
 }
 
 // [17.5-G1, AC672] Statul de plată ca DOCUMENT (Codul muncii art. 168): emiterea îngheață cifrele fiecărui salariat (exemplarul 1, cu amprentă),
 // o schimbare ulterioară a datelor de calcul apare ca diferență față de recalculul de acum, iar corecția — numai cu motiv scris — emite un
 // exemplar nou care îl referă pe cel inițial (primul rămâne neatins). Fereastra doar citește (`GET …/stat-plata/emis`); scriu numai „Emite
 // statul” și corecția. Contabilizarea notei de salarii („Contabilizează statul”) e alt act.
+function sumeStatEmis(rand) {
+  return rand && rand.brut != null && rand.net != null ? `brut ${bani(rand.brut)} · net ${bani(rand.net)}` : "indisponibil";
+}
+function sumeStatEmisLei(rand) {
+  return rand && rand.brut != null && rand.net != null ? `brut ${bani(rand.brut)} lei, net ${bani(rand.net)} lei` : "sume indisponibile";
+}
 async function ecranStatEmis(corp, nav, t, an, luna, stat) {
   corp.innerHTML = `<p class="ecran-nota">Se citesc exemplarele emise…</p>`;
   let r;
@@ -1890,17 +1903,19 @@ async function ecranStatEmis(corp, nav, t, an, luna, stat) {
     return { text: c.fel === "lipsa_din_recalcul" ? "lipsește din recalcul" : "diferă de recalculul de acum", ton: "eroare" };
   };
   const ids = [...new Set(exemplare.map((x) => Number(x.salariat_id)))];
-  const randuri = ids.map((sid) => {
-    const u = ultim(sid);
+  const recalcul = (sid) => (stat || []).find((x) => Number(x.id) === Number(sid));
+  const randuri = exemplare.map((u) => {
+    const sid = Number(u.salariat_id);
+    const curent = u.id === ultim(sid).id;
     const c = diferenta(sid);
     const ref = u.corectie_la ? ` (corecție la exemplarul ${(exemplare.find((x) => x.id === u.corectie_la) || {}).exemplar || u.corectie_la})` : "";
-    return { atribute: { "data-sid": sid }, stare: stare(sid),
-      celule: [numeSal(sid), `${u.exemplar}${ref}`, u.emis_la ? dataRo(u.emis_la, "cu_ora") : "", String(u.amprenta || "").slice(0, 12)],
+    return { atribute: { "data-sid": sid }, stare: curent ? stare(sid) : {text:"exemplar anterior", ton:"info"},
+      celule: [numeSal(sid), `${u.exemplar}${ref}`, u.emis_la ? dataRo(u.emis_la, "cu_ora") : "", sumeStatEmis(u.date), sumeStatEmis(recalcul(sid)), u.motiv || "—"],
       // același buton pe fiecare rând; cel fără ce corecta stă inactiv, cu motivul (DS cap.1, 675)
-      actiuniHtml: `<button type="button" class="buton-secundar buton-xs" data-corectie="${sid}" data-fara-actiune="deschide corecția: motivul se scrie acolo, iar exemplarul nou îl emite butonul ferestrei"${
+      actiuniHtml: `<button type="button" class="buton-secundar buton-xs" data-actiune="GET /tenants/{tenant_id}/fluturas/{salariat_id}" data-exemplar-pdf="${Number(u.id)}" data-salariat="${sid}">Deschide PDF pentru tipărire</button>` + (!curent ? "" : `<button type="button" class="buton-secundar buton-xs" data-corectie="${sid}" data-fara-actiune="deschide corecția: motivul se scrie acolo, iar exemplarul nou îl emite butonul ferestrei"${
         !c ? atributeInactiv("Exemplarul emis coincide cu recalculul de acum: nu e nimic de corectat.")
           : (c.asumata ? atributeInactiv(`Diferența e deja asumată: ${c.motiv || ""}`)
-            : (c.fel !== "cifre_diferite" ? atributeInactiv("Salariatul nu mai apare în recalculul lunii: corecția de sume nu se aplică.") : ""))}>Corectează</button>` };
+            : (c.fel !== "cifre_diferite" ? atributeInactiv("Salariatul nu mai apare în recalculul lunii: corecția de sume nu se aplică.") : ""))}>Corectează</button>`) };
   });
   const motivEmite = !(stat || []).length ? "Statul lunii nu are salariați." : (!faraExemplar.length ? "Toți salariații au exemplar emis pe luna asta; o schimbare ulterioară se corectează pe rândul salariatului, cu motiv." : "");
   corp.innerHTML = `
@@ -1908,7 +1923,7 @@ async function ecranStatEmis(corp, nav, t, an, luna, stat) {
     <p class="pf-intro">Emiterea îngheață cifrele fiecărui salariat într-un exemplar cu amprentă. Contabilizarea notei de salarii („Contabilizează statul”) e un act separat. Dacă datele de calcul se schimbă după emitere, rândul arată diferența; corecția, cu motiv scris, emite un exemplar nou care îl referă pe cel inițial, iar primul rămâne neschimbat.</p>
     ${rezumatHtml({ ton: contradictii.some((c) => !c.asumata) ? "eroare" : "info", intreg: true,
       text: `${cate(ids.length, "salariat cu exemplar emis", "salariați cu exemplar emis")}; ${cate(faraExemplar.length, "salariat fără exemplar", "salariați fără exemplar")}; ${cate(contradictii.filter((c) => !c.asumata).length, "diferență nemotivată", "diferențe nemotivate")} față de recalculul de acum.` })}
-    <div id="se-tabel">${ids.length ? tabelDSHtml({ coloane: [{ titlu: "Salariat" }, { titlu: "Exemplar" }, { titlu: "Emis la" }, { titlu: "Amprentă" }, { titlu: "Stare", tip: "stare" }, { titlu: "Acțiuni", tip: "actiuni" }], randuri })
+    <div id="se-tabel">${ids.length ? tabelDSHtml({ coloane: [{ titlu: "Salariat" }, { titlu: "Exemplar" }, { titlu: "Emis la" }, { titlu: "Emis, lei" }, { titlu: "Recalcul, lei" }, { titlu: "Motiv" }, { titlu: "Stare", tip: "stare" }, { titlu: "Acțiuni", tip: "actiuni" }], randuri })
       : `<p class="ds-tabel-gol">Niciun exemplar emis pe ${_lunaTxt(an, luna)}.</p>`}</div>
     ${baraActiune(`<button class="buton-primar" id="se-emite" data-actiune="POST /tenants/{tenant_id}/stat-plata/emite"${motivEmite ? atributeInactiv(motivEmite) : ""}>Emite statul de plată (${cate(faraExemplar.length, "salariat", "salariați")})</button>`, "se-msg")}`;
   corp.querySelector("#se-emite").addEventListener("click", async (ev) => {
@@ -1920,19 +1935,24 @@ async function ecranStatEmis(corp, nav, t, an, luna, stat) {
       arataMesaj(corp.querySelector("#se-msg"), `Statul de plată ${_lunaTxt(an, luna)} e emis: ${cate(rez.emise, "exemplar nou", "exemplare noi")}, ${cate(rez.total, "exemplar", "exemplare")} în total.`, "ok");
     } catch (e) { b.disabled = false; arataMesaj(corp.querySelector("#se-msg"), (e && (e.mesaj || e.message)) || "Statul nu s-a putut emite.", "eroare"); }
   });
+  corp.querySelectorAll("[data-exemplar-pdf]").forEach((b) => b.addEventListener("click", async () => {
+    try {
+      await deschide(`/tenants/${t.id}/fluturas/${b.dataset.salariat}?an=${an}&luna=${luna}&exemplar_id=${b.dataset.exemplarPdf}`);
+    } catch (e) { arataMesaj(corp.querySelector("#se-msg"), e.mesaj || "Exemplarul nu s-a putut deschide.", "eroare"); }
+  }));
   corp.querySelectorAll("[data-corectie]").forEach((b) => b.addEventListener("click", () => {
     const sid = Number(b.dataset.corectie);
-    nav.deschide("Corecția statului · " + numeSal(sid), (c2) => formularCorectieStat(c2, nav, t, an, luna, ultim(sid), numeSal(sid),
+    nav.deschide("Corecția statului · " + numeSal(sid), (c2) => formularCorectieStat(c2, nav, t, an, luna, ultim(sid), numeSal(sid), recalcul(sid),
       (mesaj) => { nav.inapoi(); ecranStatEmis(corp, nav, t, an, luna, stat).then(() => arataMesaj(corp.querySelector("#se-msg"), mesaj, "ok")); }), { lat: "tabel" });
   }));
 }
 
 // [17.5-G1, AC672] Corecția unui exemplar emis: motivul e obligatoriu (fără el nu pleacă nicio cerere și serverul refuză), iar alegerea e
 // între exemplarul nou (corecția) și păstrarea celui emis, cu diferența asumată — amândouă scrise cu motivul, cine și când
-function formularCorectieStat(corp, nav, t, an, luna, ex, nume, dupa) {
+function formularCorectieStat(corp, nav, t, an, luna, ex, nume, recalcul, dupa) {
   corp.innerHTML = `
     <h2 class="pf-titlu">Corecția statului de plată</h2>
-    <p class="pf-intro">${esc(nume)} · ${_lunaTxt(an, luna)}. Exemplarul ${ex.exemplar} (emis ${ex.emis_la ? dataRo(ex.emis_la, "cu_ora") : ""}, amprenta ${esc(String(ex.amprenta || "").slice(0, 12))}) diferă de recalculul de acum. Corecția emite exemplarul ${ex.exemplar + 1}, care îl referă pe acesta; exemplarul ${ex.exemplar} rămâne neschimbat.</p>
+    <p class="pf-intro">${esc(nume)} · ${_lunaTxt(an, luna)}. Exemplarul ${ex.exemplar} (emis ${ex.emis_la ? dataRo(ex.emis_la, "cu_ora") : ""}, amprenta ${esc(String(ex.amprenta || "").slice(0, 12))}) are ${esc(sumeStatEmisLei(ex.date))}. Recalculul de acum: ${esc(sumeStatEmisLei(recalcul))}. Corecția emite exemplarul ${ex.exemplar + 1}, care îl referă pe acesta; exemplarul ${ex.exemplar} rămâne neschimbat.</p>
     <label class="camp"><span class="camp-eticheta">Motivul corecției<span class="oblig">*</span></span>
       <textarea id="sc-motiv" class="camp-input" rows="3" aria-label="Motivul corecției"></textarea></label>
     <p><button class="buton-secundar" id="sc-asuma" data-actiune="POST /tenants/{tenant_id}/stat-plata/motiv">Păstrează exemplarul emis (asumă diferența)</button></p>
@@ -4120,6 +4140,7 @@ async function ecranRegistruInventar(corp, nav, t) {
       corp.querySelector("#ri-element").value = p.element;
       corp.querySelector("#ri-valoare_contabila").value = p.valoare_contabila;
       // coloana 4 se lasa goala INTENTIONAT — vezi comentariul de deasupra ecranului
+      verificaRand();
       focusFaraSalt(corp.querySelector("#ri-valoare_inventar"));
     }));
 
@@ -4139,6 +4160,13 @@ async function ecranRegistruInventar(corp, nav, t) {
     ["#ri-valoare_contabila", "#ri-valoare_inventar"].forEach((s) =>
       corp.querySelector(s).addEventListener("input", arataDif));
 
+    const verificaRand = urmaresteCompletarea(corp.querySelector("#zona-ri"), corp.querySelector("#ri-adauga"), () => {
+      const val = (k) => corp.querySelector("#ri-" + k).value.trim();
+      const lipsuri = ["cont", "element", "valoare_contabila", "valoare_inventar"].filter(k => !val(k));
+      if (val("valoare_contabila") && val("valoare_inventar") && Number(val("valoare_contabila")) !== Number(val("valoare_inventar")) && !val("cauza"))
+        lipsuri.push("cauza");
+      return lipsuri.map(k => ETICHETE[k]);
+    });
     corp.querySelector("#ri-adauga").addEventListener("click", async () => {
       const corpJson = { exercitiu: exercitiu, momentul: momentul };
       ["cont", "element", "gestiune", "valoare_contabila", "valoare_inventar", "cauza",
@@ -4263,6 +4291,8 @@ async function ecranRegistre321(corp, nav, t) {
       d.temei_completitudine ? { id: "cuprins", ton: "info", text: "Ce cuprinde registrul ales", titlu: "Ce cuprinde registrul ales",
         deschide: (c) => { c.innerHTML = `<h2 class="pf-titlu">Ce cuprinde registrul ales</h2><p class="pf-intro">${esc(d.temei_completitudine)}</p>`; } } : null], nav);
     corp.querySelector("#r3-fel").addEventListener("change", (e) => { fel = e.target.value; deseneaza(); });
+    urmaresteCompletarea(corp.querySelector("#zona-r3"), corp.querySelector("#r3-adauga"), () =>
+      cerute.filter(k => !corp.querySelector("#r3-" + k).value.trim()).map(k => ETICHETE[k] || k));
     corp.querySelector("#r3-adauga").addEventListener("click", async () => {
       const corpJson = {};
       coloane.forEach((c) => {
@@ -4412,7 +4442,11 @@ async function ecranBilant(corp, nav, t) {
     const cheiaAleasa = () => `${parseInt(corp.querySelector("#bl-an").value, 10)}|${tip()}`;
     const legaTip = () => {
       const motiv = !tip() ? "" : (stareaPrec.cheie !== cheiaAleasa() ? "Se citește coloana „An precedent”…" : stareaPrec.motiv);
-      actiuniTip.forEach((b) => { b.disabled = !tip() || !!motiv; });
+      actiuniTip.forEach((b) => {
+        b.disabled = !tip() || !!motiv;
+        if (motiv) b.setAttribute("aria-describedby", "bl-actiuni-motiv");
+        else b.removeAttribute("aria-describedby");
+      });
       motivActiuni.textContent = motiv;
     };
     corp.querySelector("#bl-tip").addEventListener("change", legaTip);
@@ -6036,8 +6070,9 @@ async function ecranBanca(corp, nav, t) {
       const k = esc(String(l.id)), docs = stareBk.documente || [];
       return clar + `<p class="pf-frand-sub"><button type="button" class="buton-secundar" data-doc-ulterior="${k}" aria-expanded="false" data-fara-actiune="deschide alegerea documentului; confirmarea poartă acțiunea">Document justificativ adus ulterior</button></p>
       <div class="bk-doc-ulterior-zona" id="bk-du-${k}" hidden>
-        <p class="pf-frand-sub"><label for="bk-du-doc-${k}">Document justificativ</label> <select id="bk-du-doc-${k}" class="camp-input bk-du-doc">${ALEGE}${docs.map((d) =>
+        <p class="pf-frand-sub"><label for="bk-du-doc-${k}">Document justificativ</label> <select id="bk-du-doc-${k}" class="camp-input bk-du-doc" aria-describedby="bk-du-ajutor-${k}">${ALEGE}${docs.map((d) =>
           `<option value="${d.factura_id}">Factură ${esc(d.numar)} · ${esc(d.furnizor)} · ${esc(dataRo(d.data))} · ${bani(d.total)} lei</option>`).join("")}</select></p>
+        <p class="camp-ajutor" id="bk-du-ajutor-${k}">Lista arată facturile primite cu nota validată. Dacă factura lipsește, validează-i nota în Jurnal, apoi revino aici.</p>
         <p class="pf-frand-sub"><label for="bk-du-motiv-${k}">Motivul corecției</label> <input id="bk-du-motiv-${k}" class="camp-input bk-du-motiv" size="40" placeholder="de exemplu: titularul a adus factura"></p>
         <p class="pf-frand-sub">Se scriu, ca ciorne: stornarea notei ${esc(al.fara_document.eticheta || "")} și nota 401 = 542 pe furnizorul facturii; nota inițială rămâne neschimbată, iar plata iese de la cheltuielile nedeductibile.</p>
         <p class="pf-frand-sub">${butonRand("buton-secundar", `data-doc-ulterior-confirma="${l.id}" data-actiune="POST /tenants/{tenant_id}/banca/reconciliere/{linie_id}/corecteaza"`, "Confirmă corecția documentată", null)}</p>
@@ -6659,7 +6694,7 @@ async function ecranScoateFirma(corp, nav, t) {
                     <div id="sf-corp"></div><div id="sf-mesaj"></div>`;
   const zonaM = corp.querySelector("#sf-mesaj");
   let p;
-  try { p = await api.get(`/tenants/${t.id}/scoatere`); }
+  try { p = await api.get(`/tenants/${t.id}/scoatere?ecran=true`); }
   catch (e) {
     arataMesaj(corp.querySelector("#sf-stare"),
                e.mesaj || e.message || "Nu s-a putut verifica firma.", "eroare");
@@ -6681,6 +6716,10 @@ async function ecranScoateFirma(corp, nav, t) {
     ${verificate.some((v) => !v.baza) ? `<li id="sf-verificari-rest">Verificate și: ${esc(randVerificari(verificate.filter((v) => !v.baza)))}.</li>` : ""}
     ${(p.curatare || []).length ? `<li id="sf-curatare">La scoatere se curăță, odată cu firma: ${esc(p.curatare.join(", "))}.</li>` : ""}</ul>`;
 
+  const urme = Object.entries(p.urme_de_pastrat || {});
+  const descriereUrme = urme.length ? `<p id="sf-urme">Urme păstrate: ${urme.map(([fel,n]) =>
+    esc((fel === "urme_portal" ? "acces în portal" : fel === "schimbari_email" ? "schimbări de email" : fel) + " · " + n)).join(", ")}.
+    După scoatere le găsești în „Firme scoase”.</p>` : "";
   if (p.se_poate_sterge) {
     // [R50 (c)] Ce dispare, numărat înainte de apăsare. O ștergere care spune doar „se șterge
     // tot" nu se poate confrunta cu nimic după.
@@ -6712,19 +6751,10 @@ async function ecranScoateFirma(corp, nav, t) {
           plată. Se poate scoate cu totul. <strong>Ștergerea nu se poate întoarce</strong> — datele
           firmei dispar cu totul din aplicație, iar backupul off-site nu se poate șterge selectiv.</div>
       </div>
-      ${verificariHtml}
+      ${verificariHtml}${descriereUrme}
       ${ceDispare}
       ${ceCuClientii}
       ${ceCuAsistentii}
-      ${(() => {
-        const u = p.urme_de_pastrat || {};
-        const n = Object.values(u).reduce((a, b) => a + b, 0);
-        return n
-          ? `<p class="ecran-nota" style="margin:10px 0 0">Se <strong>păstrează</strong> ${cate(n, "urmă", "urme")}
-               de portal (cine a primit acces, ce adresă s-a schimbat și când). Le găsești după
-               ștergere sub „Firme scoase".</p>`
-          : "";
-      })()}
       <div class="camp" style="margin:14px 0">
         <label class="camp-eticheta" for="sf-cui">Scrie CUI-ul firmei ca să confirmi</label>
         <input class="camp-input" id="sf-cui" autocomplete="off" placeholder="${esc(String(p.cui || ""))}">
@@ -6752,7 +6782,7 @@ async function ecranScoateFirma(corp, nav, t) {
     });
     const inp = zona.querySelector("#sf-cui"), btn = zona.querySelector("#sf-sterge");
     inp.addEventListener("input", () => {
-      btn.disabled = inp.value.trim() !== String(p.cui || "").trim();
+      btn.disabled = inp.value.trim() !== String(p.confirmare_ceruta || p.cui || "").trim();
     });
     btn.addEventListener("click", async () => {
       btn.disabled = true; btn.textContent = "Se scoate…";
@@ -6790,7 +6820,7 @@ async function ecranScoateFirma(corp, nav, t) {
         <ul style="margin:8px 0 0 18px">${motive.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
       </div>
     </div>
-    ${verificariHtml}
+    ${verificariHtml}${descriereUrme}
     <p class="ecran-nota" style="margin:14px 0">O poți <strong>dezactiva</strong> — act
        <strong>reversibil</strong>: iese din portofoliul de lucru, documentele rămân neatinse, iar
        de sub „Firme dezactivate" o aduci înapoi oricând, în starea de dinainte.</p>
@@ -9876,7 +9906,7 @@ async function ecranContracte(corp, nav, t) {
     const chips = Object.entries(marcaje).map(([k, v]) =>
       `<code style="padding:2px 6px;margin:0 4px 4px 0;display:inline-block" title="${esc(v)}">{{${k}}}</code>`).join("");
     corp.innerHTML = `
-      <h2 class="pf-titlu">${sablon ? "Editează șablon" : "Șablon nou"}</h2>
+      <h2 class="pf-titlu">${sablon ? "Editează șablon" : "Șablon nou"} ${semnAjutor("F147")}</h2>
       <div class="camp" style="margin-bottom:8px">
         <label for="c-nume" class="camp-eticheta">Nume <span class="oblig">*</span></label>
         <input type="text" class="camp-input" id="c-nume" style="max-width:360px" value="${sablon ? esc(sablon.nume) : ""}" autocomplete="off">

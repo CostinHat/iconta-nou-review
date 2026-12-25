@@ -120,9 +120,13 @@ def sincronizeaza(schema):
     from core import cote_tva, uc_comun as _uc
     with db.get_conn(schema) as conn:
         platitor = _uc._platitor_tva_firma(conn)
-        de_intrebat = [d for _c in lista_c if not reconciliaza(_c)
-                       for d in facturi_api.intrebari_model(conn, comanda_in_factura(_c)["linii"], platitor)]
-    raspunsuri_ai = cote_tva.intreaba(de_intrebat, platitor)
+        de_intrebat = [(str(_c.get("id") or _c.get("number") or ""), facturi_api.intrebari_model(conn, comanda_in_factura(_c)["linii"], platitor))
+                        for _c in lista_c if not reconciliaza(_c)]
+    from core import consum_ai
+    raspunsuri_ai = {}
+    for document, intrebari in de_intrebat:
+        with consum_ai.lucrare(schema, "comanda_magazin", document):
+            cote_tva.intreaba(intrebari, platitor, raspunsuri=raspunsuri_ai)
     # ── FAZA 2: tranzactie scurta, cu REVALIDARE ────────────────────────────────────────
     importate, sarite = [], 0
     # [368] începutul scrierii, pe același ceas și cu aceeași marjă ca middleware-ul (`main._autor_si_note_in_coada`)

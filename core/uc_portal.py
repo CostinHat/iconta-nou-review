@@ -719,7 +719,10 @@ def portal_bon(fisiere, tenant_id, ctx):
               "orientare = cate grade trebuie rotita PRIMA imagine in sens orar ca textul sa fie drept: 0, 90, 180 sau 270. "
               "Daca un camp nu se vede, pune null.")
     try:
-        text = ai_client.citeste_imagini(imagini, prompt)
+        from core import consum_ai
+        from hashlib import sha256
+        with consum_ai.lucrare(t["id"], "document_portal", tuple(sha256(b).hexdigest() for b, _ in imagini)):
+            text = ai_client.citeste_imagini(imagini, prompt)
         text = text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
         date = _json.loads(text)
     except Exception:

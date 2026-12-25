@@ -247,7 +247,7 @@ def date_poveste(conn_schema, conn_public, tenant_id, an, luna, schema):
         return {"rezumat": rz, "restante": None}
     from core import control_fiscal_api as _cf
     ev = _cf.evalueaza_firma(conn_schema, conn_public, tenant_id, schema)
-    return {"rezumat": rz, "restante": _restante_desc(ev.get("lipsa"))}
+    return {"tenant_id": tenant_id, "rezumat": rz, "restante": _restante_desc(ev.get("lipsa"))}
 
 
 def genereaza_poveste(date, an, luna):
@@ -259,12 +259,14 @@ def genereaza_poveste(date, an, luna):
     # arată) — aprobarea nu se blochează: textul aprobat e al contabilului (CLAUDE.md §8, DECIZII 05.10.2026)
     abateri = None
     try:
-        for _incercare in range(2):
-            text = text_simplu(ai_client.genereaza_text(_prompt_poveste(rz, an, luna, restante_desc, corectie=abateri),
-                                                         max_tokens=900))
-            abateri = abateri_termeni(text, rz)
-            if not abateri:
-                break
+        from core import consum_ai
+        with consum_ai.lucrare(date.get("tenant_id"), "pachet_lunar", f"{an}-{luna}"):
+            for _incercare in range(2):
+                text = text_simplu(ai_client.genereaza_text(_prompt_poveste(rz, an, luna, restante_desc, corectie=abateri),
+                                                             max_tokens=900))
+                abateri = abateri_termeni(text, rz)
+                if not abateri:
+                    break
     except Exception as e:
         return {"ok": False, "cod": "AI_EROARE", "mesaj": str(e), "rezumat": rz}
     text, scoase = scoate_afirmatii_fara_sursa(text, rz)   # [deficiențele 32 + 33] ce nu se sprijină pe pachet nu ajunge în editor

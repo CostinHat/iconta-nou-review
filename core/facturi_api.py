@@ -992,6 +992,9 @@ def _cu_stare_contare(cur, facturi):
 # ============================================================
 #  DETALII — DB
 # ============================================================
+_MOTIV_IMPORT_XML = "Factura primită este importată din XML. Documentul furnizorului se păstrează."
+
+
 def _motiv_legatura_la_stergere(cur, factura_id):
     """AC783. Servește același motiv fișei facturii și ștergerii în tranzacție."""
     cur.execute("""
@@ -1063,6 +1066,14 @@ def detalii_factura(conn, factura_id):
         if f.pop("sursa_externa", None) == "portal_client_marfa":
             f["iesiri_marfa_portal"] = _rf.numar_iesiri_factura(cur, factura_id)
         f["motiv_legatura_stergere"] = _motiv_legatura_la_stergere(cur, factura_id)
+        if f["directie"] == "primita" and not f["motiv_legatura_stergere"]:
+            cur.execute("SELECT EXISTS (SELECT 1 FROM efactura_primite WHERE factura_id=f.id) AS spv, "
+                        "NULLIF(f.xml, '') IS NOT NULL AS importata FROM facturi f WHERE f.id=%s", (factura_id,))
+            sursa = cur.fetchone()
+            if sursa["spv"]:
+                f["motiv_legatura_stergere"] = "Factura primită din SPV se păstrează împreună cu mesajul ANAF."
+            elif sursa["importata"]:
+                f["motiv_legatura_stergere"] = _MOTIV_IMPORT_XML
         _cu_total_de_plata([f])   # [lotul 13, 546]
         # [deficiența 306] detaliul arată categoria de TVA a liniei cu 0% (eticheta ei), nu numai „0%”; codul și adresa clientului ca pe PDF
         from core import categorii_tva as _ct, factura_pdf as _fp
@@ -1170,7 +1181,7 @@ def sterge_factura(conn, factura_id):
     from core import contare_facturi as _cf, nomenclator_status_factura as _nsf_sp
     with _cf.cursor_dict(conn) as cur:
         # [lotul 12, 252] factura deschisă preluată se schimbă numai prin reimportul soldurilor pe parteneri (totalul ei e al partenerului)
-        cur.execute("SELECT tip FROM facturi WHERE id = %s FOR UPDATE", (factura_id,))
+        cur.execute("SELECT tip, directie, NULLIF(xml, '') IS NOT NULL AS importata FROM facturi WHERE id = %s FOR UPDATE", (factura_id,))
         _t = cur.fetchone()
         if _t and _nsf_sp.e_sold_preluat(_t["tip"]):
             raise _cf.RefuzContare("SOLD_PRELUAT", _nsf_sp.MESAJ_SOLD_PRELUAT)
@@ -1233,6 +1244,8 @@ def sterge_factura(conn, factura_id):
             "Factura a venit din SPV (mesajul ANAF %s) și nu se șterge: e documentul furnizorului, păstrat așa cum a fost "
             "primit." % prim["id_mesaj_anaf"],
             detalii={"id_mesaj_anaf": prim["id_mesaj_anaf"], "iesire": "fara_stergere"})
+    if _t and _t["directie"] == "primita" and _t["importata"]:
+        raise _cf.RefuzContare("IMPORT_XML", _MOTIV_IMPORT_XML)
     if primita_ciorna:
         return _sterge_primita_cu_notele_ciorna(conn, factura_id, legate, stoc_primita, _fp_)
     if not n and legate:

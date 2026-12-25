@@ -314,7 +314,7 @@ def ruleaza():
                 comp_rutei |= campuri
         sigur, candidat, generice, prin_container, prin_comp = clasifica(
             chei, src, tot_js, compuse=comp_rutei)
-        rez.append({"fisier": fisier, "url": concret, "chei": len(chei),
+        rez.append({"fisier": fisier, "ruta": url, "url": concret, "chei": len(chei),
                     "tacut_sigur": sigur, "tacut_in_ecran": candidat,
                     "randat_prin_container": prin_container,
                     "randat_prin_compozitie": prin_comp, "generice": len(generice)})
@@ -444,7 +444,26 @@ def tipar(d):
             print("  %s:%d  %s   (%s)" % (f, li, u[:52], m))
 
 
+def compara_cu_reper(rezultate, reper):
+    """Un câmp dispărut în alt ecran nu compensează unul nou. O rută absentă nu a trecut."""
+    vazute = set()
+    noi = []
+    for r in rezultate:
+        cheie = r["fisier"] + "|" + r["ruta"]
+        vazute.add(cheie)
+        noi.extend((cheie, c) for c in sorted(set(r["tacut_sigur"]) - set(reper.get(cheie, []))))
+    return {"campuri_noi": noi, "perechi_nemasurate": sorted(set(reper) - vazute)}
+
+
 if __name__ == "__main__":
+    if "--verifica-inventar" in sys.argv:
+        from pathlib import Path
+        reper = json.loads((Path(RAD) / "docs/dovezi/17_5_Z5/reper_r97.json").read_text())
+        fisier = sys.argv[sys.argv.index("--verifica-inventar")+1]
+        date = json.loads(Path(fisier).read_text())
+        diferente = compara_cu_reper(date["rezultate"] if isinstance(date, dict) else date, reper)
+        print(json.dumps(diferente, ensure_ascii=False))
+        sys.exit(int(any(diferente.values())))
     _d = ruleaza()
     tipar(_d)
     if "--json" in sys.argv:

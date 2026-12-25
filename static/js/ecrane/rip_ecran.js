@@ -200,6 +200,7 @@ export async function ecranRip(corp, nav, t, opt = {}) {
           <div class="pf-frand-nume">Registru-inventar \u00b7 ${dataRo(d.data_referinta)}</div>
           <div class="pf-frand-sub">Bancă (contul curent): <b>${bani(d.banca)}</b> lei
           <br>Casă (numerar): <b>${bani(d.casa)}</b> lei
+          <br>Total disponibil în bancă și casă: <b>${bani(d.disponibilitati)}</b> lei
           <br>Creanțe (facturi emise neîncasate la dată): <b>${bani(d.total_creante)}</b> lei${(d.creante || []).map(doc).join("")}
           <br>Datorii (facturi primite neplătite la dată): <b>${bani(d.total_datorii)}</b> lei${(d.datorii || []).map(doc).join("")}
           <br>Mijloace fixe (valoare rămasă): <b>${bani(d.total_mijloace_fixe)}</b> lei${mf}

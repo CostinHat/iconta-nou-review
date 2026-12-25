@@ -13,7 +13,7 @@ import { uitaFereastra, memoreazaFereastra, memoreazaCampul } from "./restaurare
 import { sesiune } from "./sesiune.js?v=6c87afbac5";
 import { api, esc, inchidereDialog, cate, ultimaCerere, dataRo, semnAjutor, semnAjutorGrup, confirmaCaseta } from "./api.js?v=3a4bdf5ed0";  // esc canonic (cap.10): strip-html data-lossy inlocuit
 import { deschideAnsamblu } from "./ecrane/ansamblu.js?v=26b7462a53";  // [bun_venit_v1] "?" general (ansamblu)
-import { baraDeJos } from "./cadru.js?v=a62e7ccf44";   // [15.1-E2, pct.3] bara de jos a ferestrei de lucru
+import { baraDeJos } from "./cadru.js?v=b8ffc81b32";   // [15.1-E2, pct.3] bara de jos a ferestrei de lucru
 import { puneCautarea, firmaInLucruDinLista } from "./cautare.js?v=7051ff225e";   // [lotul 13, 681] căutarea globală din antet (versiunea o pune `versioneaza_assets.py --scrie`)
 import * as _coaja from "./coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
 import * as _versiune from "./versiune.js?v=9a0ee2174b";      // [R129] anunta o publicare noua, fara sa intrerupa
@@ -130,12 +130,14 @@ export function creeazaNavigator(radacina, desktopRandator) {
   function leagaAlegerea(zona) {
     const buton = zona.querySelector("button[data-schimba-firma]");
     if (buton) buton.addEventListener("click", async () => {
-      const m = await import("./ecrane/firme.js?v=05f9f70c5c");
+      const m = await import("./ecrane/firme.js?v=bd9aaef5b6");
       m.alegeFirmaDinBara(nav);
     });
   }
 
+  let observaAntet;
   function randeazaDesktop() {
+    if (observaAntet) observaAntet.disconnect();
     radacina.innerHTML = "";
     const u = sesiune.user() || {};
     const ctx = contextBara(u);
@@ -224,7 +226,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
         // [17.5-Z7, AC802] fereastra firmei cere înregistrarea ei întreagă (regimul contabil decide cardurile): se ia din lista firmelor contului,
         // ca la căutare (`cautare.js::firmaInLucruDinLista`); numele, id-ul și CUI-ul din bară nu ajung
         if (redeschide) redeschide.addEventListener("click", async () => {
-          const [m, t] = await Promise.all([import("./ecrane/firme.js?v=05f9f70c5c"), firmaInLucruDinLista(nav)]);
+          const [m, t] = await Promise.all([import("./ecrane/firme.js?v=bd9aaef5b6"), firmaInLucruDinLista(nav)]);
           if (t) m.deschideFirma(t, nav);
         });
       }
@@ -251,6 +253,10 @@ export function creeazaNavigator(radacina, desktopRandator) {
     continut.className = "desktop-continut";
     ecran.appendChild(continut);
     radacina.appendChild(ecran);
+    const masoaraAntet = () => radacina.style.setProperty("--margine-firma-in-lucru", Math.max(0, antet.getBoundingClientRect().bottom) + "px");
+    observaAntet = new ResizeObserver(masoaraAntet);
+    observaAntet.observe(antet);
+    masoaraAntet();
 
     desktopRandator(continut, nav);
     _anunturiBanner(ecran);  /* anunturi_fe_v1 */
@@ -361,6 +367,11 @@ export function creeazaNavigator(radacina, desktopRandator) {
     e.preventDefault();
     _inchideActiva();
   });
+  // [17.5-Z5, AC932] fereastra firmei în lucru îi scrie deja numele și CUI-ul în antet: numele din bară nu mai urcă peste ea, iar fereastra își păstrează înălțimea
+  function _poartaFirmaInLucru() {
+    const f = stiva[stiva.length - 1].firma;
+    return Boolean(f) && f.id != null && String(f.id) === String(firmaInLucruId);
+  }
   function randeazaFerestre() {
     // [15.1, 673.2 / 446.2] o fereastră mică (nota, confirmarea) stă PESTE fereastra de dedesubt, care rămâne vizibilă și inertă: nu apare ecranul
     // cabinetului în spatele ei. Fereastra de dedesubt e overlay-ul ei deja desenat (nu se redesenează: nicio cerere, niciun efect)
@@ -375,7 +386,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
     radacina.classList.toggle("cu-ferestre", stiva.length > 0);
     // [17.5-Z7, AC802, C445] peste fereastra de lucru (cât ecranul), numele firmei în lucru din bară rămâne apăsabil: numai el urcă peste stratul
     // ferestrei (stil.css, `.firma-peste-fereastra`); peste o fereastră mică sau o notă (confirmări, dialoguri) nu urcă — dialogul își păstrează exclusivitatea
-    radacina.classList.toggle("firma-peste-fereastra", stiva.length > 0 && _latSus !== "mic" && _latSus !== "nota");
+    radacina.classList.toggle("firma-peste-fereastra", stiva.length > 0 && _latSus !== "mic" && _latSus !== "nota" && !_poartaFirmaInLucru());
     if (stiva.length === 0) return;
     const sus = stiva[stiva.length - 1];
     const pastrat = sus.pastrat && sus.pastrat.pentru === (sus.curent || sus.randator) ? sus.pastrat : null;
@@ -1150,7 +1161,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             if (!Number.isFinite(tid)) { console.warn("[clopot] link jurnal malformat:", n.link); return; }
             try {
               const { api } = await import("./api.js?v=3a4bdf5ed0");
-              const { ecranJurnal } = await import("./ecrane/firme.js?v=05f9f70c5c");
+              const { ecranJurnal } = await import("./ecrane/firme.js?v=bd9aaef5b6");
               const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tid);
               if (!t) { console.warn("[clopot] firma notificării nu e în lista ta:", tid); return; }
               window._navGlobal.acasa();

@@ -73,6 +73,7 @@ def test_fisa_scrisa_de_rute_ajunge_in_judetul_citit_de_declaratii(monkeypatch):
             cur.execute("INSERT INTO facturi (numar, data_emitere, directie, total, tva, tert_cui, tert_nume, status) "
                         "VALUES ('P2-FZ-1', '2026-09-10', 'primita', 121, 21, '14399840', 'DANTE SRL', 'primita') RETURNING id")
             fact = cur.fetchone()[0]
+            cur.execute("DELETE FROM furnizori")   # [17.5-Z5, AC912] factura dinaintea fișei automate
         assert _judet_si_oras_citite(f, fact) == (None, None)   # fără fișă: nimic de citit (generatorul refuză, cu ecranul fișei)
         r = uc_tenants.furnizor_creeaza(f["tid"], _corp(nume="DANTE SRL", cui="RO 14399840", oras="Cluj-Napoca", judet="CJ"), f["ctx"])
         fz = r.get("furnizor_id") or r.get("id")

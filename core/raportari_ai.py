@@ -93,8 +93,10 @@ def triaj(subiect, text):
     prompt = ("FUNCTIONALITATILE APLICATIEI (singura sursa de adevar):\n%s\n\n"
               "SESIZAREA:\nSubiect: %s\nText: %s" % (_baza_cunostinte(), subiect or "(fara)", text))
     try:
-        brut = ai_client.genereaza_text(prompt, sistem=SISTEM, max_tokens=700, temperatura=0.2,
-                                        model="claude-haiku-4-5")  # triaj = sarcina de clasificare+ghidaj: modelul rapid
+        from core import consum_ai
+        with consum_ai.lucrare(None, "triaj_suport"):
+            brut = ai_client.genereaza_text(prompt, sistem=SISTEM, max_tokens=700, temperatura=0.2,
+                                            model="claude-haiku-4-5")  # triaj = sarcina de clasificare+ghidaj: modelul rapid
         d = json.loads(brut.replace("```json", "").replace("```", "").strip())
         if d.get("decizie") == "raspund" and (d.get("raspuns") or "").strip():
             raspuns = ai_client.text_simplu(d["raspuns"].strip())   # [lot 06.10 pct.14]

@@ -56,7 +56,9 @@ def analizeaza(text):
     import json
     if not ai_client.disponibil():
         return []
-    r = ai_client.genereaza_text(PROMPT + text, max_tokens=1500, temperatura=0)
+    from core import consum_ai
+    with consum_ai.lucrare(None, "monitor_fiscal"):
+        r = ai_client.genereaza_text(PROMPT + text, max_tokens=1500, temperatura=0)
     try:
         curat = re.sub(r"```json|```", "", r or "").strip()
         d = json.loads(curat)
@@ -150,11 +152,28 @@ def grupeaza_propuneri(randuri):
     for k in chei:
         if k and k[0] != "url" and k[1]:
             cunoscute.setdefault((k[0], k[2], k[3]), set()).add(k[1])
-    grupuri, ordine = {}, []
-    for r, k in zip(randuri, chei):
-        if k and k[0] != "url" and not k[1]:
+    proceduri = {}
+    for i, (r, k) in enumerate(zip(randuri, chei)):
+        if not k or k[0] == "url":
+            continue
+        if not k[1]:
             em = cunoscute.get((k[0], k[2], k[3]), set())
             k = (k[0], next(iter(em)), k[2], k[3]) if len(em) == 1 else (k if not em else None)
+            chei[i] = k
+        if k:
+            for camp in ("titlu", "rezumat"):
+                titlu = " ".join((r.get(camp) or "").casefold().split()).rstrip(".")
+                m = re.search(r"\baprobarea procedurii (privind .+)$", titlu)
+                if m:
+                    proceduri.setdefault(m[1], set()).add(k)
+    grupuri, ordine = {}, []
+    for r, k in zip(randuri, chei):
+        titlu = " ".join((r.get("titlu") or "").casefold().split()).rstrip(".")
+        m = re.fullmatch(r"procedur[ăa] (privind .+)", titlu)
+        if m and (not k or k[0] == "url") and not acte_citate(r.get("rezumat")):
+            potriviri = proceduri.get(m[1], set())
+            if len(potriviri) == 1:
+                k = next(iter(potriviri))
         g = k if k else ("rand", r["id"])
         if g not in grupuri:
             grupuri[g] = []

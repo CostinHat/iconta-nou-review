@@ -853,7 +853,7 @@ def salveaza_date(conn, date, tenant_id=None, user_id=None):
     if "cont_venit_implicit" in (date or {}):
         cv = str(date.get("cont_venit_implicit") or "").strip()
         if not cv:
-            pass   # [17.5-K62, AC844] neales: nu se scrie nimic (contul se alege la prima factură cu linie liberă)
+            curat["cont_venit_implicit"] = None
         elif not cont_venit_valid(cv):
             er.camp("cont_venit_implicit", "Contul de venit implicit trebuie să fie un cont din clasa 70 (cifra de afaceri).")
         else:

@@ -2143,6 +2143,7 @@ body:has(.fereastra-overlay) .sumar-toast { display: none; }
 .em-avert-text b { font-weight:700; }
 
 /* [p111_stil_benef] info TVA neutra + scot spinner de la input number */
+#fn-cui-info:empty { display: none; }
 .em-cui-info { color:var(--gri); font-weight:400; }
 .em-linie input[type=number]::-webkit-outer-spin-button,
 .em-linie input[type=number]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
@@ -4095,3 +4096,11 @@ table.ds-tabel-proba :is(th, td) { overflow-wrap: normal !important; word-break:
 .rfm-coloane { display: flex; flex-wrap: wrap; gap: 6px 14px; flex-basis: 100%; }
 .rfm-cifra { cursor: pointer; text-decoration: underline dotted; }
 .rfm-cifra:focus-visible { outline: 2px solid var(--albastru, #1d4ed8); outline-offset: -2px; }
+
+/* AC932. Păstrează numele firmei în bara lui și rezervă locul antetului măsurat. */
+.firma-peste-fereastra:has([data-redeschide-firma]) .fereastra-overlay {
+  padding-top: max(8px, var(--margine-firma-in-lucru, 0px));
+}
+.firma-peste-fereastra:has([data-redeschide-firma]) .fereastra-overlay > .fereastra {
+  max-height: 100%;
+}

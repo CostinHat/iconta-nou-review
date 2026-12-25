@@ -1,3 +1,4 @@
+import { completarePartener } from "./partener_evidenta.js?v=d7be5d6c26";
 // facturi_ecran.js — cardul Facturi consolidat, REUTILIZABIL (portal client, gratuit, cabinet).
 // Primeste tenantId -> merge din orice context. Contine:
 //   meniu (Istoric / Emite / Model factura) + istoric + emitere.
@@ -11,11 +12,11 @@ import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275] */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
-import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=7e60cfb870";
+import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=7ae0df0ec7";
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444]
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";
-import { cerereSincrona } from "./rip_ecran.js?v=ed43bf55cb";   // [17.5-Z4, AC872] validarea sincronă la partida simplă   // [lotul 12, 459.1] datele aduse de la ANAF țin de CUI-ul lor
+import { cerereSincrona } from "./rip_ecran.js?v=5229872713";   // [17.5-Z4, AC872] validarea sincronă la partida simplă   // [lotul 12, 459.1] datele aduse de la ANAF țin de CUI-ul lor
 import { optiuniTara, taraDinCui, TARI_UE_JS, motivCodRomanesc } from "./tari_partener.js?v=e18eadcd15";
 import { campuriMf, pornesteMf } from "./mf_din_factura.js?v=de15131629";   // [lotul 13, 601] mijlocul fix de pe linia de imobilizare   // [lotul 12, C160] țara clientului pe șablonul facturii recurente
 
@@ -442,6 +443,7 @@ function leiLaCurs(suma, curs) {
 
 async function arataCursulValidarii(zona, tenantId, moneda, data, sume = null) {
   if (!zona) return;
+  delete zona.dataset.cursValidare;
   const actuala = ultimaCerere(zona)();   // [C103] moneda / data schimbate în șir: numai ultimul curs cerut ajunge pe ecran
   const m = String(moneda || "RON").toUpperCase();
   if (m === "RON" || !data) { zona.hidden = true; zona.innerHTML = ""; return; }
@@ -455,6 +457,7 @@ async function arataCursulValidarii(zona, tenantId, moneda, data, sume = null) {
   catch (e) { if (!actuala()) return; zona.innerHTML = `${titlu}<div class="pr-curs-mesaj"></div>`; arataMesaj(zona.querySelector(".pr-curs-mesaj"), (e && e.mesaj) || "Cursul BNR nu s-a putut citi acum.", "eroare"); return; }
   if (!actuala() || !zona.isConnected) return;
   if (!r || !r.ok) { zona.innerHTML = `${titlu}<div class="pr-curs-mesaj"></div>`; arataMesaj(zona.querySelector(".pr-curs-mesaj"), (r && r.mesaj) || "Cursul BNR nu e disponibil acum.", "eroare"); return; }
+  zona.dataset.cursValidare = String(r.curs);
   const lei = (x) => (x == null || x === "") ? "" : bani(leiLaCurs(x, r.curs)) + " lei";
   zona.innerHTML = `${titlu}
     <div class="fd-tot-rand"><span>Curs BNR ${esc(m)}</span><span class="pr-curs"><b>${cursValutar(r.curs)}</b> din ${esc(dataRo(r.data_curs))}</span></div>
@@ -503,8 +506,8 @@ function primitaManuala(corp, nav, tenantId, opt) {
         <button class="buton-secundar" type="button" id="pm-verifica" data-actiune="GET /tenants/{tenant_id}/verifica-cui/{cui}">Verifică la ANAF</button></span>
         <span class="em-cui-stare" id="pm-cui-stare"></span></label>
       <label class="camp"><span class="camp-eticheta">Furnizor<span class="oblig">*</span></span><input class="camp-input" id="pm-furnizor" aria-label="Furnizor"></label>
-      <label class="camp"><span class="camp-eticheta">Adresa furnizorului (strada, numărul)</span><input class="camp-input" id="pm-adresa" aria-label="Adresa furnizorului"></label>
-      <label class="camp"><span class="camp-eticheta">Localitatea furnizorului</span><input class="camp-input" id="pm-oras" aria-label="Localitatea furnizorului"><span class="camp-ajutor" id="pm-adresa-sursa">La un furnizor din altă țară sunt obligatorii (D406). Se preiau din fișa furnizorului, dacă are una.</span></label>
+      <label class="camp"><span class="camp-eticheta">Adresa furnizorului (strada, numărul)<span class="oblig pm-strain" hidden>*</span></span><input class="camp-input" id="pm-adresa" aria-label="Adresa furnizorului"></label>
+      <label class="camp"><span class="camp-eticheta">Localitatea furnizorului<span class="oblig pm-strain" hidden>*</span></span><input class="camp-input" id="pm-oras" aria-label="Localitatea furnizorului"><span class="camp-ajutor" id="pm-adresa-sursa">La un furnizor din altă țară sunt obligatorii (D406). Se preiau din fișa furnizorului, dacă are una.</span></label>
     </div>
     <div class="grila-doc" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr));margin-top:8px">
       <label class="camp"><span class="camp-eticheta">Seria</span><input class="camp-input" id="pm-serie" aria-label="Seria facturii"></label>
@@ -559,6 +562,7 @@ function primitaManuala(corp, nav, tenantId, opt) {
       comuta();
     }
     legaIntrebareaIc();
+    comutaPlatitorIc();
     stareValideaza();
   };
   // [AC867] furnizorul român neconfirmat la ANAF: întrebările despre el apar de la completarea codului fiscal (nu după un clic pe «Validează»);
@@ -596,17 +600,28 @@ function primitaManuala(corp, nav, tenantId, opt) {
     const z = corp.querySelector("#pm-ic-natura-efect");
     if (!z || !naturaIc) return;
     if (!regimFirma) { try { regimFirma = await api.get(`/tenants/${tenantId}/vector`); } catch { regimFirma = {}; } }
-    const bun = naturaIc === "bunuri", cont = (corp.querySelector("#pr-cont").value || "").trim() || (bun ? "371" : "628");
+    const bun = naturaIc === "bunuri";
     const plat = regimFirma.platitor_tva === true;
     const cotaRo = Math.max(...(COTE.length ? COTE.map(Number) : [21]));
     // regula unică de TVA (tvaDocument, ca la emitere): liniile cu cota românească a taxării inverse / a taxei pe 446
-    const { baza, tva: taxa } = tvaDocument(linii.map((l) => ({ cantitate: Number(l.cantitate) || 0, pret_unitar: Number(l.pret_unitar) || 0, cota_tva: cotaRo })));
+    const moneda = corp.querySelector("#pm-moneda").value;
+    const curs = moneda === "RON" ? "1" : corp.querySelector("#pr-valuta").dataset.cursValidare;
+    if (!curs) { z.hidden = false; z.textContent = "Nota în lei se calculează după stabilirea cursului pentru data facturii."; return; }
+    const peCont = new Map();
+    for (const l of linii) {
+      const bazaValuta = tvaDocument([{ cantitate: Number(l.cantitate) || 0, pret_unitar: Number(l.pret_unitar) || 0, cota_tva: 0 }]).baza;
+      const cont = (l.cont || corp.querySelector("#pr-cont").value || "").trim() || (bun ? "371" : "628");
+      peCont.set(cont, (peCont.get(cont) || 0) + Number(leiLaCurs(bazaValuta, curs)));
+    }
+    const baza = [...peCont.values()].reduce((s, v) => s + v, 0);
+    const taxa = tvaDocument([{cantitate: 1, pret_unitar: baza, cota_tva: cotaRo}]).tva;
+    const notaBaza = [...peCont].map(([cont, v]) => cont + (cont.startsWith("2") ? " = 404 " : " = 401 ") + bani(v) + " lei").join(", ");
     const general = corp.querySelector("#pm-ic-efect");
     if (general) general.hidden = true;   // efectul general al „Da” lasă locul celui al regimului firmei
     z.hidden = false;
     z.textContent = plat
-      ? `${bun ? "Bunuri" : "Servicii"} de la un furnizor din UE, firma plătitoare de TVA: taxare inversă — ${cotaRo}% (${bani(taxa)} lei) pe nota 4426 = 4427, în D300 și în D390 cu codul ${bun ? "A" : "S"}. Nota facturii: ${cont} = 401 ${bani(baza)} lei; 4426 = 4427 ${bani(taxa)} lei.`
-      : `${bun ? "Bunuri" : "Servicii"} de la un furnizor din UE, firma neplătitoare, cu cod special de TVA (art. 317): taxa de ${cotaRo}% (${bani(taxa)} lei) intră în costul achiziției și se plătește — D301 tip ${bun ? "1 (secțiunea 1)" : "5 (secțiunea 4.1, inclusă în secțiunea 4)"} și D390 cu codul ${bun ? "A" : "S"}. Nota facturii: ${cont} = 401 ${bani(baza)} lei; ${cont} = 446 ${bani(taxa)} lei.`;
+      ? `${bun ? "Bunuri" : "Servicii"} de la un furnizor din UE, firma plătitoare de TVA: taxare inversă — ${cotaRo}% (${bani(taxa)} lei) pe nota 4426 = 4427, în D300 și în D390 cu codul ${bun ? "A" : "S"}. Nota facturii: ${notaBaza}; 4426 = 4427 ${bani(taxa)} lei.`
+      : `${bun ? "Bunuri" : "Servicii"} de la un furnizor din UE, firma neplătitoare, cu cod special de TVA (art. 317): taxa de ${cotaRo}% (${bani(taxa)} lei) intră în costul achiziției și se plătește — D301 tip ${bun ? "1 (secțiunea 1)" : "5 (secțiunea 4.1, inclusă în secțiunea 4)"} și D390 cu codul ${bun ? "A" : "S"}. Nota facturii: ${notaBaza}. Taxa în cost (${[...peCont.keys()].join(", ")} = 446): ${bani(taxa)} lei.`;
   };
   const legaIntrebareaIc = () => {
     corp.querySelectorAll('input[name="pm-ic"]').forEach((r) => r.addEventListener("change", () => {
@@ -632,13 +647,14 @@ function primitaManuala(corp, nav, tenantId, opt) {
   const comutaPlatitorIc = () => {
     const da = corp.querySelector("#pm-ic-da");
     if (!da) return;
-    if (da.checked && !platitorScos) {
+    const faraD394 = da.checked || (tara() !== "RO" && !!TARI_UE_JS[tara()] && !corp.querySelector("#pm-ic-nu")?.checked);
+    if (faraD394 && !platitorScos) {
       const sel = corp.querySelector("#pr-platitor"), lbl = sel && sel.closest("label");
       if (!lbl) return;
       const loc = document.createComment("pr-platitor");
       lbl.replaceWith(loc);
       platitorScos = { lbl, loc };
-    } else if (!da.checked && platitorScos) {
+    } else if (!faraD394 && platitorScos) {
       platitorScos.loc.replaceWith(platitorScos.lbl);
       platitorScos.lbl.querySelector("#pr-platitor").value = "";
       platitorScos = null;
@@ -646,9 +662,10 @@ function primitaManuala(corp, nav, tenantId, opt) {
   };
   const stergeStatutul = () => { const z = corp.querySelector("#pm-statut"); z.hidden = true; z.innerHTML = ""; platitorScos = null; };
   const valuta = () => arataCursulValidarii(corp.querySelector("#pr-valuta"), tenantId, corp.querySelector("#pm-moneda").value,
-                                            corp.querySelector("#pm-data").value);
+                                            corp.querySelector("#pm-data").value).then(() => { if (naturaIc) efectNatura(); });
   const cuCota = (l) => simpla || (l.cota_tva !== "" && l.cota_tva != null);   // [17.5-Z4, AC872] la partida simplă cota e opțională
   const totaluri = () => {
+    corp.querySelector("#pr-cont").closest("label").querySelector(".oblig").hidden = linii.every((l) => (l.cont || "").trim());
     const z = corp.querySelector("#pm-total");
     const complete = linii.every((l) => l.cantitate !== "" && l.pret_unitar !== "" && cuCota(l));
     if (!complete) { z.innerHTML = ""; return; }
@@ -679,7 +696,10 @@ function primitaManuala(corp, nav, tenantId, opt) {
     z.querySelectorAll(".pm-camp").forEach((el) => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
       const l = linii[Number(el.closest("[data-k]").dataset.k)];
       l[el.dataset.c] = el.value;
-      if (el.dataset.c === "cont") { l.contAles = true; l.contPropus = false; }   // [17.5-L2, AC503] contul scris de contabil nu mai e înlocuit de propunere
+      if (el.dataset.c === "cont") {
+        l.contAles = !!el.value.trim(); l.contPropus = false; l.motiv = "";
+        el.closest("[data-k]").querySelector(".pm-cont-motiv")?.remove();
+      }   // [17.5-L2, AC503] contul scris de contabil nu mai e înlocuit de propunere
       totaluri();
     }));
     // [17.5-L2, AC503, sesizarea 3576] la ieșirea din denumire, contul liniei e propus (contul învățat al furnizorului, altfel după denumire:
@@ -737,6 +757,12 @@ function primitaManuala(corp, nav, tenantId, opt) {
     });
     if (!val("pr-cont") && linii.some((l) => !(l.cont || "").trim())) lipsa.push(simpla ? "natura cheltuielii" : "contul facturii sau contul fiecărei linii");
     // [AC867] furnizorul în curs de verificare la ANAF, apoi răspunsurile obligatorii despre el (fiecare întrebare afișată, fără răspuns)
+    const strain = !!tara() && tara() !== "RO";
+    corp.querySelectorAll(".pm-strain").forEach((el) => { el.hidden = !strain; });
+    if (strain) {
+      if (!val("pm-adresa")) lipsa.push("adresa furnizorului");
+      if (!val("pm-oras")) lipsa.push("localitatea furnizorului");
+    }
     const cuiAcum = val("pm-cui").toUpperCase().replace(/^RO/, "");
     if (tara() === "RO" && cuiAcum && (furnizorVerificat.cui !== cuiAcum || furnizorVerificat.stare === "se_verifica")) lipsa.push("verificarea furnizorului la ANAF (în curs)");
     const st = corp.querySelector("#pm-statut");
@@ -785,22 +811,9 @@ function primitaManuala(corp, nav, tenantId, opt) {
   corp.querySelector("#pm-tara").addEventListener("input", (ev) => { taraScrisaDeOm = !!ev.target.value.trim(); });
   // [17.5-K57, AC798] la ieșirea din CUI: denumirea, adresa și localitatea din fișa furnizorului aceleiași firme (proveniența spusă);
   // ce a scris contabilul rămâne, iar o valoare diferită din fișă se spune lângă câmp. «Verifică la ANAF» rămâne acțiune separată.
-  corp.querySelector("#pm-cui").addEventListener("change", async (ev) => {
-    const cui = ev.target.value.trim().toUpperCase().replace(/^RO/, "");
-    const sursa = corp.querySelector("#pm-adresa-sursa");
-    if (!cui) return;
-    let fisa = null;
-    try { fisa = ((await api.get(`/tenants/${tenantId}/furnizori`)).furnizori || []).find((x) => String(x.cui || "").toUpperCase().replace(/^RO/, "") === cui); } catch { return; }
-    if (!fisa || ev.target.value.trim().toUpperCase().replace(/^RO/, "") !== cui) return;
-    const conflicte = [];
-    for (const [id, val, eticheta] of [["pm-furnizor", fisa.nume, "denumirea"], ["pm-adresa", fisa.adresa, "adresa"], ["pm-oras", fisa.oras, "localitatea"]]) {
-      const el = corp.querySelector("#" + id);
-      if (!el || !val) continue;
-      if (!el.value.trim()) el.value = val;
-      else if (el.value.trim() !== String(val).trim()) conflicte.push(`${eticheta} din fișă e «${val}»`);
-    }
-    sursa.textContent = `Preluate din fișa furnizorului ${fisa.nume || cui}.` + (conflicte.length ? ` Diferă de ce ai scris (păstrat): ${conflicte.join("; ")}.` : "");
-  });
+  const completeazaPartener = completarePartener(corp, tenantId, "furnizori", "#pm-cui", "#pm-adresa-sursa",
+      [["nume","pm-furnizor","Denumirea"],["adresa","pm-adresa","Adresa"],["oras","pm-oras","Localitatea"]]);
+  corp.querySelector("#pm-cui").addEventListener("change", ev => completeazaPartener(ev.target.value));
   corp.querySelector("#pm-cui").addEventListener("change", () => setTimeout(verificaFurnizorul, 0));   // [AC867] după deducerea țării
   corp.querySelector("#pm-tara").addEventListener("change", () => { if (tara() === "RO") verificaFurnizorul(); });
   corp.querySelector("#pm-cui").addEventListener("change", (ev) => {
@@ -838,7 +851,7 @@ function primitaManuala(corp, nav, tenantId, opt) {
       destinatii: linii.map((l) => l.dest), conturi: linii.map((l) => (l.cont || "").trim()),
       imobilizari: mfPm.date(),   // [lotul 13, 601] fișa mijlocului fix al liniei de imobilizare
       centre: linii.map((l) => valoareCentru(l.centru)),   // [lotul 13, 536] centrul de cost al fiecărei linii
-      tert_platitor_tva: platitorScos ? true : daNu(corp.querySelector("#pr-platitor")), furnizor_tva_incasare: daNu(corp.querySelector("#pr-furnizor-incasare")),
+      tert_platitor_tva: platitorScos ? (corp.querySelector("#pm-ic-da")?.checked ? true : null) : daNu(corp.querySelector("#pr-platitor")), furnizor_tva_incasare: daNu(corp.querySelector("#pr-furnizor-incasare")),
       // [17.5-K56, AC795] decizia AIC: absentă = neîntrebat (furnizor din România sau din afara UE)
       ...(corp.querySelector("#pm-ic") ? { achizitie_ic: corp.querySelector("#pm-ic-da").checked ? true : (corp.querySelector("#pm-ic-nu").checked ? false : null),
                                            motiv_non_ic: v("pm-ic-motiv").trim(), natura_ic: naturaIc } : {}),
@@ -867,7 +880,7 @@ function primitaManuala(corp, nav, tenantId, opt) {
         const notaM = (ctm.linii || []).map((l) => `${l.debit} = ${l.credit} ${bani(l.suma)}`).join("; ");
         // [17.5-Z2, AC775, aceeași regulă ca la factura din XML] refuzul contării cu motivul lui și pasul de corecție, nu o afirmație generală
         const motivM = ctm.motiv || (ctm.afirmatie && ctm.afirmatie.motiv) || "";
-        arataMesaj(zona, `Validată. Cheltuiala creată din factura ${numarCuSerie(c.serie, c.numar)} din ${dataRo(c.data_emitere)}.`
+        arataMesaj(zona, `Factură primită validată: ${numarCuSerie(c.serie, c.numar)} din ${dataRo(c.data_emitere)}.`
           + (ctm.inregistrare_id ? (ctm.status === "validata" || (simpla && (r.interne || []).length && !(r.interneRefuzate || []).length) ? ` Nota internă e validată automat (partidă simplă): ${notaM}.` : ` Nota ciornă, de validat: ${notaM}.`) : (ctm.stare === "refuzata" ? ` Nota contabilă nu s-a scris automat${motivM ? ": " + motivM.replace(/\.?\s*$/, ".") : "."} Verifică nota existentă în Registrul jurnal: leagă factura de ea sau contează factura manual.` : ""))
           + textMijloace(r), "ok");
         butonNota(zona, nav, tenantId, ctm, c.data_emitere, "pm-vezi-nota");
@@ -888,7 +901,7 @@ function butonNota(zona, nav, tenantId, ct, data, id) {
   const bn = document.createElement("button");
   bn.type = "button"; bn.className = "buton-secundar"; bn.id = id; bn.textContent = "Vezi nota în Registrul jurnal";
   bn.addEventListener("click", async () => {
-    const { ecranJurnal } = await import("./firme.js?v=05f9f70c5c");   // dinamic, ca „nota …” din detaliul facturii
+    const { ecranJurnal } = await import("./firme.js?v=bd9aaef5b6");   // dinamic, ca „nota …” din detaliul facturii
     const [an, luna] = String(data || dataIso()).slice(0, 10).split("-").map(Number);
     nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: tenantId }, { an, luna, evidentiaza: ct.inregistrare_id }), { lat: "tabel" });
   });
@@ -964,6 +977,24 @@ async function istoricFacturi(corp, nav, tenantId, opt) {
       const r = await api.get(`/tenants/${tenantId}/facturi?an=${an}&luna=${luna}&limit=${afisate + 11}`);
       if (!actuala()) return;
       lista = (r && r.facturi) || [];
+      if (facturaDeschisa) {
+        const cautata = (f) => String(f.id) === String(facturaDeschisa);
+        let continua = lista.length === afisate + 11;
+        while (continua && !lista.some(cautata)) {
+          const pagina = await api.get(`/tenants/${tenantId}/facturi?an=${an}&luna=${luna}&offset=${lista.length}&limit=50`);
+          if (!actuala()) return;
+          const randuri = pagina.facturi || [];
+          lista.push(...randuri);
+          continua = randuri.length === 50;
+        }
+        const index = lista.findIndex(cautata);
+        if (index >= afisate) afisate = Math.ceil((index + 1) / 10) * 10;
+        if (continua && afisate >= lista.length) {
+          const pagina = await api.get(`/tenants/${tenantId}/facturi?an=${an}&luna=${luna}&offset=${lista.length}&limit=${afisate + 1 - lista.length}`);
+          if (!actuala()) return;
+          lista.push(...(pagina.facturi || []));
+        }
+      }
     } catch { if (!actuala()) return; corp.innerHTML = `<p class="ecran-nota">Nu s-au putut încărca facturile emise.</p>`; return; }
     _luniIstoric.set(cheieIst, { an, luna, explicatie, afisate });   // [AC161, AC336] luna răsfoită și lista extinsă, pentru revenirea din detaliu
     // [cap.23, 21.08.2026] ACTUL DE ÎNCHIDERE a lunii pe facturi. Cât timp luna nu e închisă, evidența
@@ -1831,6 +1862,8 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
     nav.deschide("Trimite factura pe email", (c2) => {
       c2.innerHTML = `
         <div class="fd-email-box">
+          <h2 class="pf-titlu">Trimite factura pe email <button type="button" class="ajutor-btn" aria-label="Ajutor" aria-controls="fd-email-ajutor" aria-expanded="false">?</button></h2>
+          <p id="fd-email-ajutor" hidden>Verifică adresa destinatarului, apoi apasă „Trimite”. Destinatarul primește factura în format PDF la adresa înscrisă aici.</p>
           <label for="fd-email-input" class="fd-email-eticheta">Trimite factura ${esc(numarCuSerie(f.serie, f.numar))} c\u0103tre:</label>
           <div class="fd-email-rand">
             <input type="email" id="fd-email-input" class="camp-input fd-email-input" autocomplete="off" data-bwignore="true" placeholder="email@client.ro" value="${esc(f.tert_email || "")}">
@@ -1838,6 +1871,12 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
           </div>
           <div class="em-rezultat" id="fd-email-rez"></div>
         </div>`;
+      const ajutor = c2.querySelector('[aria-controls="fd-email-ajutor"]');
+      ajutor.addEventListener("click", () => {
+        const text = c2.querySelector("#fd-email-ajutor");
+        text.hidden = !text.hidden;
+        ajutor.setAttribute("aria-expanded", String(!text.hidden));
+      });
       const inp = c2.querySelector("#fd-email-input");
       focusFaraSalt(inp);
       // [17.5-Z1, AC817] «Trimite» e activ numai pentru o adresă validă: gol sau greșit, inactiv cu motivul în bara de jos înaintea clicului (aceeași
@@ -1886,7 +1925,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         <div id="fd-nota-linii" class="fd-nota-linii">${nota && nota.linii.length ? liniiNotaHtml(nota.linii) : "Nota n-are rânduri de afișat."}</div>
         <p style="margin-top:12px"><button type="button" class="buton-secundar" id="fd-nota-jurnal" data-fara-actiune="navigare la Registrul jurnal; validarea de acolo poartă acțiunea">Deschide în Registrul jurnal</button></p>`;
       c2.querySelector("#fd-nota-jurnal").addEventListener("click", async () => {
-        const { ecranJurnal } = await import("./firme.js?v=05f9f70c5c");   // dinamic: firme.js importă deja ecranul facturilor
+        const { ecranJurnal } = await import("./firme.js?v=bd9aaef5b6");   // dinamic: firme.js importă deja ecranul facturilor
         const [an, luna] = String(nc.data).split("-").map(Number);
         nav.deschide("Registru jurnal", (c3) => ecranJurnal(c3, nav, { id: tenantId }, { an, luna, evidentiaza: nc.id }), { lat: "tabel" });   // [394] [470] pe nota facturii
       });
@@ -2365,7 +2404,7 @@ export async function formSablon(corp, nav, tenantId, opt) {
   const CATEG = platitor ? (num.categorii_tva || []) : [];
   const C331 = num.categorii_331 || [];
   corp.innerHTML = `
-    <h2 class="pf-titlu">Șablon nou</h2>
+    <h2 class="pf-titlu">Șablon nou ${semnAjutor("F047")}</h2>
 
     <div class="em-sectiune">
       <div class="em-eticheta">Beneficiar</div>

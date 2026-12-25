@@ -378,6 +378,7 @@ SUGESTII_CONT_LINIE = (
     (("carburant", "combustibil", "benzina", "benzină", "motorina", "motorină", "diesel"), "6022", "combustibil (6022)"),
     (("medicina muncii", "medicina a muncii", "medicină a muncii", "medicina muncii"), "628", "medicina muncii, serviciu executat de terți (628)"),
     (("ssm", "securitate si sanatate", "securitate și sănătate", "protectia muncii", "protecția muncii"), "628", "servicii SSM executate de terți (628)"),
+    (("servicii consult", "servicii de consult", "servicii de consultanță"), "628", "servicii de consultanță executate de terți (628)"),
     (("domeniu .ro", "nume de domeniu", "domeniului", "domeniu ", ".ro"), "628", "serviciul de domeniu .ro, executat de terți (628)"),
 )
 

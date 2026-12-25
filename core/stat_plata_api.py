@@ -769,7 +769,7 @@ def compozitie_coloane(r):
     return {"venituri": venituri, "retineri": retineri, "rezultat": rezultat}
 
 
-def fluturas_pdf(conn, schema, salariat_id, an, luna, nume_firma=""):
+def fluturas_pdf(conn, schema, salariat_id, an, luna, nume_firma="", exemplar_id=None):
     """Design System cap.7: reportlab Table, nu drawString manual. Sume in format romanesc.
 
     RANDOR, nu calculator: toate cifrele vin din `rand_fluturas`. Vezi acolo de ce."""
@@ -781,10 +781,16 @@ def fluturas_pdf(conn, schema, salariat_id, an, luna, nume_firma=""):
     from reportlab.lib.enums import TA_RIGHT
     from core.pdf_util import bani as _bani
 
-    r = rand_fluturas(conn, schema, salariat_id, an, luna)
+    if exemplar_id is None:
+        _ex = exemplar_curent(conn, schema, salariat_id, an, luna)
+        r = _ex["date"] if _ex else rand_fluturas(conn, schema, salariat_id, an, luna)
+    else:
+        from core import stat_plata_emis
+        exemple = stat_plata_emis.citeste(conn, schema, an, luna, salariat_id=salariat_id)
+        _ex = next((e for e in exemple if e["id"] == exemplar_id), None)
+        r = _ex["date"] if _ex else None
     if not r:
         return None
-    _ex = exemplar_curent(conn, schema, salariat_id, an, luna)
 
     with conn.cursor() as _cur:
         _cur.execute(f"SELECT culoare_factura, font_factura FROM {schema}.firma_profil WHERE id = 1")

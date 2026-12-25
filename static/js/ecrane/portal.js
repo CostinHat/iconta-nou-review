@@ -2,7 +2,7 @@
 // Landing: panou status ANAF (semafor + scadente) sus + carduri de navigatie.
 import { api, ALEGE, dataRo, arataMesaj, confirmaCaseta, deschideLupa, esc, bani, CULORI_CARD, semnAjutor, descarca, cate, refuzPeRand, atributeInactiv, micsoreazaImaginea } from "../api.js?v=3a4bdf5ed0";  /* generalizare_zi_v1 */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
-import { randeazaFacturi, monedaScrisa } from "./facturi_ecran.js?v=9db84865d1";  // [p116_facturi_modul]; [lotul 13, 559] moneda scrisă ca în Scadențar
+import { randeazaFacturi, monedaScrisa } from "./facturi_ecran.js?v=9f99a0ce5a";  // [p116_facturi_modul]; [lotul 13, 559] moneda scrisă ca în Scadențar
 import { rezultatTrimiteri } from "./recomanda.js?v=30bb21a66a";   // [AC730] rezultatul trimiterii pe adresă, același ca la cabinet
 
 const SVG = (d, c) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;

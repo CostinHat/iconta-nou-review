@@ -903,8 +903,7 @@ def salveaza_concediu(conn, salariat_id, date):
         _dovada = str(date.get("referinta_stagiu") or "").strip()
         if _luni is not None and _luni < 6 and not (date.get("drept_cm_dovedit") is True and _dovada):
             _er.camp("cm-stagiu", "Stagiul de asigurare nu e dovedit: în evidența firmei salariatul e asigurat de %s în ultimele 12 luni "
-                                  "anterioare lunii concediului, iar codul %s cere 6 luni (OUG 158/2005 art.7). Bifează că stagiul e dovedit "
-                                  "și scrie dovada (adeverința de stagiu de la angajatorul anterior sau de la casa de sănătate)."
+                                  "anterioare lunii concediului, iar codul %s cere 6 luni (OUG 158/2005 art.7). Completează dovada stagiului (adeverința de stagiu de la angajatorul anterior sau de la casa de sănătate)."
                                   % (_cate(_luni, "lună", "luni") if _luni else "mai puțin de o lună", cod))
     # [lotul 11, deficiența 440] toate refuzurile de formă ale certificatului, deodată, fiecare lângă câmpul ei din Concediu medical
     _er.refuza()

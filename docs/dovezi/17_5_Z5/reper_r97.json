@@ -1,0 +1,242 @@
+{
+  "static/js/api.js|/tenants/${tenantId}/jurnal?an=${an}&luna=${luna}": [],
+  "static/js/cautare.js|/eu/cautare?q=": [],
+  "static/js/cautare.js|/tenants": [
+    "tenants[].schema_name"
+  ],
+  "static/js/drepturi.js|/eu/drepturi": [
+    "motive.DELETE /portal/acces-cont/acces/{user_id}",
+    "motive.GET /admin/alerte-fiscale",
+    "motive.GET /admin/analytics",
+    "motive.GET /admin/anunturi",
+    "motive.GET /admin/incident-email",
+    "motive.GET /admin/inregistrari-neconfirmate",
+    "motive.GET /admin/invitatii",
+    "motive.GET /admin/setari/inregistrare",
+    "motive.GET /admin/versiune",
+    "motive.GET /portal/acasa",
+    "motive.GET /portal/acces-cont",
+    "motive.GET /portal/cashflow",
+    "motive.GET /portal/declaratii",
+    "motive.GET /portal/documente/balanta",
+    "motive.GET /portal/documente/luni",
+    "motive.GET /portal/facturi",
+    "motive.GET /portal/firma",
+    "motive.GET /portal/firme",
+    "motive.GET /portal/kpi",
+    "motive.GET /portal/povesti",
+    "motive.GET /portal/recomanda/preview",
+    "motive.GET /portal/solicitari",
+    "motive.GET /portal/solicitari/contor",
+    "motive.POST /gdpr/sterge-cabinet/{cabinet_id}/executa",
+    "motive.POST /gdpr/sterge-cabinet/{cabinet_id}/previzualizare",
+    "motive.POST /portal/acces-cont/acces",
+    "motive.POST /portal/recomanda",
+    "motive.POST /portal/solicitari",
+    "motive.POST /raportari/{rid}/stare",
+    "motive.PUT /portal/acces-cont/email"
+  ],
+  "static/js/ecrane/activitate_cabinet.js|/asistenti/echipa/centralizator": [],
+  "static/js/ecrane/ansamblu.js|/ansamblu": [],
+  "static/js/ecrane/ansamblu.js|/tenants": [
+    "tenants[].schema_name"
+  ],
+  "static/js/ecrane/asistent.js|/control-fiscal": [],
+  "static/js/ecrane/asistenti.js|/asistenti": [],
+  "static/js/ecrane/asistenti.js|/asistenti/echipa/erori": [],
+  "static/js/ecrane/asistenti.js|/asistenti/echipa/semafor": [],
+  "static/js/ecrane/asistenti.js|/tenants": [
+    "tenants[].schema_name"
+  ],
+  "static/js/ecrane/borderou_ecran.js|/tenants/${t.id}/borderouri?an=${an}&luna=${luna}": [],
+  "static/js/ecrane/borderou_ecran.js|/tenants/${t.id}/stocuri/articole": [
+    "articole[].cu_ciornele",
+    "articole[].miscari_gresite",
+    "reconciliere[].necalculat"
+  ],
+  "static/js/ecrane/cabinet.js|/asistenti/echipa/centralizator": [],
+  "static/js/ecrane/cabinet.js|/asistenti/echipa/jurnal": [],
+  "static/js/ecrane/cabinet.js|/asistenti/echipa/semafor": [],
+  "static/js/ecrane/cabinet.js|/cabinet/consolidare": [
+    "firme_indisponibile",
+    "total_partial"
+  ],
+  "static/js/ecrane/cabinet.js|/cabinet/consultanta": [],
+  "static/js/ecrane/cabinet.js|/coada": [],
+  "static/js/ecrane/cabinet.js|/control-fiscal": [],
+  "static/js/ecrane/cabinet.js|/eu/educatie": [],
+  "static/js/ecrane/cabinet.js|/eu/patru-ochi": [],
+  "static/js/ecrane/cabinet.js|/migrare/status": [],
+  "static/js/ecrane/cabinet.js|/raportari/contor": [],
+  "static/js/ecrane/cabinet.js|/tenants": [
+    "tenants[].schema_name"
+  ],
+  "static/js/ecrane/cabinet.js|/termene": [],
+  "static/js/ecrane/capacitate.js|/capacitate": [],
+  "static/js/ecrane/centre_cost_linie.js|/tenants/${tenantId}/centre-cost?doar_active=true": [],
+  "static/js/ecrane/clienti_ecran.js|/tenants/${t.id}/parteneri-firma": [],
+  "static/js/ecrane/coada_trimite.js|/eu/patru-ochi": [],
+  "static/js/ecrane/coada_trimite.js|/eu/permisiuni": [],
+  "static/js/ecrane/coada_trimite.js|/tenants": [
+    "tenants[].schema_name"
+  ],
+  "static/js/ecrane/compensari_ecran.js|/tenants/${t.id}/compensari/propunere": [],
+  "static/js/ecrane/consum_ai.js|/consum-ai?an=${an}&luna=${luna}": [],
+  "static/js/ecrane/control.js|/control-fiscal": [],
+  "static/js/ecrane/control_verdict.js|/tenants": [
+    "tenants[].schema_name"
+  ],
+  "static/js/ecrane/date_firma.js|/tenants/${tenantId}": [
+    "accounting_firm_id",
+    "balanta_importata_la",
+    "nume_ales",
+    "plan_importat_la",
+    "salariati_importati_la",
+    "schema_name"
+  ],
+  "static/js/ecrane/date_firma.js|/tenants/${tenantId}/asociati": [
+    "total_cota",
+    "total_cota_beneficii"
+  ],
+  "static/js/ecrane/date_firma.js|/tenants/${tenantId}/firma-profil/date": [
+    "conturi_venit.702",
+    "conturi_venit.708"
+  ],
+  "static/js/ecrane/date_firma.js|/tenants/${tenantId}/vector": [],
+  "static/js/ecrane/declaratii.js|/tenants/${S.tenant_id}/facturi?an=${an}&directie=primita": [],
+  "static/js/ecrane/declaratii.js|/tenants/${tenantId}/firma-profil/date": [
+    "conturi_venit.702",
+    "conturi_venit.708",
+    "profil.luna_preluare.infiintare"
+  ],
+  "static/js/ecrane/emitere_ecran.js|/tenants/${tenantId}/stocuri/articole": [
+    "articole[].cu_ciornele",
+    "articole[].miscari_gresite",
+    "reconciliere[].necalculat"
+  ],
+  "static/js/ecrane/emitere_ecran.js|/tenants/${tenantId}/vector": [],
+  "static/js/ecrane/etransport_ecran.js|/tenants/${t.id}/etransport/din-document": [],
+  "static/js/ecrane/facturi_ecran.js|/tenants/${tenantId}/clienti": [],
+  "static/js/ecrane/facturi_ecran.js|/tenants/${tenantId}/facturi-primite": [],
+  "static/js/ecrane/facturi_ecran.js|/tenants/${tenantId}/facturi-recurente": [],
+  "static/js/ecrane/facturi_ecran.js|/tenants/${tenantId}/facturi/perioada?an=${an}&luna=${luna}": [
+    "confirmat_de",
+    "poate_confirma"
+  ],
+  "static/js/ecrane/facturi_ecran.js|/tenants/${tenantId}/facturi?an=${an}&luna=${luna}&limit=1": [
+    "facturi[].stare_spv.stare_tehnica"
+  ],
+  "static/js/ecrane/facturi_ecran.js|/tenants/${tenantId}/facturi?limit=1": [
+    "facturi[].stare_spv.stare_tehnica"
+  ],
+  "static/js/ecrane/facturi_ecran.js|/tenants/${tenantId}/firma-profil": [],
+  "static/js/ecrane/facturi_ecran.js|/tenants/${tenantId}/scadentar": [],
+  "static/js/ecrane/facturi_ecran.js|/tenants/${tenantId}/stocuri/articole": [
+    "articole[].cu_ciornele",
+    "articole[].miscari_gresite",
+    "reconciliere[].necalculat"
+  ],
+  "static/js/ecrane/facturi_ecran.js|/tenants/${tenantId}/vector": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/ajustari-fiscale?an=${an}": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/balanta?an=${an}&luna=${luna}": [
+    "randuri[].inch_c",
+    "randuri[].inch_d",
+    "randuri[].prel_c",
+    "randuri[].prel_d"
+  ],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/banca/conturi": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/banca/reconciliere": [
+    "cu_partener",
+    "linii[].cont_extras",
+    "linii[].fisier_sursa",
+    "linii[].note_de_validat"
+  ],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/banca/reconciliere/facturi-deschise": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/bonuri/de-verificat": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/casa/registru?an=${an}&luna=${luna}": [
+    "ciorne_sold[].variatie"
+  ],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/categorie-marime?an=${an}": [
+    "cod_motiv",
+    "temei_doi_ani",
+    "temei_praguri",
+    "temei_total_active"
+  ],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/centre-cost": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/centre-cost/varianta?an=${an}": [
+    "centre[].net_buget",
+    "centre[].net_realizat"
+  ],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/centre-cost?doar_active=true": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/client-acces": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/clienti": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/contracte/sabloane": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/facturi/perioada?an=${an}&luna=${luna}": [
+    "confirmat_de",
+    "poate_confirma"
+  ],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/facturi?directie=primita": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/firma-profil/date": [
+    "conturi_venit.702",
+    "conturi_venit.708",
+    "profil.luna_preluare.infiintare"
+  ],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/intrastat-praguri?an=${an}": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/jurnal?an=${an}&luna=${luna}": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/parteneri-firma": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/perioade-blocate": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/perioade-blocate/istoric?an=${an}&luna=${luna}": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/perioade-blocate?an=${an}&luna=${luna}": [
+    "controale.blocaje[].an_incheiere"
+  ],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/plan-conturi": [
+    "conturi[].functiune"
+  ],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/rapoarte-comerciale?de=${an}-01-01&pana=${an}-12-31": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/rapoarte-salvate?tip_raport=comercial": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/registratura?an=${an}": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/retete": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/salariati-ultimul-contract": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/salariati?activ=true": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/scadentar": [
+    "linii[].rest_lei",
+    "linii[].storno_valuta"
+  ],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/scoatere?ecran=true": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/solicitari": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/stat-plata/emis?an=${an}&luna=${luna}": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/stat-plata?an=${an}&luna=${luna}": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/stocuri/analitica": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/stocuri/articole": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/stocuri/locatii": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/stocuri/nir?an=${an}&luna=${luna}": [],
+  "static/js/ecrane/firme.js|/tenants/${t.id}/verificare-stocuri": [],
+  "static/js/ecrane/mijloace_ecran.js|/tenants/${tenantId}/mijloace-fixe": [
+    "mijloace[].amortizare_preluata",
+    "mijloace[].reevaluari"
+  ],
+  "static/js/ecrane/operatiuni_ecran.js|/tenants/${t.id}/jurnal?an=${an}&luna=${luna}": [],
+  "static/js/ecrane/operatiuni_ecran.js|/tenants/${t.id}/mijloace-fixe": [
+    "mijloace[].amortizare_preluata",
+    "mijloace[].reevaluari"
+  ],
+  "static/js/ecrane/operatiuni_ecran.js|/tenants/${t.id}/parteneri-firma": [],
+  "static/js/ecrane/operatiuni_ecran.js|/tenants/${t.id}/retete": [],
+  "static/js/ecrane/operatiuni_ecran.js|/tenants/${t.id}/salariati?activ=true": [],
+  "static/js/ecrane/produse_ecran.js|/tenants/${tenantId}/produse": [],
+  "static/js/ecrane/rip_ecran.js|/tenants/${t.id}/rip/d212/${an}": [
+    "cass.exceptie_minim"
+  ],
+  "static/js/ecrane/rip_ecran.js|/tenants/${t.id}/rip/inventar/${an}": [],
+  "static/js/ecrane/rip_ecran.js|/tenants/${t.id}/rip/registru?an=${an}&luna=${luna}": [],
+  "static/js/ecrane/woo_ecran.js|/tenants/${tenantId}/woocommerce/config": [],
+  "static/js/luna_lucru.js|/tenants/${tenantId}/perioade-blocate": [],
+  "static/js/navigator.js|/coada": [],
+  "static/js/navigator.js|/eu/anunturi": [],
+  "static/js/navigator.js|/notificari": [],
+  "static/js/navigator.js|/notificari/contor": [],
+  "static/js/navigator.js|/notificari/sumar": [],
+  "static/js/navigator.js|/tenants": [
+    "tenants[].schema_name"
+  ]
+}

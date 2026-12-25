@@ -4391,3 +4391,49 @@ END $$;
 CREATE OR REPLACE TRIGGER retineri_contract_la_validare BEFORE UPDATE OF status ON TENANT_PLACEHOLDER.inregistrari
 FOR EACH ROW WHEN (OLD.status='ciorna' AND NEW.status='validata') EXECUTE FUNCTION TENANT_PLACEHOLDER.retineri_contract_la_validare();
 -- 17.5-Z19 END
+
+-- 17.5-Z5: începutul structurii folosite și la actualizarea firmelor existente.
+CREATE TABLE IF NOT EXISTS TENANT_PLACEHOLDER.lichidare_etape (
+    etapa text PRIMARY KEY CHECK (etapa IN ('incepere','bilant')),
+    data date NOT NULL,
+    document text NOT NULL CHECK (btrim(document) <> ''),
+    inventar text NOT NULL CHECK (btrim(inventar) <> ''),
+    evaluare text NOT NULL CHECK (btrim(evaluare) <> ''),
+    situatie jsonb NOT NULL
+);
+CREATE OR REPLACE FUNCTION TENANT_PLACEHOLDER.z5_fisa_partener() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog AS $functie$
+DECLARE
+    f text;
+    cod text;
+    nume text;
+    adresa text;
+    oras text;
+    judet text;
+    tara text;
+BEGIN
+    IF TG_TABLE_NAME = 'facturi' THEN
+        IF NEW.tip IS DISTINCT FROM 'factura' THEN RETURN NEW; END IF;
+        f := CASE NEW.directie WHEN 'emisa' THEN 'clienti' WHEN 'primita' THEN 'furnizori' END;
+        cod := NEW.tert_cui; nume := NEW.tert_nume; adresa := NEW.tert_adresa;
+        oras := NEW.tert_oras; judet := NEW.tert_judet; tara := nullif(upper(trim(NEW.tert_tara)), 'RO');
+        IF tara IS NOT NULL THEN judet := NULL; END IF;
+    ELSE
+        f := CASE WHEN NEW.cont LIKE '411%' THEN 'clienti'
+                  WHEN NEW.cont LIKE '401%' OR NEW.cont LIKE '404%' THEN 'furnizori' END;
+        cod := NEW.cui; nume := NEW.denumire;
+    END IF;
+    IF f IS NOT NULL AND length(trim(cod)) BETWEEN 1 AND 20 AND length(trim(nume)) BETWEEN 1 AND 255 THEN
+        EXECUTE format('INSERT INTO %I.%I(cui,nume,adresa,oras,judet) VALUES ($1,$2,$3,$4,$5) ON CONFLICT(cui) DO NOTHING',TG_TABLE_SCHEMA,f)
+        USING upper(trim(cod)), trim(nume), adresa, CASE WHEN length(oras)<=100 THEN oras END, CASE WHEN length(judet)<=10 THEN judet END;
+        IF f = 'clienti' AND tara IS NOT NULL THEN
+            EXECUTE format('UPDATE %I.clienti SET tara=$2 WHERE cui IN ($1, regexp_replace($1, ''^RO'', '''')) AND tara IS NULL',TG_TABLE_SCHEMA) USING upper(trim(cod)), tara;
+        END IF;
+    END IF;
+    RETURN NEW;
+END $functie$;
+CREATE OR REPLACE TRIGGER z5_fisa_din_factura AFTER INSERT OR UPDATE OF tert_cui,tert_nume ON TENANT_PLACEHOLDER.facturi
+FOR EACH ROW EXECUTE FUNCTION TENANT_PLACEHOLDER.z5_fisa_partener();
+CREATE OR REPLACE TRIGGER z5_fisa_din_sold AFTER INSERT OR UPDATE OF cui,denumire ON TENANT_PLACEHOLDER.solduri_parteneri
+FOR EACH ROW EXECUTE FUNCTION TENANT_PLACEHOLDER.z5_fisa_partener();
+-- 17.5-Z5: sfârșitul structurii firmelor.

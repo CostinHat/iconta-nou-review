@@ -111,7 +111,7 @@ def test_461_lista_cuprinde_partenerii_din_toate_documentele(conn):
     # DANTE: fișa de client, factura, casa, banca (nota facturii și a casei nu se numără a doua oară: documentul e factura / casa)
     assert (d["cheie"], d["cui"], d["rol"], d["fisa"], d["documente"]) == ("cui-14399840", DANTE, "client", True, 3), d
     # ALTEX: factura primită + nota manuală cu partenerul pe linie, scris „RO2864518” — același partener, nu doi
-    assert (a["cui"], a["rol"], a["fisa"], a["documente"]) == (ALTEX, "furnizor", False, 2), a
+    assert (a["cui"], a["rol"], a["fisa"], a["documente"]) == (ALTEX, "furnizor", True, 2), a   # [17.5-Z5, AC912] fișa se face singură din prima factură
     # persoana fizică fără cod: după nume
     assert (p["cheie"], p["cui"], p["rol"], p["documente"]) == ("nume-POPESCU_ION", None, "furnizor", 1), p
 

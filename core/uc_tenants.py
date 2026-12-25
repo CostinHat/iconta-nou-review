@@ -697,7 +697,9 @@ def produse_creeaza(tenant_id, date, ctx):
     # [R193] faza de citire (produsul e deja în nomenclator?), apoi modelul cu pool-ul liber, apoi scrierea — care recitește
     with db.get_conn(schema) as conn:
         _de_intrebat = produse_api.de_intrebat(conn, date.denumire, date.cota_tva)
-    _ai = cote_tva.intreaba(_de_intrebat)
+    from core import consum_ai
+    with consum_ai.lucrare(tenant_id, "produs"):
+        _ai = cote_tva.intreaba(_de_intrebat)
     with db.get_conn(schema) as conn:
         r = produse_api.creeaza(conn, date.denumire, um=date.um,
                                 pret_unitar=date.pret_unitar, cota_tva=date.cota_tva,
@@ -1580,7 +1582,7 @@ MESAJ_ARTICOL_FARA_COTA = ("Articolul „%s” n-are cota TVA în nomenclator, d
                            "toate facturile), sau alege cota pe linie.")
 
 
-def produse_potriveste(tenant_id, denumire, ctx, din_articol=False):
+def produse_potriveste(tenant_id, denumire, ctx, din_articol=False, document_ai=None):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/produse/potriveste`. [lot 19 pct.4d] Statutul de plătitor TVA
     se citește din profilul firmei, nu din cerere: cererea fără câmp primea implicit True, deci un neplătitor primea
     propus 21% (CF art.310 alin.(10) lit.b): neplătitorul „nu are voie să menționeze taxa pe factură”).
@@ -1600,7 +1602,9 @@ def produse_potriveste(tenant_id, denumire, ctx, din_articol=False):
     with db.get_conn(schema) as conn:
         platitor = _uc_comun._platitor_tva_firma(conn)
         _de_intrebat = produse_api.de_intrebat(conn, denumire) if platitor else []
-    _ai = cote_tva.intreaba(_de_intrebat, platitor)
+    from core import consum_ai
+    with consum_ai.lucrare(schema, "propunere_cota", document=document_ai):
+        _ai = cote_tva.intreaba(_de_intrebat, platitor)
     with db.get_conn(schema) as conn:
         # [05.10.2026, comanda Costin pct.9] nomenclatorul firmei întâi (cota, UM, preț), potrivirea automată după
         out = produse_api.propunere_pentru_linie(conn, denumire, platitor_tva=platitor, raspunsuri=_ai)
@@ -5334,7 +5338,7 @@ def facturi_trimiteri_spv(tenant_id, ctx):
 
 def cont_propus_factura_primita(tenant_id, cui, descriere, ctx):
     """[17.5-L2, AC503] GET `/tenants/{tenant_id}/facturi-primite/cont-propus`: {cont, motiv} pentru o linie a facturii primite de mână — contul
-    învățat al furnizorului (același CUI) are prioritate, apoi regula după denumirea liniei (6022 combustibil, 628 servicii executate de terți);
+    învățat al furnizorului (același CUI) completează lipsa unei reguli după denumirea liniei (6022 combustibil, 628 servicii executate de terți);
     fără potrivire și fără istoric -> {cont: None} (contul rămâne la alegerea contabilului). Nu scrie nimic."""
     from core import contare_facturi as _cf_sug
     schema = _uc_comun._schema_sau_404(ctx, tenant_id)
@@ -5345,10 +5349,12 @@ def cont_propus_factura_primita(tenant_id, cui, descriere, ctx):
     # [17.5-K54, AC531] aceeași avertizare de carburant ca la factura din XML (`deducere_vehicul.avertizare`), pe linia scrisă de mână
     from core import deducere_vehicul as _dv
     carb = {"carburant": _dv.e_carburant(descriere), "avertizare_carburant": _dv.avertizare([{"descriere": descriere}])}
+    cs = _cf_sug.cont_dupa_linii([{"descriere": descriere}])
+    if cs:
+        return {"cont": cs[0], "motiv": cs[1], **carb}
     if pr and pr[0]:
         return {"cont": pr[0], "motiv": "contul folosit ultima dată la acest furnizor", **carb}
-    cs = _cf_sug.cont_dupa_linii([{"descriere": descriere}])
-    return {"cont": cs[0], "motiv": cs[1], **carb} if cs else {"cont": None, "motiv": None, **carb}
+    return {"cont": None, "motiv": None, **carb}
 
 
 def facturi_primite_lista(tenant_id, ctx):
@@ -7124,10 +7130,10 @@ def nota_obiect_inventar(tenant_id, corp, ctx):
                 if not _oi.e_obiect_inventar(corp["valoare"], ref,
                                              _uc_comun.bifa(corp, "durata_sub_1_an", False)):
                     # [17.5-G1, AC717] refuzul numește destinația: achiziția unui mijloc fix intră prin Facturi primite, pe linia contului 20x / 21x
-                    raise ValueError(f"valoarea depășește pragul pentru mijloc fix, de "
+                    raise _erori.DateInvalide({"mesaj": "Verifică valoarea bunului.", "erori_campuri": [{"camp": "op-valoare", "mesaj": f"Valoarea atinge sau depășește pragul pentru mijloc fix, de "
                                      f"{bani(_oi.prag_mf(ref), 'lei')} (OUG 8/2026), iar durata de folosință e de peste un an: "
                                      "bunul e mijloc fix, nu obiect de inventar. Înregistrează achiziția în Facturi primite, pe linia "
-                                     "facturii cu contul de imobilizare (20x / 21x)")
+                                     "facturii cu contul de imobilizare (20x / 21x)."}]})
                 r = _oi.nota_achizitie(corp["valoare"], _common.cota_ceruta(corp))
                 with conn.cursor() as cur:
                     fact_exist = _factura_primita_existenta(cur, schema, furn[0], corp["numar"])
@@ -7496,19 +7502,23 @@ def cabinet_consultanta(ctx):
         firme = auth_api.tenantii_userului(conn, ctx["uid"])
         model = _fr.citeste(conn, [f.get("id") for f in firme], ["hotarari_aga", "consultanta"])
     carduri = {"hotarari_aga": {"firme": [], "in_recalculare": 0}, "consultanta": {"firme": [], "in_recalculare": 0, "economie": "0.00"}}
+    carduri["hotarari_aga"].update(total_firme=len(firme), excluse=[])
     total_ec = Decimal("0")
     for f in sorted(firme, key=lambda x: (str(x.get("nume") or "").lower(), x.get("id"))):
         tid = f.get("id")
         for aspect, card in carduri.items():
             st = (model.get(tid) or {}).get(aspect) or {}
             d = st.get("date") or {}
-            if st.get("stare") != _fr.CURENT or d.get("eroare"):
-                card["in_recalculare"] += 1
-                continue
-            if not d.get("eligibil"):
-                continue
             rand = {"tenant_id": tid, "nume": f.get("nume"), "cui": f.get("cui"), "tip_firma": f.get("tip_firma"),
                     "regim_contabil": f.get("regim_contabil")}
+            in_recalculare = st.get("stare") != _fr.CURENT or bool(d.get("eroare"))
+            if in_recalculare:
+                card["in_recalculare"] += 1
+            if in_recalculare or not d.get("eligibil"):
+                if aspect == "hotarari_aga":
+                    motiv = "Rezumat în recalculare." if in_recalculare else d.get("motiv") or "Date insuficiente."
+                    card["excluse"].append(dict(rand, motiv=motiv))
+                continue
             if aspect == "hotarari_aga":
                 rand.update({"disponibil": d.get("disponibil"), "ultima": d.get("ultima")})
             else:
@@ -8756,6 +8766,10 @@ def nota_lichidare(tenant_id, corp, ctx):
         op = corp.get("operatie")
         info = {}
         try:
+            if op in ("incepere", "bilant"):
+                rezultat = _li.consemneaza_etapa(conn, schema, corp)
+                conn.commit()
+                return rezultat
             _uc_comun._campuri_lipsa(corp, {"vanzare_activ": ("pret", "valoare_bruta", "amortizare_cumulata", "cota"),
                                             "partaj": ("data",)}.get(op, ()))   # [lotul 11, 440 / A4]
             if op == "vanzare_activ":
@@ -8769,7 +8783,7 @@ def nota_lichidare(tenant_id, corp, ctx):
                 r, info = _partaj_lichidare(conn, schema, _date.fromisoformat(corp["data"]))
                 d0 = "Partaj lichidare pe asociați: capital neimpozabil + câștig impozitat (CF art.97 alin.(5))"
             else:
-                raise ValueError(nomenclator_cerut("operatie", "vanzare_activ|partaj"))
+                raise ValueError(nomenclator_cerut("operatie", "incepere|bilant|vanzare_activ|partaj"))
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
         from core import conturi_bancare   # [17.5-Z19, AC983] importul lipsă din patch (F821 la hook), ca la celelalte operațiuni speciale
@@ -9171,7 +9185,11 @@ def facturi_emite(tenant_id, date, ctx, *, din_portal=False):
         for x in (facturi_api.linii_campuri_lipsa(linii) if linii else []):
             er.camp(x["camp"], x.get("mesaj") or x["eticheta"])
         er.refuza()
-    _ai = _uc_comun._intreaba_modelul(schema, linii)   # [R193] modelul, înaintea tranzacției de emitere
+    document_ai = getattr(date, "document_ai", None)
+    if document_ai is None:
+        _ai = _uc_comun._intreaba_modelul(schema, linii)
+    else:
+        _ai = _uc_comun._intreaba_modelul(schema, linii, document_ai=document_ai)
     # [lotul 13, C199] livrarea intracomunitară: codul de TVA al clientului în VIES, pe server, înaintea tranzacției (ca `vanzare_ic`, P5);
     # invalid -> refuzul scutirii, indisponibil -> avertisment (550) — `facturi_api.emite_factura`
     _vies = facturi_api.verifica_vies_emitere(date.tert_cui, date.tert_tara) if facturi_api.cere_vies(date.tip, linii) else None
@@ -9766,7 +9784,7 @@ def horeca_z_fara_marfa(tenant_id, nota_id, corp, ctx):
             raise _erori.DateInvalide(str(e))
 
 
-def tenant_fluturas(tenant_id, salariat_id, an, luna, ctx):
+def tenant_fluturas(tenant_id, salariat_id, an, luna, ctx, exemplar_id=None):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/fluturas/{salariat_id}`; docstringul ei a ramas in stratul HTTP."""
     from core import stat_plata_api as _sp
     _uc_comun._cere_perioada(an, luna)
@@ -9777,7 +9795,7 @@ def tenant_fluturas(tenant_id, salariat_id, an, luna, ctx):
         cur = conn.cursor()
         nf = (repo_tenants.nume_dupa_id(cur, tenant_id) or [""])[0]
     with db.get_conn(schema) as conn:  # fluturas_pdf foloseste nume necalificate -> search_path pe tenant
-        pdf = _sp.fluturas_pdf(conn, schema, salariat_id, an, luna, nf)
+        pdf = _sp.fluturas_pdf(conn, schema, salariat_id, an, luna, nf, exemplar_id=exemplar_id) if exemplar_id is not None else _sp.fluturas_pdf(conn, schema, salariat_id, an, luna, nf)
     if pdf is None:
         raise _erori.Inexistent("salariat inexistent")
     return pdf

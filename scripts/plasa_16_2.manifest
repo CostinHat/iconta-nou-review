@@ -22,7 +22,7 @@ frontend_test/e2e/e2e_pilot_17_5_F157.py	32aee6405dfc4e7a3eb20564238b9ce3efc0497
 frontend_test/e2e/e2e_pilot_17_5_V.py	899c410fde5c4c1908e275087061d8de7b4fc5617ec2b87532bf27e5d4c51ebb	14	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_V.py
 frontend_test/e2e/e2e_pilot_17_5_V2.py	bdf37158d0be7df11ee2aafc5c79731c04ed0173914703f343c8569392ca53d0	6	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_V2.py
 frontend_test/e2e/e2e_pilot_17_5_Y.py	719c3ef33b6344b0eb82d15933d0f63a9d3868f6380f8c399298f751370b6b78	14	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_Y.py
-frontend_test/e2e/e2e_securitate_17_5_S8.py	4a6174f2f9b5d3c23635401ae6b2e65312a7552e2ddbe5e5b9b026d13ee28394	8	python -m pytest -q frontend_test/e2e/e2e_securitate_17_5_S8.py
+frontend_test/e2e/e2e_securitate_17_5_S8.py	fdff0e963c0b52908828d48fd129cb755ace1b0be843a01e23bc138c461b2241	8	python -m pytest -q frontend_test/e2e/e2e_securitate_17_5_S8.py
 frontend_test/e2e/e2e_reorganizare_17_5_S1.py	696badec8741bdf54f2c60a2c311a930a72b487a3051de937fecd9741263c00b	17	python -m pytest -q frontend_test/e2e/e2e_reorganizare_17_5_S1.py
 frontend_test/e2e/e2e_cabinet_17_5_M.py	8aafc8ed32dafd5a8b816e281429e6673cd86471dff815aec6ae7fa6a1d87798	1	python -m pytest -q frontend_test/e2e/e2e_cabinet_17_5_M.py
 frontend_test/e2e/e2e_pilot_x06.py	c0c5fa875be2ca66776d8e332ca8a818ab8d36ecce404e187a88d44f51cb2234	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x06.py

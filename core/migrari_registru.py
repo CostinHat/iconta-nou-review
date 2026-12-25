@@ -247,6 +247,54 @@ def _plan_z3(plan):
         "17.5-Z16", "core/migrare_17_5_z3.py", "b4f82063e9507abdb91a71507184a466a4e800cf8bd750cf294d537fde333fa7", "audit_fise", "tenant_id")
 
 
+def _plan_z5(plan):
+    return plan is not None and (plan.lot, plan.fisier, plan.digest, plan.tabel, plan.coloana) == (
+        "17.5-Z5", "core/migrare_17_5_z5.py", "6896ee70c8df76ffaea41c1a6eed360895aaf89f33a2c8d4a3353a0565ff952f", "consum_ai", "tenant_id")
+
+
+def _structura_z5(cur, schema):
+    """Tabelele și funcțiile lotului, plus triggerele de fișă puse pe tabele existente; restul lui `facturi` și `solduri_parteneri` nu intră:
+    la firmele mai vechi ordinea coloanelor lor diferă de șablon."""
+    from core import migrare_17_5_z5 as z5
+    rezultat = _structura_k56(cur, schema, z5.TABELE, z5.FUNCTII)
+    cur.execute("SELECT c.relname,t.tgname,t.tgenabled,replace(replace(pg_get_triggerdef(t.oid),%s,'<firma>.'),%s,'<firma>.') "
+                "FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid AND NOT t.tgisinternal WHERE c.relnamespace=%s::regnamespace "
+                "AND t.tgname IN ('z5_fisa_din_factura','z5_fisa_din_sold') ORDER BY 1,2", ('"' + schema + '".', schema + ".", schema))
+    rezultat["triggere_fisa"] = cur.fetchall()
+    return rezultat
+
+
+def _schema_z5(cur, scheme, template, instalata):
+    from core import migrare_17_5_z5 as z5
+    from core.tenant_provisioning import parametrizeaza_template
+    from uuid import uuid4
+    cur.execute("SELECT to_regclass('public.consum_ai')")
+    if bool(cur.fetchone()[0]) != instalata:
+        return ["Jurnalul de consum nu corespunde etapei Z5."]
+    if not instalata:
+        for firma in scheme:
+            cur.execute("SELECT 1 FROM pg_class WHERE relnamespace=%s::regnamespace AND relname=ANY(%s) UNION ALL "
+                        "SELECT 1 FROM pg_proc WHERE pronamespace=%s::regnamespace AND proname=ANY(%s)",
+                        (firma,list(z5.TABELE),firma,list(z5.FUNCTII)))
+            if cur.fetchone():
+                return ["Structură Z5 parțială în " + firma]
+        return []
+    try:
+        z5.verifica_public(cur)
+    except ValueError as e:
+        return [str(e)]
+    ref = "z5_reper_" + uuid4().hex
+    cur.execute("SAVEPOINT z5_reper")
+    try:
+        cur.execute("SET LOCAL search_path TO pg_catalog,public")
+        cur.execute(parametrizeaza_template(template, ref))
+        reper = _structura_z5(cur, ref)
+        return ["Structură Z5 diferită în " + firma for firma in scheme if _structura_z5(cur, firma) != reper]
+    finally:
+        cur.execute("ROLLBACK TO SAVEPOINT z5_reper")
+        cur.execute("RELEASE SAVEPOINT z5_reper")
+
+
 def _schema_z3(cur):
     from core import migrare_17_5_z3 as migrare
     if not migrare.prezente(cur):
@@ -966,6 +1014,10 @@ def evalueaza(sha, conn=None, plan=None, operatie_dir=None):
                     scheme = au._schemele_tenant(cur)
                     public = _public_k1(cur)
                     schema = public + _firme_k1(cur, scheme, rulat_la)
+                elif _plan_z5(plan):
+                    scheme = au._schemele_tenant(cur)
+                    template = _git("show", "%s:tenant_template.sql" % sha)
+                    schema = _schema_z5(cur, scheme, template, not lipsa)
                 elif _plan_z3(plan):
                     schema = _schema_z3(cur)
                 elif _plan_acces(plan):
@@ -1037,6 +1089,11 @@ def decizie_plan(ev, plan):
         return _decizie_z1(ev, plan)
     if _plan_z12(plan):
         return _decizie_z12(ev, plan)
+    if plan and (plan.lot == "17.5-Z5" or plan.fisier == "core/migrare_17_5_z5.py"):
+        from core import migrare_17_5_z5 as z5
+        if not _plan_z5(plan):
+            return "refuz", "Identitate Z5 discordantă"
+        return _decizie_k56(ev, plan, z5.TABELE, z5.TRIGGERE)
     if plan and (plan.lot == "17.5-Z16" or plan.fisier == "core/migrare_17_5_z3.py"):
         if not _plan_z3(plan):
             return "refuz", "Identitate nominală discordantă"

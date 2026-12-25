@@ -806,3 +806,31 @@ def fisa_partenerului(conn, schema, cheie):
         propunere = randuri[0] if randuri else None
     return {"cheie": cheie, "nume": " ".join(str(nume or "").split()) or cui, "cui": cui,
             "rol": rol, "propunere": propunere, "fise": fise, "documente": documente, "sold": sold}
+
+
+def din_evidenta(conn, rol, cui):
+    """Completare pe câmp în schema autorizată a conexiunii."""
+    from psycopg2.extras import RealDictCursor
+    cod = _cf.stocare(cui)
+    if rol not in ("clienti", "furnizori") or not cod:
+        raise ValueError("Alege rolul partenerului și scrie codul fiscal.")
+    directie = "emisa" if rol == "clienti" else "primita"
+    conturi = ["411%"] if rol == "clienti" else ["401%", "404%"]
+    surse = {}
+    rezultat = {}
+    def preia(rand, sursa):
+        for k, v in (rand or {}).items():
+            if k not in rezultat and v and str(v).strip():
+                rezultat[k] = v
+                surse[k] = sursa
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(f"SELECT nume,adresa,oras,judet FROM {rol} WHERE " + _CUI_SQL.format(c="cui") + "=%s ORDER BY id DESC LIMIT 1", (cod,))
+        preia(cur.fetchone(), "fișa clientului" if rol == "clienti" else "fișa furnizorului")
+        cur.execute("""SELECT tert_nume AS nume,tert_adresa AS adresa,tert_oras AS oras,tert_judet AS judet
+                       FROM facturi WHERE tip='factura' AND directie=%s AND """ + _CUI_SQL.format(c="tert_cui") +
+                    "=%s ORDER BY data_emitere DESC NULLS LAST,id DESC LIMIT 1", (directie,cod))
+        preia(cur.fetchone(), "ultima factură")
+        cur.execute("SELECT denumire AS nume FROM solduri_parteneri WHERE cont LIKE ANY(%s) AND " +
+                    _CUI_SQL.format(c="cui") + "=%s ORDER BY data_referinta DESC NULLS LAST,id DESC LIMIT 1", (conturi,cod))
+        preia(cur.fetchone(), "soldul partenerului")
+    return dict(rezultat, surse=surse)

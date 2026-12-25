@@ -1042,7 +1042,7 @@ function legaturiFacturi(zona, nav, tenantId, documente) {
   zona.appendChild(lista);
   lista.querySelectorAll("[data-factura]").forEach((b) => b.addEventListener("click", async () => {
     const d = documente[parseInt(b.dataset.factura, 10)];
-    const { deschideFactura } = await import("./facturi_ecran.js?v=9db84865d1");
+    const { deschideFactura } = await import("./facturi_ecran.js?v=9f99a0ce5a");
     deschideFactura(nav, tenantId, d.factura_id);
   }));
 }
@@ -4138,6 +4138,7 @@ async function intrebareSpeciala(corp, cont) {
   const zona = corp.querySelector("#dec-speciala");
   if (!zona) return;
   const f = fisaIntrebare(S.tip);
+  if (["dec-sp-motiv", "dec-sp-rezultat"].includes(cont.getAttribute("aria-describedby"))) cont.removeAttribute("aria-describedby");
   if (!f) { zona.innerHTML = ""; return; }
   const cod = f.cod, tenant = S.tenant_id;
   const r = await _spIncarca(cod);
@@ -4158,6 +4159,7 @@ async function intrebareSpeciala(corp, cont) {
   // întrebarea despre calitate: fără răspuns sau la «Nu», «Continuă» e inactiv, cu motivul scris (calitatea cerută); serverul refuză la fel
   if (S.spec[S.tip] || CALITATE[S.tip]) {
     cont.disabled = !activ;
+    if (inactiv || raspuns === "nu") cont.setAttribute("aria-describedby", inactiv ? "dec-sp-motiv" : "dec-sp-rezultat");
     cont.title = activ ? "" : (inactiv ? inactiv : raspuns === "nu" ? f.motiv_nu + "."
       : CALITATE[S.tip] ? `Răspunde «Da» la întrebarea de mai sus: ${S.tip.toUpperCase()} o depune numai ${f.pentru_cine}` : "Răspunde la întrebarea de mai sus");
   }
@@ -4204,6 +4206,8 @@ function _spCamp(c, val, id, f) {
   return `<label class="camp">${et}<input id="${id}" class="camp-input" type="text"${tip} data-sp="${esc(c.cheie)}" value="${esc(val == null ? "" : String(val))}">${ajutor}</label>`;
 }
 
+const LISTE_FEMININE = new Set(["UAT", "deținere", "persoană", "poliță", "prestare", "trimitere"]);
+
 function _spLista(l, randuri, cale, f) {
   const rows = (randuri || []).map((r, i) => {
     const sub = (l.subliste || []).map((sl) => _spLista(sl, r[sl.cheie] || [], `${cale}.${i}.${sl.cheie}`, f)).join("");
@@ -4216,7 +4220,7 @@ function _spLista(l, randuri, cale, f) {
   }).join("");
   return `<div class="dec-sp-lista" data-sp-lista="${esc(cale)}">
     <h3 class="dec-sp-lista-titlu">${esc(l.eticheta)}</h3>
-    ${rows || `<p class="ecran-nota">Niciun ${esc(l.singular)} adăugat.</p>`}
+    ${rows || `<p class="ecran-nota">${LISTE_FEMININE.has(l.singular) ? "Nicio" : "Niciun"} ${esc(l.singular)} ${LISTE_FEMININE.has(l.singular) ? "adăugată" : "adăugat"}.</p>`}
     <button type="button" class="buton-secundar" data-sp-plus="${esc(cale)}" data-fara-actiune="adaugă un rând gol în formular, ținut în ecran">+ Adaugă ${esc(l.singular)}</button>
   </div>`;
 }
@@ -4305,7 +4309,7 @@ function _spLipsuri(f, m) {
   f.liste.forEach((l) => {
     const rows = m[l.cheie] || [];
     const cere = l.minim && (!l.cand || String(m[l.cand.camp] == null ? "" : m[l.cand.camp]) === String(l.cand.valoare));
-    if (cere && rows.length < l.minim) out.push(`cel puțin un ${l.singular}`);
+    if (cere && rows.length < l.minim) out.push(`cel puțin ${LISTE_FEMININE.has(l.singular) ? "o" : "un"} ${l.singular}`);
     randuri(l, rows);
   });
   return out;

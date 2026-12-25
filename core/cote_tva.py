@@ -219,12 +219,12 @@ def _fara_model(denum, platitor_tva):
     return None
 
 
-def intreaba(denumiri, platitor_tva=True):
+def intreaba(denumiri, platitor_tva=True, *, raspunsuri=None):
     """[R193, comanda Costin 10.10.2026 pct.2, verbatim: „R193: da, cele 10 căi care cer un răspuns AI ținând o conexiune la bază se
     mută înaintea conexiunii.”] Întrebarea către model, pusă cu pool-ul liber: `{(denumire, plătitor TVA): răspunsul}`. Cheia poartă
     și statutul de plătitor, ca tranzacția de după (care îl recitește) să nu folosească un răspuns dat pe altă premisă. Un element
     poate fi și perechea `(denumire, plătitor)` — `facturi_api.intrebari_model` o dă pentru contul de venit, care nu depinde de TVA."""
-    out = {}
+    out = raspunsuri if raspunsuri is not None else {}
     for x in denumiri or ():
         d, p = x if isinstance(x, tuple) else (x, platitor_tva)
         d = (d or "").strip()

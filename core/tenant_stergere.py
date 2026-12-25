@@ -83,6 +83,7 @@ TABELE_TENANT = (
     # sunt formulare nesalvate ale firmei; fără firmă n-au unde se mai deschide (cheia străină le-ar lua oricum, ON DELETE CASCADE —
     # lista le numește, ca garda de mai sus să le vadă clasificate).
     "ciorne_formular",
+    "consum_ai",
     "declaratii_coada",
     "declaratii_depuse",
     # [lotul 6, 284, 16.10.2026] Cererile de trimitere în coadă care așteaptă nota explicativă. SE ȘTERG: sunt cereri despre
@@ -136,6 +137,7 @@ ETICHETE_RANDURI = {
     "rip_inchideri": ("închidere sau redeschidere a registrului de încasări și plăți", "închideri și redeschideri ale registrului de încasări și plăți"),
     "pfa_titulari": ("titular al PFA", "titulari ai PFA"),
     "cm_avize": ("aviz al unui certificat medical", "avize ale certificatelor medicale"),
+    "consum_ai": ("apel AI facturat", "apeluri AI facturate"),
     "audit_cereri": ("cerere a auditorului", "cereri ale auditorului"),
     "audit_fise": ("fișă de audit", "fișe de audit"),
     "ong_repartizari": ("repartizare pe activități", "repartizări pe activități"),
@@ -197,6 +199,7 @@ EVIDENTA_PUBLIC = (
 )
 # În schema firmei — documente care au ieșit din firmă către cineva:
 EVIDENTA_SCHEMA = (
+    ("lichidare_etape", ("document de lichidare", "documente de lichidare")),
     ("inregistrari", ("notă contabilă", "note contabile")),
     ("facturi", ("factură", "facturi")),
     ("state_plata", ("stat de plată emis", "state de plată emise")),
@@ -392,6 +395,16 @@ def previzualizare(conn, tenant_id):
         "asistenti_de_dezactivat": asistenti_ramasi_fara_firma(conn, tenant_id),   # [C123]
         "urme_de_pastrat": {k: len(v) for k, v in urme_de_pastrat(conn, tenant_id).items()},
     }
+
+
+def pentru_ecran(p):
+    """Numerele și sursele tehnice rămân în răspunsul de audit. Ecranul primește explicațiile lor."""
+    return {**{k: p[k] for k in ("nume", "cui", "se_poate_sterge", "confirmare_ceruta", "curatare",
+                                  "ce_dispare", "urme_de_pastrat")},
+            "evidenta": {"motive": p["evidenta"]["motive"]},
+            "verificari": [{k: v[k] for k in ("baza", "eticheta", "numar")} for v in p["verificari"]],
+            "clienti_de_dezactivat": [{"email": c["email"]} for c in p["clienti_de_dezactivat"]],
+            "asistenti_de_dezactivat": [{k: a.get(k) for k in ("nume", "email")} for a in p["asistenti_de_dezactivat"]]}
 
 
 def sterge(conn, tenant_id, motiv, sters_de_user_id, confirmare=None):

@@ -93,6 +93,7 @@ def conn():
                     fid = cur.fetchone()[0]
                     cur.execute("INSERT INTO factura_linii (factura_id, descriere, um, cantitate, pret_unitar, cota_tva) "
                                 "VALUES (%s, 'Marfa', 'buc', 1, 100, 21)", (fid,))
+                cur.execute("DELETE FROM clienti; DELETE FROM furnizori")   # [17.5-Z5, AC912] facturile dinaintea fișei automate
             yield c
         finally:
             c.rollback()

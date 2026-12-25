@@ -1,3 +1,4 @@
+import { butonConsumAI } from "./consum_ai.js?v=4ba68f991a";
 // cabinet.js — desktopul cabinetului (admin_firma / superadmin).
 // Banda de salut cu „Recomandă” și „Suport” (salut.js, aceeași la asistent) + cardurile pastel, fiecare cu sinteza lui.
 // Click pe card -> deschide fereastra/funcția corespunzătoare.
@@ -6,11 +7,11 @@ import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=5f072d24c2";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme } from "./firme.js?v=05f9f70c5c";
+import { randeazaListaFirme } from "./firme.js?v=bd9aaef5b6";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=d4f930f16e";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=8c77d2f3b0";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
 import { tabelDS } from "../ds_piese.js?v=7b530358a6";   // [17.5-F6] lista firmelor fiecărui card de consultanță
-import { randeazaMigrare } from "./migrare.js?v=49f6a6765c";
+import { randeazaMigrare } from "./migrare.js?v=0a8db57ea2";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
 import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=9c44693285"; // [p17_activitate]
 import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=751930ad7f";   // [17.5-L2, J1] jurnalul acțiunilor
@@ -278,7 +279,9 @@ function randeazaListaConsultanta(corp, nav, cheie, card) {
   if (cheie === "hotarari_aga") {
     corp.innerHTML = `<h2 class="pf-titlu">Hotărâri AGA ${semnAjutor("F275")}</h2>
       <p class="pf-intro">Firmele tale cu profit nerepartizat disponibil la zi și fără hotărâre de distribuire a dividendelor în anul curent.</p>
-      <div id="cc-lista"></div>`;
+      <div id="cc-lista"></div>
+      ${card.excluse && card.excluse.length ? `<h3>Firme rămase în afara listei (${card.excluse.length} din ${card.total_firme})</h3>
+        <ul>${card.excluse.map(f => `<li><strong>${esc(f.nume)}</strong> — ${esc(f.motiv)}</li>`).join("")}</ul>` : ""}`;
     const randuri = card.firme.map((f) => {
       // [17.5-F11, AC237] direct la funcția firmei (`nav.deschideLaFirma`): fereastra firmei nu intră în stivă, iar «←» readuce lista «Hotărâri AGA»
       const intra = () => nav.deschideLaFirma(_tFirma(f), "Operațiuni speciale", (c2) => ecranOperatiuni(c2, nav, _tFirma(f), { op: "asociati", operatie: "dividend" }));
@@ -403,6 +406,7 @@ function randeazaPanou(continut, nav) {
     }
     (CARDURI_SEF.includes(c.cheie) ? cardurileSefului : grila).appendChild(card);
   });
+  if (sesiune.rol() === "admin_firma") cardurileSefului.appendChild(butonConsumAI(nav));
   desenazaSectiuneaSefului(grila, cardurileSefului);
   desenazaSectiuneaConsultanta(grila, nav);   // [17.5-F6, Cabinet 1] imediat după secțiunea șefului, ultima
 

@@ -432,8 +432,11 @@ export function baraDeJos(fer, corp, { renunta }) {
     }
     for (const m of motiv.querySelectorAll(".ds-motiv-inactiv")) m.classList.toggle("bara-motiv", !!m.textContent.trim());
     const alEcranului = [...motiv.querySelectorAll(".ds-motiv-inactiv:not(.fj-text), [data-motiv-generat]")].some((m) => m.textContent.trim());
+    const eroriVizibile = [...corp.querySelectorAll(".msg-eroare[data-camp]")].filter(_vizibil);
+    const lipsuriLaCamp = lipsa.length && lipsa.every((et) => eroriVizibile.some((e) =>
+      e.textContent.trim().replace(/[.!?]$/, "").toLocaleLowerCase("ro") === ("Completează: " + et).toLocaleLowerCase("ro")));
     let text = "";
-    if (alEcranului) text = "";
+    if (alEcranului || lipsuriLaCamp) text = "";
     else if (motivDat) text = motivDat;
     else if (lipsa.length) text = "Completează: " + (lipsa.length > 4 ? `${lipsa.slice(0, 3).join(", ")} și încă ${cate(lipsa.length - 3, "câmp", "câmpuri")}` : lipsa.join(", "));
     else if (principal && principal.disabled) {
@@ -445,7 +448,7 @@ export function baraDeJos(fer, corp, { renunta }) {
       const legat = (principal.getAttribute("aria-describedby") || "").split(/\s+/).filter((id) => id && id !== "fj-motiv-text")
         .map((id) => document.getElementById(id)).find((e) => e && (e.textContent || "").trim());
       const dinLegat = legat ? ((legat.textContent || "").replace(/\s+/g, " ").trim().match(/^.{1,220}?[.!?](?=\s|$)/) || [(legat.textContent || "").replace(/\s+/g, " ").trim().slice(0, 220)])[0] : "";
-      text = legat && ["dec-blocaj", "val-selectie-motiv", "rap-motiv"].includes(legat.id) && legat.getClientRects().length ? "" : dinEcran && !scrisDeja ? dinEcran : dinLegat || "Completează datele cerute în fereastră, ca să poți continua.";
+      text = legat && ["dec-blocaj", "dec-sp-motiv", "dec-sp-rezultat", "bl-actiuni-motiv", "val-selectie-motiv", "rap-motiv"].includes(legat.id) && legat.getClientRects().length ? "" : dinEcran && !scrisDeja ? dinEcran : dinLegat || "Completează datele cerute în fereastră, ca să poți continua.";
     }
     let sp = motiv.querySelector(".fj-text");
     if (text) {
