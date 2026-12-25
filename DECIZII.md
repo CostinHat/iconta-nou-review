@@ -25875,3 +25875,10 @@ Sursa: «auditul Pilot din 13.11.2026, 45 de poziții, pe versiunea 17.5-I»; de
 - [17.5-Z22] Pasul 3 a rulat cu `--doar=<fișier>::<test>` relativ la frontend_test/e2e; prima încercare (cale cu frontend_test/e2e/) n-a găsit fișierul și n-a rulat niciun test (0 teste, rc 4).
 - [17.5-Z22, C498] Testul nou fără aserțiuni din pachetul Z20 a primit două assert-uri pe gărzile pe care le cheamă (comanda pct. 6: greșeală de test în fișierele permise), apoi a doua și ultima rulare completă; nu s-a folosit reluarea.
 - [17.5-Z22, C499] Restaurarea cu 33 de erori pe schema efemeră nu s-a reparat în lot (baza_test.sh e păzit) și nici nu s-a curățat schema de mână înaintea porții 2: poarta 1 trecuse prin aceeași stare, deci poarta 2 a rulat în condițiile primei.
+
+## Lotul 17.5-Z5 (produs, 25.12.2026) — deciziile luate de Code pe varianta cea mai sigură
+- [17.5-Z5] iconta_test era pe copia migrată a arhitectului: copia inițială s-a readus cu `copie_initiala_17_5_Z5.sh`, din `~/lant_Z5/P` (E + patch, necomis), înaintea lui «inainte»; «inainte» s-a lansat din arborele lui E, cu `--csv` spre lot.
+- [17.5-Z5] Pasul 4 a rulat pytest pe un Postgres privat cu dumpul copiei migrate (nu în iconta_test), iar e2e-urile prin `rulare_8019.sh --restaureaza` pe profilul Z5C; diagnosticul plasei nu a rulat (comanda pct. 7).
+- [17.5-Z5] Dovezile «dupa» / haiku_1 pe C au stat în afara arborelui cât a rulat poarta (arbore curat) și intră în commitul registrelor.
+- [17.5-Z5, C501] Alinierile din lista permisă (pilot 38 la AC915, V b.13 la AC932) s-au făcut și s-au comis (C2), probate numai pe testele picate; la V, așteptarea e marginea rezervată măsurată din stratul ferestrei, nu un număr fix de pixeli.
+- [17.5-Z5, C500] Oprit după poarta 1, fără a doua rulare completă: X06 și 17.5-O cer fișiere din afara listei permise și fără `plasa_modificabile`; neatinse, poarta 2 ar fi ieșit sigur ROȘU pe aceleași două noduri, iar atinse, publicarea le refuză. Propunerea, probată, e în `~/dovezi_17_5_Z5/propunere_AC925_x06_O.patch`.
