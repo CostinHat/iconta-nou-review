@@ -194,3 +194,7 @@ static/sw.js => e2e_receptie_17_5_A5.py
 static/js/uuid_local.js => e2e_casa.py
 # [17.5-Z20, R11] versiune.js: anunțul versiunii noi (R129); fluxul lui e def 191 din e2e_bloc_a.py
 static/js/versiune.js => e2e_bloc_a.py
+# [17.5-Z5, R11] consum_ai.js: butonul «Consum AI» din administrare și din cabinet (admin.js, cabinet.js, AC928), deci fluxurile lor
+static/js/ecrane/consum_ai.js => e2e_lot13_admin.py e2e_lot13_admin2.py
+# [17.5-Z5, R11] partener_evidenta.js: completarea partenerului din fișă / ultima factură / sold (emitere_ecran.js, facturi_ecran.js, AC912)
+static/js/ecrane/partener_evidenta.js => e2e_lot12_emit.py e2e_lot13_fact.py
