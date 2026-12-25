@@ -1,7 +1,7 @@
 # plasa_16_2.manifest — plasa fixă a măsurătorii 16.0 (completarea 2, pct.H). Câmpuri separate prin TAB: cale, sha256, teste descoperite, comanda.
 frontend_test/e2e/e2e_lot12_verif.py	ea5dd13306e84f7a0065746a12387339deb9e6b85efcc8a773aa31f97050c353	4	python -m pytest -q frontend_test/e2e/e2e_lot12_verif.py
 frontend_test/e2e/e2e_lot72_facturi.py	01951fcb05a1c418de3f6a2e50667d34785d04ef0dbda8f7644ac1b66c6d537d	7	python -m pytest -q frontend_test/e2e/e2e_lot72_facturi.py
-frontend_test/e2e/e2e_pilot_luna.py	a0bf3d71a3a6244fdac9c3a2164544c15fa3bbfc30fb7edcc8c2e6e697e868b2	40	python -m pytest -q frontend_test/e2e/e2e_pilot_luna.py
+frontend_test/e2e/e2e_pilot_luna.py	9581b6114aa89b1a4b7b6554b2af65df3e674cd90aa83aa3d2a6dd7693b57a60	40	python -m pytest -q frontend_test/e2e/e2e_pilot_luna.py
 frontend_test/e2e/e2e_pozitii_validate.py	5f5b5d99e32c7b3fb975d3e88186ed7ce8950ba7c50275a5851b9560a239e3d8	17	python -m pytest -q frontend_test/e2e/e2e_pozitii_validate.py
 frontend_test/e2e/e2e_pilot_x09.py	11bfa9c059b5362a82506dbe807a759ca6e4b8875be734df50cf7d376c491fc3	1	python -m pytest -q frontend_test/e2e/e2e_pilot_x09.py
 frontend_test/e2e/e2e_pilot_f017.py	2c9b4fab2bfb3d9f833ea5afc6f5ed45b3e7a08b097a6c5dcd4a2fd061c4315e	1	python -m pytest -q frontend_test/e2e/e2e_pilot_f017.py
@@ -19,7 +19,7 @@ frontend_test/e2e/e2e_fundatie_17_5_C9.py	d361557ea4f7921c02dd6750f6b83e94363e0e
 frontend_test/e2e/e2e_fundatie_17_5_F6.py	480518690e8cb90852e4d00be3c59d31031eb5c34683e34ef425e4fd285ca738	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F6.py
 frontend_test/e2e/e2e_fundatie_17_5_F7.py	9b2801a7dc2e34e8aee0067c7b67639d2aa4f316116a7cd44f7abd1a6951451e	1	python -m pytest -q frontend_test/e2e/e2e_fundatie_17_5_F7.py
 frontend_test/e2e/e2e_pilot_17_5_F157.py	32aee6405dfc4e7a3eb20564238b9ce3efc049712d68277b0740e46f0fda5ad7	38	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_F157.py
-frontend_test/e2e/e2e_pilot_17_5_V.py	899c410fde5c4c1908e275087061d8de7b4fc5617ec2b87532bf27e5d4c51ebb	14	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_V.py
+frontend_test/e2e/e2e_pilot_17_5_V.py	008c29be7a474bca3eb04654540d0c0c7c0c83abaa8a6557b9e8dcae4e28aab0	14	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_V.py
 frontend_test/e2e/e2e_pilot_17_5_V2.py	bdf37158d0be7df11ee2aafc5c79731c04ed0173914703f343c8569392ca53d0	6	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_V2.py
 frontend_test/e2e/e2e_pilot_17_5_Y.py	719c3ef33b6344b0eb82d15933d0f63a9d3868f6380f8c399298f751370b6b78	14	python -m pytest -q frontend_test/e2e/e2e_pilot_17_5_Y.py
 frontend_test/e2e/e2e_securitate_17_5_S8.py	fdff0e963c0b52908828d48fd129cb755ace1b0be843a01e23bc138c461b2241	8	python -m pytest -q frontend_test/e2e/e2e_securitate_17_5_S8.py

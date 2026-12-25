@@ -300,7 +300,11 @@ def test_ac352_pozitie(pagina):
         pagina.locator("button.cab-card:has([data-cheie='control'])").click()
         expect(window(pagina).locator("#cf-lista")).to_be_visible()
         clic = masura()
-        assert set(cautare + clic) == {16}, (cautare, clic)
+        # [17.5-T] actualizat la [17.5-Z5, AC932] (static/stil.css:4100, static/js/navigator.js:256): peste fereastra de lucru numele firmei în lucru își
+        # păstrează bara, iar stratul ferestrei rezervă locul antetului măsurat (padding-top = max(8px, --margine-firma-in-lucru)); fereastra începe la marginea
+        # rezervată, nu la 16 px ca pe bază. AC352 rămâne: aceeași poziție din căutare și din clic, la toate cadrele animației
+        rezervat = window(pagina).evaluate("ov => Math.round(ov.getBoundingClientRect().top + parseFloat(getComputedStyle(ov).paddingTop))")
+        assert set(cautare + clic) == {rezervat}, (cautare, clic, rezervat)
 
 
 def test_f022_d205_inainte_de_infiintare(pagina):

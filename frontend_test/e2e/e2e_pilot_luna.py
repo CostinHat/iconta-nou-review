@@ -1835,7 +1835,9 @@ def test_pilot_38_factura_primita_introdusa_manual(patron, firma_pilot):
     pg.click("#pm-valideaza")
     pg.wait_for_selector("#caseta-atentie-activa #ca-ok", timeout=20000)
     pg.click("#caseta-atentie-activa #ca-ok")
-    pg.wait_for_function("() => (document.querySelector('#pr-zona') || {innerText: ''}).innerText.includes('Validată')", timeout=60000)
+    # [17.5-T] actualizat la [17.5-Z5, AC915] (static/js/ecrane/facturi_ecran.js:883): confirmarea facturii primite manuale începe cu «Factură primită
+    # validată: <număr> din <dată>.» și descrie nota (pe bază: «Validată. Cheltuiala creată din factura …»)
+    pg.wait_for_function("() => (document.querySelector('#pr-zona') || {innerText: ''}).innerText.includes('Factură primită validată: IMB-1025')", timeout=60000)
     patron.captura("validata")
     r = sql('SELECT id FROM "%s".facturi WHERE numar = %%s AND directie = \'primita\'' % f["schema"], ("IMB-1025",))
     assert len(r) == 1, r
