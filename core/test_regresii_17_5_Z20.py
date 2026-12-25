@@ -196,12 +196,17 @@ def test_AC999_partida_simpla_fara_comparatie_de_amortizare(firma):
 
 
 def test_AC979_AC981_garzile_trec():
+    # [17.5-T] stabilizat: garda spune ce a rulat; fără aserțiuni proprii poarta o clasifică «test nou fără aserțiuni» (17.5-Z22, poarta 1 pe 066f4373)
     from core import test_refuz_generator_422, test_rotunjire_explicita
+    rulate = {}
     for m in (test_rotunjire_explicita, test_refuz_generator_422):
         for n in dir(m):
             f = getattr(m, n)
             if n.startswith("test_") and callable(f) and not f.__code__.co_argcount and not getattr(f, "pytestmark", None):
                 f()
+                rulate.setdefault(m.__name__, []).append(n)
+    assert "test_niciun_quantize_fara_mod_de_rotunjire" in rulate.get(test_rotunjire_explicita.__name__, []), rulate   # AC979
+    assert "test_generatoarele_care_refuza_nu_dau_500" in rulate.get(test_refuz_generator_422.__name__, []), rulate   # AC981
 
 
 def test_AC981_refuzul_emiterii_e_spus(monkeypatch):
