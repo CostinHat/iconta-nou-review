@@ -192,3 +192,5 @@ static/offline.html => e2e_receptie_17_5_A5.py
 static/sw.js => e2e_receptie_17_5_A5.py
 # [17.5-Z19, R11] uuid_local.js: cheia cererii de avans din casă (firme.js, AC918), deci fluxul Casei
 static/js/uuid_local.js => e2e_casa.py
+# [17.5-Z20, R11] versiune.js: anunțul versiunii noi (R129); fluxul lui e def 191 din e2e_bloc_a.py
+static/js/versiune.js => e2e_bloc_a.py

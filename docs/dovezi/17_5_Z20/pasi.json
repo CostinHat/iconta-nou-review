@@ -1,0 +1,18 @@
+{
+  "asertiuni": [
+    {
+      "id": "a.1",
+      "pas": "lista",
+      "operator": "text_vizibil",
+      "valoare": "Trezorerie (fără solduri creditoare)",
+      "cheie": "dom:.fereastra-overlay:not(.fundal)|text"
+    },
+    {
+      "id": "a.2",
+      "pas": "tva",
+      "operator": "text_vizibil",
+      "valoare": "solduri la sfârșitul lunii, din note validate",
+      "cheie": "dom:.fereastra-overlay:not(.fundal)|text"
+    }
+  ]
+}
