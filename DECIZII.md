@@ -25863,3 +25863,9 @@ Sursa: «auditul Pilot din 13.11.2026, 45 de poziții, pe versiunea 17.5-I»; de
 - [17.5-Z19, C493] Testul rezervei legale aliniat la Z19-H-974 recapătă aserțiunea pierderii contabile din forma veche (rd.13 = 0 la pierdere, și cu rezervă constituită), ca numărul aserțiunilor să nu scadă; celelalte patru aserțiuni ale arhitectului rămân neschimbate.
 - [17.5-Z19] Poarta 1 ROȘU pe C (numai C492, C493; plasa verde) → C2 cu cele trei fișiere, «dupa» și haiku_2 pe C2, poarta 2 = a doua și ultima rulare completă; fără `--reia` (verdictul de publicare îl dă numai rularea completă).
 - [17.5-Z19] Dovezile «dupa» / haiku pe C2 au stat în `git stash` pe durata porții 2 (arbore curat), copiate și în ~/dovezi_17_5_Z19/copie_dovezi_C2.
+
+## Lotul 17.5-Z20 (produs, 25.12.2026) — deciziile luate de Code pe varianta cea mai sigură
+- [17.5-Z20] Baza nu s-a preluat de la Z19 (altă bază: 37f2b8ef): măsurată pe E 54b40941, pe copia migrată Z19C, cum cere comanda pentru E și C (2.133 / 0).
+- [17.5-Z20, C495] Testul de recepție al arhitectului (în afara plasei) reparat numai la mediu (pypdf în loc de pymupdf, `fetchone = None` în mock), cu aceleași aserțiuni (comanda pct. 7: greșeală de test în fișierele permise).
+- [17.5-Z20] Diagnosticul plasei a rulat pe C2 înaintea verificatorului independent și a porții (pct. 7: manifestul și ordinea finale); a găsit C496.
+- [17.5-Z20, C496] Oprit înaintea porții: AC989 contrazice testul fix `e2e_reorganizare_17_5_S1.py::test_rezumat_trezorerie`, din afara listei permise și fără `plasa_modificabile`. Poarta ar fi ieșit sigur ROȘU pe două noduri deterministe; varianta sigură e să nu consum o rulare completă și nici o rundă Haiku, ci să cer decizia arhitectului (comanda pct. 7: o cerință care contrazice altă cerință). Codul rămâne pe C2 c882a0d1, nimic împins, nicio scriere pe producție.
