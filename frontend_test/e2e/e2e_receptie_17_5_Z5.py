@@ -115,7 +115,8 @@ def test_AC925_rapoartele_din_meniul_firmei(pagina):
                      {deschideLaFirma:(t,n,fn)=>fn(corp)});
     }""")
     card = pagina.locator("#fa-rapoarte")
-    assert card.locator(".firme-optiune-titlu").text_content() == "Rapoarte"
+    # [17.5-Z5, corecția 1] AC925 se închide fără redenumirea cardului: titlul rămâne «Rapoarte comerciale» (firme.js:726)
+    assert card.locator(".firme-optiune-titlu").text_content() == "Rapoarte comerciale"
     descriere = card.locator(".firme-optiune-desc").text_content().lower()
     assert 0 <= descriere.index("balan") < descriere.index("partener")
 

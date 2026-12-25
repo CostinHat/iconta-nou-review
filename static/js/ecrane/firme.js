@@ -723,7 +723,7 @@ function meniuFirma(corp, nav, t) {
       icon: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>', activ: true },
     // [17.5-K62, AC609] «Rapoarte comerciale», mutat în grupul „Rapoarte și consultanță”, cu lista celor 11 rapoarte ale contabilului (`rapoarte_firma.js`):
     // [17.5-K63] titlul ferestrei rămâne «Rapoarte comerciale» (cadru.js::EXPORT_PDF, harta barei de jos: «Descarcă PDF» e acțiunea ferestrei)
-    { cheie: "rapoarte", regim: "ambele", grup: "rapoarte", titlu: "Rapoarte", desc: "Balanță, fișa contului, registru jurnal, Cartea mare, jurnale de vânzări și cumpărări, fișă partener, scadențar, stocuri, salarii și mijloace fixe. Rapoarte comerciale: vânzări pe partener și încasări.",  // rap_com_v1
+    { cheie: "rapoarte", regim: "ambele", grup: "rapoarte", titlu: "Rapoarte comerciale", desc: "Balanță, fișa contului, registru jurnal, Cartea mare, jurnale de vânzări și cumpărări, fișă partener, scadențar, stocuri, salarii și mijloace fixe. Rapoarte comerciale: vânzări pe partener și încasări.",  // rap_com_v1
       ...CULORI_CARD.violet,
       icon: '<path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/>', activ: true },
     // [17.5-K62, AC609] «Hotărâri AGA» al firmei: distribuirea dividendelor din Decontări asociați (aceeași funcție ca lista cabinetului, F275)

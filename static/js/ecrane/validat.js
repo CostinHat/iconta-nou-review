@@ -33,7 +33,7 @@ import { htmlTabelNote, legaTabelNote, htmlCautare, normalizeaza, locInDetaliu }
 import { randA as randConstatare } from "./control_verdict.js?v=99bb618f90";
 import { legaSemnale, meniuActiuni, paginareDS } from "../ds_piese.js?v=7b530358a6";   // [15.1-E3] pliarea semnalelor constatărilor
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
-import { deschideFirma, ecranJurnal, textSoldPreluat } from "./firme.js?v=bd9aaef5b6";
+import { deschideFirma, ecranJurnal, textSoldPreluat } from "./firme.js?v=f9014c2d83";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] explicația „cine validează și depune” e card, nu text pe ecran
 
