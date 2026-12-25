@@ -303,7 +303,8 @@ def test_AC1002_emite_din_portal_drepturile_si_rutele(ecran_z20):
 def test_AC959_PDF_generat_text_extras(monkeypatch, client, luna):
     from datetime import date
     from unittest.mock import MagicMock
-    import pymupdf
+    import io
+    from pypdf import PdfReader   # [Z20, pct. 7] pymupdf nu e în mediul aplicației; extragerea textului ca în celelalte teste PDF
     from core import bilant_api, documente_api
     conn = MagicMock()
     conn.cursor.return_value.__enter__.return_value.fetchone.return_value = (None, None, "14399840", False)
@@ -312,8 +313,7 @@ def test_AC959_PDF_generat_text_extras(monkeypatch, client, luna):
     monkeypatch.setattr(documente_api, "avertisment_balanta", lambda *args: None)
     monkeypatch.setattr(bilant_api, "data_soldurilor", lambda *args: date(2026, 10, 31))
     pdf = documente_api.balanta_pdf(conn,"proba",2026,luna,"Firma sintetică", note_client=[] if client else None)
-    with pymupdf.open(stream=pdf, filetype="pdf") as doc:
-        text = " ".join(page.get_text() for page in doc)
+    text = " ".join(page.extract_text() for page in PdfReader(io.BytesIO(pdf)).pages)
     if luna == 9:
         assert "09/2026 e dinaintea preluării" in text and "31.10.2026" in text
     else:
@@ -326,6 +326,7 @@ def test_AC963_blocaj_din_motor_in_ecran(ecran_z20, monkeypatch, nr, asteptat):
     from unittest.mock import MagicMock
     from core import uc_comun, repo_contabilitate, inchidere_luna, mf_registru, repo_mijloace_fixe
     conn = MagicMock()
+    conn.cursor.return_value.__enter__.return_value.fetchone.return_value = None   # [Z20, pct. 7] fără notă de stat validată: controlul statului nu deschide baza reală
     monkeypatch.setattr(uc_comun, "_ciorne_in_perioada", lambda *args: nr)
     monkeypatch.setattr(uc_comun, "_facturi_neincheiate_in_perioada", lambda *args: 0)
     monkeypatch.setattr(repo_contabilitate, "ciorne_in_perioada",
