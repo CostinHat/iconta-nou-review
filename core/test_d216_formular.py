@@ -106,15 +106,18 @@ def test_d216_cota_invalida_refuza():
     assert d216.erori_generare({}, _m(imobile=[rea], mobile=[]))
 
 
-def test_301_1_autoturism_persoana_juridica_si_cladire_persoana_fizica():
+def test_301_1_autoturism_persoana_juridica_si_cladire_persoana_fizica(monkeypatch):
     from unittest.mock import MagicMock
-    from core import control_fiscal_api
+    from datetime import date
+    from core import control_fiscal_api, bilant_api
     from core.tenant_provisioning import cui_valid
 
     cif = "99868423"
     assert cui_valid(cif)
     assert "d216" not in control_fiscal_api.neaplicabile_forma("srl")
     assert "d216" not in control_fiscal_api.neaplicabile_forma("pfa")
+    # Interogarea datei și citirea profilului au tipuri diferite.
+    monkeypatch.setattr(bilant_api, "data_infiintare", lambda cur, schema: date(2024, 1, 1))
     conn = MagicMock()
     conn.cursor.return_value.__enter__.return_value.fetchone.return_value = ("srl", True, False, "profit", False)
     body = {"tenant_id": 1, "an": 2025, "manual": _m(cif=cif, imobile=[], mobile=[dict(_MOBIL)])}

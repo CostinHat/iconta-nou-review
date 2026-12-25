@@ -11,7 +11,7 @@ import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275] */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
-import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=182dd2d2cd";
+import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=7e60cfb870";
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444]
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";
@@ -32,7 +32,7 @@ function butonInapoi(zona, nav) {
 
 // [17.5-Z2, AC452] felul documentului cu numele întreg, ca în Registrul jurnal (`jurnal_api.eticheta_factura`) și în fișa de magazie: borderoul de
 // achiziție se numește «Borderou de achiziție BA-n» în lista Istoric facturi și în detaliu; o factură obișnuită rămâne «Factură».
-const FEL_DOCUMENT = { borderou: "Borderou de achiziție" };
+const FEL_DOCUMENT = { borderou: "Borderou de achiziție", proforma: "Proformă", aviz: "Aviz de însoțire" };   // [AC992] numite ca atare în listă și în detaliu
 function felDocument(f) { return FEL_DOCUMENT[f && f.tip] || "Factură"; }
 
 // [lotul 13, deficiența 543 — „La lipsa seriei de chitanțe, aplicația trimite în Date firmă, iar la factură seria se cere pe loc”] Refuzul
@@ -888,7 +888,7 @@ function butonNota(zona, nav, tenantId, ct, data, id) {
   const bn = document.createElement("button");
   bn.type = "button"; bn.className = "buton-secundar"; bn.id = id; bn.textContent = "Vezi nota în Registrul jurnal";
   bn.addEventListener("click", async () => {
-    const { ecranJurnal } = await import("./firme.js?v=e4903cf4c8");   // dinamic, ca „nota …” din detaliul facturii
+    const { ecranJurnal } = await import("./firme.js?v=05f9f70c5c");   // dinamic, ca „nota …” din detaliul facturii
     const [an, luna] = String(data || dataIso()).slice(0, 10).split("-").map(Number);
     nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: tenantId }, { an, luna, evidentiaza: ct.inregistrare_id }), { lat: "tabel" });
   });
@@ -996,7 +996,7 @@ async function istoricFacturi(corp, nav, tenantId, opt) {
           </div>
           <span class="pf-frand-suma">${suma}</span>
         </button>
-          ${(!opt.client && !f.nota_contare && !f.motiv_necontare) ? `<button type="button" class="btn-link fac-cont" data-context-q7="stare-document" data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/contabilizeaza" data-cid="${f.id}" style="margin-left:8px">Conteaz\u0103</button>` : ""}
+          ${(!opt.client && !f.nota_contare && !f.motiv_necontare && f.tip !== "proforma" && f.tip !== "aviz") ? `<button type="button" class="btn-link fac-cont" data-context-q7="stare-document" data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/contabilizeaza" data-cid="${f.id}" style="margin-left:8px">Conteaz\u0103</button>` : ""}
         ${!opt.client && f.motiv_necontare ? `
           <button type="button" class="buton-secundar fac-cont-bon" data-context-q7="tip-document" data-cid="${f.id}" disabled aria-describedby="fac-bon-motiv-${f.id}">Contează</button>
           <span class="tip-micut" id="fac-bon-motiv-${f.id}">${esc(f.motiv_necontare)}</span>` : ""}`;
@@ -1095,7 +1095,7 @@ async function istoricFacturi(corp, nav, tenantId, opt) {
     corp.querySelectorAll(".fac-frand-btn").forEach((b) => {
       b.addEventListener("click", () => {
         _luniIstoric.set(cheieIst, { an, luna, explicatie, afisate, factura: b.dataset.id });   // [AC336] factura deschisă, pentru «←»
-        nav.mergi("Factur\u0103", (c) => detaliiFactura(c, nav, tenantId, b.dataset.id, opt));  // faza_b_traseu_v1
+        nav.mergi(felDocument(lista.find((f) => String(f.id) === b.dataset.id)), (c) => detaliiFactura(c, nav, tenantId, b.dataset.id, opt));  // faza_b_traseu_v1
       });
     });
     if (facturaDeschisa) {   // [AC336] întors din detaliu: același rând, focalizat și adus în vedere, după ce fereastra s-a așezat (bara de jos, derularea)
@@ -1239,6 +1239,7 @@ export async function scadentarEcran(corp, nav, tenantId, opt) {
         ${vb("sc-facturi", "facturi", "Facturi neîncasate")}
         ${vb("sc-clienti", "clienti", "Fișă client")}
       </p>
+      ${d.neinregistrate && d.neinregistrate.nr ? `<p class="pf-intro" id="sc-neinregistrate">Neînregistrate încă de contabil și necuprinse mai jos: ${cate(d.neinregistrate.nr, "factură emisă", "facturi emise")}, ${d.neinregistrate.pe_moneda.map((x) => cuMoneda(x.suma, x.moneda)).join(" + ")}.</p>` : ""}
       <div class="pf-lista zebra-lista" id="sc-lista">${vedere === "facturi" ? randFacturi(d.linii) : randClienti()}</div>`;
     const chk = corp.querySelector("#sc-optin");
     chk.addEventListener("change", async () => {
@@ -1261,6 +1262,7 @@ export async function scadentarEcran(corp, nav, tenantId, opt) {
 // ---------- EMITE ----------
 export function emiteFactura(corp, nav, tenantId, opt = {}) {
   randeazaEmitere(corp, nav, tenantId, {
+    client: !!opt.client,   // [AC1002] formularul din portal
     dupaEmitere: (emisa) => {
       // [17.5-K57, AC801] istoricul pe luna facturii emise, cu rândul ei focalizat (nu luna memorată)
       const [a, l] = String((emisa && emisa.data) || "").slice(0, 7).split("-").map(Number);
@@ -1534,8 +1536,8 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
       <div class="fd-antet-sus">
         <h2 class="pf-titlu">${esc(felDocument(f))} ${f.numar ? esc(numarCuSerie(f.serie, f.numar)) : "\u2014"}</h2><span class="semne-ajutor">${semnAjutorGrup(["F045", "F046"], "Factură")}</span>
         ${statusTxt ? `<span class="fd-stare">${esc(statusTxt)}</span>` : ""}
-        ${opt.client || (dinBon && !nc) ? "" : `<button class="btn-link" id="fd-vezi-nota" data-context-q7="tip-document"${nc ? "" : atributeInactiv("Factura n-are încă notă contabilă: nota se propune la contare.")}>${nc ? "nota " + esc(nc.eticheta || "") : "nota contabilă"}</button>`}
-        <button class="buton-secundar em-buton-sec fd-pdf-btn" id="fd-pdf"${emisa ? "" : " data-actiune-principala"}>${emisa ? "PDF factură" : "Descarcă PDF factură"}</button>
+        ${opt.client || f.tip === "proforma" || f.tip === "aviz" || (dinBon && !nc) ? "" : `<button class="btn-link" id="fd-vezi-nota" data-context-q7="tip-document"${nc ? "" : atributeInactiv("Factura n-are încă notă contabilă: nota se propune la contare.")}>${nc ? "nota " + esc(nc.eticheta || "") : "nota contabilă"}</button>`}
+        <button class="buton-secundar em-buton-sec fd-pdf-btn" id="fd-pdf"${emisa ? "" : " data-actiune-principala"}>${emisa ? "PDF" : "Descarcă PDF"} ${esc(felDocument(f).toLocaleLowerCase("ro"))}</button>
 
         ${opt.client || emisa ? "" : `<button data-actiune="DELETE /tenants/{tenant_id}/facturi/{factura_id}" class="buton-secundar em-buton-sec" id="fd-sterge" data-context-q7="tip-document"${inactivDaca(motiv.sterge)}>Șterge factura</button>`}
         ${opt.client ? "" : doarEmisa(`<button data-actiune="POST /tenants/{tenant_id}/facturi/{factura_id}/storno" class="buton-secundar em-buton-sec fd-storno-btn" id="fd-storno"${inactivDaca(motiv.storno)}>Storneaz\u0103</button>`)}
@@ -1573,6 +1575,9 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
       ${partener ? `<div class="fd-antet-linie">${dir === "primit\u0103" ? "De la" : "C\u0103tre"}: ${partener}</div>` : ""}
       ${f.mentiune_storno ? `<div class="fd-antet-linie" id="fd-storno-din"><button class="btn-link" id="fd-vezi-stornata">${esc(f.mentiune_storno)}</button></div>` : ""}
       ${(f.mentiuni || []).map((m) => `<div class="fd-antet-linie">${esc(m)}</div>`).join("")}
+      ${!opt.client && f.iesiri_marfa_portal != null ? `<div class="fd-antet-linie" id="fd-marfa-portal">${f.iesiri_marfa_portal === 0
+        ? "Factură emisă din portal. Ieșirea mărfii nu este înregistrată. Verifică livrarea în Stocuri."
+        : "Ieșiri de marfă înregistrate pentru factura din portal: " + esc(String(f.iesiri_marfa_portal)) + "."}</div>` : ""}
       ${dinBon && !opt.client ? `<div class="fd-antet-linie" id="fd-din-bon">Vânzarea e în raportul Z al zilei bonului: factura nu se contează separat și nu intră în D300.</div>` : ""}
     </div>
     ${f.corectare_operatiune_n && !opt.client ? htmlOperatiuneN(f.corectare_operatiune_n) : ""}
@@ -1881,7 +1886,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         <div id="fd-nota-linii" class="fd-nota-linii">${nota && nota.linii.length ? liniiNotaHtml(nota.linii) : "Nota n-are rânduri de afișat."}</div>
         <p style="margin-top:12px"><button type="button" class="buton-secundar" id="fd-nota-jurnal" data-fara-actiune="navigare la Registrul jurnal; validarea de acolo poartă acțiunea">Deschide în Registrul jurnal</button></p>`;
       c2.querySelector("#fd-nota-jurnal").addEventListener("click", async () => {
-        const { ecranJurnal } = await import("./firme.js?v=e4903cf4c8");   // dinamic: firme.js importă deja ecranul facturilor
+        const { ecranJurnal } = await import("./firme.js?v=05f9f70c5c");   // dinamic: firme.js importă deja ecranul facturilor
         const [an, luna] = String(nc.data).split("-").map(Number);
         nav.deschide("Registru jurnal", (c3) => ecranJurnal(c3, nav, { id: tenantId }, { an, luna, evidentiaza: nc.id }), { lat: "tabel" });   // [394] [470] pe nota facturii
       });

@@ -571,7 +571,8 @@ def test_d101_rezerva_legala_din_conturi_reale(schema):
         for cd, cc, suma in [("5121", "1012", 200000),   # capital subscris varsat
                              ("4111", "707", 1000000),    # venituri din exploatare
                              ("607", "401", 650000),      # cheltuieli de exploatare
-                             ("691", "4411", 50000)]:      # cheltuiala cu impozitul pe profit
+                             ("691", "4411", 50000),      # cheltuiala cu impozitul pe profit
+                             ("129", "1061", 17500)]:     # [17.5-Z19, AC974] rezerva se deduce numai constituită prin notă validată
             cur.execute("INSERT INTO inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma) "
                         "VALUES (%s,%s,%s,%s)", (iid, cd, cc, suma))
     xml, res = d101.genereaza(schema, SCHEMA_T, Perioada(2026))

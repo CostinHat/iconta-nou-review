@@ -405,7 +405,7 @@ const REGISTRU = [
     C("casa_sn", "Cod casă de sănătate (de exemplu CJ sau B)", "text", { cond: { camp: "fel", val: ["mandat","director","cenzor"] } }),
     C("pensionar", "Pensionar", "select", {optiuni: [["0","Nu"],["1","Da"]], neales:"— alege —"}),
     C("norma", "Norma zilnică în ore", "select", {optiuni: [["8","8"],["7","7"],["6","6"]]}),
-    C("zile", "Zile lucrate pentru această prestație", "text"), C("ore", "Ore efectiv lucrate", "text"),
+    C("zile", "Zile lucrate pentru această prestație", "numar"), C("ore", "Ore efectiv lucrate", "numar"),
     C("nota_veche_id", "Notă veche de completat cu persoana", "nota_fara_persoana", {optional:true, ajutor:"Numai pentru notele scrise înainte de evidența pe persoane; lasă «notă nouă» pentru o plată nouă."}),
     C("brut", "Suma brută"),
     C("sursa", "Sursa plata", "select", { optiuni: [["casa","Casa"],["banca","Banca"]] }),
@@ -794,7 +794,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         // bifele aleg documentele (una sau mai multe facturi ale aceluiași pachet); nicio bifă pusă de ecran
         const xs = facturiCost || [];
         input = `<fieldset id="op-${c.nume}" class="op-bife-documente" aria-label="${esc(c.eticheta)}">${xs.map((f) =>
-          `<label class="set-bifa"><input type="checkbox" name="op-factura-cost" value="${esc(String(f.id))}" data-total="${esc(String(f.total))}"> <span>${esc(f.document)} · ${esc(f.partener || "")} · ${esc(f.data || "")} · total ${bani(f.total)} lei</span></label>`).join("")}</fieldset>${xs.length ? "" : `<p class="stare-goala stare-goala--inline">Nicio factură primită în registrul firmei: scrie costul mai jos.</p>`}`;
+          `<label class="set-bifa"><input type="checkbox" name="op-factura-cost" value="${esc(String(f.id))}" data-total="${esc(String(f.total))}"> <span>${esc(f.document)} · ${esc(f.partener || "")} · ${esc(dataRo(f.data))} · total ${bani(f.total)} lei</span></label>`).join("")}</fieldset>${xs.length ? "" : `<p class="stare-goala stare-goala--inline">Nicio factură primită în registrul firmei: scrie costul mai jos.</p>`}`;
       } else if (c.tip === "obiect" || c.tip === "factura_neincasata" || c.tip === "asociat_la_data" || c.tip === "cont_creanta") {
         // [lotul 13, 508 / 511] obiectul de inventar / factura neîncasată se aleg din ce are aplicația; valoarea vine de la ele
         input = `<select id="op-${c.nume}" class="camp-input op-lista-date" data-ce="${c.tip}" aria-label="${esc(c.eticheta)}"><option value="">— alege întâi operația —</option></select>`;
@@ -966,7 +966,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=e4903cf4c8");
+      const { ecranJurnal } = await import("./firme.js?v=05f9f70c5c");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -1038,7 +1038,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     };
     const btnSpre = corp.querySelector("#op-spre-emitere-buton");
     if (btnSpre) btnSpre.addEventListener("click", async () => {   // [C84] peste formular: „←” readuce operațiunea
-      const { randeazaEmitere } = await import("./emitere_ecran.js?v=182dd2d2cd");
+      const { randeazaEmitere } = await import("./emitere_ecran.js?v=7e60cfb870");
       nav.deschide("Emite factură", (c2) => randeazaEmitere(c2, nav, t.id, { inapoi: () => nav.inapoi() }));
     });
     opCurenta.campuri.filter((c) => c.tip === "select").forEach((c) =>
@@ -1117,7 +1117,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         zonaRefuz.innerHTML = "";
         zonaRefuz.appendChild(cardRezumat({ text: "Firma aplică TVA la încasare: factura furnizorului se înregistrează în Facturi primite.", ton: "eroare",
           detalii: r.refuz, actiune: { eticheta: "Deschide Facturi primite", laClic: async () => {
-            const { primiteSPV } = await import("./facturi_ecran.js?v=0b1636be81");
+            const { primiteSPV } = await import("./facturi_ecran.js?v=9db84865d1");
             nav.deschide("Facturi primite", (c2) => primiteSPV(c2, nav, t.id, {}));
           } } }));
         inactiv(btn, "Nota nu se poate genera: factura se înregistrează în Facturi primite.");

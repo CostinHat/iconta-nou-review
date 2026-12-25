@@ -126,8 +126,8 @@ def _facturi(cur, schema, directie, de, pana, solduri=False):
 
 
 def _doc_factura(f, directie):
-    from core.pdf_util import numar_cu_serie
-    ref = numar_cu_serie(f["serie"], f["numar"]) if f["serie"] else (f["numar"] or "Factura %s" % f["id"])
+    from core.pdf_util import serie_nr
+    ref = serie_nr(f["serie"], f["numar"]) if f["serie"] else (f["numar"] or "Factura %s" % f["id"])
     return {"ref": ref, "data": f["data_emitere"].isoformat(), "fel": "Factură preluată" if f.get("tip") == "preluata" else ("Factură emisă" if directie == "emisa" else "Factură primită"),
             "descriere": "%s%s" % (f["tert_nume"] or "", (" · CUI " + f["tert_cui"]) if f["tert_cui"] else ""),
             "detalii": ["Total %s lei, din care TVA %s lei" % (_bani(f["total"]), _bani(f["tva"]))]}

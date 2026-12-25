@@ -61,7 +61,7 @@ TRASEE = [
       r"^/termene$", r"^/tenants/\{\}/istoric-declaratii-import"],
      ["declaratii_coada", "declaratii_depuse"]),
     ("T02", "Factura emisă — creare, contabilizare, ieșiri",
-     [r"^/tenants/\{\}/facturi$", r"^/tenants/\{\}/facturi/emite",
+     [r"^/tenants/\{\}/facturi$", r"^/tenants/\{\}/facturi/emite", r"^/portal/\{\}/facturi/(emite|cota-linie|previzualizare-lei)$",
       r"^/tenants/\{\}/facturi/numerotare", r"^/tenants/\{\}/facturi/\{\}$",
       r"^/tenants/\{\}/facturi/\{\}/(pdf|email|storno|transforma|contabilizeaza|notificare|recunoaste)",
       r"^/tenants/\{\}/facturi-recurente", r"^/api/v1/firme/\{\}/facturi",
@@ -216,7 +216,7 @@ TRASEE = [
       r"^/api/v1/firme/\{\}/kpi", r"^/cabinet/consolidare", r"^/ansamblu$"],
      ["rapoarte_salvate", "centre_cost", "bugete"]),
     ("T35", "Pachetul lunar către client și solicitările lui",
-     [r"^/pachete", r"^/portal/(?!bon)", r"^/tenants/\{\}/solicitari",
+     [r"^/pachete", r"^/portal/(?!bon|\{\}/facturi/)", r"^/tenants/\{\}/solicitari",
       r"^/public/confirma-email",   # tokenul e dovada, dar pasul e al portalului
       r"^/tenants/\{\}/(client-acces|acces-portal|urme-portal)", r"^/tenants/\{\}/clienti"],
      ["clienti"]),

@@ -30,6 +30,7 @@ Gard: `core/test_lot10_c73_chei_unice.py` — catalogul TUTUROR cheilor unice di
 CREATE UNIQUE INDEX); fiecare scriere din cod pe una din ele tratează dublura (aici / ON CONFLICT / la apelant) ori e excepție cu motiv.
 """
 import contextlib
+import functools
 import re
 
 import psycopg2
@@ -69,6 +70,25 @@ def valoarea(e):
     return m.group(1) if m else None
 
 
+def operatiune_atomica(functie):
+    """La refuz anulează numai scrierile operațiunii. Apelantul poate păstra tranzacția."""
+    @functools.wraps(functie)
+    def executa(conn, *args, **kwargs):
+        with conn.cursor() as cur:
+            cur.execute("SAVEPOINT operatie_c73")
+            try:
+                rezultat = functie(conn, *args, **kwargs)
+            except Exception:
+                cur.execute("ROLLBACK TO SAVEPOINT operatie_c73")
+                cur.execute("RELEASE SAVEPOINT operatie_c73")
+                raise
+            if isinstance(rezultat, dict) and rezultat.get("ok") is False:
+                cur.execute("ROLLBACK TO SAVEPOINT operatie_c73")
+            cur.execute("RELEASE SAVEPOINT operatie_c73")
+            return rezultat
+    return executa
+
+
 @contextlib.contextmanager
 def refuza_dublura(cur, constrangeri, refuz):
     """Scrierea din blocul `with` rulează sub un savepoint; o violare a uneia din `constrangeri` întoarce tranzacția la savepoint
@@ -77,13 +97,18 @@ def refuza_dublura(cur, constrangeri, refuz):
     try:
         yield
     except psycopg2.errors.UniqueViolation as e:
+        cur.execute("ROLLBACK TO SAVEPOINT cheie_unica")
+        cur.execute("RELEASE SAVEPOINT cheie_unica")
         if constrangerea(e) not in constrangeri:
             raise
-        cur.execute("ROLLBACK TO SAVEPOINT cheie_unica")
         exc = refuz(cur, e)
         if exc is None:   # [lotul 10, C73 / U2] refuzul n-a găsit lucrul existent: excepția bazei trece neatinsă, nu se înghite
             raise
         raise exc from e
+    except Exception:
+        cur.execute("ROLLBACK TO SAVEPOINT cheie_unica")
+        cur.execute("RELEASE SAVEPOINT cheie_unica")
+        raise
     cur.execute("RELEASE SAVEPOINT cheie_unica")
 
 

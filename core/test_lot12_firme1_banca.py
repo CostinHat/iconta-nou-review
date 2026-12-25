@@ -128,8 +128,8 @@ def test_479_extrasul_in_tabel_dupa_mt940_nu_dubleaza_liniile_si_nu_propune_5121
     assert (r1["rezumat"]["noi"], r1["rezumat"].get("probabil_deja")) == (2, None), r1["rezumat"]
     assert [x["tip"] for x in r1["linii"]] == ["incasare", "plata"], "sensul liniei în răspunsul importului (nu „reconciliere extras”)"
     inc = next(x for x in r1["linii"] if x["suma"] == "242.00")
-    rc = _rec.conteaza(conn, _SCH, inc["id"])
-    assert rc["nota"] == "5121=4111", rc
+    rc = _rec.conteaza(conn, _SCH, inc["id"], partener={"nume": "FISCALOS ICONTA SRL", "cui": "55229657"})
+    assert rc.get("nota") == "5121=4111", rc
     assert jurnal_api.valideaza(conn, _SCH, rc["inregistrari"][0]) == {"ok": True}
     conn.commit()
     with conn.cursor() as cur:
@@ -163,7 +163,7 @@ def test_479_sugestia_veche_pe_banca_nu_mai_da_5121_5121(conn):
     conn.commit()
     with conn.cursor() as cur:
         cur.execute("SELECT nota_propusa FROM extras_linii WHERE id = %s", (r["linii"][0]["id"],))
-        assert cur.fetchone()[0] == {"debit": "5121", "credit": "4111"}
+        assert cur.fetchone()[0] == {"debit": "5121", "credit": "4111", "sigur": True}
         cur.execute("UPDATE extras_linii SET nota_propusa = %s WHERE id = %s",
                     (json.dumps({"debit": "5121", "credit": "5121"}), r["linii"][0]["id"]))
     rc = _rec.conteaza(conn, _SCH, r["linii"][0]["id"])
@@ -291,7 +291,7 @@ def test_480_importul_potriveste_incasarea_dupa_numarul_facturii(conn):
     „factura F1A7” și alt cod în descriere. Linia iese „Potrivire exactă”, la contat pe factura ei."""
     with conn.cursor() as cur:
         cur.execute("INSERT INTO facturi (numar, serie, data_emitere, tert_nume, tert_cui, directie, total, total_lei, status) "
-                    "VALUES ('7', 'F1A', '2026-10-20', 'ALFA GMBH', %s, 'emisa', 500, 500, 'emisa') RETURNING id", (_DE,))
+                    "VALUES ('7', 'F1A', '2026-10-10', 'ALFA GMBH', %s, 'emisa', 500, 500, 'emisa') RETURNING id", (_DE,))   # [17.5-Z19, AC917] înaintea plății
         fid = cur.fetchone()[0]
     conn.commit()
     mt = MT940_277.replace(b"C242,00NTRFNONREF", b"C500,00NTRFNONREF").replace(

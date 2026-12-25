@@ -307,3 +307,18 @@ def dubluri_primite(cur, schema):
         d = dict(r) if isinstance(r, dict) else dict(zip(cols, r))
         grupuri.setdefault(d.pop("grup"), []).append(d)
     return list(grupuri.values())
+
+
+def marcheaza_marfa_portal(cur, factura_id):
+    """Păstrează originea facturii la emitere, cu liniile și metoda de atunci."""
+    cur.execute("""UPDATE facturi SET sursa_externa = 'portal_client_marfa'
+                    WHERE id = %s AND sursa_externa IS NULL
+                      AND EXISTS (SELECT 1 FROM factura_linii WHERE factura_id = facturi.id
+                                  AND cantitate > 0 AND cont_venit LIKE '707%%')""", (factura_id,))
+
+
+def numar_iesiri_factura(cur, factura_id):
+    cur.execute("""SELECT count(*) AS n FROM miscari_stoc m WHERE m.factura_id = %s AND m.tip = 'iesire'
+                      AND m.anuleaza_id IS NULL
+                      AND NOT EXISTS (SELECT 1 FROM miscari_stoc r WHERE r.anuleaza_id = m.id)""", (factura_id,))
+    return cur.fetchone()["n"]

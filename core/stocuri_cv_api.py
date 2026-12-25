@@ -342,6 +342,7 @@ def intrare(conn, schema, corp, factura_id=None):
     return {"id": mid, "articol_id": aid, "valoare": str(val)}
 
 
+@_chei.operatiune_atomica
 def intrare_din_factura(conn, schema, factura_id, cont_stoc, data, cont_cheltuiala=None):
     """[reconciliere factura->stoc] Recepția CANTITATIVĂ a unei facturi PRIMITE de marfă: creează intrarea
     în fișa de magazie (miscari_stoc) din liniile facturii, legată prin `factura_id`. Cantitate-DOAR — nota
@@ -487,11 +488,14 @@ def _nir_din_factura(conn, schema, factura_id):
             if not f:
                 return None
             ref = ((f["serie"] or "") + " " + (f["numar"] or "")).strip()
-            cur.execute(f"""INSERT INTO {schema}.nir (numar, data, furnizor, cui, factura_ref, cost_total, inregistrari_ids, metoda_stoc, factura_id)
-                            VALUES (%s,%s,%s,%s,%s,%s,'[]'::jsonb,'cantitativ_valoric',%s) RETURNING id""",
-                        (("NIR " + ref)[:50], f["data_intrare"] or f["data_emitere"], f["tert_nume"], f["tert_cui"], ref[:100],
-                         f["valoare"], factura_id))
-            nid = cur.fetchone()["id"]
+            from core import erori as _er_nir
+            with _chei.refuza_dublura(cur, ("nir_factura_id_uq",), lambda cur, e: _er_nir.Conflict(
+                    "Factura %s are deja NIR-ul ei: altă salvare l-a înregistrat între timp. Reîncarcă ecranul." % ref)):   # [AC980]
+                cur.execute(f"""INSERT INTO {schema}.nir (numar, data, furnizor, cui, factura_ref, cost_total, inregistrari_ids, metoda_stoc, factura_id)
+                                VALUES (%s,%s,%s,%s,%s,%s,'[]'::jsonb,'cantitativ_valoric',%s) RETURNING id""",
+                            (("NIR " + ref)[:50], f["data_intrare"] or f["data_emitere"], f["tert_nume"], f["tert_cui"], ref[:100],
+                             f["valoare"], factura_id))
+                nid = cur.fetchone()["id"]
         cur.execute(f"""UPDATE {schema}.miscari_stoc SET nir_id = %s WHERE factura_id = %s AND tip = 'intrare' AND nir_id IS NULL""",
                     (nid, factura_id))
     return nid
@@ -802,6 +806,7 @@ def retur_la_stornare(conn, schema, factura_id, storno_id, data, document):
     return out
 
 
+@_chei.operatiune_atomica
 def retur_partial_la_stornare(conn, schema, factura_id, storno_id, data, alese):
     """[17.5-K57, AC796] Returul fizic al unei stornări pe linie: pentru fiecare linie aleasă cu articol, cantitatea întoarsă intră în stoc
     la costul unitar al ieșirii ei (nu la CMP-ul de acum), cu nota de corecție în ciornă „cont cheltuială = cont stoc” cu minus (aceeași
@@ -833,8 +838,11 @@ def retur_partial_la_stornare(conn, schema, factura_id, storno_id, data, alese):
                         (m["articol_id"], data, cant, unit.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP), val, document[:100], iid,
                          m.get("locatie"), storno_id))
             mid = cur.fetchone()["id"]
-            cur.execute(f"INSERT INTO {schema}.retururi_stoc (miscare_retur, miscare_iesire, linie_storno) VALUES (%s, %s, %s)",
-                        (mid, m["id"], x["linie_storno"]))
+            from core import erori as _er_ret
+            with _chei.refuza_dublura(cur, ("retururi_stoc_pkey", "retururi_stoc_linie_storno_miscare_iesire_key"), lambda cur, e: _er_ret.Conflict(
+                    "Returul acestei linii s-a înregistrat deja. Reîncarcă factura de stornare.")):   # [AC980]
+                cur.execute(f"INSERT INTO {schema}.retururi_stoc (miscare_retur, miscare_iesire, linie_storno) VALUES (%s, %s, %s)",
+                            (mid, m["id"], x["linie_storno"]))
             from core import stocuri_lant as _sl
             _sl.dupa_scriere(cur, schema, [m["articol_id"]], data, "retur la stornare")
             out.append({"articol": m["denumire"], "cantitate": str(cant), "um": m["um"], "valoare": str(val), "inregistrare_id": iid})

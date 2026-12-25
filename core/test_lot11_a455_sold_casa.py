@@ -165,6 +165,7 @@ _SUM = re.compile(r"\bsum\s*\(", re.I)
 _PERMISE = {
     ("core/repo_d205_reconciliere.py", "456"): "plata dividendelor interimare (456 = 512x / 531x), nu soldul casei",
     ("core/d300_report.py", "4423"): "[17.5-Z19, AC964] plata TVA-ului datorat (4423 = 512x / 531x), nu soldul casei",
+    ("core/rip_api.py", "facturi_la_data"): "[17.5-Z20, AC874.1] cât s-a achitat din fiecare factură (operațiunea de casă numai ca legătură), nu soldul casei",
 }
 #: funcțiile soldului casei și singurele module care le cheamă (registrul, refuzul) — un al doilea apelant ar fi un al doilea registru
 _APELANTI = {"note_casa": {"core/casa_sold.py", "core/casa_api.py"}, "sold_inainte": {"core/casa_sold.py", "core/casa_api.py"},
@@ -199,7 +200,7 @@ def _incalcari(surse):
             pe_operatiuni = ident >= {"casa_operatiuni"} and not ident >= {"nir_id"}
             if f == "core/casa_sold.py" or not (pe_note or pe_operatiuni):
                 continue
-            if pe_note and any(f == pf and ident >= {k} for pf, k in _PERMISE):
+            if any(f == pf and ident >= {k} for pf, k in _PERMISE):
                 continue
             out.append((f, s[:120]))
         for n in ast.walk(tree):

@@ -10,7 +10,7 @@ def repartizeaza(articole, vamala, accesorii):
         cantitati = [Decimal(str(a["cantitate"])) for a in articole]
         if not baze or any(not v.is_finite() or v <= 0 for v in baze+cantitati) or sum(baze) != vamala:
             raise ValueError("Suma valorilor articolelor trebuie să fie egală cu valoarea în vamă. Cantitățile și valorile trebuie să fie pozitive.")
-        if any(v!=v.quantize(Decimal(".01")) for v in baze) or any(v!=v.quantize(Decimal(".001")) for v in cantitati):
+        if any(v!=v.quantize(Decimal(".01"),rounding=ROUND_HALF_UP) for v in baze) or any(v!=v.quantize(Decimal(".001"),rounding=ROUND_HALF_UP) for v in cantitati):
             raise ValueError("Valorile se introduc la ban și cantitățile la cel mult trei zecimale.")
     except (KeyError,InvalidOperation,TypeError):
         raise ValueError("Completează cantitatea și valoarea în vamă pentru fiecare articol.")

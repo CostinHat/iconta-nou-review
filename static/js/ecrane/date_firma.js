@@ -454,9 +454,10 @@ function _blocVectorExtra(v) {
 function _blocMicro(v) {
   const m = (v && v.conditie_micro) || {};
   const norme = Number(m.norme || 0);
-  const stare = norme >= 1
+  const intreaga = m.norma_intreaga ?? (norme >= 1);
+  const stare = intreaga
     ? `Condiția salariatului e îndeplinită la ${esc(dataRo(m.la_data || ""))}: ${String(norme).replace(".", ",")} ${norme === 1 ? "normă" : "norme"} din ${cate(Number(m.salariati || 0), "contract", "contracte")} de muncă (contractele cu timp parțial se însumează — art. 51 alin. (4) lit. a)).`
-    : `Lipsesc dovezile condiției: în evidență nu e niciun contract de muncă activ la ${esc(dataRo(m.la_data || ""))}${norme > 0 ? ` (contractele active însumează ${String(norme).replace(".", ",")} din normă)` : ""}. Documentează salariatul sau echivalarea: contracte cu timp parțial care însumează o normă, ori un contract de administrare sau de mandat — alege «Mandat».`;
+    : `Lipsesc dovezile condiției: ${m.salariati > 0 ? `contractele active la ${esc(dataRo(m.la_data || ""))} însumează ${String(norme).replace(".", ",")} din normă` : `în evidență nu e niciun contract de muncă activ la ${esc(dataRo(m.la_data || ""))}`}. Documentează salariatul sau echivalarea: contracte cu timp parțial care însumează o normă, ori un contract de administrare sau de mandat — alege «Mandat».`;
   let nou = "";
   if (v && v.data_infiintare) {
     const inf = new Date(v.data_infiintare + "T00:00:00"), azi = new Date();

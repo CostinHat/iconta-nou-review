@@ -155,7 +155,8 @@ def test_679_suma_orelor_suplimentare_se_calculeaza_din_ore_tarif_si_spor(conn):
     assert (r["ok"], r["suma"], r["tarif_orar"]) == (True, "497.16", "28.4091")
     assert "avertisment" not in r
     sub = es.adauga(conn, SCH, sid, 2026, 10, {"tip": "ore_suplimentare", "denumire": "ore", "ore": 2, "spor_procent": 50})
-    assert sub["suma"] == "85.23" and "75%" in sub["avertisment"]        # 28,409 × 2 × 150% = 85,227 -> 85,23; sub minimul legal
+    # [17.5-Z20, AC991] sub 75% se refuză, nu se scrie cu avertisment: sporul «nu poate fi mai mic» (Codul muncii art.123 alin.(2))
+    assert sub["ok"] is False and [x["camp"] for x in sub["erori_campuri"]] == ["spor"] and "75%" in sub["mesaj"]
     rand = next(x for x in sp.stat_plata(conn, SCH, 2026, 10) if x["id"] == sid)
     e = rand["elemente"][0]
     assert (e["suma"], e["spor_procent"], e["tarif_orar"]) == ("497.16", "75.00", "28.41")

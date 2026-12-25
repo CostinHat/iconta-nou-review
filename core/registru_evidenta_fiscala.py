@@ -22,7 +22,7 @@ cautat a doua aparitie in acelasi fisier (regula din METODA §30, prima instanta
 singura aparitie. Deci randurile variantei B se construiesc din **articolele 3-5**, care spun ce
 intra si ce NU intra, iar `MODEL_ANEXA1_ELIDAT` tine constatarea vizibila in loc s-o piarda.
 """
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from core.afirmatii import afirmatie
 from core.common import Temei
@@ -385,7 +385,7 @@ def _reconciliaza(rand, auto):
     if not auto or int(rand.get("categorie_venit") or 0) not in CATEGORII_PARTIDA_SIMPLA:
         return None
     vb, ch = _dec(rand.get("venit_brut") or 0), _dec(rand.get("cheltuieli_deductibile") or 0)
-    bani = lambda x: _dec(x).quantize(Decimal("0.01"))
+    bani = lambda x: _dec(x).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     if vb == 0 and ch > 0 and (bani(ch) == bani(auto["amortizare"]) or any(bani(ch) == bani(m["amortizare_an"]) for m in auto["mijloace"])):
         return "repetă amortizarea fiscală preluată din inventarul mijloacelor fixe: e deja în cheltuielile deductibile ale activității"
     if (bani(vb), bani(ch)) == (bani(auto["venit_brut"]), bani(auto["cheltuieli_deductibile"])):

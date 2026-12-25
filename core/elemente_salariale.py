@@ -97,9 +97,12 @@ def valideaza(corp):
             er.append({"camp": "ore", "mesaj": str(e)})
         try:
             sp = Decimal(str(corp.get("spor_procent") if corp.get("spor_procent") not in (None, "") else "x"))
-            if sp < 0:
+            if not sp.is_finite() or sp < 0:
                 raise InvalidOperation
             d["spor_procent"] = sp.quantize(_BAN, rounding=ROUND_HALF_UP)
+            if sp < SPOR_MINIM:   # [AC991] sub minimul legal nu se scrie în stat
+                er.append({"camp": "spor", "mesaj": "Sporul pentru orele suplimentare e de cel puțin 75%% din salariul de bază (Codul muncii "
+                                                    "art.123 alin.(2)); ai scris %s%%." % format(sp.normalize(), "f").replace(".", ",")})
         except (InvalidOperation, ValueError, TypeError):
             er.append({"camp": "spor", "mesaj": "Scrie sporul orelor suplimentare din contract, în procente (cel puțin 75%, Codul "
                                                 "muncii art.123 alin.(2))."})
@@ -150,9 +153,6 @@ def adauga(conn, schema, salariat_id, an, luna, corp, tenant_id=None):
         out = {"ok": True, "id": cur.fetchone()["id"], "suma": str(d["suma"])}
         if tarif is not None:
             out["tarif_orar"] = str(tarif.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP))
-            if d["spor_procent"] < SPOR_MINIM:
-                out["avertisment"] = ("Sporul de %s%% e sub 75%% din salariul de bază: Codul muncii art.123 alin.(2) nu permite mai "
-                                      "puțin." % str(d["spor_procent"]).rstrip("0").rstrip("."))
         return out
 
 

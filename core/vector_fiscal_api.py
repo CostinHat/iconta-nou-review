@@ -83,19 +83,23 @@ def _conditia_micro(cur, la_data):
     salariații activi și normele lor (o normă = 8 ore pe zi; două jumătăți de normă fac o normă — echivalarea art. 51 alin. (4) lit. a)),
     plus salariul minim brut la data (pragul remunerației din contractul de mandat, art. 51 alin. (4) lit. b)). Numai citire."""
     from core import common as _c
-    from decimal import Decimal as _D
+    from decimal import ROUND_HALF_UP, Decimal as _D
     cur.execute("SELECT to_regclass('salariati')")
     if cur.fetchone()[0] is None:
-        return {"salariati": 0, "norme": "0"}
+        return {"salariati": 0, "norme": "0", "norma_intreaga": False}
     cur.execute("SELECT COALESCE(ore_zi, 8) FROM salariati WHERE (data_angajare IS NULL OR data_angajare <= %s) "
                 "AND (data_incetare IS NULL OR data_incetare >= %s)", (la_data, la_data))
     ore = [_D(str(r[0] or 0)) for r in cur.fetchall()]
-    norme = (sum(ore, _D("0")) / _D("8")).quantize(_D("0.01"))
+    total_ore = sum(ore, _D("0"))
+    exact = total_ore / _D("8")
+    norme = exact.quantize(_D("0.01"), rounding=ROUND_HALF_UP)
+    if total_ore < 8 and norme >= 1:
+        norme = exact   # Cifra afișată trebuie să explice de ce lipsește încă o fracțiune de normă.
     try:
         minim = str(_c.cota("salariu_minim", la_data)[0])
     except Exception:  # noqa: BLE001 — fără salariul minim la dată, ecranul nu afirmă pragul
         minim = None
-    return {"salariati": len(ore), "norme": str(norme), "salariu_minim": minim, "la_data": la_data.isoformat()}
+    return {"salariati": len(ore), "norme": str(norme), "norma_intreaga": total_ore >= 8, "salariu_minim": minim, "la_data": la_data.isoformat()}
 
 
 def _refuz_adunat(er):

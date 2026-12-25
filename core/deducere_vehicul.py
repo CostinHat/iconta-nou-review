@@ -17,6 +17,9 @@ corecția unei perioade deja declarate intră, în decontul perioadei curente, l
 rescrierea declarației depuse."""
 from decimal import Decimal, ROUND_HALF_UP
 
+from core import chei_unice
+from core import erori as _erori_dv
+
 from core.migrare_destinatie_tva import DESTINATII as _DESTINATII_ART300
 
 VEHICUL = "vehicul_50"
@@ -79,6 +82,7 @@ def _s(schema):
     return '"%s"' % schema
 
 
+@chei_unice.operatiune_atomica
 def corecteaza(conn, schema, tenant_id, factura_id, user_id, nota_id=None, azi=None, nota_noua=False):
     """[17.5-K1, AC523, sesizările 3575 13:32 și 3577 13:46] Limitarea la 50% (art. 298) pe o factură primită DEJA VALIDATĂ cu TVA dedus integral:
     factura rămâne validată; corecția (TVA nedeductibil = jumătate din TVA-ul facturii) se leagă de ea și de o singură notă — nota manuală
@@ -102,7 +106,7 @@ def corecteaza(conn, schema, tenant_id, factura_id, user_id, nota_id=None, azi=N
             return {"eroare": "Factura e stornată sau anulată: nu se mai corectează TVA-ul ei."}
         cur.execute(f"SELECT 1 FROM {s}.corectii_tva WHERE factura_id = %s", (factura_id,))
         if cur.fetchone():
-            return {"eroare": "Factura are deja corecția TVA: o a doua ar dubla limitarea."}
+            raise _erori_dv.Conflict("Factura are deja corecția TVA: o a doua ar dubla limitarea.")
         cur.execute(f"SELECT count(*) AS n FROM {s}.factura_linii WHERE factura_id = %s AND destinatie_tva = %s", (factura_id, VEHICUL))
         if cur.fetchone()["n"]:
             return {"eroare": "Factura are deja deducerea limitată la 50% din validare (linia «Deducere 50% – vehicul»)."}
@@ -143,7 +147,7 @@ def corecteaza(conn, schema, tenant_id, factura_id, user_id, nota_id=None, azi=N
                 return {"eroare": "Nota aleasă nu e o corecție «cheltuială = 4426» de %s lei: nu se leagă." % _pu.bani(nd)}
             cur.execute(f"SELECT 1 FROM {s}.corectii_tva WHERE nota_id = %s", (nota_id,))
             if cur.fetchone():
-                return {"eroare": "Nota aleasă e deja legată de corecția altei facturi."}
+                raise _erori_dv.Conflict("Nota aleasă e deja legată de corecția altei facturi.")
         depus = _perioada_depusa(conn, schema, f["data_emitere"])
         decl = azi if depus else f["data_emitere"]
         if not preluata:
@@ -154,9 +158,12 @@ def corecteaza(conn, schema, tenant_id, factura_id, user_id, nota_id=None, azi=N
             nota_id = cur.fetchone()["id"]
             cur.execute(f"INSERT INTO {s}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma) VALUES (%s, %s, '4426', %s)",
                         (nota_id, cont, nd))
-        cur.execute(f"""INSERT INTO {s}.corectii_tva (factura_id, nota_id, nota_preluata, regim, tva_initial, tva_nedeductibil, an_declarare,
-                        luna_declarare, regularizare, creat_de_id) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
-                    (factura_id, nota_id, preluata, VEHICUL, tva, nd, decl.year, decl.month, depus, user_id))
+        from core import chei_unice as _chei
+        with _chei.refuza_dublura(cur, ("corectii_tva_factura_unic", "corectii_tva_nota_unic"), lambda cur, e: _erori_dv.Conflict(
+                "Factura %s are deja corecția TVA-ului: altă salvare a înregistrat-o între timp. Reîncarcă factura." % et)):   # [AC980]
+            cur.execute(f"""INSERT INTO {s}.corectii_tva (factura_id, nota_id, nota_preluata, regim, tva_initial, tva_nedeductibil, an_declarare,
+                            luna_declarare, regularizare, creat_de_id) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
+                        (factura_id, nota_id, preluata, VEHICUL, tva, nd, decl.year, decl.month, depus, user_id))
         cur.execute("INSERT INTO public.audit_log (user_id, tenant_id, actiune, entitate, entitate_id, detalii) VALUES (%s,%s,%s,%s,%s,%s)",
                     (user_id, tenant_id, "corectie_tva_vehicul", "factura", factura_id, _json.dumps(dict(
                         nota=nota_id, preluata=preluata, tva_initial=str(tva), tva_nedeductibil=str(nd), cont=cont,

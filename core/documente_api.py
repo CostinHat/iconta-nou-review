@@ -1,6 +1,6 @@
 # documente_api.py - Documente portal client: balanta PDF generata automat + declaratii depuse.
 import re
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from io import BytesIO
 from reportlab.lib.pagesizes import A4
@@ -19,7 +19,7 @@ def luni_disponibile(conn, schema):
         """)
         return [r[0].isoformat() for r in cur.fetchall()]
 
-def balanta(conn, schema, an, luna):
+def balanta(conn, schema, an, luna, *, pana_la=None):
     """Balanta de verificare cu cinci egalitati pe luna (an, luna) - OMFP 2634/2015 anexa 2, cod 14-6-30/a.
 
     Norma (citata in `anaf_surse/omfp_2634_2015_anexa2_norme_specifice.txt`): „Balanța de verificare cuprinde
@@ -55,6 +55,8 @@ def balanta(conn, schema, an, luna):
     inceput_an = date(an, 1, 1)
     inceput = date(an, luna, 1)
     sfarsit = date(an + (luna == 12), (luna % 12) + 1, 1)
+    if pana_la is not None:
+        sfarsit = min(sfarsit, pana_la + timedelta(days=1))
     with conn.cursor() as cur:
         cur.execute(f"""
             WITH si AS (
@@ -318,6 +320,24 @@ def avertisment_balanta(conn, schema, an):
     with conn.cursor() as cur:
         return _rp.avertisment(cur, schema, an, "balanta")
 
+
+def avertismente_balanta(conn, schema, an, luna):
+    """[AC959] Tot ce are de spus balanța lunii despre preluare: luna dinaintea datei preluării (soldurile arătate sunt cele de la preluare, nu
+    ale lunii) sau, în rest, rulajele care lipsesc (`avertisment_balanta`). Listă de afirmații."""
+    from psycopg2.extras import RealDictCursor
+    from core import afirmatii as _af, bilant_api as _ba
+    from core.pdf_util import data_ro
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        ref = _ba.data_soldurilor(cur, schema)
+    if ref is not None and date(an + (luna == 12), (luna % 12) + 1, 1) <= ref:
+        return [_af.afirmatie("necunoastere", "inainte_de_preluare",
+                              "Luna %02d/%d e dinaintea preluării: «Sold inițial» și «Sold final» arată soldurile de la %s, data preluării, nu pe "
+                              "cele ale lunii. Evidența firmei în iConta.eu începe după această dată; balanța lunii e în programul vechi."
+                              % (luna, an, data_ro(ref)), domeniu_de="%04d-%02d" % (an, luna), domeniu_pana="%04d-%02d" % (ref.year, ref.month))]
+    av = avertisment_balanta(conn, schema, an)
+    return [av] if av else []
+
+
 # Cele trei perechi pe care o balanta de verificare trebuie sa le inchida. Constanta, nu literale
 # imprastiate: gardul citeste MULTIMEA, nu cauta un sir intr-un text (METODA §23).
 PERECHI_BALANTA = (("sold inițial", "si_d", "si_c"),   # [Retest 2 pct.2] cu diacritice — eticheta e text pe ecran și în PDF
@@ -434,9 +454,9 @@ def balanta_pdf(conn, schema, an, luna, nume_firma="", note_client=None):
             _n_ci, "ciorn\u0103 nevalidat\u0103 nu este inclus\u0103", "ciorne nevalidate nu sunt incluse") if _n_ci else ""), st_meta),
     ])
     # [lotul 10, 425] rulajele dinainte de preluare lipsesc: se spune și pe hârtie — contabilului; clientul are nota lui (557)
-    _av = avertisment_balanta(conn, schema, an) if note_client is None else None
-    if _av:
-        el.append(Paragraph(_av["motiv"], st_meta))
+    for av in avertismente_balanta(conn, schema, an, luna):
+        if note_client is None or av["tip"] == "inainte_de_preluare":
+            el.append(Paragraph(av["motiv"], st_meta))
     el.append(Spacer(1, 8))
 
     cap = ["Cont", "Denumire", "SI D", "SI C", "Prec. D", "Prec. C", "Rulaj D", "Rulaj C", "Total D", "Total C", "SF D", "SF C"]

@@ -461,7 +461,7 @@ _FACTURI_FEL = {"clienti": "f.directie = 'emisa' AND COALESCE(f.tip, 'factura') 
                 "furnizori": "f.directie = 'primita' AND COALESCE(f.tip, 'factura') IN ('factura', 'borderou')"}
 
 
-def parteneri_fara_fisa(conn, fel="clienti"):
+def parteneri_fara_fisa(conn, fel="clienti", *, partener=None, schema=None):
     """Partenerii facturilor care n-au încă fișă (`clienti` / `furnizori`): cei cu CUI (CUI-ul lor nu e în fișe) și, [lotul 11, decizia
     10.3] cei FĂRĂ cod — persoane fizice, firme neînregistrate — după nume (nicio fișă fără CUI cu același nume). [{cui, nume, facturi,
     oras, judet, cheie}]: cel mai recent nume al partenerului, iar localitatea și județul de pe cea mai nouă factură care le are —
@@ -469,29 +469,44 @@ def parteneri_fara_fisa(conn, fel="clienti"):
     import psycopg2.extras as _E
     cui = _CUI_SQL.format(c="f.tert_cui")
     grup = "CASE WHEN " + cui + " <> '' THEN 'c' || " + cui + " ELSE 'n' || upper(btrim(COALESCE(f.tert_nume, ''))) END"
+    prefix = _q(schema) + "." if schema else ""
+    selectie, parametri = "", ()
+    if partener is not None:
+        cod, nume = partener
+        if cod:
+            selectie, parametri = " AND " + cui + " = %s", (cod,)
+        else:
+            selectie, parametri = " AND " + cui + " = '' AND upper(btrim(f.tert_nume)) = upper(btrim(%s))", (nume,)
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
         cur.execute("SELECT max(" + cui + ") AS cui, "
                     "(array_agg(f.tert_nume ORDER BY f.data_emitere DESC, f.id DESC))[1] AS nume, count(*) AS facturi, "
+                    "(array_agg(NULLIF(btrim(f.tert_adresa), '') ORDER BY f.data_emitere DESC, f.id DESC) "
+                    " FILTER (WHERE NULLIF(btrim(f.tert_adresa), '') IS NOT NULL))[1] AS adresa, "
+                    "(array_agg(f.tert_tara ORDER BY f.data_emitere DESC, f.id DESC))[1] AS tara, "
                     "(array_agg(NULLIF(btrim(f.tert_oras), '') ORDER BY f.data_emitere DESC, f.id DESC) "
                     " FILTER (WHERE NULLIF(btrim(f.tert_oras), '') IS NOT NULL))[1] AS oras, "
                     "(array_agg(NULLIF(btrim(f.tert_judet), '') ORDER BY f.data_emitere DESC, f.id DESC) "
                     " FILTER (WHERE NULLIF(btrim(f.tert_judet), '') IS NOT NULL))[1] AS judet "
-                    "FROM facturi f WHERE " + _FACTURI_FEL[fel] + " AND (" + cui + " <> '' OR btrim(COALESCE(f.tert_nume, '')) <> '') "
-                    "AND NOT EXISTS (SELECT 1 FROM " + fel + " p WHERE (" + cui + " <> '' AND " + _CUI_SQL.format(c="p.cui") + " = " + cui
+                    "FROM " + prefix + "facturi f WHERE " + _FACTURI_FEL[fel] + selectie + " AND (" + cui + " <> '' OR btrim(COALESCE(f.tert_nume, '')) <> '') "
+                    "AND NOT EXISTS (SELECT 1 FROM " + prefix + fel + " p WHERE (" + cui + " <> '' AND " + _CUI_SQL.format(c="p.cui") + " = " + cui
                     + ") OR (" + cui + " = '' AND " + _CUI_SQL.format(c="p.cui") + " = '' AND upper(btrim(p.nume)) = "
                     "upper(btrim(f.tert_nume)))) "
-                    "GROUP BY " + grup + " ORDER BY 2, 1")
+                    "GROUP BY " + grup + " ORDER BY 2, 1", parametri)
         out = [dict(r) for r in cur.fetchall()]
     # [lotul 13, 640] fără localitate / județ pe facturi: cele din fișa pereche a aceluiași CUI (clientul care e și furnizor), ca propunere
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
         for r in out:
             if r["cui"] and not (r["oras"] and r["judet"]):
-                cur.execute("SELECT NULLIF(btrim(oras), '') AS oras, NULLIF(btrim(judet), '') AS judet FROM " + PERECHE[fel] + " WHERE "
+                cur.execute("SELECT NULLIF(btrim(oras), '') AS oras, NULLIF(btrim(judet), '') AS judet FROM " + prefix + PERECHE[fel] + " WHERE "
                             + _CUI_SQL.format(c="cui") + " = %s ORDER BY id LIMIT 1", (r["cui"],))
                 q = cur.fetchone()
                 if q:
-                    r["oras"], r["judet"] = r["oras"] or q["oras"], r["judet"] or q["judet"]
+                    r["oras"] = r["oras"] or q["oras"]
+                    if r["tara"] in (None, "RO"):
+                        r["judet"] = r["judet"] or q["judet"]
     for r in out:
+        if r["tara"] and r["tara"] != "RO":
+            r["judet"] = None
         r["cui"] = r["cui"] or None
         r["cheie"] = cheie_partener(r["cui"], r["nume"])
     return out
@@ -783,5 +798,11 @@ def fisa_partenerului(conn, schema, cheie):
     nume = next((x[2] for x in surse if x[4] and x[2]), None) or next((x[2] for x in surse if x[2]), None)
     cui = next((_cf.stocare(x[1]) for x in surse if _cf.stocare(x[1])), None)
     documente = sorted((x[5] for x in surse if x[5]), key=lambda d: d["data"] or "", reverse=True)
+    rol = _eticheta_rol({x[3] for x in surse if x[3]})
+    propunere = None
+    if not fise:
+        fel = "furnizori" if "furnizor" in (rol or "") else "clienti"
+        randuri = parteneri_fara_fisa(conn, fel, partener=(cui, nume), schema=schema)
+        propunere = randuri[0] if randuri else None
     return {"cheie": cheie, "nume": " ".join(str(nume or "").split()) or cui, "cui": cui,
-            "rol": _eticheta_rol({x[3] for x in surse if x[3]}), "fise": fise, "documente": documente, "sold": sold}
+            "rol": rol, "propunere": propunere, "fise": fise, "documente": documente, "sold": sold}

@@ -561,6 +561,7 @@ def asociati_import_incarca(tenant_id, continut, nume_fisier, ctx):
     _nou = migrare_api.randuri_care_intra(randuri, erori)
     return _uc_comun._raspuns({"randuri": randuri, "total": len(randuri), "coerenta": asociati_import_api.coerenta_cote(randuri, _resp),
                                "erori": erori, "anaf_verificat": anaf is not None,
+                               "coloane_necitite": asociati_import_api.coloane_necitite(continut, nume_fisier or ""),   # [AC958]
                                "existenta": existent if existent["randuri"] else None,
                                "avertisment_inlocuire": asociati_import_api.text_inlocuire(existent, _nou) if existent["randuri"] else None,
                                **_firma_fisier(tenant_id, continut, nume_fisier)})   # [599]
@@ -759,6 +760,11 @@ def facturi_numerotare_get(tenant_id, ctx, la_data=None):
                 r["tva_incasare"] = _tvi.regim_emitere_la(_cur, None, _d)
             # [AC848] neplătitorul vede, la data facturii, cifra de afaceri a anului față de plafonul scutirii (CF art.310)
             r["plafon_scutire"] = facturi_api.plafon_scutire_la(conn, _d)
+            # [AC1002] regimul de TVA al firmei, pentru formularul din portal (clientul n-are acces la vectorul fiscal)
+            with conn.cursor() as _cur:
+                _cur.execute("SELECT platitor_tva FROM firma_profil WHERE id = 1")
+                _pl = _cur.fetchone()
+            r["platitor_tva"] = _pl[0] if _pl else None
         return r
 
 
@@ -2893,11 +2899,11 @@ def cabinet_balanta_date(tenant_id, an, luna, ctx):
         randuri = documente_api.balanta(conn, schema, an, luna)
         note_lunii = documente_api.note_lunii(conn, schema, an, luna)
         ciorne = documente_api.ciorne_balanta(conn, schema, an, luna)   # [08.10 §6 pct.7, R36] separat, cu indicator
-        av = documente_api.avertisment_balanta(conn, schema, an)   # [lotul 10, 425] rulajele dinainte de preluare lipsesc
+        av = documente_api.avertismente_balanta(conn, schema, an, luna)   # [lotul 10, 425 / AC959] ce lipsește dinainte de preluare
     for r in randuri:   # [17.5-K60, AC834] rândul contului de terți se deschide, la cerere, pe parteneri
         r["defalcare"] = documente_api.se_defalca_pe_partener(r["cont"])
     return {"randuri": randuri, "note_lunii": note_lunii, "ciorne": ciorne,
-            "avertismente": [av] if av else [],
+            "avertismente": av,
             "totaluri": documente_api.totaluri_balanta(randuri),
             "inchidere": documente_api.inchidere_balanta(randuri)}
 
@@ -3803,6 +3809,25 @@ def casa_registru(tenant_id, an, luna, ctx):
         return reg
 
 
+@_chei.operatiune_atomica
+def _scrie_casa_cu_documente(conn, schema, corp, serie):
+    """Operațiunea de casă, factura de avans și chitanța formează o singură scriere."""
+    from core import casa_api as _c
+    rez = _c.adauga(conn, schema, corp)
+    if serie and not rez.get("eroare"):
+        from core import avans_bancar
+        for incasare in rez["operatiuni"]:
+            if incasare["avans"] and not incasare["factura_id"]:
+                try:
+                    avans_bancar.documenteaza_numerar(conn, schema, corp, incasare)
+                except ValueError as e:
+                    raise _erori.DateInvalide(str(e)) from e
+    if serie and not rez.get("eroare"):
+        with conn.cursor() as cur:
+            rez["chitante"] = chitante_pe_incasare(cur, schema, serie, rez, corp)
+    return rez
+
+
 def casa_adauga(tenant_id, corp, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/casa/operatiuni`; docstringul ei a ramas in stratul HTTP."""
     from core import casa_api as _c
@@ -3838,19 +3863,8 @@ def casa_adauga(tenant_id, corp, ctx):
                 cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (cerere,))
                 cur.execute(f"SELECT casa_id FROM {schema}.avansuri_numerar WHERE cerere=%s", (cerere,))
                 if cur.fetchone():
-                    raise _erori.DateInvalide("Această încasare are deja factură de avans și chitanță.")
-        rez = _c.adauga(conn, schema, corp)
-        if serie and not rez.get("eroare"):
-            from core import avans_bancar
-            for incasare in rez["operatiuni"]:
-                if incasare["avans"] and not incasare["factura_id"]:
-                    try:
-                        avans_bancar.documenteaza_numerar(conn, schema, corp, incasare)
-                    except ValueError as e:
-                        raise _erori.DateInvalide(str(e)) from e
-        if serie and not rez.get("eroare"):
-            with conn.cursor() as cur:
-                rez["chitante"] = chitante_pe_incasare(cur, schema, serie, rez, corp)
+                    raise _erori.Conflict("Această încasare are deja factură de avans și chitanță.")
+        rez = _scrie_casa_cu_documente(conn, schema, corp, serie)
     if rez.get("eroare"):
         # [lotul 11, deficiența 440] toate erorile dispoziției, fiecare lângă câmpul ei din formularul Casă (`erori_campuri`); înainte se
         # trimitea numai textul, iar `c-avans-dest` se pierdea
@@ -8376,7 +8390,7 @@ def nota_contract_special(tenant_id, corp, ctx):
                 if corp.get("fel","zilier") != "zilier":
                     obligatorii += ("casa_sn",)
                 _uc_comun._campuri_lipsa(corp, obligatorii)
-                pers = _cs.persoana(corp)
+                pers = _cs.persoana(dict(corp, pensionar=_uc_comun.bifa(corp, "pensionar")))
                 fel = pers["fel"]
                 r = _cs.nota(corp["brut"], fel, corp.get("sursa", "casa"), la_data=corp["data"])
                 if veche:
@@ -9141,7 +9155,7 @@ def _cont_venit_implicit_la_prima_factura(conn, date, linii):
         cur.execute("UPDATE firma_profil SET cont_venit_implicit = %s WHERE id = 1", (ales,))
 
 
-def facturi_emite(tenant_id, date, ctx):
+def facturi_emite(tenant_id, date, ctx, *, din_portal=False):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/facturi/emite`; docstringul ei a ramas in stratul HTTP."""
     _uc_comun._preincalzeste_cursul(date.moneda, date.data_emitere)   # [P5 val 3] descărcarea BNR, înainte de tranzacție
     _tert_pl = _uc_comun._platitor_tva_tert(date.tert_cui, date.tert_tara)   # [pct.5] „RO” pe factură, tot înainte de tranzacție
@@ -9163,6 +9177,8 @@ def facturi_emite(tenant_id, date, ctx):
     _vies = facturi_api.verifica_vies_emitere(date.tert_cui, date.tert_tara) if facturi_api.cere_vies(date.tip, linii) else None
     with db.get_conn(schema) as conn:
         din_bon = bool((date.bon_fiscal_nr or "").strip())
+        if din_portal:
+            date = date.model_copy(update={"pleaca_marfa": False, "din_ecran": False})   # [AC1002] clientul nu vede stocul: factura lui nu descarcă gestiunea, ieșirea o înregistrează cabinetul
         if din_bon and date.pleaca_marfa is True:
             # [decizia A 02.10] marfa a plecat cu bonul fiscal (raportul Z): a doua descărcare ar scoate-o de două ori din stoc
             raise _erori.DateInvalide(MESAJ_FACTURA_BON_STOC)
@@ -9274,6 +9290,10 @@ def facturi_emite(tenant_id, date, ctx):
         if isinstance(r, dict) and r.get("factura_id"):
             with conn.cursor() as cur:
                 repo_facturi.jurnalizeaza_cota_aleasa(cur, r["factura_id"], linii, ctx["uid"])
+                if din_portal and date.tip == "factura" and not din_bon:
+                    from core import metoda_stoc
+                    if metoda_stoc.citeste(cur) == metoda_stoc.CV:
+                        repo_facturi.marcheaza_marfa_portal(cur, r["factura_id"])
         if _av is not None and isinstance(r, dict) and r.get("factura_id"):
             if pe_factura and not (r.get("contare") or {}).get("inregistrare_id"):
                 raise _erori.DateInvalide("Factura cu avans pe linie nu a putut fi contabilizată. Verifică liniile.")
@@ -10334,8 +10354,9 @@ def jurnal_valideaza_ciorne(tenant_id, corp, ctx):
         if not schema:
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
         with conn.cursor() as cur:
-            cur.execute(f"SELECT id, status, creat_de_id FROM {schema}.inregistrari WHERE id = ANY(%s)", (ids,))
+            cur.execute(f"SELECT id, status, creat_de_id FROM {schema}.inregistrari WHERE id = ANY(%s) ORDER BY data, id", (ids,))
             gasite = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
+            ids = list(gasite) + [i for i in ids if i not in gasite]   # [AC960] numărul curent se dă la validare: în ordinea datei
             etichete = dict(_et.note(cur, schema, list(gasite)))
     eligibile, neatinse = [], []
     for nid in ids:

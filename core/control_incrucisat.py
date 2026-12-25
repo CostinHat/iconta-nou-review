@@ -2794,6 +2794,12 @@ def _pereche_amortizare(conn, schema, an, luna=None):
     """
     # [17.5-Z2, AC597] cu luna evaluată, ambele părți se iau la sfârșitul ei (în noiembrie fără rata din decembrie, în decembrie cu ea),
     # iar perioada e scrisă în eticheta constatării; fără lună, la 31.12.<an>, ca până acum
+    from core.migrare_api import regim_contabil
+    with conn.cursor() as cur:   # [AC999] partida simplă nu ține conturi: registrul bunurilor nu are cu ce sold să se compare
+        cur.execute(f"SELECT tip_firma FROM {schema}.firma_profil WHERE id = 1")
+        r = cur.fetchone()
+    if r and regim_contabil(r["tip_firma"] if isinstance(r, dict) else r[0]) == "simpla":
+        return []
     import calendar as _cal
     import datetime as _dt
     from core.pdf_util import data_ro as _data_ro

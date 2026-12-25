@@ -106,9 +106,9 @@ def test_695_d100_pe_profit_foloseste_rulajele_importate(cu_rulaje, monkeypatch)
     monkeypatch.setattr(d100._repo, "d100_depuse_an", lambda cur, s, an: [(3, zero, "migrare", None), (6, zero, "migrare", None)])
     r3 = _genereaza(d100.genereaza, Perioada(2026, trim=3), regim="profit")
     assert isinstance(r3, tuple) and _radacina(r3[0]) == "declaratie100", r3
-    # rezultatul contabil cumulat 01.01–30.09 din rulajele importate = 180.000 − 136.675 = 43.325; minus rezerva legală (5%, plafon 20% din
-    # capitalul de 10.000 = 2.000, CF art.26 alin.(1) lit.a) = 41.325; × 16% = 6.612. Fără rulajele importate ar fi fost 0 (numai octombrie).
-    assert r3[1].profit["cumulat"] == 6612, r3[1].profit["cumulat"]
+    # rezultatul contabil cumulat 01.01–30.09 din rulajele importate = 180.000 − 136.675 = 43.325; × 16% = 6.932. [17.5-Z19, AC974] rezerva legală
+    # se deduce numai când e constituită prin notă validată (aici nu e). Fără rulajele importate ar fi fost 0 (numai octombrie).
+    assert r3[1].profit["cumulat"] == 6932, r3[1].profit["cumulat"]
     r2 = _genereaza(d100.genereaza, Perioada(2026, trim=2), regim="profit")
     assert isinstance(r2, RefuzGenerare), r2
 

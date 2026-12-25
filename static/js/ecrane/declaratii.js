@@ -199,12 +199,18 @@ function pas1(corp, nav) {
     const deLaPreluare = datorate.filter((d) => !d.inainte_de_preluare), inainte = datorate.filter((d) => d.inainte_de_preluare);
     const grupaDatorate = (deLaPreluare.length ? `<optgroup label="Datorate de firmă (restanțele întâi; din vectorul fiscal și din operațiile înregistrate)" data-titlu="Datorate acum">${deLaPreluare.map(optDatorata).join("")}</optgroup>` : "")
       + (inainte.length ? `<optgroup label="Datorate de firmă — înainte de preluare în iConta.eu" data-titlu="Datorate înainte de preluarea în iConta.eu">${inainte.map(optDatorata).join("")}</optgroup>` : "");
+    // Intrarea dintr-un document poate numi o lună care nu mai e în lista termenelor datorate.
+    // Menține alegerea lunară separat de opțiunea generală, trimestrială.
+    const lunaExplicita = S.tip === "d100" && S.d100Lunar && S.tipuri.includes("d100") && !S.neaplicabile.d100
+      && !datorate.some((d) => d.tip === "d100" && d.an === S.an && d.luna === S.luna && (d.retineri || /^\d{2}\//.test(d.perioada)));
+    const etLunara = lunaExplicita ? `D100 · ${dataRo(new Date(S.an, S.luna - 1, 1), "luna_an_numeric")} · lunar, reținere la sursă` : "";
+    const optLunara = lunaExplicita ? `<option value="d100" data-retineri="1" data-an="${S.an}" data-luna="${S.luna}" data-nume="${esc(etLunara)}" selected>${esc(etLunara)}</option>` : "";
     const alte = S.tipuri.map((tp) => {
       const et = `${tp.toUpperCase()} · ${(S.periodicitateEticheta || {})[tp] || S.periodicitate[tp] || ""}${(S.deLamurit || {})[tp] ? " · " + S.deLamurit[tp] : ""}`;   // [8.1 pct.6] D710: la cerere; [D2, 14.3] „de lămurit”
       const neap = S.neaplicabile[tp];
       return neap
         ? `<option value="${tp}" disabled data-nume="${esc(tp.toUpperCase())}" data-motiv="${/nu se datorează/i.test(neap) ? "nu se datorează" : "nu se poate genera"}" data-detalii="${esc(neap)}" title="${esc(neap)}">${esc(neap)}</option>`
-        : `<option value="${tp}" data-nume="${esc(tp.toUpperCase() + " · " + ((S.periodicitateEticheta || {})[tp] || S.periodicitate[tp] || ""))}"${(S.deLamurit || {})[tp] ? ` data-motiv="de lămurit" data-detalii="${esc(S.deLamurit[tp])}"` : ""} ${tp === S.tip && !S.lunaDatorata ? "selected" : ""}>${et}</option>`;
+        : `<option value="${tp}" data-nume="${esc(tp.toUpperCase() + " · " + ((S.periodicitateEticheta || {})[tp] || S.periodicitate[tp] || ""))}"${(S.deLamurit || {})[tp] ? ` data-motiv="de lămurit" data-detalii="${esc(S.deLamurit[tp])}"` : ""} ${tp === S.tip && !S.lunaDatorata && !lunaExplicita ? "selected" : ""}>${et}</option>`;
     }).join("");
     // [15.1-E3, 722] o singură listă cu căutare: datoratele sus (restanțele întâi), restul dedesubt; nimic pliat, nimic care apare după un clic pe „alte declarații”
     // [17.5-K5, AC436] grupul separat «Declarații speciale», înaintea „Alte declarații”: fiecare fișă cu «Pentru cine este»; excluderea dovedită de
@@ -221,7 +227,7 @@ function pas1(corp, nav) {
     const d406 = S.tipuri.includes("d406") && !S.neaplicabile.d406 ? Object.entries(D406_FISIERE).map(([cod, f]) =>
       `<option value="${cod}" data-nume="${esc(f.nume)}"${cod === S.tip ? " selected" : ""}>${esc(f.eticheta)}</option>`).join("") : "";
     return `<option value="">— alege tipul —</option>` + grupaDatorate + (speciale ? `<optgroup label="Declarații speciale" data-titlu="Declarații speciale">${speciale}</optgroup>` : "")
-      + (alte || d406 ? `<optgroup label="Alte declarații">${alte}${d406}</optgroup>` : "");
+      + (alte || d406 ? `<optgroup label="Alte declarații">${optLunara}${alte}${d406}</optgroup>` : "");
   }
 
   corp.innerHTML = `
@@ -1036,7 +1042,7 @@ function legaturiFacturi(zona, nav, tenantId, documente) {
   zona.appendChild(lista);
   lista.querySelectorAll("[data-factura]").forEach((b) => b.addEventListener("click", async () => {
     const d = documente[parseInt(b.dataset.factura, 10)];
-    const { deschideFactura } = await import("./facturi_ecran.js?v=0b1636be81");
+    const { deschideFactura } = await import("./facturi_ecran.js?v=9db84865d1");
     deschideFactura(nav, tenantId, d.factura_id);
   }));
 }
@@ -1384,7 +1390,7 @@ function randeazaFormularD311(corp, nav) {
 }
 
 // tip==="d307" (ajustare/corectie/regularizare TVA). LISTA de operatiuni (model IDENTIC cu D710:
-// lista in memorie -> body, add/sterge/regen; D307 n-are tabel DB). Fiecare operatiune: tip
+// lista in memorie -> body, add/ștergere/regen; D307 n-are tabel DB). Fiecare operațiune: tip
 // (A=transfer active / L=leasing / C=anularea codului de TVA), cod fiscal operator, denumire operator,
 // suma TVA (poate fi <=0, permis de structura). tvaA/L/C si totalPlata_A=Σtva se CALCULEAZA. Clasele DS
 // dec-man-rand/dec-man-form/camp, ca d710/d311 (identitate intre situatii similare). Etichete din
@@ -3872,7 +3878,7 @@ async function randeazaManualD300(zona, declaratie) {
       await api.post(`/tenants/${S.tenant_id}/d300-report?an=${S.an}&luna=${S.luna}`,{sursa:d.report.sursa,
         suma:gv("#d300-report-suma").value,motiv:gv("#d300-report-motiv").value});
       _panouModificat(declaratie); randeazaManualD300(zona,declaratie);
-    } catch(e) { arataMesaj(gv("#d300-msg"),e.mesaj || "Verifică reportul TVA.","eroare"); }
+    } catch (e) { arataMesaj(gv("#d300-msg"),e.mesaj || "Verifică reportul TVA.","eroare"); }
   });
   function sincTva() {
     const sel = gv("#d300-rand"); if (!sel) return;

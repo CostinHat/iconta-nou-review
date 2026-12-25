@@ -211,7 +211,10 @@ def potriveste_linie(linie, facturi_deschise):
         if dupa_nr:
             factura = dupa_nr[0]
             moneda = (factura.get("moneda") or "RON").upper()
-            incompatibila = ((cui and _forma_cui.stocare(factura.get("tert_cui")) != cui) or
+            # [deficiența 480] codul de TVA străin din descriere poate fi altul decât cel din fișa aceluiași client; codul unei alte firme din
+            # România rămâne incompatibil (AC917)
+            strain = bool(re.match(r"[A-Z]{2}", str(cui or "")) and re.match(r"[A-Z]{2}", str(_forma_cui.stocare(factura.get("tert_cui")) or "")))
+            incompatibila = ((cui and not strain and _forma_cui.stocare(factura.get("tert_cui")) != cui) or
                              (moneda != "RON") != bool(linie.get("valuta")) or
                              (linie.get("data") and factura.get("data_emitere") and str(factura["data_emitere"]) > str(linie["data"])))
             if incompatibila or (len(dupa_nr) != 1 and not (

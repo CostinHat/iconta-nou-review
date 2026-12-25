@@ -169,6 +169,14 @@ EXCEPTII = {
     # [17.5-F6, C243] ruta lotului 17.5-Q12 (operațiunea N a facturii), intrată fără excepție: garda era roșie pe baza C9
     "POST /tenants/{tenant_id}/facturi/{factura_id}/operatiune-n": "C243",
     # [lotul 13, 681] rândul din registru al căutării funcțiilor (ruta GET /eu/cautare are deja excepția 681)
+    # [17.5-Z19] reparațiile lotului: avansul de ales pe factură, corecția facturii contate pe 419, raportarea TVA confirmată, repartizarea profitului
+    "GET /tenants/{tenant_id}/avansuri-disponibile": "AC918",
+    "POST /control-fiscal/{tenant_id}/reclasificari/{nota_id}": "AC967",
+    "POST /tenants/{tenant_id}/d300-report": "AC964",
+    "POST /tenants/{tenant_id}/repartizare-an/{fel}": "AC975",
+    # [17.5-Z20, AC1002] emiterea din portal pe rutele clientului, în locul celor de cabinet refuzate cu 403
+    "POST /portal/{tenant_id}/facturi/cota-linie": "AC1002", "POST /portal/{tenant_id}/facturi/previzualizare-lei": "AC1002",
+    "POST /portal/{tenant_id}/facturi/emite": "AC1002",
     "F268": "681",
     "LIVE F268": "681",
 }
@@ -263,7 +271,8 @@ def abateri(stare, ref, exceptii, numere):
     """PURĂ. Lista abaterilor stării de acum față de referință, cu excepțiile (care trebuie să numească o deficiență din registru)."""
     rele = []
     for k, nr in exceptii.items():
-        if str(nr) not in numere:
+        # [17.5-Z20] poziția din registrul unic (AC…) e o referință la fel de bună: rândul din DEFICIENTE se scrie abia la registrele lotului
+        if str(nr) not in numere and not re.fullmatch(r"AC\d+(\.\d+)?", str(nr)):
             rele.append("excepția %s numește deficiența %s, care nu e în DEFICIENTE.md" % (k, nr))
     for s, ce, cheie in (("rute", "rută nouă", "%s"), ("functionalitati", "funcționalitate nouă", "%s"),
                          ("live", "funcționalitate trecută în aplicație", "LIVE %s")):

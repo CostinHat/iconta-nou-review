@@ -317,28 +317,96 @@ PLATI_DIN_DECLARATII = {
 IMPOZIT_DUPA_REGIM = {"micro": "Impozitul pe veniturile microîntreprinderii", "profit": "Impozitul pe profit"}
 
 
-def de_platit(rez, balanta_la, regim, azi):
-    """[554] Ce are clientul de plătit și până când: [{ce, perioada, termen, suma (text zecimal) | None, depusa}], din obligațiile
-    firmei (`evalueaza_firma`: de urmărit și deja depuse) cu termenul încă neîmplinit. `balanta_la(an, luna)` = rândurile balanței la
-    sfârșitul lunii. Suma lipsă (None) = contabilul n-a înregistrat-o încă; zero la o declarație deja depusă = nimic de plătit (rândul nu
-    apare). Pur, în afara bazei."""
+def _obligatie_ramasa(randuri, conturi, miscari):
+    """Urmărește soldul creditor deja scadent separat de constituirile ulterioare pe fiecare analitic."""
+    from collections import defaultdict
     from decimal import Decimal
-    out = []
-    for e, depusa in [(x, False) for x in rez.get("urmarit") or []] + [(x, True) for x in rez.get("confirmate") or []]:
-        tip = (e.get("tip") or "").lower()
-        if tip not in PLATI_DIN_DECLARATII or not e.get("termen") or str(e["termen"])[:10] < azi.isoformat():
-            continue
+    vechi, nou = defaultdict(Decimal), defaultdict(Decimal)
+    stingeri = defaultdict(list)
+    # Contrapartidele de trezorerie sau de creanțe fiscale sting datoria. Conturile
+    # de TVA colectată/deductibilă și de cheltuieli țin de constituirea obligației.
+    def stinge(cont):
+        return cont.startswith(("5", "4424", "4482", "4382"))
+    for r in randuri:
+        cont = str(r["cont"])
+        if cont.startswith(conturi):
+            vechi[cont] += Decimal(str(r.get("sf_c") or 0))
+            nou[cont] -= Decimal(str(r.get("sf_d") or 0))
+    for debit, credit, valoare in miscari:
+        suma = Decimal(str(valoare))
+        if suma < 0:
+            debit, credit, suma = credit, debit, -suma
+        deb, cred = debit.startswith(conturi), credit.startswith(conturi)
+        transfer = deb and cred
+        din_vechi = Decimal(0)
+        if deb:
+            # O anulare a constituirii (ex. 444 = 421) reduce întâi obligația nouă.
+            # Plățile, compensările fiscale și reclasificările consumă întâi soldul vechi.
+            plata = stinge(credit)
+            disponibil = suma if transfer or plata else max(0, suma - max(0, nou[debit]))
+            din_vechi = min(vechi[debit], disponibil)
+            vechi[debit] -= din_vechi
+            nou[debit] -= suma - din_vechi
+            if plata and not transfer:
+                stingeri[debit, credit].append((din_vechi, suma - din_vechi))
+        if cred:
+            if transfer:
+                vechi[credit] += din_vechi
+            elif stinge(debit):
+                # Anularea unei stingeri reface aceeași generație de datorie.
+                disponibile = stingeri[credit, debit]
+                rest = suma
+                while disponibile and rest > 0:
+                    veche, recenta = disponibile.pop()
+                    anulata_noua = min(rest, recenta)
+                    anulata_veche = min(rest - anulata_noua, veche)
+                    rest -= anulata_noua + anulata_veche
+                    din_vechi += anulata_veche
+                    if veche > anulata_veche or recenta > anulata_noua:
+                        disponibile.append((veche - anulata_veche, recenta - anulata_noua))
+                vechi[credit] += din_vechi
+            nou[credit] += suma - din_vechi
+            # Transferul într-un cont deja debitor poate stinge o parte a datoriei.
+            compensat = min(vechi[credit], max(0, -nou[credit]))
+            vechi[credit] -= compensat
+            nou[credit] += compensat
+    return sum(vechi.values(), Decimal(0))
+
+
+def de_platit(rez, balanta_la, regim, azi, miscari_dupa=None):
+    """Ultima scadență trecută pe declarație și sumele incrementale pentru termenele următoare."""
+    from datetime import date
+    from decimal import Decimal
+    azi_iso = azi.isoformat()
+    scadente, viitoare = {}, {}
+    for grup in ("lipsa", "urmarit", "cu_intarziere", "confirmate"):
+        for e in rez.get(grup) or []:
+            tip = (e.get("tip") or "").lower()
+            termen = str(e.get("termen") or "")   # data ISO a scadenței, din Control fiscal
+            if tip not in PLATI_DIN_DECLARATII or not termen:
+                continue
+            if termen < azi_iso:
+                if tip not in scadente or termen >= scadente[tip][0]:
+                    scadente[tip] = (termen, e, grup in ("confirmate", "cu_intarziere"))
+            elif grup in ("urmarit", "confirmate"):
+                viitoare[tip, e["an"], e["luna"]] = (termen, e, grup == "confirmate")
+    intrari = [(tip, *v, True) for tip, v in scadente.items()]
+    intrari += [(tip, *v, False) for (tip, _, _), v in viitoare.items()]
+    out, precedent = [], {}
+    for tip, termen, e, depusa, restant in sorted(intrari, key=lambda x: (x[1], x[0])):
         ce, conturi = PLATI_DIN_DECLARATII[tip]
         if tip == "d100":
             ce = IMPOZIT_DUPA_REGIM.get((regim or "").strip().lower(), ce)
-        suma = sum((Decimal(str(r.get("sf_c") or 0)) for r in balanta_la(e["an"], e["luna"])
-                    if any(str(r["cont"]).startswith(c) for c in conturi)), Decimal(0))
-        if suma <= 0 and depusa:
-            continue
-        out.append({"ce": ce, "perioada": e.get("perioada"), "termen": str(e["termen"])[:10],
-                    "suma": str(suma) if suma > 0 else None, "depusa": depusa})
-    out.sort(key=lambda x: (x["termen"], x["ce"]))
-    return out
+        an, luna = int(e["an"]), int(e["luna"])
+        inceput = date(an + (luna == 12), luna % 12 + 1, 1)
+        miscari = miscari_dupa(inceput, azi, conturi) if miscari_dupa and inceput <= azi else ()
+        ramas = _obligatie_ramasa(balanta_la(an, luna), conturi, miscari)
+        suma = max(Decimal(0), ramas - precedent.get(tip, 0))
+        precedent[tip] = max(precedent.get(tip, 0), ramas)
+        if suma or not (restant or depusa):
+            out.append({"ce": ce, "perioada": e.get("perioada"), "termen": termen,
+                        "suma": str(suma) if suma else None, "depusa": depusa, "restant": restant})
+    return sorted(out, key=lambda x: (x["termen"], x["ce"]))
 
 
 def portal_acasa(tenant_id, ctx):
@@ -357,10 +425,14 @@ def portal_acasa(tenant_id, ctx):
 
         def balanta_la(an, luna):
             if (an, luna) not in balante:
-                balante[(an, luna)] = documente_api.balanta(conn_schema, schema, int(an), int(luna))
+                balante[(an, luna)] = documente_api.balanta(conn_schema, schema, int(an), int(luna), pana_la=azi)
             return balante[(an, luna)]
         regim = ((portal_api.date_firma(conn_schema, schema) or {}).get("regim_fiscal"))
-        plati = de_platit(rez, balanta_la, regim, azi)
+        def miscari(start, stop, conturi):
+            with conn_schema.cursor() as cur:
+                return repo_portal.miscari_obligatii(cur, schema, start, stop, conturi)
+
+        plati = de_platit(rez, balanta_la, regim, azi, miscari)
     return {
         "tenant_id": t["id"],
         "nume": t.get("nume"),
@@ -707,6 +779,9 @@ def scadentar_client(tenant_id, ctx):
     with db.get_conn(t["schema_name"]) as conn:
         with conn.cursor() as cur:
             facturi = [dict(f, suma=f["rest"]) for f in repo_portal.facturi_deschise_validate(cur, "emisa")]
+            # [AC1003] facturile emise fără notă validată: nu intră în Scadențar, dar clientul află că există (ca la «De plătit», AC169)
+            neinreg = _pe_moneda(repo_portal.facturi_deschise_nevalidate(cur, "emisa"), 0)
     rez = _sc.scadentar(facturi, _d.today())
     rez["optin"] = False
+    rez["neinregistrate"] = {k: neinreg[k] for k in ("nr", "pe_moneda")}   # [AC1003]
     return rez

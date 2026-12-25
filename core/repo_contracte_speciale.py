@@ -3,6 +3,8 @@ from datetime import date
 from psycopg2 import sql
 from psycopg2.extras import RealDictCursor
 
+from core import chei_unice, erori
+
 
 # Sufixele scrise de nota_contract_special înaintea evidenței nominale.
 ISTORIC = """n.sursa IN ('operatiuni','salarii') AND
@@ -43,11 +45,13 @@ def inscrie(cur, schema, nota_id, brut, persoana):
     cheia = sql.Identifier(schema)
     with cur.connection.cursor() as c:
         sid, baza = _baza_stat_vechi(c,schema,nota_id) if persoana["fel"] in ("mandat","director") else (None,None)
-    cur.execute(sql.SQL("""INSERT INTO {}.contracte_speciale_persoane
-        (nota_id,brut,fel,cnp,nume,prenume,casa_sn,data_intrare,zile,ore,norma,pensionar,stat_istoric_id,baza_stat_istoric)
-        VALUES (%(nota)s,%(brut)s,%(fel)s,%(cnp)s,%(nume)s,%(prenume)s,%(casa_sn)s,
-                %(data_intrare)s,%(zile)s,%(ore)s,%(norma)s,%(pensionar)s,%(stat)s,%(baza)s)""").format(cheia),
-                dict(persoana, nota=nota_id, brut=brut,stat=sid,baza=baza))
+    with chei_unice.refuza_dublura(cur, ("contracte_speciale_persoane_pkey",), lambda cur, e: erori.Conflict(
+            "Nota are deja persoana completată: altă salvare a înregistrat-o între timp. Reîncarcă ecranul.")):   # [AC980]
+        cur.execute(sql.SQL("""INSERT INTO {}.contracte_speciale_persoane
+            (nota_id,brut,fel,cnp,nume,prenume,casa_sn,data_intrare,zile,ore,norma,pensionar,stat_istoric_id,baza_stat_istoric)
+            VALUES (%(nota)s,%(brut)s,%(fel)s,%(cnp)s,%(nume)s,%(prenume)s,%(casa_sn)s,
+                    %(data_intrare)s,%(zile)s,%(ore)s,%(norma)s,%(pensionar)s,%(stat)s,%(baza)s)""").format(cheia),
+                    dict(persoana, nota=nota_id, brut=brut,stat=sid,baza=baza))
 
 
 def nota_veche(cur, schema, nota_id):

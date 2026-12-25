@@ -34,13 +34,19 @@ export async function randeazaEmitere(corp, nav, tenantId, opt = {}) {
   try { num = await api.get(`/tenants/${tenantId}/facturi/numerotare?data=${dataIso()}`); } catch {}
   // [tva_din_profil_v1] platitor_tva e deja in profil (Date firma/ANAF) - il citim ca sa NU re-intrebam (#16)
   let tvaProfil = null, tvaIncasare = null;
-  try {
+  // [AC1002] clientul din portal nu cere rutele cabinetului (vector, articole, centre): regimul de TVA vine cu numerotarea
+  const eClient = !!opt.client || sesiune.rol() === "client";
+  if (eClient) { if (typeof num.platitor_tva === "boolean") tvaProfil = num.platitor_tva; } else try {
     const _v = await api.get(`/tenants/${tenantId}/vector`);
     if (_v && typeof _v.platitor_tva === "boolean") tvaProfil = _v.platitor_tva;
     tvaIncasare = (_v && _v.tva_incasare) || null;   // [lotul 10, deficiența 428] regimul TVA la încasare, din perioadele firmei
   }
   catch { tvaProfil = null; }  // vector indisponibil -> intreaba (nu presupune)
 
+  if (eClient && !num.configurata) {
+    corp.innerHTML = '<p class="ecran-nota">Cabinetul trebuie să configureze numerotarea înainte de prima factură.</p>';
+    return;
+  }
   const neconfigurat = !num.configurata;  // numerotare_configurata_v1
   if (neconfigurat) {
     if (nav.titluCurent?.() !== "Configurare emitere") {
@@ -51,10 +57,10 @@ export async function randeazaEmitere(corp, nav, tenantId, opt = {}) {
     // articolele de stoc pentru selectorul pe linie. Portalul client NU tine
     // gestiune -> nu se incarca, emit exact ca azi (fara poarta, fara articol_id).
     opt.articole = [];
-    if (!opt.client) {
+    if (!eClient) {
       try { opt.articole = (await api.get(`/tenants/${tenantId}/stocuri/articole`)).articole || []; } catch { opt.articole = []; }
     }
-    opt.centre = opt.client ? [] : await centreActive(tenantId);   // [lotul 13, 536] centrele active ale firmei (portalul clientului n-are)
+    opt.centre = eClient ? [] : await centreActive(tenantId);   // [lotul 13, 536] centrele active ale firmei (portalul clientului n-are)
     opt.tvaProfil = tvaProfil;   // [lot 19 pct.4d] neplatitor -> liniile nu poarta TVA (CF art.310 alin.(10) lit.b))
     opt.tvaIncasare = tvaIncasare;   // [lotul 11, C85] „Schimbă seria” deschide aceeași Configurare emitere: și ea arată sistemul TVA la încasare
     await incarcaCiorna(tenantId);   // [495] ciorna de pe server (sau copia netrimisă din browser), înainte de prima desenare
@@ -335,6 +341,13 @@ export function optiuniMoneda(aleasa) {
   return MONEDE_FACTURA.map(([v, t]) => `<option value="${v}"${v === aleasa ? " selected" : ""}>${t}</option>`).join("");
 }
 
+const NUME_EMIS = { factura: ["Factura", "emisă"], proforma: ["Proforma", "emisă"], aviz: ["Avizul", "emis"] };
+// [AC995] nota automată refuzată (`contare.stare` = „refuzata”): factura rămâne emisă și necontată, cu motivul și locul din care se contează
+export function textNecontata(contare) {
+  if (!contare || contare.stare !== "refuzata") return [];
+  const motiv = String((contare.afirmatie || {}).motiv || "").replace(/\.\s*$/, "");
+  return [`Factura a rămas necontată${motiv ? `: ${motiv}` : ""}. Verifică, apoi apasă «Contează» pe rândul ei din Istoric facturi.`];
+}
 export function arataAvertismenteEmitere(zona, avertismente) {
   (avertismente || []).forEach((a) => {
     const z = document.createElement("div");
@@ -472,6 +485,8 @@ const _SESIUNE_PAGINII = Math.random().toString(36).slice(2) + Date.now().toStri
 export const UM_SERVICIU = "serv.";
 
 function formularEmitere(corp, nav, tenantId, num, opt) {
+  const dinPortal = !!opt.client || sesiune.rol() === "client";
+  const actiuneEmitere = dinPortal ? "POST /portal/{tenant_id}/facturi/emite" : "POST /tenants/{tenant_id}/facturi/emite";
   if (nav && nav.setInapoi) nav.setInapoi(opt.inapoi || undefined);  // emitere_inapoi_v1
   // [lotul 07.10 B, DS cap.17 corectat] PRESELECȚIE PERMISĂ: moneda RON e cazul uzual, se vede înainte de emitere și se schimbă
   let monedaSel = "RON";
@@ -566,7 +581,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     <div class="em-total" id="em-total"></div>
     <div class="em-moneda-rand">
       <label class="em-moneda-eticheta" for="em-moneda">Monedă</label>
-      <select class="camp-input" id="em-moneda" data-actiune-camp="POST /tenants/{tenant_id}/facturi/previzualizare-lei">
+      <select class="camp-input" id="em-moneda" data-actiune-camp="${dinPortal ? "POST /portal/{tenant_id}/facturi/previzualizare-lei" : "POST /tenants/{tenant_id}/facturi/previzualizare-lei"}">
         ${optiuniMoneda("RON")}
       </select>
       <span class="em-moneda-nota" id="em-moneda-nota"></span>
@@ -606,7 +621,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     </div>
     </div>
     <div class="bara-fixa"><div class="em-rezultat" id="em-rezultat"></div><div class="em-actiuni">
-      <button class="buton-primar em-emite" id="em-emite" data-actiune="POST /tenants/{tenant_id}/facturi/emite">Emite factură</button>
+      <button class="buton-primar em-emite" id="em-emite" data-actiune="${actiuneEmitere}">Emite factură</button>
     </div></div>`;
 
   // [comanda Costin 05.10.2026 pct.2] „Datele firmei care blochează emiterea se verifică la deschiderea «Emite factură», nu după
@@ -751,7 +766,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   function randLinie(i) {
     const l = linii[i];
     const inputsHtml = `
-      <textarea class="camp-input em-l-den" id="em-l${i}-descriere" rows="1" data-actiune-camp="POST /tenants/{tenant_id}/produse/potriveste" placeholder="Denumire (ex: pâine, consultanță)" aria-label="Denumire articol" autocomplete="off">${_val(l.descriere)}</textarea>
+      <textarea class="camp-input em-l-den" id="em-l${i}-descriere" rows="1" data-actiune-camp="${dinPortal ? "POST /portal/{tenant_id}/facturi/cota-linie" : "POST /tenants/{tenant_id}/produse/potriveste"}" placeholder="Denumire (ex: pâine, consultanță)" aria-label="Denumire articol" autocomplete="off">${_val(l.descriere)}</textarea>
       <input class="camp-input em-l-cant" id="em-l${i}-cantitate" type="number" step="0.001" value="${_val(l.cantitate)}" placeholder="Cant." aria-label="Cantitate" title="Cantitate">
       <input class="camp-input em-l-um" id="em-l${i}-um" maxlength="10" value="${_val(l.um)}" aria-label="Unitate de măsură" title="Unitate de măsură">
       <input class="camp-input em-l-pret" id="em-l${i}-pret_unitar" type="number" step="0.01" value="${_val(l.pret_unitar)}" placeholder="Preț" aria-label="Preț unitar" title="Preț unitar">
@@ -878,7 +893,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       if (zCota) zCota.innerHTML = "";
       timer = setTimeout(async () => {
         try {
-          const r = await api.post(`/tenants/${tenantId}/produse/potriveste`, { denumire: d, articol: !!l.articol_id });
+          const r = await api.post(dinPortal ? `/portal/${tenantId}/facturi/cota-linie` : `/tenants/${tenantId}/produse/potriveste`, { denumire: d, articol: !!l.articol_id });
           if (!actuala()) return;
           if (r && !r.ok && r.cod === "ARTICOL_FARA_COTA") {   // [274a] articolul de stoc fără cotă în nomenclator: se spune, cu drumul spre Produse
             const z = zonaLinii.querySelector("#em-l" + linii.indexOf(l) + "-cota-mesaj");
@@ -1007,7 +1022,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       ? `Depășește plafonul cu ${bani(dif)} lei: factura care depășește plafonul nu se emite fără TVA — rezolvă întâi regimul (înregistrarea în scopuri de TVA de la data depășirii, Date firmă › TVA și declarații).`
       : `Diferența până la plafon: ${bani(dif)} lei${aproape ? " — te apropii de plafon (sub 10% rămas)" : ""}.`;
     return `<div class="caseta-${dupa > plafon ? "atentie" : "info"}" id="em-plafon-scutire"><span class="ci-mesaj">Plafonul regimului special de scutire (art. 310 Cod fiscal): ${bani(plafon)} lei.
-      Cifra de afaceri din ${esc(plafonScutire.sursa)}: ${bani(baza)} lei; cu această factură: ${bani(dupa)} lei. ${concluzie}</span></div>`;
+      Cifra de afaceri din ${esc(plafonScutire.sursa)}: ${bani(baza)} lei; cu această factură: ${bani(dupa)} lei. ${concluzie}${plafonScutire.lipsa ? " " + esc(plafonScutire.lipsa) : ""}</span></div>`;
   }
   function recalc() {
     const faraCategorie = platitor ? linii.findIndex(l => l.cota_tva === 0 && !l.categorie_tva) : -1;
@@ -1098,7 +1113,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     const reincearca = " La emitere vei putea reîncerca sau scrie cursul de mână, cu data lui.";
     leiTimer = setTimeout(async () => {
       let r;
-      try { r = await api.post(`/tenants/${tenantId}/facturi/previzualizare-lei`, cerere); }
+      try { r = await api.post(dinPortal ? `/portal/${tenantId}/facturi/previzualizare-lei` : `/tenants/${tenantId}/facturi/previzualizare-lei`, cerere); }
       catch (e) {
         if (!actuala()) return;
         if (z.isConnected) arataMesaj(zonaRefuzului(), `${(e && e.mesaj) || "Cursul BNR nu s-a putut citi acum."}${reincearca}`, "eroare");
@@ -1281,6 +1296,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   // spusă; ce a scris contabilul rămâne, iar o valoare diferită din fișă se spune. «Verifică» (ANAF) rămâne acțiune separată.
   const cheieCui = (x) => String(x || "").trim().toUpperCase().replace(/^RO/, "");
   async function din_fisa(scris) {
+    if (dinPortal) return;
     const cui = cheieCui(scris), sursa = corp.querySelector("#em-cui-sursa");
     if (sursa) sursa.textContent = "";
     if (!cui) return;
@@ -1314,6 +1330,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     bazaAvans.max = disponibil;
   });
   async function incarcaAvansuri() {
+    if (dinPortal) return;
     const versiune = ++cerereAvans, regularizare = corp.querySelector("#em-tipop").value === "regularizare_avans";
     const cui = corp.querySelector("#em-cui").value.trim(), data = corp.querySelector("#em-data").value;
     corp.querySelector("#em-alege-avans").hidden = !regularizare;
@@ -1555,14 +1572,15 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     try {
       const selTip = corp.querySelector("#em-tip");
       if (selTip) payload.tip = selTip.value;
-      const r = await api.post(`/tenants/${tenantId}/facturi/emite`, payload);
+      const r = await api.post(dinPortal ? `/portal/${tenantId}/facturi/emite` : `/tenants/${tenantId}/facturi/emite`, payload);
       const notaStoc = textDescarcare(r.descarcare);  // [punte_stoc_v1] rezultatul descarcarii de gestiune, daca poarta a fost DA
       // [deficiența 327, 18.10.2026] „a fost trimisă către contabil” numai când emite clientul (portalul); contabilul care emite e chiar
       // contabilul. Butonul nu rămâne „Se emite…”: factura e emisă (o a doua emitere nu se oferă). Mesajul de după emitere (și caseta
       // SPV) nu mai are derulare proprie (285): butonul nu mai are nimic de făcut, deci nu trebuie ținut vizibil sub mesaj.
       const notaTvai = esc(textTvaIncasare(r.contare));   // [lotul 11, 428] factura în sistemul TVA la încasare: unde e TVA-ul
       // [lotul 12, 443.1] „Factura F62 emisă” / „Factura F1A14 emisă”: seria și numărul separat, ca în Istoric („F1A nr. 14”)
-      rez2.innerHTML = `✓ Factura <b>${esc(numarCuSerie(r.serie, r.numar))}</b> emisă · total ${baniSemn(r.total)} ${monedaSel}${notaStoc}${notaTvai}.${sesiune.rol() === "client" ? " A fost trimisă către contabil." : ""}`;
+      const [numeDoc, emisDoc] = NUME_EMIS[payload.tip] || NUME_EMIS.factura;   // [AC992] proforma și avizul nu sunt facturi
+      rez2.innerHTML = `✓ ${numeDoc} <b>${esc(numarCuSerie(r.serie, r.numar))}</b> ${emisDoc} · total ${baniSemn(r.total)} ${monedaSel}${notaStoc}${notaTvai}.${sesiune.rol() === "client" ? (payload.tip === "aviz" ? " A fost trimis către contabil." : " A fost trimisă către contabil.") : ""}`;
       rez2.className = "em-rezultat em-bun em-emisa";
       // [17.5-Z2, AC802] după emitere formularul nu rămâne plin cu clientul, liniile și stocul de dinainte: «Factură nouă» redeschide
       // formularul gol, cu stocul recitit (cel scăzut de factura emisă); confirmarea rămâne până la apăsare
@@ -1581,9 +1599,10 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
         rez2.appendChild(bn);   // în același pas cu confirmarea: butonul există de cum apare «emisă»
       }
       arataAvertismenteEmitere(rez2, r.avertismente);   // [lotul 12, C157 / C84] emisă, cu ce trebuie știut
+      if (payload.tip === "factura" && !opt.client && sesiune.rol() !== "client") arataAvertismenteEmitere(rez2, textNecontata(r.contare));   // [AC995] emisă, dar fără notă contabilă
       if (r.vies_de_reverificat) reverificaVies(rez2, r.vies_de_reverificat);   // [lotul 13, C199 / 550] VIES n-a răspuns: reîncercarea
       // [17.5-Q3, F252] factura e emisă: butonul rămâne inactiv cu motivul lui (cadrul îl scrie în bară), nu cu „Completează datele cerute…” al unui formular necompletat
-      if (btn) { btn.textContent = "Emisă ✓"; inactiv(btn, "Factura e emisă: o a doua emitere nu se oferă."); }
+      if (btn) { btn.textContent = `${emisDoc[0].toUpperCase()}${emisDoc.slice(1)} ✓`; inactiv(btn, `${numeDoc} e ${emisDoc}: o a doua emitere nu se oferă.`); }
       // [17.5-F7, AC206] rândul numerotării arată numărul care urmează efectiv, citit de la server (aceeași cerere ca reîncărcarea numerotării), nu cel dinaintea emiterii
       reincarcaNumarul();
       stergeCiorna(tenantId);   // [lotul 07.10 pct.2] emisă: ciorna și-a terminat rostul
@@ -1715,7 +1734,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
         <div class="em-curs-titlu">⚠ Cursul BNR nu e disponibil momentan (${det.moneda}, ${dataRo(det.data)}).</div>
         <div class="em-curs-actiuni">
           <button class="buton-primar em-curs-retry" id="em-curs-retry">Reîncearcă</button>
-          <button data-actiune="POST /tenants/{tenant_id}/facturi/emite" class="buton-secundar em-buton-sec" id="em-curs-manual">Introdu manual</button>
+          <button data-actiune="${actiuneEmitere}" class="buton-secundar em-buton-sec" id="em-curs-manual">Introdu manual</button>
         </div>
       </div>`;
     rez.querySelector("#em-curs-retry").addEventListener("click", () => trimiteEmitere(null));
@@ -1727,7 +1746,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
           <div class="em-curs-manual">
             <label for="em-curs-val">Curs ${det.moneda} → RON pentru ${dataRo(det.data)}</label>
             <input type="number" step="0.0001" id="em-curs-val" placeholder="ex. 5.2438" class="camp-input">
-            <button class="buton-primar" id="em-curs-ok" data-actiune="POST /tenants/{tenant_id}/facturi/emite">Emite cu acest curs</button>
+            <button class="buton-primar" id="em-curs-ok" data-actiune="${actiuneEmitere}">Emite cu acest curs</button>
             <div class="em-curs-avertisment">Introdu cursul BNR valabil pentru data facturii. Răspunderea corectitudinii îți revine.</div>
           </div>`;
         focusFaraSalt(c2.querySelector("#em-curs-val"));

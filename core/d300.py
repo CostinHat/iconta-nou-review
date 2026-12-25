@@ -1354,7 +1354,7 @@ def _pull_regularizari_avans(cur, inceput, sfarsit):
         out.append({"directie": "emisa", "taxare_inversa": False, "categorie_331": None, "tert_tara": r["tert_tara"] or "RO",
                     "cui": (r["tert_cui"] or "").strip(), "an_exig": r["data_emitere"].year, "luna_exig": r["data_emitere"].month,
                     "axa_ic": None, "id": r["factura_finala"],
-                    "eticheta": "Regularizarea avansului pe factura %s%s" % (r["serie"] or "", r["numar"] or ""),
+                    "eticheta": "Regularizarea avansului pe factura %s" % _pu.serie_nr(r["serie"], r["numar"]),
                     "moneda": "RON", "curs_bnr": None, "total_lei": -(b + t), "tva_lei": -t, "total": -(b + t), "tva": -t,
                     "linii": [(Decimal(1), -b, r["cota"], "taxabil", None, -b)], "tva_factura": None})
     return out

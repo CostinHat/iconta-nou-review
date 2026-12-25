@@ -232,6 +232,30 @@ lipsa in `core/test_trasee.py`, nu suprascrie nimic.
 - data următoarei emiteri se recalculează la modificare, iar dacă ar cădea în trecut se refuză
 - *(verificările sunt scrise de Costin o singura data, pentru toate trei rutele de sablon recurent)*
 
+### `POST /portal/{tenant_id}/facturi/cota-linie`
+
+*garda `cere_client` · **fara rol***
+
+*ce face: intoarce ce da `_uc_tenants.produse_potriveste()`*
+
+- [x] Denumirea liberă primește o propunere de cotă în firma clientului.
+
+### `POST /portal/{tenant_id}/facturi/previzualizare-lei`
+
+*garda `cere_client` · **fara rol***
+
+*ce face: intoarce ce da `_uc_tenants.facturi_previzualizare_lei()`*
+
+- [x] Previzualizarea convertește liniile transmise în lei fără să emită factura.
+
+### `POST /portal/{tenant_id}/facturi/emite`
+
+*garda `cere_client` · **fara rol***
+
+*ce face: Emitere în firma asociată contului de portal, cu gestiunea și opțiunile contabile la cabinet.*
+
+- [x] Factura cu marfă se vede la cabinet, cu zero ieșiri active până la înregistrarea livrării.
+
 ### `POST /tenants/{tenant_id}/facturi/emite`
 
 *garda `cere_rol` · rol:admin_firma*

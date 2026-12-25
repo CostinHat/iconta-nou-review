@@ -55,6 +55,7 @@ def conn():
 # ── pct.1 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 def _propunere(suma):
     return {"document_ref": "SAL 10/2099", "note": [{"debit": "641", "credit": "421", "suma": Decimal(suma)}], "total": Decimal(suma),
+            "baza_cam_stat": "0",   # [17.5-Z19, AC987]
             "divergente": []}
 
 
@@ -212,11 +213,13 @@ def test_coada_cere_poarta_pentru_toate_declaratiile_de_tva(monkeypatch):
     monkeypatch.setattr(uc_comun, "_are_permisiune", lambda ctx, p: True)
     monkeypatch.setattr(uc_comun, "_schema_sau_404", lambda ctx, tid: "tenant_x")
     monkeypatch.setattr(declaratii_api, "genereaza", lambda c, s, tip, body: ("<x/>", []))
-    monkeypatch.setattr(uq.db, "get_conn", lambda schema=None: __import__("contextlib").nullcontext(None))
+    monkeypatch.setattr(uq.db, "get_conn", lambda schema=None: __import__("contextlib").nullcontext(__import__("unittest.mock").mock.MagicMock()))
     from core import uc_declaratii   # [lotul 10, C69] localitatea partenerilor din ANAF înaintea generării: baza e simulată aici
     monkeypatch.setattr(uc_declaratii, "aduce_localitati_parteneri", lambda schema, tip: None)
     # [lotul 12, C19] poarta rectificativei D394 citește depunerile din bază (simulată aici cu None); o păzește core/test_lot12_decl3_c19.py
     monkeypatch.setattr(uc_declaratii, "poarta_cererii", lambda *a, **k: None)
+    monkeypatch.setattr(uc_declaratii, "blocaj_depunere", lambda *a, **k: None)   # porțile de după C19 citesc și ele baza simulată
+    monkeypatch.setattr("core.d300_report.refuz", lambda *a, **k: None)   # [17.5-Z19, AC964]
     monkeypatch.setattr(uq, "poarta_tva_balanta", lambda s, an, luna, trim=None: chemat.append(an) or {"cod": uq.COD_TVA_BALANTA,
                                                                                                     "mesaj": "m", "diferente": []})
     monkeypatch.setattr(uq, "ciorne_in_perioada", lambda s, an, luna: 0)   # fără ciorne: diferența blochează (R36)

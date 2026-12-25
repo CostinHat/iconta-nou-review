@@ -197,6 +197,25 @@ def _um_linie(ln):
     return _es.um_din_unece(q.get("unitCode") if q is not None else None)
 
 
+def adresa_partii(root, eticheta):
+    """[AC965] (adresa, localitatea, județul, țara) părții `eticheta` din XML: BT-35/36/162 (cele trei linii de adresă), BT-37 (CityName), BT-39
+    (CountrySubentity, „RO-CJ”, trecut în codul județului). Ce lipsește sau nu e recunoscut rămâne None. PURĂ."""
+    b = "cac:%s/cac:Party/cac:PostalAddress/" % eticheta
+    t = lambda c: " ".join((_txt(root, b + c) or "").split()) or None   # noqa: E731
+    adresa = ", ".join(x for x in (t("cbc:StreetName"), t("cbc:AdditionalStreetName"),
+                                   t("cac:AddressLine/cbc:Line")) if x) or None
+    tara = (t("cac:Country/cbc:IdentificationCode") or "RO").upper()
+    judet = None
+    if tara == "RO" and t("cbc:CountrySubentity"):
+        from core.clienti_api import _judet_cod
+        brut = t("cbc:CountrySubentity")
+        try:
+            judet = _judet_cod(brut[3:] if brut.upper().startswith("RO-") else brut)
+        except ValueError:
+            judet = None
+    return adresa, (t("cbc:CityName") or "")[:100] or None, judet, tara
+
+
 def parseaza_xml(continut, cui_firma):
     """continut: bytes/str XML UBL. Returneaza dict factura sau ValueError."""
     if isinstance(continut, bytes):
@@ -223,6 +242,7 @@ def parseaza_xml(continut, cui_firma):
     # [lotul 11, decizia Costin 10.3 pct.4] furnizorul = firma? — codul în forma păstrată, pe ambele părți (`cui_forma.stocare`)
     emisa = (_forma_cui.stocare(furn_cui) or "") == (_forma_cui.stocare(cui_firma) or "")
     tert = (cli_nume, cli_cui) if emisa else (furn_nume, furn_cui)
+    adr = adresa_partii(root, "AccountingCustomerParty" if emisa else "AccountingSupplierParty")   # [AC965]
     linii = []
     for ln in _linii_ubl(root):
         cant = _txt(ln, "cbc:CreditedQuantity" if _credit(root) else "cbc:InvoicedQuantity") or "1"
@@ -260,6 +280,7 @@ def parseaza_xml(continut, cui_firma):
         "furnizor_cod_tva": furn_cod_tva,
         "directie": "emisa" if emisa else "primita",
         "tert_nume": tert[0], "tert_cui": tert[1],
+        "tert_adresa": adr[0], "tert_oras": adr[1], "tert_judet": adr[2], "tert_tara": adr[3],
         # [C, clasa 599] ambele părți, cum le scrie XML-ul: o factură în care firma nu e nici furnizor, nici cumpărător nu e a ei
         "furnizor_nume": furn_nume, "furnizor_cui": furn_cui, "cumparator_nume": cli_nume, "cumparator_cui": cli_cui,
         # [lotul 12, C161] BT-55, codul țării din adresa cumpărătorului (ISO 3166-1 alpha-2), cum îl scrie XML-ul; None dacă lipsește

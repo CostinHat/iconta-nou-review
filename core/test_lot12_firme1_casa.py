@@ -122,12 +122,16 @@ def test_456_avansul_de_la_client_in_numerar_primeste_chitanta_cu_seria_firmei(c
     „avans de la client”, legată de operațiune și de notă; documentul operațiunii devine numărul ei; registrul nu mai spune „fără
     chitanță”; PDF-ul se generează."""
     from core import uc_tenants
-    r = uc_tenants.casa_adauga(1, {"data": "2026-10-22", "categorie": "incasare_client", "suma": "300", "avans": True,
+    with conn.cursor() as cur:   # [17.5-Z19, AC918] avansul în numerar primește factura lui
+        cur.execute("UPDATE firma_profil SET serie_factura = 'AV', urmator_numar_factura = 1, numerotare_configurata = true, forma_juridica = 'SRL', "
+                    "capital_subscris = 200, capital_varsat = 200, regim_fiscal = 'micro', operatiuni_ic = false, tip_decont = 'lunar'")
+    conn.commit()
+    r = uc_tenants.casa_adauga(1, {"data": "2026-10-22", "categorie": "incasare_client", "suma": "300", "avans": True, "cota_avans": 21,
                                    "partener": "FISCALOS ICONTA S.R.L.", "cui": CUI_CLIENT, "facturi": []}, {"uid": 1})
     (op,) = r["operatiuni"]
-    assert [(c["serie"], c["numar"], c["factura_id"], c["operatiune_id"]) for c in r["chitante"]] == [("CHF1", 1, None, op["id"])], r
-    assert _chitante(conn) == [("CHF1", 1, "2026-10-22", None, "FISCALOS ICONTA S.R.L.", CUI_CLIENT, Decimal("300.00"),
-                                "avans de la client", op["id"], op["inregistrare_id"], False)]
+    assert [(c["serie"], c["numar"], c["factura_id"], c["operatiune_id"]) for c in r["chitante"]] == [("CHF1", 1, op["factura_id"], op["id"])] and op["factura_id"], r   # [17.5-Z19, AC918] pe factura de avans
+    assert _chitante(conn) == [("CHF1", 1, "2026-10-22", op["factura_id"], "FISCALOS ICONTA S.R.L.", CUI_CLIENT, Decimal("300.00"),
+                                "contravaloare factura AV nr. 1 din 22.10.2026", op["id"], op["inregistrare_id"], False)]
     (rand,) = _ca.registru(conn, _SCH, 2026, 10)["operatiuni"]
     assert (rand["chitanta_id"], rand["fara_chitanta"], rand["document"]) == (r["chitante"][0]["chitanta_id"], False, "CHF1-1"), rand
     pdf, _r = uc_tenants.chitanta_pdf(1, r["chitante"][0]["chitanta_id"], {"uid": 1})
@@ -143,17 +147,21 @@ def test_456_incasarea_facturii_cu_avans_peste_ea_doua_chitante(conn):
                     "VALUES ('F1A', 'F1A12', '2026-10-20', 'emisa', 64.46, 0, 'FISCALOS ICONTA S.R.L.', %s, 'emisa', 'normal') RETURNING id",
                     (CUI_CLIENT,))
         fid = cur.fetchone()[0]
-    r = uc_tenants.casa_adauga(1, {"data": "2026-10-22", "categorie": "incasare_client", "suma": "100", "partener": "FISCALOS ICONTA S.R.L.",
+    with conn.cursor() as cur:   # [17.5-Z19, AC918] avansul în numerar primește factura lui
+        cur.execute("UPDATE firma_profil SET serie_factura = 'AV', urmator_numar_factura = 1, numerotare_configurata = true, forma_juridica = 'SRL', "
+                    "capital_subscris = 200, capital_varsat = 200, regim_fiscal = 'micro', operatiuni_ic = false, tip_decont = 'lunar'")
+    conn.commit()
+    r = uc_tenants.casa_adauga(1, {"data": "2026-10-22", "categorie": "incasare_client", "suma": "100", "cota_avans": 21, "partener": "FISCALOS ICONTA S.R.L.",
                                    "cui": CUI_CLIENT, "facturi": [{"factura_id": fid, "suma": "64.46"}]}, {"uid": 1})
-    assert [(c["serie"], c["numar"], c["factura_id"]) for c in r["chitante"]] == [("CHF1", 1, fid), ("CHF1", 2, None)], r
+    assert [(c["serie"], c["numar"], c["factura_id"]) for c in r["chitante"]] == [("CHF1", 1, fid), ("CHF1", 2, r["operatiuni"][1]["factura_id"])] and r["operatiuni"][1]["factura_id"] not in (None, fid), r
     assert [(x[6], x[7]) for x in _chitante(conn)] == [(Decimal("64.46"), "contravaloare factura F1A nr. 12 din 20.10.2026"),
-                                                       (Decimal("35.54"), "avans de la client")]
+                                                       (Decimal("35.54"), "contravaloare factura AV nr. 1 din 22.10.2026")]
 
 
 def test_456_fara_serie_avansul_e_refuzat_numit_si_nimic_scris(conn_fara_serie):
     from core import uc_tenants
     with pytest.raises(_erori.CerereGresita) as e:
-        uc_tenants.casa_adauga(1, {"data": "2026-10-22", "categorie": "incasare_client", "suma": "300", "avans": True,
+        uc_tenants.casa_adauga(1, {"data": "2026-10-22", "categorie": "incasare_client", "suma": "300", "avans": True, "cota_avans": 21,
                                    "partener": "FISCALOS ICONTA S.R.L.", "cui": CUI_CLIENT, "facturi": []}, {"uid": 1})
     refuz = e.value.args[0]
     # refuzul seriei (codul, ecranul Date firmă), pe ramura încasării FĂRĂ factură: prefixul avansului, nu cel al facturii

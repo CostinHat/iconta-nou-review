@@ -3423,6 +3423,38 @@ def facturi_previzualizare_lei(tenant_id: int, corp: dict = Body(...), ctx=Depen
         raise _http_din(e)
 
 
+@app.post("/portal/{tenant_id}/facturi/cota-linie")
+def portal_cota_linie(tenant_id: int, date: ProdusPotrivesteIn, ctx=Depends(cere_client)):
+    try:
+        _uc_comun._tenant_client(ctx, tenant_id)
+        return _uc_tenants.produse_potriveste(tenant_id, date.denumire, ctx, din_articol=False)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/portal/{tenant_id}/facturi/previzualizare-lei")
+def portal_previzualizare_lei(tenant_id: int, corp: dict = Body(...), ctx=Depends(cere_client)):
+    try:
+        _uc_comun._tenant_client(ctx, tenant_id)
+        return _uc_tenants.facturi_previzualizare_lei(tenant_id, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/portal/{tenant_id}/facturi/emite")
+def portal_emite_factura(tenant_id: int, date: EmitereIn, ctx=Depends(cere_client)):
+    """Emitere în firma asociată contului de portal, cu gestiunea și opțiunile contabile la cabinet."""
+    try:
+        _uc_comun._tenant_client(ctx, tenant_id)
+        if (date.avans_extras_id is not None or date.avans_casa_id is not None
+                or date.tip_operatiune == "regularizare_avans" or date.cont_venit_implicit_ales
+                or any(l.articol_id is not None or l.centru_cost_id is not None for l in date.linii)):
+            raise _erori.DateInvalide("Stocul, centrele de cost și regularizarea avansurilor se înregistrează la cabinet.")
+        return _uc_tenants.facturi_emite(tenant_id, date, ctx, din_portal=True)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
 @app.post("/tenants/{tenant_id}/facturi/emite")
 # [R42] „emiterea unui document" — factura primește număr din serie și ajunge la un om.
 def facturi_emite(tenant_id: int, date: EmitereIn, ctx=Depends(cere_drept(_drepturi.PREGATI))):

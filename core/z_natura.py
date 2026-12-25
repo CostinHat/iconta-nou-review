@@ -39,7 +39,7 @@ def cu_scutite(pe_cote, incasat):
 def suma_lei(valoare):
     try:
         suma = D(str(valoare))
-        if suma.is_finite() and suma >= 0 and suma == suma.quantize(_BAN):
+        if suma.is_finite() and suma >= 0 and suma == suma.quantize(_BAN, rounding=ROUND_HALF_UP):
             return suma
     except (ValueError, ArithmeticError):
         pass

@@ -9,6 +9,7 @@ import json
 import re
 from decimal import Decimal, ROUND_HALF_UP
 from psycopg2.extras import RealDictCursor
+from core import chei_unice
 from core import afirmatii as _af
 from core import reconciliere as _m
 from core.unde import Unde as _Unde
@@ -541,6 +542,7 @@ def _linie_cu_cont(cur, schema, linie_id, blocheaza=False):
     return cur.fetchone()
 
 
+@chei_unice.operatiune_atomica
 def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None, tratament_rest=None, cota_avans=None, nota_noua=False):
     """Contează o linie: câte o înregistrare per factură alocată.
     incasare: 5121/5124 = 4111; plata: 401 = 5121/5124.
@@ -607,7 +609,7 @@ def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None, tra
                 if sum(Decimal(v) for v in repartizare.values()) != l["suma"]:
                     raise ValueError("Repartizarea obligațiilor nu corespunde sumei extrasului.")
                 for debit, valoare in repartizare.items():
-                    ops_sold.cere_sold(cur,schema,debit,l["data"],valoare,"creditor","Plata obligațiilor salariale")
+                    ops_sold.cere_sold(cur,schema,debit,l["data"],valoare,"creditor","Plata obligațiilor salariale",partener=None)   # bugetul, nu partenerul liniei
                     cur.execute(f"INSERT INTO {schema}.inregistrari_linii(inregistrare_id,cont_debit,cont_credit,suma) VALUES(%s,%s,%s,%s)",
                                 (iid,debit,np["credit"],valoare))
             else:
@@ -879,8 +881,8 @@ def decontare_pos(conn, schema, tenant_id, linie_id, user_id, vanzari, bacsis):
     """[AC868] -> {inregistrari, mesaj} / {eroare}. Totalul greșit se refuză înaintea oricărei scrieri."""
     from core import pdf_util as _pu
     try:
-        v = Decimal(str(vanzari).replace(",", ".")).quantize(Decimal("0.01"))
-        b = Decimal(str(bacsis or 0).replace(",", ".")).quantize(Decimal("0.01"))
+        v = Decimal(str(vanzari).replace(",", ".")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        b = Decimal(str(bacsis or 0).replace(",", ".")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     except Exception:  # noqa: BLE001 — textul care nu e sumă
         return {"eroare": "Scrie suma vânzărilor și pe cea a bacșișului (în lei)."}
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -889,7 +891,7 @@ def decontare_pos(conn, schema, tenant_id, linie_id, user_id, vanzari, bacsis):
             return None
         if l["status"] != "nou" or l["tip"] != "incasare":
             return {"eroare": "Se împarte numai o încasare nouă a extrasului (decontarea POS)."}
-        total = Decimal(str(l["suma"])).quantize(Decimal("0.01"))
+        total = Decimal(str(l["suma"])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         if v < 0 or b < 0 or v + b != total:
             return {"eroare": "Suma împărțirii nu e suma extrasului: vânzări %s + bacșiș %s = %s lei, extrasul are %s lei (diferență %s lei). "
                               "Corectează sumele; nimic nu s-a scris." % (_pu.bani(v), _pu.bani(b), _pu.bani(v + b), _pu.bani(total),

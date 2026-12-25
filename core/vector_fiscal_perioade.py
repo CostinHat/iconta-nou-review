@@ -18,6 +18,7 @@ from core.pdf_util import data_ro as _data_ro   # formatul unic al datelor din m
 import subprocess
 import tempfile
 
+from core import chei_unice   # [AC980]
 from core import db
 from core import erori as _erori
 
@@ -98,6 +99,7 @@ def lista(conn, schema):
                  "pana_la": r[4].isoformat() if r[4] else None, "sursa": r[5]} for r in cur.fetchall()]
 
 
+@chei_unice.operatiune_atomica
 def salveaza(conn, schema, randuri, sursa, user_id=None):
     """Adaugă perioadele confirmate, atomic (o suprapunere oprește tot). Rândul identic cu unul existent nu se mai adaugă (reimportul nu
     dublează). -> {adaugate, deja, perioade}."""
@@ -122,9 +124,12 @@ def salveaza(conn, schema, randuri, sursa, user_id=None):
             raise _erori.Conflict("Perioadele nu se salvează: " + "; ".join(conflicte) + ". Corectează datele (o perioadă se termină "
                                   "înainte să înceapă următoarea) și confirmă din nou.")
         for p in adaugate:
-            cur.execute("INSERT INTO %s.vector_fiscal_perioade (obligatie, periodicitate, de_la, pana_la, sursa, creat_de_id) "
-                        "VALUES (%%s, %%s, %%s, %%s, %%s, %%s)" % _s(schema),
-                        (p["obligatie"], p["periodicitate"], p["de_la"], p["pana_la"], sursa, user_id))
+            with chei_unice.refuza_dublura(cur, ("vector_fiscal_perioade_unic",), lambda cur, e: _erori.Conflict(
+                    "Obligația %s are deja o perioadă de la %s: altă salvare a scris-o între timp. Reîncarcă vectorul fiscal."
+                    % (p["obligatie"], _data_ro(p["de_la"])))):   # [AC980]
+                cur.execute("INSERT INTO %s.vector_fiscal_perioade (obligatie, periodicitate, de_la, pana_la, sursa, creat_de_id) "
+                            "VALUES (%%s, %%s, %%s, %%s, %%s, %%s)" % _s(schema),
+                            (p["obligatie"], p["periodicitate"], p["de_la"], p["pana_la"], sursa, user_id))
     return {"adaugate": len(adaugate), "deja": len(deja), "perioade": lista(conn, schema)}
 
 

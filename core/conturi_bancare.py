@@ -9,6 +9,7 @@ pe fiecare IBAN la aceeași bancă e cerința de produs K1. Tabela `conturi_banc
 Funcții pe conexiunea apelantului (tranzacția e a lui), schema firmei calificată explicit."""
 import re
 
+from core import chei_unice   # [AC980]
 from core import db
 from core import erori as _erori
 
@@ -19,6 +20,16 @@ RE_CONT = re.compile(r"^512[1-5](\.[0-9A-Za-z]{1,8})*$")
 def iban_norm(v):
     """IBAN-ul în forma păstrată: fără spații, cu majuscule (aceeași regulă ca `reconciliere_api._cont_norm`)."""
     return re.sub(r"\s+", "", str(v or "")).upper() or None
+
+
+def iban_corect(iban):
+    """[AC956] Forma IBAN-ului (24 de caractere la conturile din România) și cifra de control mod 97 (ISO 13616). Orice țară."""
+    i = iban_norm(iban) or ""
+    if not RE_IBAN.fullmatch(i) or not 2 <= int(i[2:4]) <= 98:
+        return False
+    if i.startswith("RO") and not re.fullmatch(r"RO[0-9]{2}[A-Z]{4}[A-Z0-9]{16}", i):
+        return False
+    return int("".join(str(int(ch, 36)) for ch in i[4:] + i[:4])) % 97 == 1
 
 
 def iban_mascat(iban):
@@ -81,7 +92,8 @@ def _asigura_analitic(cur, schema, cont, denumire):
     """Contul analitic în planul de conturi al firmei (Balanța îl arată pe rândul lui). Sinteticul rămâne cum e."""
     cur.execute("SELECT 1 FROM %s.plan_conturi WHERE simbol = %%s" % _s(schema), (cont,))
     if not cur.fetchone():
-        cur.execute("INSERT INTO %s.plan_conturi (simbol, denumire, tip) VALUES (%%s, %%s, 'Activ')" % _s(schema), (cont, denumire[:200]))
+        cur.execute("INSERT INTO %s.plan_conturi (simbol, denumire, tip) VALUES (%%s, %%s, 'Activ') "
+                    "ON CONFLICT (simbol) DO NOTHING" % _s(schema), (cont, denumire[:200]))
 
 
 def salveaza(conn, schema, iban, cont, banca=None, valuta="RON", cont_id=None):
@@ -103,17 +115,22 @@ def salveaza(conn, schema, iban, cont, banca=None, valuta="RON", cont_id=None):
         if alt:
             raise _erori.Conflict("Contul %s e deja al IBAN-ului %s. Fiecare cont bancar are analiticul lui: alege alt analitic (de exemplu %s)."
                                   % (cont, iban_mascat(alt[0][1]), _urmatorul(cur, schema, cont)))
-        cur.execute("SELECT id FROM %s.conturi_bancare WHERE iban = %%s" % _s(schema), (i,))
+        cur.execute("SELECT id, cont_contabil, valuta, de_clarificat FROM %s.conturi_bancare WHERE iban = %%s" % _s(schema), (i,))
         r = cur.fetchone()
+        if r and cont_id is None and not r[3] and (r[1], r[2]) != (cont, valuta):
+            raise _erori.Conflict("IBAN-ul %s este deja legat de contul %s. Deschide contul existent pentru modificare."
+                                  % (iban_mascat(i), r[1]))
         if r and cont_id is not None and int(cont_id) != r[0]:
             raise _erori.Conflict("IBAN-ul %s e deja în lista conturilor firmei." % iban_mascat(i))
-        if r:
-            cur.execute("UPDATE %s.conturi_bancare SET cont_contabil = %%s, banca = COALESCE(%%s, banca), valuta = %%s, de_clarificat = false "
-                        "WHERE id = %%s RETURNING id" % _s(schema), (cont, (banca or "").strip() or None, valuta, r[0]))
-        else:
-            cur.execute("INSERT INTO %s.conturi_bancare (iban, banca, cont_contabil, valuta, sursa) VALUES (%%s, %%s, %%s, %%s, 'manual') "
-                        "RETURNING id" % _s(schema), (i, (banca or "").strip() or None, cont, valuta))
-        nid = cur.fetchone()[0]
+        with chei_unice.refuza_dublura(cur, ("conturi_bancare_iban_unic", "conturi_bancare_cont_unic"), lambda cur, e: _erori.Conflict(
+                "IBAN-ul %s sau contul %s e deja în lista conturilor firmei. Reîncarcă lista." % (iban_mascat(i), cont))):
+            if r:
+                cur.execute("UPDATE %s.conturi_bancare SET cont_contabil = %%s, banca = COALESCE(%%s, banca), valuta = %%s, de_clarificat = false "
+                            "WHERE id = %%s RETURNING id" % _s(schema), (cont, (banca or "").strip() or None, valuta, r[0]))
+            else:
+                cur.execute("INSERT INTO %s.conturi_bancare (iban, banca, cont_contabil, valuta, sursa) VALUES (%%s, %%s, %%s, %%s, 'manual') "
+                            "RETURNING id" % _s(schema), (i, (banca or "").strip() or None, cont, valuta))
+            nid = cur.fetchone()[0]
         _asigura_analitic(cur, schema, cont, "Conturi la bănci în %s — %s %s" % ("lei" if valuta == "RON" else "valută",
                                                                                   (banca or "").strip(), iban_mascat(i)))
         # liniile de extras ale acestui IBAN rămase fără cont (importate înainte de registru) se leagă acum; contul extrasului nu se schimbă

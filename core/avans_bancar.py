@@ -14,6 +14,9 @@ avansului) o ține declanșatorul `consuma_avans_bancar` din schemă (migrarea K
 OMFP 1802/2014, funcțiunea contului 419: „În debitul contului 419 «Clienți - creditori» se înregistrează: avansurile decontate clienților” (411)."""
 from decimal import Decimal, ROUND_HALF_UP
 
+from core import chei_unice   # [AC980]
+from core.pdf_util import serie_nr as _serie_nr
+
 DOI = Decimal("0.01")
 TRATAMENTE_REST = ("avans",)
 
@@ -32,6 +35,24 @@ def imparte(suma, cota):
     s, c = _d(suma), Decimal(str(cota))
     baza = (s * 100 / (100 + c)).quantize(DOI, rounding=ROUND_HALF_UP)
     return baza, s - baza
+
+
+def imparte_pe_factura(suma, cota):
+    """PURĂ. [AC1010] Suma încasată -> (baza, tva, rotunjire), cu TVA-ul cum îl scrie factura (baza × cota, rotunjit o dată — `tva_calcul`). La
+    unele sume nicio bază cu două zecimale nu dă exact totalul (100,00 la 21%: 82,64 + 17,35 = 99,99): factura ia cel mai mare total care nu
+    trece de încasare, iar banul rămas e diferență de rotunjire."""
+    from core.tva_calcul import tva_din_baza
+    s = _d(suma)
+    b, _t = imparte(s, cota)
+    for x in (b + DOI, b, b - DOI):
+        t = tva_din_baza(x, cota)
+        if x + t <= s:
+            return x, t, s - x - t
+    raise ValueError("Suma avansului nu se poate împărți în bază și TVA.")
+
+
+#: [AC1010] diferența de rotunjire a încasării față de factura de avans: OMFP 1802/2014, contul 7588 „Alte venituri din exploatare”
+CONT_ROTUNJIRE = "7588"
 
 
 def _tabele(numerar):
@@ -84,7 +105,7 @@ def motiv_regularizare(cur, schema, extras_id, baza, tva, tert_cui, moneda, data
     av = disponibil(cur, schema, extras_id, blocheaza=True, numerar=numerar)
     if av is None:
         return "Avansul ales nu e o încasare în avans documentată. Alege avansul clientului din lista avansurilor încasate."
-    doc = "%s%s" % (av["serie"] or "", av["numar"] or "")
+    doc = _serie_nr(av["serie"], av["numar"])
     if not _acelasi_client(av["tert_cui"], av["tert_nume"], tert_cui, tert_nume):
         return ("Avansul din factura %s e al clientului %s (%s), nu al partenerului acestei facturi: se regularizează numai la factura "
                 "aceluiași client." % (doc, av["tert_nume"] or "", av["tert_cui"] or "fără cod fiscal"))
@@ -131,7 +152,7 @@ def regularizeaza(cur, schema, factura_finala, extras_id, baza, tva, data, cui, 
     nid = nota_facturii
     if nid is None:
         av = disponibil(cur, schema, extras_id, numerar=numerar)
-        doc = "%s%s" % (av["serie"] or "", av["numar"] or "")
+        doc = _serie_nr(av["serie"], av["numar"])
         cur.execute(f"""INSERT INTO {schema}.inregistrari (data, factura_id, descriere, sursa, status, document_ref)
                         VALUES (%s, %s, %s, 'regularizare_avans', 'ciorna', %s) RETURNING id""",
                     (data, factura_finala, "Regularizare avans încasat (factura de avans %s)" % doc, "Regularizare avans %s" % doc))
@@ -185,15 +206,35 @@ def motiv_avans(conn, l, rest, cota, partener, schema=None, numerar=False):
     return None
 
 
+def _avans_dublat(cur, e):
+    """[AC980] A doua salvare simultană a aceluiași avans: refuz numit, iar tranzacția ei (factura, nota) se anulează întreagă."""
+    from core import erori
+    return erori.Conflict("Avansul acestei încasări are deja factura lui: altă salvare l-a înregistrat între timp. Reîncarcă ecranul.")
+
+
+def _emite(conn, linii, *, platitor_tva, **date):
+    """[AC981] Factura de avans, cu refuzul emiterii (serie lipsă, capital, client) spus contabilului: toată operațiunea se anulează, nimic
+    nu rămâne scris."""
+    from core import erori, facturi_api
+    try:
+        factura = facturi_api.emite_factura(conn, linii, platitor_tva=platitor_tva, **date)
+        if factura.get("ok") is False:
+            raise ValueError(factura["mesaj"])
+        return factura
+    except ValueError as e:
+        raise erori.DateInvalide("Factura de avans nu s-a emis, iar încasarea nu s-a înregistrat. %s" % e) from e
+
+
+@chei_unice.operatiune_atomica
 def incaseaza_avans(conn, schema, l, rest, cota, partener, doc, banca):
     """Factura de avans, nota încasării ei (`banca` = 4111) și legătura, toate în tranzacția apelantului. -> (id factură, id notă)."""
     from core import facturi_api
     from core.uc_comun import _platitor_tva_firma
     _pe_firma(conn, schema)
-    baza, tva = imparte(rest, cota)
+    baza, tva, rotunjire = imparte_pe_factura(rest, cota)
     p = partener or {}
     nume = (p.get("nume") or "").strip() or p.get("cui")
-    r = facturi_api.emite_factura(conn, [dict(descriere="Avans încasat prin bancă la %s" % l["data"], cantitate=1, um="buc",
+    r = _emite(conn, [dict(descriere="Avans încasat prin bancă la %s" % l["data"], cantitate=1, um="buc",
                                               pret_unitar=baza, cota_tva=int(Decimal(str(cota))), cont_venit="419")],
                                   tert_nume=nume, tert_cui=p.get("cui"), data_emitere=str(l["data"]), data_scadenta=str(l["data"]),
                                   moneda="RON", platitor_tva=_platitor_tva_firma(conn), tip_operatiune="avans", tert_tara="RO")
@@ -204,9 +245,13 @@ def incaseaza_avans(conn, schema, l, rest, cota, partener, doc, banca):
                     (l["data"], fid, ((l.get("descriere") or "")[:160] or "încasare avans") + " — avans", doc))
         nid = cur.fetchone()[0]
         cur.execute(f"""INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, partener_cui, partener_nume)
-                        VALUES (%s, %s, '4111', %s, %s, %s)""", (nid, banca, _d(rest), p.get("cui"), nume))
-        cur.execute(f"""INSERT INTO {schema}.avansuri_bancare_incasate (extras_id, factura_avans, nota_incasare, baza, tva)
-                        VALUES (%s, %s, %s, %s, %s)""", (l["id"], fid, nid, baza, tva))
+                        VALUES (%s, %s, '4111', %s, %s, %s)""", (nid, banca, _d(rest) - rotunjire, p.get("cui"), nume))
+        if rotunjire:
+            cur.execute(f"INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma) VALUES (%s, %s, %s, %s)",
+                        (nid, banca, CONT_ROTUNJIRE, rotunjire))
+        with chei_unice.refuza_dublura(cur, ("avansuri_bancare_incasate_pkey", "avansuri_bancare_incasate_factura_avans_key"), _avans_dublat):
+            cur.execute(f"""INSERT INTO {schema}.avansuri_bancare_incasate (extras_id, factura_avans, nota_incasare, baza, tva)
+                            VALUES (%s, %s, %s, %s, %s)""", (l["id"], fid, nid, baza, tva))
     return fid, nid
 
 
@@ -234,6 +279,7 @@ def lista(conn, cui, moneda, zi, nume=None):
         return rezultat
 
 
+@chei_unice.operatiune_atomica
 def documenteaza_numerar(conn, schema, op, incasare):
     """Factura și TVA la data încasării, în tranzacția chitanței."""
     from core import facturi_api, casa_api
@@ -243,18 +289,28 @@ def documenteaza_numerar(conn, schema, op, incasare):
     motiv = motiv_avans(conn, dict(tip="incasare"), _d(incasare["suma"]), cota, client, schema, numerar=True)
     if motiv:
         raise ValueError(motiv)
-    baza, tva = imparte(incasare["suma"], cota)
-    r = facturi_api.emite_factura(conn, [dict(descriere="Avans în numerar",cantitate=1,um="buc",
+    baza, tva, rotunjire = imparte_pe_factura(incasare["suma"], cota)
+    r = _emite(conn, [dict(descriere="Avans în numerar",cantitate=1,um="buc",
                            pret_unitar=baza,cota_tva=int(Decimal(str(cota))),cont_venit="419")],
                            tert_nume=client["nume"], tert_cui=client["cui"], data_emitere=str(op["data"]),
                            data_scadenta=str(op["data"]), moneda="RON", platitor_tva=_platitor_tva_firma(conn),
                            tip_operatiune="avans", tert_tara=op.get("tert_tara") or "RO",
                            tert_pf=not _cui(client["cui"]))
     fid = r["factura_id"]
-    legatura = casa_api.leaga(conn, schema, incasare["id"], fid)
+    if rotunjire:
+        with conn.cursor() as c:
+            c.execute(f"""UPDATE {schema}.inregistrari_linii SET suma = suma - %s
+                           WHERE inregistrare_id = %s AND cont_debit = '5311' AND cont_credit = '4111' RETURNING id""",
+                      (rotunjire, incasare["inregistrare_id"]))
+            if len(c.fetchall()) != 1:
+                raise ValueError("Nota încasării nu are rândul 5311 = 4111: diferența de rotunjire nu se poate scrie.")
+            c.execute(f"INSERT INTO {schema}.inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma) VALUES (%s, '5311', %s, %s)",
+                      (incasare["inregistrare_id"], CONT_ROTUNJIRE, rotunjire))
+    legatura = casa_api.leaga(conn, schema, incasare["id"], fid, rotunjire=rotunjire)
     if not legatura or not legatura.get("ok"):
         raise ValueError((legatura or {}).get("eroare","Încasarea nu se poate lega de factura de avans."))
-    with conn.cursor() as c:
+    with conn.cursor() as c, chei_unice.refuza_dublura(
+            c, ("avansuri_numerar_pkey", "avansuri_numerar_cerere_key", "avansuri_numerar_factura_avans_key"), _avans_dublat):
         c.execute(f"""INSERT INTO {schema}.avansuri_numerar(cerere,casa_id,factura_avans,nota_incasare,baza,tva)
                       VALUES (%s,%s,%s,%s,%s,%s)""", (op.get("cerere_avans"),incasare["id"],fid,incasare["inregistrare_id"],baza,tva))
     incasare["factura_id"] = fid

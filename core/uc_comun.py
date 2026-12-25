@@ -309,9 +309,9 @@ def controale_inchidere(conn, schema, an, luna):
         with conn.cursor() as cur:
             _note_c = [{"nota_id": r[0], "data": r[1].isoformat(), "eticheta": "nr. %s din %s" % (r[2] or r[0], _data_ro_c(r[1])),
                         "descriere": r[3] or ""} for r in _rc_c.ciorne_in_perioada(cur, schema, an, luna)]
-        blocaje.append(_ctl("CIORNE", "%s în ciornă în perioadă; %s din Jurnal, altfel %s închise înăuntru și nu mai %s nicăieri" % (
+        blocaje.append(_ctl("CIORNE", "%s în ciornă în perioadă; %s din Jurnal, altfel %s înăuntru și nu mai %s nicăieri" % (
             _cate(ciorne, "notă rămâne", "note rămân"), "valideaz-o sau șterge-o" if ciorne == 1 else "validează-le sau șterge-le",
-            "rămâne" if ciorne == 1 else "rămân", "apare" if ciorne == 1 else "apar"), note=_note_c))
+            "rămâne închisă" if ciorne == 1 else "rămân închise", "apare" if ciorne == 1 else "apar"), note=_note_c))
     if facturi_desch:
         blocaje.append(_ctl("FACTURI_NEINCHEIATE", "%s din perioadă încă neîncheiate (ciornă sau ciornă de "
                         "recunoaștere); contabilizează-le sau recunoaște-le, altfel după închidere nu se mai poate — amândouă actele "

@@ -167,8 +167,12 @@ def test_incasarea_veche_fara_chitanta_se_vede_pe_rand(conn):
     fid = _factura(conn)
     vechi = _ca.adauga(conn, _SCH, {"data": "2026-10-22", "categorie": "incasare_client", "suma": "64.46", "cui": CUI_CLIENT,
                                     "facturi": [{"factura_id": fid, "suma": "64.46"}]})
-    avans = _incaseaza(None, suma="100", avans=True)
-    assert [c["factura_id"] for c in avans["chitante"]] == [None]   # [lotul 12, 456 (a)] avansul are chitanța lui
+    with conn.cursor() as cur:   # [17.5-Z19, AC918] avansul în numerar primește factura lui
+        cur.execute("UPDATE firma_profil SET serie_factura = 'AV', urmator_numar_factura = 1, numerotare_configurata = true, forma_juridica = 'SRL', "
+                    "capital_subscris = 200, capital_varsat = 200, regim_fiscal = 'micro', operatiuni_ic = false, tip_decont = 'lunar'")
+    conn.commit()
+    avans = _incaseaza(None, suma="100", avans=True, cota_avans=21)
+    assert len(avans["chitante"]) == 1   # [lotul 12, 456 (a); 17.5-Z19, AC918] avansul are chitanța lui, pe factura de avans
     reg = {o["id"]: o for o in _ca.registru(conn, _SCH, 2026, 10)["operatiuni"]}
     assert (reg[vechi["id"]]["fara_chitanta"], reg[vechi["id"]]["chitanta_id"]) == (True, None)
 

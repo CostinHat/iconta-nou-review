@@ -638,16 +638,21 @@ def test_doua_salvari_simultane_ale_balantei(firma):
 
     t = threading.Thread(target=t2)
     t.start()
-    with _db.get_conn() as c:   # T2 a ajuns să aștepte lacătul lui T1
-        with c.cursor() as cur:
+    blocata = False
+    try:
+        with _db.get_conn() as c, c.cursor() as cur:
             for _ in range(100):
-                cur.execute("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE 'DELETE FROM solduri_initiale%%'")
-                if cur.fetchone()[0]:
+                cur.execute("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE %s = ANY(pg_blocking_pids(pid)))",
+                            (c1.get_backend_pid(),))
+                blocata = cur.fetchone()[0]
+                if blocata:
                     break
                 c.rollback()
                 time.sleep(0.1)
-    cm1.__exit__(None, None, None)
-    t.join(20)
+    finally:
+        cm1.__exit__(None, None, None)
+        t.join(20)
+    assert blocata, "A doua salvare nu a așteptat prima tranzacție."
     print("C73 cursa:", repr(rez.get("r")))
     assert isinstance(rez.get("r"), chei_unice.CheieDublata), rez
     assert rez["r"].valoare == "5121", rez["r"].detaliu()        # contul dublat, citit din detaliul violării (nu din text)
@@ -721,10 +726,13 @@ def test_alta_constrangere_nu_se_traduce():
             self.sql.append(q)
 
     cur = _Cur()
-    with pytest.raises(psycopg2.errors.UniqueViolation):
+    eroare = _E("alta")
+    with pytest.raises(psycopg2.errors.UniqueViolation) as primit:
         with chei_unice.refuza_dublura(cur, ("clienti_cui_uniq",), lambda c, e: chei_unice.CheieDublata("nu")):
-            raise _E("alta")
-    assert cur.sql == ["SAVEPOINT cheie_unica"], cur.sql
+            raise eroare
+    assert primit.value is eroare
+    assert cur.sql == ["SAVEPOINT cheie_unica", "ROLLBACK TO SAVEPOINT cheie_unica",
+                       "RELEASE SAVEPOINT cheie_unica"], cur.sql
 
 
 @pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
@@ -1077,6 +1085,16 @@ EXCEPTII_PUBLIC = {
         "`rezolvata_la = now()`: așteptarea IESE din indexul parțial `declaratii_in_asteptare_deschisa` (`WHERE rezolvata_la IS NULL`)",
     ("core/repo_declaratii.py", "revendica_asteptarea", "declaratii_in_asteptare"):
         "`rezolvata_la = now()`: așteptarea IESE din indexul parțial `declaratii_in_asteptare_deschisa`",
+    # [17.5-Z20, AC980]
+    ("core/audit_statutar.py", "adauga_cerere", "audit_cereri"):
+        "`id_cerere` = `uuid4()` nou la fiecare cerere (122 de biți aleatori)",
+    ("core/rip_api.py", "inchide_luna", "rip_inchideri"):
+        "cheia cuprinde `nr_eveniment` (GENERATED ALWAYS AS IDENTITY), dat de bază; a doua închidere simultană o oprește "
+        "`pg_advisory_xact_lock` + `luni_inchise`",
+    ("core/spv_conector.py", "recripteaza_tokenuri", "spv_token"):
+        "schimbă numai coloanele criptate, care nu fac parte din nicio cheie unică; `activ`, firma și certificatul rămân",
+    ("core/livrare_email.py", "noteaza", "livrari_tranzactionale"):
+        "(furnizor, referinta): referința e identificatorul mesajului dat de furnizor la această trimitere, unul per mesaj",
     ("core/spv_conector.py", "dezactiveaza_token", "spv_token"):
         "`activ = false`: tokenul IESE din indexurile parțiale `uq_spv_token_*_viu` (`WHERE activ AND …`), cheia nu se schimbă",
     ("core/repo_notificari_livrare.py", "scrie_jurnalul", "notificari_jurnal"):

@@ -1216,6 +1216,9 @@ editeaza cu mana: o corectura se face in inventar si se regenereaza.*
 - `DELETE /tenants/{tenant_id}/facturi-recurente/{sid}` — garda `cere_drept` drept:poate_pregati
 - `PUT /tenants/{tenant_id}/facturi-recurente/{sid}` — garda `cere_drept` drept:poate_pregati
 - `POST /tenants/{tenant_id}/facturi-recurente/{sid}/emite` — garda `cere_drept` drept:poate_pregati
+- `POST /portal/{tenant_id}/facturi/cota-linie` — garda `cere_client` **fara rol**
+- `POST /portal/{tenant_id}/facturi/previzualizare-lei` — garda `cere_client` **fara rol**
+- `POST /portal/{tenant_id}/facturi/emite` — garda `cere_client` **fara rol**
 - `POST /tenants/{tenant_id}/facturi/emite` — garda `cere_drept` drept:poate_pregati
 - `GET /tenants/{tenant_id}/facturi/numerotare` — garda `cere_context`
 - `PUT /tenants/{tenant_id}/facturi/numerotare` — garda `cere_drept` drept:poate_pregati

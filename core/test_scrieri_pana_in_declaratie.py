@@ -560,7 +560,8 @@ NOTE = [
                                                    "furnizor_nume": "MOBILA PROBA SRL", "numar": "MB-1"}),
     ("/tenants/{tenant_id}/nota-productie", {"operatie": "pic", "suma": 900,
                                              "moment": "constatare"}),
-    ("/tenants/{tenant_id}/nota-contract-special", {"brut": 500, "fel": "zilier"}),
+    ("/tenants/{tenant_id}/nota-contract-special", {"brut": 500, "fel": "zilier", "nume": "POPESCU", "prenume": "ION", "cnp": "1800101221144",
+                                                    "data_intrare": "2026-06-10", "zile": 1, "ore": 8, "norma": 8, "pensionar": "0"}),
     ("/tenants/{tenant_id}/nota-perisabilitati", {"valoare_intrari": 10000,
                                                   "procent_limita": 0.5,
                                                   "pierdere_constatata": 40, "cota": 21}),
@@ -568,7 +569,7 @@ NOTE = [
                                              "amortizare_cumulata": 4000, "cota": 21}),
     ("/tenants/{tenant_id}/export-extracomunitar", {"tara_client": "US", "dovada_export": True,
                                                     "valoare": 3000}),
-    ("/tenants/{tenant_id}/vanzare-agricultor", {"pret": 1200}),
+    ("/tenants/{tenant_id}/vanzare-agricultor", {"pret": 1200, "fel": "produse"}),
     ("/tenants/{tenant_id}/vanzare-marja-turism", {"calitate_client": "pf", "locuri": ["RO"],
                                                    "incasat": 2000, "cost_ue": 1500,
                                                    "cota": 21}),
@@ -588,6 +589,18 @@ def test_NOTA_manuala_ajunge_in_inregistrarile_din_care_se_ridica_balanta(firma,
     cl = _client()
     corp = dict(corp, data=ZI)
     # [lotul 13] DATE DE PORNIRE ale rutelor care aleg din ce are firma: salariatul (decontul, 670) și factura în valută contată (524)
+    if sablon.endswith("/vanzare-agricultor"):   # regimul special e al agricultorului persoană fizică, PFA, II sau IF (CF art.315^1)
+        with firma["conn"].cursor() as cur:
+            cur.execute('UPDATE "%s".firma_profil SET tip_firma = %%s, platitor_tva = false' % SCH, ("pfa",))
+    if corp.get("locator_cui"):   # [17.5-Z19] capitalul ratei se stinge numai din datoria de leasing înregistrată la primirea bunului
+        with firma["conn"].cursor() as cur:
+            cur.execute('SET search_path TO "%s", public' % SCH)
+            cur.execute("INSERT INTO inregistrari (data, descriere, sursa, status, document_ref) "
+                        "VALUES ('2026-05-01', 'Primire bun în leasing', 'operatiuni', 'ciorna', 'Contract leasing 1') RETURNING id")
+            nid = cur.fetchone()[0]
+            cur.execute("INSERT INTO inregistrari_linii (inregistrare_id, cont_debit, cont_credit, suma, partener_cui, partener_nume) "
+                        "VALUES (%s, '2133', '167', 5000, %s, %s)", (nid, corp["locator_cui"], corp["locator_nume"]))
+            cur.execute("UPDATE inregistrari SET status = 'validata' WHERE id = %s", (nid,))
     if corp.get("salariat_id") == "<salariat>":
         r = cl.post(_U(firma, "/tenants/{tenant_id}/salariati"), headers=_H(firma), json={
             "nume": "POPESCU", "prenume": "ION", "cnp": "1800101221144", "data_angajare": "2026-01-05", "salariu_brut": 5000,

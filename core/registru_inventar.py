@@ -199,6 +199,8 @@ def solduri_de_pornire(conn, schema, an, luna=LUNA_SFARSIT_EXERCITIU[0]):
     from core import documente_api
     out = []
     for r in documente_api.balanta(conn, schema, an, luna):
+        if str(r["cont"])[:1] in ("6", "7"):
+            continue   # [AC978] inventarul cuprinde active, datorii și capitaluri (Legea 82/1991 art. 7), nu venituri și cheltuieli
         d, c = _dec(r.get("sf_d") or 0), _dec(r.get("sf_c") or 0)
         if d == 0 and c == 0:
             continue

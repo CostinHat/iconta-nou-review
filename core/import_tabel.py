@@ -462,6 +462,12 @@ def nr_rand(r, i):
     return v if v > 0 else i
 
 
+def coloane_necitite(antet, folosite):
+    """[AC958] Anteturile din fișier pe care importul nu le citește (coloanele cu nume, neatinse de `folosite`): se spun pe ecran."""
+    folosite = {j for j in folosite if j is not None and j >= 0}
+    return [eticheta(antet, j) for j in range(len(antet)) if j not in folosite and eticheta(antet, j)]
+
+
 def eticheta(antet, j):
     """Textul din fișier al coloanei `j` (pentru ecran); `""` dacă lipsește."""
     if j is None or j < 0:

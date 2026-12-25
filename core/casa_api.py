@@ -552,7 +552,7 @@ def previzualizare(conn, schema, op):
                 facturi_asteptare=facturi_in_asteptare(conn, schema, op.get("categorie"), op.get("cui")))
 
 
-def leaga(conn, schema, op_id, factura_id):
+def leaga(conn, schema, op_id, factura_id, rotunjire=Decimal("0")):
     """[lotul 6 pct.3a, 278] Leagă operațiunea (încasare de la client / plată către furnizor) de factura pe care o stinge: nota ei, încă
     ciornă, primește `factura_id`. Așa se leagă și avansul de factura de avans emisă după încasare (CF art.319 alin.(16)). Refuzuri:
     nota validată (se stornează și se reface), operațiunea legată deja, factura de altă direcție sau cu sold mai mic decât suma.
@@ -582,7 +582,7 @@ def leaga(conn, schema, op_id, factura_id):
     if not f:
         return {"eroare": "Factura aleasă nu e o factură %s cu sold." % ("emisă" if op["categorie"] == "incasare_client" else "primită"),
                 "cod": COD_FACTURA_NEPOTRIVITA}
-    if Decimal(str(op["suma"])) > Decimal(f["sold"]) + _BAN:
+    if Decimal(str(op["suma"])) - rotunjire > Decimal(f["sold"]) + _BAN:   # [AC1010] `rotunjire`: banul scris pe 7588 la factura de avans
         return {"eroare": "Pe factura %s rămân %s lei, iar operațiunea are %s lei: alege o factură cu sold suficient." % (
             f["numar"], f["sold"], op["suma"]), "cod": COD_PESTE_SOLD}
     stinge = text_stins(None, f["numar"], f["data_emitere"], f.get("preluata"))
@@ -633,6 +633,8 @@ def _registru_luna(cur, schema, an, luna):
     urmatoarea = _dt.date(an + (luna == 12), luna % 12 + 1, 1)
     sold_initial = _cs.sold_inainte(cur, schema, "5311", prima)
     _ref, _init, note = _cs.note_casa(cur, schema, "5311", de_la=prima, pana_la=urmatoarea)
+    if _ref is not None and prima <= _ref < urmatoarea:
+        sold_initial = _init   # [AC962] luna preluării: registrul pornește de la soldul preluat (notele aplicației sunt toate după el)
     ids = [n["inregistrare_id"] for n in note]
     # [D394 Î2] `chitanta_neclasificata`: chitanța fără factură și fără cotă legată de operațiune (de clasificat la o
     # firmă exceptată de la AMEF — D394 o refuză numită până primește cota)
@@ -739,6 +741,7 @@ def registru(conn, schema, an, luna):
                     # [Retest 2 pct.2] categoria în cuvinte — ecranul nu afișează cheia din bază
                     "categorie_eticheta": r.get("categorie_eticheta") or ETICHETE_CATEGORIE.get(r["categorie"], r["categorie"])})
     return {"operatiuni": out,
+            "preluat_la": str(_ref) if _ref is not None and (_ref.year, _ref.month) == (an, luna) else None,   # [AC962]
             "sold_initial": str(sold_initial), "sold_final": str(_m.sold_final(ops, sold_initial)),
             "sold_final_validat": str(sold_validat), "ciorne_sold": ciorne,
             "avertismente": _fara_decimal(_m.verifica_plafon(ops, sold_initial))}

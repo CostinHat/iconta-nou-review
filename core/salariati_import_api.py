@@ -55,7 +55,10 @@ CAMPURI = {
     "nume": ("nume salariat", "nume", "nume si prenume", "nume complet"),
     "prenume": ("prenume",),
     "cnp": ("cnp", "cod numeric personal", "cod numeric"),
-    "data": ("data angajarii", "data angajare", "data angaj*", "angaj*", "data contract", "contract din"),
+    # [AC958] data de început a activității, apoi data contractului: un contract semnat în octombrie, cu începere în noiembrie, nu are zile în octombrie
+    "data": ("=data inceput", "data inceput activitate", "data de inceput", "data inceperii*", "data incepere*",
+             "inceput activitate", "data inceput contract", "inceput contract", "data angajarii", "data angajare",
+             "data angaj*", "=angajare", "=angajat la", "data contract", "contract din"),
     "norma": ("norma pe zi", "tip norma", "norma*"),
     "ore_luna": ("ore pe luna", "ore lunar*", "ore luna"),
     "ore": ("ore pe zi", "ore zi", "ore"),

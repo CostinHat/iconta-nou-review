@@ -4,7 +4,7 @@
 // versiune si anunta, fara sa intrerupa. Nu forta reincarcarea — un formular pe jumatate completat
 // pierdut e mai rau decat defectul."*
 //
-// **DEFECTUL, masurat** (02.09.2026): fila lui Costin rula `validat.js?v=e771e38cc0` — modulele
+// **DEFECTUL, masurat** (02.09.2026): fila lui Costin rula `validat.js?v=0000000000` — modulele
 // commitului `9b3bf419` —, iar intre ultima lui navigare si apasare intrasera **sapte** publicari.
 // Pasul de confirmare construit in aceeasi zi „nu s-a deschis" fiindca in codul pe care il executa
 // browserul lui el nu exista. *Nu era un defect al codului nou; era codul nou care nu ajunsese la el.*

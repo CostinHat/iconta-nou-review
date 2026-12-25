@@ -163,7 +163,7 @@ def test_def_554_clientul_vede_ce_are_de_platit_fara_codurile_declaratiilor(patr
             assert cp.inner_text("#pa-status .pa-titlu").strip() in ("De plătit la stat", "Nimic de plătit la stat în perioada următoare"), panou
             assert not re.search(r"(?i)\bd\s?\d{3}\b", panou), panou            # decizia 05.10: declarațiile rămân la cabinet
             for x in plati:
-                assert x["ce"] in panou and "până pe" in panou, (x, panou)
+                assert x["ce"] in panou and ("termen depășit" if x.get("restant") else "până pe") in panou, (x, panou)   # [17.5-Z20, AC1005]
             tva = [x for x in plati if x["ce"] == "TVA de plată"]
             if tva:   # termenul D300 pe luna trecută (25, mutat pe zi lucrătoare) încă neîmplinit
                 assert Decimal(tva[0]["suma"]) == Decimal("300") and "300,00 lei" in panou, (tva, panou)

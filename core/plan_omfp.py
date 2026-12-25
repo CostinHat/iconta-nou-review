@@ -78,6 +78,10 @@ def asigura_plan_ong(cur, schema=None):
     cur.execute("SELECT simbol FROM %splan_conturi WHERE simbol = ANY(%%s)" % p, (list(PLAN_ONG),))
     are = {(r["simbol"] if isinstance(r, dict) else r[0]) for r in cur.fetchall()}
     noi = [k for k in PLAN_ONG if k not in are]
+    adaugate = []
     for k in noi:
-        cur.execute("INSERT INTO %splan_conturi (simbol, denumire, tip) VALUES (%%s, %%s, 'Bifunctional')" % p, (k, PLAN_ONG[k]))
-    return noi
+        cur.execute("INSERT INTO %splan_conturi (simbol, denumire, tip) VALUES (%%s, %%s, 'Bifunctional') "
+                    "ON CONFLICT (simbol) DO NOTHING" % p, (k, PLAN_ONG[k]))
+        if cur.rowcount:
+            adaugate.append(k)
+    return adaugate

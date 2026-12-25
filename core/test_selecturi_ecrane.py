@@ -94,7 +94,7 @@ def test_preselectiile_permise_isi_scriu_criteriile():
 def test_CALIBRARE_preselectat_cu_alege_e_prins():
     p = "static/js/ecrane/emitere_ecran.js"
     s = _js(p)
-    a = '<select class="camp-input" id="em-moneda" data-actiune-camp="POST /tenants/{tenant_id}/facturi/previzualizare-lei">'
+    a = '<select class="camp-input" id="em-moneda" data-actiune-camp="${dinPortal ? "POST /portal/{tenant_id}/facturi/previzualizare-lei" : "POST /tenants/{tenant_id}/facturi/previzualizare-lei"}">'
     assert s.count(a) == 1
     rele = dict(S.masoara([(p, s.replace(a, a + "${ALEGE}"))]))
     assert rele.get("emitere_ecran.js:em-moneda", "").startswith("clasificat preselectat permis")

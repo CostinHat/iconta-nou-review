@@ -149,7 +149,7 @@ def test_contarea_pe_factura_poarta_extrasul(conn):
 def test_importul_numara_ce_s_a_potrivit_si_ce_nu(conn):
     """„2 linii importate și potrivite” când una era fără potrivire. MUTAȚIE: `rezumat` scos -> pică."""
     r = _importa(conn, [(-12.5, "Comision administrare cont"), (500.0, "Incasare necunoscuta")])
-    assert r["rezumat"] == {"total": 2, "noi": 2, "deja": 0, "potrivite": 0, "fara_potrivire": 2}   # [277] + noi / deja (duplicatele pe mișcare)
+    assert r["rezumat"] == {"total": 2, "noi": 2, "deja": 0, "potrivite": 0, "fara_potrivire": 2, "operatiuni_banca": 1}   # [277] + noi / deja (duplicatele pe mișcare)
 
 
 def test_filtrul_pe_stare_si_ordinea_liniilor(conn):
@@ -364,6 +364,7 @@ def test_nota_bonului_si_a_statului_de_plata_poarta_documentul(conn, uc, monkeyp
     uc.bon_aproba(1, bid, b, {"uid": 1})
     # [lotul 11, 451] numărul statului e al regulii unice (`salarii_contare.antet_nota` / `document_ref`), ca în propunerea reală
     monkeypatch.setattr(salarii_contare, "propunere", lambda *a: {"document_ref": salarii_contare.document_ref(2026, 9),
+                                                                  "baza_cam_stat": "0",   # [17.5-Z19, AC987]
                                                                   "note": [{"debit": "641", "credit": "421", "suma": 100}]})
     uc.salarii_contare_scrie(1, 2026, 9, {"uid": 1})
     with conn.cursor() as cur:

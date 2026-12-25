@@ -463,7 +463,7 @@ def date_document(cur, schema, propunere, corp):
 
 def _cota_txt(c):
     q = Decimal(str(c))
-    q = q.quantize(Decimal(1)) if q == q.to_integral_value() else q.normalize()
+    q = q.quantize(Decimal(1), rounding=ROUND_HALF_UP) if q == q.to_integral_value() else q.normalize()
     return str(q).replace(".", ",") + "%"
 
 

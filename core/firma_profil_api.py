@@ -722,6 +722,13 @@ def salveaza_date(conn, date, tenant_id=None, user_id=None):
         _ca = str(date.get("caen") or "").strip()
         if _ca and _ca != str(inainte.get("caen") or "").strip() and not _re.fullmatch(r"\d{4}", _ca):
             er.camp("caen", "Codul CAEN are 4 cifre, din certificatul constatator (ai scris %s)." % _ca)
+    # [AC956] IBAN-ul firmei (declarat în D300 / D301 / D406, tipărit pe facturi): forma și cifra de control; cel deja salvat, retrimis
+    # neschimbat, nu oprește celelalte câmpuri
+    if "iban" in (date or {}):
+        from core import conturi_bancare as _cb
+        _ib = _cb.iban_norm(date.get("iban"))
+        if _ib and _ib != (_cb.iban_norm(inainte.get("iban")) or "") and not _cb.iban_corect(_ib):
+            er.camp("iban", "IBAN-ul %s nu e corect: verifică-l pe extrasul băncii (24 de caractere la conturile din România, cu cifra de control)." % _ib)
     # [08.10.2026, decizia Costin §6 pct.4] „Luna preluării: editabilă în Date firmă, cu valoarea dedusă ca propunere, dar niciodată
     # după luna primei note.” Gol = propunerea (`luna_preluare.efectiva`).
     if "luna_preluare" in (date or {}):

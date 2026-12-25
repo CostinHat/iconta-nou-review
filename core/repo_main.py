@@ -239,8 +239,8 @@ def select_inregistrari_linii(cur, schema, sfarsit):
                     SELECT l.cont_debit, l.cont_credit, l.suma
                     FROM {schema}.inregistrari_linii l
                     JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id
-                    WHERE i.data < %s
-                """, (sfarsit,))
+                    WHERE i.data < %s AND i.status = 'validata'
+                """, (sfarsit,))   # [AC989] evidența = notele validate, ca balanța; ciornele nu intră în solduri
     return cur.fetchall()
 
 
@@ -296,10 +296,12 @@ def insert_facturi(cur, schema, _stare, f):
     # [lotul 12, 477] `serie`: factura primită introdusă de mână are seria separat (cea din XML n-o are: None)
     cur.execute(f"""INSERT INTO {schema}.facturi
                 (numar, data_emitere, data_scadenta, total, tva, moneda, directie, status,
-                 xml, tert_nume, tert_cui, serie)
-                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id""", (f["numar"], f["data_emitere"], f["data_scadenta"], f["total"], f["tva"],
+                 xml, tert_nume, tert_cui, serie, tert_adresa, tert_oras, tert_judet, tert_tara)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id""", (f["numar"], f["data_emitere"], f["data_scadenta"], f["total"], f["tva"],
                  f["moneda"], f["directie"], _stare, f["xml"], (f["tert_nume"] or "")[:255],
-                 (f["tert_cui"] or "")[:30], f.get("serie") or None))
+                 (f["tert_cui"] or "")[:30], f.get("serie") or None,
+                 # [AC965] adresa furnizorului din XML (D406 și fișa lui o cer)
+                 f.get("tert_adresa") or None, f.get("tert_oras") or None, f.get("tert_judet") or None, f.get("tert_tara") or "RO"))
     return cur.fetchone()
 
 

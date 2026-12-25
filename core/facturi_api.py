@@ -1041,7 +1041,7 @@ def detalii_factura(conn, factura_id):
             "taxare_inversa, categorie_331, axa_ic, tert_platitor_tva, data_faptului_generator, "  # [A4] clasificarea storno-ului
             "curs_bnr, tva_lei, total_lei, data_curs, curs_sursa, storno_din_id, tip, transformat_in_id, "
             "link_plata, platita_la, plata_confirmata_de, "  # [R43] marca de simulare
-            "bon_fiscal_nr, bon_fiscal_data, "   # [decizia A 02.10] factura emisă pe baza bonului fiscal
+            "bon_fiscal_nr, bon_fiscal_data, sursa_externa, "   # [decizia A 02.10] factura emisă pe baza bonului fiscal
             "(SELECT numar FROM facturi f2 WHERE f2.id = facturi.transformat_in_id) AS transformat_in_numar, "
             "(SELECT serie FROM facturi f2 WHERE f2.id = facturi.transformat_in_id) AS transformat_in_serie, "   # [lotul 12, C196] seria separat, ca în Istoric
             + _rf.SQL_STORNO_DIN.format(s="", a="facturi") +   # [417] factura stornată, pentru trimiterea de pe PDF
@@ -1060,6 +1060,8 @@ def detalii_factura(conn, factura_id):
             "COALESCE((SELECT c.stornata FROM cantitati_stornate_linii c WHERE c.linie_sursa = factura_linii.id), 0) AS cantitate_stornata "
             "FROM factura_linii WHERE factura_id = %s ORDER BY id", (factura_id,))
         f["linii"] = [dict(r) for r in cur.fetchall()]
+        if f.pop("sursa_externa", None) == "portal_client_marfa":
+            f["iesiri_marfa_portal"] = _rf.numar_iesiri_factura(cur, factura_id)
         f["motiv_legatura_stergere"] = _motiv_legatura_la_stergere(cur, factura_id)
         _cu_total_de_plata([f])   # [lotul 13, 546]
         # [deficiența 306] detaliul arată categoria de TVA a liniei cu 0% (eticheta ei), nu numai „0%”; codul și adresa clientului ca pe PDF
@@ -1368,12 +1370,12 @@ CONTURI_EXCLUSE_PLAFON = ("7583",)
 COD_PLAFON_SCUTIRE = "PLAFON_SCUTIRE_DEPASIT"
 
 
-def cifra_afaceri_scutire(cur, la_data):
+def cifra_afaceri_scutire(cur, la_data, dupa=None):
     """[AC848] Cifra de afaceri de referință pentru plafonul regimului special de scutire (CF art.310 alin.(2)): valoarea fără taxă a facturilor
     EMISE în anul calendaristic al datei, de la 1 ianuarie până la data inclusiv — fără ciorne, facturi anulate, proforme și fără liniile de
     cedare a activelor fixe (7583). Valoarea în lei: linia × cursul facturii (total_lei / total), sau totalul fără TVA când factura n-are linii."""
     import datetime as _dt
-    inceput = _dt.date(la_data.year, 1, 1)
+    inceput = dupa + _dt.timedelta(days=1) if dupa else _dt.date(la_data.year, 1, 1)   # [AC848.1] `dupa`: data preluării (rulajele o cuprind)
     cur.execute("""
         SELECT COALESCE(SUM(v), 0) FROM (
           SELECT CASE WHEN count(l.id) > 0
@@ -1387,6 +1389,33 @@ def cifra_afaceri_scutire(cur, la_data):
            GROUP BY f.id) x""", ([c + "%" for c in CONTURI_EXCLUSE_PLAFON], inceput, la_data))
     r = cur.fetchone()
     return Decimal(str((r[0] if not isinstance(r, dict) else list(r.values())[0]) or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def cifra_afaceri_preluata(cur, la_data):
+    """[AC848.1] Partea cifrei de afaceri a anului dinaintea preluării firmei: (suma, data preluării, are_rulaje). Rulajul conturilor 70x din
+    balanța de deschidere (fără închiderea în 121), numai când factura e după data preluării. None = nu e o firmă preluată în anul facturii."""
+    from psycopg2.extras import RealDictCursor
+    from core import bilant_api as _ba, rulaje_preluate as _rp
+    with cur.connection.cursor(cursor_factory=RealDictCursor) as c2:
+        c2.execute("SELECT current_schema() AS s")
+        ref = _ba.data_soldurilor(c2, c2.fetchone()["s"])
+    if ref is None or ref.year != la_data.year or la_data <= ref:
+        return None
+    p = _rp.preluate(cur, "", la_data.year)
+    cur.execute("""SELECT EXISTS (SELECT 1 FROM solduri_initiale WHERE data_referinta = %s AND cont LIKE '70%%'
+                                  AND rulaj_an_debit IS NULL AND rulaj_an_credit IS NULL) AS lipsesc,
+                          EXISTS (SELECT 1 FROM solduri_initiale WHERE data_referinta = %s
+                                  AND (rulaj_an_debit IS NOT NULL OR rulaj_an_credit IS NOT NULL)) AS exista""", (ref, ref))
+    row = cur.fetchone()
+    lipsesc, exista = (row["lipsesc"], row["exista"]) if isinstance(row, dict) else row
+    if p is None or lipsesc or not exista:
+        return Decimal("0"), ref, False
+    suma = Decimal("0")
+    for cont, v in p["conturi"].items():
+        if str(cont).startswith("70"):
+            d, c = _rp.fara_inchidere(cont, v["rul_d"], v["rul_c"])
+            suma += c - d
+    return suma.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), ref, True
 
 
 def plafon_scutire_la(conn, la_data):
@@ -1403,10 +1432,19 @@ def plafon_scutire_la(conn, la_data):
             plafon, temei = _c.cota("plafon_scutire_tva", la_data)
         except _c.PerioadaIndisponibila:
             return None
-        baza = cifra_afaceri_scutire(cur, la_data)
-    return {"plafon": str(plafon), "baza": str(baza), "an": la_data.year,
-            "sursa": "facturile emise în %d (de la 1 ianuarie până la data facturii), fără ciorne, facturi anulate și cedări de active fixe"
-                     % la_data.year,
+        prel = cifra_afaceri_preluata(cur, la_data)
+        cu_rulaje = prel is not None and prel[2]
+        baza = cifra_afaceri_scutire(cur, la_data, dupa=prel[1] if cu_rulaje else None) + (prel[0] if cu_rulaje else Decimal("0"))
+    from core.pdf_util import data_ro as _dro
+    if cu_rulaje:
+        sursa = ("conturile 70 din rulajele preluate (1 ianuarie – %s) și facturile emise după această dată, fără ciorne, facturi anulate și "
+                 "cedări de active fixe" % _dro(prel[1]))
+    else:
+        sursa = ("facturile emise în %d (de la 1 ianuarie până la data facturii), fără ciorne, facturi anulate și cedări de active fixe"
+                 % la_data.year)
+    lipsa = None if prel is None or cu_rulaje else (
+        "Veniturile anului de până la %s lipsesc: balanța de deschidere n-a adus rulajele, deci cifra de afaceri reală poate fi mai mare." % _dro(prel[1]))
+    return {"plafon": str(plafon), "baza": str(baza), "an": la_data.year, "sursa": sursa, "lipsa": lipsa,
             "temei": "CF art.310 alin.(1), (2) și (6)"}
 
 
@@ -1809,8 +1847,9 @@ def corecteaza_operatiune_n(conn, schema, factura_id, cod_nc, judet, user_id, te
             raise FacturaRefuzata(erori)
         if (cat_noua, jud_nou) == (cat, jud):
             raise ValueError("Borderoul are deja subcodul NC și județul vânzătorului: nimic de corectat.")
+        from core.pdf_util import serie_nr as _serie_nr_n
         _rf.corecteaza_operatiune_n(cur, schema, factura_id, cat_noua, jud_nou, user_id, tenant_id, {
-            "document": "%s%s" % (serie or "", numar or ""), "motiv": "D394, operațiune N: " + "; ".join(lipsuri_operatiune_n(cat, jud)),
+            "document": _serie_nr_n(serie, numar), "motiv": "D394, operațiune N: " + "; ".join(lipsuri_operatiune_n(cat, jud)),
             "vechi": {"categorie_331": cat, "judet": jud}, "nou": {"categorie_331": cat_noua, "judet": jud_nou}})
     return {"ok": True, "categorie_331": cat_noua, "judet": jud_nou}
 
@@ -1831,6 +1870,7 @@ def stare_la_emitere(tip, status=None):
     return status or "de_preluat"
 
 
+@_chei.operatiune_atomica
 def emite_factura(conn, linii, client_id=None, intreaba_marfa=False, tert_nume=None, tert_cui=None, tert_adresa=None,
                   data_emitere=None, data_scadenta=None, moneda="RON",
                   platitor_tva=True, status=None, curs_manual=None, tip="factura",
@@ -1976,9 +2016,7 @@ def emite_factura(conn, linii, client_id=None, intreaba_marfa=False, tert_nume=N
         # [lotul 10, 7g] cursul automat și refuzurile lui: `curs_automat`, aceeași definiție ca previzualizarea din formular
         _ca = curs_automat(conn, moneda, _d)
         if isinstance(_ca, dict):
-            # Refuzul (curs prea vechi, monedă necotată, BNR indisponibil): nu se emite fără curs valid. Nimic n-a fost scris încă
-            # (cursul se verifică înaintea creării), dar `_potriveste_linii` a putut salva în nomenclator — rollback ca înainte.
-            conn.rollback()
+            # Savepoint-ul emiterii anulează numărul rezervat și eventualele completări din nomenclator.
             return _ca
         _curs, _dcurs, _sursa = float(_ca[0]), _ca[1], _ca[2]
 
@@ -1989,7 +2027,6 @@ def emite_factura(conn, linii, client_id=None, intreaba_marfa=False, tert_nume=N
         if _pl:
             _dupa = Decimal(_pl["baza"]) + _valoare_linii_lei(linii, _curs)
             if _dupa > Decimal(_pl["plafon"]):
-                conn.rollback()
                 from core.pdf_util import bani as _bani
                 _e = ValueError(
                     "Factura depășește plafonul regimului special de scutire de %s (CF art.310 alin.(1) și (6)): cifra de afaceri din %s "
@@ -2122,6 +2159,7 @@ def verifica_vies_emitere(cod, tara=None):
 COD_CERE_RETUR = "CERE_RETUR"
 
 
+@_chei.operatiune_atomica
 def storneaza(conn, factura_id, retur=None, data=None, linii=None, cerere=None):
     """
     Creeaza o factura de stornare: copie a originalului cu cantitati NEGATIVE,
@@ -2259,7 +2297,11 @@ def storneaza(conn, factura_id, retur=None, data=None, linii=None, cerere=None):
     r["retur"] = []
     if _alese is not None:
         # [17.5-K57, AC796] trasabilitatea: stornarea, liniile ei și linia sursă a fiecăreia, cu cantitatea
-        with conn.cursor() as cur:
+        from core import chei_unice as _chei, erori as _er_st
+        with conn.cursor() as cur, _chei.refuza_dublura(
+                cur, ("stornari_facturi_cerere_key", "stornari_facturi_pkey", "stornari_facturi_linii_pkey",
+                      "stornari_facturi_linii_factura_storno_linie_sursa_key"),
+                lambda cur, e: _er_st.Conflict("Stornarea aceasta s-a înregistrat deja: vezi factura de stornare în Istoric facturi.")):   # [AC980]
             cur.execute("INSERT INTO stornari_facturi (factura_storno, factura_sursa, stare, cerere) VALUES (%s, %s, 'nou', %s)",
                         (r["factura_id"], factura_id, cerere))
             cur.execute("SELECT id FROM factura_linii WHERE factura_id = %s ORDER BY id", (r["factura_id"],))

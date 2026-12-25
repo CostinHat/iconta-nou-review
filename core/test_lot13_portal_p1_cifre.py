@@ -88,7 +88,7 @@ def test_def_554_de_platit_in_cuvintele_clientului_cu_sumele_din_balanta():
                        {"tip": "d406", "an": 2099, "luna": 9, "termen": "2099-11-02", "perioada": "09/2099"}],
            "confirmate": [{"tip": "d300", "an": 2099, "luna": 1, "termen": "2099-02-25", "perioada": "01/2099"}]}
     bal = [_r("4315", sf_c=3475), _r("4316", sf_c=1390), _r("436", sf_c=313), _r("444", sf_c=688), _r("4423", sf_c=1486), _r("4111", sf_d=9)]
-    p = uc_portal.de_platit(rez, lambda an, luna: bal, "micro", AZI)
+    p = uc_portal.de_platit(rez, lambda an, luna: bal if luna >= 9 else [], "micro", AZI)   # ianuarie: fără sold, deci plătit
     assert [(x["ce"], x["perioada"], x["termen"]) for x in p] == [
         ("Contribuții sociale și impozitul pe salarii", "09/2099", "2099-10-26"),
         ("Impozitul pe veniturile microîntreprinderii", "T3/2099", "2099-10-26"),
@@ -101,9 +101,11 @@ def test_def_554_de_platit_in_cuvintele_clientului_cu_sumele_din_balanta():
 
 
 def test_def_554_depusa_fara_sold_nu_mai_e_de_platit_iar_termenul_trecut_iese():
+    """[17.5-Z20, AC1005] înainte, plata cu termenul trecut dispărea din panou și clientul citea «Nimic de plătit», deși contul 431 avea sold."""
     rez = {"urmarit": [], "confirmate": [{"tip": "d300", "an": 2099, "luna": 9, "termen": "2099-10-26", "perioada": "09/2099"},
                                          {"tip": "d112", "an": 2099, "luna": 8, "termen": "2099-09-25", "perioada": "08/2099"}]}
-    assert uc_portal.de_platit(rez, lambda an, luna: [_r("431", sf_c=100)], "profit", AZI) == []
+    assert uc_portal.de_platit(rez, lambda an, luna: [_r("431", sf_c=100)] if luna < 10 else [], "profit", AZI) == [
+        {"ce": "Contribuții sociale și impozitul pe salarii", "perioada": "08/2099", "termen": "2099-09-25", "suma": "100", "depusa": True, "restant": True}]
 
 
 # ── 555 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -46,6 +46,10 @@ function _lipsuri(corp) {
     }
     if (numite.has(c) || c.disabled || c.readOnly || !_vizibil(c)) continue;
     if (c.type === "checkbox" || c.type === "radio") continue;
+    if (c.tagName === "FIELDSET") {   // [AC429.1] lista de bife (documentele): lipsește cât nu e bifată niciuna
+      if (!c.querySelector("input:checked")) { numite.add(c); out.push(_normalizeaza(et.textContent) || "câmp obligatoriu"); }
+      continue;
+    }
     if (String(c.value || "").trim() === "") { numite.add(c); const nume = (et.matches("label") && et.querySelector(".camp-eticheta")) || et;
       out.push(_normalizeaza(nume.textContent.replace(c.textContent || "", "")) || "câmp obligatoriu"); }
   }

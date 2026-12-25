@@ -15,6 +15,7 @@ import io
 import os
 import secrets
 import types
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -117,7 +118,7 @@ def test_a3_use_case_casa_pastreaza_erori_campuri(monkeypatch):
     """`uc_tenants.casa_adauga` trimitea numai textul (`c-avans-dest` se pierdea). MUTAȚIE: ramura `if rez.get("erori_campuri")` scoasă
     -> detaliul e text -> pică."""
     from core import uc_tenants as uc, casa_api as ca
-    monkeypatch.setattr(uc.db, "get_conn", lambda *a, **k: contextlib.nullcontext(None))
+    monkeypatch.setattr(uc.db, "get_conn", lambda *a, **k: contextlib.nullcontext(MagicMock()))   # [17.5-Z20] scrierea trece prin operatiune_atomica
     monkeypatch.setattr(uc.auth_api, "schema_tenant", lambda *a, **k: "s")
     monkeypatch.setattr(ca, "adauga", lambda conn, schema, corp: {"eroare": "a; b", "cod": "X",
                                                                    "erori_campuri": [{"camp": "c-suma", "mesaj": "a"},

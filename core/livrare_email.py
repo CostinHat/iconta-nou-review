@@ -151,8 +151,10 @@ def inscrie(corp, cerere=None):
         log.warning("Cheia de sigilare a emailurilor lipsește sau este invalidă. Mesajul pleacă fără copie pentru reexpediere.")
     with db.get_conn() as conn, conn.cursor() as cur:
         cur.execute("INSERT INTO public.livrari_tranzactionale (furnizor,stare,continut,control_la,cerere) "
-                    "VALUES ('brevo','expediere',%s,now()+interval '2 minutes',%s) RETURNING id",(sigiliu,cerere))
-        return cur.fetchone()[0]
+                    "VALUES ('brevo','expediere',%s,now()+interval '2 minutes',%s) "
+                    "ON CONFLICT (cerere) DO NOTHING RETURNING id",(sigiliu,cerere))
+        r = cur.fetchone()
+        return r[0] if r else None   # [AC980] aceeași cerere, a doua oară: mesajul ei e deja înscris
 
 
 def noteaza(ident,nume,stare,ref):
@@ -166,6 +168,12 @@ def noteaza(ident,nume,stare,ref):
 
 def trimite(corp, cerere=None):
     ident = inscrie(corp,cerere)
+    if ident is None:
+        # Aceeași cerere urmărește prima livrare; poate să fie încă în lucru sau refuzată.
+        with db.get_conn() as conn, conn.cursor() as cur:
+            cur.execute("SELECT stare FROM public.livrari_tranzactionale WHERE cerere=%s", (cerere,))
+            rand = cur.fetchone()
+            return bool(rand and rand[0] in ("acceptat", "livrat"))
     stare,ref = emite(PRINCIPAL,corp)
     nume = PRINCIPAL
     if stare=="refuz_furnizor":

@@ -55,6 +55,21 @@ from core import chei_unice as _chei   # [lotul 10, C73] cheia naturală dublat�
 from core import cui_forma as _forma_cui   # [lotul 11, decizia Costin 10.3 pct.4] codul (CUI / CNP) în forma păstrată
 
 
+def coloane_necitite(continut, nume_fisier=""):
+    """[AC958] Coloanele fișierului pe care importul asociaților nu le citește (de exemplu «Data intrării»: data cesiunii se scrie pe ecran)."""
+    randuri = _it.citeste(continut, nume_fisier)
+    for camp in ("nume", "cod"):
+        try:
+            antet, _ = _it.gaseste_antet(randuri, CAMPURI, obligatorii=(camp,), nume_fisier=nume_fisier)
+        except _it.FisierNecitit:
+            continue
+        folosite = []
+        for c in ("cod", "nume", "cota_beneficii", "cota"):
+            folosite.append(_it.coloana(antet, CAMPURI[c], exclus=tuple(folosite), camp=ETICHETE_CAMP[c]))
+        return _it.coloane_necitite(antet, folosite)
+    return []
+
+
 def extrage(continut, nume_fisier=""):
     """Intoarce [{nume, cnp, cota, tip, cnp_valid, cnp_motiv}]."""
     randuri = _it.citeste(continut, nume_fisier)

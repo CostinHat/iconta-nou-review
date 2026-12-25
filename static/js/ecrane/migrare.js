@@ -101,7 +101,7 @@ async function _existaPas(corp, firma, strat, nav = null) {
           an = z.getFullYear(); luna = z.getMonth() + 1;
         }
       } catch { /* fără dată citită: luna de lucru */ }
-      const { deschideBalanta } = await import("./firme.js?v=e4903cf4c8");
+      const { deschideBalanta } = await import("./firme.js?v=05f9f70c5c");
       await deschideBalanta(nav, firma.tenant_id, an, luna);
     });
     el.append(" ", b);
@@ -136,7 +136,10 @@ const _inchidereImport = (corp, nav) => { if (nav && nav.inchidereImport) nav.in
 //   își păstrează locul;
 // - cât confirmarea e deschisă, butonul principal e ascuns: o singură acțiune activă („Actualizez fișele” / „Renunță”); revine la „Renunță”.
 function _casetaInlocuire(date) {
-  return date.avertisment_inlocuire ? `<div id="mig-inlocuire" role="status"></div>` : "";
+  // [AC958] coloanele din fișier pe care importul nu le citește se spun, nu se trec cu vederea
+  const nec = date.coloane_necitite || [];
+  const casetaNec = nec.length ? `<div class="caseta-info" id="mig-necitite"><span class="ci-mesaj">${nec.length === 1 ? "Coloana" : "Coloanele"} ${nec.map((x) => `«${esc(x)}»`).join(", ")} din fișier nu ${nec.length === 1 ? "se citește" : "se citesc"} la acest import.</span></div>` : "";
+  return casetaNec + (date.avertisment_inlocuire ? `<div id="mig-inlocuire" role="status"></div>` : "");
 }
 function _arataInlocuirea(corp, date, nav) {
   const z = corp.querySelector("#mig-inlocuire");
@@ -2705,7 +2708,7 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
     // [17.5-K59, AC797] după solduri: Date firmă, cu lipsurile care opresc emiterea și declarațiile (capitalul propus din 1012, de confirmat)
     { titlu: "Date firmă", desc: "Forma juridică, capitalul, banca, declarantul — ce lipsește oprește facturile și declarațiile", strat: "date_firma", fn: async (c, n) => {
         c.innerHTML = `<p class="ecran-nota">Se încarcă Date firmă: forma juridică, capitalul social, contul bancar și declarantul…</p>`;
-        const { randeazaDateFirma } = await import("./date_firma.js?v=6e628cd09a");
+        const { randeazaDateFirma } = await import("./date_firma.js?v=5fe009f2bf");
         return randeazaDateFirma(c, n, firma.tenant_id, { inapoiLa: "Import date" });
       } },
     { titlu: "Solduri parteneri", desc: "4111/401 pe client \u0219i furnizor", strat: "solduri_parteneri", fn: (c, n) => importParteneriFirma(c, n, firma) },
@@ -2719,7 +2722,7 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
     { titlu: "Re\u021bete (HoReCa)", desc: "Re\u021betar: ingrediente \u0219i cantit\u0103\u021bi pe por\u021bie", strat: "retete", fn: (c, n) => importReteteFirma(c, n, firma) },
     // [15.1-E4] „Audit de preluare” (coerența internă a pachetului preluat) stă în Control fiscal al firmei; catalogul căutării îl pune în Import date, deci și aici există intrarea
     { titlu: "Audit de preluare", desc: "Coerența internă a pachetului preluat", strat: "audit_preluare", fn: async (corp, nav) => {
-        const { ecranAuditPreluare } = await import("./control_verdict.js?v=86fb711575");
+        const { ecranAuditPreluare } = await import("./control_verdict.js?v=99bb618f90");
         ecranAuditPreluare(corp, nav, firma);
       } },
   ];

@@ -31,6 +31,9 @@ BANI = ("suma", "valoare", "total", "pret", "tva", "baza", "salariu", "cost", "p
 # (A+B au fost puse NOT NULL.) (C) LEGITIM nullable — declarate cu motiv. Gardul cere ca fiecare sa fie
 # chiar o coloana de bani nullable existenta (fara whitelist stale).
 NULLABLE_OK = {
+    # [17.5-Z19, AC988 / AC990] NULL = baza CAM a statului nu e cunoscută (notele dinainte): se citește din statul depus, nu se ia zero
+    ("inregistrari", "baza_cam_stat"): "NULL = nota nu e a unui stat cu baza CAM consemnată (AC990)",
+    ("contracte_speciale_persoane", "baza_stat_istoric"): "NULL = contractul nu ține de un stat istoric (AC988)",
     # [lotul 11, C82] valoarea netă a liniei de pe factura importată (BT-131, exactă). NULL = linia n-are BT-131 (factura emisă în
     # aplicație, linia scrisă de mână): valoarea e cantitate × preț — nu „zero”. Toți cititorii o tratează așa (`tva_calcul.net_linie`,
     # `COALESCE(l.valoare_neta, ROUND(l.cantitate * l.pret_unitar, 2))`); migrarea `core/migrare_valoare_neta_linie.py` o completează

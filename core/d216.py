@@ -108,7 +108,7 @@ def _cota(x):
 def cota_detinere_valida(x):
     """Structura D216, rândul 25.1: N(3.2), strict pozitivă, cel mult 100%."""
     procent = _cota(x)
-    return 0 < procent <= 100 and procent == procent.quantize(Decimal("0.01"))
+    return 0 < procent <= 100 and procent == procent.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def _cota_str(c):

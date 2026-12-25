@@ -72,6 +72,9 @@ def schema():
         with conn.cursor() as c:
             c.execute('DROP SCHEMA IF EXISTS "%s" CASCADE' % SCH)
             c.execute('CREATE SCHEMA "%s"' % SCH)
+            # [17.5-Z20, AC999] comparația se face numai la partida dublă: regimul vine din profilul firmei
+            c.execute('CREATE TABLE "%s".firma_profil (id integer PRIMARY KEY, tip_firma text)' % SCH)
+            c.execute('INSERT INTO "%s".firma_profil VALUES (1, %%s)' % SCH, ("srl",))
             c.execute('CREATE TABLE "%s".mijloace_fixe (id integer GENERATED ALWAYS AS IDENTITY '
                       'PRIMARY KEY, cod text, denumire text NOT NULL, cont_imobilizare text, '
                       'cont_amortizare text, valoare numeric NOT NULL DEFAULT 0, rezidual numeric '

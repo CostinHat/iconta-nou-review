@@ -80,3 +80,14 @@ def facturi_deschise_validate(cur, directie):
     from core import repo_facturi as _rf
     return _rf.de_incasat(cur, directie, CONDITIE_NOTA_VALIDATA)
 
+
+
+def miscari_obligatii(cur, schema, de_la, pana_la, conturi):
+    """Note validate după perioada declarației, cu ambele conturi pentru a distinge mutările de plăți."""
+    prefixe = [c + "%" for c in conturi]
+    cur.execute(f"""SELECT l.cont_debit, l.cont_credit, l.suma
+                      FROM {schema}.inregistrari i JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
+                     WHERE i.status = 'validata' AND i.data BETWEEN %s AND %s
+                       AND (l.cont_debit LIKE ANY(%s) OR l.cont_credit LIKE ANY(%s))
+                     ORDER BY i.data, i.id, l.id""", (de_la, pana_la, prefixe, prefixe))
+    return cur.fetchall()

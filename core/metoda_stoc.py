@@ -25,7 +25,7 @@ NESUPORTATE = {
 }
 COD_NESUPORTATA = "METODA_STOC_NESUPORTATA"
 MESAJ_NESUPORTATA = ("Metoda de stoc aleasă nu e suportată încă: %s. Acum se pot folosi global-valoric (preț cu amănuntul) sau "
-                     "cantitativ-valoric la cost (CMP). Tema e în registrul de restanțe.")
+                     "cantitativ-valoric la cost (CMP).")
 COD_NEDECLARATA = "METODA_STOC_NEDECLARATA"
 COD_ALTA = "METODA_STOC_ALTA"
 

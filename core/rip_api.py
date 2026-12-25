@@ -185,7 +185,10 @@ def inchide_luna(conn, schema, an, luna, user_id, motiv=None, redeschide=False):
             return {"eroare": "Registrul lunii %s nu e închis: nu are ce să se redeschidă." % per}
         if not redeschide and inchisa:
             return {"eroare": "Registrul lunii %s e deja închis." % per}
-        motiv = (motiv or "").strip() or ("Redeschidere explicită din «Închidere lună»" if redeschide else "Închiderea lunii din «Închidere lună»")
+        motiv = (motiv or "").strip()
+        if redeschide and not motiv:   # [AC875.1] ca la partida dublă: redeschiderea are motivul ei
+            return {"eroare": "Scrie motivul redeschiderii registrului lunii %s: rămâne în istoric." % per}
+        motiv = motiv or "Închiderea lunii din «Închidere lună»"
         cur.execute("""INSERT INTO public.rip_inchideri (tenant_id, an, luna, stare, utilizator_id, motiv)
                        VALUES (%s, %s, %s, %s, %s, %s) RETURNING nr_eveniment""",
                     (tid, an, luna, "redeschisa" if redeschide else "inchisa", user_id, motiv))
@@ -512,24 +515,46 @@ def amortizare_cumulata_la(conn, schema, ref):
 
 
 def _documente_nestinse(cur, schema, directie, ref):
-    """[17.5-Z4, AC874] Facturile `directie` (emisa = creanțe, primita = datorii) emise până la `ref` și nestinse la `ref`: totalul în lei
-    minus operațiunile VALIDATE ale registrului cu numărul documentului (cu sau fără serie) până la `ref`; factura marcată plătită până la
-    `ref` e stinsă. O mișcare de după `ref` nu schimbă inventarul de la `ref`."""
+    """Sold la data inventarului. Legătura explicită din Casă sau din extras are întâietate.
+    Numărul scris manual identifică o factură numai dacă este unic între documentele eligibile."""
     from core import nomenclator_status_factura as _nsf
-    cur.execute(f"""SELECT f.id, f.serie, f.numar, f.data_emitere, f.tert_nume, COALESCE(f.total_lei, f.total) AS total,
-                           (f.platita_la IS NOT NULL AND f.platita_la::date <= %s) AS platita,
-                           COALESCE((SELECT SUM(r.suma) FROM {schema}.rip_operatiuni r
-                                     WHERE r.status = 'validata' AND r.data_operatiune <= %s
-                                       AND r.tip = CASE WHEN f.directie = 'emisa' THEN 'incasare' ELSE 'plata' END
-                                       AND btrim(r.document_numar) IN (btrim(f.numar), btrim(COALESCE(f.serie, '') || f.numar),
-                                                                       btrim(COALESCE(f.serie, '') || ' ' || f.numar))), 0) AS achitat
-                    FROM {schema}.facturi f
-                    WHERE f.directie = %s AND f.data_emitere <= %s AND f.storno_din_id IS NULL AND {_nsf.clauza_tip_cu_incasare("f")}
-                      AND COALESCE(f.status, '') NOT IN ('anulata', 'storno')
-                    ORDER BY f.data_emitere, f.id""", (ref, ref, directie, ref))
+    tip = "incasare" if directie == "emisa" else "plata"
+    cur.execute(f"""WITH facturi_la_data AS (
+                        SELECT f.* FROM {schema}.facturi f
+                        WHERE f.directie = %s AND f.data_emitere <= %s AND f.storno_din_id IS NULL
+                          AND {_nsf.clauza_tip_cu_incasare("f")} AND COALESCE(f.status, '') NOT IN ('anulata','storno')
+                    ), operatiuni AS (
+                        SELECT r.*, i.factura_id AS factura_casa, e.data AS data_banca,
+                               CASE WHEN e.status = 'contat' AND jsonb_typeof(e.alocari::jsonb->'alocari') = 'array'
+                                    THEN e.alocari::jsonb->'alocari' ELSE '[]'::jsonb END AS alocari
+                        FROM {schema}.rip_operatiuni r
+                        LEFT JOIN {schema}.casa_operatiuni o ON o.id = r.casa_operatiune_id
+                        LEFT JOIN {schema}.inregistrari i ON i.id = o.inregistrare_id
+                        LEFT JOIN {schema}.extras_linii e ON e.id = r.banca_linie_id
+                        WHERE r.status = 'validata' AND r.data_operatiune <= %s AND r.tip = %s
+                    ), manuale AS (
+                        SELECT r.id, min(f.id) AS fid, r.suma
+                        FROM operatiuni r JOIN facturi_la_data f ON btrim(r.document_numar) IN
+                            (btrim(f.numar), btrim(COALESCE(f.serie,'') || f.numar), btrim(COALESCE(f.serie,'') || ' ' || f.numar))
+                        WHERE r.factura_casa IS NULL AND r.alocari = '[]'::jsonb
+                        GROUP BY r.id, r.suma HAVING count(*) = 1
+                    ), banci AS (
+                        SELECT DISTINCT banca_linie_id, alocari FROM operatiuni
+                        WHERE factura_casa IS NULL AND data_banca <= %s AND alocari <> '[]'::jsonb
+                    ), plati AS (
+                        SELECT fid, suma FROM manuale UNION ALL
+                        SELECT factura_casa, suma FROM operatiuni WHERE factura_casa IS NOT NULL UNION ALL
+                        SELECT f.id, CASE WHEN (a.v->>'suma') ~ '^[0-9]+([.][0-9]+)?$' THEN (a.v->>'suma')::numeric END
+                        FROM banci b CROSS JOIN LATERAL jsonb_array_elements(b.alocari) a(v)
+                        JOIN facturi_la_data f ON a.v->>'factura_id' = f.id::text
+                    ), totaluri AS (SELECT fid, sum(suma) AS suma FROM plati GROUP BY fid)
+                    SELECT f.id, f.serie, f.numar, f.data_emitere, f.tert_nume, COALESCE(f.total_lei, f.total),
+                           f.platita_la::date <= %s, COALESCE(t.suma, 0)
+                    FROM facturi_la_data f LEFT JOIN totaluri t ON t.fid = f.id
+                    ORDER BY f.data_emitere, f.id""", (directie, ref, ref, tip, ref, ref))
     out = []
     for fid, serie, numar, data, tert, total, platita, achitat in cur.fetchall():
-        rest = Decimal("0") if platita else Decimal(str(total)) - Decimal(str(achitat))
+        rest = Decimal("0") if platita else Decimal(str(total)) - achitat
         if rest > Decimal("0.005"):
             out.append({"id": fid, "document": numar, "serie": serie, "data": str(data), "tert": tert, "rest": float(rest)})
     return out

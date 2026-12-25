@@ -24,7 +24,7 @@ import io
 import re
 import uuid
 import zipfile
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from core.pdf_util import data_ro   # DS cap.4: data pentru om, sursa unică
 
@@ -123,7 +123,7 @@ def obligatie_din_istoric(depasiri):
 
 
 def _ron(v):
-    q = Decimal(str(v)).quantize(Decimal("1"))
+    q = Decimal(str(v)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
     s = "{:,}".format(int(q)).replace(",", ".")
     return s
 

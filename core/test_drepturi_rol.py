@@ -66,6 +66,9 @@ def _garzi():
 
 # Rute de scriere pe firmă care NU stau pe `cere_drept`, fiecare cu motivul. Lista nu poate crește tăcut.
 _FARA_DREPT_PE_FIRMA = {
+    ("POST", "/portal/{tenant_id}/facturi/cota-linie"): "ruta clientului de portal (`cere_client`), numai pe firma contului lui (`_tenant_client`); clientul nu are drepturile cabinetului [17.5-Z20, AC1002]",
+    ("POST", "/portal/{tenant_id}/facturi/emite"): "ruta clientului de portal (`cere_client`), numai pe firma contului lui (`_tenant_client`); clientul nu are drepturile cabinetului [17.5-Z20, AC1002]",
+    ("POST", "/portal/{tenant_id}/facturi/previzualizare-lei"): "ruta clientului de portal (`cere_client`), numai pe firma contului lui (`_tenant_client`); clientul nu are drepturile cabinetului [17.5-Z20, AC1002]",
     ("POST", "/tenants/{tenant_id}/hotarare-dividende/{fel}"):
         "Export DOCX/PDF al propunerii. Verifică apartenența firmei, fără alocare de număr, cu rollback.",
     ("POST", "/api/v1/firme/{tenant_id}/facturi"):

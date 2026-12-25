@@ -64,7 +64,11 @@ def _kpi_rjip(conn, schema, an, luna):
             return None
         cur.execute('SELECT COALESCE(SUM(suma) FILTER (WHERE tip = \'incasare\' AND categorie = \'activitate\'), 0), COALESCE(SUM(suma) FILTER (WHERE tip = \'plata\' AND categorie = \'cheltuiala_deductibila\'), 0) FROM "%s".rip_operatiuni WHERE status = \'validata\' AND data_operatiune >= make_date(%%s, 1, 1) AND data_operatiune < (make_date(%%s, %%s, 1) + interval \'1 month\')' % schema, (an, an, luna))
         v, ch = (_D(str(x)) for x in cur.fetchone())
-    return {"venituri": float(v), "cheltuieli": float(ch), "venit_net": float(v - ch), "regim": "partida_simpla"}
+        # [AC901.1 / AC998] numerarul = disponibilul registrului (OMFP 170/2015): încasări − plăți validate până la sfârșitul lunii, cu reportul
+        cur.execute("SELECT COALESCE(SUM(CASE WHEN tip = 'incasare' THEN suma ELSE -suma END), 0) FROM \"%s\".rip_operatiuni "
+                    "WHERE status = 'validata' AND data_operatiune < (make_date(%%s, %%s, 1) + interval '1 month')" % schema, (an, luna))
+        cash = _D(str(cur.fetchone()[0]))
+    return {"cash": float(cash), "venituri": float(v), "cheltuieli": float(ch), "venit_net": float(v - ch), "regim": "partida_simpla"}
 
 
 def cabinet_consolidare(an, luna, ctx):
@@ -88,7 +92,7 @@ def cabinet_consolidare(an, luna, ctx):
             try:
                 k = _kpi.kpi_din_balanta(documente_api.balanta(conn, schema, an, luna))
                 # [17.5-Z4, AC901] partida simplă (regimul din profilul firmei): veniturile, cheltuielile și venitul net din registrul de
-                # încasări și plăți, cumulat de la 01.01 până la sfârșitul lunii afișate; numerarul și creanțele rămân ale balanței
+                # încasări și plăți, cumulat de la 01.01 până la sfârșitul lunii afișate; numerarul e disponibilul registrului; creanțele rămân ale balanței
                 rjip = _kpi_rjip(conn, schema, an, luna)
                 if rjip is not None:
                     k = dict(k, **rjip)

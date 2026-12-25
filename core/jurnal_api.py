@@ -516,11 +516,13 @@ def stare_storno(cur, schema, tenant_id, nota_id):
     r = vii[-1]
     rol = "original" if r["original"] == nota_id else "storno"
     alta = r["storno"] if rol == "original" else r["original"]
-    cur.execute(f"SELECT {schema}.eticheta_nota(%s) AS e", (alta,))
-    et = cur.fetchone()
+    # [AC929.1] o inversă poate stinge mai multe note (perechea confirmată pe grup): se numesc toate, nu numai ultima
+    toate = [alta] if rol == "original" else sorted({x["original"] for x in vii if x["storno"] == nota_id})
+    from core import eticheta_nota as _et_n
+    et = _et_n.lista(cur, schema, toate)
     cur.execute("SELECT email FROM public.users WHERE id = %s", (r["user_id"],))
     u = cur.fetchone()
-    return {"rol": rol, "fel": r["fel"], "pereche": alta, "eticheta": (et["e"] if isinstance(et, dict) else et[0]),
+    return {"rol": rol, "fel": r["fel"], "pereche": alta, "eticheta": et, "numar": len(toate),
             "status": st[alta], "motiv": r["motiv"], "la": r["la"].isoformat(timespec="minutes") if r["la"] else None,
             "user": (u["email"] if isinstance(u, dict) else u[0]) if u else None}
 
@@ -824,8 +826,8 @@ def confirma_storno_existent(conn, schema, tenant_id, original_id, inversa_id, u
                             document_original=o["document_ref"], document_storno=i["document_ref"]), ensure_ascii=False)))
         et = ", ".join(_eticheta(cur, schema, x) for x in ids)
         return {"ok": True, "original": int(original_id), "storno": i["id"], "originale": ids,
-                "mesaj": "%s ↔ %s %s consemnată ca stornare; nicio notă nouă." % (et, _eticheta(cur, schema, i["id"]),
-                                                                              "e" if len(ids) == 1 else "sunt")}
+                "mesaj": "%s ↔ %s: %s ca stornare; nicio notă nouă." % (et, _eticheta(cur, schema, i["id"]),
+                                                                              "pereche consemnată" if len(ids) == 1 else "perechi consemnate")}
 
 
 # ── [deficiența 368, decizia Costin 19.10.2026 „Se validează automat”, verbatim în DECIZII „Închiderea lotului 9”] ──────────────────────
@@ -909,6 +911,8 @@ ETICHETE_SURSA = {
     "amef": "raportul Z din casa de marcat",
     "inchidere_an": "închiderea anului",
     "inchidere_luna": "închiderea lunară în 121",   # [17.5-K1, AC530]
+    "regularizare_avans": "compensarea avansului încasat",   # [17.5-K56, AC793]
+    "rectificare_stat": "rectificarea statului de plată",   # [17.5-Z19, AC987 / AC990]
     "corectie_tva": "corecția TVA a facturii primite (deducere 50% – vehicul)",   # [17.5-K1, AC523]
     "regularizare_tva": "regularizarea TVA a perioadei",   # [lotul 14, 688]
     # [lotul 10, deficiența 430d] notele din Operațiuni speciale (dividende, leasing, provizioane…): până azi „sursa: facturile”

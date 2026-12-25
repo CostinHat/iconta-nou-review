@@ -38,7 +38,7 @@ def _suma(nr_ambalaje=None, suma=None):
         raise ValueError("Garanția pentru %s ambalaje este %s. Ai introdus %s." % (numar, bani(asteptata, "lei"), bani(valoare, "lei")))
     if valoare % GARANTIE_UNITARA:
         raise ValueError("Suma garanției trebuie să fie multiplu de 0,50 lei.")
-    return valoare.quantize(B)
+    return valoare.quantize(B, rounding=ROUND_HALF_UP)
 
 
 def nota_garantie_achizitie(nr_ambalaje=None, suma=None):
