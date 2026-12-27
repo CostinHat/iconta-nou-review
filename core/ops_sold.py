@@ -125,7 +125,9 @@ def cere_sold(cur, schema, cont, data, suma, sens, ce, camp=None, partener_cui=N
         m += ", din care %s sunt deja stinși de %s" % (bani(stinse, "lei"), _et.lista(cur, schema, [i for i, _s in ciorne["sting"]]))
     m += ". Nota ar lăsa contul cu sold invers."
     if ciorne["creeaza"]:
-        m += (" %s pe contul %s e încă în ciorna %s: valideaz-o întâi din Registrul jurnal, apoi generează din nou."
+        m += ((" %s pe contul %s e încă în ciorna %s: valideaz-o întâi din Registrul jurnal, apoi generează din nou."
+               if len(ciorne["creeaza"]) == 1 else
+               " %s pe contul %s e încă în ciornele %s: validează-le întâi din Registrul jurnal, apoi generează din nou.")
               % ("Datoria" if sens == "creditor" else "Creanța", cont, _et.lista(cur, schema, [i for i, _s in ciorne["creeaza"]])))
     raise _erori.DateInvalide({"mesaj": m, "erori_campuri": [{"camp": camp, "mesaj": m}]} if camp else m)
 

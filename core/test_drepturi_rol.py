@@ -68,6 +68,8 @@ def _garzi():
 _FARA_DREPT_PE_FIRMA = {
     ("POST", "/portal/{tenant_id}/facturi/cota-linie"): "ruta clientului de portal (`cere_client`), numai pe firma contului lui (`_tenant_client`); clientul nu are drepturile cabinetului [17.5-Z20, AC1002]",
     ("POST", "/portal/{tenant_id}/facturi/emite"): "ruta clientului de portal (`cere_client`), numai pe firma contului lui (`_tenant_client`); clientul nu are drepturile cabinetului [17.5-Z20, AC1002]",
+    ("PUT", "/portal/{tenant_id}/ciorne-formular/factura"): "ruta clientului de portal (`cere_client`), numai pe firma contului lui (`_tenant_client`): ciorna facturii lui [17.5-Z24, AC1002.1]",
+    ("DELETE", "/portal/{tenant_id}/ciorne-formular/factura"): "ruta clientului de portal (`cere_client`), numai pe firma contului lui (`_tenant_client`): ciorna facturii lui [17.5-Z24, AC1002.1]",
     ("POST", "/portal/{tenant_id}/facturi/previzualizare-lei"): "ruta clientului de portal (`cere_client`), numai pe firma contului lui (`_tenant_client`); clientul nu are drepturile cabinetului [17.5-Z20, AC1002]",
     ("POST", "/tenants/{tenant_id}/hotarare-dividende/{fel}"):
         "Export DOCX/PDF al propunerii. Verifică apartenența firmei, fără alocare de număr, cu rollback.",

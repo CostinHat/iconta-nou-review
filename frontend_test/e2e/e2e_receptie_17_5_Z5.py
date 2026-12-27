@@ -431,7 +431,7 @@ def test_AC928_cost_necunoscut_si_precizie(pagina):
     pagina.route("**/consum-ai?**",lambda r:r.fulfill(json={"randuri":[{"nume":"A","apeluri":2,"documente":1,"usd":"0.005"},
                                                                      {"nume":"B","apeluri":1,"documente":1,"usd":None}]}))
     pagina.evaluate("async () => (await import('/static/js/ecrane/consum_ai.js')).ecranConsum(corp)")
-    expect(pagina.locator("#ai-consum tbody tr").first).to_contain_text("0.005")
+    expect(pagina.locator("#ai-consum tbody tr").first).to_contain_text("0,005")   # [17.5-Z24, AC928.1] virgula zecimală
     expect(pagina.locator("#ai-consum tbody tr").last).to_contain_text("cost necunoscut")
 
 

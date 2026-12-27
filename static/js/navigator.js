@@ -99,7 +99,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
   // [17.5-Z7, AC802] redeschiderea firmei în lucru: fereastra firmei cere
   // înregistrarea ei întreagă (regimul contabil decide cardurile), din lista firmelor contului, ca la căutare (`cautare.js::firmaInLucruDinLista`)
   async function _redeschideFirma() {
-    const [m, t] = await Promise.all([import("./ecrane/firme.js?v=76924b7cb6"), firmaInLucruDinLista(nav)]);
+    const [m, t] = await Promise.all([import("./ecrane/firme.js?v=ec67f58bde"), firmaInLucruDinLista(nav)]);
     if (t) m.deschideFirma(t, nav);
   }
   let firmaInLucruCui = "";
@@ -135,7 +135,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
   // [17.5-Z21, AC947] ferestrele fără semn de ajutor propriu: titlul lor -> funcționalitatea din registru (FUNCTIONALITATI.csv). Semnul se pune
   // lângă titlu numai când ecranul nu are deja unul, deci un ecran care și-l scrie singur rămâne cum e.
   const AJUTOR_FEREASTRA = [["Model factură", "F048"], ["Audit", "F292"], ["Alege facturile", "F073"], ["Conturile bancare ale firmei", "F011"], ["Din factură", "F044"],
-    ["Alege factura", "F044"], ["Alege NIR-ul", "F044"], ["Inventar", "F089"], ["Stoc pe locații", "F089"], ["Transfer", "F089"], ["Reclasificare", "F089"], ["Fișa:", "F089"], ["Analitică", "F140"], ["Configurează magazinul", "F102"], ["Modifică configurarea", "F102"], ["Magazin online", "F102"], ["Mișcări, fișe de magazie", "F089"], ["De unde vin cifrele", "F279"],
+    ["Alege factura", "F044"], ["Alege NIR-ul", "F044"], ["Inventar", "F089"], ["Stoc pe locații", "F089"], ["Transfer", "F089"], ["Reclasificare", "F089"], ["Fișa:", "F089"], ["Analitică", "F140"], ["NIR-urile lunii", "F088"], ["Articole de verificat", "F089"], ["Configurează magazinul", "F102"], ["Modifică configurarea", "F102"], ["Magazin online", "F102"], ["Mișcări, fișe de magazie", "F089"], ["De unde vin cifrele", "F279"],
     ["Înainte de preluare în iConta.eu", "F183"], ["Plan de conturi", "F280"]];
   function _semnAjutorFereastra(corp) {
     const h = corp.querySelector("h2");
@@ -147,7 +147,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
   function leagaAlegerea(zona) {
     const buton = zona.querySelector("button[data-schimba-firma]");
     if (buton) buton.addEventListener("click", async () => {
-      const m = await import("./ecrane/firme.js?v=76924b7cb6");
+      const m = await import("./ecrane/firme.js?v=ec67f58bde");
       m.alegeFirmaDinBara(nav);
     });
   }
@@ -1174,7 +1174,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             if (!Number.isFinite(tid)) { console.warn("[clopot] link jurnal malformat:", n.link); return; }
             try {
               const { api } = await import("./api.js?v=4380f82fc7");
-              const { ecranJurnal } = await import("./ecrane/firme.js?v=76924b7cb6");
+              const { ecranJurnal } = await import("./ecrane/firme.js?v=ec67f58bde");
               const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tid);
               if (!t) { console.warn("[clopot] firma notificării nu e în lista ta:", tid); return; }
               window._navGlobal.acasa();

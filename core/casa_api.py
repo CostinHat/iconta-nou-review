@@ -270,6 +270,8 @@ def semnale(conn, schema, op):
         # în aceeași tranzacție (`uc_tenants._scrie_casa_cu_documente`): mesajul nu mai cere o a doua emitere
         cap = "%s lei depășesc facturile %s ale clientului: sunt avans de la client. " % (
             _bani(rest), "alese" if op.get("facturi") else "deschise")
+        if op.get("avans") and not alese:   # [17.5-Z24, AC1013.1] ales de contabil: suma nu e comparată cu facturile deschise
+            cap = "%s lei sunt avans de la client, nelegat de o factură. " % _bani(rest)
         tva_av = "TVA e exigibilă la data încasării avansului (art.282 alin.(2) lit.b). Dacă suma e greșită, corecteaz-o."
         mesaj = (cap + ("La salvare, aplicația emite factura de avans (Codul fiscal art.319 alin.(16)): nu o emite separat. " if alese or op.get("avans")
                         else "Bifează «Avans, fără factură», ca aplicația să emită factura de avans la salvare (termenul legal: %s, Codul fiscal "

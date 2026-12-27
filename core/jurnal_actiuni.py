@@ -29,6 +29,7 @@ CLASA_I = frozenset({
     ("POST", "/eu/inceput/lucrez-singur"), ("POST", "/eu/anunturi/{aid}/confirma"),
     ("GET", "/tenants/{tenant_id}/ciorne-formular/{formular}"), ("PUT", "/tenants/{tenant_id}/ciorne-formular/{formular}"),
     ("DELETE", "/tenants/{tenant_id}/ciorne-formular/{formular}"),
+    ("GET", "/portal/{tenant_id}/ciorne-formular/factura"), ("PUT", "/portal/{tenant_id}/ciorne-formular/factura"), ("DELETE", "/portal/{tenant_id}/ciorne-formular/factura"),   # [17.5-Z24, AC1002.1]
     ("GET", "/tenants/{tenant_id}/rapoarte-salvate"), ("POST", "/tenants/{tenant_id}/rapoarte-salvate"),
     ("DELETE", "/tenants/{tenant_id}/rapoarte-salvate/{vid}"),
     # clasa C: reînnoirea sesiunii nu e o acțiune

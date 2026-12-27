@@ -12,7 +12,7 @@ import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275] */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { permis } from "../drepturi.js?v=34d0fb0afd";
-import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=d960c4cba9";
+import { randeazaEmitere, intrebarePleacaMarfa, intrebareDovadaTransport, arataAvertismenteEmitere, textDescarcare, textTvaIncasare, tvaDocument, clasaCotei, seteazaClasaCota, htmlCotaLinie, htmlCategorieLinie, optiuniMoneda, UM_SERVICIU } from "./emitere_ecran.js?v=4382664cd1";
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { propuneNumeAnaf } from "./nume_anaf.js?v=d59cd56b02";   // [lotul 11, 444]
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";
@@ -506,7 +506,7 @@ function primitaManuala(corp, nav, tenantId, opt) {
   const tara = () => ((corp.querySelector("#pm-tara") || {}).value || "").trim().toUpperCase();
   corp.innerHTML = `
     <h2 class="pf-titlu">Factură primită · introdusă de mână ${semnAjutor("F287")}</h2>
-    <p class="pf-intro">De pe factura furnizorului (hârtie sau PDF). Se validează la fel ca o factură venită din SPV: nota pe contul ales și, la un cont de stoc, intrarea în gestiune.</p>
+    <p class="pf-intro">De pe factura furnizorului (hârtie sau PDF). ${simpla ? "Intră în evidența facturilor; cheltuiala se trece în registrul de încasări și plăți la plata ei." : "Se validează la fel ca o factură venită din SPV: nota pe contul ales și, la un cont de stoc, intrarea în gestiune."}</p>
     <div class="grila-doc" style="grid-template-columns:1fr 2fr 2fr">
       <label class="camp"><span class="camp-eticheta">Țara furnizorului (ISO)<span class="oblig">*</span></span><input class="camp-input" id="pm-tara" maxlength="2" placeholder="ex. RO" aria-label="Țara furnizorului"></label>
       <label class="camp"><span class="camp-eticheta">Codul fiscal al furnizorului<span class="oblig">*</span></span>
@@ -528,7 +528,7 @@ function primitaManuala(corp, nav, tenantId, opt) {
           <option value="CHF">CHF</option><option value="HUF">HUF</option><option value="PLN">PLN</option></select></label>
     </div>
     <div style="margin-top:12px"><div class="camp-eticheta">Liniile facturii</div>
-      <span class="camp-ajutor">Unitatea de măsură, prețul unitar fără TVA și cota de pe factură (cotele în vigoare la data facturii). Contul liniei: gol = contul facturii de mai jos; numai liniile pe un cont de stoc (371 / 301–303) intră în stoc.</span>   <!-- [17.5-Z2, AC777] explicația destinației TVA o dată, cea comună cu cele patru opțiuni (mai jos) -->
+      <span class="camp-ajutor">Unitatea de măsură, prețul unitar fără TVA și cota de pe factură (cotele în vigoare la data facturii).${simpla ? "" : " Contul liniei: gol = contul facturii de mai jos; numai liniile pe un cont de stoc (371 / 301–303) intră în stoc."}</span>   <!-- [17.5-Z2, AC777] explicația destinației TVA o dată, cea comună cu cele patru opțiuni (mai jos) -->
       <span class="camp-ajutor" id="pm-dest-ajutor">${TEXT_DESTINATIE_TVA}</span>
       <div class="caseta-info" id="pm-avert-carburant" role="note" hidden><div class="ci-mesaj"></div></div>
       <div id="pm-linii"></div>
@@ -673,7 +673,9 @@ function primitaManuala(corp, nav, tenantId, opt) {
                                             corp.querySelector("#pm-data").value).then(() => { if (naturaIc) efectNatura(); });
   const cuCota = (l) => simpla || (l.cota_tva !== "" && l.cota_tva != null);   // [17.5-Z4, AC872] la partida simplă cota e opțională
   const totaluri = () => {
-    corp.querySelector("#pr-cont").closest("label").querySelector(".oblig").hidden = linii.every((l) => (l.cont || "").trim());
+    // [17.5-Z24, AC1027] la partida simplă contul e ascuns, fără etichetă: steluța există numai la partida dublă
+    const steaCont = corp.querySelector("label #pr-cont") && corp.querySelector("#pr-cont").closest("label").querySelector(".oblig");
+    if (steaCont) steaCont.hidden = linii.every((l) => (l.cont || "").trim());
     const z = corp.querySelector("#pm-total");
     const complete = linii.every((l) => l.cantitate !== "" && l.pret_unitar !== "" && cuCota(l));
     if (!complete) { z.innerHTML = ""; return; }
@@ -694,7 +696,7 @@ function primitaManuala(corp, nav, tenantId, opt) {
         <select class="camp-input pm-cota pm-camp" data-c="cota_tva" id="pm-l${i}-cota" aria-label="Cota de TVA a liniei ${i}" style="flex:0 0 auto;width:auto">${ALEGE}${COTE.map((c) => `<option value="${c}"${String(l.cota_tva) === String(c) ? " selected" : ""}>${c}%</option>`).join("")}</select>
         <select class="camp-input pr-dest pm-camp" data-c="dest" aria-label="Destinație TVA linie ${i}" style="flex:0 0 auto;width:auto" data-butoane="">
           <option value="taxabil"${l.dest === "taxabil" ? " selected" : ""}>Taxabilă</option><option value="scutit"${l.dest === "scutit" ? " selected" : ""}>Scutită</option><option value="mixt"${l.dest === "mixt" ? " selected" : ""}>Mixtă</option><option value="vehicul_50" data-k1="deducere-vehicul"${l.dest === "vehicul_50" ? " selected" : ""}>Deducere 50% – vehicul</option></select>
-        <input class="camp-input pm-camp pr-cont-linie" data-c="cont" id="pm-l${i}-cont" value="${esc(l.cont)}" placeholder="contul facturii" aria-label="Contul liniei ${i}" style="flex:0 0 130px;width:130px">
+        ${simpla ? `<input type="hidden" class="pm-camp pr-cont-linie" data-c="cont" id="pm-l${i}-cont" value="">` : `<input class="camp-input pm-camp pr-cont-linie" data-c="cont" id="pm-l${i}-cont" value="${esc(l.cont)}" placeholder="contul facturii" aria-label="Contul liniei ${i}" style="flex:0 0 130px;width:130px">`}
         ${l.motiv && !l.contAles ? `<span class="camp-ajutor pm-cont-motiv" id="pm-l${i}-motiv">${esc(l.motiv)}</span>` : ""}
         ${l.carburant ? `<span class="tip-desc pr-avert-linie" data-linie="${k}">Carburant: verifică dacă se aplică limitarea la 50%.</span>` : ""}
         ${htmlCentru(`pm-l${i}-centru`, "pm-camp pm-centru", opt.centre, l.centru, "Centrul de cost al liniei " + i, "flex:0 0 200px;width:200px", 'data-c="centru"')}
@@ -726,6 +728,7 @@ function primitaManuala(corp, nav, tenantId, opt) {
         } catch { return; }
       }
       if (!r || linii[k] !== l || l.cerere !== cerere || l.contAles) return;
+      if (simpla) r = { ...r, cont: "", motiv: "" };   // [17.5-Z24, AC1027] natura aleasă dă contul notei interne; niciun cont pe ecran
       // [17.5-K54, AC531] ca la factura din XML: linia de carburant își spune avertizarea, iar contul propus își spune motivul la vedere
       l.carburant = !!r.carburant;
       l.avertizare = r.avertizare_carburant || null;
@@ -909,7 +912,7 @@ function butonNota(zona, nav, tenantId, ct, data, id) {
   const bn = document.createElement("button");
   bn.type = "button"; bn.className = "buton-secundar"; bn.id = id; bn.textContent = "Vezi nota în Registrul jurnal";
   bn.addEventListener("click", async () => {
-    const { ecranJurnal } = await import("./firme.js?v=76924b7cb6");   // dinamic, ca „nota …” din detaliul facturii
+    const { ecranJurnal } = await import("./firme.js?v=ec67f58bde");   // dinamic, ca „nota …” din detaliul facturii
     const [an, luna] = String(data || dataIso()).slice(0, 10).split("-").map(Number);
     nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, { id: tenantId }, { an, luna, evidentiaza: ct.inregistrare_id }), { lat: "tabel" });
   });
@@ -1560,7 +1563,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
   const doarEmisa = (html) => (emisa ? html : "");
   const motiv = {
     trimiteEmail: emisa ? "" : "Factura primită e a furnizorului: nu se trimite pe email din iConta.eu.",
-    sterge: f.motiv_legatura_stergere || (emisa ? "Factura emisă nu se șterge: se corectează prin stornare." : (!eFactura ? "Se șterge numai o factură primită."
+    sterge: f.motiv_legatura_stergere || (emisa ? "Factura emisă nu se șterge: se corectează prin stornare." : (f.tip === "borderou" ? "Borderoul nu se șterge: se stornează din Stocuri → Borderou de achiziție, la rândul lui." : !eFactura ? "Se șterge numai o factură primită."
       : motivStergerePrimita(f))),
     storno: !emisa ? "Factura primită se stornează de furnizor: stornarea lui intră ca factură primită."
       : (f.storno_din_id ? "E chiar o factură de stornare." : (stornata ? "Factura e stornată integral: nu mai e nimic de stornat." : "")),
@@ -1952,7 +1955,7 @@ async function detaliiFactura(corp, nav, tenantId, facturaId, opt) {
         <div id="fd-nota-linii" class="fd-nota-linii">${nota && nota.linii.length ? liniiNotaHtml(nota.linii) : "Nota n-are rânduri de afișat."}</div>
         <p style="margin-top:12px"><button type="button" class="buton-secundar" id="fd-nota-jurnal" data-fara-actiune="navigare la Registrul jurnal; validarea de acolo poartă acțiunea">Deschide în Registrul jurnal</button></p>`;
       c2.querySelector("#fd-nota-jurnal").addEventListener("click", async () => {
-        const { ecranJurnal } = await import("./firme.js?v=76924b7cb6");   // dinamic: firme.js importă deja ecranul facturilor
+        const { ecranJurnal } = await import("./firme.js?v=ec67f58bde");   // dinamic: firme.js importă deja ecranul facturilor
         const [an, luna] = String(nc.data).split("-").map(Number);
         nav.deschide("Registru jurnal", (c3) => ecranJurnal(c3, nav, { id: tenantId }, { an, luna, evidentiaza: nc.id }), { lat: "tabel" });   // [394] [470] pe nota facturii
       });

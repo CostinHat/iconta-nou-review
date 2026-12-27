@@ -432,7 +432,8 @@ function cheieCiorna(tenantId) {
 }
 // [495] transportul ciornei spre server e cel comun al ciornelor de formular (`ciorna_formular.js`, `ciornaPeServer`): copia netrimisă
 // în browser, trimisă după o pauză de tastare, ștearsă din browser după ce serverul a primit-o; cererile pleacă pe rând
-const _transport = (tenantId) => ciornaPeServer(cheieCiorna(tenantId), `/tenants/${tenantId}/ciorne-formular/factura`);
+const _transport = (tenantId) => ciornaPeServer(cheieCiorna(tenantId),
+  (sesiune.user() || {}).rol === "client" ? `/portal/${tenantId}/ciorne-formular/factura` : `/tenants/${tenantId}/ciorne-formular/factura`)   /* [17.5-Z24, AC1002.1] */;
 const _ciorne = {};          // tenantId -> ciorna citită la deschidere (`incarcaCiorna`) și ținută la zi de `scrieCiorna`
 // La deschiderea formularului: ciorna serverului (scrisă de pe orice calculator); copia netrimisă din browser, dacă e mai nouă (sau
 // serverul n-are nimic — ciorna veche, de dinainte de 495), urcă pe server și e ea cea refăcută. Una mai veche decât a serverului
@@ -1618,7 +1619,8 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       // [deficiența 275c] firma neconectată la SPV (sau fără drept pentru CUI): se spune DE LA EMITERE, cu drumul spre conectare — și
       // formularul nu mai pleacă singur, ca mesajul să poată fi citit
       let stSpv = null;
-      try { stSpv = await api.get(`/tenants/${tenantId}/spv/stare`); } catch (e) {
+      if ((sesiune.user() || {}).rol !== "client") try { stSpv = await api.get(`/tenants/${tenantId}/spv/stare`); }   // [17.5-Z24, AC1023] conectarea SPV e a cabinetului
+       catch (e) {
         const z = document.createElement("div");
         rez2.appendChild(z);
         arataMesaj(z, `Starea SPV a firmei nu s-a putut citi (${e.mesaj || "eroare"}): o vezi în lista facturilor, pe rândul facturii.`, "avert");
@@ -1647,7 +1649,8 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
         // [17.5-K57, AC801] istoricul se deschide pe luna facturii emise, cu rândul ei focalizat; butonul spune documentul și firma
         const ziEm = String(r.data_emitere || (corp.querySelector("#em-data") || {}).value || "").slice(0, 10);
         const firmaEm = (() => { try { return (JSON.parse(sessionStorage.getItem("iconta_firma_in_lucru") || "null") || {}).nume || ""; } catch { return ""; } })();
-        b.textContent = `Vezi factura ${numarCuSerie(r.serie, r.numar)}${firmaEm ? " (" + firmaEm + ")" : ""} în Istoric facturi, ${dataRo(ziEm.slice(0, 7) + "-01", "luna_an")} \u2192`;
+        const felEm = { proforma: "proforma", aviz: "avizul" }[(corp.querySelector("#em-tip") || {}).value] || "factura";   // [17.5-Z24, AC914.1]
+        b.textContent = `Vezi ${felEm} ${numarCuSerie(r.serie, r.numar)}${firmaEm ? " (" + firmaEm + ")" : ""} în Istoric facturi, ${dataRo(ziEm.slice(0, 7) + "-01", "luna_an")} \u2192`;
         b.addEventListener("click", () => opt.dupaEmitere({ factura_id: r.factura_id, data: ziEm }));
         rez2.appendChild(b);
       }

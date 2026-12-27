@@ -460,7 +460,7 @@ def rezumat_cabinet(conn, schema, la=None):
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
         pr = profil(cur, schema)
     if _ma.regim_contabil(pr.get("tip_firma")) != "dubla":
-        return {"eligibil": False, "motiv": "partidă simplă (PFA) — în afara v1", "data": r["data"], "se_aplica": [], "lipsesc": [],
+        return {"eligibil": False, "motiv": "partidă simplă (PFA): măsurile se calculează numai la partida dublă", "data": r["data"], "se_aplica": [], "lipsesc": [],
                 "economie": "0.00"}
     se = [{"cod": m["cod"], "nume": m["nume"], "suma": m["suma"], "sens": m["sens"]} for m in r["masuri"] if m["stare"] == SE_APLICA]
     lips = [{"cod": m["cod"], "nume": m["nume"], "stare": m["stare"]} for m in r["masuri"] if m["stare"] in (LIPSESC, LIPSESC_TEMEI)]

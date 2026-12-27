@@ -1852,12 +1852,18 @@ def bon_aproba(tenant_id, bon_id, b, ctx):
         stare, avertisment = "da", None
         if b.tva:
             with conn.cursor() as cur:
-                rc = repo_casa.cui_cumparator_bon(cur, schema, bon_id)
-                rf = repo_firma_profil.cui_firma(cur, schema)
-            cui_bon, cui_f = (rc[0] if rc else None), (rf[0] if rf else None)
-            stare, motiv = _btd.verdict(cui_bon, cui_f, b.total, _btd.curs_euro(conn, b.data))
-            if stare != "da":
-                avertisment = _btd.text(motiv, cui_bon, cui_f)
+                platitor = (repo_firma_profil.platitor_tva(cur, schema, str(b.data)) or (True,))[0]
+                if platitor:
+                    rc = repo_casa.cui_cumparator_bon(cur, schema, bon_id)
+                    rf = repo_firma_profil.cui_firma(cur, schema)
+            if not platitor:
+                stare = "nu"
+                avertisment = "Firma nu este plătitoare de TVA la data bonului. TVA intră în cheltuială."
+            else:
+                cui_bon, cui_f = (rc[0] if rc else None), (rf[0] if rf else None)
+                stare, motiv = _btd.verdict(cui_bon, cui_f, b.total, _btd.curs_euro(conn, b.data))
+                if stare != "da":
+                    avertisment = _btd.text(motiv, cui_bon, cui_f)
         tva_dedus = b.tva if (b.tva and stare != "nu") else 0
         # valorile articolelor sunt cu TVA inclus; scad TVA proportional (numai TVA dedus)
         factor = (b.total - tva_dedus) / b.total if b.total else 1
@@ -5728,7 +5734,7 @@ def achizitie_ic(tenant_id, corp, ctx):
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
         tip = "servicii intracomunitare primite (art. 278 alin. (2))" if corp.get("tip") == "servicii"               else "achiziție intracomunitară de bunuri (art. 268)"
         with conn.cursor() as _curp:
-            _benef_platitor = bool((repo_firma_profil.platitor_tva(_curp, schema) or [True])[0])
+            _benef_platitor = bool((repo_firma_profil.platitor_tva(_curp, schema, _data_exig.isoformat()) or [True])[0])
         _linii_ti, _ment_ti = _ic.note_taxare_inversa(cont, val, tva, _benef_platitor)
         descr = (corp.get("descriere") or "AIC") + f" - {tip}, {_ment_ti}"
         from core import mf_din_factura as _mfd   # [AC1001.1] fișa mijlocului fix, cerută înaintea scrierii
@@ -6140,7 +6146,7 @@ def import_extracomunitar(tenant_id, corp, ctx):
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
         _uc_comun._cere_luna_deschisa(conn, schema, corp.get("data"))
         with conn.cursor() as cur:
-            rand = repo_firma_profil.platitor_tva_2(cur, schema)
+            rand = repo_firma_profil.platitor_tva(cur, schema, corp.get("data"))
             platitor = bool(rand[0]) if rand else True
         try:
             # [lotul 5] `procent_taxa_vamala=500` trecea: taxa vamala 5.000 la o valoare
@@ -6622,11 +6628,13 @@ def achizitie_necorporala(tenant_id, corp, ctx):
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(str(e) or "valoare invalidă")
         with conn.cursor() as cur:
+            platitor = (repo_firma_profil.platitor_tva(cur, schema, corp["data"]) or (True,))[0]
+            cost = val if platitor else val + tva
             # [lotul 10, C73] fără cod scris (ecranul n-are câmpul), codul de inventar e primul liber („NEC-LIC”, „NEC-LIC-2”, …):
             # înainte, a doua licență primea același cod și scrierea cădea cu 500; un cod scris de om și deja folosit -> refuz numit
             try:
                 mfid = repo_mijloace_fixe.adauga(cur, schema, corp.get("cod") or repo_mijloace_fixe.cod_liber(cur, schema, f"NEC-{tip[:3].upper()}"),
-                                                 corp["denumire"][:200], cont_imo, cont_am, val, int(dnf), corp["data"])[0]
+                                                 corp["denumire"][:200], cont_imo, cont_am, cost, int(dnf), corp["data"])[0]
             except _chei.CheieDublata as e:
                 raise _erori.DateInvalide(e.detaliu())
             tranzactie.fixeaza_schema(cur, schema)   # creeaza_factura foloseste INSERT necalificat
@@ -6647,13 +6655,14 @@ def achizitie_necorporala(tenant_id, corp, ctx):
             # [lotul 10, deficiența 428] firma în sistemul TVA la încasare la data facturii: deducerea e amânată până la plată (CF art.297
             # alin.(3)) -> TVA pe 4428, mutat pe 4426 la plată (`tva_incasare.linii_la_incasare`); altfel 4426, ca până acum
             from core import tva_incasare as _tvi
-            _cont_tva = "4428" if _tvi.regim(cur, schema, fid) == _tvi.REGIM_INCASARE else "4426"
             # [lotul 13, 519 / 522] activul intră în registru la VALIDAREA notei (`mf_note`, intrare); rândul activului poartă activul
             from core import mf_note as _mfn
             repo_mijloace_fixe.in_asteptarea_validarii(cur, schema, mfid)
             _mfn.leaga(cur, schema, mfid, iid, "intrare")
-            _mfn.adauga_linie(cur, schema, iid, cont_imo, "404", val, mfid)
-            repo_contabilitate.adauga_linie(cur, schema, iid, _cont_tva, "404", tva)
+            _mfn.adauga_linie(cur, schema, iid, cont_imo, "404", cost, mfid)
+            if platitor and tva:
+                _cont_tva = "4428" if _tvi.regim(cur, schema, fid) == _tvi.REGIM_INCASARE else "4426"
+                repo_contabilitate.adauga_linie(cur, schema, iid, _cont_tva, "404", tva)
         conn.commit()
     return _uc_comun.cu_eticheta(schema, {"inregistrare_id": iid, "factura_id": fid, "mijloc_fix_id": mfid, "dnf_luni": int(dnf),
             "conturi": [cont_imo, cont_am]})
@@ -7184,17 +7193,19 @@ def nota_obiect_inventar(tenant_id, corp, ctx):
             if op == "achizitie":
                 ref = _date.fromisoformat(corp["data"])
                 furn = _partener_din_corp(corp.get("furnizor_cui"), corp.get("furnizor_nume"), "furnizor", "furnizorul")
-                if not _oi.e_obiect_inventar(corp["valoare"], ref,
+                r = _oi.nota_achizitie(corp["valoare"], _common.cota_ceruta(corp))
+                with conn.cursor() as cur:   # [17.5-Z24, AC1026] la neplătitor TVA-ul intră în costul obiectului (CF art.310), deci și în pragul lui
+                    r = dict(r, linii=_tva_nerecuperabila(cur, schema, corp["data"], r["linii"]))
+                if not _oi.e_obiect_inventar(r["linii"][0][2], ref,
                                              _uc_comun.bifa(corp, "durata_sub_1_an", False)):
                     # [17.5-G1, AC717] refuzul numește destinația: achiziția unui mijloc fix intră prin Facturi primite, pe linia contului 20x / 21x
                     raise _erori.DateInvalide({"mesaj": "Verifică valoarea bunului.", "erori_campuri": [{"camp": "op-valoare", "mesaj": f"Valoarea atinge sau depășește pragul pentru mijloc fix, de "
                                      f"{bani(_oi.prag_mf(ref), 'lei')} (OUG 8/2026), iar durata de folosință e de peste un an: "
                                      "bunul e mijloc fix, nu obiect de inventar. Înregistrează achiziția în Facturi primite, pe linia "
                                      "facturii cu contul de imobilizare (20x / 21x)."}]})
-                r = _oi.nota_achizitie(corp["valoare"], _common.cota_ceruta(corp))
                 with conn.cursor() as cur:
                     fact_exist = _factura_primita_existenta(cur, schema, furn[0], corp["numar"])
-                d0 = "Achiziție obiect de inventar %s 303+4426=401" % corp["denumire"]
+                d0 = "Achiziție obiect de inventar %s %s=401" % (corp["denumire"], "+".join(x[0] for x in r["linii"]))
             elif op == "dare_folosinta":
                 with conn.cursor() as cur:
                     obiect = _obiect(cur, schema, corp["obiect_id"], "magazie")
@@ -8290,8 +8301,7 @@ def nota_decont_deplasare(tenant_id, corp, ctx):
                             cote[k] = _common.cota_ceruta({"cota": corp.get(k), "data": corp.get("data")})
                 er.refuza()
                 with conn.cursor() as cur:   # [17.5-Q8, FINAL.10b] firma neplătitoare de TVA: TVA-ul cheltuielilor intră în cheltuială
-                    cur.execute('SELECT platitor_tva FROM "%s".firma_profil LIMIT 1' % str(schema).strip('"'))
-                    _pr = cur.fetchone()
+                    _pr = repo_firma_profil.platitor_tva(cur, schema, data.isoformat())
                 r = _dp.nota_decont(corp.get("avans") or 0, corp.get("diurna") or 0, corp.get("transport") or 0, corp.get("cazare") or 0,
                                     cote.get("cota_transport"), cote.get("cota_cazare"), corp.get("sursa"),
                                     platitor_tva=(False if _pr and _pr[0] is False else True))
@@ -8414,6 +8424,14 @@ def nota_sgr(tenant_id, corp, ctx):
     return _uc_comun.cu_eticheta(schema, {"inregistrare_id": iid, "linii": [[a, b, str(c)] for a, b, c in r["linii"]]})
 
 
+def _linii_ajustare_tva(cur, schema, zi, linii):
+    """[17.5-Z24, AC1026] Ajustarea 635 = 4426 privește taxa DEDUSĂ (CF art. 304 alin. (1)). La firma neplătitoare TVA-ul e în costul bunului
+    (CF art. 297), deci lipsa se scrie numai pe cost; bunurile dintr-un regim anterior de plătitor s-au ajustat la anularea înregistrării."""
+    if any(c == "4426" for _d1, c, *_r in linii) and not (repo_firma_profil.platitor_tva(cur, schema, zi) or (True,))[0]:
+        return [x for x in linii if x[1] != "4426"]
+    return linii
+
+
 def nota_perisabilitati(tenant_id, corp, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/nota-perisabilitati`; docstringul ei a ramas in stratul HTTP."""
     from core import perisabilitati as _pe
@@ -8434,6 +8452,9 @@ def nota_perisabilitati(tenant_id, corp, ctx):
                  f"Perisabilități: limita {bani(r['limita'], 'lei')}, deductibil {bani(r['deductibil'], 'lei')}, "
                  f"nedeductibil {bani(r['nedeductibil'], 'lei')} (PV inventariere)")[:200]   # [lotul 10, 430e, clasa] sume cu bani()
         with conn.cursor() as cur:
+            linii = _linii_ajustare_tva(cur, schema, corp["data"], r["linii"])
+            if len(linii) != len(r["linii"]):
+                r = dict(r, linii=linii, ajustare_tva=Decimal("0.00"))
             iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr + " - HG 831/2004")[0]
             for dd, cc, ss in r["linii"]:
                 repo_contabilitate.adauga_linie(cur, schema, iid, dd, cc, ss)
@@ -8726,6 +8747,8 @@ def nota_inventariere(tenant_id, corp, ctx):
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
         descr = (corp.get("descriere") or d0) + " - OMFP 2861/2009"
         with conn.cursor() as cur:
+            if op == "minus":
+                r["linii"] = _linii_ajustare_tva(cur, schema, corp["data"], r["linii"])
             iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr[:200], tip_doc)[0]
             mf_nou_id = None
             if op == "plus_mf":
@@ -8789,6 +8812,23 @@ def _partaj_lichidare(conn, schema, data):
     if _incomplete:
         raise _erori.DateInvalide(_uc_comun.refuz_spre_ecran(_incomplete, None, "date_firma", "Codul fiscal art. 97 alin. (5)",
                                                              tip="partajul lichidării"))
+    # [17.5-Z24, AC426.2] creditorii înaintea asociaților (Legea 31/1990 art. 256 alin. (1)); un partaj aflat în ciornă nu se scrie a doua oară
+    from core import bilant as _bil
+    try:
+        _f10 = _bil.f10_din_balanta(sold, rotunjit=False)
+    except ValueError as exc:
+        raise _erori.DateInvalide(str(exc)) from exc
+    datorii = _D(str(_f10.get(13, 0))) + _D(str(_f10.get(16, 0)))
+    # Discountul neamortizat (169) reduce valoarea în bilanț, nu stinge creditorii.
+    datorii += sum((d - c for k, (d, c) in sold.items() if str(k).startswith("169") and d > c), _D("0"))
+    if datorii > 0:
+        raise _erori.DateInvalide("Firma are la %s datorii neachitate de %s. Partajul se face după plata creditorilor (Legea 31/1990 art. 256 "
+                                  "alin. (1)). Înregistrează plățile, validează notele lor, apoi generează partajul." % (data_ro(data), bani(datorii, "lei")))
+    with conn.cursor() as cur:
+        ciorna = repo_contabilitate.partaj_in_ciorna(cur, schema)
+    if ciorna:
+        raise _erori.DateInvalide("Există deja o notă de partaj în ciornă, din %s. Valideaz-o sau șterge-o din Registrul jurnal, apoi generează alta."
+                                  % data_ro(ciorna))
     cota_impozit = _li._cota_lichidare(data)
     linii, pe_asociat = [], []
     tot = {"capital": _D("0"), "castig": _D("0"), "impozit": _D("0"), "net": _D("0")}
@@ -9015,7 +9055,7 @@ def client_acces_creeaza(tenant_id, date, ctx):
     # [R73] ALERTA: linkul e singura usa a clientului in portal (ca linkul de logare)
     # [lotul 13, 560 / 268] invitația e tranzacțională: pe Postmark (fără „Dezabonează-te”), Brevo rămâne rezervă (`observare`)
     _obs.trimite_email_html_sau_semnaleaza("email acces portal", email, "Acces portal iConta.eu — " + d.get("nume", ""), html,
-                                           alerta=True)
+                                           alerta=True, fara_urmarire=True)
     return {"ok": True, "user_id": uid}
 
 

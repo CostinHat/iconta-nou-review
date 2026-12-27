@@ -1068,8 +1068,8 @@ def detalii_factura(conn, factura_id):
             f["iesiri_marfa_portal"] = _rf.numar_iesiri_factura(cur, factura_id)
         f["motiv_legatura_stergere"] = _motiv_legatura_la_stergere(cur, factura_id)
         if f["directie"] == "primita" and not f["motiv_legatura_stergere"]:
-            cur.execute("SELECT EXISTS (SELECT 1 FROM efactura_primite WHERE factura_id=f.id) AS spv, "
-                        "NULLIF(f.xml, '') IS NOT NULL AS importata FROM facturi f WHERE f.id=%s", (factura_id,))
+            cur.execute("SELECT EXISTS (SELECT 1 FROM efactura_primite WHERE factura_id=f.id AND tip IS DISTINCT FROM 'MANUAL') AS spv, "   # [17.5-Z24, AC913.1]
+                        "(NULLIF(f.xml, '') IS NOT NULL OR EXISTS (SELECT 1 FROM efactura_primite WHERE factura_id=f.id)) AS importata FROM facturi f WHERE f.id=%s", (factura_id,))
             sursa = cur.fetchone()
             if sursa["spv"]:
                 f["motiv_legatura_stergere"] = "Factura primită din SPV se păstrează împreună cu mesajul ANAF."
@@ -1239,6 +1239,8 @@ def sterge_factura(conn, factura_id):
             "Factura are o trimitere în e-Factura (stare „%s”) și nu se mai șterge: istoricul trimiterii către ANAF se "
             "păstrează. Corecția se face prin storno — un al doilea document." % trim["stare"],
             detalii={"efactura_trimitere_id": trim["id"], "stare": trim["stare"], "iesire": "storno"})
+    if prim and str(prim["id_mesaj_anaf"] or "").startswith("manual-"):   # [17.5-Z24, AC913.1] importat de mână, fără mesaj ANAF
+        raise _cf.RefuzContare("IMPORT_XML", _MOTIV_IMPORT_XML)
     if prim:
         raise _cf.RefuzContare(
             "LEGATA_DE_SPV",

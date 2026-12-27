@@ -646,6 +646,7 @@ _MOTIV_642_PRECOMPLETARE = ("Lotul 12, deficiența 642 (clasa): precompletarea A
                             "căderea consemnată; fără el, o eroare de bază strica tranzacția creării, iar `commit`-ul o anula tăcut. Gardul: "
                             "core/test_lot12_form2_register.py")
 APELURI_INLOCUITE = {
+    ("import_extracomunitar", "platitor_tva_2"): ("platitor_tva", "17.5-Z24, AC1026: regimul de TVA se citește la data importului (vectorul fiscal), nu din valoarea de azi a profilului"),
     # [17.5-J2, J2-R1] primul `dict(r)` al vechiului corp (pe rândurile `articole_cu_cont`) e înlocuit de `reconciliere`: articolele vin dintr-un cursor `RealDictCursor`, deja dicționare
     ("verificare_stocuri", "dict"): ("reconciliere", "[17.5-J2, J2-R1; 17.5-X, F089] vechiul `dict(r)` pe rândurile articolelor cu cont de stoc (`repo_stocuri.articole_cu_cont`) a plecat odată cu "
                                      "acea citire: `stocuri_cv_api.reconciliere` ia articolele prin `articole`, cu `RealDictCursor`, deci rândurile sunt deja dicționare; al doilea `dict(r)`, "

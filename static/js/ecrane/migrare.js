@@ -101,7 +101,7 @@ async function _existaPas(corp, firma, strat, nav = null) {
           an = z.getFullYear(); luna = z.getMonth() + 1;
         }
       } catch { /* fără dată citită: luna de lucru */ }
-      const { deschideBalanta } = await import("./firme.js?v=76924b7cb6");
+      const { deschideBalanta } = await import("./firme.js?v=ec67f58bde");
       await deschideBalanta(nav, firma.tenant_id, an, luna);
     });
     el.append(" ", b);
@@ -630,7 +630,7 @@ function pasRezultate(corp, nav, rezultate, ignorate) {
     const sub = r.cui_invalid ? esc(r.motiv)
       : r.deja_in_portofoliu ? `CUI ${esc(r.cui)} · e deja în portofoliu${r.nume_in_portofoliu ? " ca „" + esc(r.nume_in_portofoliu) + "”" : ""} — nu se importă a doua oară`
       : r.gasit ? ("CUI " + esc(r.cui) + " · " + (r.platitor_tva ? "plătitor TVA" : "neplătitor TVA"))
-      : "CUI-ul nu a putut fi confirmat la ANAF. Verifică numărul și reîncearcă verificarea pentru a putea bifa firma.";
+      : "CUI-ul nu a putut fi confirmat la ANAF. Verifică numărul; dacă e corect, cere verificarea din nou. <button type=\"button\" class=\"btn-link\" data-mig-reia>Reîncearcă</button>";
     const stare = r.cui_invalid ? ["mig-nok", "CUI greșit"] : r.deja_in_portofoliu ? ["mig-gri", "deja în portofoliu"]
       : r.gasit ? ["mig-ok", "găsită"] : ["mig-nok", "negăsită"];
     rand.innerHTML = `
@@ -643,6 +643,17 @@ function pasRezultate(corp, nav, rezultate, ignorate) {
     `;
     lista.appendChild(rand);
   });
+
+  // [17.5-Z24, AC800.1] CUI-ul neconfirmat se verifică din nou de pe rândul lui; celelalte rezultate rămân
+  lista.querySelectorAll("[data-mig-reia]").forEach((b) => b.addEventListener("click", async (ev) => {
+    ev.preventDefault();
+    const i = [...lista.children].indexOf(b.closest(".mig-rand"));
+    b.disabled = true;
+    try {
+      const nou = (((await api.post("/migrare/valideaza", { cui_uri: [rezultate[i].cui] })) || {}).rezultate || [])[0];
+      if (corp.contains(b)) pasRezultate(corp, nav, rezultate.map((r, k) => (k === i && nou ? nou : r)), ignorate);
+    } catch (e) { b.disabled = false; arataMesaj(corp.querySelector("#mig-eroare"), (e && e.mesaj) || "ANAF nu a răspuns. Încearcă din nou.", "eroare"); }
+  }));
 
   function actButon() {
     const n = lista.querySelectorAll('input[type=checkbox]:checked').length;
@@ -958,7 +969,7 @@ async function formularVectorFirma(corp, nav, f) {
     try {
       const r = await api.post("/migrare/valideaza", { cui_uri: [f.cui] });  // [p85_fix]
       const z = (r && r.rezultate && r.rezultate[0]) || null;
-      if (z && typeof z.platitor_tva === "boolean") tvaInit = z.platitor_tva;   // [17.5-K57, AC800] un răspuns lipsă nu devine „Nu”
+      if (z && z.gasit && typeof z.platitor_tva === "boolean") tvaInit = z.platitor_tva;   // [17.5-K57, AC800] un răspuns lipsă nu devine „Nu”
     } catch {}
   }
   const regim = f.regim_fiscal;   // fara fallback tacit; null la vector necompletat

@@ -189,7 +189,7 @@ def _in_cutia_de_test(director, catre, subiect, html, antete):
 
 # [p30_email_generic]
 def trimite_email_html(catre, subiect, html, attachments=None, reply_to=None,
-                       expeditor_nume="iConta.eu", informativ=False, intern=False, cerere=None):
+                       expeditor_nume="iConta.eu", informativ=False, intern=False, cerere=None, fara_urmarire=False):
     """Email HTML catre un destinatar arbitrar (nu doar alerta interna).
     Refoloseste cheia Brevo + sender-ul (env, citit la apel). Intoarce True/False.
 
@@ -244,7 +244,7 @@ def trimite_email_html(catre, subiect, html, attachments=None, reply_to=None,
     if not informativ:
         from core import livrare_email
         try:
-            return livrare_email.trimite(corp,cerere)
+            return livrare_email.trimite(corp, cerere, **({"fara_urmarire": True} if fara_urmarire else {}))
         except Exception as exc:
             livrare_email.semnal("Urmărire întreruptă — " + type(exc).__name__)
             return False

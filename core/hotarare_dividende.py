@@ -287,7 +287,7 @@ def rezumat_cabinet(cur, schema, azi):
         out["motiv"] = "Completează forma juridică în Date firmă."
         return out
     if forma_juridica(profil) not in FORME_V1:
-        out["motiv"] = "forma juridică în afara v1 (numai SRL)"
+        out["motiv"] = "hotărârea se generează numai pentru SRL"
         return out
     disp = profit_disponibil(cur, schema, azi)
     if disp is None:

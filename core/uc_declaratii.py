@@ -571,6 +571,9 @@ def d406_active_anual(tenant_id, corp, ctx):
             randuri = _rmf.active_pentru_d406(cur, schema, an)
             cols = [d[0] for d in cur.description]
             lista = [dict(zip(cols, r)) for r in randuri]
+    if not lista:   # [17.5-Z24, AC1028] fără active nu se face un fișier pe care validatorul ANAF îl respinge
+        raise _erori.DateInvalide("Firma nu are niciun mijloc fix în registru pentru %d, deci nu e nimic de raportat în D406 Active. Dacă are, "
+                                  "înregistrează-le întâi în registrul mijloacelor fixe." % an)
     try:
         xml = _da.xml_d406_anual_active(prof, lista, an)
     except ValueError as e:

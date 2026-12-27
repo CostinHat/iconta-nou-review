@@ -467,3 +467,14 @@ def ciorne_in_perioada(cur, schema, an, luna, limita=20):
                 WHERE status='ciorna' AND data >= %s AND data < %s ORDER BY data, id LIMIT %s""",
                 (_d(an, luna, 1), _d(an + (luna == 12), (luna % 12) + 1, 1), int(limita)))
     return cur.fetchall()
+
+
+def partaj_in_ciorna(cur, schema):
+    """[17.5-Z24, AC426.2] Data notei de partaj al lichidării aflate în ciornă (capital, rezerve sau profit trecute pe asociați, 456, din Operațiuni), sau None."""
+    cur.execute(f"""SELECT i.data FROM {schema}.inregistrari i JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
+                    WHERE i.status = 'ciorna' AND i.sursa = 'operatiuni' AND l.cont_credit LIKE '456%%'
+                      AND (l.cont_debit LIKE '1012%%' OR l.cont_debit LIKE '106%%'
+                           OR l.cont_debit LIKE '117%%' OR l.cont_debit LIKE '121%%')
+                    ORDER BY i.id LIMIT 1""")
+    r = cur.fetchone()
+    return r[0] if r else None

@@ -177,6 +177,9 @@ EXCEPTII = {
     # [17.5-Z20, AC1002] emiterea din portal pe rutele clientului, în locul celor de cabinet refuzate cu 403
     "POST /portal/{tenant_id}/facturi/cota-linie": "AC1002", "POST /portal/{tenant_id}/facturi/previzualizare-lei": "AC1002",
     "POST /portal/{tenant_id}/facturi/emite": "AC1002",
+    "GET /portal/{tenant_id}/ciorne-formular/factura": "AC1002.1",
+    "PUT /portal/{tenant_id}/ciorne-formular/factura": "AC1002.1",
+    "DELETE /portal/{tenant_id}/ciorne-formular/factura": "AC1002.1",
     # [17.5-Z5, AC928 / AC912] raportul consumului AI și completarea partenerului din evidența firmei
     "GET /consum-ai": "AC928", "GET /tenants/{tenant_id}/partener-din-evidenta": "AC912",
     # [17.5-Z21, AC864.1] contul de consum al articolului existent, ales de contabil

@@ -1,4 +1,4 @@
-import { butonConsumAI } from "./consum_ai.js?v=4ba68f991a";
+import { butonConsumAI } from "./consum_ai.js?v=2bf9dce979";
 // cabinet.js — desktopul cabinetului (admin_firma / superadmin).
 // Banda de salut cu „Recomandă” și „Suport” (salut.js, aceeași la asistent) + cardurile pastel, fiecare cu sinteza lui.
 // Click pe card -> deschide fereastra/funcția corespunzătoare.
@@ -7,11 +7,11 @@ import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=5f072d24c2";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme } from "./firme.js?v=76924b7cb6";
+import { randeazaListaFirme } from "./firme.js?v=ec67f58bde";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=8db96689af";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=53b56c2b3b";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
 import { tabelDS } from "../ds_piese.js?v=4a0c9a5450";   // [17.5-F6] lista firmelor fiecărui card de consultanță
-import { randeazaMigrare } from "./migrare.js?v=bc177fff49";
+import { randeazaMigrare } from "./migrare.js?v=d8dfb0fc78";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
 import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=92d4772081"; // [p17_activitate]
 import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=8a2920ada1";   // [17.5-L2, J1] jurnalul acțiunilor
@@ -145,10 +145,10 @@ async function randeazaSintezaAzi(corp, nav) {  // [p74_brief_modal] Sinteza ca 
       <span class="sa-desc">${eticheta}</span>`);
   }
   const cifre = [
-    cifra(t.create || 0, dupaNumar(t.create || 0, "preg\u0103tit\u0103", "preg\u0103tite"), "activitate"),
-    cifra(t.aprobate || 0, dupaNumar(t.aprobate || 0, "validat\u0103", "validate"), "activitate", (t.aprobate ? "var(--verde)" : null)),
-    cifra(t.respinse || 0, dupaNumar(t.respinse || 0, "respins\u0103", "respinse"), "tipare", (t.respinse ? "var(--rosu)" : null)),
-    cifra(t.depuse || 0, dupaNumar(t.depuse || 0, "depus\u0103", "depuse"), "activitate", (t.depuse ? "var(--verde)" : null)),
+    cifra(t.create || 0, dupaNumar(t.create || 0, "declarație pregătită", "declarații pregătite"), "activitate"),
+    cifra(t.aprobate || 0, dupaNumar(t.aprobate || 0, "declarație validată", "declarații validate"), "activitate", (t.aprobate ? "var(--verde)" : null)),
+    cifra(t.respinse || 0, dupaNumar(t.respinse || 0, "declarație respinsă", "declarații respinse"), "tipare", (t.respinse ? "var(--rosu)" : null)),
+    cifra(t.depuse || 0, dupaNumar(t.depuse || 0, "declarație depusă", "declarații depuse"), "activitate", (t.depuse ? "var(--verde)" : null)),
     cifra(deValidat || 0, "de validat", "validat", (deValidat ? "var(--galben-text)" : null)),
     cifra(rap.necitite || 0, dupaNumar(rap.necitite || 0, "sesizare nou\u0103", "sesiz\u0103ri noi"), "raport", (rap.necitite ? "var(--rosu)" : null)),
   ].join("");
@@ -159,7 +159,7 @@ async function randeazaSintezaAzi(corp, nav) {  // [p74_brief_modal] Sinteza ca 
     asist = pa.map((a) => `
       <button class="sa-asist sa-clic" data-ecran="capacitate">
         <span class="sa-asist-nume">${esc(a.nume)}</span>
-        <span class="sa-asist-cifre">${cate(a.create_ || 0, "pregătită", "pregătite")}${a.respinse ? " · " + cate(a.respinse, "respinsă", "respinse") : ""}</span>
+        <span class="sa-asist-cifre">${cate(a.create_ || 0, "declarație pregătită", "declarații pregătite")}${a.respinse ? " · " + cate(a.respinse, "respinsă", "respinse") : ""}</span>
       </button>`).join("");
   } else {
     asist = `<p class="stare-goala--inline">Niciun asistent n-a produs încă azi.</p>`;
@@ -316,6 +316,7 @@ function desenazaSectiuneaConsultanta(grila, nav) {
   const sec = document.createElement("section");
   sec.className = "firme-grup cab-consultanta";
   sec.hidden = true;
+  sec._gata = new Promise((gata) => { sec._anunta = gata; });
   sec.setAttribute("aria-labelledby", "fg-consultanta");
   sec.innerHTML = `<h3 class="pf-subtitlu ds-grup-titlu" id="fg-consultanta"><button type="button" class="firme-grup-btn" aria-expanded="${_consultantaDeschis}" aria-controls="fgc-consultanta"><svg class="firme-grup-sageata" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg><span class="cab-consultanta-titlu">Consultanță</span></button></h3><div class="cab-grila" id="fgc-consultanta"${_consultantaDeschis ? "" : " hidden"}></div>`;
   const btn = sec.querySelector(".firme-grup-btn");
@@ -332,7 +333,11 @@ function desenazaSectiuneaConsultanta(grila, nav) {
     card.style.background = c.bg;
     card.style.color = c.fg;
     card.innerHTML = `<div class="cab-card-cap">${svg(c.icon, c.fg)}<span class="cab-card-titlu">${c.titlu}</span></div><div class="cab-card-sinteza" data-cheie="${c.cheie}">se încarcă…</div>`;
-    card.addEventListener("click", () => nav.deschide(c.titlu, (corp) => randeazaListaConsultanta(corp, nav, c.cheie, sec._date.carduri[c.cheie]), { nivel: "cabinet", lat: "tabel" }));
+    card.addEventListener("click", () => nav.deschide(c.titlu, async (corp) => {   // [17.5-Z24, AC1025] fereastra restaurată se deschide înaintea rezumatelor: le așteaptă
+      if (!sec._date) { corp.innerHTML = `<p class="ecran-nota">Se încarcă…</p>`; await sec._gata; }
+      if (!sec._date) { corp.innerHTML = `<p class="ecran-nota">Lista nu s-a putut citi. Încearcă din nou.</p>`; return; }
+      randeazaListaConsultanta(corp, nav, c.cheie, sec._date.carduri[c.cheie]);
+    }, { nivel: "cabinet", lat: "tabel" }));
     zona.appendChild(card);
   });
   grila.appendChild(sec);   // ultimul copil al grilei principale, după secțiunea șefului
@@ -345,9 +350,10 @@ async function actualizeazaConsultanta(grila) {
   try {
     r = await api.get("/cabinet/consultanta");
   } catch { r = null; }
-  if (!sec.isConnected) return;
-  if (!r || !r.firme_accesibile) { sec.remove(); return; }   // fără nicio firmă accesibilă secțiunea nu se desenează
+  if (!sec.isConnected) { sec._anunta(); return; }
+  if (!r || !r.firme_accesibile) { sec.remove(); sec._anunta(); return; }   // fără nicio firmă accesibilă secțiunea nu se desenează
   sec._date = r;
+  sec._anunta();
   sec.querySelector(".cab-consultanta-titlu").textContent = _titluConsultanta(r);
   CARDURI_CONSULTANTA.forEach((c) => {
     sec.querySelector(`[data-cheie="${c.cheie}"]`).innerHTML = _sintezaConsultanta(c.cheie, r.carduri[c.cheie]);

@@ -68,6 +68,10 @@ def emite(nume, corp, *, intern=False):
     identificator = raspuns.get("messageId" if nume==PRINCIPAL else "id") if isinstance(raspuns,dict) else None
     if status in (200,201) and isinstance(identificator,str) and identificator.strip():
         return "acceptat", identificator
+    # [17.5-Z24, AC1024] 504 = răspunsul s-a pierdut pe drum, mesajul poate fi acceptat (ca la expirarea cererii, -1). 502 = serviciul nu
+    # răspunde: rezerva preia, altfel o pană a unui furnizor ar opri și linkurile de acces.
+    if status == 504:
+        return "incert", None
     if status in (0,401,402,403,429) or status >= 500:
         return "refuz_furnizor", None
     if status < 0 or 200 <= status < 300:
@@ -166,7 +170,11 @@ def noteaza(ident,nume,stare,ref):
             raise RuntimeError("Livrare fără rând de urmărire")
 
 
-def trimite(corp, cerere=None):
+def trimite(corp, cerere=None, fara_urmarire=False):
+    """[17.5-Z24, AC1024] `fara_urmarire`: mesajul poartă un link de acces. Brevo rescrie linkurile prin adresa lui de urmărire și nu oprește
+    asta pe mesaj, deci întâi Resend; Brevo rămâne rezerva, ca omul să nu piardă accesul."""
+    if fara_urmarire and cheie(REZERVA):
+        return _trimite_acces(corp, cerere)
     ident = inscrie(corp,cerere)
     if ident is None:
         # Aceeași cerere urmărește prima livrare; poate să fie încă în lucru sau refuzată.
@@ -189,6 +197,27 @@ def trimite(corp, cerere=None):
         semnal("Tranzacțional principal — "+stare)
     noteaza(ident,nume,stare,ref)
     return stare=="acceptat"
+
+
+def _trimite_acces(corp, cerere):
+    ident = inscrie(corp, cerere)
+    if ident is None:
+        with db.get_conn() as conn, conn.cursor() as cur:
+            cur.execute("SELECT stare FROM public.livrari_tranzactionale WHERE cerere=%s", (cerere,))
+            rand = cur.fetchone()
+            return bool(rand and rand[0] in ("acceptat", "livrat"))
+    nume = REZERVA
+    stare, ref = emite(nume, corp)
+    if stare == "refuz_furnizor":
+        semnal("Tranzacțional rezervă — refuz_furnizor")
+        nume = PRINCIPAL
+        stare, ref = emite(nume, corp)
+        if stare in ("refuz_furnizor", "incert"):
+            incident()
+    elif stare != "acceptat":
+        semnal("Tranzacțional rezervă — " + stare)
+    noteaza(ident, nume, stare, ref)
+    return stare == "acceptat"
 
 
 def verdict(nume,ref):

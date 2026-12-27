@@ -78,6 +78,6 @@ def test_niciun_apel_nu_alege_furnizorul_si_emailurile_contului_exista():
     apeluri = _apeluri()
     assert len(apeluri) >= 20, len(apeluri)
     folosite = {k for a in apeluri for k in a[2]}
-    assert folosite <= {"alerta", "informativ", "attachments", "reply_to", "expeditor_nume", "intern", "cerere"}, sorted(folosite)
+    assert folosite <= {"alerta", "informativ", "attachments", "reply_to", "expeditor_nume", "intern", "cerere", "fara_urmarire"}, sorted(folosite)
     assert list(inspect.signature(O.trimite_email_html).parameters) == [
-        "catre", "subiect", "html", "attachments", "reply_to", "expeditor_nume", "informativ", "intern", "cerere"]
+        "catre", "subiect", "html", "attachments", "reply_to", "expeditor_nume", "informativ", "intern", "cerere", "fara_urmarire"]

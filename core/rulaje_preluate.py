@@ -234,6 +234,15 @@ COD_VENITURI_VECHI = "D100_VENITURI_EVIDENTA_VECHE"
 LUNI_NUME = ("ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie")
 
 
+def _lunile(luni):
+    """[17.5-Z24, AC948.1] „luna iulie” / „lunile iulie, august”."""
+    return ("luna " if len(luni) == 1 else "lunile ") + ", ".join(LUNI_NUME[l - 1] for l in luni)
+
+
+def _veniturile(luni):
+    return ("veniturile lunii " if len(luni) == 1 else "veniturile lunilor ") + ", ".join(LUNI_NUME[l - 1] for l in luni)
+
+
 def venituri_din_evidenta_veche(lipsa, date, ce):
     """[17.5-Z21, AC948] Microîntreprinderea preluată în cursul trimestrului datorează D100 pe TOT trimestrul (CF art. 56 alin. (1)): veniturile
     lunilor dinaintea preluării se scriu de contabil, lună cu lună, din evidența veche, cu documentul din care sunt luate — un cumul importat nu
@@ -252,16 +261,16 @@ def venituri_din_evidenta_veche(lipsa, date, ce):
     d = date or {}
     if not d:
         raise refuz("%s cuprinde luni dinaintea preluării firmei în iConta.eu (soldurile de preluare la %s), iar impozitul se datorează pe tot "
-                    "trimestrul. Scrie mai jos veniturile lunilor %s din evidența veche și documentul din care le iei; veniturile de după "
-                    "preluare se iau din notele validate." % (ce, data_ro(lipsa["ref"]), ", ".join(LUNI_NUME[l - 1] for l in luni)))
+                    "trimestrul. Scrie mai jos %s din evidența veche și documentul din care le iei; veniturile de după "
+                    "preluare se iau din notele validate." % (ce, data_ro(lipsa["ref"]), _veniturile(luni)))
     if not isinstance(d, dict) or not isinstance(d.get("luni"), dict):
         raise refuz("%s: completează veniturile lună cu lună și documentul din evidența veche." % ce)
     document = d["document"].strip() if isinstance(d.get("document"), str) else ""
     sume = {str(k): v for k, v in d["luni"].items()}
     straine = sorted(k for k in sume if k not in {str(l) for l in luni})
     if straine:
-        raise refuz("%s: veniturile din evidența veche se scriu numai pentru lunile %s; ai trimis și luna %s." % (
-            ce, ", ".join(LUNI_NUME[l - 1] for l in luni), ", ".join(straine)))
+        raise refuz("%s: veniturile din evidența veche se scriu numai pentru %s; ai trimis și luna %s." % (
+            ce, _lunile(luni), ", ".join(straine)))
     out, lipsesc = [], []
     for l in luni:
         v = sume.get(str(l))

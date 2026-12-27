@@ -985,7 +985,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=76924b7cb6");
+      const { ecranJurnal } = await import("./firme.js?v=ec67f58bde");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -1058,7 +1058,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     };
     const btnSpre = corp.querySelector("#op-spre-emitere-buton");
     if (btnSpre) btnSpre.addEventListener("click", async () => {   // [C84] peste formular: „←” readuce operațiunea
-      const { randeazaEmitere } = await import("./emitere_ecran.js?v=d960c4cba9");
+      const { randeazaEmitere } = await import("./emitere_ecran.js?v=4382664cd1");
       nav.deschide("Emite factură", (c2) => randeazaEmitere(c2, nav, t.id, { inapoi: () => nav.inapoi() }));
     });
     opCurenta.campuri.filter((c) => c.tip === "select").forEach((c) =>
@@ -1139,7 +1139,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         zonaRefuz.innerHTML = "";
         zonaRefuz.appendChild(cardRezumat({ text: "Firma aplică TVA la încasare: factura furnizorului se înregistrează în Facturi primite.", ton: "eroare",
           detalii: r.refuz, actiune: { eticheta: "Deschide Facturi primite", laClic: async () => {
-            const { primiteSPV } = await import("./facturi_ecran.js?v=d3433aaac2");
+            const { primiteSPV } = await import("./facturi_ecran.js?v=0e2503a6dc");
             nav.deschide("Facturi primite", (c2) => primiteSPV(c2, nav, t.id, {}));
           } } }));
         inactiv(btn, "Nota nu se poate genera: factura se înregistrează în Facturi primite.");
@@ -1642,7 +1642,8 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           const s = r.situatie || {};
           dupaGenerare(zona, corp.querySelector("#op-trimite"), {
             titlu: r.etapa === "bilant" ? "Bilanț de lichidare" : "Începerea lichidării",
-            note: [], detalii: [r.data, r.document, r.inventar, r.evaluare,
+            note: [], detalii: [`Data: ${dataRo(r.data)}`, `Document: ${r.document}`, `Inventariere: ${r.inventar}`, `Evaluare: ${r.evaluare}`,   // [17.5-Z24, AC426.1]
+             
               ...(r.etapa === "bilant" ? [`Active: ${bani(s.active)} lei. Datorii: ${bani(s.datorii)} lei. Alte pasive: ${bani(s.alte_pasive)} lei. Activ net: ${bani(s.activ_net)} lei.`] : [])],
             reactiveazaLa: opCurenta.campuri.map((c) => corp.querySelector(`#op-${c.nume}`)) });
         } else if (faraNote(r)) {

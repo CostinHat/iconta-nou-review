@@ -45,7 +45,13 @@ def note(cur, schema, ids):
 
 def lista(cur, schema, ids):
     """„nr. crt. 5 din 12.03.2026, nr. crt. 6 din 12.03.2026” — mai multe note, în ordinea din Registrul jurnal."""
-    return ", ".join(e for _, e in note(cur, schema, ids)) or NOTA_INEXISTENTA
+    return ", ".join(_grupate([e for _, e in note(cur, schema, ids)])) or NOTA_INEXISTENTA
+
+
+def _grupate(etichete):
+    """PURĂ. [17.5-Z24, AC1029] ciornele n-au nr. crt., deci mai multe din aceeași zi au aceeași etichetă: se scrie o dată, cu numărul lor."""
+    from core.common import cate
+    return [e if n == 1 else "%s (%s)" % (e, cate(n, "notă", "note")) for e, n in ((e, etichete.count(e)) for e in dict.fromkeys(etichete))]
 
 
 def rip(cur, schema, oid):

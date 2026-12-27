@@ -39,7 +39,7 @@ export async function ecranMagazin(corp, nav, tenantId) {
   function randeazaConfig() {
     nav.setInapoi(randeazaPrincipal);
     corp.innerHTML = `
-      <h2 class="pf-titlu">Configurare magazin</h2>
+      <h2 class="pf-titlu">Configurare magazin ${semnAjutor("F102")}</h2>
       <div class="camp" style="margin-bottom:10px">
         <label for="wc-url" class="camp-eticheta">URL magazin</label>
         <input class="camp-input" id="wc-url" placeholder="https://magazin.ro" autocomplete="off" autofocus>

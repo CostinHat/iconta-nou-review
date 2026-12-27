@@ -272,7 +272,7 @@ def _trimite_confirmarea(email, nume_cabinet, tok):
             "<p>Dacă nu tu ai cerut contul, ignoră acest email — fără clic nu se creează nimic.</p>") % (
                 _esc(nume_cabinet), link, _esc(_cate(_il.VALABILITATE_ORE, "oră", "ore")))
     from core import inregistrare_libera as _il
-    return _obs.trimite_email_html_sau_semnaleaza("email confirmare inregistrare", email, "Confirmă contul iConta.eu", html, alerta=True, cerere=_il._hash(tok))
+    return _obs.trimite_email_html_sau_semnaleaza("email confirmare inregistrare", email, "Confirmă contul iConta.eu", html, alerta=True, fara_urmarire=True, cerere=_il._hash(tok))
 
 
 def inregistrari_neconfirmate(ctx):
@@ -482,7 +482,7 @@ def invitatie_creeaza(date, ctx):
             "text-decoration:none'>Creează contul</a></p><p>Contul se creează cu emailul <b>%s</b>. Invitația e valabilă %s "
             "și se folosește o singură dată.</p>") % (link, _esc(email), _esc(_cate(_inv.VALABILITATE_ZILE, "zi", "zile")))
     # superadminul vede pe ecran dacă a plecat (și primește linkul oricum) -> fără alertă
-    trimis = _obs.trimite_email_html_sau_semnaleaza("email invitatie cabinet", email, "Invitație iConta.eu", html)   # [lotul 13, 13.1 pct.1] tranzacțional: Postmark, rezerva Brevo
+    trimis = _obs.trimite_email_html_sau_semnaleaza("email invitatie cabinet", email, "Invitație iConta.eu", html, fara_urmarire=True)   # [lotul 13, 13.1 pct.1] tranzacțional: Postmark, rezerva Brevo
     return {"ok": True, "email": email, "link": link, "email_trimis": trimis, "valabila_zile": _inv.VALABILITATE_ZILE}
 
 

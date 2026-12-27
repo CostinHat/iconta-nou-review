@@ -1,4 +1,4 @@
-import { butonConsumAI } from "./consum_ai.js?v=4ba68f991a";
+import { butonConsumAI } from "./consum_ai.js?v=2bf9dce979";
 // admin.js — desktopul superadmin (Admin iConta).
 // Spatiu separat de cabinet: doar functiile de administrare iConta.
 // Acum: cardul Raportari (raspuns la sesizari). Extensibil (adaugi un dict in DEF).

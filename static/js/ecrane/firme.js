@@ -69,11 +69,11 @@ import { fluxConcediu, calculatorCM } from "./flux_concediu.js?v=95a67cc386";  /
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  /* [lotul 13, 655] suma scrisă de om, prin `numarRo` */
 import { MESAJ_NUMAR_RO } from "../api.js?v=4380f82fc7";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275, 289] */
-import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=d3433aaac2";   // [lotul 13, 543] seria chitanțelor pe loc
-import { cautaInLista } from "./emitere_ecran.js?v=d960c4cba9";   /* [lotul 12, 488] căutarea în listele lungi de articole */
+import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=0e2503a6dc";   // [lotul 13, 543] seria chitanțelor pe loc
+import { cautaInLista } from "./emitere_ecran.js?v=4382664cd1";   /* [lotul 12, 488] căutarea în listele lungi de articole */
 import { ecranRip, scrieSincron, cerereSincrona } from "./rip_ecran.js?v=4bbc70eb83";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza, legaturiNote } from "./coada_trimite.js?v=e98a682cd6";  /* [C11, 07.10.2026] bilanțul prin coadă */
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=8db96689af";
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=53b56c2b3b";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F5, funcția 502]
 import { ecranAudit } from "./audit_ecran.js?v=20a71c72ce";   // [17.5-Z14, AC378]
 import { listaRapoarteHtml, legaListaRapoarte } from "./rapoarte_firma.js?v=76e6470f33";   // [17.5-K62, AC609] «Rapoarte» din fereastra firmei
@@ -81,12 +81,12 @@ import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] �
 import { ecranBorderou } from "./borderou_ecran.js?v=49b400e0ca";   /* [lotul 11, 450 / pct.23] borderoul de achiziție, lângă NIR */
 import { ecranEtransport } from "./etransport_ecran.js?v=30e8ce6cad";
 import { cnpCorect } from "./tari_partener.js?v=e18eadcd15";   // [17.5-Z1] CNP-ul, regula unică
-import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=bc177fff49";  // [p96_import_firma] + [Q4] import in masa
+import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=d8dfb0fc78";  // [p96_import_firma] + [Q4] import in masa
 import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
 import { declaratiiPerFirma } from "./declaratii.js?v=10e429e11c";  // [decl_firma_v1]
 import { CULORI as CULORI_VERDICT, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=99bb618f90";  // renderer unic verdict control fiscal (DS cap.20)
 import { randeazaProduse } from "./produse_ecran.js?v=8923b7bde5";  // [produse_firma_v1]
-import { ecranMagazin } from "./woo_ecran.js?v=32953b7ad4";  // [wc_extras_v1]
+import { ecranMagazin } from "./woo_ecran.js?v=9e37cf972f";  // [wc_extras_v1]
 import { randeazaDateFirma } from "./date_firma.js?v=0e4ada9913";  // [date_firma_v1]
 import { ecranMijloace } from "./mijloace_ecran.js?v=8b9b2c9095";  // [ecran_mf_v1]
 import { ecranReevaluareValuta } from "./reevaluare_ecran.js?v=329618edb5";  // [lotul 10, 429]
@@ -1878,11 +1878,13 @@ function desfasurareBrut(s) {
 // o schimbare ulterioară a datelor de calcul apare ca diferență față de recalculul de acum, iar corecția — numai cu motiv scris — emite un
 // exemplar nou care îl referă pe cel inițial (primul rămâne neatins). Fereastra doar citește (`GET …/stat-plata/emis`); scriu numai „Emite
 // statul” și corecția. Contabilizarea notei de salarii („Contabilizează statul”) e alt act.
+// [17.5-Z24, AC911.1] netul de plată, ca în statul lunii: cu indemnizația CM, fără tichete (`total_disponibil` − `valoare_tichete`, amândouă în exemplar)
+const _netDePlata = (r) => (r.total_disponibil != null ? Number(r.total_disponibil) - Number(r.valoare_tichete || 0) : r.net);
 function sumeStatEmis(rand) {
-  return rand && rand.brut != null && rand.net != null ? `brut ${bani(rand.brut)} · net ${bani(rand.net)}` : "indisponibil";
+  return rand && rand.brut != null && rand.net != null ? `brut ${bani(rand.brut)} · net de plată ${bani(_netDePlata(rand))}` : "indisponibil";
 }
 function sumeStatEmisLei(rand) {
-  return rand && rand.brut != null && rand.net != null ? `brut ${bani(rand.brut)} lei, net ${bani(rand.net)} lei` : "sume indisponibile";
+  return rand && rand.brut != null && rand.net != null ? `brut ${bani(rand.brut)} lei, net de plată ${bani(_netDePlata(rand))} lei` : "sume indisponibile";
 }
 async function ecranStatEmis(corp, nav, t, an, luna, stat) {
   corp.innerHTML = `<p class="ecran-nota">Se citesc exemplarele emise…</p>`;
@@ -6768,7 +6770,7 @@ async function ecranScoateFirma(corp, nav, t) {
   const verificariHtml = `<ul id="sf-verificari">
     <li id="sf-verificari-baza">Verificat înainte de scoatere: ${esc(randVerificari(verificate.filter((v) => v.baza)))}.</li>
     ${verificate.some((v) => !v.baza) ? `<li id="sf-verificari-rest">Verificate și: ${esc(randVerificari(verificate.filter((v) => !v.baza)))}.</li>` : ""}
-    ${(p.curatare || []).length ? `<li id="sf-curatare">La scoatere se curăță, odată cu firma: ${esc(p.curatare.join(", "))}.</li>` : ""}</ul>`;
+    ${p.se_poate_sterge && (p.curatare || []).length ? `<li id="sf-curatare">La scoatere se curăță, odată cu firma: ${esc(p.curatare.join(", "))}.</li>` : ""}</ul>`;
 
   const urme = Object.entries(p.urme_de_pastrat || {});
   const descriereUrme = urme.length ? `<p id="sf-urme">Urme păstrate: ${urme.map(([fel,n]) =>
@@ -6870,8 +6872,8 @@ async function ecranScoateFirma(corp, nav, t) {
   zona.innerHTML = `${cap}
     <div class="caseta-atentie">
       <div class="ca-mesaj">Firma <strong>nu se poate șterge</strong>: a produs documente care au
-        ajuns la cineva din afară. Ce s-a găsit:
-        <ul style="margin:8px 0 0 18px">${motive.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
+        ajuns la cineva din afară. ${verificate.length ? "Numărul lor e în lista de mai jos." : `Ce s-a găsit:
+        <ul style="margin:8px 0 0 18px">${motive.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>`}
       </div>
     </div>
     ${verificariHtml}${descriereUrme}

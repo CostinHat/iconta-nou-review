@@ -3447,6 +3447,34 @@ def portal_previzualizare_lei(tenant_id: int, corp: dict = Body(...), ctx=Depend
         raise _http_din(e)
 
 
+# [17.5-Z24, AC1002.1] factura începută de client în portal: aceeași ciornă pe utilizator și firmă, numai pentru formularul «factura»
+@app.get("/portal/{tenant_id}/ciorne-formular/factura")
+def portal_ciorna_get(tenant_id: int, ctx=Depends(cere_client)):
+    try:
+        _uc_comun._tenant_client(ctx, tenant_id)
+        return _ciorne_formular.ciorna_citeste(tenant_id, "factura", ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.put("/portal/{tenant_id}/ciorne-formular/factura")
+def portal_ciorna_put(tenant_id: int, corp: dict = Body(...), ctx=Depends(cere_client)):
+    try:
+        _uc_comun._tenant_client(ctx, tenant_id)
+        return _ciorne_formular.ciorna_scrie(tenant_id, "factura", corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.delete("/portal/{tenant_id}/ciorne-formular/factura")
+def portal_ciorna_del(tenant_id: int, ctx=Depends(cere_client)):
+    try:
+        _uc_comun._tenant_client(ctx, tenant_id)
+        return _ciorne_formular.ciorna_sterge(tenant_id, "factura", ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
 @app.post("/portal/{tenant_id}/facturi/emite")
 def portal_emite_factura(tenant_id: int, date: EmitereIn, ctx=Depends(cere_client)):
     """Emitere în firma asociată contului de portal, cu gestiunea și opțiunile contabile la cabinet."""
