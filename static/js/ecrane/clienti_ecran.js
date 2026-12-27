@@ -18,8 +18,8 @@
 // parteneri_firmei`), cu căutare după nume sau cod fiscal; fișa partenerului (`ecranFisaPartener`): datele (verificarea la ANAF, ruta
 // existentă `verifica-cui`, cu propunerea numelui de la ANAF — 444), documentele lui și soldul din contabilitate, cu aceeași regulă ca balanța
 // (`clienti_api.sold_partener`: soldul de preluare + notele validate; ciornele separat). Nimic nu se recalculează în ecran.
-import { meniuActiuni, tiparesteTabel, urmaresteCompletarea } from "../ds_piese.js?v=7b530358a6";
-import { api, semnAjutor, arataMesaj, esc, selectDaNu, daNu, eroareCamp, curataEroriCamp, focusFaraSalt, bani, dataRo, cate, confirmaCaseta, cereAlegerile, atributeInactiv, inactiv, activ, numarCuSerie } from "../api.js?v=3a4bdf5ed0";
+import { meniuActiuni, tiparesteTabel, urmaresteCompletarea } from "../ds_piese.js?v=4a0c9a5450";
+import { api, semnAjutor, arataMesaj, esc, selectDaNu, daNu, eroareCamp, curataEroriCamp, focusFaraSalt, bani, dataRo, cate, confirmaCaseta, cereAlegerile, atributeInactiv, inactiv, activ, numarCuSerie } from "../api.js?v=4380f82fc7";
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 13, 640] datele aduse de la ANAF țin de CUI-ul lor
 import { optiuniTara, taraDinCui, nepotrivireTara, motivCodRomanesc } from "./tari_partener.js?v=e18eadcd15";   // [17.5-F155, AC326] aceeași listă și același motiv ca la emitere
 
@@ -483,7 +483,10 @@ export async function ecranParteneriFirmei(corp, nav, t) {
 async function editeazaPartener(corp, nav, t, cheie, f, opt = {}) {
   const zona = corp.querySelector("#pp-editare");
   if (!zona) return;
-  const fise = f.fise || [];
+  const toate = f.fise || [];
+  const roluriDistincte = fiseDeAfisat(toate).length > 1;
+  const rol = opt.rolFisa || (toate.some((x) => x.fel === "clienti") ? "clienti" : "furnizori");
+  const fise = roluriDistincte ? toate.filter((x) => x.fel === rol) : toate;
   const cl = fise.find((x) => x.fel === "clienti"), fz = fise.find((x) => x.fel === "furnizori");
   const baza = cl || fz || f.propunere || {};
   // fără fișă: rolul din documente hotărăște fișa nouă (furnizor dacă partenerul e și furnizor, altfel client)
@@ -493,18 +496,25 @@ async function editeazaPartener(corp, nav, t, cheie, f, opt = {}) {
   try { judete = ((await api.get(FEL[felNou || (cl ? "clienti" : "furnizori")].url(t.id))) || {}).judete || []; } catch { judete = []; }
   const optJud = `<option value="">— alege —</option>` + judete.map(([c, n]) => `<option value="${esc(c)}"${c === (baza.judet || "") ? " selected" : ""}>${esc(n)}</option>`).join("");
   zona.innerHTML = `<div class="pf-form" id="pp-formular">
+      ${roluriDistincte ? `<label class="camp" for="pp-e-rol"><span class="camp-eticheta">Fișa de editat</span>
+        <select id="pp-e-rol" class="camp-input" data-butoane=""><option value="clienti"${rol === "clienti" ? " selected" : ""}>Client</option>
+          <option value="furnizori"${rol === "furnizori" ? " selected" : ""}>Furnizor</option></select></label>` : ""}
       <div class="grila-doc" style="grid-template-columns:2fr 1fr 1fr">
         <label class="camp"><span class="camp-eticheta">Denumirea / numele<span class="oblig">*</span></span><input class="camp-input" id="pp-e-nume" value="${esc(baza.nume || f.nume || "")}" autocomplete="off"></label>
         <label class="camp"><span class="camp-eticheta">Localitatea</span><input class="camp-input" id="pp-e-oras" value="${esc(baza.oras || "")}" autocomplete="off"></label>
         <label class="camp"><span class="camp-eticheta">Județul</span><select class="camp-input" id="pp-e-judet">${optJud}</select></label>
       </div>
-      ${felNou ? `<label class="camp"><span class="camp-eticheta">Adresa</span><input class="camp-input" id="pp-e-adresa" value="${esc(baza.adresa || "")}" autocomplete="off"></label>` : ""}
+      <label class="camp"><span class="camp-eticheta">Adresa</span><input class="camp-input" id="pp-e-adresa" value="${esc(baza.adresa || "")}" autocomplete="off"></label>
       ${cuAfiliat ? `<label class="camp"><span class="camp-eticheta">Persoană afiliată (Cod fiscal art.7 pct.26)<span class="oblig">*</span></span>
         ${selectDaNu(`id="pp-e-afiliat"`, cl ? !!cl.afiliat : null, "Persoană afiliată")}</label>` : ""}
       <p><button type="button" class="buton-primar" id="pp-e-salveaza" data-actiune="${fise.length ? "PUT /tenants/{tenant_id}/furnizori/{furnizor_id}" : "POST /tenants/{tenant_id}/furnizori"}">Salvează</button>
         <button type="button" class="buton-secundar" id="pp-e-renunta">Renunță</button></p>
       <div id="pp-e-mesaj"></div></div>`;
   const q = (id) => zona.querySelector("#pp-e-" + id);
+  if (roluriDistincte) q("rol").addEventListener("change", (ev) => {
+    ev.target.disabled = true;
+    editeazaPartener(corp, nav, t, cheie, f, { ...opt, rolFisa: ev.target.value });
+  });
   q("renunta").addEventListener("click", () => { zona.innerHTML = ""; });
   const tinta = opt.camp ? q(opt.camp === "judet" ? "judet" : "oras") : q("nume");
   if (tinta) { tinta.scrollIntoView({ block: "center" }); focusFaraSalt(tinta); }
@@ -515,13 +525,20 @@ async function editeazaPartener(corp, nav, t, cheie, f, opt = {}) {
     if (!nume) lipsa = eroareCamp(zona, "pp-e-nume", "Scrie denumirea sau numele partenerului.") || true;
     if (cuAfiliat && cereAlegerile(zona, ["#pp-e-afiliat"])) lipsa = true;   // [FAPT_FISCAL_NECERUT] Da / Nu, ales de om
     if (lipsa) return;
-    const date = { nume, oras: q("oras").value.trim() || null, judet: q("judet").value || null };
+    const date = { nume, adresa: q("adresa").value.trim(), oras: q("oras").value.trim() || null, judet: q("judet").value || null };
     const af = cuAfiliat ? daNu(q("afiliat")) : null;
     try {
       if (fise.length) {
-        for (const x of fise) await api.put(FEL[x.fel].urlUna(t.id, x.id), x.fel === "clienti" && af !== null ? { ...date, afiliat: af } : date);
+        for (const x of fise) {
+          const schimbari = {};
+          for (const [k, v] of Object.entries(date)) {
+            if ((v || "") !== (x[k] || "")) schimbari[k] = v || "";
+          }
+          if (x.fel === "clienti" && af !== null && af !== !!x.afiliat) schimbari.afiliat = af;
+          if (Object.keys(schimbari).length) await api.put(FEL[x.fel].urlUna(t.id, x.id), schimbari);
+        }
       } else {
-        await api.post(FEL[felNou].url(t.id), { ...date, cui: f.cui || null, adresa: q("adresa").value.trim() || null,
+        await api.post(FEL[felNou].url(t.id), { ...date, cui: f.cui || null, adresa: date.adresa || null,
           ...(felNou === "clienti" ? { afiliat: !!af, tara: baza.tara || null } : {}) });
       }
       await ecranFisaPartener(corp, nav, t, cheie);

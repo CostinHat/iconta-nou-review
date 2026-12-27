@@ -166,6 +166,7 @@ _PERMISE = {
     ("core/repo_d205_reconciliere.py", "456"): "plata dividendelor interimare (456 = 512x / 531x), nu soldul casei",
     ("core/d300_report.py", "4423"): "[17.5-Z19, AC964] plata TVA-ului datorat (4423 = 512x / 531x), nu soldul casei",
     ("core/rip_api.py", "facturi_la_data"): "[17.5-Z20, AC874.1] cât s-a achitat din fiecare factură (operațiunea de casă numai ca legătură), nu soldul casei",
+    ("core/rapoarte_comerciale_api.py", "directie"): "[17.5-Z21, AC993.1] cât s-a decontat din fiecare factură a partenerului, cu restituirea prin casă în minus, nu soldul casei",
 }
 #: funcțiile soldului casei și singurele module care le cheamă (registrul, refuzul) — un al doilea apelant ar fi un al doilea registru
 _APELANTI = {"note_casa": {"core/casa_sold.py", "core/casa_api.py"}, "sold_inainte": {"core/casa_sold.py", "core/casa_api.py"},

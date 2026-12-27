@@ -215,26 +215,82 @@ def test_izolare_cross_cabinet_admin(env):
 def test_izolare_asistent_firma_neatribuita(env):
     """(2) asistent (angajat) atribuit DOAR tA nu vede/scrie tC (același cabinet, neatribuit) și nici tB."""
     cl = _client()
-    _probe_refuz(cl, env["tok_asistentA"], env["tC"], ["TENANT C", "C-300", "SALARIAT C"])
-    _probe_refuz(cl, env["tok_asistentA"], env["tB"], ["TENANT B", "B-200", "SALARIAT B"])
+    assert _probe_refuz(cl, env["tok_asistentA"], env["tC"], ["TENANT C", "C-300", "SALARIAT C"]) >= 150
+    assert _probe_refuz(cl, env["tok_asistentA"], env["tB"], ["TENANT B", "B-200", "SALARIAT B"]) >= 150
 
 
 @pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
 def test_izolare_client_portal_alta_firma(env):
     """(3) client de portal atribuit tA nu vede/scrie altă firmă (tB)."""
     cl = _client()
-    _probe_refuz(cl, env["tok_clientA"], env["tB"], ["TENANT B", "B-200", "SALARIAT B"])
+    assert _probe_refuz(cl, env["tok_clientA"], env["tB"], ["TENANT B", "B-200", "SALARIAT B"]) >= 150
 
 
 @pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
 def test_izolare_superadmin_nu_vede_tenant_cu_cabinet(env):
     """(4) superadmin (GDPR) vede DOAR conturi fără cabinet -> nu vede/scrie tA (are cabinet)."""
     cl = _client()
-    _probe_refuz(cl, env["tok_super"], env["tA"], ["TENANT A", "A-100", "SALARIAT A"],
-                 ctx={"factura_id": env["fidA"], "salariat_id": env["sidA"]})
+    assert _probe_refuz(cl, env["tok_super"], env["tA"], ["TENANT A", "A-100", "SALARIAT A"],
+                 ctx={"factura_id": env["fidA"], "salariat_id": env["sidA"]}) >= 150
 
 
 @pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
 def test_gard_enumera_rute_netrivial(env):
     """Meta-gard: setul (rută,metodă) {tenant_id} enumerat e netrivial (altfel probele trec pe gol)."""
     assert len(_rute_tenant()) >= 150
+
+
+# ── [17.5-Z21, AC710] firma indicată în query sau în corp ────────────────────────────────────────────────────────────────────────────
+def _rute_firma_in_afara_caii():
+    """[(metodă, cale, unde: query | corp, modelul corpului | None)] — rutele care primesc `tenant_id` altfel decât prin cale, citite din
+    aplicație (nu dintr-o listă scrisă): o rută nouă intră singură în probă."""
+    import main
+    out = []
+    for r in main.app.routes:
+        dep = getattr(r, "dependant", None)
+        if dep is None or "{tenant_id}" in r.path:
+            continue
+        metoda = sorted(set(r.methods or ()) & set(_METODE))
+        corp = next((p.field_info.annotation for p in dep.body_params if "tenant_id" in getattr(p.field_info.annotation, "model_fields", {})), None)
+        if any(p.name == "tenant_id" for p in dep.query_params):
+            alt = next((p.field_info.annotation for p in dep.body_params if hasattr(p.field_info.annotation, "model_fields")), None)
+            fisiere = any("UploadFile" in str(p.field_info.annotation) for p in dep.body_params)
+            out += [(m, r.path, "fisier" if fisiere else "query", alt) for m in metoda]
+        elif corp is not None:
+            out += [(m, r.path, "corp", corp) for m in metoda]
+    return sorted(out, key=str)
+
+
+def _corp_minim(model, tid):
+    """Corpul cu câmpurile obligatorii completate după tip, ca cererea să treacă de validarea formei și să ajungă la dreptul pe firmă."""
+    val = {}
+    for n, f in model.model_fields.items():
+        if f.is_required():
+            t = str(f.annotation)
+            val[n] = {} if "dict" in t.lower() else [] if "list" in t.lower() else 1 if "int" in t or "float" in t else "x"
+    return dict(val, tenant_id=tid) if "tenant_id" in model.model_fields else val
+
+
+#: parametrii obligatorii din query ai rutelor probate, pe lângă firmă
+_QUERY = {"an": 2026, "luna": 11, "tip_firma": "srl", "q": "TENANT"}
+
+
+@pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
+@pytest.mark.parametrize("cine", ["tok_adminA", "tok_asistentA", "tok_clientA"])
+def test_izolare_firma_din_query_sau_corp(env, cine):
+    """Firma altcuiva, trimisă în query sau în corp, e refuzată ca și cea din cale: niciodată 2xx, niciodată datele ei; o cerere respinsă numai
+    pentru formă (422) nu dovedește nimic, deci pică și ea."""
+    cl, rute, rele = _client(), _rute_firma_in_afara_caii(), []
+    assert len(rute) >= 20, rute
+    client = cine == "tok_clientA"
+    for m, cale, unde, model in rute:
+        if cale.startswith("/portal/") != client:
+            continue   # portalul e al clientului, restul al cabinetului; rolul greșit e refuzat înaintea firmei și n-ar dovedi izolarea
+        q = dict(_QUERY, tenant_id=env["tB"]) if unde != "corp" else {}
+        corp = _corp_minim(model, env["tB"]) if model else ({} if m in ("POST", "PUT") else None)
+        r = cl.request(m, _fill(cale, env["tB"], {"tip": "d300"}).replace("/1/imagine/1", "/1/imagine/0"), params=q,
+                       **({"files": [("fisiere", ("bon.jpg", b"proba", "image/jpeg"))]} if unde == "fisier" else {"json": corp}),
+                       headers={"Authorization": "Bearer " + env[cine]})
+        if 200 <= r.status_code < 300 or r.status_code in (422, 500) or any(s in r.text for s in ("TENANT B", "B-200", "SALARIAT B")):
+            rele.append((m, cale, r.status_code, r.text[:160]))
+    assert not rele, rele

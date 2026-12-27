@@ -525,6 +525,21 @@ def help_decl(pg,typ,per,company,fid):
     declaration(pg,typ,per,company); help_title(pg,fid)
 
 
+def help_decl_venituri_vechi(pg, typ, per, company, fid):
+    """[17.5-T] actualizat la AC948 (static/js/ecrane/declaratii.js:1031): D100 pe trimestrul început înainte de preluare deschide pasul 2
+    al veniturilor lunilor din evidența veche (`#dec-d100-vechi`), nu refuzul; ajutorul ferestrei se citește la fel. `declaration` rămâne."""
+    firm(pg, company, "declaratii")
+    w = window(pg)
+    w.locator("#dec-tip").wait_for(state="attached")
+    row = w.locator(".ds-lista-rand").filter(has_text=re.compile(r'\b'+typ+r'\s*·\s*'+per+r'\b', re.I))
+    if not row.first.is_visible() and w.locator("#dec-alte").count() and w.locator("#dec-alte").get_attribute("aria-expanded") != "true":
+        w.locator("#dec-alte").click()
+    row.first.click()
+    w.locator("#dec-continua").click()
+    w.locator("#dec-trimite, .dec-eroare, #dec-gol-da, #dec-rect-depusa, #dec-completeaza, #dec-d100-vechi").first.wait_for(state="attached",timeout=120000)
+    help_title(pg, fid)
+
+
 def unlock(pg):
     firm(pg,F1,"jurnal")
     w=window(pg)
@@ -598,7 +613,7 @@ SCENE = [
         ("AC327",takeover_dates,()),("AC328",d406,()),("AC330",obligations,()),
         ("AC331",cash_help,()),("AC332",spv,()),("AC333",race,()),("AC334",filter_notes,()),
         ("AC335",ai,()),("AC336",back_invoice,()),("AC337",stock,()),("AC338",nir,()),("AC339",salary,()),
-        ("AC340-D100",help_decl,("D100",r"T[1-3]/2026",F1,"F026")),
+        ("AC340-D100",help_decl_venituri_vechi,("D100",r"T[1-3]/2026",F1,"F026")),   # [17.5-T] actualizat la AC948 (declaratii.js:1031)
         ("AC340-D112",help_decl,("D112","10/2026",F5,"F028")),
         ("AC340-D300",help_decl,("D300","10/2026",F1,"F031")),
         ("AC340-D394",help_decl,("D394","10/2026",F1,"F034")),

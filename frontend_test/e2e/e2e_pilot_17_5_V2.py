@@ -160,9 +160,13 @@ def test_ac354_f1_refuza_trimestrul_incomplet(pagina):
         alege_tipul(pagina, "d100", zona=TOP + " ")
         alege_perioada(pagina, 2026, None, 3, zona=TOP + " ")
         window(pagina).locator("#dec-continua").click()
-        refuz = window(pagina).locator("#dec-refuz")
-        expect(refuz).to_contain_text("31.07.2026")
-        expect(refuz).to_contain_text("rulajele")
+        # [17.5-T] actualizat la AC948 (static/js/ecrane/declaratii.js:1031): trimestrul început înainte de preluare (31.07.2026) nu se mai
+        # refuză pe loc; pasul 2 numește luna lipsă și cere veniturile ei, cu documentul evidenței vechi; fără ele D100 rămâne negenerat
+        vechi = window(pagina).locator("#dec-d100-vechi")
+        expect(vechi).to_contain_text("31.07.2026")
+        expect(window(pagina).locator("#d100v-7")).to_have_count(1)
+        window(pagina).locator("#d100v-regen").click()
+        expect(window(pagina)).to_contain_text("Scrie documentul din care iei veniturile")
         assert window(pagina).locator("#dec-trimite").count() == 0
 
 

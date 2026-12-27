@@ -2830,14 +2830,15 @@ def migrare_istoric_status(ctx=Depends(cere_cabinet)):
 def istoric_import_incarca(tenant_id: int, fisier: UploadFile = File(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
     _schema_sau_404(ctx, tenant_id)
     continut = _octetii(fisier)
+    necitite = []
     try:
-        randuri = istoric_declaratii_import_api.extrage(continut, fisier.filename or "")
+        randuri = istoric_declaratii_import_api.extrage(continut, fisier.filename or "", necitite=necitite)
     except ValueError as e:
         raise HTTPException(400, str(e))
     _uc_tenants.istoric_cu_perioada(tenant_id, randuri, ctx)   # [389] „T1/2026” la declarațiile trimestriale ale firmei
     erori = migrare_api.erori_verifica(istoric_declaratii_import_api.verifica_randuri(randuri))  # [Q5] poarta unica
     # [357, comanda Costin 8.2] contorul spune ce se întâmplă: respinse (nu intră) / semnalate (intră, cu observație)
-    return _raspuns({"randuri": randuri, "total": len(randuri), "erori": erori,
+    return _raspuns({"randuri": randuri, "total": len(randuri), "erori": erori, "coloane_necitite": necitite,
                      "respinse": sum(1 for r in randuri if r["stare"] == "respins"),
                      "semnalate": sum(1 for r in randuri if r["stare"] == "semnalat"),
                      **_uc_tenants.istoric_inlocuire(tenant_id, randuri, erori, ctx),   # [426, clasa] istoricul preluat existent
@@ -7047,6 +7048,15 @@ def cv_nivel_minim(tenant_id: int, articol_id: int, corp: dict = Body(...), ctx=
         raise _http_din(e)
 
 
+@app.post("/tenants/{tenant_id}/stocuri/articole/{articol_id}/cont-cheltuiala")
+def cv_cont_cheltuiala(tenant_id: int, articol_id: int, corp: dict = Body(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    """[17.5-Z21, AC864.1] corp: {cont_cheltuiala} — contul de consum al unui articol existent, ales de contabil."""
+    try:
+        return _uc_tenants.cv_cont_cheltuiala(tenant_id, articol_id, corp, ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
 @app.get("/tenants/{tenant_id}/stocuri/barcode/{cod}")
 def cv_barcode_gaseste(tenant_id: int, cod: str, ctx=Depends(cere_cabinet)):
     try:
@@ -8061,7 +8071,8 @@ def nota_subventie(tenant_id: int, corp: dict = Body(...), ctx=Depends(cere_drep
 @app.post("/tenants/{tenant_id}/nota-chirie")
 def nota_chirie(tenant_id: int, corp: dict = Body(...), ctx=Depends(cere_drept(_drepturi.PREGATI))):
     """corp: {data, fel comodat|chirie_platita|chirie_incasata|refacturare,
-    descriere?, cota?, + comodat{valoare, moment primire|restituire} (numai evidenta 8038, fara nota);
+    descriere?, cota?, + comodat{valoare, moment primire|restituire, bun_primit | referinta_comodat (cheia aleasă) | bun_restituit (text vechi)}
+    (numai evidenta 8038, fara nota; bunul restituit se alege din GET operatiuni-date?ce=bunuri_comodat&data=aaaa-ll-zz);
     chirie_platita{chirie, proprietar pj|pf, furnizor_cui, furnizor_nume}; chirie_incasata{chirie, client_cui,
     client_nume, tip_bun imobil|alt_bun, optiune_taxare?} (factura emisa; imobil fara optiune = scutit, CF art.292
     alin.(2) lit.e); refacturare{numar, total_factura, parte_refacturata, furnizor_*, client_*}}.

@@ -87,7 +87,7 @@ ETICHETE_CAMP = {
 }
 
 
-def extrage(continut, nume_fisier=""):
+def extrage(continut, nume_fisier="", necitite=None):
     """Fiecare rând citit din registru, CU valorile din fișier (`*_brut`) lângă cele interpretate (None = neînțeles):
     [{rand_fisier, data, data_brut, tip, tip_brut, explicatie, suma, suma_brut, metoda, metoda_brut, categorie, document_numar}].
 
@@ -109,6 +109,8 @@ def extrage(continut, nume_fisier=""):
     i_cat  = col("categorie")
     i_met  = col("metoda")
     i_doc  = col("document", (i_data,))
+    if necitite is not None:   # [AC1015] coloanele cu nume pe care importul nu le citește se spun pe ecran
+        necitite.extend(_it.coloane_necitite(antet, (i_data, i_tip, i_expl, i_suma, i_cat, i_met, i_doc)))
     randuri = randuri[start - 1:]          # randuri[0] = antetul, ca numerotarea de mai jos să rămână cea din fișier
 
     out = []

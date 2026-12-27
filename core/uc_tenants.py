@@ -582,8 +582,9 @@ def articole_import_incarca(tenant_id, continut, nume_fisier, ctx):
     lui; [374, comanda Costin 8.2: „ca la 359”] valoarea stocului pe fiecare cont de stoc față de balanța de deschidere."""
     import psycopg2.extras as _E
     schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    necitite = []
     try:
-        randuri = articole_import_api.extrage(continut, nume_fisier or "")
+        randuri = articole_import_api.extrage(continut, nume_fisier or "", necitite=necitite)
     except ValueError as e:
         raise _erori.CerereGresita(str(e))
     with db.get_conn(schema) as conn:
@@ -595,7 +596,7 @@ def articole_import_incarca(tenant_id, continut, nume_fisier, ctx):
     return _uc_comun._raspuns({"randuri": randuri, "rezumat": articole_import_api.rezumat(randuri),
                                "erori": articole_import_api.verifica_randuri(randuri, solduri),
                                "reconciliere": articole_import_api.reconciliere_balanta(randuri, solduri),
-                               "data_sold": data_sold, **_firma_fisier(tenant_id, continut, nume_fisier)})   # [599]
+                               "data_sold": data_sold, "coloane_necitite": necitite, **_firma_fisier(tenant_id, continut, nume_fisier)})   # [599]
 
 
 def articole_import_salveaza(tenant_id, date, ctx):
@@ -637,8 +638,9 @@ def mijloace_import_incarca(tenant_id, continut, nume_fisier, ctx):
             data_prel = _bil.data_soldurilor(cur, schema)
             solduri = solduri_api.solduri_deschidere(cur)
         existent = mijloace_fixe_import_api.existent(conn)   # [426, clasa] registrul existent și notele de amortizare de pe el
+    necitite = []
     try:
-        randuri = mijloace_fixe_import_api.extrage(continut, nume_fisier, data_preluare=data_prel)
+        randuri = mijloace_fixe_import_api.extrage(continut, nume_fisier, data_preluare=data_prel, necitite=necitite)
     except ValueError as e:
         raise _erori.CerereGresita(str(e))
     from decimal import Decimal as _D
@@ -652,7 +654,7 @@ def mijloace_import_incarca(tenant_id, continut, nume_fisier, ctx):
             "total_valoare": float(sum((_D(str(r["valoare"] or 0)) for r in randuri), _D(0))),
             "respinse": sum(1 for r in randuri if r["stare"] == "respins"),
             "semnalate": sum(1 for r in randuri if r["stare"] == "semnalat"),
-            "data_preluare": data_prel.isoformat() if data_prel else None,
+            "data_preluare": data_prel.isoformat() if data_prel else None, "coloane_necitite": necitite,
             "reconciliere": mijloace_fixe_import_api.reconciliere_balanta(randuri, solduri), **_firma_fisier(tenant_id, continut, nume_fisier)})   # [599]
 
 
@@ -3299,6 +3301,7 @@ def banca_rec_conteaza(tenant_id, linie_id, corp, ctx):
             rez = _rec.conteaza(conn, schema, linie_id, corp.get("alocari"), cont=corp.get("cont"),
                                 partener={"cui": p.get("cui"), "nume": p.get("nume")} if p else None,
                                 tratament_rest=corp.get("tratament_rest"), cota_avans=corp.get("cota_avans"),   # [17.5-K56, AC788 / AC794]
+                                repartizare=corp.get("repartizare_taxe"),   # [AC971.1]
                                 nota_noua=corp.get("nota_noua") is True)   # [17.5-Z17, AC861.1] altă operațiune decât nota existentă, confirmată
         if rez and not rez.get("eroare"):
             from core import eticheta_nota as _et   # [258] notele create, numite ca în Registrul jurnal (nu prin id)
@@ -3826,6 +3829,12 @@ def _scrie_casa_cu_documente(conn, schema, corp, serie):
                     avans_bancar.documenteaza_numerar(conn, schema, corp, incasare)
                 except ValueError as e:
                     raise _erori.DateInvalide(str(e)) from e
+        emise = [i["factura_avans"] for i in rez["operatiuni"] if i.get("factura_avans")]
+        if emise and rez.get("avans"):   # [AC1013] după salvare: factura emisă, cu numărul ei, nu îndemnul de dinainte
+            from core.pdf_util import serie_nr as _sn
+            rez["avans"] = dict(rez["avans"], mesaj="Factura de avans %s a fost emisă pentru %s lei încasați în avans; TVA din ea e exigibilă la "
+                                "data încasării (Codul fiscal art.282 alin.(2) lit.b)." % (
+                                    ", ".join(_sn(f["serie"], f["numar"]) for f in emise), _c._bani(rez["avans"]["suma"])))
     if serie and not rez.get("eroare"):
         with conn.cursor() as cur:
             rez["chitante"] = chitante_pe_incasare(cur, schema, serie, rez, corp)
@@ -4258,6 +4267,21 @@ def cv_nivel_minim(tenant_id, articol_id, corp, ctx):
     return rez
 
 
+def cv_cont_cheltuiala(tenant_id, articol_id, corp, ctx):
+    """[17.5-Z21, AC864.1 · use-case] Corpul rutei `/tenants/{tenant_id}/stocuri/articole/{articol_id}/cont-cheltuiala`."""
+    from core import stocuri_cv_api as _s
+    with db.get_conn() as conn:
+        schema = auth_api.schema_tenant(conn, ctx["uid"], tenant_id)
+        if not schema:
+            raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
+        rez = _s.set_cont_cheltuiala(conn, schema, articol_id, corp.get("cont_cheltuiala"))
+    if rez is None:
+        raise _erori.Inexistent("articol inexistent")
+    if rez.get("eroare"):
+        raise _erori.CerereGresita(rez["eroare"])
+    return rez
+
+
 def cv_barcode_gaseste(tenant_id, cod, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/stocuri/barcode/{cod}`; docstringul ei a ramas in stratul HTTP."""
     from core import stocuri_cv_api as _s
@@ -4385,10 +4409,11 @@ def bilant_inchidere_propunere(tenant_id, an, ctx):
         rez = r["rezultat"]
         ce = ("profit %s lei" % bani(rez)) if rez > 0 else (("pierdere %s lei" % bani(-rez)) if rez < 0 else "rezultat zero")
         # [deficiența 279, clasa] starea notelor (ciornă / trimise la validare) n-o știe ruta — o spune ecranul (`api.stareNota`)
-        mesaj = ("Am propus la 31.12.%d: %s. Rezultatul închis în 121: %s. Notele intră în evidență numai după validare, "
+        mesaj = ("Am propus la 31.12.%d: %s. Nota închide în 121: %s; soldul contului 121 devine %s. Notele intră în evidență numai după validare, "
                  "în Registrul jurnal, luna decembrie %d; apoi bilanțul se generează."
                  % (an, "; ".join("%s (%s, %s)" % (n["descriere"], n["document"] or "fără document",
-                                                     _common.cate(len(n["linii"]), "linie", "linii")) for n in r["note"]), ce, an))
+                                                     _common.cate(len(n["linii"]), "linie", "linii")) for n in r["note"]), ce, ("profit %s lei" % bani(r["sold_121"])) if r["sold_121"] > 0
+                    else ("pierdere %s lei" % bani(-r["sold_121"])) if r["sold_121"] < 0 else "zero", an))
     return {"ok": True, "an": an, "mesaj": mesaj, "nimic": r["nimic"], "inlocuite": r["inlocuite"], "rezultat": str(r["rezultat"]),
             "note": [{"id": n["id"], "descriere": n["descriere"], "document": n["document"], "linii": n["linii"]} for n in r["note"]]}
 
@@ -4826,6 +4851,9 @@ def factura_contabilizeaza(tenant_id, factura_id, ctx, confirma=False, nir_id=No
             from core import stocuri_anulare as _sa
             _stoc = _sa.reface_factura(conn, schema, factura_id)
             if _stoc is not None:
+                if _stoc.get("erori"):
+                    motive = "; ".join("%s: %s" % (e["descriere"], e["eroare"]) for e in _stoc["erori"])
+                    raise _cf.RefuzContare("RECONSTITUIRE_STOC", "Factura nu a fost recontată. Stocul nu s-a putut reface: " + motive)
                 rez = {**rez, "stoc": _stoc}
             if _resp:
                 with conn.cursor() as _c1:
@@ -4983,7 +5011,7 @@ def vanzare_marja_turism(tenant_id, corp, ctx):
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
         with conn.cursor() as cur:
-            iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], (corp.get("descriere") or f"Vanzare marja turism ({regim}, art. 311)")[:200])[0]
+            iid = repo_contabilitate.nota_turism_ciorna(cur, schema, corp["data"], descriere_turism(corp.get("descriere"), regim), regim)[0]
             for d, c, s in linii:
                 if s > 0:
                     repo_contabilitate.adauga_linie_2(cur, schema, iid, d, c, s)
@@ -5140,16 +5168,31 @@ def cabinet_fisa_cont(tenant_id, an, cont, luna, ctx):
             "conturi": conturi, "fisa": fisa, "denumiri": denumiri}
 
 
+def descriere_turism(text, regim):
+    """PURĂ. [17.5-Z21, AC1009] Explicația notei poartă mereu „art. 311”: după el jurnalul marjei (`jurnal_marja`) găsește vânzarea, deci o
+    explicație scrisă de contabil fără el lăsa vânzarea în afara jurnalului."""
+    import re
+    text = " ".join(str(text or "").split())
+    if regim in ("normal", "intermediar"):
+        return (text or repo_contabilitate.REGIM_TURISM[regim].capitalize())[:200]
+    text = text or "Vânzare marjă turism (%s, art. 311)" % regim
+    marcaj = re.compile(r"\bart\.\s*311\b", re.IGNORECASE)
+    text = marcaj.sub("art. 311", text)
+    if any(m.end() <= 200 for m in marcaj.finditer(text)):
+        return text[:200]
+    return text[:189].rstrip() + " (art. 311)"
+
+
 def jurnal_marja(tenant_id, tip, luna, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/jurnal-marja`; docstringul ei a ramas in stratul HTTP.
 
     [lotul 13, deficiența 548] Jurnalul vânzărilor în regim de marjă (second-hand, CF art.312): pe fiecare vânzare prețul de vânzare, prețul
     de cumpărare (valoarea ieșirii din stoc), marja și TVA-ul pe marjă — din `vanzari_din_stoc`, nu din textul notei. Înainte: „cost” era
     primul rând al notei (707, adică prețul fără TVA), iar o vânzare cu altă explicație decât „(art. 312)” lipsea. Vânzările dinainte de
-    lotul 13 (fără ieșire din stoc) apar din notă, cu prețul de cumpărare necunoscut („—”: nu era în evidență). Turismul (art.311) rămâne
-    citit din note, ca înainte."""
-    marker = {"secondhand": "art. 312", "turism": "art. 311"}.get(tip)
-    if not marker:
+    lotul 13 (fără ieșire din stoc) apar din notă, cu prețul de cumpărare necunoscut („—”: nu era în evidență). La turism, regimul apare în
+    documentul intern; pentru notele vechi păstrăm identificarea după articolul fiscal și contul de venit."""
+    regim = {"secondhand": ("312", "707"), "turism": ("311", "704")}.get(tip)
+    if not regim:
         raise _erori.DateInvalide("tip invalid (secondhand|turism)")
     if len(luna) != 7 or luna[4] != "-":
         raise _erori.DateInvalide("luna format YYYY-MM")
@@ -5165,7 +5208,7 @@ def jurnal_marja(tenant_id, tip, luna, ctx):
                     note[iid] = {"id": iid, "data": str(data), "descriere": descr, "status": status, "client": client, "document": doc,
                                  "pret_vanzare": Decimal(str(pv)), "cost": Decimal(str(pc)), "marja_neta": Decimal(str(pv)) - Decimal(str(pc)) - Decimal(str(tva)),
                                  "tva": Decimal(str(tva))}
-            rows = repo_contabilitate.linii_pentru_jurnal_marja(cur, schema, "%" + marker + "%", luna)
+            rows = repo_contabilitate.linii_pentru_jurnal_marja(cur, schema, *regim, luna)
             vechi = {}
             for iid, data, descr, status, cont, suma, _lid in rows:
                 if iid in note:
@@ -5368,9 +5411,11 @@ def facturi_primite_lista(tenant_id, ctx):
         out = []
         with conn.cursor() as cur:
             rows = repo_efactura.primite_in_asteptare(cur, schema)
+            _pt = repo_firma_profil.platitor_tva_2(cur, schema)   # [17.5-Z21, AC872.1] la neplătitor destinația TVA nu se cere
             for (pid, cife, cifb, status, xmlb, fid) in rows:
                 pr = repo_efactura.contul_invatat_al_emitentului(cur, schema, cife)
                 info = {"id": pid, "cif_emitent": cife, "status": status, "factura_id": fid,
+                        "firma_platitoare_tva": _pt[0] if _pt else None,
                         "cont_sugerat": pr[0] if pr else ""}
                 try:
                     f = _ef.parseaza_xml((xmlb or "").encode("utf-8"), cifb)
@@ -5686,6 +5731,9 @@ def achizitie_ic(tenant_id, corp, ctx):
             _benef_platitor = bool((repo_firma_profil.platitor_tva(_curp, schema) or [True])[0])
         _linii_ti, _ment_ti = _ic.note_taxare_inversa(cont, val, tva, _benef_platitor)
         descr = (corp.get("descriere") or "AIC") + f" - {tip}, {_ment_ti}"
+        from core import mf_din_factura as _mfd   # [AC1001.1] fișa mijlocului fix, cerută înaintea scrierii
+        with conn.cursor() as cur:
+            fisa_mf, avert_mf = _mfd.fisa_operatiunii(cur, schema, corp, cont, corp.get("descriere") or "Mijloc fix, factura %s" % numar)
         with conn.cursor() as cur:
             tranzactie.fixeaza_schema(cur, schema)   # creeaza_factura foloseste INSERT necalificat
             # 1) rand FACTURA (directie=primita, furnizor UE) = sursa citita de D390. Factura UE fara TVA RON
@@ -5720,6 +5768,9 @@ def achizitie_ic(tenant_id, corp, ctx):
                 numar, "%s.%s.%s" % (_z, _l, _a), val_valuta, _moneda, curs, tva,
                 # [lotul 13, 539 / 537] codul fără prefixul țării (țara stă în coloana ei): D301 afișa „IEIE6388047V”
                 tara_furnizor, _nr_tva, furnizor_nume or "", None, factura_id=fid)
+        # [AC1001.1] mijlocul fix: fișa scrisă în formular intră în registru, altfel răspunsul spune că lipsește
+        with conn.cursor() as cur:
+            mijloace = _mfd.din_operatiune(cur, schema, iid, fisa_mf, sum(Decimal(str(s)) for d, _c, s in _linii_ti if d == cont))
         # [17.5-K56, AC795] pe un cont de stoc, recepția în fișa de magazie din linia facturii (aceeași cu factura de mână), la data facturii
         from core import contare_facturi as _cfr, stocuri_cv_api as _scv
         if any(cont.startswith(p) for p in _cfr.CONTURI_FOND_EXACT):
@@ -5727,7 +5778,8 @@ def achizitie_ic(tenant_id, corp, ctx):
         conn.commit()
     return _uc_comun.cu_eticheta(schema, {"inregistrare_id": iid, "factura_id": fid, "valoare": str(val), "tva": str(tva),
                                           "moneda": _moneda, "valoare_valuta": str(val_valuta), "curs": str(curs),
-                                          "data_curs": str(data_curs), "exigibilitate": str(_data_exig)})
+                                          "data_curs": str(data_curs), "exigibilitate": str(_data_exig),
+                                          "mijloace_fixe": mijloace, "avertisment": avert_mf})
 
 
 def achizitie_neinregistrat(tenant_id, corp, ctx):
@@ -6109,7 +6161,7 @@ def import_extracomunitar(tenant_id, corp, ctx):
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
         mod_txt = {"decont": "TVA in decont (certificat art. 326(4), 4426=4427)",
-                   "vama": "TVA platita in vama (deducere pe DVI art. 299(1)c)",
+                   "vama": "TVA plătită în vamă (deducere pe DVI art. 299(1)c)",
                    "cost": "neplatitor - TVA in cost"}[r["mod_tva"]]
         # [lotul 13, deficiența 552] documentul e DVI-ul (numărul și data), furnizorul extern e partenerul datoriei (401); baza TVA din vamă e
         # în lei, cum o stabilește DVI-ul (CF art.290 alin.(1): „cursul de schimb valutar se stabilește conform prevederilor europene care
@@ -6129,7 +6181,9 @@ def import_extracomunitar(tenant_id, corp, ctx):
             linii.append(("4426", "446", r["tva"]))
         else:
             linii.append((cont, "446", r["tva"]))
+        from core import mf_din_factura as _mfd   # [AC1001.1] fișa mijlocului fix, cerută înaintea scrierii
         with conn.cursor() as cur:
+            fisa_mf, avert_mf = _mfd.fisa_operatiunii(cur, schema, corp, cont, corp.get("descriere") or "Mijloc fix, %s" % doc_dvi)
             cur.execute("SAVEPOINT inregistrare_dvi")
             iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr[:200], document_ref=doc_dvi)[0]
             for d, c, s in linii:
@@ -6145,12 +6199,15 @@ def import_extracomunitar(tenant_id, corp, ctx):
             with conn.cursor() as cur:
                 cur.execute("ROLLBACK TO SAVEPOINT inregistrare_dvi")
             raise _erori.DateInvalide(str(exc)) from exc
+        with conn.cursor() as cur:
+            mijloace = _mfd.din_operatiune(cur, schema, iid, fisa_mf, sum(Decimal(str(s)) for d, _c, s in linii if d == cont))
         conn.commit()
     acc = Decimal(str(corp.get("accesorii") or 0))
+    avert_acc = ("Accesoriile (%s lei) au intrat în baza TVA din vamă; costul lor intră în stoc prin factura transportatorului — "
+                 "înregistreaz-o în Facturi primite." % bani(acc)) if acc > 0 else None
     return _uc_comun.cu_eticheta(schema, {"inregistrare_id": iid, "nir_id": nir, "taxa_vamala": str(r["taxa_vamala"]),
             "baza_tva": str(r["baza_tva"]), "tva": str(r["tva"]), "mod_tva": r["mod_tva"],
-            "avertisment": ("Accesoriile (%s lei) au intrat în baza TVA din vamă; costul lor intră în stoc prin factura transportatorului — "
-                            "înregistreaz-o în Facturi primite." % bani(acc)) if acc > 0 else None})
+            "mijloace_fixe": mijloace, "avertisment": " ".join(a for a in (avert_acc, avert_mf) if a) or None})
 
 
 def export_extracomunitar(tenant_id, corp, ctx):
@@ -6237,8 +6294,8 @@ def nota_tva_incasare(tenant_id, corp, ctx):
         # (`cota_tva_incasare.descrierea`), nu se compune aici. O descriere scrisa de om nu se
         # suprascrie — ea e a lui.
         desc = corp.get("descriere") or (
-            "TVA la incasare - exigibilitate la "
-            + ("incasare (art. 282)" if sens == "incasare" else "plata furnizor")
+            "TVA la încasare - exigibilitate la "
+            + ("încasare (art. 282)" if sens == "incasare" else "plata furnizor")
             + "; " + _c295.descrierea(_al))
         with conn.cursor() as cur:
             iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], desc[:200])[0]   # [430d] sursa operațiunii
@@ -6307,14 +6364,14 @@ def nota_leasing(tenant_id, corp, ctx):
             elif tip == "rata":
                 r = _ls.nota_rata_financiar(corp["capital"], corp.get("dobanda", 0),
                                             corp.get("comision", 0), _common.cota_ceruta(corp))
-                d0 = "Rata leasing financiar %s (167/666/628=404 + C8051)" % locator[1]
+                d0 = "Rată leasing financiar %s (167/666/628=404 + C8051)" % locator[1]
             elif tip == "reziduala":
                 r = _ls.nota_reziduala(corp["valoare_reziduala"], _common.cota_ceruta(corp))
-                d0 = "Valoare reziduala leasing %s (167=404, inchide 167)" % locator[1]
+                d0 = "Valoare reziduală leasing %s (167=404, închide 167)" % locator[1]
             elif tip == "operational":
                 r = _ls.nota_rata_operational(corp["chirie"], _common.cota_ceruta(corp),
                                               _cv.cere_cont(conn, schema, corp.get("cont_cheltuiala"), "cont_cheltuiala"))
-                d0 = "Rata leasing operational %s (612=401)" % locator[1]
+                d0 = "Rată leasing operațional %s (612=401)" % locator[1]
             else:
                 raise ValueError(nomenclator_cerut("tip", "primire|rata|reziduala|operational"))
         except (ValueError, KeyError) as e:
@@ -6380,7 +6437,7 @@ def nota_credit(tenant_id, corp, ctx):
                 d0 = f"Primire credit bancar termen {tip}"
             elif op == "dobanda":
                 r = _cr.nota_dobanda_angajata(corp["dobanda"], tip)
-                d0 = "Dobanda angajata credit (666=168x/519x)"
+                d0 = "Dobândă angajată credit (666=168x/519x)"
             elif op == "plata":
                 # [lotul 13, deficiența 524] rata stinge 1621/5191, dobânda 1682/5198: niciuna peste soldul contului ei (note validate).
                 # „Dobânda a fost înregistrată deja pe 666” n-o mai spune omul — o stabilește soldul: dobânda angajată (sold creditor
@@ -6402,17 +6459,17 @@ def nota_credit(tenant_id, corp, ctx):
                                    corp.get("comision", 0), tip, dobanda_angajata=angajata)
                 info = {"dobanda_din": ("contul %s (dobânda înregistrată)" % c_cr["dobanda"]) if angajata else "666 (cheltuiala lunii)"} \
                     if dob > 0 else {}
-                d0 = "Plata rata/dobanda/comision credit"
+                d0 = "Plata ratei / dobânzii / comisionului de credit"
             elif op == "restanta":
                 with conn.cursor() as cur:   # [524] restanța mută rata din credit pe restant: nu peste soldul creditului
                     _os.cere_sold(cur, schema, _cr._tip(tip)["credit"], corp.get("data"), corp.get("suma") or 0, "creditor",
                                   "Restanța", camp="op-suma")
                 r = _cr.nota_restanta(corp["suma"], tip)
-                d0 = "Credit nerambursat la scadenta"
+                d0 = "Credit nerambursat la scadență"
             elif op == "garantie":
                 r = _cr.nota_garantie(corp["suma"], corp.get("fel", "primita"),
                                       corp.get("actiune", "inregistrare"))
-                d0 = f"Garantie {corp.get('fel','primita')} extracontabil 801x"
+                d0 = f"Garanție {'acordată' if corp.get('fel') == 'acordata' else 'primită'} extracontabil 801x"
             else:
                 raise ValueError(nomenclator_cerut("operatie", "primire|dobanda|plata|restanta|garantie"))
         except (ValueError, KeyError) as e:
@@ -6483,7 +6540,7 @@ def nota_avans(tenant_id, corp, ctx):
                     _os.cere_sold(cur, schema, _av.CONT_AVANS.get(dest, "4091"), corp.get("data"), corp.get("suma") or 0, "debitor",
                                   "Regularizarea avansului plătit", camp="op-suma")
                 r = _av.nota_regularizare_avans_platit(corp["suma"], cota, dest)
-                d0 = "Regularizare avans furnizor la factura finala"
+                d0 = "Regularizare avans furnizor la factura finală"
             elif op == "avans_incasat":
                 r = _av.nota_avans_incasat(corp["suma"], cota)
                 d0 = "Factura avans client (4111=419+4427)"
@@ -6492,7 +6549,7 @@ def nota_avans(tenant_id, corp, ctx):
                     _os.cere_sold(cur, schema, "419", corp.get("data"), corp.get("suma") or 0, "creditor",
                                   "Regularizarea avansului încasat", camp="op-suma")
                 r = _av.nota_regularizare_avans_incasat(corp["suma"], cota)
-                d0 = "Regularizare avans client la factura finala"
+                d0 = "Regularizare avans client la factura finală"
             else:                       # nu se poate ajunge aici: `op` e verificat mai sus
                 raise ValueError(nomenclator_cerut("operatie", _OPERATII_AVANS))
         except (ValueError, KeyError) as e:
@@ -6682,7 +6739,7 @@ def reevaluare_imobilizare(tenant_id, corp, ctx):
                 s105 = _s105 if _gol("sold_105_activ") else corp["sold_105_activ"]
                 p655 = _p655 if _gol("pierdere_655_anterioara") else corp["pierdere_655_anterioara"]
                 r = _rv.nota_reevaluare(val, amortizare, corp["valoare_justa"], ci, ca, s105, p655)
-                descr = (f"Reevaluare {den}: neta {bani(r['valoare_neta'], 'lei')} -> justa "   # [lotul 10, 430e, clasa]
+                descr = (f"Reevaluare {den}: netă {bani(r['valoare_neta'], 'lei')} -> justă "   # [lotul 10, 430e, clasa]
                          f"{bani(r['valoare_neta'] + r['diferenta'], 'lei')} (OMFP 1802 pct.111-116)")
                 extra = {"valoare_neta": str(r["valoare_neta"]),
                          "diferenta": str(r["diferenta"]), "amortizare_eliminata": str(amortizare)}
@@ -6771,12 +6828,12 @@ def nota_provizion_ep(tenant_id, corp, ctx):
                 from core.pdf_util import serie_nr as _serie_nr   # [443] seria și numărul separat, fără seria dublată din număr
                 info = {"deductibil_procent": pct, "temei": temei, "zile_de_la_scadenta": zile, "factura": _serie_nr(f.get("serie"), f["numar"]),
                         "deductibil": str(ded), "nedeductibil": str(nedeductibil)}
-                d0 = f"Ajustare creanta {f['tert_nume']} {_serie_nr(f.get('serie'), f['numar'])} — deductibil {bani(ded, 'lei')}, nedeductibil {bani(nedeductibil, 'lei')}"
+                d0 = f"Ajustare creanță {f['tert_nume']} {_serie_nr(f.get('serie'), f['numar'])} — deductibil {bani(ded, 'lei')}, nedeductibil {bani(nedeductibil, 'lei')}"
             elif fel == "creanta_reluare":
                 with conn.cursor() as cur:
                     _os.cere_sold(cur, schema, "491", data, corp["suma"], "creditor", "Reluarea ajustării", camp="op-suma")
                 r = _pv.nota_ajustare_creanta(corp["suma"], act)
-                d0 = "Reluare ajustare creante 491=7814"
+                d0 = "Reluare ajustare creanțe 491=7814"
             elif fel == "provizion":
                 if act == "reluare":
                     with conn.cursor() as cur:
@@ -7005,7 +7062,7 @@ def nota_productie(tenant_id, corp, ctx):
                 r = _pr.nota_productie_in_curs(corp["suma"], corp.get("moment", "constatare"))
             except ValueError as e:
                 raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
-            descr = (corp.get("descriere") or f"Productie in curs ({corp.get('moment','constatare')}) 331/711") + " - OMFP 1802"
+            descr = (corp.get("descriere") or f"Producție în curs ({corp.get('moment','constatare')}) 331/711") + " - OMFP 1802"
             with conn.cursor() as cur:
                 iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr[:200])[0]
                 for dd, cc, ss in r["linii"]:
@@ -7026,7 +7083,7 @@ def nota_productie(tenant_id, corp, ctx):
             except (ValueError, ArithmeticError) as e:
                 raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
             gestiune = str(corp["gestiune"]).strip()
-            descr = (corp.get("descriere") or "Obtinere %s × %s (345=711, cost standard %s)" % (art[1], cant, cs)) + " - OMFP 1802"
+            descr = (corp.get("descriere") or "Obținere %s × %s (345=711, cost standard %s)" % (art[1], cant, cs)) + " - OMFP 1802"
             with conn.cursor() as cur:
                 iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr[:200], "bon_predare")[0]
                 for dd, cc, ss in r["linii"]:
@@ -7071,7 +7128,7 @@ def nota_productie(tenant_id, corp, ctx):
                 from core import eticheta_nota as _etn
                 doc_f = _etn.factura(cur, schema, fid)
                 nid_dif = repo_contabilitate.nota_operatiune_ciorna(
-                    cur, schema, corp["data"], ("Diferente de pret repartizate asupra iesirii %s (K = %s, OMFP 1802 pct.286)" % (art[1], k))[:200],
+                    cur, schema, corp["data"], ("Diferențe de preț repartizate asupra ieșirii %s (K = %s, OMFP 1802 pct.286)" % (art[1], k))[:200],
                     document_ref=doc_f)[0]
                 for dd, cc, ss in dif["linii"]:
                     repo_contabilitate.adauga_linie(cur, schema, nid_dif, dd, cc, ss)
@@ -7137,17 +7194,17 @@ def nota_obiect_inventar(tenant_id, corp, ctx):
                 r = _oi.nota_achizitie(corp["valoare"], _common.cota_ceruta(corp))
                 with conn.cursor() as cur:
                     fact_exist = _factura_primita_existenta(cur, schema, furn[0], corp["numar"])
-                d0 = "Achizitie obiect de inventar %s 303+4426=401" % corp["denumire"]
+                d0 = "Achiziție obiect de inventar %s 303+4426=401" % corp["denumire"]
             elif op == "dare_folosinta":
                 with conn.cursor() as cur:
                     obiect = _obiect(cur, schema, corp["obiect_id"], "magazie")
                 r = _oi.nota_dare_folosinta(obiect[2])
-                d0 = "Dare in folosinta %s: 603=303 + D8035" % obiect[1]
+                d0 = "Dare în folosință %s: 603=303 + D8035" % obiect[1]
             elif op == "scoatere":
                 with conn.cursor() as cur:
                     obiect = _obiect(cur, schema, corp["obiect_id"], "folosinta")
                 r = _oi.nota_scoatere_uz(obiect[2])
-                d0 = "Scoatere din folosinta %s: C8035 (proces-verbal)" % obiect[1]
+                d0 = "Scoatere din folosință %s: C8035 (proces-verbal)" % obiect[1]
             else:
                 raise ValueError(nomenclator_cerut("operatie", "achizitie|dare_folosinta|scoatere"))
         except (ValueError, KeyError) as e:
@@ -7727,7 +7784,7 @@ def nota_asociati(tenant_id, corp, ctx):
                     r = _da.nota_imprumut_asociat(corp.get("suma", 0),
                                                   corp.get("fel", "primire"),
                                                   corp.get("dobanda", 0))
-                    d0 = f"Imprumut asociat 4551 ({corp.get('fel','primire')})"
+                    d0 = f"Împrumut asociat 4551 ({corp.get('fel','primire')})"
             else:
                 raise ValueError(nomenclator_cerut("operatie", "dividend|regularizare|restituire_dividend|imprumut"))
         except (ValueError, KeyError) as e:
@@ -7857,7 +7914,7 @@ def nota_subventie(tenant_id, corp, ctx):
             if fel == "exploatare":
                 r = _sb.nota_subventie_exploatare(corp["suma"], corp.get("moment"),
                                                   _cv.cere_cont(conn, schema, corp.get("cont_venit"), "cont_venit"))
-                d0 = f"Subventie exploatare ({corp.get('moment')})"
+                d0 = f"Subvenție exploatare ({corp.get('moment')})"
             elif fel == "investitii":
                 mid = int(corp["mijloc_fix_id"])
                 with conn.cursor() as cur:
@@ -7865,7 +7922,7 @@ def nota_subventie(tenant_id, corp, ctx):
                         raise _erori.DateInvalide({"mesaj": "Alege mijlocul fix finanțat din registrul activelor.",
                                                    "erori_campuri": [{"camp": "op-mijloc_fix_id", "mesaj": "Alege mijlocul fix din listă."}]})
                 r = _sb.nota_subventie_investitii(corp["suma"], corp.get("moment"))
-                d0 = f"Subventie investitii 4751 ({corp.get('moment')})"
+                d0 = f"Subvenție investiții 4751 ({corp.get('moment')})"
                 info["reluare"] = "Reluarea la venituri (4751 = 7584) se generează odată cu amortizarea lunară a activului."
             else:
                 raise ValueError(nomenclator_cerut("fel", "exploatare|investitii"))
@@ -8035,7 +8092,7 @@ def nota_chirie(tenant_id, corp, ctx):
                 r = _cc.nota_chirie_platita(corp["chirie"], cota, corp.get("proprietar", "pj"),
                                             la_data=_date.fromisoformat(str(corp["data"])[:10]) if corp.get("data") else None)
                 info = {"nota": r.get("nota", "")} if r.get("nota") else {}
-                note.append((f"Chirie platita {furn[1]}", r["linii"], furn))
+                note.append((f"Chirie plătită {furn[1]}", r["linii"], furn))
             elif fel == "chirie_incasata":
                 client = _partener_din_corp(corp.get("client_cui"), corp.get("client_nume"), "client", "chiriașul")
                 imobil = corp.get("tip_bun") == "imobil"
@@ -8060,7 +8117,7 @@ def nota_chirie(tenant_id, corp, ctx):
                 if dubla:
                     info["factura_furnizor"] = "deja în Facturi primite (nr. %s): nu se înregistrează a doua oară" % corp["numar"]
                 else:
-                    note.append((f"Factura utilitati {corp['numar']} {furn[1]} - achizitie proprie (art. 271)", r["primire"], furn))
+                    note.append((f"Factură utilități {corp['numar']} {furn[1]} - achiziție proprie (art. 271)", r["primire"], furn))
                 emitere = ("Refacturarea", client, {"descriere": (corp.get("descriere") or "Refacturare utilități")[:200], "cantitate": 1,
                                                     "pret_unitar": str(r["emitere"][0][2]), "cota_tva": cota, "cont_venit": "708"})
             else:
@@ -8084,25 +8141,36 @@ def nota_chirie(tenant_id, corp, ctx):
                         repo_contabilitate.adauga_linie_2(cur, schema, iid, dd, cc, ss)
         if info.get("extrabilant_comodat"):
             from core import extrabilant as _xb
+            # [17.5-Z21, AC1008] bunul: scris la primire, ales din lista celor aflate în comodat la restituire; descrierea rămâne liberă
+            if corp.get("moment", "primire") == "primire":
+                bun = corp.get("bun_primit", corp.get("descriere")) or None
+            elif "referinta_comodat" in corp:
+                cheie = corp["referinta_comodat"]
+                if not isinstance(cheie, str) or not cheie.startswith("bun:"):
+                    raise _erori.DateInvalide("Alege bunul restituit din lista comodatului.")
+                bun = cheie[4:] or None
+            else:
+                # Compatibilitate cu formularul vechi și cu cererile care identificau bunul prin descriere.
+                bun = corp.get("bun_restituit") or corp.get("descriere") or None
+                if corp.get("bun_restituit") == BUN_FARA_NUME:
+                    bun = None
             with conn.cursor() as cur:
                 # [17.5-L23, AC417] restituirea nu trece peste ce s-a primit pe aceeași referință (documentul comodatului): după restituirea
                 # integrală, aceeași referință e refuzată la câmp, fără nicio mișcare nouă — soldul 8038 al bunului rămâne zero
                 for cont, sens, suma in info["extrabilant_comodat"]:
                     if sens != "C":
                         continue
-                    ref = corp.get("descriere") or None
-                    cur.execute('SELECT COALESCE(SUM(CASE WHEN sens = \'D\' THEN suma ELSE -suma END), 0) FROM "%s".evidenta_extrabilant '
-                                "WHERE cont = %%s AND inregistrare_id IS NULL AND COALESCE(document, '') = COALESCE(%%s, '')" % schema, (cont, ref))
-                    ramas = cur.fetchone()[0] or 0
+                    ref = bun
+                    ramas = repo_operatiuni.disponibil_restituire_comodat(cur, schema, ref, corp["data"])
                     if suma > ramas:
                         from core.pdf_util import bani as _bani
                         _erori.ErorileFormularului("Restituirea nu s-a înregistrat").camp(
                             "op-valoare", ("Bunul cu referința „%s”" % ref if ref else "Bunul fără referință") +
-                            (" are în comodat %s (8038): restituirea de %s ar trece soldul sub zero." % (_bani(ramas, "lei"), _bani(suma, "lei"))
-                             if ramas > 0 else " nu mai are sold în comodat (8038): a fost restituit integral sau n-a fost primit.")).refuza()
+                            (" poate fi restituit până la %s (8038), ținând seama de data aleasă și de restituirile înregistrate: suma de %s ar trece soldul sub zero." % (_bani(ramas, "lei"), _bani(suma, "lei"))
+                             if ramas > 0 else " nu are sold disponibil pentru restituire în comodat (8038) la data aleasă.")).refuza()
                 for cont, sens, suma in info.pop("extrabilant_comodat"):
                     _xb.scrie(cur, schema, corp["data"], cont, sens, suma, (corp.get("descriere") or "Comodat (art. 2146 Cod civil)")[:200],
-                              document=corp.get("descriere"))
+                              document=bun)
                     info.setdefault("extrabilant", []).append(_xb.text(cont, sens, suma))
             info["extrabilant_text"] = "Bunul în comodat e înregistrat în afara bilanțului: %s. Nu intră în rândurile notelor." % "; ".join(info["extrabilant"])
         if emitere:
@@ -8279,11 +8347,11 @@ def nota_bacsis(tenant_id, corp, ctx):
             _uc_comun._campuri_lipsa(corp, {"incasare": ("suma",), "distribuire": ("suma", "data")}.get(fel, ()))   # [lotul 11, 440 / A4]
             if fel == "incasare":
                 r = _bc.nota_incasare(corp["suma"], corp.get("sursa", "card"))
-                d0 = "Bacsis incasat pe bon fiscal (461=462, fara TVA)"
+                d0 = "Bacșiș încasat pe bon fiscal (461=462, fără TVA)"
             elif fel == "distribuire":
                 r = _bc.nota_distribuire(corp["suma"], corp["data"], corp.get("sursa", "banca"))
                 info = {"impozit": str(r["impozit"]), "net": str(r["net"])}
-                d0 = "Distribuire bacsis salariati (impozit %s%% retinut, 462=446)" % r["cota"]
+                d0 = "Distribuire bacșiș salariați (impozit %s%% reținut, 462=446)" % r["cota"]
             else:
                 raise ValueError(nomenclator_cerut("fel", "incasare|distribuire"))
         except (ValueError, KeyError) as e:
@@ -8313,24 +8381,24 @@ def nota_sgr(tenant_id, corp, ctx):
             _uc_comun._campuri_lipsa(corp, {"virare": ("suma",), "autofactura": ("cota",)}.get(op, ()))   # [lotul 11, 440 / A4]
             if op == "achizitie":
                 r = _sg.nota_garantie_achizitie(corp.get("nr_ambalaje"), corp.get("suma"))
-                d0 = "SGR: garantie platita furnizorului 461=401 (fara TVA)"
+                d0 = "SGR: garanție plătită furnizorului 461=401 (fără TVA)"
             elif op == "vanzare":
                 r = _sg.nota_garantie_vanzare(corp.get("nr_ambalaje"), corp.get("suma"),
                                               corp.get("sursa", "casa"))
-                d0 = "SGR: garantie incasata de la client (distinct pe bon)"
+                d0 = "SGR: garanție încasată de la client (distinct pe bon)"
             elif op == "restituire":
                 r = _sg.nota_restituire_consumator(corp.get("nr_ambalaje"),
                                                    corp.get("suma"),
                                                    corp.get("sursa", "casa"))
-                d0 = "SGR: restituire garantie consumator (461=creanta RetuRO)"
+                d0 = "SGR: restituire garanție consumator (461=creanță RetuRO)"
             elif op == "autofactura":
                 r = _sg.nota_autofactura_returo(corp.get("garantii_returnate", 0),
                                                 corp.get("tarif_gestionare", 0),
                                                 _common.cota_ceruta(corp))
-                d0 = "SGR: autofactura RetuRO (garantii fara TVA + tarif gestionare cu TVA)"
+                d0 = "SGR: autofactură RetuRO (garanții fără TVA + tarif de gestionare cu TVA)"
             elif op == "virare":
                 r = _sg.nota_virare_garantii(corp["suma"], corp.get("catre", "furnizor"))
-                d0 = "SGR: virare garantii incasate catre amonte 462"
+                d0 = "SGR: virare garanții încasate către amonte 462"
             else:
                 raise ValueError(nomenclator_cerut("operatie", "achizitie|vanzare|restituire|autofactura|virare"))
         except (ValueError, KeyError) as e:
@@ -8363,7 +8431,7 @@ def nota_perisabilitati(tenant_id, corp, ctx):
         except (ValueError, KeyError) as e:
             raise _erori.DateInvalide(_uc_comun._mesaj_intrare(e))
         descr = (corp.get("descriere") or
-                 f"Perisabilitati: limita {bani(r['limita'], 'lei')}, deductibil {bani(r['deductibil'], 'lei')}, "
+                 f"Perisabilități: limita {bani(r['limita'], 'lei')}, deductibil {bani(r['deductibil'], 'lei')}, "
                  f"nedeductibil {bani(r['nedeductibil'], 'lei')} (PV inventariere)")[:200]   # [lotul 10, 430e, clasa] sume cu bani()
         with conn.cursor() as cur:
             iid = repo_contabilitate.nota_operatiune_ciorna(cur, schema, corp["data"], descr + " - HG 831/2004")[0]
@@ -8778,7 +8846,7 @@ def nota_lichidare(tenant_id, corp, ctx):
                                            _cv.cere_cont(conn, schema, corp.get("cont_imobilizare"), "cont_imobilizare", "2131"),
                                            _cv.cere_cont(conn, schema, corp.get("cont_amortizare"), "cont_amortizare", "2813"),
                                            _common.cota_ceruta(corp))
-                d0 = "Lichidare: valorificare activ (7583 + descarcare)"
+                d0 = "Lichidare: valorificare activ (7583 + descărcare)"
             elif op == "partaj":
                 r, info = _partaj_lichidare(conn, schema, _date.fromisoformat(corp["data"]))
                 d0 = "Partaj lichidare pe asociați: capital neimpozabil + câștig impozitat (CF art.97 alin.(5))"
@@ -8955,9 +9023,10 @@ def client_acces_creeaza(tenant_id, date, ctx):
 def parteneri_incarca(tenant_id, continut, nume_fisier, ctx, cont_implicit=None):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/parteneri/incarca`; docstringul ei a ramas in stratul HTTP."""
     schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    necitite = []
     ignorate = []   # [comanda Costin 8.2 pct.4] rândurile de total / titlu și partenerii cu sold 0: spuse, nu sărite în tăcere
     try:
-        randuri = solduri_parteneri_api.extrage(continut, nume_fisier or "", cont_implicit=cont_implicit, ignorate=ignorate)
+        randuri = solduri_parteneri_api.extrage(continut, nume_fisier or "", cont_implicit=cont_implicit, ignorate=ignorate, necitite=necitite)
     except ValueError as e:
         raise _erori.CerereGresita(str(e))
     # [lotul 6] Un `.txt` cu o linie de proza intorcea `{"randuri": []}` — „fisierul n-are parteneri"
@@ -8978,7 +9047,7 @@ def parteneri_incarca(tenant_id, continut, nume_fisier, ctx, cont_implicit=None)
     # [426, clasa] „înainte de înlocuire: spune că există deja […], arată totalurile vechi și noi, cere confirmare” — pe rândurile care intră
     _nou = solduri_parteneri_api.totaluri(migrare_api.randuri_care_intra(randuri, erori))
     return _uc_comun._raspuns({"randuri": randuri, "total_debit": td, "total_credit": tc, "coerenta": coer, "erori": erori,
-                               "ignorate": ignorate, "existenta": existent if existent["randuri"] else None,
+                               "ignorate": ignorate, "coloane_necitite": necitite, "existenta": existent if existent["randuri"] else None,
                                "avertisment_inlocuire": solduri_parteneri_api.text_inlocuire(existent, _nou) if existent["randuri"] else None,
                                "refuz_tva_incasare": refuz_tvai,
                                **_firma_fisier(tenant_id, continut, nume_fisier)})   # [599]
@@ -8988,9 +9057,9 @@ def parteneri_incarca(tenant_id, continut, nume_fisier, ctx, cont_implicit=None)
 def salariati_import_incarca(tenant_id, continut, nume_fisier, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/salariati-import/incarca`; docstringul ei a ramas in stratul HTTP."""
     schema = _uc_comun._schema_sau_404(ctx, tenant_id)
-    continut = continut
+    necitite = []
     try:
-        randuri = salariati_import_api.extrage(continut, nume_fisier or "")
+        randuri = salariati_import_api.extrage(continut, nume_fisier or "", necitite=necitite)
     except ValueError as e:
         raise _erori.CerereGresita(str(e))
     # [lotul 11, 420] pe salariații existenți, câmpul lipsă din fișier arată valoarea din fișă (pe care o păstrează salvarea), marcată
@@ -9014,6 +9083,7 @@ def salariati_import_incarca(tenant_id, continut, nume_fisier, ctx):
         existent = salariati_import_api.existent(conn, [r.get("cnp") for r in _intra])
     return _uc_comun._raspuns({"randuri": randuri, "total": len(randuri), "valizi": valizi,
             "invalizi": len(randuri) - valizi, "erori": erori, "existenta": existent if existent["randuri"] else None,
+            "coloane_necitite": necitite,   # [AC1015]
             "avertisment_inlocuire": salariati_import_api.text_inlocuire(existent, {"randuri": len(_intra)}) if existent["randuri"] else None,
             **_firma_fisier(tenant_id, continut, nume_fisier)})   # [599]
 
@@ -9022,8 +9092,9 @@ def salariati_import_incarca(tenant_id, continut, nume_fisier, ctx):
 def retete_import_incarca(tenant_id, continut, nume_fisier, ctx):
     """[P7 · use-case] Corpul rutei `/tenants/{tenant_id}/randuri-import/incarca` — previzualizarea, pe rândurile fișierului [375]."""
     schema = _uc_comun._schema_sau_404(ctx, tenant_id)
+    necitite = []
     try:
-        randuri = retete_import_api.extrage(continut, nume_fisier or "")
+        randuri = retete_import_api.extrage(continut, nume_fisier or "", necitite=necitite)
     except ValueError as e:
         raise _erori.CerereGresita(str(e))
     if not randuri:
@@ -9033,7 +9104,7 @@ def retete_import_incarca(tenant_id, continut, nume_fisier, ctx):
     # [375, comanda Costin 8.2 pct.4] fiecare rând citit, cu starea lui; rețetele se formează numai din rândurile care intră
     retete_import_api.eticheteaza(randuri)
     return _uc_comun._raspuns({"randuri": randuri, "rezumat": retete_import_api.rezumat(randuri),
-                               "erori": retete_import_api.verifica_randuri(randuri), **_firma_fisier(tenant_id, continut, nume_fisier)})   # [599]
+                               "erori": retete_import_api.verifica_randuri(randuri), "coloane_necitite": necitite, **_firma_fisier(tenant_id, continut, nume_fisier)})   # [599]
 
 
 
@@ -9042,15 +9113,16 @@ def rip_import_incarca(tenant_id, continut, nume_fisier, ctx):
     [372, comanda Costin 8.2] până azi ruta scria direct rândurile bune, fără previzualizare; acum fiecare rând citit se întoarce cu
     starea și motivul lui, iar salvarea e `rip_import_salveaza`."""
     _uc_comun._schema_sau_404(ctx, tenant_id)
+    necitite = []
     try:
-        randuri = rip_migrare_api.extrage(continut, nume_fisier or "")
+        randuri = rip_migrare_api.extrage(continut, nume_fisier or "", necitite=necitite)
     except ValueError as e:
         raise _erori.CerereGresita(str(e))
     if not randuri:
         raise _erori.CerereGresita("fișierul nu conține operațiuni de import")
     rip_migrare_api.eticheteaza(randuri)
     erori = rip_migrare_api.verifica_randuri(randuri)   # [Q5] poarta unica previzualizare <-> salvare
-    return _uc_comun._raspuns({"randuri": randuri, "total": len(randuri), "erori": erori, **_firma_fisier(tenant_id, continut, nume_fisier)})   # [599]
+    return _uc_comun._raspuns({"randuri": randuri, "total": len(randuri), "erori": erori, "coloane_necitite": necitite, **_firma_fisier(tenant_id, continut, nume_fisier)})   # [599]
 
 
 def rip_import_salveaza(tenant_id, date, ctx):
@@ -9953,10 +10025,12 @@ def banca_rec_import(tenant_id, continut, nume_fisier, ctx, confirma_cont=False,
         for t in tranzactii:
             r = _bk.regula_cont({"sens": "debit" if t["suma"] < 0 else "credit",
                                  "suma": abs(t["suma"]), "descriere": t.get("detalii", ""), "cont_extras":extras["cont"],
-                                 "cont_partener":t.get("cont_partener"),"valuta":t.get("valuta")}, context)
+                                 "cont_partener":t.get("cont_partener"),"valuta":t.get("valuta"),
+                                 "data": _rec._data_iso(t.get("data"))}, context)
             t["sens_invers"] = bool(r.get("sens_invers"))
             t["cui"], t["tip"], t["nota"], t["tip_detectat"] = r.get("cui"), r.get("tip"), r.get("nota"), r.get("tip_detectat")
             t["sigur"], t["cere"] = r.get("sigur", True), r.get("cere")
+            t["destinatie_taxe"] = r.get("destinatie_taxe")
         cb, motiv, alegere = _cb.cont_pentru_import(conn, schema, extras["cont"], cont_bancar_id)
         date_ = sorted(str(_rec._data_iso(x.get("data"))) for x in tranzactii)
         prev = {"iban_mascat": _cb.iban_mascat(extras["cont"]) if extras["cont"] else None,
@@ -10108,7 +10182,7 @@ def export_saga_luna(tenant_id, an, luna, ctx):
             raise _erori.Inexistent("Firma nu există sau nu ai acces la ea.")
         ids = _xs.facturi_emise_luna(conn, schema, an, luna)
         if not ids:
-            raise _erori.Inexistent("nicio factură emisă în luna aleasă")
+            raise _erori.Inexistent("Nicio factură emisă în luna aleasă.")
         buf = _io.BytesIO()
         with _zip.ZipFile(buf, "w", _zip.ZIP_DEFLATED) as z:
             for fid in ids:
@@ -10141,7 +10215,7 @@ def export_winmentor_luna(tenant_id, an, luna, ctx):
         except ValueError as e:  # caracter neencodabil cp1250 -> nu scrie byte gresit tacit
             raise _erori.DateInvalide(str(e))
     if not fisiere:
-        raise _erori.Inexistent("nicio factură emisă în luna aleasă")
+        raise _erori.Inexistent("Nicio factură emisă în luna aleasă.")
     buf = _io.BytesIO()
     with _zip.ZipFile(buf, "w", _zip.ZIP_DEFLATED) as z:
         for nume, continut in fisiere.items():
@@ -10650,6 +10724,10 @@ def factura_primita_valideaza(tenant_id, primita_id, corp, ctx):
 
 
 
+#: [17.5-Z21, AC1008] bunul primit în comodat fără nicio referință (primirile vechi), numit în lista restituirii
+BUN_FARA_NUME = "Bun fără denumire"
+
+
 def operatiuni_date(tenant_id, ce, parametri, ctx):
     """[lotul 13] Corpul rutei `GET /tenants/{tenant_id}/operatiuni-date?ce=…`: listele din care formularele Operațiunilor aleg ce
     aplicația are deja (deficiența 511, „Aplicația cere de mână date pe care le are”), în loc să fie scrise de mână. Nu scrie nimic.
@@ -10691,6 +10769,12 @@ def operatiuni_date(tenant_id, ce, parametri, ctx):
                     if ok:
                         out.append({"id": oid, "denumire": den, "valoare": str(val), "data": str(din)})
                 return {"obiecte": out}
+            if ce == "bunuri_comodat":   # [17.5-Z21, AC1008] bunurile primite în comodat și nerestituite integral
+                from core.pdf_util import bani as _bani
+                return {"bunuri": [{"id": doc or BUN_FARA_NUME, "cheie": "bun:" + doc,
+                                    "denumire": ("„%s” (denumirea din contract)" % doc if doc == BUN_FARA_NUME else doc or BUN_FARA_NUME),
+                                    "sold": _bani(sold, "lei"), "data": str(zi)}
+                                   for doc, sold, zi in repo_operatiuni.bunuri_in_comodat(cur, schema, data)]}
             if ce == "facturi_neincasate":   # [lotul 13, 511] facturile emise neîncasate, cu soldul și scadența
                 from core import reconciliere_api as _rec
                 fs = [f for f in _rec.facturi_deschise_detalii(conn, schema) if f["directie"] == "emisa"]   # [lotul 13] cu partenerul și numărul (detaliile)
@@ -10728,7 +10812,7 @@ def operatiuni_date(tenant_id, ce, parametri, ctx):
                 return {"conturi": [{"id": c, "cont": c, "denumire": _da.DENUMIRI_CREANTA[c]}
                                     for c in _da.conturi_creanta_compatibile(parametri.get("relatie") or None, _termen_lung(data, parametri.get("scadenta")),
                                                                              _da_nu(parametri.get("dobanda")))]}
-    raise _erori.DateInvalide(nomenclator_cerut("ce", "facturi_valuta|articole|obiecte|facturi_neincasate|catalog|conturi_trezorerie|refuz_fel|asociati_la_data|conturi_creanta"))
+    raise _erori.DateInvalide(nomenclator_cerut("ce", "facturi_valuta|articole|obiecte|bunuri_comodat|facturi_neincasate|catalog|conturi_trezorerie|refuz_fel|asociati_la_data|conturi_creanta"))
 
 
 def _da_nu(v):

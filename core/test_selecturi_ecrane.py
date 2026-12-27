@@ -48,7 +48,9 @@ def test_clasificarea_acopera_cele_82_si_fiecare_are_motiv():
     # FISCAL; `pj-sel` EXISTENTA; `rg-mediu` NEFISCAL) — acum `selectScurt` / `selectDaNu` cu „— alege —” (mecanismul comun `data-butoane`),
     # cerute la salvare (`core/test_lot13_sal_alegeri.py`)
     # [lotul 13, 660] − 6 fapte fiscale ale formularelor D200 / D221 / D223, scoase (formulare înlocuite de Declarația unică)
-    assert clase[S.FISCAL] == 43 and clase[S.PRESELECTAT] == 11 and sum(clase.values()) == 76   # [17.10.2026, lotul 7] + `setari.js:not-canal` (NEFISCAL); [17.5-J, AC141] `declaratii.js:d301-valuta` FISCAL -> PRESELECTAT (43 / 11 / 76)
+    # [Z21, AC1011] + 1 navigare între două fișe existente ale aceluiași partener; rolul fișei nu este un fapt fiscal declarat.
+    assert S.CLASIFICARE["clienti_ecran.js:pp-e-rol"][0] == S.NEFISCAL
+    assert clase[S.FISCAL] == 43 and clase[S.PRESELECTAT] == 11 and sum(clase.values()) == 77   # [17.10.2026, lotul 7] + `setari.js:not-canal` (NEFISCAL); [17.5-J, AC141] `declaratii.js:d301-valuta` FISCAL -> PRESELECTAT (43 / 11 / 76)
     assert all(len(m) > 40 for _c, m in S.CLASIFICARE.values())
     assert set(S.HELPERE) <= set(S.CLASIFICARE)
 

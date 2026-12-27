@@ -247,7 +247,7 @@ function _cuLaValidare(r, date) {
   return date;
 }
 /** [368] Ce e nota internă a unei firme în partidă simplă — o singură definiție a textului. */
-export const TEXT_NOTA_INTERNA = "Poartă TVA-ul pentru D300 / D394; evidența PFA e registrul de încasări și plăți.";
+export const TEXT_NOTA_INTERNA = "Evidența PFA e registrul de încasări și plăți; notele interne poartă TVA-ul, când firma e plătitoare (D300 / D394).";
 function _numar(x) { return (x && x.length) || 0; }
 /** [368] Notele interne refuzate ale cererii ([{eticheta, motiv}], din antet — nu din corpul rutei): o singură citire, pentru ecrane. */
 export function refuzuriInterne(r) {

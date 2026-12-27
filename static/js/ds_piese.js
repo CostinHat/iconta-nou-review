@@ -2,7 +2,7 @@
 // grupurile formularului (Document, Furnizor / Client, Sume, Descriere), lățimea câmpului după rol (XS 9, S 16, M 38, L jumătate, XL
 // toată lățimea) și cardul-rezumat de un rând cu detaliile pliate. Dimensiunile sunt în stil.css (`.ds-*`); aici stă numai alegerea
 // clasei, ca ecranele să nu mai aleagă singure lățimi și grupuri.
-import { esc, focusFaraSalt, cate, minusReal, inactiv, activ } from "./api.js?v=3a4bdf5ed0";
+import { esc, focusFaraSalt, cate, minusReal, inactiv, activ } from "./api.js?v=4380f82fc7";
 
 // AC336. Conversia în tabel și învelirea lui într-o zonă derulabilă păstrează elementul activ.
 export function mutaPastrandFocusul(parinte, element) {
@@ -475,7 +475,15 @@ export function rezumatHtml({ ton = "avertisment", text, detaliiHtml = "", actiu
 // (`cadru.js`, la fiecare sincronizare, idempotent) le dă forma DS: aceeași clasă de piesă (`ds-tabel`, `ds-rezumat`), nu o reparație pe ecran (R8).
 // Clasele vechi rămân pe element ca marcaje (clic pe rând, editare în celulă, id-uri, teste), nu ca aspect.
 
-const _vizibilDS = (el) => !!(el.offsetParent || el.getClientRects().length);
+// [AC1016] conținutul unui `<details>` închis (nu și `<summary>`-ul lui) e ascuns: se află din structură, fără dispunere (vezi `cadru.js::_vizibil`)
+export function inDetaliiInchise(el) {
+  for (let d = el.parentElement && el.parentElement.closest("details:not([open])"); d; d = d.parentElement && d.parentElement.closest("details:not([open])")) {
+    const s = d.querySelector(":scope > summary");
+    if (!s || !s.contains(el)) return true;
+  }
+  return false;
+}
+const _vizibilDS = (el) => !inDetaliiInchise(el) && !!(el.offsetParent || el.getClientRects().length);
 const _txt = (t) => String(t || "").replace(/\s+/g, " ").trim();
 
 // lățimile coloanelor după rol, aceleași în toate tabelele (Nr. crt. 7ch, Dată 12ch, Perioadă 10ch, Sumă 14ch, Stare 12ch, Acțiuni 12ch pe buton)

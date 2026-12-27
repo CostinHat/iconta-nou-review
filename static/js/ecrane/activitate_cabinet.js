@@ -3,8 +3,8 @@
 // Jurnal: [AC457] jurnalul unic al acțiunilor (`jurnal_actiuni.js`, sursa `/jurnal-actiuni`), cu filtrele și exportul lui.
 // Regula design: fer-larg, antet fix, doar tabelul scrolleaza (un singur scrollbar).
 
-import { api, ultimaCerere, dataIso } from "../api.js?v=3a4bdf5ed0";
-import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=751930ad7f";   // [AC457] jurnalul cronologic = jurnalul unic al acțiunilor
+import { api, ultimaCerere, dataIso } from "../api.js?v=4380f82fc7";
+import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=8a2920ada1";   // [AC457] jurnalul cronologic = jurnalul unic al acțiunilor
 
 // perioade selectabile -> [de, pana] ISO (sau null pentru tot)
 function interval(cheie) {
@@ -33,24 +33,6 @@ export async function randeazaActivitateCabinet(corp, nav) {
   async function reincarca() {
     const actuala = cerereNoua();
     const [de, pana] = interval(perioada);
-    const qs = [];
-    if (de) qs.push("de=" + de);
-    if (pana) qs.push("pana=" + pana);
-    const sfx = qs.length ? "?" + qs.join("&") : "";
-
-    corp.innerHTML = `<p class="ecran-nota">Se încarcă activitatea…</p>`;
-    let cen = { totaluri: {}, pe_asistent: [] };
-    try {
-      cen = await api.get("/asistenti/echipa/centralizator" + sfx);
-      if (!actuala()) return;
-    } catch {
-      if (!actuala()) return;
-      corp.innerHTML = `<p class="ecran-nota">Nu s-a putut încărca activitatea.</p>`;
-      return;
-    }
-
-    const t = cen.totaluri || {};
-
     const selBtn = (k, et) =>
       `<button class="ac-per ${perioada === k ? "ac-per-on" : ""}" data-per="${k}">${et}</button>`;
 
@@ -67,16 +49,20 @@ export async function randeazaActivitateCabinet(corp, nav) {
       <div class="ac-perbar">
         ${selBtn("azi", "Azi")}${selBtn("luna", "Luna")}${selBtn("an", "Anul")}${selBtn("tot", "Tot")}
       </div>
-      <div class="ac-carduri">
-        ${card(t.create || 0, "create")}
-        ${card(t.aprobate || 0, "aprobate")}
-        ${card(t.respinse || 0, "respinse", t.respinse ? "ac-rosu" : "")}
-        ${card(t.depuse || 0, "depuse")}
-        ${card(t.in_asteptare || 0, "în așteptare")}
-      </div>
+      <div class="ac-carduri" aria-live="polite"></div>
       <div id="ac-jurnal"></div>
     `;
-    randeazaJurnalActiuni(corp.querySelector("#ac-jurnal"), nav, { nivel: "cabinet" });
+    const jurnal = corp.querySelector("#ac-jurnal");
+    randeazaJurnalActiuni(jurnal, nav, { nivel: "cabinet", de, pana, laNumarare(total, clase, dataDe, dataPana) {
+      if (!actuala()) return;
+      corp.querySelectorAll(".ac-per").forEach((b) => {
+        const [inceput, sfarsit] = interval(b.dataset.per);
+        b.classList.toggle("ac-per-on", inceput === dataDe && sfarsit === dataPana);
+      });
+      const zona = corp.querySelector(".ac-carduri");
+      zona.innerHTML = card(total, "evenimente în selecție") + card(clase.D || 0, "operațiuni asupra datelor")
+        + card(clase.A || 0, "acces și exporturi");
+    } });
 
     corp.querySelectorAll(".ac-per").forEach((b) =>
       b.addEventListener("click", () => { perioada = b.dataset.per; reincarca(); }));

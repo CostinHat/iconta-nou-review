@@ -34,7 +34,7 @@ from __future__ import annotations
 #: denumirea deja consemnata in modul; NU o re-verificare la ANAF.
 DENUMIRE_OFICIALA = 'Declarație privind obligațiile de plată la bugetul de stat'
 
-from datetime import date
+from datetime import date, timedelta
 from core import common as _common
 from core.common import text_anaf as _t, cheie_manual, LIMITE_TEXT_ANAF as _LIM  # limite text per-camp din structura (03.08.2026)
 from core.identitate import valideaza_cui  # T1 (CATALOG_INVALIDITATE.md): sursa CANONICA checksum CUI, import READ-ONLY (LEAF, fara db)
@@ -528,7 +528,7 @@ def profit_trimestru(conn, schema, perioada, cota=None):
     return {"suma": suma, "cumulat": c["impozit"], "anterioare": anterioare, "linii": linii, "avertismente": avert, "P": P}
 
 
-def sinteza_d100(conn, prof, perioada, venituri, cheltuieli, obligatii, cota=None):
+def sinteza_d100(conn, prof, perioada, venituri, cheltuieli, obligatii, cota=None, de_la=None):
     """[deficiența 295, comanda Costin 16.10.2026, verbatim în DECIZII] „D100 pasul 2 arată doar obligația (cod 121, 10 lei, cota 1), fără
     baza de calcul: veniturile perioadei pe conturi și eventualele deduceri. Adaugă «Rezumat» ca la D112.” Rândurile Rezumatului, din
     ACEEAȘI sursă ca obligația (micro: `repo_d100.venituri_pe_conturi`, aceleași note ca `select_inregistrari_linii`; profit: cumulatul
@@ -540,7 +540,7 @@ def sinteza_d100(conn, prof, perioada, venituri, cheltuieli, obligatii, cota=Non
     if regim == "micro":
         _inc, _sf = perioada.interval()
         with conn.cursor() as cur:
-            conturi = _repo.venituri_pe_conturi(cur, _inc, _sf)
+            conturi = _repo.venituri_pe_conturi(cur, de_la or _inc, _sf)
         c = Decimal(str(cota)) if cota is not None else _rata_impozit_default("micro", perioada.an, perioada.trim * 3)
         out = ["Baza de calcul %s: veniturile trimestrului din notele validate (rulajul conturilor 70x, 75x, 76x: creditul minus debitul — "
                "TVA-ul scos din 707 și reducerile acordate 709 se scad)." % per]   # [C119]
@@ -552,12 +552,22 @@ def sinteza_d100(conn, prof, perioada, venituri, cheltuieli, obligatii, cota=Non
     return []
 
 
+def lipsa_venituri_micro(conn, schema, perioada):
+    """Notele nu cuprind veniturile preluate, nici când balanța are rulaje cumulate."""
+    from psycopg2.extras import RealDictCursor
+    from core import rulaje_preluate
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        return rulaje_preluate.lipsa_in_fereastra(cur, schema, *perioada.interval(), cu_rulaje=False)
+
+
 def obligatii_perioada(conn, schema, perioada, prof=None, venituri=None, cheltuieli=None, cota=None):
     """SURSA UNICĂ a obligațiilor D100 ale perioadei — generatorul, a doua cale din controlul încrucișat și poarta de fapt a semaforului:
     micro -> `deriva_obligatii` pe veniturile trimestrului; profit -> `profit_trimestru` (rezultatul fiscal cumulat − ce s-a declarat).
     -> (obligatii, detaliu); detaliu["profit"] = rezultatul lui `profit_trimestru` la profit."""
     if prof is None:
         prof, venituri, cheltuieli = pull(conn, schema, perioada)
+        if (prof.get("regim_fiscal") or "").lower() == "micro" and lipsa_venituri_micro(conn, schema, perioada):
+            raise ValueError("Pentru confruntarea D100 lipsesc veniturile documentate din evidența veche.")
     if (prof.get("regim_fiscal") or "").lower() == "profit":
         p = profit_trimestru(conn, schema, perioada, cota)
         return [{"cod_oblig": "103", "suma_dat": p["suma"]}], {"profit": p}
@@ -689,7 +699,8 @@ def genereaza(conn, schema, perioada, manual=None):
         return genereaza_lunar(conn, schema, perioada.an, perioada.luna)
     if perioada.trim is None or not (1 <= perioada.trim <= 4):
         raise ValueError("D100 trimestrial: trim invalid: %r" % perioada.trim)
-    cota = cheie_manual(manual, "cota").get("cota")
+    manual = cheie_manual(manual, "cota", "venituri_evidenta_veche")
+    cota = manual.get("cota")
     an, luna = perioada.an, perioada.trim * 3
     prof, venituri, cheltuieli = pull(conn, schema, perioada)
     # POARTA (27.07.2026): profil incomplet -> STOP cu mesaj clar, nu XML respins de ANAF.
@@ -702,8 +713,20 @@ def genereaza(conn, schema, perioada, manual=None):
     import psycopg2.extras as _E
     from core import rulaje_preluate as _rp
     _inc, _sf = (_DeLaInceputulAnului(an, perioada.trim) if (prof.get("regim_fiscal") or "").lower() == "profit" else perioada).interval()
+    vechi = None
     with conn.cursor(cursor_factory=_E.RealDictCursor) as _cr:
-        _rp.refuza_fereastra(_cr, schema, _inc, _sf, "D100 pe T%d/%d" % (perioada.trim, an))
+        # [17.5-Z21, AC948] micro: lunile trimestrului dinaintea preluării se completează cu veniturile din evidența veche, scrise de contabil
+        lipsa = lipsa_venituri_micro(conn, schema, perioada) if (prof.get("regim_fiscal") or "").lower() == "micro" else None
+        if lipsa and lipsa["pana_la"] < _sf - timedelta(days=1):
+            vechi = _rp.venituri_din_evidenta_veche(lipsa, manual.get("venituri_evidenta_veche"), "D100 pe T%d/%d" % (perioada.trim, an))
+            vechi["dupa"] = lipsa["pana_la"] + timedelta(days=1)
+            note_noi = _repo.select_inregistrari_linii(_cr, vechi["dupa"], _sf)
+            venituri = Decimal(str(note_noi["venituri"] or 0)) + vechi["total"]
+        elif lipsa:
+            from core.erori import RefuzGenerare
+            raise RefuzGenerare(_rp.text_lipsa(lipsa, "D100 pe T%d/%d" % (perioada.trim, an)))
+        else:
+            _rp.refuza_fereastra(_cr, schema, _inc, _sf, "D100 pe T%d/%d" % (perioada.trim, an))
 
     obligatii, detaliu = obligatii_perioada(conn, schema, perioada, prof, venituri, cheltuieli, cota)
 
@@ -724,7 +747,11 @@ def genereaza(conn, schema, perioada, manual=None):
         res.avertismente.extend(detaliu["profit"]["avertismente"])
         res.sinteza = list(detaliu["profit"]["linii"])
     else:
-        res.sinteza = sinteza_d100(conn, prof, perioada, venituri, cheltuieli, obligatii, cota)
+        res.sinteza = sinteza_d100(conn, prof, perioada, venituri, cheltuieli, obligatii, cota, de_la=vechi["dupa"] if vechi else None)
+        if vechi:   # [17.5-Z21, AC948] lunile din evidența veche se văd în Rezumat, cu documentul lor
+            from core.pdf_util import bani as _bani
+            res.sinteza[-1:-1] = ["Din evidența de dinaintea preluării (%s): %s." % (vechi["document"], "; ".join(
+                "%s %s lei" % (_rp.LUNI_NUME[l - 1], _bani(x)) for l, x in vechi["luni"]))]
         # [deficiența 382, lotul 9] micro: notele de venit nevalidate ale trimestrului se spun (amortizarea nu schimbă impozitul micro)
         from core import d101 as _d101
         _inc, _sf = perioada.interval()
@@ -735,7 +762,7 @@ def genereaza(conn, schema, perioada, manual=None):
     # cu suma_dat a generatorului. Prinde CATALOG #31 aggregation-loss (venit scapat din pull ->
     # suma_dat gresita, azi DUK-valid). NU alege singur cine are dreptate; NU repara tacit.
     from core.d100_reconciliere import verifica_reconciliere as _vr100
-    _vr100(conn, perioada, res, manual)
+    _vr100(conn, perioada, res, manual, venituri_vechi=vechi["total"] if vechi else None, de_la=vechi["dupa"] if vechi else None)
     _peste_depusa(conn, schema, perioada, res, prof)   # [lotul 11, C77] după reconciliere: ea privește trimestrul întreg
     xml = build_xml(res)
     from core.reconciliere_emis import verifica_total_plata_a as _vte

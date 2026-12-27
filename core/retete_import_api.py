@@ -43,7 +43,7 @@ def _numar_sau_none(v):
         return None
 
 
-def extrage(continut, nume_fisier=""):
+def extrage(continut, nume_fisier="", necitite=None):
     """Fiecare rând citit (un ingredient al unei rețete), cu valorile din fișier lângă cele interpretate:
     [{rand_fisier, reteta, pret, pret_brut, ingredient, cantitate, cantitate_brut}].
 
@@ -65,6 +65,8 @@ def extrage(continut, nume_fisier=""):
     i_pret = col("pret")
     i_ing = col("ingredient", (i_ret,))
     i_cant = col("cantitate")
+    if necitite is not None:   # [AC1015] coloanele cu nume pe care importul nu le citește se spun pe ecran
+        necitite.extend(_it.coloane_necitite(antet, (i_ret, i_pret, i_ing, i_cant)))
     randuri = randuri[start - 1:]
     out = []
     for nr, r in enumerate(randuri[1:], start=start + 1):

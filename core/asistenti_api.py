@@ -223,7 +223,8 @@ def jurnal(conn, cabinet_id, de=None, pana=None, limit=200):
         actiuni = _ja.actiuni_echipa(cur, cabinet_id, de, pana)
     for a in actiuni:
         factura = a["felul"] == _ja.FELUL_FACTURA_EMISA
-        eticheta = ("Factura %s" % a["document"]) if factura and a["document"] else (a["descriere"] or "").replace("a înregistrat ", "", 1)
+        # [17.5-Z21, AC1000] numărul facturii ca în restul aplicației: „RT nr. 114”, nu „RT-114”
+        eticheta = ("%s %s" % (a["document_fel"], a["document"])) if factura and a["document"] else _ja.text_afisat(a).replace("a înregistrat ", "", 1)
         ev.append({"jurnal_id": a["id"], "tip": "factura" if factura else "nota", "fel": "factura" if factura else "nota", "perioada": None,
                    "firma": a.get("firma") or "o firmă care nu mai există", "eticheta": eticheta, "document": a["document"],
                    "actiune": "emis" if factura else "pregatit", "culoare": "verde",

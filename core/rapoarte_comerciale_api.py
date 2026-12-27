@@ -137,12 +137,15 @@ def fisa_partener(conn, schema, cui, de, pana):
         cur.execute(f"""
             SELECT f.id, f.serie, f.numar, f.data_emitere, f.directie, f.tert_nume,
                    {_fc_tp.SQL_TOTAL_DE_PLATA_LEI.format(a='f')} AS total,   -- [lotul 13, 546]
-                   COALESCE((SELECT SUM(l.suma)
+                   COALESCE((SELECT SUM(CASE
+                                 WHEN (f.directie='emisa' AND split_part(l.cont_credit,'.',1)=%s)
+                                   OR (f.directie='primita' AND split_part(l.cont_debit,'.',1) IN (%s,'404')) THEN l.suma
+                                 WHEN (f.directie='emisa' AND split_part(l.cont_debit,'.',1)=%s AND left(l.cont_credit,3) IN ('512','531'))
+                                   OR (f.directie='primita' AND split_part(l.cont_credit,'.',1) IN (%s,'404') AND left(l.cont_debit,3) IN ('512','531'))
+                                   THEN -l.suma ELSE 0 END)
                              FROM {schema}.inregistrari i
                              JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
-                             WHERE {stinge}
-                               AND ((f.directie = 'emisa'   AND l.cont_credit = %s)
-                                 OR (f.directie = 'primita' AND l.cont_debit  = %s))), 0) AS decontat,
+                             WHERE {stinge}), 0) AS decontat,
                    COALESCE((SELECT SUM(COALESCE(st.total_lei, st.total))
                              FROM {schema}.facturi st
                              WHERE st.storno_din_id = f.id), 0) AS storno
@@ -152,7 +155,7 @@ def fisa_partener(conn, schema, cui, de, pana):
               AND f.storno_din_id IS NULL
               AND f.data_emitere BETWEEN %s AND %s
             ORDER BY f.data_emitere, f.id
-        """, (CONT_CLIENTI, CONT_FURNIZORI, _cf.stocare(cui) or "", de, pana))
+        """, (CONT_CLIENTI, CONT_FURNIZORI, CONT_CLIENTI, CONT_FURNIZORI, _cf.stocare(cui) or "", de, pana))
         facturi = []
         s_fact = s_dec = s_sold = Decimal("0")
         nume = None
@@ -167,7 +170,8 @@ def fisa_partener(conn, schema, cui, de, pana):
                 "data": r["data_emitere"].isoformat() if r["data_emitere"] else None,
                 "directie": r["directie"], "total": _f(total),
                 "decontat": _f(dec), "sold": _f(sold),
-                "stare": "achitata" if sold <= Decimal("0.01") else "deschisa",
+                # [AC993.1] documentul cu minus nestins nu e „achitat”: rămâne de compensat ori de restituit
+                "stare": "in_minus" if sold < 0 else "achitata" if sold == 0 else "deschisa",
             })
     return {"partener": {"cui": cui, "nume": nume or cui},
             "facturi": facturi,

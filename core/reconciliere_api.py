@@ -256,6 +256,8 @@ def importa_extras(conn, schema, tranzactii, fisier="", continut=None, cont=None
                 np_["sigur"] = bool(t.get("sigur", True))
             elif t.get("cere"):
                 t["nota"] = {"sigur": False, "cere": t["cere"]}
+            if t.get("destinatie_taxe"):
+                t["nota"]["destinatie_taxe"] = t["destinatie_taxe"]
             # [P8] `rez` E DEJA o afirmatie tipata (potriveste_linie); se duce mai departe intreaga,
             # nu se re-extrage `motiv` - altfel ar exista doua surse ale aceluiasi text.
             aloc = dict(rez, status_match=rez["status"],
@@ -455,11 +457,18 @@ def lista(conn, schema, status=None):
                     activa[r["inregistrare_id"]] = {"debit": r["cont_debit"], "credit": r["cont_credit"]}
         from core import conturi_bancare as _cbk
         _legate = _note_legate(cur, schema) if any(l["status"] == "nou" for l in linii) else set()
+        _ctx = None
+        from core import banca as _bk_taxe
+        if any(l["status"] == "nou" for l in linii):
+            from core import repo_banca as _rb
+            _ctx = _rb.context_regula(cur, schema)
         for l in linii:
             if l["status"] == "nou":
+                l["nota_propusa"] = propunere_la_zi(l, _ctx)   # [17.5-Z21, AC868.1] regulile de azi, și pe liniile importate mai demult
                 # [AC861] nota deja înregistrată pe care o acoperă linia; [AC868] notele raportului Z ale decontării POS
                 l["note_existente"] = note_existente(cur, schema, l, _legate)
                 np_ = l.get("nota_propusa") or {}
+                l["imparte_taxe"] = l["tip"] == "plata" and np_.get("cere") == _bk_taxe.CERE_DETALIUL_TAXELOR   # [AC971.1]
                 if l["tip"] == "incasare" and str(np_.get("credit") or "").split(".")[0] == "5125":
                     l["note_pos"] = note_pos(cur, schema, l, _legate)
             _ids = (l.get("alocari") or {}).get("inregistrari_ids") or []
@@ -532,6 +541,71 @@ def nota_aleasa(conn, schema, l, cont=None, partener=None):
     return np_, None
 
 
+def nota_taxe(l, repartizare):
+    """PURĂ. [AC971.1] Plata taxelor pe salarii împărțită de contabil pe 4315 / 4316 / 444 / 436. -> (nota, None) sau (None, motivul)."""
+    from core import banca as _bk, pdf_util as _pu
+    if l["tip"] != "plata":
+        return None, "Împărțirea pe contribuții și impozit e numai pentru plăți."
+    if not isinstance(repartizare, dict) or set(repartizare) - set(_bk.CONTURI_TAXE_SALARII):
+        return None, "Împarte plata numai pe conturile %s." % ", ".join(_bk.CONTURI_TAXE_SALARII)
+    parti = {}
+    for cont in _bk.CONTURI_TAXE_SALARII:
+        scris = str(repartizare.get(cont) or "").strip()
+        if not scris:
+            continue
+        try:
+            suma = Decimal(scris)
+        except ArithmeticError:
+            suma = None
+        if suma is None or not suma.is_finite() or suma < 0 or suma.normalize().as_tuple().exponent < -2:
+            return None, "Suma de pe contul %s se scrie în lei, cu cel mult două zecimale." % cont
+        if suma:
+            parti[cont] = suma
+    total, plata = sum(parti.values(), Decimal(0)), Decimal(str(l["suma"]))
+    if total != plata:
+        return None, "Sumele împărțite dau %s, iar plata e de %s: diferența e %s." % (
+            _pu.bani(total, "lei"), _pu.bani(plata, "lei"), _pu.bani(abs(plata - total), "lei"))
+    return {"debit": next(iter(parti)), "credit": l.get("cont_bancar") or _cont_banca(l["valuta"]), "suma": str(plata), "sigur": True,
+            "repartizare_taxe": {k: str(v) for k, v in parti.items()}}, None
+
+
+def propunere_la_zi(l, context):
+    """PURĂ. [17.5-Z21, AC868.1] Propunerea unei linii neconate, după regulile de azi: o linie importată înaintea unei reguli (decontarea POS pe
+    5125, datoriile bugetare pe contul lor) păstra propunerea de la import („5121 = 542” la o decontare POS). Se înlocuiește numai când tipul se
+    recunoaște din descriere (atunci regula hotărăște, nu istoricul învățat) și contul corespondent diferă; împrumutul rămâne cel identificat la
+    import. Propunerea din bază nu se rescrie. -> nota propusă de folosit."""
+    from core import banca as _bk
+    veche = l.get("nota_propusa")
+    if l.get("status") != "nou" or (l.get("alocari") or {}).get("alocari"):
+        return veche
+    # IBAN-ul propriu și identificarea creditorului sunt informații de la import.
+    if _cont_corespondent(veche or {}, l["tip"]).split(".")[0] in ("581", "4551", "5191"):
+        return veche
+    destinatie = (veche or {}).get("destinatie_taxe")
+    if not destinatie and (veche or {}).get("repartizare_taxe"):
+        destinatie = "cam" if set(veche["repartizare_taxe"]) == {"436"} else "unic"
+    r = _bk.regula_cont({"destinatie_taxe": destinatie, "data": l.get("data"), "sens": "debit" if l["tip"] == "plata" else "credit", "suma": l["suma"], "descriere": l.get("descriere") or "",
+                         "valuta": bool(l.get("valuta"))}, context)
+    if r.get("tip") == "taxe_salarii":
+        if not r.get("nota"):
+            return {"sigur": False, "cere": r["cere"], "destinatie_taxe": r["destinatie_taxe"]}
+        return dict(r["nota"], sigur=True, credit=l.get("cont_bancar") or r["nota"]["credit"], destinatie_taxe=r["destinatie_taxe"])
+    if not r.get("tip_detectat") or r.get("tip") in ("imprumut", "transfer_intern"):
+        return veche
+    noua = r.get("nota")
+    if not noua:
+        return veche if veche and veche.get("sigur") is False else {"sigur": False, "cere": r.get("cere")}
+    v = veche or {}
+    if _cont_corespondent(v, l["tip"]).split(".")[0] == _cont_corespondent(noua, l["tip"]).split(".")[0]:
+        return veche
+    noua = dict(noua, sigur=bool(r.get("sigur", True)))
+    if l.get("cont_bancar"):
+        for k in ("debit", "credit"):
+            if str(noua.get(k) or "") in ("5121", "5124"):
+                noua[k] = l["cont_bancar"]
+    return noua
+
+
 def _linie_cu_cont(cur, schema, linie_id, blocheaza=False):
     # [17.5-Z2, AC818] proiecție explicită: rândul complet al liniei (îl citesc conteaza / corecteaza și ajutoarele lor), plus contul băncii
     cur.execute(f"""SELECT l.id, l.data, l.descriere, l.suma, l.valuta, l.tip, l.cui_detectat, l.status, l.alocari, l.nota_propusa,
@@ -539,11 +613,16 @@ def _linie_cu_cont(cur, schema, linie_id, blocheaza=False):
                     FROM {schema}.extras_linii l
                     LEFT JOIN {schema}.conturi_bancare c ON c.id = l.cont_bancar_id WHERE l.id = %s{" FOR UPDATE OF l" if blocheaza else ""}""",
                 (linie_id,))
-    return cur.fetchone()
+    l = cur.fetchone()
+    if l and l["status"] == "nou":   # [17.5-Z21, AC868.1] aceeași propunere ca pe ecran
+        from core import repo_banca as _rb
+        l["nota_propusa"] = propunere_la_zi(l, _rb.context_regula(cur, schema))
+    return l
 
 
 @chei_unice.operatiune_atomica
-def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None, tratament_rest=None, cota_avans=None, nota_noua=False):
+def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None, tratament_rest=None, cota_avans=None, nota_noua=False,
+             repartizare=None):
     """Contează o linie: câte o înregistrare per factură alocată.
     incasare: 5121/5124 = 4111; plata: 401 = 5121/5124.
     alocari=None → folosește alocările din matching.
@@ -590,7 +669,12 @@ def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None, tra
                 existente = note_existente(cur, schema, l)
                 if existente:
                     return {"eroare": refuz_nota_existenta(cur, schema, l, existente), "note_existente": existente}
-            np, motiv = nota_aleasa(conn, schema, l, cont, partener)
+            scris_de_contabil = repartizare is not None
+            if scris_de_contabil:   # [AC971.1] detaliul ordinelor de plată
+                np, motiv = nota_taxe(l, repartizare)
+                cont = None
+            else:
+                np, motiv = nota_aleasa(conn, schema, l, cont, partener)
             if motiv:
                 return {"eroare": motiv}
             if str(np["debit"]).split(".")[0] == str(np["credit"]).split(".")[0]:
@@ -602,13 +686,20 @@ def conteaza(conn, schema, linie_id, alocari=None, cont=None, partener=None, tra
                 VALUES (%s,%s,'banca','ciorna',%s) RETURNING id
             """, (l["data"], (l["descriere"] or "")[:200] or "operatiune bancara", doc))
             iid = cur.fetchone()["id"]
-            repartizare = np.get("repartizare_taxe") if not cont else None
+            repartizare = np.get("repartizare_taxe") if not cont else None   # propusă sau scrisă
             if repartizare:
-                from core import ops_sold
+                from core import banca, erori, ops_sold, repo_banca
                 cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(schema+":taxe_salarii",))
                 if sum(Decimal(v) for v in repartizare.values()) != l["suma"]:
-                    raise ValueError("Repartizarea obligațiilor nu corespunde sumei extrasului.")
+                    raise erori.DateInvalide("Repartizarea obligațiilor nu corespunde sumei extrasului.")
+                # propunerea automată stinge numai lunile precedente; împărțirea scrisă de contabil poate plăti și luna curentă (plata înainte de
+                # termen, obișnuită în decembrie), până la soldul validat la data plății, fără ce au rezervat ciornele (`cere_sold`)
+                datorii = None if scris_de_contabil else banca._datorii_precedente(repo_banca.context_regula(cur, schema), l["data"])
                 for debit, valoare in repartizare.items():
+                    if datorii is not None:
+                        rezerve = ops_sold.ciorne_care_misca(cur, schema, debit, "debit")["sting"]
+                        if Decimal(valoare) > datorii.get(debit, 0) - sum(s for _, s in rezerve):
+                            raise erori.DateInvalide("Plata depășește datoria disponibilă pe contul %s din lunile precedente, după plăți și ciornele rezervate." % debit)
                     ops_sold.cere_sold(cur,schema,debit,l["data"],valoare,"creditor","Plata obligațiilor salariale",partener=None)   # bugetul, nu partenerul liniei
                     cur.execute(f"INSERT INTO {schema}.inregistrari_linii(inregistrare_id,cont_debit,cont_credit,suma) VALUES(%s,%s,%s,%s)",
                                 (iid,debit,np["credit"],valoare))

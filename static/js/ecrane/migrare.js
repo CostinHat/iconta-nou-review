@@ -1,9 +1,9 @@
-import { insereazaFragmentUnic } from "../ds_piese.js?v=7b530358a6";
+import { insereazaFragmentUnic } from "../ds_piese.js?v=4a0c9a5450";
 // migrare.js  // [p127_mig_loading] — Migrare cabinet  // [p86_fara_intro]  // [p85_fix]: meniu de operațiuni (straturi) + wizard per strat.
 // Strat 1 (Firme) e funcțional: import ANAF -> decizie de finalizare (gata / mai am + notă).
 // Restul straturilor: placeholder până le construim. Starea fiecăruia vine din /migrare/status.
 
-import { api, semnAjutor, semnAjutorGrup, ultimaCerere, esc, dataRo, bani, CULORI_CARD, baniRotund, arataMesaj, confirmaCaseta, cantitate, focusFaraSalt, eroareCamp, curataEroriCamp, ALEGE, dataIso, cate, dupaNumar, selectDaNu, daNu, cereAlegerile, alegeDacaLipseste, inactiv, activ } from "../api.js?v=3a4bdf5ed0";
+import { api, semnAjutor, semnAjutorGrup, ultimaCerere, esc, dataRo, bani, CULORI_CARD, baniRotund, arataMesaj, confirmaCaseta, cantitate, focusFaraSalt, eroareCamp, curataEroriCamp, ALEGE, dataIso, cate, dupaNumar, selectDaNu, daNu, cereAlegerile, alegeDacaLipseste, inactiv, activ } from "../api.js?v=4380f82fc7";
 
 // C2 (audit tenant_003): mesaj de succes care supravietuieste nav.inapoiPas() (tiparul _bonuriMesaj din
 // firme.js). Setat de handlerele de salvare INAINTE de inapoiPas; consumat la re-randarea ecranului la care
@@ -101,7 +101,7 @@ async function _existaPas(corp, firma, strat, nav = null) {
           an = z.getFullYear(); luna = z.getMonth() + 1;
         }
       } catch { /* fără dată citită: luna de lucru */ }
-      const { deschideBalanta } = await import("./firme.js?v=f9014c2d83");
+      const { deschideBalanta } = await import("./firme.js?v=76924b7cb6");
       await deschideBalanta(nav, firma.tenant_id, an, luna);
     });
     el.append(" ", b);
@@ -135,11 +135,14 @@ const _inchidereImport = (corp, nav) => { if (nav && nav.inchidereImport) nav.in
 // - la salvare, confirmarea e o întrebare scurtă (`intrebare`), nu încă o dată avertismentul, deci bara de jos rămâne mică și tabelul
 //   își păstrează locul;
 // - cât confirmarea e deschisă, butonul principal e ascuns: o singură acțiune activă („Actualizez fișele” / „Renunță”); revine la „Renunță”.
-function _casetaInlocuire(date) {
-  // [AC958] coloanele din fișier pe care importul nu le citește se spun, nu se trec cu vederea
+function _casetaNecitite(date) {
+  // [AC958, AC1015] coloanele din fișier pe care importul nu le citește se spun, nu se trec cu vederea
   const nec = date.coloane_necitite || [];
   const casetaNec = nec.length ? `<div class="caseta-info" id="mig-necitite"><span class="ci-mesaj">${nec.length === 1 ? "Coloana" : "Coloanele"} ${nec.map((x) => `«${esc(x)}»`).join(", ")} din fișier nu ${nec.length === 1 ? "se citește" : "se citesc"} la acest import.</span></div>` : "";
-  return casetaNec + (date.avertisment_inlocuire ? `<div id="mig-inlocuire" role="status"></div>` : "");
+  return casetaNec;
+}
+function _casetaInlocuire(date) {
+  return _casetaNecitite(date) + (date.avertisment_inlocuire ? `<div id="mig-inlocuire" role="status"></div>` : "");
 }
 function _arataInlocuirea(corp, date, nav) {
   const z = corp.querySelector("#mig-inlocuire");
@@ -945,6 +948,7 @@ async function formularVectorFirma(corp, nav, f) {
         tip_decont: lua(f.tip_decont, sv.tip_decont),
         operatiuni_ic: lua(f.operatiuni_ic, sv.operatiuni_ic),
         regim_contabil: lua(f.regim_contabil, (sv.partida_simpla ? "simpla" : "dubla")),
+        ong: sv.ong === true,   // [17.5-Z21, AC863.1] norma «ONG»: regimul nonprofit, ca în Date firmă
       });
     }
   } catch {}
@@ -972,6 +976,7 @@ async function formularVectorFirma(corp, nav, f) {
         <div class="vf-optiuni" id="vf-regim">
           <button class="vf-opt ${regim==="micro"?"vf-on":""}" data-v="micro">Microîntreprindere</button>
           <button class="vf-opt ${regim==="profit"?"vf-on":""}" data-v="profit">Impozit pe profit</button>
+          ${f.ong ? `<button class="vf-opt ${regim==="nonprofit"?"vf-on":""}" data-v="nonprofit">Organizație nonprofit (CF art. 15)</button>` : ""}
         </div>
       </div>`}
       <div class="vf-grup">
@@ -2709,7 +2714,7 @@ export async function meniuMigrarePerFirma(corp, nav, firma) {
     // [17.5-K59, AC797] după solduri: Date firmă, cu lipsurile care opresc emiterea și declarațiile (capitalul propus din 1012, de confirmat)
     { titlu: "Date firmă", desc: "Forma juridică, capitalul, banca, declarantul — ce lipsește oprește facturile și declarațiile", strat: "date_firma", fn: async (c, n) => {
         c.innerHTML = `<p class="ecran-nota">Se încarcă Date firmă: forma juridică, capitalul social, contul bancar și declarantul…</p>`;
-        const { randeazaDateFirma } = await import("./date_firma.js?v=de3cdffa1f");
+        const { randeazaDateFirma } = await import("./date_firma.js?v=0e4ada9913");
         return randeazaDateFirma(c, n, firma.tenant_id, { inapoiLa: "Import date" });
       } },
     { titlu: "Solduri parteneri", desc: "4111/401 pe client \u0219i furnizor", strat: "solduri_parteneri", fn: (c, n) => importParteneriFirma(c, n, firma) },
@@ -2843,7 +2848,7 @@ function previzualizeazaRetete(corp, nav, firma, date) {
     <div class="mig-intro-rand"><p class="mig-intro"><b>${esc(firma.nume)}</b> · rețete încărcate</p><div class="mig-coer">${bandaStari(randuri)}</div></div>
     <div class="mig-sold-rezumat"><b>${randuri.length}</b> ${dupaNumar(randuri.length, "rând citit", "rânduri citite")} · ${cate(rez.valide || 0, "rețetă intră", "rețete intră")} din ${rez.total || 0}</div>`,
     `
-    ${_casetaFirma(date)}
+    ${_casetaFirma(date)}${_casetaNecitite(date)}
     ` + tabelPrevizualizare([
       { titlu: "Rețeta", celula: (r) => esc(r.reteta || "—") },
       { titlu: "Preț vânzare", num: true, celula: (r) => (r.pret == null ? esc(r.pret_brut || "—") : `${bani(r.pret)} lei`) },
@@ -2953,7 +2958,7 @@ function previzualizeazaArticole(corp, nav, firma, date) {
     <div class="mig-intro-rand"><p class="mig-intro"><b>${esc(firma.nume)}</b> · articole încărcate</p><div class="mig-coer">${bandaStari(randuri)}</div></div>
     <div class="mig-sold-rezumat"><b>${randuri.length}</b> ${dupaNumar(randuri.length, "rând citit", "rânduri citite")} · ${cate(rez.cu_stoc || 0, "articol cu stoc", "articole cu stoc")} · valoare <b>${bani(rez.valoare_totala || 0)}</b> lei${date.data_sold ? ` · stocul inițial la ${esc(dataRo(date.data_sold))}` : ""}</div>`,
     `
-    ${_casetaFirma(date)}
+    ${_casetaFirma(date)}${_casetaNecitite(date)}
     ` + // [581] confruntarea cu balanța în pagină; [668] contul de cheltuială dedus, spus o singură dată
     casetaReconciliere(date.reconciliere, date.data_sold, "stoc inițial", "conturile de stoc") + _notaDeduse(randuri) + tabelPrevizualizare([
       { titlu: "Denumire", celula: (r) => esc(r.denumire || "—") },
@@ -3052,7 +3057,7 @@ function previzualizeazaRip(corp, nav, firma, date) {
     <div class="mig-intro-rand"><p class="mig-intro"><b>${esc(firma.nume)}</b> · registrul de încasări și plăți încărcat</p><div class="mig-coer">${bandaStari(randuri)}</div></div>
     <div class="mig-sold-rezumat"><b>${randuri.length}</b> ${dupaNumar(randuri.length, "rând citit", "rânduri citite")}</div>`,
     `
-    ${_casetaFirma(date)}
+    ${_casetaFirma(date)}${_casetaNecitite(date)}
     ` + tabelPrevizualizare(coloane, randuri),
     `<div class="mig-eroare" id="mig-eroare-rip"></div>
     <button class="buton-primar mig-buton" id="mig-salveaza-rip" data-actiune="POST /tenants/{tenant_id}/rip-import">Salvează registrul</button>`);

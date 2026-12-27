@@ -179,6 +179,8 @@ EXCEPTII = {
     "POST /portal/{tenant_id}/facturi/emite": "AC1002",
     # [17.5-Z5, AC928 / AC912] raportul consumului AI și completarea partenerului din evidența firmei
     "GET /consum-ai": "AC928", "GET /tenants/{tenant_id}/partener-din-evidenta": "AC912",
+    # [17.5-Z21, AC864.1] contul de consum al articolului existent, ales de contabil
+    "POST /tenants/{tenant_id}/stocuri/articole/{articol_id}/cont-cheltuiala": "AC864.1",
     "F268": "681",
     "LIVE F268": "681",
 }

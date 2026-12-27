@@ -27,7 +27,7 @@ def test_vederea_arata_codul_cu_numele_de_atunci_sau_numai_codul_si_distinge_sis
 # ---------------------------------------------------------------- AC457: ce se înregistrează
 def test_descrierea_spune_actiunea_si_documentul_fara_date_personale():
     assert J.descriere_din_ruta("POST", "/tenants/{tenant_id}/note/{nota_id}/valideaza", {"tenant_id": 3, "nota_id": 12}) == "a validat note nr. 12"
-    assert J.descriere_din_ruta("PUT", "/tenants/{tenant_id}/clienti/{client_id}", {"tenant_id": 3, "client_id": 7}) == "a modificat clienti nr. 7"
+    assert J.descriere_din_ruta("PUT", "/tenants/{tenant_id}/clienti/{client_id}", {"tenant_id": 3, "client_id": 7}) == "a modificat clientul nr. 7"
     assert J.descriere_din_ruta("POST", "/auth/iesire", {}) == "a ieșit din cont"
     assert J.document_din_ruta("/tenants/{tenant_id}/facturi/{factura_id}/storneaza", {"tenant_id": 1, "factura_id": 55}) == ("facturi", "55")
     assert J.document_din_ruta("/tenants/{tenant_id}/clienti", {"tenant_id": 1}) == (None, None)

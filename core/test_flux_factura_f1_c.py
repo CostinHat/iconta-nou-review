@@ -264,7 +264,7 @@ def test_contabilizata_numai_cu_nota_de_contare_validata(conn):
     assert (pe[ids[2]]["contabilizata"], pe[ids[2]]["nota_contare"]["id"]) == (True, valid)
     d = fa.detalii_factura(conn, ids[0])
     # [258] `eticheta` = cum o arată Registrul jurnal; [302] ciorna n-are încă număr curent (îl primește la validare) -> „din 05.10.2026”
-    assert d["contabilizata"] is False and d["nota_contare"] == {"id": ciorna, "status": "ciorna", "data": "2026-10-05",
+    assert d["contabilizata"] is False and d["nota_contare"] == {"id": ciorna, "status": "ciorna", "data": "2026-10-05", "respinsa": False,
                                                                   "eticheta": "din 05.10.2026"}
 
 

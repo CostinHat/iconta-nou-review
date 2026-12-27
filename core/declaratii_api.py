@@ -44,7 +44,7 @@ def _d100(conn, schema, b):
     if b.get("trim") is None and b.get("luna") is not None:   # [17.5-K60, AC841] D100 lunar al reținerilor la sursă
         return d100.genereaza(conn, schema, Perioada(b["an"], luna=b["luna"]))
     return d100.genereaza(conn, schema, Perioada(b["an"], trim=b["trim"]),
-                          {"cota": b["cota"]} if b.get("cota") is not None else None)
+                          {**(b.get("manual") or {}), **({"cota": b["cota"]} if b.get("cota") is not None else {})} or None)
 
 def _d101(conn, schema, b):
     # d101.genereaza() a fost rescris 16.07.2026 pe structura ANAF a D101, versiune neidentificată la rescriere

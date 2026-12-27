@@ -534,6 +534,21 @@ def _cui_cifre(prof):
     return "".join(ch for ch in str(prof.get("cui") or "") if ch.isdigit())
 
 
+#: [17.5-Z21, AC614.1] câte fișiere D406 se validează într-o cerere (validatorul SAF-T pornește o dată pe fișier); restul se spun neverificate
+LIMITE_VALIDARI_D406 = 4
+
+
+def _validari_d406(fisiere):
+    """[17.5-Z21, AC614.1] Verdictul DUKIntegrator pe fiecare fișier generat: [(nume, xml, an, luna)] -> [{nume, stare, erori}]. Validatorul
+    care nu rulează dă „gri”, spus ca atare pe ecran; nu oprește descărcarea."""
+    from core import duk as _duk
+    out = []
+    for i, (nume, xml, an, luna) in enumerate(fisiere):
+        r = _duk.valideaza(xml, "d406", an=an, luna=luna) if i < LIMITE_VALIDARI_D406 else {"stare": "gri"}
+        out.append({"nume": nume, "stare": r.get("stare") or "gri", "erori": (r.get("erori") or "").strip()[:4000]})
+    return out
+
+
 def d406_active_anual(tenant_id, corp, ctx):
     """[AC613] D406 Active, anual (OPANAF 1783/2021, anexa 4 pct. 7–8): exercițiul ales, identitatea firmei autorizate (`schema_tenant`),
     activele din registrul ei (`repo_mijloace_fixe.active_pentru_d406`), fișierul complet (antet „A”) — independent de declarația
@@ -561,7 +576,8 @@ def d406_active_anual(tenant_id, corp, ctx):
     except ValueError as e:
         raise _erori.DateInvalide("D406 Active nu se generează: %s" % e)
     nume = "D406_Active_%s_%d.xml" % (_cui_cifre(prof), an)
-    return {"nume": nume, "xml_b64": base64.b64encode(xml.encode("utf-8")).decode("ascii"), "active": len(lista), "an": an}
+    return {"nume": nume, "xml_b64": base64.b64encode(xml.encode("utf-8")).decode("ascii"), "active": len(lista), "an": an,
+            "validari": _validari_d406([(nume, xml, an, 12)])}
 
 
 def perioade_cerere_d406(de_la, pana_la, lunar):
@@ -649,6 +665,7 @@ def d406_stocuri_cerere(tenant_id, corp, ctx):
         fisiere.append(("D406_Stocuri_%s_%s_%s.xml" % (cui, a.isoformat(), b.isoformat()), xml, a, b))
     rez = {"fisiere": [{"nume": n, "de_la": a.isoformat(), "pana_la": b.isoformat()} for n, _x, a, b in fisiere],
            "calendar": "lunar" if lunar else "trimestrial",
+           "validari": _validari_d406([(n, x, b.year, b.month) for n, x, _a, b in fisiere]),
            **({"data_cerere": data_cerere.isoformat()} if data_cerere else {}), **({"termen": termen.isoformat()} if termen else {})}
     if len(fisiere) == 1:
         rez["xml_b64"] = base64.b64encode(fisiere[0][1].encode("utf-8")).decode("ascii")

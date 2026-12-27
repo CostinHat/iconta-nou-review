@@ -79,15 +79,35 @@ def jurnal_pe_an(cur, schema, an, limita):
     return cur.fetchall()
 
 
-def linii_pentru_jurnal_marja(cur, schema, an, luna):
+# Felul operațiunii, păstrat în detaliul documentului intern numerotat. Explicația notei rămâne a contabilului.
+REGIM_TURISM = {"special": "turism în regim de marjă", "normal": "turism în regim normal", "intermediar": "intermediere în turism"}
+
+
+def nota_turism_ciorna(cur, schema, data_, descriere, regim):
+    from core import documente_interne, jurnal_api
+    tip = "nota_calcul"
+    nr = documente_interne.urmatorul(cur.connection, schema, tip, data_)
+    doc = jurnal_api.eticheta_document(documente_interne.TIPURI[tip], nr, data_, REGIM_TURISM[regim])
+    return nota_operatiune_ciorna(cur, schema, data_, descriere, document_ref=doc)
+
+
+def linii_pentru_jurnal_marja(cur, schema, articol, cont_venit, luna):
+    """Note noi: regimul din document. Pentru vechile note fără regim, articolul întreg și contul de venit."""
+    from core.documente_interne import TIPURI
+    documente = {k: TIPURI["nota_calcul"] + " nr % (" + v + ")" for k, v in REGIM_TURISM.items()}
+    alte_regimuri_vechi = r"^V[aâ]nzare marj[aă] turism \((normal|intermediar), art\. 311\)$"
     cur.execute(f"""SELECT i.id, i.data, i.descriere, i.status,
-                                   l.cont_credit, l.suma, l.id
-                            FROM {schema}.inregistrari i
-                            JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
-                            WHERE i.descriere LIKE %s
-                              AND to_char(i.data, 'YYYY-MM') = %s
-                            ORDER BY i.data, i.id, l.id""",
-                (an, luna))
+                           l.cont_credit, l.suma, l.id
+                    FROM {schema}.inregistrari i
+                    JOIN {schema}.inregistrari_linii l ON l.inregistrare_id = i.id
+                    WHERE to_char(i.data, 'YYYY-MM') = %s
+                      AND CASE WHEN i.document_ref LIKE ANY(%s) THEN %s AND i.document_ref LIKE %s
+                               ELSE i.descriere ~* %s AND i.descriere !~* %s END
+                      AND EXISTS (SELECT 1 FROM {schema}.inregistrari_linii v WHERE v.inregistrare_id = i.id
+                                  AND split_part(v.cont_debit, '.', 1) = '4111' AND split_part(v.cont_credit, '.', 1) = %s)
+                    ORDER BY i.data, i.id, l.id""",
+                (luna, list(documente.values()), articol == "311", documente["special"],
+                 r"\mart\.\s*" + articol + r"\M", alte_regimuri_vechi, cont_venit))
     return cur.fetchall()
 
 

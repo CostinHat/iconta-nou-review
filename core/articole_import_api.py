@@ -70,7 +70,7 @@ def e_cont_stoc(cont):
     return c.isdigit() and len(c) >= 3 and c[0] == "3" and not c.startswith("39")
 
 
-def extrage(continut, nume_fisier=""):
+def extrage(continut, nume_fisier="", necitite=None):
     """Fiecare rând citit, cu valorile din fișier lângă cele interpretate: [{rand_fisier, denumire, um, cantitate, cantitate_brut, pret,
     pret_brut, cont_stoc, cont_cheltuiala, cont_cheltuiala_dedus}]. Verdictul e al lui `verifica_randuri`.
 
@@ -94,6 +94,8 @@ def extrage(continut, nume_fisier=""):
     i_cont = col("cont_stoc")
     i_ch = col("cont_cheltuiala")
     i_cota = col("cota_tva")
+    if necitite is not None:   # [AC1015] coloanele cu nume pe care importul nu le citește se spun pe ecran
+        necitite.extend(_it.coloane_necitite(antet, (i_den, i_um, i_cant, i_pret, i_cont, i_ch, i_cota)))
     randuri = randuri[start - 1:]
     rez = []
     for nr, r in enumerate(randuri[1:], start=start + 1):

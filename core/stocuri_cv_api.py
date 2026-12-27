@@ -127,6 +127,13 @@ def observatii_articol(a, lex=None):
         cant = Decimal(str(a.get("stoc") if a.get("stoc") is not None else 0))
     except InvalidOperation:
         cant = Decimal("0")
+    # [17.5-Z21, AC864.1] articolul pe cont de materii / materiale rămas cu 607 (creat înainte de 17.5-Z16): consumul lui s-ar scrie 607 = 301.
+    # Aplicația nu schimbă contul singură: propune, contabilul confirmă (`set_cont_cheltuiala`)
+    stoc, chelt = str(a.get("cont_stoc") or "").strip(), str(a.get("cont_cheltuiala") or "").strip()
+    propus = cheltuiala_pentru_stoc(stoc)
+    if chelt.split(".")[0] == "607" and propus != "607":
+        out.append({"fel": "cont_consum", "propus": propus, "text": "stocul e pe %s, dar consumul merge pe %s: ieșirile s-ar scrie „%s = %s”, nu "
+                    "„%s = %s”" % (stoc, chelt, chelt, stoc, propus, stoc)})
     if um in UM_INTREGI and cant != cant.to_integral_value():
         out.append({"fel": "fractie_um", "text": "cantitate cu zecimale (%s) la unitatea „%s”, care nu se fracționează" % (
             format(cant.normalize(), "f").replace(".", ","), a.get("um"))})
@@ -1153,6 +1160,24 @@ def set_nivel_minim(conn, schema, articol_id, nivel):
             return None
         cur.execute(f"UPDATE {schema}.articole SET nivel_minim=%s WHERE id=%s", (nm, articol_id))
     return {"articol_id": articol_id, "nivel_minim": str(nm) if nm is not None else None}
+
+
+def set_cont_cheltuiala(conn, schema, articol_id, cont):
+    """[17.5-Z21, AC864.1] Contul de consum al unui articol existent, ales de contabil (clasa 6, din planul firmei). Notele deja scrise nu se
+    schimbă: contul se aplică ieșirilor de acum înainte. -> {articol_id, cont_cheltuiala, inainte}, {"eroare"} sau None (articol inexistent)."""
+    from core import cont_valid as _cv
+    cont = _cv.normalizeaza(cont)
+    if not re.fullmatch(r"6[0-9]{2,3}(\.[0-9A-Za-z]{1,8})*", cont or ""):
+        return {"eroare": "Contul de consum e un cont de cheltuieli (clasa 6), de exemplu 601, 602 sau 607."}
+    if not _cv.exista(conn, schema, cont):
+        return {"eroare": "Contul %s nu e în planul de conturi al firmei." % cont}
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(f"SELECT cont_cheltuiala FROM {schema}.articole WHERE id = %s FOR UPDATE", (articol_id,))
+        r = cur.fetchone()
+        if not r:
+            return None
+        cur.execute(f"UPDATE {schema}.articole SET cont_cheltuiala = %s WHERE id = %s", (cont, articol_id))
+    return {"articol_id": articol_id, "cont_cheltuiala": cont, "inainte": r["cont_cheltuiala"]}
 
 
 def _stoc_locatie(cur, schema, articol_id, locatie):

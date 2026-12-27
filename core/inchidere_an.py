@@ -102,7 +102,8 @@ def propune(cur, schema, an):
             _rc.adauga_linie(cur, schema, nid, n["debit"], n["credit"], n["suma"])
         note.append({"id": nid, "descriere": descriere, "linii": [(n["debit"], n["credit"], str(n["suma"])) for n in linii],
                      "document": _rc.documentul_notei(cur, schema, nid)})
-    return {"note": note, "rezultat": p["rezultat"], "inlocuite": [nid for nid, _d in vechi], "nimic": not note}
+    sold_121 = sum((credit - debit for cont, (debit, credit) in s.items() if cont.split(".")[0] == "121"), Decimal(0))
+    return {"note": note, "rezultat": p["rezultat"], "sold_121": sold_121 + p["rezultat"], "inlocuite": [nid for nid, _d in vechi], "nimic": not note}
 
 
 def _linii(cur, schema, nota_id):

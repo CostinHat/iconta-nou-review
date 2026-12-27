@@ -115,6 +115,34 @@ def obiecte_inventar(cur, schema):
     return _randuri(cur)
 
 
+def bunuri_in_comodat(cur, schema, la_data=None):
+    """[(referința bunului, soldul 8038, data primirii)] — bunurile primite în comodat și nerestituite integral (`evidenta_extrabilant`)."""
+    cur.execute("""SELECT COALESCE(document, ''), SUM(CASE WHEN sens = 'D' THEN suma ELSE -suma END), MIN(data) FROM %sevidenta_extrabilant
+                    WHERE cont = '8038' AND inregistrare_id IS NULL AND (%%s::date IS NULL OR data <= %%s)
+                    GROUP BY COALESCE(document, '') HAVING SUM(CASE WHEN sens = 'D' THEN suma ELSE -suma END) > 0 ORDER BY 3, 1"""
+                % _p(schema), (la_data, la_data))
+    return _randuri(cur)
+
+
+def disponibil_restituire_comodat(cur, schema, document, la_data):
+    """O restituire nu poate face negativ soldul la data ei sau după o restituire deja înscrisă.
+    Restituirile concurente ale aceluiași bun se serializează pe prima mișcare (id stabil)."""
+    p = _p(schema)
+    filtru = "cont = '8038' AND inregistrare_id IS NULL AND COALESCE(document, '') = %s"
+    cur.execute(f"SELECT id FROM {p}evidenta_extrabilant WHERE {filtru} ORDER BY id LIMIT 1 FOR UPDATE", (document or "",))
+    if not cur.fetchone():
+        return 0
+    cur.execute(f"""WITH pe_zi AS (
+                        SELECT data, SUM(CASE WHEN sens = 'D' THEN suma ELSE -suma END) AS delta
+                        FROM {p}evidenta_extrabilant WHERE {filtru} GROUP BY data
+                    ), parcurs AS (
+                        SELECT data, delta, SUM(delta) OVER (ORDER BY data) AS sold FROM pe_zi
+                    )
+                    SELECT LEAST(COALESCE(SUM(delta) FILTER (WHERE data <= %s), 0),
+                                 MIN(sold) FILTER (WHERE data > %s)) FROM parcurs""", (document or "", la_data, la_data))
+    return _rand(cur.fetchone())[0]
+
+
 def obiect_inventar_scrie(cur, schema, denumire, valoare, data_intrare, furnizor_cui, furnizor_nume, factura_numar, nota_intrare_id,
                           factura_id):
     """Obiectul intrat în gestiune, cu nota și factura lui; întoarce id-ul."""

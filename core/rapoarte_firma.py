@@ -38,11 +38,13 @@ RAPOARTE = (
     ("parteneri", "Fișele de parteneri", "Clienți și furnizori: facturat, de încasat, de plătit",
      (("partener", "Partener", "text"),),
      (("de_incasat", "De încasat"), ("de_platit", "De plătit"), ("facturat", "Facturat")),
-     "Sumele de încasat și de plătit sunt resturile de azi ale facturilor emise în perioadă."),
+     "Sumele de încasat și de plătit sunt resturile de azi ale facturilor emise în perioadă, după notele validate: încasările, plățile și "
+     "compensările în ciornă nu sunt scăzute."),
     ("scadentar", "Scadențar", "Facturile neîncasate și neplătite, pe partener și pe scadență",
      (("partener", "Partener", "text"), ("scadenta", "Luna scadenței", "text")),
      (("de_incasat", "De încasat"), ("de_platit", "De plătit"), ("restant", "Restant la data finală")),
-     "Sumele de încasat și de plătit sunt resturile de azi ale facturilor emise în perioadă."),
+     "Sumele de încasat și de plătit sunt resturile de azi ale facturilor emise în perioadă, după notele validate: încasările, plățile și "
+     "compensările în ciornă nu sunt scăzute."),
     ("stocuri", "Stocuri", "Intrările și ieșirile de stoc, pe articol",
      (("articol", "Articol", "text"), ("luna", "Lună", "text")),
      (("valoare_intrari", "Valoare intrări"), ("cantitate_intrari", "Cantitate intrări"), ("valoare_iesiri", "Valoare ieșiri")), None),

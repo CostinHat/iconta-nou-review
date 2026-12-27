@@ -3,11 +3,14 @@
 // vezi cota + justificarea -> salvezi. Cota se poate corecta manual: [lotul 12, 472] pe rândul produsului salvat, „Corectează cota”
 // (PUT /produse/{id}, consemnat în `produse_cota_jurnal`); [471] articolele din stoc fără produs vin cu cota propusă (NIR / potrivire).
 // Apelare: randeazaProduse(corp, nav, tenantId, { inapoi })
-import { api, semnAjutor, semnAjutorGrup, ultimaCerere, arataMesaj, confirmaCaseta, esc, bani, focusFaraSalt, eroareCamp, curataEroriCamp, arataRefuzul, cereCompletate } from "../api.js?v=3a4bdf5ed0";  /* cap6_catch_v1b + investigatie_identitate_v1 */
-import { meniuActiuni, urmaresteCompletarea } from "../ds_piese.js?v=7b530358a6";
+import { api, semnAjutor, semnAjutorGrup, ultimaCerere, arataMesaj, confirmaCaseta, esc, bani, focusFaraSalt, eroareCamp, curataEroriCamp, arataRefuzul, cereCompletate } from "../api.js?v=4380f82fc7";  /* cap6_catch_v1b + investigatie_identitate_v1 */
+import { meniuActiuni, urmaresteCompletarea } from "../ds_piese.js?v=4a0c9a5450";
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [lotul 12, 471] propunerea automată a cotei, numai cu dreptul ei */
 
 const SVG_BACK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
+
+// [AC1017] propunerea unui articol se cere o dată cât aplicația e deschisă, nu la fiecare intrare în Produse (fiecare întrebare e o lucrare plătită)
+const _propuneri = new Map();
 
 export async function randeazaProduse(corp, nav, tenantId, opt = {}) {
   const inapoi = opt.inapoi || (() => nav && nav.inapoi && nav.inapoi());
@@ -180,8 +183,13 @@ function randeazaLista(corp, tenantId, lista, reincarca, reincarcaCu, cat) {
     // fără dreptul potrivirii (cel al pregătirii), nici întrebarea, nici refuzul ei pe rând: cota se alege din listă
     if (!permis("POST /tenants/{tenant_id}/produse/potriveste")) { if (txt) txt.remove(); return; }
     // o singură întrebare pe articol: căutarea redesenează lista, iar răspunsul rămâne pe rândul lui
-    p.cerereCota = p.cerereCota || api.post(`/tenants/${tenantId}/produse/potriveste`, { denumire: p.denumire });
-    p.cerereCota.then((r) => {
+    const cheieProp = `${tenantId}|${p.denumire}`;
+    if (!_propuneri.has(cheieProp)) {
+      const cerere = api.post(`/tenants/${tenantId}/produse/potriveste`, { denumire: p.denumire });
+      _propuneri.set(cheieProp, cerere);
+      cerere.catch(() => _propuneri.delete(cheieProp));   // eșecul se poate reîncerca
+    }
+    _propuneri.get(cheieProp).then((r) => {
       if (!actuala() || !txt || !txt.isConnected) return;
       if (r && r.ok && r.cota !== null && r.cota !== undefined) {
         const v = valCota(cat, r.cota, r.categorie_tva);

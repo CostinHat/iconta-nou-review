@@ -150,17 +150,18 @@ def _cota_procent(regim, nume_cota, an, luna, manual):
     """Cota ca PROCENT (1/16), la fel ca in generator: `manual['cota']` daca dat (contabilul o
     poate suprascrie), altfel din REGISTRU (cota()[0]*100). NU literal inline (interdictie
     verificator default_fiscal_tacit). manual e INTRARE PARTAJATA - vezi LIMITA 1."""
-    m = _cheie_manual(manual, "cota")
+    m = _cheie_manual(manual, "cota", "venituri_evidenta_veche")
     if m.get("cota") is not None:
         return Decimal(str(m["cota"]))
     from datetime import date as _date
     return _cota(nume_cota, _date(an, luna, 1))[0] * Decimal(100)
 
 
-def reconciliaza(conn, perioada, res, manual=None):
+def reconciliaza(conn, perioada, res, manual=None, venituri_vechi=None, de_la=None):
     """Recalculeaza independent obligatia si o confrunta cu res. NU ridica - intoarce raportul.
     {"acoperit": bool, "neacoperit": afirmatie|None, "divergente": [...]}
 
+    [17.5-Z21, AC948] `venituri_vechi` = veniturile lunilor dinaintea preluării, scrise de contabil (intrare partajată, ca `manual`).
     [P8, 21.08.2026] `motiv` (sir) -> `neacoperit` (afirmatie `necunoastere`, cu domeniul ei)."""
     if conn is None:
         return {"acoperit": False, "divergente": [], "neacoperit": _af.necunoastere_pe_luna(
@@ -187,7 +188,9 @@ def reconciliaza(conn, perioada, res, manual=None):
             divergente.append({"cod_oblig": cod_oblig, "eticheta": "rezultatul contabil cumulat de la 01.01 (baza impozitului pe profit)",
                                "generator": gen, "cale2": rez2, "diferenta": gen - rez2})
         return {"acoperit": True, "neacoperit": None, "divergente": divergente}
-    baza = _venituri_independent(conn, perioada)
+    fereastra = (de_la, perioada.interval()[1]) if de_la else None
+    suma_note = _venituri_independent(conn, perioada, fereastra) if fereastra else _venituri_independent(conn, perioada)
+    baza = suma_note + Decimal(str(venituri_vechi or 0))
     procent = _cota_procent(regim, nume_cota, res.an, res.luna, manual)
     suma_cale2 = _q(baza * procent / Decimal(100))
 
@@ -208,11 +211,11 @@ def reconciliaza(conn, perioada, res, manual=None):
     return {"acoperit": True, "neacoperit": None, "divergente": divergente}
 
 
-def verifica_reconciliere(conn, perioada, res, manual=None):
+def verifica_reconciliere(conn, perioada, res, manual=None, venituri_vechi=None, de_la=None):
     """POARTA (hard-block): ridica ReconciliereD100 daca obligatia generatorului nu se leaga de
     recalculul independent din sursa (70x). Numeste AMBELE valori. NU repara tacit nici una din
     cai (tipar DECIZII 05.08). Intoarce raportul cand e curat/neacoperit."""
-    rap = reconciliaza(conn, perioada, res, manual)
+    rap = reconciliaza(conn, perioada, res, manual, venituri_vechi, de_la)
     if rap["divergente"]:
         linii = "; ".join(
             _dif(d["eticheta"], d["generator"], d["cale2"], d["diferenta"])

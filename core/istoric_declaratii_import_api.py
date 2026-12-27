@@ -77,7 +77,7 @@ def _perioada(v):
     return None, None
 
 
-def extrage(continut, nume_fisier=""):
+def extrage(continut, nume_fisier="", necitite=None):
     """Intoarce [{tip, an, luna, data_depunere, tip_cunoscut, ok, avertisment, rand_fisier}].
 
     `avertisment` = textele respingerilor rândului, din ACEEAȘI verificare pe care o aplică salvarea (`verifica_randuri`)."""
@@ -96,6 +96,8 @@ def extrage(continut, nume_fisier=""):
     i_luna = col("luna", (i_tip, i_an))
     i_data = col("data", (i_tip, i_an, i_luna))
     i_suma = col("suma", (i_tip, i_an, i_luna, i_data))
+    if necitite is not None:   # [AC1015] coloanele cu nume pe care importul nu le citește se spun pe ecran
+        necitite.extend(_it.coloane_necitite(antet, (i_tip, i_an, i_luna, i_data, i_suma)))
 
     out = []
     for nr, r in enumerate(brut[start:], start=start + 1):

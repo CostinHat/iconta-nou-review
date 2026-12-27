@@ -229,6 +229,57 @@ def refuza_fereastra(cur, schema, de_la, pana_la, ce):
         raise RefuzGenerare(text_lipsa(lipsa, ce), ecran="import_solduri" if not lipsa["cu_import"] and lipsa["de_la"].year == lipsa["ref"].year else None)
 
 
+#: [17.5-Z21, AC948] codul refuzului pe care ecranul Declarații îl transformă în formularul veniturilor lunilor din evidența veche
+COD_VENITURI_VECHI = "D100_VENITURI_EVIDENTA_VECHE"
+LUNI_NUME = ("ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie")
+
+
+def venituri_din_evidenta_veche(lipsa, date, ce):
+    """[17.5-Z21, AC948] Microîntreprinderea preluată în cursul trimestrului datorează D100 pe TOT trimestrul (CF art. 56 alin. (1)): veniturile
+    lunilor dinaintea preluării se scriu de contabil, lună cu lună, din evidența veche, cu documentul din care sunt luate — un cumul importat nu
+    se împarte pe luni. `date` = {"document": text, "luni": {"7": sumă, "8": sumă}}. Fără ele sau incomplete -> refuz cu lunile cerute (`cod`,
+    `luni`). -> {"total": Decimal, "luni": [(luna, Decimal)], "document": text}."""
+    from decimal import InvalidOperation
+    from core.erori import RefuzGenerare
+    from core.pdf_util import data_ro
+    luni = list(range(lipsa["de_la"].month, lipsa["pana_la"].month + 1))
+
+    def refuz(mesaj):
+        class _Refuz(RefuzGenerare):
+            def detaliu(self):
+                return dict(super().detaliu(), cod=COD_VENITURI_VECHI, luni=luni, an=lipsa["ref"].year, pana_la=lipsa["pana_la"].isoformat())
+        return _Refuz(mesaj)
+    d = date or {}
+    if not d:
+        raise refuz("%s cuprinde luni dinaintea preluării firmei în iConta.eu (soldurile de preluare la %s), iar impozitul se datorează pe tot "
+                    "trimestrul. Scrie mai jos veniturile lunilor %s din evidența veche și documentul din care le iei; veniturile de după "
+                    "preluare se iau din notele validate." % (ce, data_ro(lipsa["ref"]), ", ".join(LUNI_NUME[l - 1] for l in luni)))
+    if not isinstance(d, dict) or not isinstance(d.get("luni"), dict):
+        raise refuz("%s: completează veniturile lună cu lună și documentul din evidența veche." % ce)
+    document = d["document"].strip() if isinstance(d.get("document"), str) else ""
+    sume = {str(k): v for k, v in d["luni"].items()}
+    straine = sorted(k for k in sume if k not in {str(l) for l in luni})
+    if straine:
+        raise refuz("%s: veniturile din evidența veche se scriu numai pentru lunile %s; ai trimis și luna %s." % (
+            ce, ", ".join(LUNI_NUME[l - 1] for l in luni), ", ".join(straine)))
+    out, lipsesc = [], []
+    for l in luni:
+        v = sume.get(str(l))
+        try:
+            x = Decimal(str(v).strip().replace(",", ".")) if v is not None and str(v).strip() != "" else None
+        except InvalidOperation:
+            x = None
+        if x is None or not x.is_finite():
+            lipsesc.append("veniturile lunii %s (0 dacă n-au fost)" % LUNI_NUME[l - 1])
+        else:
+            out.append((l, x))
+    if not document:
+        lipsesc.append("documentul din evidența veche (de exemplu balanța lunii)")
+    if lipsesc:
+        raise refuz("%s: completează %s." % (ce, "; ".join(lipsesc)))
+    return {"total": sum((x for _l, x in out), Decimal(0)), "luni": out, "document": document[:200]}
+
+
 #: [17.5-Z17, AC951] declarațiile de perioadă făcute din operațiile firmei (facturi, jurnalele de TVA, SAF-T, achizițiile intracomunitare):
 #: pentru o perioadă dinaintea evidenței în iConta.eu ar ieși pe zero, valide, gata de depus. D112, D100 și D101 își au regula lor.
 DIN_OPERATII = ("d300", "d394", "d406", "d390", "d301")

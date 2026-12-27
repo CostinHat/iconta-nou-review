@@ -137,7 +137,7 @@ ETICHETE_CAMP = {
 }
 
 
-def extrage(continut, nume_fisier="", data_preluare=None):
+def extrage(continut, nume_fisier="", data_preluare=None, necitite=None):
     """Lista de dicturi cu câmpurile mijlocului fix, cu `stare` (ok / semnalat / respins) și `motive`, din ACEEAȘI verificare pe care o
     aplică salvarea. [359] `data_preluare` = data soldurilor de deschidere (`bilant_api.data_soldurilor`): amortizarea cumulată din fișier
     („amortizare cumulată” / „amortizare înregistrată”, sau valoarea minus „valoare rămasă”) se ia LA ACEA DATĂ și se compară cu cea
@@ -167,6 +167,8 @@ def extrage(continut, nume_fisier="", data_preluare=None):
     i_camo = col("cont_amort")
     i_cimo = col("cont_imob", (i_camo,))
     i_cd = col("cd")   # [lot 19 d11]
+    if necitite is not None:   # [AC1015] coloanele cu nume pe care importul nu le citește se spun pe ecran
+        necitite.extend(_it.coloane_necitite(antet, (i_den, i_cod, i_rez, i_dur, i_ram, i_amz, i_vinv, i_pif, i_val, i_met, i_camo, i_cimo, i_cd)))
     la = data_preluare or datetime.date.today()
 
     out = []

@@ -396,8 +396,13 @@ def test_AC992_proforma_si_avizul_numite_si_necontate():
     e, l = ((JS / "ecrane" / x).read_text(encoding="utf-8") for x in ("emitere_ecran.js", "facturi_ecran.js"))
     assert 'proforma: ["Proforma", "emisă"], aviz: ["Avizul", "emis"]' in e and "✓ Factura <b>" not in e
     assert 'proforma: "Proformă", aviz: "Aviz de însoțire"' in l
-    rand = next(x for x in l.splitlines() if "fac-cont\"" in x and "Conteaz" in x)
-    assert 'f.tip !== "proforma" && f.tip !== "aviz"' in rand
+    for id_buton in ('class="btn-link fac-cont"', 'id="fd-conteaza"'):
+        rand = next(x for x in l.splitlines() if id_buton in x)
+        assert "poateContaFactura(f, opt) ?" in rand
+    predicat = _functie("ecrane/facturi_ecran.js", "poateContaFactura")
+    valori = _node(predicat + '\nconsole.log(JSON.stringify(["factura","proforma","aviz"].map(tip => '
+                   '[null,{respinsa:true}].map(nota_contare => poateContaFactura({tip,nota_contare},{})))));')
+    assert valori == [[True, True], [False, False], [False, False]]
 
 
 def test_AC1002_portalul_nu_cere_rutele_cabinetului():

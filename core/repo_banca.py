@@ -55,5 +55,19 @@ def context_regula(cur, schema):
     for rand in cur.fetchall():
         cont, sold = (rand["cont"], rand["sum"]) if isinstance(rand, dict) else rand
         solduri[cont] = sold
+    # Datoriile salariale la sfârșitul lunii precedente se calculează numai din mișcări validate după preluare.
+    from core.banca import CONTURI_TAXE_SALARII
+    cur.execute(f"""WITH preluare AS (SELECT max(data_referinta) AS zi FROM {schema}.solduri_initiale)
+                    SELECT cont, data, sum(c) AS credit, sum(d) AS debit FROM (
+                        SELECT split_part(l.cont_credit, '.', 1) AS cont, i.data, l.suma AS c, 0 AS d
+                          FROM {schema}.inregistrari_linii l JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id
+                          CROSS JOIN preluare p WHERE i.status='validata' AND (p.zi IS NULL OR i.data > p.zi)
+                        UNION ALL SELECT split_part(l.cont_debit, '.', 1), i.data, 0, l.suma
+                          FROM {schema}.inregistrari_linii l JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id
+                          CROSS JOIN preluare p WHERE i.status='validata' AND (p.zi IS NULL OR i.data > p.zi)
+                        UNION ALL SELECT split_part(s.cont, '.', 1), (SELECT zi FROM preluare), s.sold_creditor, s.sold_debitor FROM {schema}.solduri_initiale s) x
+                    WHERE cont = ANY(%s) GROUP BY cont, data""", (list(CONTURI_TAXE_SALARII),))
+    miscari = [tuple(r[k] for k in ("cont", "data", "credit", "debit")) if isinstance(r, dict) else tuple(r) for r in cur.fetchall()]
     from core.plan_omfp import e_ong
-    return {"platitor_tva": plat, "art317": art317, "solduri": solduri, "ong": e_ong(baza)}
+    return {"platitor_tva": plat, "art317": art317, "solduri": solduri, "ong": e_ong(baza),
+            "miscari_taxe": miscari}

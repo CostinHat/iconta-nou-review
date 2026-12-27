@@ -22,7 +22,12 @@ def propunere(conn,schema,an,luna):
         depusa=c.fetchone()
         c.execute(f"SELECT sursa,suma,motiv FROM {schema}.d300_confirmari_report WHERE an=%s AND luna=%s",(an,luna))
         veche=c.fetchone()
-        if not depusa and not veche:
+        din_sold=None
+        if not depusa:
+            from core import bilant_api
+            sold=bilant_api.sold_la(c,schema,prev) or {}
+            din_sold=max(Decimal(0),sum((k-d for cont,(d,k) in sold.items() if cont.split(".")[0]=="4423"),Decimal(0)))
+        if not depusa and not veche and not din_sold:
             return None
         depusa = depusa or {"xml":None, "randuri":{}, "nr_depunere":None}
         valori=(depusa["randuri"] or {}).get("R") or {}
@@ -37,12 +42,12 @@ def propunere(conn,schema,an,luna):
                 format_cunoscut=False
         if not format_cunoscut:
             valori={}
-        precedent=Decimal(str(valori.get("R41_2",0)))
+        precedent=din_sold if din_sold is not None else Decimal(str(valori.get("R41_2",0)))
         if not precedent and not veche and format_cunoscut and (depusa["xml"] or valori):
             return None
         c.execute(f"""SELECT i.id,i.data,i.document_ref,i.descriere,sum(l.suma) AS suma FROM {schema}.inregistrari i
                    JOIN {schema}.inregistrari_linii l ON l.inregistrare_id=i.id
-                   WHERE i.status='validata' AND i.data BETWEEN %s AND %s AND l.cont_debit='4423'
+                   WHERE i.status='validata' AND i.data BETWEEN %s AND %s AND (l.cont_debit='4423' OR l.cont_debit LIKE '4423.%%')
                    AND (l.cont_credit LIKE '512%%' OR l.cont_credit LIKE '531%%') GROUP BY i.id ORDER BY i.id""",(inceput,common.azi_ro()))
         et=f"{prev.month:02d}/{prev.year}"
         plati=[]; nealocate=[]
@@ -51,10 +56,20 @@ def propunere(conn,schema,an,luna):
             if re.search(r"\bD\s*300\b",descr,re.I) and re.search(r"(?<!\d)"+re.escape(et)+r"(?!\d)",descr):
                 plati.append([r["id"],str(r["suma"])])
             else:
+                perioada_platii = re.search(r"\bD\s*300\s*[:/-]?\s*(0?[1-9]|1[0-2])/(\d{4})\b", descr, re.I)
+                if din_sold is not None and perioada_platii:
+                    luna_platii, anul_platii = map(int, perioada_platii.groups())
+                    if (anul_platii, luna_platii) > (prev.year, prev.month):
+                        continue
                 nealocate.append([r["id"],str(r["suma"])])
         suma=max(0,precedent-sum((Decimal(v) for _,v in plati),Decimal(0)))
         sursa=dict(precedent=str(precedent),perioada=et,versiune=depusa["nr_depunere"],plati=plati,
                    nealocate=nealocate,formular_cunoscut=bool(format_cunoscut and (depusa["xml"] or valori)))
+        if din_sold is not None:   # [AC964.1] decontul precedent nu e în aplicație: suma vine din contul 4423, iar contabilul o confirmă
+            sursa["din_sold"]=True
+            suma=max(0,suma-sum((Decimal(v) for _,v in nealocate),Decimal(0)))
+            if not suma and not veche:
+                return None
         return dict(propunere=d300._int(suma),
                     sursa=sursa,confirmata=bool(veche and veche["sursa"]==sursa),
                     anterioara=veche["suma"] if veche else None,motiv=veche["motiv"] if veche else None)
@@ -84,6 +99,8 @@ def refuz(conn,schema,an,luna,xml):
     p=propunere(conn,schema,an,luna)
     if not p:
         return None
+    if p["sursa"].get("din_sold") and not p["confirmata"] and p["anterioara"] is None:
+        return None   # [AC964.1] fără decontul precedent, soldul contului e numai semnal: nu oprește depunerea
     suma=int(ET.fromstring(xml).get("R35_2","0"))
     if not p["confirmata"] or suma!=p["anterioara"]:
         return ("D300 rd.38: documentul conține %s lei; propunerea curentă este %s lei. "

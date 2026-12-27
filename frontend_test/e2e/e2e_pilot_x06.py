@@ -37,7 +37,10 @@ DOVEZI = os.path.join(RAD, "docs", "dovezi", "17_1")
 # [17.5-T] actualizat la [17.5-Z4, AC720] cardul «Operațiuni speciale» și la partida simplă, după «Mijloace fixe» (static/js/ecrane/firme.js:632, regim «ambele»):
 # copia Z17 a oracolului (docs/dovezi/17_5_Z17/x06_pasi.json) — e.1 = 28 de carduri la F4, e.8 = Salariați, Mijloace fixe, Operațiuni speciale, iar e.5 nu mai
 # numără #fa-operatiuni printre cardurile absente la F4; restul aserțiunilor neschimbate; copia Z16 rămâne dovada publicării ei
-PASI_X06 = os.path.join(RAD, "docs", "dovezi", "17_5_Z17", "x06_pasi.json")
+# [17.5-T] actualizat la [17.5-Z21, AC925.1] cardul «Rapoarte» (static/js/ecrane/firme.js:726; fereastra își păstrează titlul «Rapoarte comerciale»): copia Z21 a
+# oracolului (docs/dovezi/17_5_Z21/x06_pasi.json) — a.23 = Rapoarte, Hotărâri AGA, Consultanță fiscală, e.14 = Rapoarte; restul aserțiunilor neschimbate;
+# copia Z17 rămâne dovada publicării ei
+PASI_X06 = os.path.join(RAD, "docs", "dovezi", "17_5_Z21", "x06_pasi.json")
 ADMIN = "dovada.71507@sesiuneab.test"
 DEFICIENTE_PROBATE = ("788", "790")   # numerele dovedite de test (praguri_17_1.txt: „numere: 788, 790”); core/test_deficiente.py::plasa_e2e citește tuplul ca literal
 

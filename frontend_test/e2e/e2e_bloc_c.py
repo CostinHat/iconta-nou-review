@@ -806,7 +806,8 @@ def test_def_76_datele_citite_de_server_sunt_cerute_de_formular(patron, firma_cv
     pg.fill("#op-descriere", "Rata credit proba 76")
     ultima = _ultima_nota(firma_cv)
     pg.click("#op-trimite")
-    pg.wait_for_function("() => (document.querySelector('#op-mesaj') || {innerText: ''}).innerText.includes('Notă generată')", timeout=15000)
+    # [17.5-Z21, AC939] confirmarea stă în bara de jos a ferestrei (piesa cadrului), nu în #op-mesaj
+    pg.wait_for_function("() => [...document.querySelectorAll('.fereastra')].pop().innerText.includes('Notă generată')", timeout=15000)
     patron.captura()
     nid = _nota_noua(firma_cv, ultima)
     assert "#" not in pg.inner_text("#op-mesaj")        # [258] numărul intern nu se afișează

@@ -688,7 +688,9 @@ APELURI_INLOCUITE = {
     ("vanzare_agricultor", "nota_facturi_ciorna"): ("nota_operatiune_ciorna", _MOTIV_430D),
     ("vanzare_aur_investitii", "nota_facturi_ciorna"): ("nota_operatiune_ciorna", _MOTIV_430D),
     ("vanzare_marja", "nota_facturi_ciorna"): ("nota_operatiune_ciorna", _MOTIV_430D),
-    ("vanzare_marja_turism", "nota_facturi_ciorna"): ("nota_operatiune_ciorna", _MOTIV_430D),
+    ("vanzare_marja_turism", "nota_facturi_ciorna"): (
+        "nota_turism_ciorna", _MOTIV_430D + " [17.5-Z21, AC1009] La turism trece prin `nota_turism_ciorna`, care scrie și regimul în documentul "
+        "intern numerotat, apoi cheamă `nota_operatiune_ciorna`."),
     ("solduri_incarca", "extrage_balanta"): (
         "extrage_balanta_detaliat",
         _MOTIV_82 + " Deficiențele 343–344: previzualizarea balanței poartă numărul rândului din fișier, coloanele recunoscute, rândurile "
@@ -2066,4 +2068,41 @@ APELURI_REDUSE.update({
     ('magic_login', 'HTTPException'): (1, "Lotul 13, deficiențele 560 / 645 și 17.5-S83: linkul de logare se citește cu FOR UPDATE în aceeași tranzacție (`gard.incepe` limitează încercările), motivul linkului nevalid (`motiv_link_nevalid`) ajunge în `rez['mesaj']`, iar cabinetul suspendat spune motivul (`mesaj_suspendare`); același 401."),
     ('magic_login', 'get_conn'): (1, "Lotul 13, deficiențele 560 / 645 și 17.5-S83: linkul de logare se citește cu FOR UPDATE în aceeași tranzacție (`gard.incepe` limitează încercările), motivul linkului nevalid (`motiv_link_nevalid`) ajunge în `rez['mesaj']`, iar cabinetul suspendat spune motivul (`mesaj_suspendare`); același 401."),
     ('magic_login', '_hash_tok'): (1, "Lotul 13, deficiențele 560 / 645 și 17.5-S83: linkul de logare se citește cu FOR UPDATE în aceeași tranzacție (`gard.incepe` limitează încercările), motivul linkului nevalid (`motiv_link_nevalid`) ajunge în `rez['mesaj']`, iar cabinetul suspendat spune motivul (`mesaj_suspendare`); același 401."),
+})
+
+# [17.5-T] stabilizat: [17.5-Z21, C502] testul (atins de lot, deci în poartă) cădea și pe E e2c1ad50, pe refuzurile noi ale loturilor 17.5-Z19 și 17.5-Z5
+# nedeclarate aici, iar pe C și pe refuzurile 17.5-Z21. Fiecare abatere e declarată cu poziția ei; nicio aserțiune schimbată.
+_MOTIV_Z19_AVANS_CASA = ("Lotul 17.5-Z19 (AC917 / AC918: avansul încasat în Casă primește factura de avans și chitanța o singură dată): "
+                         "identificatorul operațiunii de casă (`cerere_avans`) se verifică (UUID, 422) și se blochează (`pg_advisory_xact_lock`); "
+                         "a doua cerere cu același identificator se refuză (409). Scrierea casei cu documentele a trecut în ajutorul "
+                         "`_scrie_casa_cu_documente`, care cheamă `adauga`.")
+_MOTIV_Z19_AVANS_FACTURA = ("Lotul 17.5-Z19 (AC918, AC967: factura de regularizare stinge avansul documentat al clientului, iar factura cu avans pe "
+                            "linie se contează pe 419 numai pe linia avansului): regularizarea fără avansul ales, două documente de avans deodată "
+                            "și factura cu avans pe linie rămasă necontată se refuză înaintea scrierii; 422.")
+PERECHI_ADAUGATE.update({
+    ('casa_adauga', "'Identificatorul operațiunii de casă este invalid.'"): _MOTIV_Z19_AVANS_CASA,
+    ('casa_adauga', "'Această încasare are deja factură de avans și chitanță.'"): _MOTIV_Z19_AVANS_CASA,
+    ('facturi_emite', "{'cod': 'AVANS_REGULARIZARE', 'mesaj': 'Alege avansul documentat al clientului înainte de emiterea facturii finale.'}"): _MOTIV_Z19_AVANS_FACTURA,
+    ('facturi_emite', "'Alege un singur document de avans.'"): _MOTIV_Z19_AVANS_FACTURA,
+    ('facturi_emite', "'Factura cu avans pe linie nu a putut fi contabilizată. Verifică liniile.'"): _MOTIV_Z19_AVANS_FACTURA,
+    ('import_extracomunitar', 'str(exc)'): ("Lotul 17.5-Z19, AC982: importul extracomunitar al mărfii la firma cantitativ-valorică face recepția (NIR, "
+                                            "`stoc_import_dvi.receptie`); refuzul recepției anulează nota (`ROLLBACK TO SAVEPOINT inregistrare_dvi`) și "
+                                            "pleacă cu motivul ei; 422."),
+    ('nota_obiect_inventar', "{'mesaj': 'Verifică valoarea bunului.', 'erori_campuri': [{'camp': 'op-valoare', 'mesaj': f'Valoarea atinge sau depășește pragul pentru mijloc fix, de {bani(_oi.prag_mf(ref), \"lei\")} (OUG 8/2026), iar durata de folosință e de peste un an: bunul e mijloc fix, nu obiect de inventar. Înregistrează achiziția în Facturi primite, pe linia facturii cu contul de imobilizare (20x / 21x).'}]}"): (
+        "Loturile 17.5-G1 (AC717: refuzul numește destinația mijlocului fix) și 17.5-Z5 (refuzul ca obiect, lângă câmpul `op-valoare`, "
+        "`erori_campuri`): valoarea peste pragul mijlocului fix nu mai ridică `ValueError`, ci refuzul formularului; 422."),
+    ('nota_chirie', "'Alege bunul restituit din lista comodatului.'"): ("Lotul 17.5-Z21, AC1008: la restituirea comodatului bunul se alege din "
+                                                                       "lista celor aflate în 8038 (`referinta_comodat` = «bun:<nume>»); altă "
+                                                                       "referință se refuză înaintea scrierii; 422."),
+})
+MESAJE_RESCRISE.update({
+    "'nicio factură emisă în luna aleasă'": ("'Nicio factură emisă în luna aleasă.'",
+        "Lotul 17.5-Z21 (cod_17_5_Z21.patch, exporturile SAGA și WinMentor ale lunii): propoziție întreagă, cu majusculă și punct; același 404."),
+})
+APELURI_EXTRASE_IN_AJUTOARE.update({
+    'casa_adauga': ((('core/uc_tenants.py', '_scrie_casa_cu_documente'),), _MOTIV_Z19_AVANS_CASA),
+})
+APELURI_REDUSE.update({
+    ('nota_obiect_inventar', 'ValueError'): (1, "Loturile 17.5-G1 (AC717) și 17.5-Z5: refuzul valorii peste pragul mijlocului fix a trecut de la "
+                                                "`ValueError` la refuzul formularului cu `erori_campuri` (422); celălalt `ValueError` al funcției rămâne."),
 })

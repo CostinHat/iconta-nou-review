@@ -33,6 +33,7 @@ LA_FOLOSIRE = "CERUT_LA_PRIMA_FOLOSIRE"  # „— alege —” când e neales; s
 _D = "conținutul declarației către ANAF"
 #: Clasificarea celor 82 (măsurate pe 11f8c2ed: select fără opțiune goală în markup) — `fișier:locator` -> (clasa, motivul).
 CLASIFICARE = {
+    "clienti_ecran.js:pp-e-rol": (NEFISCAL, "navigare între fișele de client și de furnizor existente: arată fișa deschisă, nu declară rolul și nu modifică partenerul"),
     "asistenti.js:data-per": (NEFISCAL, "filtrul de perioadă al jurnalului de activitate al asistentului — afișare, nicio scriere"),
     "date_firma.js:df-activitate_exceptata_amef": (LA_FOLOSIRE, "exceptarea AMEF (OUG 28/1999 art.2) — coloana fără implicit (core/migrare_fapte_date_firma.py); neleasă se cere la prima chitanță fără factură și la D394 cu chitanțe fără cotă (`activitati_amef.refuz_nedeclarata`)"),
     "date_firma.js:vf-${c.k}": (EXISTENTA, "builderul vectorului fiscal pune „— alege —” pe regim / plătitor TVA / operațiuni IC (obligatorii) și pe inreg_art317 (`neales`, fără implicit în schemă — cerut la D301), iar periodicitatea are opțiunea goală"),

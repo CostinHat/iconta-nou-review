@@ -15,11 +15,13 @@
 // Starea o dă piesa: câmpurile obligatorii ale ecranului sunt etichetele cu „*”; cât un câmp vizibil de acest fel e gol, butonul principal e
 // inactiv, cu motivul „Completează: …” în bară. Ecranul spune doar ce e obligatoriu; el nu-și mai ține butonul activ / inactiv.
 
-import { focusFaraSalt, alegereButoane, alegereComutator, alegereText, esteAlege, inactiv, activ, MAX_BUTOANE, cate } from "./api.js?v=3a4bdf5ed0";
-import { listaCuCautare, tabeleDSAplica, carduriDSAplica, listeDSAplica, coloaneDateSumeAplica, tiparesteTabel, LISTE_ASTEA } from "./ds_piese.js?v=7b530358a6";
+import { focusFaraSalt, alegereButoane, alegereComutator, alegereText, esteAlege, inactiv, activ, MAX_BUTOANE, cate } from "./api.js?v=4380f82fc7";
+import { inDetaliiInchise, listaCuCautare, tabeleDSAplica, carduriDSAplica, listeDSAplica, coloaneDateSumeAplica, tiparesteTabel, LISTE_ASTEA } from "./ds_piese.js?v=4a0c9a5450";
 
 const _normalizeaza = (t) => String(t || "").replace(/\*/g, "").replace(/\s+/g, " ").trim();
-const _vizibil = (el) => !!(el.offsetParent || el.getClientRects().length);
+// [AC1016] ce stă într-un `<details>` închis nu se vede: se află din structură. Browserul ține conținutul lui cu dispunerea blocată, deci
+// `offsetParent` citit acolo o recalculează la FIECARE element (~30 ms): Planul de conturi (583 de rânduri cu «Acțiuni») ținea pagina blocată 18 s
+const _vizibil = (el) => !inDetaliiInchise(el) && !!(el.offsetParent || el.getClientRects().length);
 
 function _controlEtichetei(et) {
   const f = et.getAttribute("for");
@@ -352,7 +354,13 @@ export function baraDeJos(fer, corp, { renunta }) {
       // NU_MUTA păstrează proxy-ul: originalul rămâne în conținut, ca buton secundar (`fj-are-principal`)
       if (_nuSeMuta(candidat)) candidat = principal && principal.__sursa === candidat ? principal : _proxy(candidat);
     }
-    if (principal && principal.__sursa) { principal.textContent = _normalizeaza(principal.__sursa.textContent); principal.disabled = !!principal.__sursa.disabled; principal.title = principal.__sursa.title || ""; }
+    if (principal && principal.__sursa) {
+      // [AC1016] se scrie numai ce s-a schimbat: textul rescris identic pornea observatorul navigatorului, iar cele două se chemau la nesfârșit
+      const s = principal.__sursa, t = _normalizeaza(s.textContent);
+      if (principal.textContent !== t) principal.textContent = t;
+      if (principal.disabled !== !!s.disabled) principal.disabled = !!s.disabled;
+      if (principal.title !== (s.title || "")) principal.title = s.title || "";
+    }
     if (candidat && candidat !== principal) {
       if (principal) {
         // acțiunea veche nu se aruncă dacă ecranul ei încă există (urma lui e în pagină): se întoarce la locul ei, ca ecranul să-și găsească butonul când revine (ex. „Emite factură” după „Deschide Date firmă”)
@@ -478,7 +486,9 @@ export function baraDeJos(fer, corp, { renunta }) {
   const starePrincipal = (m) => m.type === "attributes" && !!principal && (m.target === principal || m.target === principal.__sursa) && STARE_PRINCIPAL.includes(m.attributeName) && m.oldValue !== m.target.getAttribute(m.attributeName);
   new MutationObserver((muts) => {
     if (muts.some(starePrincipal)) { if (plan) cancelAnimationFrame(plan); plan = 0; sincronizeaza(); return; }
-    if (muts.some((m) => !bara.contains(m.target) || m.target === bara || m.target === loc)) programeaza(); })
+    // [AC1016] atributul rescris cu aceeași valoare nu e o schimbare (clasele puse la fiecare măsurare de navigator)
+    if (muts.some((m) => (!bara.contains(m.target) || m.target === bara || m.target === loc)
+      && (m.type !== "attributes" || m.oldValue !== m.target.getAttribute(m.attributeName)))) programeaza(); })
     .observe(corp, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["disabled", "hidden", "class", "style", "open", "aria-disabled", "data-motiv-inactiv"] });
   const geometrie = new ResizeObserver(() => {
     if (!corp.isConnected) { geometrie.disconnect(); return; }

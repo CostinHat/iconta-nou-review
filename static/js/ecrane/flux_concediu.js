@@ -1,14 +1,14 @@
 // [cm_flux_v1] Concediu medical — introducere certificat + calcul + lista.
 // Design System: cap.2 (form la buton), cap.4 (casete date), cap.1 (butoane), cap.5 (confirmaCaseta), cap.6 (mesaj succes).
 // Modul ES de sine statator. nav/t/sal vin ca parametri.
-import { api, semnAjutor, ultimaCerere, cate, esc, confirmaCaseta, dataRo, bani, baniCamp, pct, eroareCamp, curataEroriCamp, numarCuSerie, ALEGE, cereAlegerile, daNu, refuzPeRand, arataRefuzul, arataMesaj, selectDaNu, MESAJ_NUMAR_RO } from "../api.js?v=3a4bdf5ed0";
+import { api, semnAjutor, ultimaCerere, cate, esc, confirmaCaseta, dataRo, bani, baniCamp, pct, eroareCamp, curataEroriCamp, numarCuSerie, ALEGE, cereAlegerile, daNu, refuzPeRand, arataRefuzul, arataMesaj, selectDaNu, MESAJ_NUMAR_RO } from "../api.js?v=4380f82fc7";
 // [17.5-Z1, AC424] refuzul perioadei inverse a certificatului: un singur text, spus o singură dată
 const MESAJ_ORDINE_CM = "Data de sfârșit nu poate fi înaintea datei de început.";
 // [17.5-Z4, AC891] accidentul de muncă / boala profesională (02/03/04): regimul îl decide avizul casei de pensii / DSP (Legea 346/2002 art. 32)
 const CODURI_ACCIDENT = ["02", "03", "04"];
 const MESAJ_AVIZ = "Alege dacă există avizul casei teritoriale de pensii sau al direcției de sănătate publică: de el depinde regimul indemnizației.";
-import { cerereSincrona } from "./rip_ecran.js?v=5229872713";   // [17.5-Z4] cererea sincronă comună
-import { meniuActiuni } from "../ds_piese.js?v=7b530358a6";
+import { cerereSincrona } from "./rip_ecran.js?v=4bbc70eb83";   // [17.5-Z4] cererea sincronă comună
+import { meniuActiuni } from "../ds_piese.js?v=4a0c9a5450";
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";  // [267, clasa] ciorna formularelor lungi de creare
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  // [lotul 13, 655] suma scrisă de om, prin `numarRo`
 // [lotul 11, 440] numele câmpurilor din refuzul serverului (`salariati_api.salveaza_concediu`, corpul cererii) -> id-ul de pe ecran

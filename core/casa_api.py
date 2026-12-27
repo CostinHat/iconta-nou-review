@@ -266,9 +266,14 @@ def semnale(conn, schema, op):
         from core import afirmatii as _af
         # [deficiența 407] la plată, avansul e ACORDAT furnizorului: nota e 409x = 5311 (nu 401 = 5311), iar factura de avans o emite
         # furnizorul — nu firma; mesajul spune nota și cine emite factura
-        mesaj = (("%s lei depășesc facturile %s ale clientului: sunt avans de la client. Emite factura de avans până la %s (Codul fiscal "
-                  "art.319 alin.(16)); TVA e exigibilă la data încasării avansului (art.282 alin.(2) lit.b). Dacă suma e greșită, "
-                  "corecteaz-o.") % (_bani(rest), "alese" if op.get("facturi") else "deschise", _dr(termen))) if incasare else (
+        # [AC1013] partea scrisă ca avans (`adauga`: facturi alese depășite sau bifa «Avans, fără factură») are factura emisă de aplicație,
+        # în aceeași tranzacție (`uc_tenants._scrie_casa_cu_documente`): mesajul nu mai cere o a doua emitere
+        cap = "%s lei depășesc facturile %s ale clientului: sunt avans de la client. " % (
+            _bani(rest), "alese" if op.get("facturi") else "deschise")
+        tva_av = "TVA e exigibilă la data încasării avansului (art.282 alin.(2) lit.b). Dacă suma e greșită, corecteaz-o."
+        mesaj = (cap + ("La salvare, aplicația emite factura de avans (Codul fiscal art.319 alin.(16)): nu o emite separat. " if alese or op.get("avans")
+                        else "Bifează «Avans, fără factură», ca aplicația să emită factura de avans la salvare (termenul legal: %s, Codul fiscal "
+                             "art.319 alin.(16)). " % _dr(termen)) + tva_av) if incasare else (
                  ("%s lei depășesc %s ale furnizorului: sunt avans acordat furnizorului, cu nota 409x = 5311 (4091 la bunuri, "
                   "4092 la servicii — alege mai jos). Factura de avans o emite furnizorul, până la %s (Codul fiscal art.319 alin.(16)); "
                   "TVA-ul din ea se deduce la primire. Dacă suma e greșită, corecteaz-o.") % (

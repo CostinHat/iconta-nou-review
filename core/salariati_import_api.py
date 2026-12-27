@@ -145,7 +145,7 @@ def _norma(v):
     return "partiala", n, False
 
 
-def extrage(continut, nume_fisier=""):
+def extrage(continut, nume_fisier="", necitite=None):
     """
     Intoarce [{nume, prenume, cnp, data_angajare, tip_norma, ore_zi, salariu_brut,
                persoane_intretinere, judet_casa, cor, iban, functie_baza, scutit_contrib_minim, cnp_valid, cnp_motiv}].
@@ -176,6 +176,8 @@ def extrage(continut, nume_fisier=""):
     i_fbaza = col("fbaza")
     i_scut = col("scut")
     i_functie = col("functie", exclus=(i_fbaza, i_cor))
+    if necitite is not None:   # [AC1015] coloanele cu nume pe care importul nu le citește se spun pe ecran
+        necitite.extend(_it.coloane_necitite(antet, (i_nume, i_pren, i_cnp, i_data, i_norma, i_ore_luna, i_ore, i_brut, i_intr, i_jud, i_cor, i_iban, i_fbaza, i_scut, i_functie)))
     if i_nume < 0 and i_cnp < 0:   # refuz de FORMĂ, fără temei normativ: fișierul nu are coloanele care identifică salariatul
         raise ValueError("nu se găsește coloana nume/CNP salariat - fișier nerecunoscut")
 

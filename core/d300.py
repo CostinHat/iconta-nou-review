@@ -1521,6 +1521,7 @@ def genereaza(conn, schema, perioada, manual=None, reclasificari=None):
     # DB ca XML-ul de depunere sa fie IDENTIC cu preview-ul (paritate preview<->depunere). Cand
     # `manual` vine prin PARAM (preview programatic / test), param-ul are PRIORITATE integrala si NU
     # se combina cu DB (deterministic; frontendul NU trimite manual, deci ambele cai citesc din DB).
+    sold_neconfirmat = None   # [AC964.1]
     if manual is None and conn is not None:
         from core import d300_manual_api as _dm
         manual = _dm.incarca_manual(conn, schema, perioada.an, perioada.luna)
@@ -1529,6 +1530,8 @@ def genereaza(conn, schema, perioada, manual=None, reclasificari=None):
         if report and not manual.get("R38_2"):
             if report["confirmata"]:
                 manual["R35_2"] = report["anterioara"]
+            elif report["sursa"].get("din_sold"):
+                sold_neconfirmat = report
             elif "R35_2" not in manual:
                 manual["R35_2"] = report["propunere"]
     # POARTA (27.07.2026): profil incomplet -> STOP cu mesaj clar, nu XML respins de ANAF.
@@ -1536,6 +1539,12 @@ def genereaza(conn, schema, perioada, manual=None, reclasificari=None):
     if erori:
         raise ValueError("D300 nu se poate genera: " + " ".join(erori))
     res = calcul_d300(prof, perioada, facturi, manual, reclasificari)
+    if sold_neconfirmat and not (manual or {}).get("R35_2"):
+        from core import pdf_util as _pu
+        res.avertismente.append(
+            "Contul 4423 arată %s TVA de plată din perioada precedentă (%s), iar decontul ei nu e în aplicație: rândul 38 e gol. Dacă suma nu "
+            "e plătită până la depunere, confirm-o în «Rânduri manuale D300», la «Sold TVA de plată reportat», și generează din nou."
+            % (_pu.bani(sold_neconfirmat["propunere"], "lei"), sold_neconfirmat["sursa"]["perioada"]))
     # [T2 10.08.2026] valideaza(res) era COD MORT: genereaza chema doar erori_generare(prof).
     # Cablam verificarile prietenoase aici, rutate pe severitate:
     #  - blocante (tip_decont <-> luna, DUK regula R18) -> ValueError cu motiv EXACT, pre-DUK

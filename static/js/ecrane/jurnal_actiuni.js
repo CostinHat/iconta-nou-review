@@ -2,8 +2,8 @@
 // (serverul le aplică: `core/uc_jurnal_actiuni.py`). Filtrele (perioada, operatorul, felul acțiunii, firma — în limitele contextului) se
 // combină; lista vine pe pagini („Arată mai multe”), iar PDF-ul descarcă aceeași selecție. Operatorul apare prin codul permanent
 // (OP-000001), cu numele valabil la data evenimentului; „sistem” pentru lucrările programate.
-import { api, esc, dataRo, descarca, arataMesaj, cate } from "../api.js?v=3a4bdf5ed0";
-import { tabelDS } from "../ds_piese.js?v=7b530358a6";
+import { api, esc, dataRo, descarca, arataMesaj, cate } from "../api.js?v=4380f82fc7";
+import { tabelDS } from "../ds_piese.js?v=4a0c9a5450";
 
 const autor = (r) => r.autor === "sistem" ? "sistem"
   : (r.autor === "asistent_ai" ? "asistent AI, în numele " : "") + (r.operator || "—") + (r.nume_operator ? ` (${r.nume_operator})` : "");
@@ -32,6 +32,8 @@ export async function randeazaJurnalActiuni(corp, nav, ctx = { nivel: "cabinet" 
     <div class="bara-fixa"><p class="ja-bara"><button type="button" class="buton-primar" id="ja-pdf" data-actiune="GET ${ctx.nivel === "cabinet" ? "/jurnal-actiuni/pdf" : "/tenants/{tenant_id}/jurnal-actiuni/pdf"}">Descarcă PDF</button></p>
     <div id="ja-mesaj"></div></div>`;
   const $ = (s) => corp.querySelector(s);
+  if (ctx.de) $("#ja-de-la").value = ctx.de;
+  if (ctx.pana) $("#ja-pana-la").value = ctx.pana;
   let randuri = [], urmatorul = null, cerere = 0, optiuniPuse = false;
   const filtre = () => {
     const q = new URLSearchParams();
@@ -71,6 +73,7 @@ export async function randeazaJurnalActiuni(corp, nav, ctx = { nivel: "cabinet" 
       if ($("#ja-firma")) $("#ja-firma").insertAdjacentHTML("beforeend", (d.firme || []).map((f) => `<option value="${f.id}">${esc(f.nume)}</option>`).join(""));
     }
     deseneaza(d.total || 0);
+    if (ctx.laNumarare) ctx.laNumarare(d.total || 0, d.pe_clasa || {}, q.get("de_la"), q.get("pana_la"));
   };
   ["#ja-de-la", "#ja-pana-la", "#ja-operator", "#ja-firma"].forEach((s) => { const el = $(s); if (el) el.addEventListener("change", () => incarca()); });
   $("#ja-fel").addEventListener("input", () => incarca());

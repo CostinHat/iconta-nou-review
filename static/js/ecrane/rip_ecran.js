@@ -1,5 +1,5 @@
 // [rip] Registru incasari/plati (partida simpla PFA/II/IF) + Fisa D212
-import { api, ultimaCerere, cate, dupaNumar, bani, esc, confirmaCaseta, dataRo, arataMesaj, semnAjutor, dataIso, ALEGE, cereAlegerile, curataEroriCamp, atributeInactiv } from "../api.js?v=3a4bdf5ed0";  /* investigatie_identitate_v1 */
+import { api, ultimaCerere, cate, dupaNumar, bani, esc, confirmaCaseta, dataRo, arataMesaj, semnAjutor, dataIso, ALEGE, cereAlegerile, curataEroriCamp, atributeInactiv } from "../api.js?v=4380f82fc7";  /* investigatie_identitate_v1 */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 
 // [17.5-Z4, AC871 / AC875] Scrierile registrului care trebuie să fie în bază când apăsarea se încheie (importul ciornelor, corectura în loc,
@@ -193,7 +193,8 @@ export async function ecranRip(corp, nav, t, opt = {}) {
       // fiecare document nestins în grupul categoriei lui (Creanțe / Datorii), apoi activul net
       try {
         const d = await api.get(`/tenants/${t.id}/rip/inventar/${an}?data=${sfarsitLuna}`);
-        const doc = (x) => `<br>${esc([x.serie && !String(x.document).startsWith(x.serie) ? x.serie + " " + x.document : x.document, dataRo(x.data), x.tert].filter(Boolean).join(" \u00b7 "))}: <b>${bani(x.rest)}</b> lei`;
+        const doc = (x) => `<br>${esc([x.serie && !String(x.document).startsWith(x.serie) ? x.serie + " " + x.document : x.document, dataRo(x.data), x.tert].filter(Boolean).join(" \u00b7 "))}: <b>${bani(x.rest)}</b> lei${x.posibila
+          ? ` <span class="tip-micut">(în registru există o operațiune de aceeași sumă din ${dataRo(x.posibila.data)}${x.posibila.document ? `, documentul ${esc(x.posibila.document)}` : ""}, nelegată de o factură: dacă e a acesteia, numărul facturii trebuie scris pe ea)</span>` : ""}`;
         const mf = (d.mijloace_fixe || []).map((m) =>
           `<br>${esc(m.denumire)}: intrare ${bani(m.valoare_intrare)} \u2212 amortizare ${bani(m.amortizare_cumulata)} = <b>${bani(m.valoare_ramasa)}</b> lei`).join("");
         zonaMsg.innerHTML = `<div class="pf-frand" style="display:block">

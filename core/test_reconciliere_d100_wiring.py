@@ -58,6 +58,8 @@ def _ruleaza(schema, linii):
             cur.execute('SET search_path TO "%s", public' % schema)
             regim = "profit" if "profit" in schema else "micro"
             cur.execute(_profil_sql(regim))
+            if regim == "micro":
+                cur.execute("UPDATE firma_profil SET luna_preluare=DATE '2026-04-01' WHERE id=1")  # întregul T2 este în evidență
             cur.execute("INSERT INTO inregistrari (data,descriere,status) "
                         "VALUES ('2026-05-15','nota test','validata') RETURNING id")
             nid = cur.fetchone()[0]

@@ -36,7 +36,7 @@ răspuns textual în codul ăsta: UI-ul compune căi la rulare și dispecerizeaz
   2. bucăți literale cu `/` în față     -> ratează dispecerizarea prin tabel (zeci de false)
   3. segmente separate, oricare         -> trece orice, ancorele scurte apar peste tot
   4. **bucăți literale FĂRĂ `/`, toate** -> forma de aici; prinde tabelul, ratează încă unele
-     căi compuse pe grup (`stat-plata/…`)
+     căi compuse pe grup
 A patra e cea mai puțin greșită, nu cea corectă. **De aceea gardul nu asertează pe cifră, ci pe
 MULȚIME**: un fals-pozitiv rămâne în baseline fără să mintă despre altceva, iar o rută nouă iese
 în evidență oricum.
@@ -68,10 +68,6 @@ _ARTEFACTE = {
     ("POST", "/migrare/fisier"),
     ("POST", "/tenants/{tenant_id}/s1003-valideaza"), ("GET", "/tenants/{tenant_id}/s1003-xml"),
     ("POST", "/tenants/{tenant_id}/s1005-valideaza"), ("GET", "/tenants/{tenant_id}/s1005-xml"),
-    ("POST", "/tenants/{tenant_id}/stat-plata/corectie"),
-    ("GET", "/tenants/{tenant_id}/stat-plata/emis"),
-    ("POST", "/tenants/{tenant_id}/stat-plata/emite"),
-    ("POST", "/tenants/{tenant_id}/stat-plata/motiv"),
     # (d) chiar fără ecran, pe o suprafață declarată ne-documentară (GDPR)
     ("POST", "/gdpr/sterge-cabinet/{cabinet_id}/executa"),
     ("POST", "/gdpr/sterge-cabinet/{cabinet_id}/previzualizare"),

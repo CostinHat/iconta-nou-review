@@ -1661,10 +1661,16 @@ def test_pilot_34_d100(patron, firma_pilot):
     alege_tipul(pg, "d100", zona=_F)
     alege_perioada(pg, AN, None, 3, zona=_F)
     pg.click(_F + "#dec-continua")
-    pg.wait_for_function("() => !!document.querySelector('.fereastra:last-of-type .dec-eroare')", timeout=120000)
-    patron.captura("d100_refuz")
+    # [17.5-T] actualizat la AC948 (static/js/ecrane/declaratii.js:1031, core/rulaje_preluate.py): trimestrul început înainte de preluare nu
+    # se mai refuză pe loc; pasul 2 cere veniturile fiecărei luni lipsă (iulie și august, preluare la 31.08), cu documentul evidenței vechi,
+    # iar fără ele D100 rămâne negenerat, fără «Trimite în coadă» (cazul negativ al poziției)
+    pg.wait_for_function("() => !!document.querySelector('.fereastra:last-of-type #dec-d100-vechi')", timeout=120000)
+    patron.captura("d100_luni_vechi")
     t = " ".join(patron.fereastra().split())
-    assert "D100 pe T3/%d nu se poate genera" % AN in t and "Import date › Solduri inițiale" in t, t[:3000]
+    assert "D100 · T3/%d" % AN in t and "veniturile lunilor dinaintea preluării" in t and "31.08.%d" % AN in t, t[:3000]
+    assert [pg.locator(_F + "#d100v-%d" % l).count() for l in (7, 8, 9)] == [1, 1, 0], t[:3000]
+    pg.click(_F + "#d100v-regen")
+    _asteapta_text(patron, "Scrie documentul din care iei veniturile")
     assert pg.locator(_F + "#dec-trimite").count() == 0
 
 

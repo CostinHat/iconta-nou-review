@@ -131,10 +131,12 @@ def test_7g_formularul_cere_cursul_serverului_nu_il_calculeaza():
     arb, cod = arbore_js("emitere_ecran.js")
     lei = functia(arb, "actualizeazaLei")
     # previzualizarea o cere serverului (aceeași conversie ca emiterea, `facturi_api.previzualizare_lei`) — exact un apel, cu cererea
-    assert apeluri(lei, cod, "api.post") == [("`/tenants/${tenantId}/facturi/previzualizare-lei`", "cerere")]
+    assert apeluri(lei, cod, "api.post") == [
+        ("dinPortal ? `/portal/${tenantId}/facturi/previzualizare-lei` : `/tenants/${tenantId}/facturi/previzualizare-lei`", "cerere")]   # [AC1002] clientul din portal are ruta lui
     # moneda declară ruta pe care o cheamă la schimbare (garda drepturilor din UI)
-    assert [at.get("id") for _t, at in elemente_html(arb)
-            if at.get("data-actiune-camp") == "POST /tenants/{tenant_id}/facturi/previzualizare-lei"] == ["em-moneda"]
+    # [AC1002] atributul e ales după locul formularului: ruta clientului în portal, ruta cabinetului altfel
+    assert re.search(r'id="em-moneda" data-actiune-camp="\$\{dinPortal \? "POST /portal/\{tenant_id\}/facturi/previzualizare-lei" : '
+                     r'"POST /tenants/\{tenant_id\}/facturi/previzualizare-lei"\}"', js), "moneda declară ruta"
     assert re.search(r'id="em-moneda-nota"></span>\s*</div>\s*<div class="fd-valuta" id="em-valuta"', js), "blocul în lei, sub monedă"
     # interdicția 4: sumele în lei vin din răspunsul serverului, fără înmulțire cu cursul pe ecran
     membri = {cod(m) for m in noduri(lei, "MemberExpression")}
@@ -235,7 +237,7 @@ def test_419_dupa_stornare_detaliul_se_reface_si_nu_mai_ofera_stornarea():
     assert declaratii(arb, cod).get("stornata") == ['!!(f.stare_incasare && f.stare_incasare.stare === "stornata")']
     # motivele butoanelor (`const motiv = {…}` din detaliu): ce citește fiecare (membrii și numele din expresia lui)
     det = functia(arb, "detaliiFactura")
-    obj = [d["init"] for d in noduri(det, "VariableDeclarator") if d["id"].get("name") == "motiv"]
+    obj = [d["init"] for d in noduri(det, "VariableDeclarator") if d["id"].get("name") == "motiv" and d["init"]["type"] == "ObjectExpression"]
     assert len(obj) == 1 and obj[0]["type"] == "ObjectExpression", obj
     citeste = {cod(p["key"]): {cod(x) for x in noduri(p["value"], "MemberExpression")} | {x["name"] for x in noduri(p["value"], "Identifier")}
                for p in obj[0]["properties"]}

@@ -41,6 +41,9 @@ EXCEPTII = {
 #: [07.10.2026, comanda Costin — „Cele 33 de chei”] Chei citite de server care RĂMÂN în afara ecranului: nu schimbă nota, baza
 #: sau impozitul (testul de încadrare al comenzii). Restul celor 33 au intrat în formular. O cheie nouă fără câmp pică poarta.
 CHEI_IN_AFARA_ECRANULUI = {
+    "nota-chirie:bun_restituit":
+        "numele din cererile vechi ale restituirii; formularul actual trimite referinta_comodat, cheia bunului ales explicit. "
+        "Testul AC1008 verifică ambele forme și refuzul peste disponibil",
     # [17.5-Z14, AC869] legăturile obținerii nu sunt câmpuri fixe ale formularului: se aleg pe ecran din documentele firmei
     "nota-productie:legaturi":
         "bonul de consum, manopera, energia și rețeta se aleg pe ecran din listele documentelor firmei (nu sunt câmpuri fixe "

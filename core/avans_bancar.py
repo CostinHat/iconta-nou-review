@@ -212,6 +212,22 @@ def _avans_dublat(cur, e):
     return erori.Conflict("Avansul acestei încasări are deja factura lui: altă salvare l-a înregistrat între timp. Reîncarcă ecranul.")
 
 
+def _conteaza_avansul(conn, factura):
+    """[AC917.1] Factura de avans se naște din încasarea ei, deci „posibila dublare” (altă notă cu aceeași sumă în lună) nu oprește nota
+    4111 = 419 / 4427: se scrie ca la butonul «Contabilizează». Orice alt motiv oprește toată operațiunea, cu textul lui."""
+    from core import contare_facturi as cf
+    contare = factura.get("contare") or {}
+    if contare.get("stare") in ("contata", "deja_contata"):
+        return
+    if contare.get("cod") != "POSIBILA_DUBLARE":
+        raise ValueError((contare.get("afirmatie") or {}).get("motiv") or "Nu s-a scris nota facturii de avans.")
+    try:
+        with cf.cursor_dict(conn) as cur:
+            factura["contare"] = cf.contabilizeaza(cur, "", factura["factura_id"], automat=False)
+    except cf.RefuzContare as e:
+        raise ValueError(e.mesaj) from e
+
+
 def _emite(conn, linii, *, platitor_tva, **date):
     """[AC981] Factura de avans, cu refuzul emiterii (serie lipsă, capital, client) spus contabilului: toată operațiunea se anulează, nimic
     nu rămâne scris."""
@@ -220,6 +236,7 @@ def _emite(conn, linii, *, platitor_tva, **date):
         factura = facturi_api.emite_factura(conn, linii, platitor_tva=platitor_tva, **date)
         if factura.get("ok") is False:
             raise ValueError(factura["mesaj"])
+        _conteaza_avansul(conn, factura)
         return factura
     except ValueError as e:
         raise erori.DateInvalide("Factura de avans nu s-a emis, iar încasarea nu s-a înregistrat. %s" % e) from e
@@ -314,3 +331,4 @@ def documenteaza_numerar(conn, schema, op, incasare):
         c.execute(f"""INSERT INTO {schema}.avansuri_numerar(cerere,casa_id,factura_avans,nota_incasare,baza,tva)
                       VALUES (%s,%s,%s,%s,%s,%s)""", (op.get("cerere_avans"),incasare["id"],fid,incasare["inregistrare_id"],baza,tva))
     incasare["factura_id"] = fid
+    incasare["factura_avans"] = {"id": fid, "serie": r.get("serie"), "numar": r.get("numar")}   # [AC1013] numită pe ecran după salvare

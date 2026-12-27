@@ -243,6 +243,10 @@ def test_declaratii_17_5_J(browser):
 
         # 1. AC052 — F6 (profit), registrul pe 2025: cauza refuzului fără «Deschide Import date»; selectorul anului rămâne
         if _card(pg, parcurs, F6, "#fa-regfiscal", "#rf-an"):
+            # [17.5-T] actualizat la AC1018 (static/js/ecrane/firme.js:3774): anul încheiat refuzat nu mai rămâne propus, registrul se
+            # deschide pe anul curent; anul 2025 ales de contabil rămâne, cu motivul refuzului (cazul negativ al poziției), deci îl alegem
+            pg.fill(TOP + "#rf-an", "2025", timeout=10000)
+            pg.dispatch_event(TOP + "#rf-an", "change")
             _refuz_f6_2025(pg, rele)
         else:
             rele.append("Registru F6: cardul «Registrul de evidență fiscală» nu s-a deschis")

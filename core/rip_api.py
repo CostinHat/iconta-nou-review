@@ -557,6 +557,20 @@ def _documente_nestinse(cur, schema, directie, ref):
         rest = Decimal("0") if platita else Decimal(str(total)) - achitat
         if rest > Decimal("0.005"):
             out.append({"id": fid, "document": numar, "serie": serie, "data": str(data), "tert": tert, "rest": float(rest)})
+    # [AC1022] operațiunea scrisă de mână cu alt număr de document nu se poate lega de factură, deci factura rămâne în inventar; dacă suma e
+    # exact restul ei, contabilul e întrebat lângă rând. Suma egală nu dovedește plata: restul nu se schimbă singur.
+    if out:
+        cur.execute(f"""SELECT r.id, r.data_operatiune, COALESCE(r.document_numar, ''), r.suma FROM {schema}.rip_operatiuni r
+                        WHERE r.status = 'validata' AND r.tip = %s AND r.data_operatiune <= %s AND r.banca_linie_id IS NULL
+                          AND r.casa_operatiune_id IS NULL AND r.categorie NOT IN ('aport', 'aport_retragere')
+                          AND NOT EXISTS (SELECT 1 FROM {schema}.facturi f WHERE f.directie = %s AND btrim(r.document_numar) IN
+                                (btrim(f.numar), btrim(COALESCE(f.serie,'') || f.numar), btrim(COALESCE(f.serie,'') || ' ' || f.numar)))
+                        ORDER BY r.data_operatiune, r.id""", (tip, ref, directie))
+        libere = [{"id": i, "data": str(d), "document": n, "suma": s} for i, d, n, s in cur.fetchall()]
+        for x in out:
+            p = next((o for o in libere if o["data"] >= x["data"] and Decimal(str(o["suma"])) == Decimal(str(x["rest"]))), None)
+            if p:
+                x["posibila"] = {"data": p["data"], "document": p["document"]}
     return out
 
 

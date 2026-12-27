@@ -1730,6 +1730,9 @@ def _thunk_d100(conn, schema, an, luna):
     # derivarea obligatiei NU se re-implementeaza aici - o CHEAMA pe cea din generator (`d100.obligatii_perioada`, sursa unica: micro pe
     # venituri, profit pe rezultatul fiscal cumulat [376–378]) -> thunk-ul nu poate drifta de generator.
     prof, venituri, cheltuieli = _g.pull(conn, schema, per)
+    if (prof.get("regim_fiscal") or "").lower() == "micro" and _g.lipsa_venituri_micro(conn, schema, per):
+        return lambda: {"acoperit": False, "divergente": [], "neacoperit": _af.necunoastere_pe_luna(
+            "d100", "Lipsesc veniturile documentate din evidența veche pentru confruntarea trimestrului.", a2, l2)}
     if (prof.get("regim_fiscal") or "").lower() == "profit" and per.trim == 4:
         raise _SkipSubiect("D100 pe impozitul pe profit nu se depune pe T4 (se definitivează în D101, CF art.41 alin.(1)).")
     obligatii, detaliu = _g.obligatii_perioada(conn, schema, per, prof, venituri, cheltuieli)

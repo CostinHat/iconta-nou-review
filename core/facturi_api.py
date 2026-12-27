@@ -626,13 +626,14 @@ def _verifica_bon_unic(conn, numar, data_bon, storno):
         cur.execute("SELECT pg_advisory_xact_lock(hashtext(current_schema()), %s)", (data_bon.toordinal(),))
         if storno:
             return
-        cur.execute("""SELECT numar FROM facturi WHERE directie='emisa'
+        cur.execute("""SELECT serie, numar FROM facturi WHERE directie='emisa'
                        AND bon_fiscal_data=%s AND btrim(bon_fiscal_nr)=%s
                        AND """ + _BON_ACTIV + " ORDER BY id LIMIT 1", (data_bon, numar))
         document = cur.fetchone()
         if document:
+            from core.pdf_util import serie_nr as _snb   # [AC1021] „F1A nr. 13”, ca în Istoric, nu „F1A13”
             raise ValueError(f"Bonul fiscal {numar} din {data_bon:%d.%m.%Y} are deja factura "
-                             f"{document[0]}. Nu se poate emite o a doua factură pentru același bon.")
+                             f"{_snb(document[0], document[1])}. Nu se poate emite o a doua factură pentru același bon.")
 
 
 def _verifica_plafon_bon(conn, data_bon, total_lei):
@@ -2201,6 +2202,10 @@ def storneaza(conn, factura_id, retur=None, data=None, linii=None, cerere=None):
     if not orig:
         raise ValueError("factura de stornat nu există")
     refuza_sold_preluat(orig.get("tip"))   # [lotul 12, 252] factura deschisă preluată nu se stornează
+    if orig.get("tip") in ("proforma", "aviz"):   # [AC1014] nu sunt facturi: stornarea lor ar fi emis o factură fiscală negativă, fără original
+        raise ValueError("%s nu e factură și nu se stornează: %s." % (
+            ("Proforma", "nu are efect contabil, deci nu se corectează prin factură; dacă nu mai e valabilă, emite alta") if orig["tip"] == "proforma"
+            else ("Avizul", "însoțește marfa; corecția se face pe factura emisă din el")))
     # [17.5-K57, AC796] data stornării (aleasă de contabil; implicit azi), nu înaintea facturii stornate
     try:
         zi_storno = datetime.date.fromisoformat(str(data)[:10]) if data else datetime.date.today()

@@ -4,10 +4,10 @@ import { butonConsumAI } from "./consum_ai.js?v=4ba68f991a";
 // Acum: cardul Raportari (raspuns la sesizari). Extensibil (adaugi un dict in DEF).
 
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
-import { api, semnAjutor, ultimaCerere, arataMesaj, dataRo, ICOANE, CULORI_CARD, esc, focusFaraSalt, cate, refuzPeRand, confirmaCaseta, inactiv, activ } from "../api.js?v=3a4bdf5ed0";
+import { api, semnAjutor, ultimaCerere, arataMesaj, dataRo, ICOANE, CULORI_CARD, esc, focusFaraSalt, cate, refuzPeRand, confirmaCaseta, inactiv, activ } from "../api.js?v=4380f82fc7";
 import { randeazaAdminRaportari } from "./admin_raportari.js?v=529e9a528d";
 import { randeazaAdminActivitate } from "./admin_activitate.js?v=b4671e2554";
-import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=751930ad7f";   // [AC457] jurnalul acțiunilor, în Panou Admin
+import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=8a2920ada1";   // [AC457] jurnalul acțiunilor, în Panou Admin
 import { randeazaAdminSanatate } from "./admin_sanatate.js?v=5ca3b1cd8f";
 import { randeazaAdminAnalytics, marcheazaSesiuneInterna } from "./admin_analytics.js?v=225e8b7459";
 import { numeDeSalut } from "./salut.js?v=11b536ae17";

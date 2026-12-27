@@ -57,8 +57,8 @@ def nota_chirie_platita(chirie, cota_tva=None, proprietar="pj", la_data=None):
             linii.append(("462", "446", retinere))
         return {"linii": linii, "venit_brut": c, "venit_net": venit_net,
                 "retinere_sursa": retinere, "de_plata_pf": c - retinere,
-                "nota": "chirie PF: fara TVA; platitorul PJ retine la sursa 10% din venitul net "
-                        "(net = brut - 20% cota forfetara), impozit final - CF art. 84^1"}
+                "nota": "chirie PF: fără TVA; plătitorul PJ reține la sursă 10% din venitul net "
+                        "(net = brut - 20% cotă forfetară), impozit final - CF art. 84^1"}
     tva = _tva(c, cota_tva)
     linii = [("612", "401", c)]
     if tva > 0:

@@ -127,6 +127,30 @@ def extrage_cui(text):
     return m.group(1) if m else None
 
 
+def _datorii_precedente(context, zi):
+    """PURĂ. [AC971.1] {cont: datoria la sfârșitul lunii dinaintea plății, minus stingerile de după} din `context["miscari_taxe"]`
+    [(cont, data, credit, debit)] — salariile lunii curente, înregistrate deja, nu intră în plata celei precedente."""
+    from datetime import date
+    if isinstance(zi, str):
+        try:
+            zi = date.fromisoformat(zi[:10])
+        except ValueError:
+            zi = None
+    if zi is None:
+        return {}
+    inceput, solduri = date(zi.year, zi.month, 1), {}
+    for cont, data, credit, debit in (context or {}).get("miscari_taxe") or []:
+        if data is None or data <= zi:
+            solduri[cont] = solduri.get(cont, 0) + (credit if data is None or data < inceput else 0) - debit
+    return solduri
+
+
+#: [AC971.1] conturile pe care se împarte o plată de taxe pe salarii (contul unic 5503 și contul CAM)
+CONTURI_TAXE_SALARII = ("4315", "4316", "444", "436")
+#: propunerea care nu se potrivește: ecranul oferă împărțirea (`reconciliere_api.lista`, `imparte_taxe`)
+CERE_DETALIUL_TAXELOR = ("Verifică destinația și detaliul ordinelor pentru contribuții, impozit și CAM. Totalul trebuie să corespundă plății.")
+
+
 def regula_cont(linie, context=None):
     """
     linie: {sens: 'debit'|'credit', suma, descriere?}
@@ -153,16 +177,21 @@ def regula_cont(linie, context=None):
     destinatie = (contrapartida + " " + text).upper()
     unic = bool(re.search(r"\bRO[0-9]{2}TREZ[A-Z0-9]{0,4}5503|\b(?:CONT(?:UL)? UNIC|TREZORERIE)\s+5503\b",destinatie))
     cam = bool(re.search(r"\bRO[0-9]{2}TREZ[A-Z0-9]{0,4}20470300|\b(?:CAM|TREZORERIE)\s+20470300\b",destinatie))
-    if sens == "debit" and (cam or unic or re.search(r"(?:impozit.*contribut|contribut.*impozit|contribut.*salar)",text)):
+    destinatie_salvata = linie.get("destinatie_taxe")
+    if destinatie_salvata:
+        cam, unic = destinatie_salvata == "cam", destinatie_salvata == "unic"
+    if sens == "debit" and (destinatie_salvata or cam or unic or re.search(r"(?:impozit.*contribut|contribut.*impozit|contribut.*salar)",text)):
         conturi_taxe = ("436",) if cam else ("4315","4316","444")
-        sold = (context or {}).get("solduri",{})
-        alocate = {k:str(_q(sold[k])) for k in conturi_taxe if _q(sold.get(k,0))>0}
-        if cam == unic or suma != sum((_q(v) for v in alocate.values()), _q(0)):
-            return {"nota":None,"tip":"taxe_salarii","cui":None,"tip_detectat":True,"sigur":False,
-                    "cere":"Verifică destinația și detaliul ordinelor pentru contribuții, impozit și CAM. Totalul trebuie să corespundă plății."}
-        nota = _nota(next(iter(alocate)),banca,suma)
+        context = context or {}
+        datorii = (_datorii_precedente(context, linie.get("data")) if "miscari_taxe" in context else context.get("solduri", {}))
+        alocate = {k: str(_q(datorii[k])) for k in conturi_taxe if _q(datorii.get(k, 0)) > 0}
+        destinatie_taxe = ("cam" if cam else "unic") if cam != unic else "neprecizata"
+        if cam == unic or suma != sum((_q(v) for v in alocate.values()), _q(0)) or not alocate:
+            return {"nota": None, "tip": "taxe_salarii", "cui": None, "tip_detectat": True, "sigur": False,
+                    "destinatie_taxe": destinatie_taxe, "cere": CERE_DETALIUL_TAXELOR}
+        nota = _nota(next(iter(alocate)), banca, suma)
         nota["repartizare_taxe"] = alocate
-        return {"nota":nota,"tip":"taxe_salarii","cui":None,"tip_detectat":True,"sigur":True}
+        return {"nota": nota, "tip": "taxe_salarii", "cui": None, "tip_detectat": True, "sigur": True, "destinatie_taxe": destinatie_taxe}
     tip = detecteaza_tip(linie.get("descriere"))
     cui = extrage_cui(linie.get("descriere"))
     detectat = tip is not None   # [05.10.2026] fals = tipul e PRESUPUS din sens; istoricul învățat poate propune altceva

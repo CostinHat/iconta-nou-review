@@ -1,9 +1,9 @@
 // [operatiuni] Ecran generic "Operatiuni speciale" - condus de configuratie.
 // O operatiune noua = o intrare in REGISTRU (titlu, ruta, campuri), zero cod nou de ecran.
-import { api, ultimaCerere, activ, inactiv, dataRo, cate, cantitate, cursValutar, esc, bani, arataMesaj, semnAjutor, descarca, dataIso, stareNota, pasNota, eroareCamp, curataEroriCamp, dupaGenerare, noteGenerate, alegereButoane } from "../api.js?v=3a4bdf5ed0";
+import { api, ultimaCerere, activ, inactiv, dataRo, cate, cantitate, cursValutar, esc, bani, arataMesaj, semnAjutor, descarca, dataIso, stareNota, pasNota, eroareCamp, curataEroriCamp, dupaGenerare, noteGenerate, alegereButoane } from "../api.js?v=4380f82fc7";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
-import { cerereSincrona } from "./rip_ecran.js?v=5229872713";   // [17.5-Z4, AC429] lista facturilor de cost, citită la deschiderea formularului
-import { formularGrupat, actualizeazaGrupe, cardRezumat, latimeCamp, listaCuCautare } from "../ds_piese.js?v=7b530358a6";   // [15.1] piesele formularului grupat
+import { cerereSincrona } from "./rip_ecran.js?v=4bbc70eb83";   // [17.5-Z4, AC429] lista facturilor de cost, citită la deschiderea formularului
+import { formularGrupat, actualizeazaGrupe, cardRezumat, latimeCamp, listaCuCautare } from "../ds_piese.js?v=4a0c9a5450";   // [15.1] piesele formularului grupat
 import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748";   // [15.1, 725] F5 readuce fereastra
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";   // [15.1, 721] ciorna formularului, pe server
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */
@@ -29,6 +29,8 @@ const C = (nume, eticheta, tip = "numar", extra = {}) => ({ nume, eticheta, tip,
 // fără preselecție (DS cap.17). Până azi: două erau câmpuri text („Dovada export (DVE)” invita la numărul DVE, iar serverul răspundea
 // „acceptă doar da sau nu”), șapte lipseau din formular (serverul punea tăcut „nu”), trei aveau „Da” preselectat. Gard:
 // core/test_formulare_operatiuni_campuri.py::test_bifele_serverului_se_cer_explicit_da_nu.
+const CONT_MF = { camp: "cont_destinatie", val: ["203", "205", "208", "212", "213", "214"] };   // primele trei cifre ale contului
+const CONT_MF_CORPORAL = { camp: "cont_destinatie", val: ["212", "213", "214"] };   // numai activele corporale au cod în catalog
 const DN = (nume, eticheta, extra = {}) => C(nume, eticheta, "select", { optiuni: [["true", "Da"], ["false", "Nu"]], neales: "— alege —", ...extra });
 // [lotul 13, deficiența 504, comanda Costin 13.1: „Câmpurile nu au voie să arate valori gri sau precompletate care induc în eroare […] la
 // Ajustare stocuri contul vine precompletat cu 397. Câmpul rămâne gol.”] Nicio valoare și niciun text gri în câmp: contul, cota, codul
@@ -338,6 +340,11 @@ const REGISTRU = [
     C("numar", "Nr. factură furnizor", "text"),
     C("furnizor_nume", "Furnizor", "text", { optional: true }),
     C("cont_destinatie", "Cont destinație", "text", { sugestie: "371" }),
+    // [AC1001.1] fișa mijlocului fix, numai când contul e de imobilizare amortizabilă (serverul: core/mf_din_factura.py::din_operatiune)
+    C("mf_cod_catalog", "Cod catalog HG 2139/2004", "text", { condPref: CONT_MF_CORPORAL }),
+    C("mf_dnf_luni", "Durata normală (luni)", "text", { condPref: CONT_MF }),
+    C("mf_data_pif", "Data punerii în funcțiune", "data", { condPref: CONT_MF }),
+    C("mf_metoda", "Metoda de amortizare", "select", { condPref: CONT_MF, neales: "— alege —", optiuni: [["liniara","Liniară"],["degresiva","Degresivă"],["accelerata","Accelerată"]] }),
     C("tip", "Tip", "select", { optiuni: [["bunuri","Bunuri"],["servicii","Servicii"]] }),
     C("cota", "Cota TVA %", "numar"),
     C("data_faptului_generator", "Data faptului generator", "data", { ajutor: "Exigibilitatea = data facturii sau ziua 15 a lunii următoare faptului generator, dacă factura n-a fost emisă până atunci (art. 284 alin. (2)). Dacă e aceeași cu a facturii, scrie data facturii." }),
@@ -363,6 +370,11 @@ const REGISTRU = [
     C("nir_id","NIR existent","numar",{optional:true,ajutor:"Completează numărul intern al recepției deja înregistrate dacă alegi legarea."}),
     C("valoare_vamala", "Valoare vamală (lei, din DVI)", "numar", { ajutor: "Valoarea în vamă în lei, cum o stabilește DVI-ul (art. 290 alin. (1))." }),
     C("cont_destinatie", "Cont destinație", "text", { sugestie: "371" }),
+    // [AC1001.1] fișa mijlocului fix, numai când contul e de imobilizare amortizabilă (serverul: core/mf_din_factura.py::din_operatiune)
+    C("mf_cod_catalog", "Cod catalog HG 2139/2004", "text", { condPref: CONT_MF_CORPORAL }),
+    C("mf_dnf_luni", "Durata normală (luni)", "text", { condPref: CONT_MF }),
+    C("mf_data_pif", "Data punerii în funcțiune", "data", { condPref: CONT_MF }),
+    C("mf_metoda", "Metoda de amortizare", "select", { condPref: CONT_MF, neales: "— alege —", optiuni: [["liniara","Liniară"],["degresiva","Degresivă"],["accelerata","Accelerată"]] }),
     C("procent_taxa_vamala", "Taxă vamală %", "numar", {}),
     C("accize", "Accize", "numar", {}),
     C("accesorii", "Accesorii (transport, asigurare până la destinație)", "numar", { ajutor: "Intră în baza TVA din vamă (art. 289 alin. (2)); costul lor intră în stoc prin factura transportatorului, din Facturi primite." }),
@@ -449,6 +461,9 @@ const REGISTRU = [
     C("fel", "Fel", "select", { optiuni: [["comodat","Comodat"],["chirie_platita","Chirie plătită (612)"],["chirie_incasata","Chirie încasată (706)"],["refacturare","Refacturare utilități"]] }),
     C("valoare", "Valoarea bunului", "numar", { grup: "Sume", cond: { camp: "fel", val: "comodat" } }),
     C("moment", "Moment", "select", { grup: "Document", cond: { camp: "fel", val: "comodat" }, optiuni: [["primire","Primire"],["restituire","Restituire"]] }),
+    // [17.5-Z21, AC1008] restituirea se leagă de bunul primit: numele lui se scrie la primire și se alege din listă la restituire
+    C("bun_primit", "Bunul primit", "text", { grup: "Document", cond: { camp: "fel", val: "comodat" }, cond2: { camp: "moment", val: "primire" }, ajutor: "Denumirea sau numărul de inventar, ca în contract: după el alegi bunul la restituire." }),
+    C("bun_restituit", "Bunul restituit", "bun_comodat", { trimiteCa: "referinta_comodat", grup: "Document", cond: { camp: "fel", val: "comodat" }, cond2: { camp: "moment", val: "restituire" } }),
     C("furnizor_cui", "CUI furnizor", "cui", { cond: { camp: "fel", val: ["chirie_platita", "refacturare"] }, numeCamp: "furnizor_nume" }),
     C("furnizor_nume", "Denumire furnizor", "text", { cond: { camp: "fel", val: ["chirie_platita", "refacturare"] } }),
     C("client_cui", "CUI chiriaș", "cui", { cond: { camp: "fel", val: ["chirie_incasata", "refacturare"] }, numeCamp: "client_nume" }),
@@ -758,6 +773,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
       // [17.5-A4, AC429] `cond2` = a doua condiție (ambele trebuie îndeplinite); `condNu` = câmpul se ascunde cât celălalt e vizibil cu valoarea dată
       const cond = (c.cond ? ` data-cond-camp="${c.cond.camp}" data-cond-val="${[].concat(c.cond.val).join("|")}"` : "")
         + (c.cond2 ? ` data-cond2-camp="${c.cond2.camp}" data-cond2-val="${[].concat(c.cond2.val).join("|")}"` : "")
+        + (c.condPref ? ` data-condpref-camp="${c.condPref.camp}" data-condpref-val="${c.condPref.val.join("|")}"` : "")
         + (c.condNu ? ` data-condnu-camp="${c.condNu.camp}" data-condnu-val="${[].concat(c.condNu.val).join("|")}"` : "");
       let input;
       if (c.tip === "select") {
@@ -798,7 +814,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         const xs = facturiCost || [];
         input = `<fieldset id="op-${c.nume}" class="op-bife-documente" aria-label="${esc(c.eticheta)}">${xs.map((f) =>
           `<label class="set-bifa"><input type="checkbox" name="op-factura-cost" value="${esc(String(f.id))}" data-total="${esc(String(f.total))}"> <span>${esc(f.document)} · ${esc(f.partener || "")} · ${esc(dataRo(f.data))} · total ${bani(f.total)} lei</span></label>`).join("")}</fieldset>${xs.length ? "" : `<p class="stare-goala stare-goala--inline">Nicio factură primită în registrul firmei: scrie costul mai jos.</p>`}`;
-      } else if (c.tip === "obiect" || c.tip === "factura_neincasata" || c.tip === "asociat_la_data" || c.tip === "cont_creanta") {
+      } else if (c.tip === "obiect" || c.tip === "bun_comodat" || c.tip === "factura_neincasata" || c.tip === "asociat_la_data" || c.tip === "cont_creanta") {
         // [lotul 13, 508 / 511] obiectul de inventar / factura neîncasată se aleg din ce are aplicația; valoarea vine de la ele
         input = `<select id="op-${c.nume}" class="camp-input op-lista-date" data-ce="${c.tip}" aria-label="${esc(c.eticheta)}"><option value="">— alege întâi operația —</option></select>`;
       } else if (c.tip === "articol") {
@@ -843,8 +859,8 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           <div class="ds-grup-campuri">${CAMPURI_HOTARARE.map((c) => camp(c, "ds-lat-" + latimeCamp(c))).join("")}</div>
           </section>` : ""}
         ${opCurenta.spreEmitere ? `<div class="caseta-info op-spre-emitere" id="op-spre-emitere" data-cond-camp="${opCurenta.spreEmitere.camp}" data-cond-val="${opCurenta.spreEmitere.val}" style="display:none"><span class="ci-mesaj">${esc(opCurenta.spreEmitere.text)}</span><p style="margin:8px 0 0"><button type="button" class="buton-secundar" id="op-spre-emitere-buton" data-actiune="POST /tenants/{tenant_id}/facturi/emite">Deschide «Emite factură»</button></p></div>` : ""}
+        ${opCurenta.cheie === "productie" ? '<div id="op-productie-legaturi" class="op-productie-legaturi" hidden></div>' : ""}
         <div class="bara-fixa">
-          ${opCurenta.cheie === "productie" ? '<div id="op-productie-legaturi" class="op-productie-legaturi" hidden></div>' : ""}
           <p style="margin-top:4px"><button class="buton-secundar" id="op-renunta" data-fara-actiune="închide formularul fără să scrie nimic">Renunță</button> <button class="buton-primar" id="op-trimite" data-genereaza-nota data-actiune="${actiuneOp(opCurenta)}">Genereaz\u0103 nota (ciorn\u0103)</button></p>
           <p class="ds-motiv-inactiv" id="op-motiv-inactiv" aria-live="polite"></p>
           <div id="op-mesaj"></div>
@@ -969,7 +985,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=f9014c2d83");
+      const { ecranJurnal } = await import("./firme.js?v=76924b7cb6");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -1011,7 +1027,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // [07.10.2026] În LANȚ: un câmp se vede numai dacă și câmpul de care depinde se vede (vinovatul cere „Imputabil: Da”, iar
     // „Imputabil” cere „Minus”) — altfel o valoare rămasă într-un select ascuns ar arăta (și ar cere) un câmp fără sens.
     const actualizeazaCond = () => {
-      const deps = [...corp.querySelectorAll(".camp[data-cond-camp], .camp[data-cond2-camp], .camp[data-condnu-camp], .op-multi-bloc[data-cond-camp], .op-spre-emitere[data-cond-camp]")];
+      const deps = [...corp.querySelectorAll(".camp[data-cond-camp], .camp[data-cond2-camp], .camp[data-condnu-camp], .camp[data-condpref-camp], .op-multi-bloc[data-cond-camp], .op-spre-emitere[data-cond-camp]")];
       const indeplinita = (camp, valori) => {
         const sel = corp.querySelector(`#op-${camp}`);
         const parinte = sel && sel.closest(".camp");
@@ -1021,7 +1037,8 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         deps.forEach((l) => {
           const d = l.dataset;
           const vede = (!d.condCamp || indeplinita(d.condCamp, d.condVal)) && (!d.cond2Camp || indeplinita(d.cond2Camp, d.cond2Val))
-            && !(d.condnuCamp && indeplinita(d.condnuCamp, d.condnuVal));
+            && !(d.condnuCamp && indeplinita(d.condnuCamp, d.condnuVal))
+            && (!d.condprefCamp || d.condprefVal.split("|").includes(((corp.querySelector(`#op-${d.condprefCamp}`) || {}).value || "").trim().slice(0, 3)));
           l.style.display = vede ? "" : "none";
         });
       }
@@ -1041,11 +1058,13 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     };
     const btnSpre = corp.querySelector("#op-spre-emitere-buton");
     if (btnSpre) btnSpre.addEventListener("click", async () => {   // [C84] peste formular: „←” readuce operațiunea
-      const { randeazaEmitere } = await import("./emitere_ecran.js?v=7ae0df0ec7");
+      const { randeazaEmitere } = await import("./emitere_ecran.js?v=d960c4cba9");
       nav.deschide("Emite factură", (c2) => randeazaEmitere(c2, nav, t.id, { inapoi: () => nav.inapoi() }));
     });
     opCurenta.campuri.filter((c) => c.tip === "select").forEach((c) =>
       corp.querySelector(`#op-${c.nume}`).addEventListener("change", actualizeazaCond));
+    [...new Set(opCurenta.campuri.filter((c) => c.condPref).map((c) => c.condPref.camp))].forEach((n) =>
+      corp.querySelector(`#op-${n}`).addEventListener("input", actualizeazaCond));   // [AC1001.1] contul scris arată / ascunde fișa
     actualizeazaCond();
     if (opCurenta.cheie === "productie") legaProductie(corp, t);   // [AC869] sursele costului obținerii
     // [15.1, 722 / 676.1] cota TVA: grup de alegere cu cotele legale la DATA documentului; o cotă inexistentă la data aceea nu se poate alege
@@ -1120,7 +1139,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         zonaRefuz.innerHTML = "";
         zonaRefuz.appendChild(cardRezumat({ text: "Firma aplică TVA la încasare: factura furnizorului se înregistrează în Facturi primite.", ton: "eroare",
           detalii: r.refuz, actiune: { eticheta: "Deschide Facturi primite", laClic: async () => {
-            const { primiteSPV } = await import("./facturi_ecran.js?v=9f99a0ce5a");
+            const { primiteSPV } = await import("./facturi_ecran.js?v=d3433aaac2");
             nav.deschide("Facturi primite", (c2) => primiteSPV(c2, nav, t.id, {}));
           } } }));
         inactiv(btn, "Nota nu se poate genera: factura se înregistrează în Facturi primite.");
@@ -1389,6 +1408,11 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           url = `/tenants/${t.id}/operatiuni-date?ce=obiecte&tip=${stare}`;
           gol = stare === "magazie" ? "Niciun obiect intrat și nedat în folosință (intrarea cu nota validată)" : "Niciun obiect dat în folosință (nota validată) și nescos";
           eticheta = (o) => `${esc(o.denumire)} · ${bani(o.valoare)} lei · intrat ${esc(o.data)}`;
+        } else if (sel.dataset.ce === "bun_comodat") {   // [17.5-Z21, AC1008]
+          const zi = (corp.querySelector("#op-data") || {}).value || dataIso();
+          url = `/tenants/${t.id}/operatiuni-date?ce=bunuri_comodat&data=${encodeURIComponent(zi)}`;
+          gol = "Niciun bun primit în comodat și nerestituit";
+          eticheta = (b) => `${esc(b.denumire)} · în comodat ${esc(b.sold)}`;
         } else if (sel.dataset.ce === "asociat_la_data") {   // [17.5-F12, 501.4] asociații din registru la data operației
           const zi = (corp.querySelector("#op-data") || {}).value || dataIso();
           url = `/tenants/${t.id}/operatiuni-date?ce=asociati_la_data&data=${encodeURIComponent(zi)}`;
@@ -1433,12 +1457,12 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
           const r = await api.get(url);
           if (!actuala()) return;
           if (!sel.isConnected) return;
-          const xs = (r && (r.obiecte || r.facturi || r.conturi || r.asociati)) || [];
+          const xs = (r && (r.obiecte || r.bunuri || r.facturi || r.conturi || r.asociati)) || [];
           // [lotul 13] alegerea omului rămâne aleasă când lista se reîncarcă (data sau operația schimbată) și elementul e tot acolo
           cerere.incarcata = true;
           const ales = selectiiInAsteptare.get(sel) || sel.value;
           selectiiInAsteptare.delete(sel);
-          const optiuni = `<option value="" data-alege>— alege —</option>` + xs.map((x) => `<option value="${esc(x.id)}">${eticheta(x)}</option>`).join("");
+          const optiuni = `<option value="" data-alege>— alege —</option>` + xs.map((x) => `<option value="${esc(sel.dataset.ce === "bun_comodat" ? x.cheie : x.id)}">${eticheta(x)}</option>`).join("");
           if (LISTE_CU_MOTIV.has(sel.dataset.ce)) puneListaCuMotiv(sel, xs.length ? optiuni : `<option value=""></option>`, xs.length ? "" : gol);
           else {
             sel.innerHTML = xs.length ? optiuni : '<option value="" data-alege></option>';

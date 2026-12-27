@@ -159,7 +159,7 @@ def test_reincarcarea_fisei_dupa_inventar(conn):
 def test_scripticul_la_data_in_lista_articolelor(conn):
     aid = _pregatire(conn)
     a = next(x for x in cv.articole(conn, SCH, "2026-10-25") if x["id"] == aid)
-    assert a["la_data"] == {"data": "2026-10-25", "cantitate": "18.000", "valoare": "19.00"} and a["stoc"] == "20.000"
+    assert {k: a["la_data"][k] for k in ("data", "cantitate", "valoare")} == {"data": "2026-10-25", "cantitate": "18.000", "valoare": "19.00"} and a["stoc"] == "20.000"
     assert "la_data" not in next(x for x in cv.articole(conn, SCH) if x["id"] == aid)
 
 

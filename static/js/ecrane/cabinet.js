@@ -3,18 +3,18 @@ import { butonConsumAI } from "./consum_ai.js?v=4ba68f991a";
 // Banda de salut cu „Recomandă” și „Suport” (salut.js, aceeași la asistent) + cardurile pastel, fiecare cu sinteza lui.
 // Click pe card -> deschide fereastra/funcția corespunzătoare.
 
-import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD, arataMesaj, dataIso, cate, dupaNumar } from "../api.js?v=3a4bdf5ed0";  /* esc_nc27 */
+import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD, arataMesaj, dataIso, cate, dupaNumar } from "../api.js?v=4380f82fc7";  /* esc_nc27 */
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=5f072d24c2";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme } from "./firme.js?v=f9014c2d83";
+import { randeazaListaFirme } from "./firme.js?v=76924b7cb6";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=8c77d2f3b0";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
-import { tabelDS } from "../ds_piese.js?v=7b530358a6";   // [17.5-F6] lista firmelor fiecărui card de consultanță
-import { randeazaMigrare } from "./migrare.js?v=0a8db57ea2";
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=8db96689af";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
+import { tabelDS } from "../ds_piese.js?v=4a0c9a5450";   // [17.5-F6] lista firmelor fiecărui card de consultanță
+import { randeazaMigrare } from "./migrare.js?v=bc177fff49";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
-import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=9c44693285"; // [p17_activitate]
-import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=751930ad7f";   // [17.5-L2, J1] jurnalul acțiunilor
+import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=92d4772081"; // [p17_activitate]
+import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=8a2920ada1";   // [17.5-L2, J1] jurnalul acțiunilor
 import { randeazaSetari } from "./setari.js?v=376902b925"; // [p28_setari]
 import { randeazaRaporteaza } from "./raporteaza.js?v=caad58985c"; // [p34_raporteaza] din Sinteza zilei („sesizări noi”)
 import { paginaPrincipala, legaBenzile } from "./salut.js?v=11b536ae17"; // [225 + 231] banda de sus, aceeași la ambele roluri

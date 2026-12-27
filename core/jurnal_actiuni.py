@@ -118,9 +118,20 @@ _OBIECTE = {"jurnal": "nota"}
 
 
 def descriere_din_ruta(metoda, cale, params):
-    """PURĂ. Descrierea pentru contabil, din felul acțiunii și referința documentului (fără date personale): „a validat note nr. 12”."""
+    """PURĂ. Descrierea pentru contabil, din felul acțiunii și referința documentului (fără date personale): „a validat nota nr. 12”.
+    [17.5-Z21, AC457.1] textul fiecărei rute stă în `jurnal_actiuni_texte`; o rută necunoscută se compune din segmentele ei."""
+    from core import jurnal_actiuni_texte as _tx
     if (metoda, cale) in DESCRIERI:
         return DESCRIERI[(metoda, cale)]
+    text = _tx.DESCRIERI_RUTE.get((metoda, cale))
+    if text:
+        _tip, ref = document_din_ruta(cale, params)
+        return "%s nr. %s" % (text, ref) if ref and (metoda, cale) not in _tx.FARA_NUMAR else text
+    return _compusa(metoda, cale, params)
+
+
+def _compusa(metoda, cale, params):
+    """PURĂ. Descrierea compusă din segmentele rutei (forma scrisă în jurnal până la 17.5-Z21; `lista` o recunoaște pe rândurile vechi)."""
     seg = [s for s in (cale or "").split("/") if s and not s.startswith("{")]
     ultim = seg[-1] if seg else ""
     verb = _VERBE.get(ultim) or _METODA.get(metoda, "a înregistrat")
@@ -181,11 +192,15 @@ def actiuni_echipa(cur, cabinet_id, de=None, pana=None):
     cols = [c.name for c in cur.description]
     randuri = [dict(zip(cols, r)) if not isinstance(r, dict) else dict(r) for r in cur.fetchall()]
     for r in randuri:
-        r["document"] = None
+        r["document"], r["document_fel"] = None, "Factura"
         if r["document_tip"] == "facturi" and r["document_ref"] and r["schema_name"]:
-            cur.execute('SELECT numar FROM "%s".facturi WHERE id = %%s' % r["schema_name"], (int(r["document_ref"]),))
+            cur.execute('SELECT serie, numar, tip FROM "%s".facturi WHERE id = %%s' % r["schema_name"], (int(r["document_ref"]),))
             f = cur.fetchone()
-            r["document"] = (f["numar"] if isinstance(f, dict) else f[0]) if f else None
+            # [17.5-Z21, AC1000] numărul facturii ca în restul aplicației: „RT nr. 114”, nu „RT-114”
+            from core.pdf_util import serie_nr as _snr
+            r["document"] = (_snr(f["serie"], f["numar"]) if isinstance(f, dict) else _snr(f[0], f[1])) if f else None
+            tip = (f.get("tip") if isinstance(f, dict) else f[2]) if f else None
+            r["document_fel"] = {"proforma": "Proforma", "aviz": "Avizul"}.get(tip, "Factura")   # [AC1020] aceeași rută emite și proforma, și avizul
     return randuri
 
 
@@ -291,8 +306,9 @@ def lista(cur, perimetru, f, dupa=None, limita=PE_PAGINA):
     pc, pv = perimetru
     cond, val = pc + cond, pv + val
     unde = (" WHERE " + " AND ".join(cond)) if cond else ""
-    cur.execute("SELECT count(*) FROM public.jurnal_actiuni j" + unde, val)
-    total = cur.fetchone()[0]
+    cur.execute("SELECT j.clasa, count(*) FROM public.jurnal_actiuni j" + unde + " GROUP BY j.clasa", val)
+    pe_clasa = dict(cur.fetchall())
+    total = sum(pe_clasa.values())
     pag = list(val)
     unde_p = unde
     if dupa:
@@ -303,12 +319,62 @@ def lista(cur, perimetru, f, dupa=None, limita=PE_PAGINA):
     randuri = [dict(zip(cols, r)) for r in cur.fetchall()]
     urm = randuri[limita - 1]["id"] if len(randuri) > limita else None
     out = []
+    _texte_afisate(cur, randuri[:limita])
     for r in randuri[:limita]:
         out.append({"id": r["id"], "moment": r["moment"].isoformat(), "autor": r["autor"], "operator": cod_afisat(r["cod_operator"]),
                     "nume_operator": r["nume_operator"], "rol": r["rol"], "firma": r["firma"], "tenant_id": r["tenant_id"],
                     "nivel": r["nivel"], "clasa": r["clasa"], "felul": r["felul"], "document_tip": r["document_tip"],
                     "document_ref": r["document_ref"], "descriere": r["descriere"]})
-    return {"randuri": out, "total": total, "urmatorul": urm}
+    return {"randuri": out, "total": total, "pe_clasa": pe_clasa, "urmatorul": urm}
+
+
+def text_afisat(r, etichete=None):
+    """PURĂ. [17.5-Z21, AC457.1] Descrierea unui eveniment, cum o citește contabilul: rândul vechi, compus din segmentele rutei, primește
+    textul rutei; referința din text e id-ul intern, deci se înlocuiește cu numărul documentului (`etichete`: {(firma, tip, ref): „RT nr. 114”})
+    sau, când documentul nu are unul, se scoate. Un text scris anume (exporturi, refuzuri, alegeri) rămâne cum e."""
+    text, ref = r["descriere"] or "", r.get("document_ref")
+    metoda, _, cale = str(r.get("felul") or "").partition(" ")
+    if (metoda, cale) in DESCRIERI or not cale.startswith("/"):
+        return text
+    capat = " nr. %s" % ref if ref else ""
+    fara = text[:-len(capat)] if capat and text.endswith(capat) else text
+    par = {k: "0" for k in re.findall(r"\{(\w+)\}", cale)}
+    if fara in {re.sub(r" nr\. 0$", "", _compusa(metoda, cale, p)) for p in (par, {})}:
+        from core import jurnal_actiuni_texte as _tx
+        fara = _tx.DESCRIERI_RUTE.get((metoda, cale), fara)
+    else:
+        from core import jurnal_actiuni_texte as _tx
+        if fara != _tx.DESCRIERI_RUTE.get((metoda, cale)) or (metoda, cale) in _tx.FARA_NUMAR:
+            return text
+    et = (etichete or {}).get((r.get("tenant_id"), r.get("document_tip"), str(ref))) if ref else None
+    return "%s %s" % (fara, et) if et else fara
+
+
+def _texte_afisate(cur, randuri):
+    """Descrierile paginii (`text_afisat`), cu numerele facturilor și ale notelor citite din firmele lor (o interogare pe firmă și fel)."""
+    pe = {}
+    for r in randuri:
+        if r["document_tip"] in ("facturi", "jurnal", "note") and r["tenant_id"] and str(r["document_ref"] or "").isdigit():
+            pe.setdefault((r["tenant_id"], r["document_tip"]), set()).add(int(r["document_ref"]))
+    etichete = {}
+    if pe:
+        from core import eticheta_nota as _et
+        from core.pdf_util import serie_nr as _snr
+        cur.execute("SELECT id, schema_name FROM public.tenants WHERE id = ANY(%s) AND schema_name IN (SELECT nspname FROM pg_namespace)",
+                    (sorted({t for t, _k in pe}),))
+        scheme = {x[0]: x[1] for x in cur.fetchall()}
+        for (tid, tip), ids in pe.items():
+            sch = scheme.get(tid)
+            if not sch:
+                continue
+            if tip == "facturi":
+                cur.execute('SELECT id, serie, numar FROM "%s".facturi WHERE id = ANY(%%s)' % sch, (sorted(ids),))
+                gasite = [(x[0], _snr(x[1], x[2])) for x in cur.fetchall()]
+            else:
+                gasite = _et.note(cur, sch, ids)
+            etichete.update({(tid, tip, str(i)): e for i, e in gasite if e})
+    for r in randuri:
+        r["descriere"] = text_afisat(r, etichete)
 
 
 def evenimente_document(cur, tenant_id, document_tip, prefix_ref):

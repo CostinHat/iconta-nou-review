@@ -614,6 +614,10 @@ def storneaza_manuala(conn, schema, tenant_id, nota_id, user_id, motiv=None):
             cur.execute(f"""INSERT INTO {schema}.inregistrari_linii
                 (inregistrare_id, cont_debit, cont_credit, suma, centru_cost_id, partener_cui, partener_nume) VALUES (%s,%s,%s,%s,%s,%s,%s)""",
                 (sid, l["cont_debit"], l["cont_credit"], -Decimal(str(l["suma"])), l["centru_cost_id"], l["partener_cui"], l["partener_nume"]))
+        if n["sursa"] == "operatiuni":
+            cur.execute(f"""INSERT INTO {schema}.mf_note (inregistrare_id,mijloc_fix_id,fel)
+                            SELECT %s,mijloc_fix_id,'iesire' FROM {schema}.mf_note
+                            WHERE inregistrare_id=%s AND fel='intrare'""", (sid, nota_id))
         cur.execute("INSERT INTO public.audit_log (user_id, tenant_id, actiune, entitate, entitate_id, detalii) VALUES (%s,%s,%s,%s,%s,%s)",
                     (user_id, tenant_id, ACT_STORNO, "inregistrare", nota_id, __import__("json").dumps(dict(
                         schema=schema, original=nota_id, storno=sid, motiv=motiv, eticheta_original=_eticheta(cur, schema, nota_id),
@@ -816,6 +820,10 @@ def confirma_storno_existent(conn, schema, tenant_id, original_id, inversa_id, u
         v = verdict_inversa(cur, schema, tenant_id, i["id"], ids)
         if not v["ok"]:
             return _refuz(v["motiv"], TEMEI_STORNO)
+        # Inversa confirmată este deja validată. Registrul reflectă ieșirea activelor din operațiunile stornate.
+        cur.execute(f"""UPDATE {schema}.mijloace_fixe m SET activ=false FROM {schema}.mf_note n
+                        JOIN {schema}.inregistrari o ON o.id=n.inregistrare_id
+                        WHERE o.id=ANY(%s) AND o.sursa='operatiuni' AND n.fel='intrare' AND m.id=n.mijloc_fix_id AND m.activ""", (ids,))
         grup = _uuid.uuid4().hex
         for x in ids:
             o = note[x]

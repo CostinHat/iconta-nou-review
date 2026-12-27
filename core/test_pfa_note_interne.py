@@ -342,7 +342,7 @@ def test_ecranul_spune_nota_interna_si_refuzul():
         {},
     ])
     assert rez == [
-        ["notă internă", "Poartă TVA-ul pentru D300 / D394; evidența PFA e registrul de încasări și plăți."],
+        ["notă internă", "Evidența PFA e registrul de încasări și plăți; notele interne poartă TVA-ul, când firma e plătitoare (D300 / D394)."],
         ["ciornă", "Nota din 06.07.2026 nu s-a validat ca notă internă: n-are documentul justificativ. Până atunci rămâne ciornă și nu "
                    "intră în D300 / D394."],
         ["ciornă", "O validezi din Registrul jurnal."],

@@ -39,7 +39,32 @@ def camp(manuala, i, c):
     return "%s-mf%d-%s" % ("pm" if manuala else "pr", i + 1 if manuala else i, c)
 
 
-def cere(f, corp, cont_factura):
+#: [AC1001.1] câmpurile fișei în formularul operațiunilor (achiziția intracomunitară, importul)
+CAMPURI_OPERATIUNE = {c: "mf_" + c for c in CAMPURI}
+
+
+def fisa_operatiunii(cur, schema, corp, cont, denumire):
+    """[AC1001.1] Bunul cumpărat prin Operațiuni speciale pe un cont de imobilizare amortizabilă: fișa scrisă în formular, cerută înaintea
+    oricărei scrieri, ca la factura primită. În partidă simplă, bunul fără fișă se adaugă din «Mijloace fixe», iar răspunsul o spune.
+    -> (fișa sau None, avertismentul sau None); fișa se scrie cu `din_operatiune`."""
+    from core import coada_api as _coada, tranzactie
+    if not e_imobilizare(cont):
+        return None, None
+    tranzactie.fixeaza_schema(cur, schema)   # regimul contabil se citește din profilul firmei
+    date = {c: corp.get(k) for c, k in CAMPURI_OPERATIUNE.items()}
+    if not any(str(v or "").strip() for v in date.values()) and _coada.partida_simpla(cur):
+        return None, "Bunul nu e în registrul mijloacelor fixe, deci nu se amortizează: adaugă-l din «Mijloace fixe»."
+    [(_i, fisa)] = cere({"linii": [{"descriere": denumire}]}, {"conturi": [cont], "imobilizari": [date]}, cont,
+                        camp_id=lambda _i, c: "op-" + CAMPURI_OPERATIUNE[c], titlu="Operațiunea nu s-a înregistrat")
+    return fisa, None
+
+
+def din_operatiune(cur, schema, nota_id, fisa, valoare):
+    """[AC1001.1] Scrie fișa în registru, legată de nota operațiunii (activ la validarea ei). -> mijloacele scrise."""
+    return [_scrie(cur, schema, nota_id, fisa, valoare)] if fisa else []
+
+
+def cere(f, corp, cont_factura, camp_id=None, titlu="Factura primită nu s-a validat"):
     """[(index linie, date fișă)] — liniile facturii pe un cont de imobilizare, cu datele fișei cerute; altfel refuzul, cu TOATE câmpurile
     lipsă / greșite deodată, fiecare lângă linia lui. Nu scrie nimic (se cheamă înaintea oricărei scrieri)."""
     from core import erori as _erori, mf_registru as _mfr
@@ -47,7 +72,8 @@ def cere(f, corp, cont_factura):
     manuala = bool(f.get("manuala"))
     conturi = list(corp.get("conturi") or [])
     date = list(corp.get("imobilizari") or [])
-    er = _erori.ErorileFormularului("Factura primită nu s-a validat")
+    er = _erori.ErorileFormularului(titlu)
+    id_camp = camp_id or (lambda i, c: camp(manuala, i, c))
     out = []
     catalog = None
     for i, linie in enumerate(f.get("linii") or []):
@@ -65,38 +91,58 @@ def cere(f, corp, cont_factura):
             catalog = catalog if catalog is not None else _mfr.catalog()
             c = catalog.get(cod)
             if not cod:
-                er.camp(camp(manuala, i, "cod_catalog"), "Scrie codul din Catalogul HG 2139/2004 al mijlocului fix: durata se alege în plaja lui.")
+                er.camp(id_camp(i, "cod_catalog"), "Scrie codul din Catalogul HG 2139/2004 al mijlocului fix: durata se alege în plaja lui.")
             elif not c:
-                er.camp(camp(manuala, i, "cod_catalog"), "Codul %s nu e în Catalogul HG 2139/2004." % cod)
+                er.camp(id_camp(i, "cod_catalog"), "Codul %s nu e în Catalogul HG 2139/2004." % cod)
         try:
             dnf = int(str(d.get("dnf_luni") or "").strip())
         except ValueError:
             dnf = 0
         if dnf <= 0:
-            er.camp(camp(manuala, i, "dnf_luni"), "Scrie durata normală de funcționare, în luni.")
+            er.camp(id_camp(i, "dnf_luni"), "Scrie durata normală de funcționare, în luni.")
         elif c and not (c["ani_min"] * 12 <= dnf <= c["ani_max"] * 12):
-            er.camp(camp(manuala, i, "dnf_luni"), "Durata se alege în plaja catalogului pentru codul %s (%s): între %d și %s." % (
+            er.camp(id_camp(i, "dnf_luni"), "Durata se alege în plaja catalogului pentru codul %s (%s): între %d și %s." % (
                 cod, c["denumire"], c["ani_min"] * 12, _cate(c["ani_max"] * 12, "lună", "luni")))
         pif = None
         try:
             pif = _date.fromisoformat(str(d.get("data_pif") or "").strip()[:10])
         except ValueError:
-            er.camp(camp(manuala, i, "data_pif"), "Alege data punerii în funcțiune.")
+            er.camp(id_camp(i, "data_pif"), "Alege data punerii în funcțiune.")
         metoda = str(d.get("metoda") or "").strip()
         if metoda not in METODE:
-            er.camp(camp(manuala, i, "metoda"), "Alege metoda de amortizare.")
+            er.camp(id_camp(i, "metoda"), "Alege metoda de amortizare.")
+        elif pif:
+            from core import d406_active
+            try:
+                d406_active._verifica_categorie({"cont_imobilizare": cont}, metoda, pif)
+            except ValueError as exc:
+                er.camp(id_camp(i, "metoda"), str(exc))
         out.append((i, {"cont_imobilizare": cont, "denumire": str(linie.get("descriere") or "").strip()[:200] or "Mijloc fix",
                         "cod_catalog": cod or None, "dnf_luni": dnf, "data_pif": pif, "metoda": metoda}))
     er.refuza()
     return out
 
 
+def _scrie(cur, schema, nota_id, c, valoare):
+    """Un activ în registru, inactiv, legat de nota lui („intrare”): devine activ la validarea ei."""
+    from core import inventariere as _iv, mf_note as _mfn, repo_mijloace_fixe as _rmf
+    from core.uc_tenants import _numar_inventar, cont_amortizare_pentru
+    reg = _iv.pregateste_mf_plus(dict(c, valoare=valoare, cont_amortizare=cont_amortizare_pentru(c["cont_imobilizare"])))
+    cod = _numar_inventar(cur, schema, None)
+    mid = _rmf.adauga_cu_reevaluare(cur, schema, cod, reg["denumire"], reg["cont_imobilizare"], reg["cont_amortizare"], reg["valoare"],
+                                    reg["rezidual"], reg["dnf_luni"], reg["data_pif"], reg["metoda"], False)[0]
+    if c["cod_catalog"]:
+        _rmf.seteaza_cod_catalog_schema(cur, schema, mid, c["cod_catalog"])
+    _rmf.in_asteptarea_validarii(cur, schema, mid)
+    _mfn.leaga(cur, schema, mid, nota_id, "intrare")
+    return {"id": mid, "cod": cod, "denumire": reg["denumire"], "valoare": str(valoare)}
+
+
 def inscrie(cur, schema, nota_id, factura_id, cereri):
     """Scrie activele liniilor în registru, inactive, legate de nota facturii (`mf_note`, „intrare”): devin active la validarea ei.
     Valoarea = baza liniei în lei (valoarea netă de pe factură, altfel cantitate × preț, înmulțită cu cursul facturii). -> [{id, cod,
     denumire, valoare}]."""
-    from core import inventariere as _iv, mf_note as _mfn, repo_mijloace_fixe as _rmf, repo_operatiuni as _ro, sume_lei as _sl
-    from core.uc_tenants import _numar_inventar, cont_amortizare_pentru
+    from core import repo_operatiuni as _ro, sume_lei as _sl
     linii = _ro.linii_factura(cur, schema, factura_id)
     curs = _sl.curs_factura(_ro.moneda_si_cursul_facturii(cur, schema, factura_id))
     # [17.5-K60, AC858] firma neînregistrată în scopuri de TVA la data facturii: TVA-ul liniei e nerecuperabil și intră în costul activului
@@ -118,15 +164,7 @@ def inscrie(cur, schema, nota_id, factura_id, cereri):
             from core import tva_calcul as _tc
             baza += _tc.tva_din_baza(baza, _ct or 0)   # regula unică a TVA-ului pe cotă (core/tva_calcul.py)
         valoare = (baza * curs).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        reg = _iv.pregateste_mf_plus(dict(c, valoare=valoare, cont_amortizare=cont_amortizare_pentru(c["cont_imobilizare"])))
-        cod = _numar_inventar(cur, schema, None)
-        mid = _rmf.adauga_cu_reevaluare(cur, schema, cod, reg["denumire"], reg["cont_imobilizare"], reg["cont_amortizare"], reg["valoare"],
-                                        reg["rezidual"], reg["dnf_luni"], reg["data_pif"], reg["metoda"], False)[0]
-        if c["cod_catalog"]:
-            _rmf.seteaza_cod_catalog_schema(cur, schema, mid, c["cod_catalog"])
-        _rmf.in_asteptarea_validarii(cur, schema, mid)
-        _mfn.leaga(cur, schema, mid, nota_id, "intrare")
-        out.append({"id": mid, "cod": cod, "denumire": reg["denumire"], "valoare": str(valoare)})
+        out.append(_scrie(cur, schema, nota_id, c, valoare))
     return out
 
 

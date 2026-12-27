@@ -831,8 +831,8 @@ def test_AC988_stat_vechi_validat_baza_documentata_fara_modificare(firma_z5):
         assert c.fetchone()[0]==ci.totaluri_d112_din_xml(xml)["480"]==293
 
 
-def _nota_veche_z19(c,fid,sursa,linii, numar=None):
-    c.execute("INSERT INTO inregistrari(data,factura_id,sursa,status,document_ref,numar) VALUES ('2026-11-20',%s,%s,'ciorna','Document istoric',%s) RETURNING id",(fid,sursa,numar))
+def _nota_veche_z19(c,fid,sursa,linii, numar=None, zi="2026-11-20"):
+    c.execute("INSERT INTO inregistrari(data,factura_id,sursa,status,document_ref,numar) VALUES (%s,%s,%s,'ciorna','Document istoric',%s) RETURNING id",(zi,fid,sursa,numar))
     nid=c.fetchone()[0]
     for d,k,suma in linii:
         c.execute("INSERT INTO inregistrari_linii(inregistrare_id,cont_debit,cont_credit,suma) VALUES (%s,%s,%s,%s)",(nid,d,k,suma))
@@ -1067,7 +1067,7 @@ def test_AC961_AC971_extrase_importate_pana_la_sold(caz):
     a,b="RO12BANK0000000000000001","RO12BANK0000000000000002"
     rows(caz,"INSERT INTO conturi_bancare(iban,cont_contabil) VALUES(%s,'5121.01'),(%s,'5121.02')",(a,b))
     with caz["conn"].cursor() as cur:
-        _nota_veche_z19(cur,None,"manual",[("641","4315",3250),("641","4316",1300),("641","444",767),("646","436",293)])
+        _nota_veche_z19(cur,None,"manual",[("641","4315",3250),("641","4316",1300),("641","444",767),("646","436",293)], zi="2026-10-31")
     def incarca(nume,iban,linii):
         fisier=("IBAN;"+iban+"\nData;Detalii;Suma;IBAN beneficiar\n"+"\n".join(linii)).encode()
         raspuns=ok(caz["http"].post(f"/tenants/{caz['tid']}/banca/reconciliere/import",headers=_H(caz),

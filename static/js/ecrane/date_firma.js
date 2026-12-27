@@ -6,9 +6,9 @@
 // DS: cap.6 (asterisc pe obligatorii + ghidaj camp-ajutor + validari preventive cu
 // mesaj explicativ), cap.9 (.grila-doc), cap.3 (nav.setInapoi).
 // Apelare: randeazaDateFirma(corp, nav, tenantId, { inapoi })
-import { api, semnAjutor, arataMesaj, esc, eroareCamp, curataEroriCamp, dataRo, alegeDacaLipseste, focusFaraSalt, cate, confirmaCaseta, refuzPeRand, bani, arataRefuzul, numarCuSerie, atributeInactiv, numarRo, selectDaNu, cereAlegerile } from "../api.js?v=3a4bdf5ed0";
+import { api, semnAjutor, arataMesaj, esc, eroareCamp, curataEroriCamp, dataRo, alegeDacaLipseste, focusFaraSalt, cate, confirmaCaseta, refuzPeRand, bani, arataRefuzul, numarCuSerie, atributeInactiv, numarRo, selectDaNu, cereAlegerile } from "../api.js?v=4380f82fc7";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
-import { urmaresteCompletarea } from "../ds_piese.js?v=7b530358a6";   // [17.5-Z1] garda salvării, piesa comună
+import { urmaresteCompletarea } from "../ds_piese.js?v=4a0c9a5450";   // [17.5-Z1] garda salvării, piesa comună
 import { motivCodRomanesc } from "./tari_partener.js?v=e18eadcd15";   // [17.5-Z1, AC592] CNP / CUI-ul asociatului, regula serverului
 
 // camp -> {eticheta, obligatoriu, ajutor}. Obligatoriile vin din validatoarele
@@ -164,11 +164,17 @@ function _blocChitante(d) {
 // [17.5-K1, AC530, sesizarea 3578, 15:05] «Închidere lunară 6xx/7xx pe 121»: opțiunea firmei în partidă dublă, oprită inițial
 function _blocInchidere121(d, pfa) {
   if (pfa) return "";
+  // [17.5-Z21, AC857.1] entitatea fără scop patrimonial închide pe 1211 / 1213 (`inchidere_lunara._propunere_ong`): textul spune conturile ei
+  const ong = String((d.profil || {}).baza_contabila || "").toUpperCase() === "ONG";
+  const et = ong ? "Închidere lunară 6xx/7xx pe 1211 și 1213" : "Închidere lunară 6xx/7xx pe 121";
+  const ajutor = ong
+    ? "Cu Da, la „Blochează luna” aplicația scrie întâi nota de închidere a lunii: 1211 pentru activitățile fără scop patrimonial și 1213 pentru cele economice (OMFP 3103/2017), după activitatea aleasă pe fiecare linie de cheltuieli din Registrul jurnal. La redeschiderea lunii nota se stornează. Cu Nu, luna se blochează fără notă, iar activitatea liniilor nu se cere la blocare."
+    : "Cu Da, la „Blochează luna” aplicația scrie întâi nota de închidere a lunii, din soldurile de la ultima zi: 121 = 6xx pentru cheltuieli și 7xx = 121 pentru venituri. La redeschiderea lunii nota se stornează. Cu Nu, luna se blochează fără notă, ca până acum.";
   return `
       <div class="camp camp-rand-intreg" data-k1="inchidere-lunara">
-        <label class="camp-eticheta" for="df-inchidere_lunara_121">Închidere lunară 6xx/7xx pe 121</label>
-        <span class="camp-ajutor">Cu Da, la „Blochează luna” aplicația scrie întâi nota de închidere a lunii, din soldurile de la ultima zi: 121 = 6xx pentru cheltuieli și 7xx = 121 pentru venituri. La redeschiderea lunii nota se stornează. Cu Nu, luna se blochează fără notă, ca până acum.</span>
-        ${selectDaNu('id="df-inchidere_lunara_121"', (d.profil || {}).inchidere_lunara_121 === true, "Închidere lunară 6xx/7xx pe 121")}
+        <label class="camp-eticheta" for="df-inchidere_lunara_121">${et}</label>
+        <span class="camp-ajutor">${ajutor}</span>
+        ${selectDaNu('id="df-inchidere_lunara_121"', (d.profil || {}).inchidere_lunara_121 === true, et)}
       </div>`;
 }
 
@@ -701,21 +707,24 @@ export async function randeazaDateFirma(corp, nav, tenantId, opt = {}) {
     <div id="df-profil-stare"></div>
     <div class="rap-tabs" style="flex-wrap:wrap" role="tablist" aria-label="Secțiunile datelor firmei">${file.map(([k, e], _i, _t, cls = k === fila ? "rap-tab rap-tab-activ" : "rap-tab") =>
       `<button type="button" class="df-tab ${cls}" role="tab" aria-selected="${k === fila}" data-fila="${k}" data-fara-actiune="alegerea secțiunii — nu scrie nimic"${k === "tva" ? ' title="Ce declarații datorează firma. Termenele și controlul fiscal pornesc de aici."' : ""}>${e}<span class="rap-tab-nr"></span></button>`).join("")}</div>
+    <!-- [17.5-Z21, AC943] secțiunea aleasă derulează singură, în zona ei: după salvare, tabelul perioadelor TVA nu mai ia el zona, cu câmpurile de deasupra strânse în ea -->
+    <div class="zona-derulare" data-zona-derulare data-fara-zona>
     ${panou("firma", `<div ${GRILA}>${_blocDenumire(t, d.profil)}${_cheiCampuri(d, ["cui", "reg_com", "caen"])}${pfa ? _blocTitular(d) : _blocFormaJuridica(d)}${_blocNorma(d)}${_cheiCampuri(d, ["adresa", "oras", "judet", "cod_postal"])}</div>`)}
     ${panou("contact", `<div ${GRILA}>${_cheiCampuri(d, CHEI_CONTACT)}</div>`)}
     ${panou("tva", `<span class="semne-ajutor">${semnAjutor("F100")}</span><div ${GRILA}>${VECTOR.map((c) => campVector(c, v[c.k], v)).join("")}${_blocVectorExtra(v)}</div>`)}
     ${panou("tva_incasare", `<span class="semne-ajutor">${semnAjutor("F265")}</span><div ${GRILA}>${_blocTvaIncasare(v)}${_cheiCampuri(d, ["inregistrat_oss"])}</div>`)}
     ${bilant.trim() ? panou("bilant", `<div ${GRILA}>${bilant}</div>`) : ""}
     ${panou("evidenta", `<div ${GRILA}>
-      <label class="camp" for="df-cont_venit">
+      ${pfa ? "" : `<label class="camp" for="df-cont_venit">
         <span class="camp-eticheta">Cont venit implicit ${semnAjutor("F182")}</span>
         <span class="camp-ajutor">Cont de rezervă când linia nu are cont ales sau propus. La emitere, denumirea ori articolul poate propune alt cont. Alege „Fără cont implicit” pentru a șterge preferința.</span>
         <select class="camp-input" id="df-cont_venit"><option value=""${d.profil.cont_venit_implicit ? "" : " selected"}>Fără cont implicit</option>${Object.entries(d.conturi_venit || {}).map(([k, t]) =>
           `<option value="${esc(k)}"${String(k) === String(d.profil.cont_venit_implicit) ? " selected" : ""}>${esc(k)} \u2014 ${esc(t)}</option>`).join("")}</select>
-      </label>
+      </label>`}
       ${_blocAmef(d)}${_blocChitante(d)}${_blocStoc(d)}${_blocInchidere121(d, pfa)}${_blocPreluare(d)}</div>`)}
     ${pfa ? "" : panou("asociati", `<span class="semne-ajutor">${semnAjutor("F266")}</span>` + _blocAsociati(a))}
     ${panou("istoric", _blocJurnal(d))}
+    </div>
     <div class="bara-fixa"><div id="df-msg"></div>
     <div class="dec-bara">
       <button class="buton-primar" id="df-salveaza" data-actiune="POST /tenants/{tenant_id}/firma-profil/date|POST /tenants/{tenant_id}/vector|POST /tenants/{tenant_id}/tva-incasare|POST /tenants/{tenant_id}/asociati|POST /tenants/{tenant_id}/asociati/cesiune|PUT /tenants/{tenant_id}">Salvează</button>
@@ -1187,7 +1196,7 @@ function _dateDinFormular(corp) {
     const el = corp.querySelector(`#df-${c.k}`);   // [lotul 13, C71.1] un câmp fără rost pentru forma firmei nu e pe ecran: nu se trimite
     if (el) date[c.k] = (el.value || "").trim();
   }
-  date.cont_venit_implicit = corp.querySelector("#df-cont_venit").value;  // [F182] preferinta contabila la emitere
+  if (corp.querySelector("#df-cont_venit")) date.cont_venit_implicit = corp.querySelector("#df-cont_venit").value;  // [F182] preferinta contabila la emitere
   const _titular = corp.querySelector("#df-titular_cnp");   // [17.5-Z4, AC876] numai la PFA
   if (_titular) date.titular_cnp = _titular.value.trim();
   // [lot 19 d12] forma juridică + capitalul (Legea 31/1990 art. 74 alin. (3)); lipsesc la PFA/II/IF

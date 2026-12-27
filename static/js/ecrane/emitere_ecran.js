@@ -9,9 +9,9 @@ import { completarePartener } from "./partener_evidenta.js?v=d7be5d6c26";
 // [cap.24 batch 3b] randuri dinamice: model pozitional cu valori + re-randare integrala + stergere/rand (splice);
 // validarea per-linie o face BACKENDUL (facturi_api.linii_campuri_lipsa -> 422.campuri {camp,eticheta}); frontendul
 // NU mai filtreaza randuri si plaseaza erorile langa campul lor prin eroareCamp (cap.6 mecanism A).
-import { cardRezumat, rezumatHtml } from "../ds_piese.js?v=7b530358a6";   // [15.1, F-A.1] caseta SPV de după emitere
-import { api, ultimaCerere, pastreazaCampulActiv, arataMesaj, cate, bani, baniSemn, cursValutar, dataRo, esc, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, dataIso, cantitate, stocLaAlegere, confirmaCaseta, focusFaraSalt, aduInVedere, numarCuSerie, arataRefuzul, cereCompletate } from "../api.js?v=3a4bdf5ed0";
-import { inactiv, activ } from "../api.js?v=3a4bdf5ed0";   // [17.5-Q3, F172 / F252] starea butonului de emitere, cu motivul scris în bară de cadru
+import { cardRezumat, rezumatHtml } from "../ds_piese.js?v=4a0c9a5450";   // [15.1, F-A.1] caseta SPV de după emitere
+import { api, ultimaCerere, pastreazaCampulActiv, arataMesaj, cate, bani, baniSemn, cursValutar, dataRo, esc, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, dataIso, cantitate, stocLaAlegere, confirmaCaseta, focusFaraSalt, aduInVedere, numarCuSerie, arataRefuzul, cereCompletate } from "../api.js?v=4380f82fc7";
+import { inactiv, activ } from "../api.js?v=4380f82fc7";   // [17.5-Q3, F172 / F252] starea butonului de emitere, cu motivul scris în bară de cadru
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 import { textStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6, 275c] */
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
@@ -486,9 +486,18 @@ const _SESIUNE_PAGINII = Math.random().toString(36).slice(2) + Date.now().toStri
 // facturii recurente (lotul 13, regula UM)
 export const UM_SERVICIU = "serv.";
 
+// [17.5-Z21, AC853.1] după emitere, câmpurile documentului emis (antet, client, linii, clasificare) sunt numai de citit; confirmarea, butoanele ei
+// și bara de jos rămân active
+export function ingheataDocumentul(corp) {
+  corp.dataset.emisa = "1";
+  corp.querySelectorAll("#em-fila-factura, #em-fila-tva").forEach((z) =>
+    z.querySelectorAll("input, select, textarea, button").forEach((e) => { e.disabled = true; }));
+}
+
 function formularEmitere(corp, nav, tenantId, num, opt) {
   const dinPortal = !!opt.client || sesiune.rol() === "client";
   const actiuneEmitere = dinPortal ? "POST /portal/{tenant_id}/facturi/emite" : "POST /tenants/{tenant_id}/facturi/emite";
+  delete corp.dataset.emisa;   // [17.5-Z21, AC853.1] formular nou
   if (nav && nav.setInapoi) nav.setInapoi(opt.inapoi || undefined);  // emitere_inapoi_v1
   // [lotul 07.10 B, DS cap.17 corectat] PRESELECȚIE PERMISĂ: moneda RON e cazul uzual, se vede înainte de emitere și se schimbă
   let monedaSel = "RON";
@@ -518,7 +527,8 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     <div class="em-ciorna" id="em-ciorna" role="note"></div>
     <div class="pr-cap">
       <h2 class="pf-titlu">Emite factură <span class="semne-ajutor">${semnAjutorGrup(["F025", "F172", "F252", "F254"], "Emite factură")}</span></h2>
-      <span class="em-numar" id="em-numar">${num.serie ? `Seria <b>${esc(num.serie)}</b> · ` : ""}nr. <b>${esc(String(num.urmator_numar))}</b></span>
+      <span class="em-numar" id="em-emisa-nr" role="status" style="margin-left:auto;margin-right:6px" hidden></span>
+      <span class="em-numar" id="em-numar">${num.serie ? `Seria <b>${esc(numarCuSerie(num.serie, ""))}</b> · ` : ""}nr. <b>${esc(String(num.urmator_numar))}</b></span>
     </div>
     <div class="rap-tabs" style="align-items:center">
       <div role="tablist" aria-label="Părțile facturii" style="display:flex;gap:6px">
@@ -695,11 +705,12 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
   // reîncarcă ce depinde de Date firmă și de DATA facturii: lipsurile, numerotarea, cotele permise la data aleasă
   const cererePregatire = ultimaCerere();   // [C103] data facturii schimbată în șir: numai numerotarea și cotele ultimei date ajung pe ecran
   async function reincarcaPregatirea() {
+    if (corp.dataset.emisa === "1") return;   // [17.5-Z21, AC853.1] documentul e emis: pregătirea celui următor vine cu «Factură nouă»
     const actuala = cererePregatire();
     const data = (corp.querySelector("#em-data") || {}).value || dataIso();
     try {
       const n = await api.get(`/tenants/${tenantId}/facturi/numerotare?data=${encodeURIComponent(data)}`);
-      if (!actuala()) return;
+      if (!actuala() || corp.dataset.emisa === "1") return;
       aratăPregatirea(n); aratăNumarul(n); aratăRegimulTva(n);
       plafonScutire = n.plafon_scutire || null;
       recalc();
@@ -1590,6 +1601,11 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       if (btn) { btn.textContent = `${emisDoc[0].toUpperCase()}${emisDoc.slice(1)} ✓`; inactiv(btn, `${numeDoc} e ${emisDoc}: o a doua emitere nu se oferă.`); }
       // [17.5-F7, AC206] rândul numerotării arată numărul care urmează efectiv, citit de la server (aceeași cerere ca reîncărcarea numerotării), nu cel dinaintea emiterii
       reincarcaNumarul();
+      // [17.5-Z21, AC853.1] antetul numește întâi documentul emis (numărul care urmează rămâne lângă el), iar câmpurile lui nu se mai modifică:
+      // formularul documentului următor vine din «Factură nouă»
+      const zNr = corp.querySelector("#em-emisa-nr");
+      if (zNr) { zNr.textContent = `${numeDoc} ${emisDoc}: ${numarCuSerie(r.serie, r.numar)} · urmează`; zNr.hidden = false; }
+      ingheataDocumentul(corp);
       stergeCiorna(tenantId);   // [lotul 07.10 pct.2] emisă: ciorna și-a terminat rostul
       { const zcEmisa = corp.querySelector("#em-ciorna"); if (zcEmisa) zcEmisa.innerHTML = ""; }   // [15.1, F-A.1] anunțul „Factura începută… a fost păstrată” nu rămâne după emitere
       ciornaPornita = false;

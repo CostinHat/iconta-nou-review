@@ -1187,6 +1187,11 @@ def _termene_una_firma(f, ctx, azi, restante_cf=None):
                                                                                                        sus_zile=zile))
             for _t in term:   # [432] predicatul unic, `luna_preluare.inainte`
                 _t["inainte_de_preluare"] = _lp.inainte(_t["an"], _t.get("luna"), preluare)
+            # [17.5-Z21, AC951.1] declarațiile din operații ale unei perioade din programul vechi: aceeași separare ca în Control fiscal
+            # (`control_fiscal_api.separa_inainte_de_evidenta`, regula generării) — marcate, nu restanțe
+            _marc = [dict(_t, _i=_i) for _i, _t in enumerate(term) if not _t["inainte_de_preluare"]]
+            for _e in _cf_fapt.separa_inainte_de_evidenta(cs, schema, vector, _marc, [])[2]:
+                term[_e["_i"]]["inainte_de_preluare"] = True
             # [15.1, 724] restanțele din Termene sunt EXACT cele din Control fiscal (`lipsa`: după luna preluării, fără „nu se datorează”, fără „de lămurit”):
             # aceeași sursă, nu un al doilea calcul. Termenele viitoare rămân cum erau.
             if restante_cf is not None:

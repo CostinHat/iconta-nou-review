@@ -247,6 +247,7 @@ JS_MODIFICARI_BARA = """async (ms) => {
   mo.observe(F, { childList: true, subtree: true, attributes: true, characterData: true });
   await new Promise((r) => setTimeout(r, ms)); mo.disconnect(); return n; }"""
 EXPORT_F1 = ("Balanță de verificare", "Cartea mare", "Rapoarte comerciale", "Registrul de evidență fiscală", "Jurnal regim marjă")
+CARD_FEREASTRA = {"Rapoarte comerciale": "Rapoarte"}   # [17.5-T] actualizat la [17.5-Z21, AC925.1]: cardul care deschide fereastra, unde numele diferă
 
 
 def _stabilitate(rele, pg, parcurs):
@@ -256,9 +257,12 @@ def _stabilitate(rele, pg, parcurs):
         pg.evaluate("() => document.querySelectorAll('.fereastra-overlay:not(.fundal) .firme-grup-btn[aria-expanded=false]').forEach(b => b.click())")
         # [17.5-T] actualizat la [17.5-K63, AC609] cardul «Rapoarte comerciale» (mutat în grupul „Rapoarte și consultanță”) deschide vederea
         # comercială, cu lista celor 11 rapoarte deasupra (static/js/ecrane/firme.js, #fa-rapoarte): fereastra se deschide din cardul cu numele ei, ca la bază
-        sel = pg.evaluate("""(nume) => { const c = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) button[id^="fa-"]')].find(b => (b.innerText || '').trim().split('\\n')[0].trim() === nume); return c ? c.id : ''; }""", nume)
+        # [17.5-T] actualizat la [17.5-Z21, AC925.1] (static/js/ecrane/firme.js:726): fereastra «Rapoarte comerciale» se deschide din cardul «Rapoarte»; titlul
+        # ferestrei rămâne «Rapoarte comerciale» (export și navigare), restul ferestrelor de export se deschid din cardul cu numele lor
+        card = CARD_FEREASTRA.get(nume, nume)
+        sel = pg.evaluate("""(nume) => { const c = [...document.querySelectorAll('.fereastra-overlay:not(.fundal) button[id^="fa-"]')].find(b => (b.innerText || '').trim().split('\\n')[0].trim() === nume); return c ? c.id : ''; }""", card)
         if not sel:
-            rele.append("AC183: cardul «%s» nu s-a găsit pe F1" % nume)
+            rele.append("AC183: cardul «%s» nu s-a găsit pe F1" % card)
             continue
         pg.click(TOP + "#" + sel, timeout=10000)
         pg.wait_for_timeout(3000)   # fereastra se așază: date încărcate, bara construită

@@ -102,7 +102,7 @@ def _ignorat(nr, motiv, temei):
     from core.unde import Unde
     return afirmatie("fapt", "rând ignorat", motiv, unde=Unde("rand", nr), rand=nr, temei_completitudine=temei)
 
-def extrage(continut, nume_fisier="", cont_implicit=None, ignorate=None):
+def extrage(continut, nume_fisier="", cont_implicit=None, ignorate=None, necitite=None):
     """
     Intoarce [{cont, cui, denumire, debit, credit}] din fisierul de parteneri.
 
@@ -137,6 +137,8 @@ def extrage(continut, nume_fisier="", cont_implicit=None, ignorate=None):
     # [lotul 13, 252, decizia Costin 13.1] coloana opțională a sumei TVA din restul facturii (pe ambele forme)
     i_tva = _it.coloana(antet, CAMPURI["tva"], exclus=(i_cont, i_cui, i_den, i_nr, i_scad, i_data, i_tvai, i_deb, i_cre, i_sold),
                         camp="suma TVA")
+    if necitite is not None:   # [AC1015] coloanele cu nume pe care importul nu le citește se spun pe ecran
+        necitite.extend(_it.coloane_necitite(antet, (i_cont, i_cui, i_den, i_deb, i_cre, i_sold, i_nr, i_scad, i_data, i_tvai, i_tva)))
     if i_nr >= 0 and i_data < 0:
         raise _it.FisierNecitit("Fișierul %s are coloana numărului facturii, dar nu și coloana „Data” a facturii. Adaugă data fiecărei "
                                 "facturi și încarcă-l din nou." % ("«%s»" % nume_fisier if nume_fisier else "trimis"))

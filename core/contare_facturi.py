@@ -199,11 +199,14 @@ def stare_contare(cur, schema, factura_ids):
     """[05.10.2026, comanda Costin pct.7] {factura_id: {"id", "status", "data"} | None} — nota de CONTARE a fiecărei facturi,
     cu starea ei. „Contabilizată” = nota de contare VALIDATĂ; o ciornă e „notă propusă, de validat”; o încasare nu e contare
     (înainte, `EXISTS(orice notă)` le punea pe toate trei sub „contabilizată”)."""
+    from core import note_derivate as _nd
     pe = note_pe_facturi(cur, schema, factura_ids)
     out = {}
     for fid in factura_ids:
         n = next((x for x in pe.get(int(fid), []) if x["e_contare"]), None)
-        out[fid] = {"id": n["id"], "status": n["status"], "data": str(n["data"])} if n else None
+        # [17.5-Z21, AC1007] nota respinsă la validare: contabilizarea o înlocuiește (`note_derivate`), deci factura se contabilizează din nou
+        out[fid] = {"id": n["id"], "status": n["status"], "data": str(n["data"]),
+                    "respinsa": n["status"] == "ciorna" and _nd.respinsa(cur, schema, n["id"])} if n else None
     # [258] `eticheta` = nota cum o arată Registrul jurnal („nr. crt. 5 din 12.03.2026”); ecranul facturii n-o mai numește prin id
     et = dict(_et.note(cur, schema, [v["id"] for v in out.values() if v]))
     for v in out.values():

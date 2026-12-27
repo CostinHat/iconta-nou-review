@@ -236,7 +236,7 @@ def motorul_onoreaza_registrul(js):
         "lista": r"c\.lista \? \[val\] : val",
         "multiCond": r'opCurenta\.multiCond \? ` data-cond-camp="\$\{opCurenta\.multiCond\.camp\}"',
         "multi ascuns netrimis": r'blocMulti\.style\.display !== "none"',
-        "lanț": r'const vizibil = parinte && parinte\.style\.display !== "none";',
+        "lanț": r'return !!\(sel && parinte && parinte\.style\.display !== "none" &&',
     }
     return sorted(k for k, rx in cerinte.items() if not re.search(rx, js))
 
@@ -245,7 +245,10 @@ def test_motorul_onoreaza_trimiteCa_lista_multiCond_si_lantul():
     """[07.10.2026] Probat în browser (`frontend_test/proba_chei_optionale.py`): bacșișul distribuit în numerar -> 462 = 5311;
     turismul normal trimite `componente` și `locuri` ca listă; „Cui se impută” apare numai la Minus + Imputabil: Da.
     MUTAȚIE: oricare din cele cinci scoasă din motor -> pică."""
-    assert motorul_onoreaza_registrul(_surse_()[0]) == []
+    js = _surse_()[0]
+    assert motorul_onoreaza_registrul(js) == []
+    fara_lant = js.replace('parinte.style.display !== "none" &&', "")
+    assert motorul_onoreaza_registrul(fara_lant) == ["lanț"]
 
 
 def test_def_c117_niciun_camp_obligatoriu_fara_efect_pe_ramura():
