@@ -1,0 +1,91 @@
+produs
+lot: 17.5-Z24
+max hook 82
+max poarta_verificator 56
+max poarta_pytest 1108
+max poarta_plasa 4863
+ajustare poarta_plasa +1667 s: pragul automat 3196 s; teste noi masurate 0 s (niciun test nou; main 8a40db7caea9); estimare teste istorice modificate 1389 s; total 1389 s peste jumatatea marjei de 533 s; 3196 + ceil(1,2 x 1389) = 4863 (regula: ajustare_plasa.py)
+runde_verificator_max: 2
+sursa pragurilor 17.5-Z24: generate de scripts/praguri_automate.py la 2026-12-27T19:17:43+02:00 din .lot_jurnal.log; loturi folosite: 17.5-Z22, 17.5-Z5, 17.5-Z23 (3)
+  hook: maxim 68 s (lotul 17.5-Z23, rularea 1008562-1798368345722) din 13 rulari complete, 0 rulari «intrerupt» ignorate, prag 82 s
+  poarta_verificator: maxim 46 s (lotul 17.5-Z23, rularea 1062071-1798369877105) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 56 s
+  poarta_pytest: maxim 923 s (lotul 17.5-Z23, rularea 1062071-1798369923855) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 1108 s
+  poarta_plasa: maxim 2663 s (lotul 17.5-Z5, rularea 4123749-1798192102948) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 3196 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_securitate_17_5_S8.py frontend_test/e2e/e2e_pilot_luna.py frontend_test/e2e/e2e_pozitii_validate.py frontend_test/e2e/e2e_pilot_17_5_F157.py frontend_test/e2e/e2e_pilot_17_5_X.py frontend_test/e2e/e2e_pilot_17_5_V.py frontend_test/e2e/e2e_pilot_17_5_Y.py frontend_test/e2e/e2e_declaratii_17_5_J.py frontend_test/e2e/e2e_reorganizare_17_5_S1.py frontend_test/e2e/e2e_fundatie_17_5_F6.py frontend_test/e2e/e2e_pilot_x06.py frontend_test/e2e/e2e_ferestre_17_5_O.py frontend_test/e2e/e2e_pilot_17_5_V2.py
+durata_istoric frontend_test/e2e/e2e_securitate_17_5_S8.py 28 docs/dovezi/17_5_Z23/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_luna.py 317 docs/dovezi/17_5_Z23/baza.json
+durata_istoric frontend_test/e2e/e2e_pozitii_validate.py 122 docs/dovezi/17_5_Z23/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_F157.py 190 docs/dovezi/17_5_Z23/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_X.py 107 docs/dovezi/17_5_Z23/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_V.py 60 docs/dovezi/17_5_Z23/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_Y.py 49 docs/dovezi/17_5_Z23/baza.json
+durata_istoric frontend_test/e2e/e2e_declaratii_17_5_J.py 138 docs/dovezi/17_5_Z23/baza.json
+durata_istoric frontend_test/e2e/e2e_reorganizare_17_5_S1.py 92 docs/dovezi/17_5_Z23/baza.json
+durata_istoric frontend_test/e2e/e2e_fundatie_17_5_F6.py 50 docs/dovezi/17_5_Z23/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_x06.py 139 docs/dovezi/17_5_Z23/baza.json
+durata_istoric frontend_test/e2e/e2e_ferestre_17_5_O.py 79 docs/dovezi/17_5_Z23/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_17_5_V2.py 18 docs/dovezi/17_5_Z23/baza.json
+fisiere_permise:
+  CATALOG_INVALIDITATE.md
+  CLAUDE.md
+  DECIZII.md
+  DEFICIENTE.md
+  PREDARE_LANT.md
+  TRASEE.md
+  TRASEE_VERIFICARI.md
+  core/casa_api.py
+  core/consultanta_fiscala.py
+  core/eticheta_nota.py
+  core/facturi_api.py
+  core/hotarare_dividende.py
+  core/jurnal_actiuni.py
+  core/livrare_email.py
+  core/observare.py
+  core/ops_sold.py
+  core/repo_contabilitate.py
+  core/rulaje_preluate.py
+  core/test_ancore_in_cod.py
+  core/test_audit_z24_r2.py (nou)
+  core/test_citate_verbatim.py
+  core/test_drepturi_rol.py
+  core/test_fara_functii_noi.py
+  core/test_lot13_portal_postmark.py
+  core/test_p7_uc.py
+  core/test_regresii_17_5_Z24.py (nou)
+  core/test_scrieri_pana_in_declaratie.py
+  core/test_trasee.py
+  core/uc_asistenti.py
+  core/uc_auth.py
+  core/uc_declaratii.py
+  core/uc_portal.py
+  core/uc_public.py
+  core/uc_tenants.py
+  docs/dovezi/17_5_H/harta_bara_jos.txt
+  docs/dovezi/17_5_Z24/ (nou)
+  frontend_test/e2e/e2e_audit_z24_r2.py (nou; exclus din plasa: proba ecranului lotului, rulată o dată de Code)
+  frontend_test/e2e/e2e_declaratii_17_5_J.py
+  frontend_test/e2e/e2e_ecran_17_5_Z24.py (nou; exclus din plasa: proba ecranului lotului, rulată o dată de Code)
+  frontend_test/e2e/e2e_ferestre_17_5_O.py
+  frontend_test/e2e/e2e_fundatie_17_5_F6.py
+  frontend_test/e2e/e2e_pilot_17_5_F157.py
+  frontend_test/e2e/e2e_pilot_17_5_V.py
+  frontend_test/e2e/e2e_pilot_17_5_V2.py
+  frontend_test/e2e/e2e_pilot_17_5_X.py
+  frontend_test/e2e/e2e_pilot_17_5_Y.py
+  frontend_test/e2e/e2e_pilot_luna.py
+  frontend_test/e2e/e2e_pilot_x06.py
+  frontend_test/e2e/e2e_pozitii_validate.py
+  frontend_test/e2e/e2e_receptie_17_5_Z24.py (nou; exclus din plasa: proba ecranului lotului, rulată o dată de Code)
+  frontend_test/e2e/e2e_receptie_17_5_Z5.py
+  frontend_test/e2e/e2e_reorganizare_17_5_S1.py
+  frontend_test/e2e/e2e_securitate_17_5_S8.py
+  main.py
+  scripts/plasa_16_2.manifest (numai SHA-256 ale modulelor istorice; fara teste noi in plasa)
+  scripts/plasa_scoasa.manifest
+  scripts/poarta_harta.txt
+  scripts/praguri_17_5_Z24.txt (nou)
+  scripts/scan_selecturi_ecrane.py
+  scripts/scan_trasee.py
+  scripts/verificator_design.py
+  static/
