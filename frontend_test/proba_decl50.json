@@ -1,19 +1,17 @@
 {
- "asteptat": 44,
- "ui_hash": "dcf46734dcc214d9",
- "celule": 44,
+ "asteptat": 42,
+ "ui_hash": "f2c583a972574c7a",
+ "celule": 42,
  "coduri": [
   "D100",
   "D101",
   "D101G",
   "D104",
-  "D106",
   "D107",
   "D108",
   "D110",
   "D112",
   "D114",
-  "D119",
   "D120",
   "D130",
   "D169",
@@ -34,13 +32,13 @@
   "D311",
   "D318",
   "D390",
+  "D392",
   "D393",
   "D394",
   "D395",
   "D397",
   "D398",
   "D399",
-  "D401",
   "D402",
   "D403",
   "D406",
@@ -48,7 +46,7 @@
   "D603",
   "D710"
  ],
- "butoane_ce": 44,
+ "butoane_ce": 42,
  "derulare": {
   "grila": false,
   "corp": false,
@@ -69,7 +67,7 @@
   }
  },
  "mobil": {
-  "celule": 44,
+  "celule": 42,
   "revarsare_x": false,
   "tinte_sub_24": 0
  }
