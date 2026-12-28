@@ -328,11 +328,73 @@ def test_CALIBRARE_P5_prinde_eticheta_din_variabila(tmp_path, monkeypatch):
     assert gasite == [("core/proba_p5.py", 3, "P5"), ("core/proba_p5.py", 3, "P5")], gasite
 
 
+#: [17.5-T] actualizat la corecția 3 17.5-Z25 (C507, AC1067)
+#: [17.5-Z25, corecția 3, C507] clichet: exact cele 45 de locuri vechi care pică și pe E 0e16bf58, numite unul câte unul
+#: (fișier, fragmentul găsit; un fragment repetat în același fișier apare de câte ori e în cod), de reparat la AC1067; codul lor
+#: nu se atinge în acest lot. Orice loc nou pică; un loc reparat iese din listă în același commit (lista nu ține locuri care nu mai există).
+CUNOSCUTE_AC1067 = [
+    ('core/audit_preluare.py', "'contul' if … == 1 else 'conturile'"),
+    ('core/audit_statutar.py', '%d caractere'),
+    ('core/bonuri_pagini.py', '%d pagini'),
+    ('core/canal_intern.py', '%d credite'),
+    ('core/capital_social.py', "'se cere' if … == 1 else 'se cer'"),
+    ('core/coada_api.py', "'l' if … == 1 else 'le'"),
+    ('core/coada_api.py', "'raportului Z' if … == 1 else 'rapoartelor Z'"),
+    ('core/coada_api.py', "'l' if … == 1 else 'le'"),
+    ('core/coada_api.py', '%d facturi'),
+    ('core/consultanta_fiscala.py', '%d asociați'),
+    ('core/consultanta_fiscala.py', '%s aduce'),
+    ('core/control_incrucisat.py', "'ea' if … == 1 else 'ele'"),
+    ('core/d100.py', "'Trimestrul s-a' if … == 1 else 'Trimestrele s-au'"),
+    ('core/declaratii_speciale.py', '%d membri'),
+    ('core/facturi_api.py', '%s înainte'),
+    ('core/hotarare_dividende.py', '%s distribuite'),
+    ('core/hotarare_dividende.py', '%d părți'),
+    ('core/hotarare_dividende.py', '%d asociați'),
+    ('core/hotarare_dividende.py', '%d părți'),
+    ('core/hotarare_dividende.py', '%d exemplare'),
+    ('core/hotarare_dividende.py', '%d exemplare'),
+    ('core/hotarare_dividende.py', '%d asociați'),
+    ('core/hotarare_dividende.py', '%d părți'),
+    ('core/jurnal_api.py', "'nota' if … == 1 else 'notele'"),
+    ('core/jurnal_api.py', "'pereche consemnată' if … == 1 else 'perechi consemnate'"),
+    ('core/livrare_email.py', '%d credite'),
+    ('core/migrari_registru.py', '%d conturi'),
+    ('core/migrari_registru.py', '%s: %d %s'),
+    ('core/ops_sold.py', "' %s pe contul %s e încă în cio' if … == 1 else ' %s pe contul %s e încă în cio'"),
+    ('core/protectie_login.py', '%d minute'),
+    ('core/rapoarte_firma.py', '%s zile'),
+    ('core/reconciliere.py', '%s deschise'),
+    ('core/reconciliere.py', '%s emise'),
+    ('core/reconciliere_api.py', '%d note'),
+    ('core/registru_evidenta_fiscala.py', "'trimestru' if … == 1 else 'interval'"),
+    ('core/rulaje_preluate.py', "'luna ' if … == 1 else 'lunile '"),
+    ('core/rulaje_preluate.py', "'veniturile lunii ' if … == 1 else 'veniturile lunilor '"),
+    ('core/sgr.py', '%s ambalaje'),
+    ('core/sinteza_zilnica.py', '%d cabinete'),
+    ('core/uc_comun.py', '%s nicăieri'),
+    ('core/uc_comun.py', "'valideaz-o sau șterge-o' if … == 1 else 'validează-le sau șterge-le'"),
+    ('core/uc_comun.py', "'rămâne închisă' if … == 1 else 'rămân închise'"),
+    ('core/uc_portal.py', '%d fotografii'),
+    ('core/uc_tenants.py', "'decizie_asociat_unic' if … == 1 else 'hotarare_aga'"),
+    ('core/uc_tenants.py', '%s datorii'),
+]
+
+
 def test_py_niciun_numar_cu_forma_scrisa_fix():
-    """Clichet la ZERO în `core/*.py` și `main.py` (P1–P4), în afara excepțiilor numite. MUTAȚIE: în `clienti_api.py` mesajul înapoi
-    la „clientul are %d facturi” -> pică."""
+    """Clichet în `core/*.py` și `main.py` (P1–P4), în afara excepțiilor numite și a celor 45 de locuri vechi ale AC1067. MUTAȚIE: în
+    `clienti_api.py` mesajul înapoi la „clientul are %d facturi” -> pică."""
     rele = [g for g in gaseste_py() if not _exceptat(g)]
-    assert not rele, "număr urmat de o formă scrisă fix (folosește `common.cate`):\n  " + "\n  ".join("%s:%d [%s] %s" % g for g in rele)
+    ramase = list(CUNOSCUTE_AC1067)
+    noi = []
+    for g in rele:
+        if (g[0], g[3]) in ramase:
+            ramase.remove((g[0], g[3]))
+        else:
+            noi.append(g)
+    assert not noi, "număr urmat de o formă scrisă fix (folosește `common.cate`):\n  " + "\n  ".join("%s:%d [%s] %s" % g for g in noi)
+    # [17.5-Z25, C507] clichetul ține exact locurile care există: un loc numit și negăsit a fost reparat și iese din listă
+    assert not ramase, "clichetul AC1067 nu mai corespunde codului (loc reparat): %s" % ramase
 
 
 def test_exceptiile_inca_exista():

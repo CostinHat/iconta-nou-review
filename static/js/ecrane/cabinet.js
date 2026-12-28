@@ -412,12 +412,12 @@ function randeazaPanou(continut, nav) {
     }
     (CARDURI_SEF.includes(c.cheie) ? cardurileSefului : grila).appendChild(card);
   });
-  if (sesiune.rol() === "admin_firma") {   // [17.5-Z25, AC1031] contorul stă la vedere, nu în secțiunea pliată: arată ce se plătește
+  if (sesiune.rol() === "admin_firma") {   // [17.5-Z25, AC1031 D.0; C506] contorul stă în secțiunea șefului, în locul vechiului card «Consumul AI»
     const { bg, fg } = CULORI_CARD.teal, card = document.createElement("button");
     card.className = "cab-card"; card.style.background = bg; card.style.color = fg; card.dataset.actiune = "GET /cabinet/contor-ai";
     card.innerHTML = `<div class="cab-card-cap">${svg("gauge", fg)}<span class="cab-card-titlu">${TITLU_CONTOR}</span></div><div class="cab-card-sinteza" data-cheie="contor_ai">se încarcă…</div>`;
     card.addEventListener("click", () => nav.deschide(TITLU_CONTOR, ecranContorAI, { nivel: "cabinet", lat: "tabel" }));
-    grila.appendChild(card);
+    cardurileSefului.appendChild(card);
   }
   desenazaSectiuneaSefului(grila, cardurileSefului);
   desenazaSectiuneaConsultanta(grila, nav);   // [17.5-F6, Cabinet 1] imediat după secțiunea șefului, ultima

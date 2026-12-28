@@ -89,7 +89,7 @@ def pull(conn, schema, perioada):
                 cu_amanuntul += Decimal(baza); s["val2_L"] += Decimal(baza); s["tva2_L"] += Decimal(tva or 0)
         for f in _d4._pull_facturi_din_bon(cur, inceput, sfarsit):
             if f.get("fara_curs") or not f["cote"]:
-                raise ValueError("D392: verifică încadrarea TVA și cursul facturii %s emise pe bon." % f["numar"])
+                raise ValueError("D392: factura %s, emisă pe bon: verifică încadrarea TVA și cursul." % f["numar"])   # [17.5-Z25, C507] numărul facturii, nu o cantitate
             for cota, (baza, tva) in f["cote"].items():
                 cheie = (str(f["data"])[:7], int(cota))
                 if cheie not in baze_z:

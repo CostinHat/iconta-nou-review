@@ -124,8 +124,8 @@ def anunta_limita(conn, tenant_id):
         if not r or r[3] < A.DOCUMENTE_INCLUSE:
             return False
         cabinet, nume, luna, _n = r
-        text = "%s: cele %s incluse în luna %02d.%d s-au folosit. Următoarele costă %s bucata." % (
-            nume, cate(A.DOCUMENTE_INCLUSE, "document", "documente"), luna.month, luna.year, bani(A.PRET_DOCUMENT, "lei"))
+        text = "%s: cele %s în luna %02d.%d s-au folosit. Următoarele costă %s bucata." % (   # [17.5-Z25, C507] forma după număr, în cate
+            nume, cate(A.DOCUMENTE_INCLUSE, "document inclus", "documente incluse"), luna.month, luna.year, bani(A.PRET_DOCUMENT, "lei"))
         cur.execute("SELECT pg_advisory_xact_lock(hashtext('limita_documente'), %s)", (tenant_id,))
         cur.execute("SELECT 1 FROM public.notificari n JOIN public.users u ON u.id = n.user_id "
                     "WHERE n.tip = 'limita_documente' AND n.text = %s AND u.accounting_firm_id = %s LIMIT 1", (text, cabinet))
