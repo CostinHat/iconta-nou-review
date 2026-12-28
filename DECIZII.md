@@ -25956,3 +25956,9 @@ Se transcriu în DECIZII.md de 17.5-Z25, în același commit cu codul.
   - fie decizia că refuzul DS cap. 2 pe un ecran neschimbat de lot, cu tăieturi 0 / 0 / 0, nu oprește publicarea (verdictul porții 2 rămâne valabil, iar HEAD-ul atinge numai registrele);
   - fie «Audit statutar F1» în `FERESTRE_FORMULAR`, într-un lot cu rulare completă.
 - Invocările greșite ale R12 (fără `BAZA_TEST_ENV`) au restaurat copia implicită peste iconta_test. Am refăcut copia Z25C prin scriptul oficial înaintea calibrării bune. Pe viitor, scripturile mele R12 exportă `BAZA_TEST_ENV` și folosesc `--sincronizeaza-copia`.
+
+## 28.12.2026 — 17.5-Z25, corecția 5: publicarea în doi timpi pe C 3b35203e, cu excepția R12 pe C510
+- Decizia arhitectului, varianta 1 (transcrisă cuvânt cu cuvânt în corectii_17_5_Z25.txt): refuzul R12 pe DS cap. 2 la «Audit statutar F1» nu oprește publicarea acestui lot (ecranul `audit_ecran.js` neschimbat de lot, tăieturi 0, restul matricei fără abateri). Excepția e numai pentru acest refuz, pe C 3b35203e cu registrele de după; orice alt refuz oprește.
+- C510 rămâne deschisă și trece pe 17.5-Z6, cu rulare completă.
+- Publicarea pe același C, fără altă rulare a porții: HEAD-ul atinge numai registrele și dovezile (`publica_lot.py --verifica 3b35203e HEAD` PASS înaintea acestui commit). Oprire la codul 75; backup-ul, acordul semnat, migrarea și confirmarea sunt ale arhitectului.
+- Pe viitor (analiza arhitectului): un ecran adăugat în catalog vine cu rândul lui DS cap. 2, verificat înaintea porții.
