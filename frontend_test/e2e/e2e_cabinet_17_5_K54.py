@@ -13,8 +13,9 @@ from e2e_meniuri_17_5_CAT import sesiune_izolata
 from e2e_pilot_17_5_F157 import home, window
 
 SEF = "dovada.71507@sesiuneab.test"
-SPECIALE = ("D101G", "D106", "D108", "D119", "D120", "D130", "D169", "D169N", "D213", "D214", "D393", "D395", "D397", "D399", "D401",
-            "D402", "D403", "D407")
+# [17.5-T] actualizat la AC1047 / AC1043 (core/declaratii_speciale.py:49): ies D106, D119, D401 (declarațiile de stat), intră D392; sunt 16
+SPECIALE = ("D101G", "D108", "D120", "D130", "D169", "D169N", "D213", "D214", "D392", "D393", "D395", "D397", "D399", "D402", "D403",
+            "D407")
 
 
 def _captura(nume, date):
@@ -37,7 +38,8 @@ def test_ac436_cele_18_declaratii_speciale_se_gasesc_in_cautare(browser):
             gasite[cod] = primul.inner_text() if primul.count() else ""
         _captura("AC436-cautare", gasite)
         assert all(t.startswith(cod + " — ") for cod, t in gasite.items()), gasite
-        pg.locator("#cautare-globala").fill("D106")                                              # cazul eligibil: fereastra declarației
+        # [17.5-T] actualizat la AC1047 (core/declaratii_speciale.py:49): D106 a ieșit; cazul eligibil e D392
+        pg.locator("#cautare-globala").fill("D392")                                              # cazul eligibil: fereastra declarației
         pg.locator("#cautare-rez button.cautare-item").first.click()
         alege = pg.locator(".fereastra-overlay:not(.fundal)").last
         expect(alege).to_be_visible()

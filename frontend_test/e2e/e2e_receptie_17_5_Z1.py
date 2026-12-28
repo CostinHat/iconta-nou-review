@@ -155,7 +155,8 @@ def test_AC814_ajutor_client(pagina,complet):
 
 
 def formular_special(pagina,tip):
-    an={"D101G":2025,"D108":2025,"D120":2025,"D130":2015,"D393":2022,"D399":2020}.get(tip,2026)
+    # [17.5-T] actualizat la AC1043 (core/declaratii_speciale.py:436): D393 nu se datorează în 2016–2025; anul 2026 e activ (termen 25.02.2027)
+    an={"D101G":2025,"D108":2025,"D120":2025,"D130":2015,"D399":2020}.get(tip,2026)
     w=declaratie(pagina,tip.lower(),an)
     alegere=w.locator("#dec-sp-rasp")
     if alegere.input_value()!="true":
@@ -166,13 +167,15 @@ def formular_special(pagina,tip):
     return w,b
 
 
-@pytest.mark.parametrize("tip",("D101G","D106","D108","D119","D120","D130","D169","D169N","D213","D214","D393","D395","D397","D399","D401","D402","D403","D407"))
+# [17.5-T] actualizat la AC1047 / AC1043 (core/declaratii_speciale.py:49): ies D106, D119, D401 (declarațiile de stat), intră D392
+@pytest.mark.parametrize("tip",("D101G","D108","D120","D130","D169","D169N","D213","D214","D392","D393","D395","D397","D399","D402","D403","D407"))
 def test_AC776_actiuni_la_pasul_doi(pagina,tip):
     w,b=formular_special(pagina,tip)
     expect(w.locator("button.buton-primar:visible,button.fj-principal:visible")).to_have_count(1)
     primare=w.locator("button.buton-primar:visible,button.fj-principal:visible").all_inner_texts()
     adaugari=w.get_by_role("button",name=re.compile(r"^\+?\s*Adaugă")).all_inner_texts()
-    assert inactiv(b) and len(primare)==1 and len(adaugari)==len(set(adaugari)), (tip,inactiv(b),primare,adaugari)
+    # [17.5-T] actualizat la AC1043 (core/declaratii_speciale.py:203): D392 se calculează din facturi, rapoarte Z și chitanțe, deci nu cere nimic la pasul doi
+    assert inactiv(b)==(tip!="D392") and len(primare)==1 and len(adaugari)==len(set(adaugari)), (tip,inactiv(b),primare,adaugari)
 
 
 def probeaza_ajutor(pg,w,subiect):
@@ -192,7 +195,8 @@ def probeaza_ajutor(pg,w,subiect):
     return explicatie
 
 
-@pytest.mark.parametrize("tip",("D101G","D106","D108","D119","D120","D130","D169","D169N","D213","D214","D393","D395","D397","D399","D401","D402","D403","D407"))
+# [17.5-T] actualizat la AC1047 / AC1043 (core/declaratii_speciale.py:49): ies D106, D119, D401 (declarațiile de stat), intră D392
+@pytest.mark.parametrize("tip",("D101G","D108","D120","D130","D169","D169N","D213","D214","D392","D393","D395","D397","D399","D402","D403","D407"))
 @pytest.mark.parametrize("dim",[(610,599),(1366,768)])
 def test_AC786_ajutorul_declaratiei_pastreaza_formularul(pagina,tip,dim):
     pagina.set_viewport_size(dict(width=dim[0],height=dim[1]))
@@ -580,12 +584,15 @@ def test_AC592_randuri_si_modificare_pe_alta_fila(pagina,stare):
     assert not cereri
 
 
-@pytest.mark.parametrize("cod",("D101G","D106","D108","D119","D120","D130","D169","D169N","D213","D214","D393","D395","D397","D399","D401","D402","D403","D407"))
+# [17.5-T] actualizat la AC1047 / AC1043 (core/declaratii_speciale.py:49): ies D106, D119, D401 (declarațiile de stat), intră D392
+@pytest.mark.parametrize("cod",("D101G","D108","D120","D130","D169","D169N","D213","D214","D392","D393","D395","D397","D399","D402","D403","D407"))
 def test_AC776_motiv_contabil_si_activare_din_date(pagina,cod,record_property):
     from core import declaratii_speciale as sp
     from core.test_declaratii_speciale_17_5_K5 import _cazuri,_din_formular
     f=sp.SPECIALE[cod.lower()]
-    _,_,_,martor=_cazuri()[cod.lower()]
+    # [17.5-T] actualizat la AC1043 (core/test_declaratii_speciale_17_5_K5.py:47): D392 n-are model manual (sumele vin din bază); formularul cere numai datele firmei
+    _,_,_,martor=_cazuri()[cod.lower()] if cod!="D392" else (None,None,None,{"cif":"14399840","cod_CAEN":"6920","nume1":"Firma de probă SRL","adresa1":"Str. A 1, Cluj",
+        "nume_declarant":"Pop","prenume_declarant":"Ion","functia_declarant":"Administrator"})
     date=_din_formular(martor,f["campuri"],f["liste"])
     w,b=formular_special(pagina,cod)
     motiv=bara_motiv(w)
@@ -627,6 +634,9 @@ def test_AC776_motiv_contabil_si_activare_din_date(pagina,cod,record_property):
         record_property("xml_sha256", rez["amprenta_xml"])
         return
     assert not inactiv(b),(cod,date,bara_motiv(w))
+    if cod=="D392":   # [17.5-T] actualizat la AC1043 (core/declaratii_speciale.py:203): sumele vin din bază; butonul e activ de la început, fără motiv
+        assert not initial_inactiv and not motiv.strip(),(cod,motiv)
+        return
     # Mesajul contabil numește un câmp lipsă ori felul rândului, în limba interfeței.
     etichete=[c["eticheta"] for c in f["campuri"]]+[l["singular"] for l in f["liste"]]
     termeni={cuv[:5] for e in etichete for cuv in re.findall(r"[^\W\d_]{4,}",e.casefold())}
@@ -1117,9 +1127,10 @@ def test_AC599_audit3_zero_salvari_si_trei_actiuni_distincte(pagina, stare):
     assert inactiv(b) and "intracomunitar" in motiv and (stare != "fara_raspuns" or "regim" in motiv), motiv
 
 
-@pytest.mark.parametrize("cod,lege", [("D130","istoric"),("D393","suspendat"),("D399","MOSS")])
-def test_AC776_audit3_perioada_2026_refuza_continuarea(pagina,cod,lege):
-    w = declaratie(pagina,cod.lower(),2026)
+# [17.5-T] actualizat la AC1043 (core/declaratii_speciale.py:436): suspendarea D393 se încheie la 31.12.2026, deci refuzul «suspendat» se probează pe 2025
+@pytest.mark.parametrize("cod,lege,an", [("D130","istoric",2026),("D393","suspendat",2025),("D399","MOSS",2026)])
+def test_AC776_audit3_perioada_2026_refuza_continuarea(pagina,cod,lege,an):
+    w = declaratie(pagina,cod.lower(),an)
     motiv = w.locator("#dec-sp-motiv")
     expect(motiv).to_contain_text(re.compile(lege,re.I))
     buton = w.locator("#dec-continua")

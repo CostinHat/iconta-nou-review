@@ -98,7 +98,8 @@ def test_ac515_randurile_listei_nu_se_suprapun(browser, pas):
             assert not any(x["taiat"] for x in m), (lat, h, m)
             assert all(a["bottom"] <= b["top"] + 1 for a, b in zip(ordonate, ordonate[1:])), (lat, h, m)
         pg.set_viewport_size({"width": 1366, "height": 768})
-        _rand(w, subiecte[1]).locator(".rap-rand-jos").click()                    # clic pe a doua linie
+        # [17.5-T] actualizat la AC1050 (static/js/ecrane/admin_raportari.js:149): rândul are o singură linie, în coloane; clicul pe subiect deschide sesizarea în fereastra ei
+        _rand(w, subiecte[1]).locator(".rap-subiect").click()
         expect(w.locator(".rap-fir-subiect")).to_have_text(subiecte[1])
 
 
@@ -113,7 +114,9 @@ def test_ac516_contorul_numara_firele_distincte(browser, pas):
         w.locator('.rap-tab[data-tab="useri"]').click()
         expect(_rand(w, "%s fir 3" % tag)).to_have_count(1)
         # fila «De la utilizatori» numără firele deschise (ID-uri distincte), câte un rând pe fir — nu mesajele, nici cutia listei (E: «1 rând»)
-        n = sql("SELECT count(*) FROM public.raportari WHERE stare IS DISTINCT FROM 'inchisa'")[0][0]
+        # [17.5-T] actualizat la AC1050 pct. 6 (static/js/ecrane/admin_raportari.js:105): cabinetele de test sunt ascunse implicit, iar cifra numără ce se vede
+        n = sql("SELECT count(*) FROM public.raportari r LEFT JOIN public.accounting_firms af ON af.id = r.cabinet_id "
+                "WHERE r.stare IS DISTINCT FROM 'inchisa' AND NOT coalesce(af.de_test, false)")[0][0]
         cauta, numar = w.locator("#rap-cauta"), w.locator("#rap-numar")
         expect(numar).to_have_text("%d %ssesizări" % (n, "de " if n % 100 == 0 or n % 100 >= 20 else ""))
         assert len(set(w.locator(".rap-rand").evaluate_all("rs => rs.map(r => r.innerText)"))) == w.locator(".rap-rand").count() == n
@@ -144,7 +147,8 @@ def test_ac517_editorul_si_trimite_raman_la_vedere_pe_firul_lung(browser, pas):
         mesaje = w.locator("#rap-mesaje")
         expect(mesaje.locator(".rap-msg")).to_have_count(40)
         trimite = _trimite(w)
-        text = w.locator("#rap-text")
+        # [17.5-T] actualizat la AC1050 (static/js/ecrane/fir_chat.js:82): câmpul de scris al ferestrei sesizării, fix jos
+        text = w.locator("#rap-chat-text")
 
         def la_vedere(loc):
             b = loc.bounding_box()
@@ -231,16 +235,19 @@ def test_ac529_raspunsul_din_a_acopera_b_iar_c_ramane_nerasp(browser, pas):
         for x in "ABC":                                                       # confirmarea automată AI nu stinge bulina
             expect(_rand(w, "%s %s" % (tag, x))).to_have_count(1)
         _rand(w, "%s A" % tag).click()
-        w.locator("#rap-text").fill("Răspunsul comun pentru A și B %s" % tag)
+        # [17.5-T] actualizat la AC1050 (static/js/ecrane/fir_chat.js:82, admin_raportari.js:188): sesizarea e în fereastra ei; «Leagă de alt fir» deschide alegerea firului
+        w.locator("#rap-chat-text").fill("Răspunsul comun pentru A și B %s" % tag)
         _trimite(w).click()
         expect(w.locator("#rap-mesaje .rap-msg", has_text="Răspunsul comun")).to_have_count(1)
+        w.locator("#rap-leaga-deschide").click()
         alegere = w.locator("#rap-leaga-fir")
         if alegere.is_visible():
             alegere.select_option(str(b))
         else:                                                                 # listă scurtă: grup de butoane (DS)
             w.get_by_role("radio", name=re.compile(r"^#%d · " % b)).click()
         w.locator("#rap-leaga").click()
-        expect(w.locator(".rap-fir-cap")).to_contain_text("Firul #%d e legat" % b)
+        expect(w.locator("#rap-chat-stare")).to_contain_text("Firul #%d e legat" % b)
+        w = _raportari(pg)                                                    # lista e fereastra de dedesubt: se redeschide
         w.locator('.rap-tab[data-tab="nerasp"]').click()
         expect(_rand(w, "%s A" % tag)).to_have_count(0)
         expect(_rand(w, "%s B" % tag)).to_have_count(0)

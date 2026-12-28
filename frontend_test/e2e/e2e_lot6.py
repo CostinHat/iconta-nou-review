@@ -780,7 +780,9 @@ def test_def_291_bulina_suport_numai_pentru_vestile_de_la_iconta(patron):
         asteapta_bulina(1)
         patron.captura("raspuns")
         pg.click("[data-banda='raport']")
-        pg.click(".rap-fir[data-id='%d'] .rap-fir-cap" % rid)
+        # [17.5-T] actualizat la AC1050 (static/js/ecrane/fir_chat.js:154): firul se deschide în fereastra lui, care marchează citirea după încărcare
+        with pg.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/raportari/%d/citit" % rid), timeout=20000):
+            pg.click(".rap-fir[data-id='%d'] .rap-fir-cap" % rid)
         pg.wait_for_function("(id) => !document.querySelector(`.rap-fir[data-id='${id}'] .rap-badge-pct`)", arg=rid, timeout=10000)
         patron.acasa()
         asteapta_bulina(0)
@@ -823,6 +825,13 @@ def test_def_292_fereastra_cozii_poarta_titlul_cardului(asistent, patron):
         _trimite_si_asteapta(patron)
         asistent.acasa()
         pg = asistent.pg
+
+        def card_incarcat(pagina):
+            # [17.5-T] stabilizat: titlul cardului pornește „De validat” (cabinet.js:79) și se schimbă după răspunsul `/coada`, odată cu rezumatul;
+            # cu cererile noi ale paginii principale (contorul AI, AC1031) răspunsul vine după cele 500 ms ale lui `acasa`; acum se așteaptă rezumatul
+            pagina.wait_for_function("() => { const s = document.querySelector(\".cab-card-sinteza[data-cheie='validat']\"); "
+                                     "return s && !/se încarcă/.test(s.textContent); }", timeout=30000)
+        card_incarcat(pg)
         # [17.5-T] 313: titlul cardului urmează conținutul cozii („De validat” cu validare în doi sau cu note la validare, altfel „De depus”), iar fereastra poartă titlul cardului
         card_ana = pg.inner_text("button.cab-card:has([data-cheie='validat']) .cab-card-titlu").strip()
         pg.click("button.cab-card:has([data-cheie='validat'])")
@@ -833,6 +842,7 @@ def test_def_292_fereastra_cozii_poarta_titlul_cardului(asistent, patron):
         pg.wait_for_timeout(1500)
         assert text_titlu(pg) == card_ana, card_ana
         patron.acasa()
+        card_incarcat(patron.pg)
         card = patron.pg.inner_text("button.cab-card:has([data-cheie='validat']) .cab-card-titlu").strip()
         patron.pg.click("button.cab-card:has([data-cheie='validat'])")
         patron.pg.wait_for_selector(".fereastra:last-of-type #val-titlu", timeout=30000)

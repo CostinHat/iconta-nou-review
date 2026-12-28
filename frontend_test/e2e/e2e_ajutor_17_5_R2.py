@@ -96,6 +96,19 @@ F259_APROBAT = "84b07714dacccaaafa3a00775fdd04f1a80e298d39cfb6f77292015d90da3764
 # [17.5-Z1, AC786, C456/C458] Rândurile aprobate integral. Toate câmpurile, inclusiv ajutorul, rămân verificate.
 # [17.5-Z25, AC1040 / AC1047] amprente noi: starea LIVE după proba pe ecran; F228, F234, F238 (D106, D119, D401) în arhivă, ELIMINAT; F249 cu textul corectat.
 ELIMINATE_Z25 = {"F228", "F234", "F238"}
+# [17.5-T] actualizat la AC1061 (core/uc_cont_notificari.py:125, FUNCTIONALITATI.csv F257): numărul se confirmă cu codul trimis de om din WhatsApp-ul lui,
+# deci ajutorul F257 spune asta; celelalte 209 texte rămân cele aprobate în 17.5-R2
+AJUTOR_Z25 = {"F257": (("confirmi numărul printr-un cod primit pe WhatsApp", "confirmi numărul trimițând codul afișat în aplicație din contul tău WhatsApp"),
+                       ("3. Pentru WhatsApp, introdu numărul și codul primit.",
+                        "3. Pentru WhatsApp, salvează numărul și trimite codul afișat către iConta din WhatsApp de pe acel număr."))}
+
+
+def ajutor_asteptat(i, t):
+    for vechi, nou in AJUTOR_Z25.get(i, ()):
+        if t.count(vechi) != 1:
+            raise ValueError(f"textul aprobat al lui {i} nu mai conține: {vechi}")
+        t = t.replace(vechi, nou)
+    return t
 AJUTOR_SPECIALE_Z1 = {
     "F218": "83d02eab4b52c132921d6ddb0a4ac4de560ec268d3b613335c35d7c5cd4dc899",
     "F219": "937f1f4c63f2c8ef78eca6ec8dc320838928aca2715efe950d2c21e6feee1f37",
@@ -175,7 +188,7 @@ def observa_static(repo, date):
     asteptate=set(texte)-set(exceptii)
     return {
       "e.1":{"verificate":sorted(mut),"abateri":rele,"activ":len(activ),"arhiva":len(arhiva),"f160_retinut":retinut},
-      "e.2":{"verificate":len(texte),"abateri":sorted(i for i,t in texte.items() if activ.get(i,{}).get("ajutor") != t)},
+      "e.2":{"verificate":len(texte),"abateri":sorted(i for i,t in texte.items() if activ.get(i,{}).get("ajutor") != ajutor_asteptat(i, t))},
       "e.3":{"cu_loc":len(asteptate),"mapate":len(locuri),"fara_semn":sorted(asteptate-set(gasite)),
              "loc_gresit":sorted(i for i,cale in locuri.items() if cale not in gasite.get(i,set())),
              "excluse_cu_semn":sorted(set(exceptii)&set(gasite))},

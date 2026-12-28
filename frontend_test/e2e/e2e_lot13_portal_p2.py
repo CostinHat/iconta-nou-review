@@ -322,19 +322,21 @@ def test_def_647_whatsapp_neinregistrat_avertisment_fara_nu_s_a_salvat(patron, m
     """647. Pașii: Setări cont -> Notificări (numărul salvat, neconfirmat; Meta refuză cu 133010 „Account not registered”, simulat) ->
     bifa de acord -> „Trimite codul pe WhatsApp”: avertismentul „WhatsApp nu e disponibil acum, … pe email”, fără caseta „NU s-a salvat.”
     (numărul și acordul SUNT salvate) și fără textul Meta; numărul rămâne „nu e confirmat încă”, canalul email."""
-    from core.uc_cont_notificari import MESAJ_WA_ESUAT
+    # [17.5-T] actualizat la AC1061 (core/uc_cont_notificari.py:125, static/js/ecrane/setari.js:486): codul nu mai pleacă prin Meta — omul îl trimite
+    # din WhatsApp-ul lui, deci contul neînregistrat la Meta nu mai oprește pasul; rămân: fără «NU s-a salvat», fără textul Meta, număr neconfirmat, canal email
+    from core.whatsapp import NUMAR_AFISAT
     pg = patron.pg
     deschide_setari_panou(patron, "Notificări", "#not-telefon")
     pg.wait_for_selector(_F + "#not-cere-cod", state="visible", timeout=20000)
     pg.check(_F + "#not-acord")
     pg.click(_F + "#not-cere-cod")
-    pg.wait_for_function("() => /WhatsApp/.test((document.querySelector('.fereastra:last-of-type #not-msg') || {}).innerText || '')",
+    pg.wait_for_function("() => /În WhatsApp apasă/.test((document.querySelector('.fereastra:last-of-type #not-pas') || {}).innerText || '')",
                          timeout=30000)
     pg.wait_for_timeout(600)
     patron.captura("whatsapp_neinregistrat")
-    m = pg.inner_text(_F + "#not-msg").strip()
-    assert m == MESAJ_WA_ESUAT, m
-    assert "msg-avert" in (pg.get_attribute(_F + "#not-msg", "class") or ""), pg.get_attribute(_F + "#not-msg", "class")
+    m = " ".join(pg.inner_text(_F + "#not-pas").split())
+    assert NUMAR_AFISAT in m and re.search(r"Confirm numărul meu pentru iConta\.eu: \d{6}", m), m
+    assert "msg-eroare" not in (pg.get_attribute(_F + "#not-msg", "class") or ""), pg.get_attribute(_F + "#not-msg", "class")
     assert pg.locator(_F + ".refuz-salvare").count() == 0, pg.inner_text(_F + ".refuz-salvare")
     assert "NU s-a salvat" not in pg.inner_text(_F.strip())
     assert not re.search(r"133010|HTTP|Meta |OAuth", pg.inner_text("body")), "textul Meta a ajuns pe ecran"

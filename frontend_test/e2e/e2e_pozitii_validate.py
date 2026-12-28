@@ -718,8 +718,10 @@ def test_pozitie_f072_sesizarea_cu_captura_primeste_raspunsul_echipei(browser, r
         rand.click()
         sp.wait_for_function("(t) => (document.querySelector('#rap-mesaje') || {innerText: ''}).innerText.includes(t)", arg=text[:40],
                              timeout=20000)
-        sp.fill("#rap-fir #rap-text", raspuns)
-        sp.click("#rap-fir #rap-trimite")
+        # [17.5-T] actualizat la AC1050 (static/js/ecrane/fir_chat.js:82): sesizarea se deschide în fereastra ei, cu câmpul de scris fix jos;
+        # «Trimite» e acțiunea ferestrei (`form="rap-compose"`), pe care cadrul o poate purta în bara de jos
+        sp.fill("#rap-fir #rap-chat-text", raspuns)
+        sp.click(".fereastra-overlay:not(.fundal) #rap-chat-trimite")
         sp.wait_for_function("(t) => (document.querySelector('#rap-mesaje') || {innerText: ''}).innerText.includes(t)", arg=raspuns,
                              timeout=20000)
         e.captura("raspuns_echipei")
@@ -731,8 +733,10 @@ def test_pozitie_f072_sesizarea_cu_captura_primeste_raspunsul_echipei(browser, r
     assert "răspuns primit" in fir.locator(".rap-fir-stare").inner_text(), fir.inner_text()
     assert fir.locator(".rap-badge-pct").count() == 1, "răspunsul echipei nu e marcat necitit"
     fir.locator(".rap-fir-cap").click()
-    fir.locator(".rap-msg-admin", has_text=raspuns).wait_for(timeout=20000)
-    autor = fir.locator(".rap-msg-admin", has_text=raspuns).locator(".rap-mesaj-cap b").inner_text()
+    # [17.5-T] actualizat la AC1050 (static/js/ecrane/fir_chat.js:62): discuția e în fereastra ei; mesajul echipei e al «celuilalt», cu autorul în `.rap-msg-cine`
+    msg = pg.locator(".fereastra-overlay:not(.fundal)").last.locator("#rap-mesaje .rap-msg-celalalt", has_text=raspuns)
+    msg.wait_for(timeout=20000)
+    autor = msg.locator(".rap-msg-cine").inner_text().split(" · ")[0].strip()
     patron.captura()
     assert autor == "iConta.eu", autor
     for _ in range(40):

@@ -217,7 +217,8 @@ def test_def_572_raspunsul_ghicit_nu_pleaca_la_om(patron):
         patron.acasa()
         pg.click("[data-banda='raport']")
         pg.click(".rap-fir[data-id='%d'] .rap-fir-cap" % rid)
-        m = pg.locator(".rap-fir[data-id='%d'] .rap-msg-admin" % rid).first
+        # [17.5-T] actualizat la AC1050 (static/js/ecrane/fir_chat.js:55): firul se deschide în fereastra lui, mesajul celuilalt e `.rap-msg-celalalt`
+        m = pg.locator(".fereastra-overlay:not(.fundal)").last.locator("#rap-mesaje .rap-msg-celalalt").first
         m.wait_for(timeout=20000)
         txt = " ".join(m.inner_text().split())
         stil = m.evaluate("(e) => [getComputedStyle(e).textAlign, getComputedStyle(e).alignSelf]")
@@ -239,7 +240,8 @@ def test_def_573_motivul_escaladarii_se_vede_in_panou_admin(patron, browser, req
         patron.acasa()
         pg.click("[data-banda='raport']")
         pg.click(".rap-fir[data-id='%d'] .rap-fir-cap" % rid)
-        m = pg.locator(".rap-fir[data-id='%d'] .rap-msg-admin" % rid).first
+        # [17.5-T] actualizat la AC1050 (static/js/ecrane/fir_chat.js:55): firul se deschide în fereastra lui, mesajul celuilalt e `.rap-msg-celalalt`
+        m = pg.locator(".fereastra-overlay:not(.fundal)").last.locator("#rap-mesaje .rap-msg-celalalt").first
         m.wait_for(timeout=20000)
         assert TEXT_ESCALADARE in " ".join(m.inner_text().split())
         with contextlib.contextmanager(_ecran)(browser, request, SUPERADMIN) as sa:
@@ -275,9 +277,10 @@ def test_def_648_raspunsul_echipei_ajunge_in_clopotel(patron, browser, request):
             sa.pg.click("button.cab-card:has([data-cheie='raportari'])")
             sa.pg.click(".rap-tab[data-tab='tine']")
             sa.pg.locator(".rap-rand", has_text="Proba 648").first.click()
-            sa.pg.wait_for_selector("#rap-text", timeout=20000)
-            sa.pg.fill("#rap-text", "Balanța se exportă din Raportări.")
-            sa.pg.click("#rap-trimite")
+            # [17.5-T] actualizat la AC1050 (static/js/ecrane/fir_chat.js:82): răspunsul se scrie în câmpul ferestrei sesizării
+            sa.pg.wait_for_selector("#rap-chat-text", timeout=20000)
+            sa.pg.fill("#rap-chat-text", "Balanța se exportă din Raportări.")
+            sa.pg.click("#rap-chat-trimite")
             sa.pg.wait_for_function("() => [...document.querySelectorAll('#rap-mesaje .rap-msg-text')].some((x) => "
                                     "x.innerText.includes('Balanța se exportă'))", timeout=20000)
         pg = patron.pg

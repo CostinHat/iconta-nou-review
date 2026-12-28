@@ -69,19 +69,20 @@ def test_def_598_whatsapp_cazut_spune_ca_notificarile_vin_pe_email(patron, meta_
     """598. Pașii: Setări cont -> Notificări (numărul salvat, neconfirmat; Meta refuză: contul iConta.eu nu e înregistrat) -> bifa de acord
     -> „Trimite codul pe WhatsApp”: „WhatsApp nu e disponibil acum, deci codul de confirmare nu a plecat. Notificările îți vin în
     continuare pe email; …” — fără „verifică numărul”, fără „HTTP 400”, „133010”, „Meta”; canalul rămâne email."""
-    from core.uc_cont_notificari import MESAJ_WA_ESUAT
+    # [17.5-T] actualizat la AC1061 (core/uc_cont_notificari.py:125, static/js/ecrane/setari.js:486): codul nu mai pleacă prin Meta — omul îl trimite
+    # din WhatsApp-ul lui, deci un refuz Meta nu mai oprește pasul; rămân: pasul spune ce faci, fără text tehnic, fără refuz de salvare, canalul email
+    from core.whatsapp import NUMAR_AFISAT
     pg = patron.pg
     deschide_setari_panou(patron, "Notificări", "#not-telefon")
     pg.wait_for_selector("#not-cere-cod", state="visible", timeout=20000)
     pg.check("#not-acord")
     pg.click("#not-cere-cod")
-    pg.wait_for_function("() => /WhatsApp/.test((document.querySelector('#not-msg') || {}).innerText || '')", timeout=30000)
+    pg.wait_for_function("() => /În WhatsApp apasă/.test((document.querySelector('#not-pas') || {}).innerText || '')", timeout=30000)
     patron.captura("whatsapp_cazut")
-    m = pg.inner_text("#not-msg").strip()
-    assert m == MESAJ_WA_ESUAT, m
-    assert "pe email" in m and "număr" not in m.lower() and not TEHNIC.search(m), m
-    # [lotul 13, 647: „Afișare: «NU s-a salvat» deși numărul e salvat”] WhatsApp indisponibil e un avertisment, nu un refuz de salvare
-    assert "msg-avert" in (pg.get_attribute("#not-msg", "class") or "")
+    m = " ".join(pg.inner_text("#not-pas").split())
+    assert NUMAR_AFISAT in m and re.search(r"Confirm numărul meu pentru iConta\.eu: \d{6}", m), m
+    assert not re.search(r"HTTP|133010|Meta |OAuth|Exception|Error", m), m
+    assert "nu e confirmat încă" in pg.inner_text("#not-stare-telefon")
     assert pg.locator(".fereastra:last-of-type .refuz-salvare").count() == 0
     assert sql("SELECT canal_notificari FROM public.users WHERE id = %s", (meta_refuza,))[0][0] == "email"
 
@@ -294,7 +295,9 @@ def test_def_c101_panou_admin_nu_numara_refuzurile_ca_facturi_emise(superadmin, 
     bara = pg.inner_text("[data-sumar-admin]")
     assert cate(2, "factură emisă", "facturi emise") in bara and cate(1, "declarație depusă", "declarații depuse") in bara, bara
     rand.locator("[data-fisa]").click()   # [lotul 13, 673 / 674] fișa: butonul „Fișa”, fereastră nouă
-    pg.wait_for_selector("#ac-detaliu .pf-frand-sub", timeout=30000)
-    fisa = pg.inner_text("#ac-detaliu .pf-frand-sub")
+    # [17.5-T] actualizat la AC1034 (static/js/ecrane/admin_activitate.js:241, core/uc_fisa_cabinet.py:79): fișa nouă arată e-Factura din trimiterile
+    # reale ale firmelor (ultimele 30 de zile), nu rândurile de audit; refuzurile de emitere nu apar ca facturi trimise
+    pg.wait_for_selector(".fereastra-overlay:not(.fundal) #fc-sectiuni", timeout=30000)
+    fisa = " ".join(pg.inner_text(".fereastra-overlay:not(.fundal) .fereastra-corp").split())
     superadmin.captura("fisa")
-    assert cate(2, "factură emisă", "facturi emise") in fisa, fisa
+    assert CABINET_C101 in fisa and cate(0, "trimisă", "trimise") + " · " + cate(0, "respinsă", "respinse") in fisa, fisa

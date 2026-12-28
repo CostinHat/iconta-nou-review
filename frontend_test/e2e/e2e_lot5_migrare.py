@@ -201,10 +201,12 @@ def test_def_270_cerere_import_din_alta_aplicatie(patron, superadmin, fire_curat
     pg.click("[data-banda='raport']")
     pg.wait_for_selector(".rap-fir[data-id='%d']" % rid, timeout=20000)
     pg.click(".rap-fir[data-id='%d'] .rap-fir-cap" % rid)
-    pg.click(".rap-fir[data-id='%d'] [data-sterge-fisier='%d']" % (rid, csv_id))
+    # [17.5-T] actualizat la AC1050 (static/js/ecrane/fir_chat.js:96): firul se deschide în fereastra lui; fișierele stau în mesajele ei
+    fir = pg.locator(".fereastra-overlay:not(.fundal)").last.locator("#rap-mesaje")
+    fir.locator("[data-sterge-fisier='%d']" % csv_id).click()
     pg.click("#ca-ok")
     pg.wait_for_function("(id) => !document.querySelector(`[data-sterge-fisier='${id}']`)", arg=csv_id, timeout=20000)
-    assert pg.locator(".rap-fir[data-id='%d'] [data-fisier]" % rid).count() == 1
+    assert fir.locator("[data-fisier]").count() == 1
     patron.captura("sters")
     assert sql("SELECT count(*) FROM public.fisiere_private WHERE id = %s", (csv_id,)) == [(0,)]
     assert not _pe_disc(csv_cale)
