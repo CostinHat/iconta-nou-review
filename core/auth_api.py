@@ -108,7 +108,9 @@ def context_din_token(token, secret=None, acum=None):
     if token_revocat(token):
         return {"ok": False, "mesaj": "Sesiunea s-a încheiat. Intră din nou în cont."}
     p = r["payload"]
-    if cont_ai(p.get("uid")):   # [17.5-Z6, AC927 C1] un token vechi ori emis pe ocolite tot nu deschide contul AI (inclusiv reactivat)
+    # [17.5-Z6, AC927 C1] un token vechi ori emis pe ocolite tot nu deschide contul AI (inclusiv reactivat); contul AI are numai rolul
+    # «angajat» (constrângerea `users_ai_drepturi`), deci celelalte roluri nu mai cer o citire în plus la fiecare cerere
+    if p.get("rol") not in ("admin_firma", "superadmin", "client") and cont_ai(p.get("uid")):
         return {"ok": False, "mesaj": "Sesiunea nu e validă: autentifică-te din nou."}
     from core.factor_cabinet import ROLURI
     if p.get("rol") in ROLURI:
