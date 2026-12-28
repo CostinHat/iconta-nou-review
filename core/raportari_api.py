@@ -206,7 +206,9 @@ def contor_necitite(conn, autor_id):
 # utilizator, subiect, dată. Subiectul îl scrie utilizatorul; când lipsește, lista arată un subiect GENERAT din începutul primului mesaj, din
 # care denumirea și CUI-ul firmelor-client ale cabinetului (și orice cod fiscal) lipsesc: ele rămân numai în conținutul sesizării deschise.
 SUBIECT_FARA_TEXT = "Sesizare fără subiect"
-_RE_COD_FISCAL = re.compile(r"(?:\b(?:CUI|CIF|cod fiscal)\s*:?\s*)?(?<![\w])(?:RO\s?)?\d{2,13}(?![\w])", re.I)
+# [17.5-Z25, AC1050] un număr scurt din text (data, luna, suma, numărul facturii) rămâne: cod fiscal e cel anunțat ca atare, cel cu RO sau cel de 6–13 cifre;
+# CUI-urile firmelor-client, oricât de scurte, le scoate lista `firme`
+_RE_COD_FISCAL = re.compile(r"\b(?:CUI|CIF|cod fiscal)\s*:?\s*(?:RO\s?)?\d{2,13}(?![\w])|(?<![\w.,/-])(?:RO\s?\d{2,10}|\d{6,13})(?![\w]|[.,/-]\d)", re.I)
 
 
 def subiect_lista(subiect, text, firme=()):
@@ -221,7 +223,7 @@ def subiect_lista(subiect, text, firme=()):
         for v in (nume, cui):
             v = " ".join(str(v or "").split())
             if len(v) >= 2:
-                t = re.sub(re.escape(v), " ", t, flags=re.I)
+                t = re.sub(r"(?<!\w)%s(?!\w)" % re.escape(v), " ", t, flags=re.I)
     t = re.sub(r"[(\[]\s*[)\]]", " ", t)
     t = " ".join(t.split()).strip(" ,;:-–—·")
     if len(t) > 80:
@@ -238,7 +240,7 @@ def toate_raportarile(conn):
             "       r.pentru_admin, r.triaj_decizie, r.triaj_motiv, r.cabinet_id, r.acoperita_de, r.acoperita_la, "  # [p38_pentru_admin] [lotul 13, 573] decizia și motivul triajului AI; [17.5-K1, AC529] firul acoperit
             "       (SELECT max(m3.creat_la) FROM public.raportari_mesaje m3 WHERE m3.raportare_id = r.id AND m3.rol_autor = 'utilizator') AS ultim_utilizator, "
             "       (SELECT max(m4.creat_la) FROM public.raportari_mesaje m4 WHERE m4.raportare_id = r.id AND m4.rol_autor = 'admin') AS ultim_admin, "
-            "       u.prenume, u.nume, u.email, af.nume AS cabinet, "
+            "       u.prenume, u.nume, u.email, af.nume AS cabinet, coalesce(af.de_test, false) AS cabinet_de_test, "
             "       (SELECT COUNT(*) FROM public.raportari_mesaje m "
             "          WHERE m.raportare_id = r.id AND m.rol_autor='utilizator' AND m.citit=false) AS necitite, "
             "       (SELECT m2.text FROM public.raportari_mesaje m2 "  # [p40_text_lista]
@@ -262,7 +264,7 @@ def toate_raportarile(conn):
                 "creat_la": r["creat_la"].isoformat(),
                 "ultim_mesaj_la": r["ultim_mesaj_la"].isoformat(),
                 "autor": _nume(r["prenume"], r["nume"], r["email"]),
-                "cabinet": r["cabinet"], "necitite": int(r["necitite"] or 0),
+                "cabinet": r["cabinet"], "cabinet_de_test": bool(r["cabinet_de_test"]), "necitite": int(r["necitite"] or 0),
                 "pentru_admin": bool(r["pentru_admin"]),  # [p38_pentru_admin]
                 "triaj_decizie": r["triaj_decizie"], "triaj_motiv": r["triaj_motiv"],   # [573]
                 "text": (r["text"] or ""),  # [p40_text_lista]

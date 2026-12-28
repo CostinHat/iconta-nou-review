@@ -5,13 +5,14 @@ import { butonConsumAI } from "./consum_ai.js?v=2bf9dce979";
 
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { api, semnAjutor, ultimaCerere, arataMesaj, dataRo, ICOANE, CULORI_CARD, esc, focusFaraSalt, cate, refuzPeRand, confirmaCaseta, inactiv, activ } from "../api.js?v=4380f82fc7";
-import { randeazaAdminRaportari } from "./admin_raportari.js?v=529e9a528d";
-import { randeazaAdminActivitate } from "./admin_activitate.js?v=b4671e2554";
-import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=8a2920ada1";   // [AC457] jurnalul acțiunilor, în Panou Admin
-import { randeazaAdminSanatate } from "./admin_sanatate.js?v=5ca3b1cd8f";
+import { randeazaAdminRaportari } from "./admin_raportari.js?v=54d01f05dd";
+import { randeazaAdminActivitate } from "./admin_activitate.js?v=77ab5a4201";
+import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=41b3d89f95";   // [AC457] jurnalul acțiunilor, în Panou Admin
+import { randeazaAdminFacturare } from "./admin_facturare.js?v=c42af7246d";   // [17.5-Z25, AC1031]
+import { randeazaAdminSanatate } from "./admin_sanatate.js?v=dfa7e3cb35";
 import { randeazaAdminAnalytics, marcheazaSesiuneInterna } from "./admin_analytics.js?v=225e8b7459";
 import { numeDeSalut } from "./salut.js?v=11b536ae17";
-import { panouNotificari, sectiuneFactor } from "./setari.js?v=376902b925";   // [17.10.2026, lotul 7] același panou ca în Setări cont   // [269] numele din salut, același loc ca pagina principală
+import { panouNotificari, sectiuneFactor } from "./setari.js?v=81f6c78b62";   // [17.10.2026, lotul 7] același panou ca în Setări cont   // [269] numele din salut, același loc ca pagina principală
 
 // iconite SVG inline (autonome)
 function svg(cheie, fg) {
@@ -26,6 +27,9 @@ const DEF = [
   { cheie:"raportari", titlu:"Raportări", icon:"solicitari", ...CULORI_CARD.violet,   // [05.10.2026] „report” nu mai e în ICOANE — desena gol
     sinteza:"Răspunde la sesizările utilizatorilor",
     actiune:(nav) => nav.deschide("Raportări", (corp) => randeazaAdminRaportari(corp, nav), { lat: "larg" }) },   // [17.5-L23, AC763] lista și detaliul alăturate pe ambele file
+  { cheie:"facturare", titlu:"Facturare", icon:"clipboard", ...CULORI_CARD.teal,   // [17.5-Z25, AC1031]
+    sinteza:"Abonamentele cabinetelor: de emis, emise, restanțe, plăți",
+    actiune:(nav) => nav.deschide("Facturare", (corp) => randeazaAdminFacturare(corp, nav), { lat: "tabel" }) },
   { cheie:"activitate", titlu:"Activitate cabinete", icon: "activitate", ...CULORI_CARD.verde,
     sinteza:"Cine e activ, cine nu",
     actiune:(nav) => nav.deschide("Activitate cabinete", (corp) => randeazaAdminActivitate(corp, nav)) },

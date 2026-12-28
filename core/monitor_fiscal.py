@@ -284,14 +284,28 @@ def acte_din_pagina(html):
     return out
 
 
+def _ia(url, params=None, incercari=4):
+    """[17.5-Z25, AC1064] Portalul limitează cererile dese (429, măsurat 28.12.2026) și are căderi scurte (5xx): se așteaptă și se reia; după ultima
+    încercare eroarea ajunge la apelant."""
+    import time
+    for i in range(incercari):
+        time.sleep(0.5)
+        r = requests.get(url, headers=_UA, timeout=60, params=params)
+        if (r.status_code == 429 or r.status_code >= 500) and i < incercari - 1:
+            cerut = str(r.headers.get("Retry-After") or "")
+            time.sleep(min(int(cerut), 60) if cerut.isdigit() else 10 * (i + 1))
+            continue
+        r.raise_for_status()
+        return r
+
+
 def acte_portal(emitent, de, pana, pagini=20):
     """Actele unui emitent publicate între `de` și `pana` (date), pe toate paginile."""
     vazute, out = set(), []
     for page in range(1, pagini + 1):
-        r = requests.get(PORTAL + "/Public/RezultateCautare", headers=_UA, timeout=60, params={
+        r = _ia(PORTAL + "/Public/RezultateCautare", {
             "page": page, "sectiuneact": emitent, "publicatinceputtext": de.strftime("%Y/%m/%d"),
             "publicatsfarsittext": pana.strftime("%Y/%m/%d")})
-        r.raise_for_status()
         noi = [a for a in acte_din_pagina(r.text) if a[0] not in vazute]
         if not noi:
             break
@@ -302,8 +316,7 @@ def acte_portal(emitent, de, pana, pagini=20):
 
 def text_act(doc_id):
     """(titlul, textul) unui act din portal — titlul = prima frază care începe cu felul actului."""
-    r = requests.get("%s/Public/DetaliiDocument/%s" % (PORTAL, doc_id), headers=_UA, timeout=60)
-    r.raise_for_status()
+    r = _ia("%s/Public/DetaliiDocument/%s" % (PORTAL, doc_id))
     t = extrage_text(r.text)
     m = re.search(r"\b(ORDIN|HOTĂRÂRE|ORDONANȚĂ DE URGENȚĂ|ORDONANȚĂ|LEGE|PROCEDURĂ|INSTRUCȚIUNI|DECIZIE)\b nr\..{0,300}", t)
     titlu = m.group(0) if m else t[:300]
@@ -312,6 +325,11 @@ def text_act(doc_id):
 
 def _marcaj(doc_id):
     return "portal:%s" % doc_id
+
+
+#: [17.5-Z25, AC1064] sursele necitite la rularea curentă. Pe 21.12.2026 portalul a răspuns cu eroare la toți cei cinci emitenți, jobul a raportat
+#: „OK”, iar OUG 54/2026 (publicată cu două zile înainte) n-a fost anunțată. O sursă necitită face rularea nereușită: alertă, fără bătaie.
+CADERI = []
 
 
 def ruleaza_portal(azi=None, max_acte=PORTAL_MAX_ACTE):
@@ -327,6 +345,7 @@ def ruleaza_portal(azi=None, max_acte=PORTAL_MAX_ACTE):
             acte = acte_portal(emitent, de, azi)
         except Exception as e:  # noqa: BLE001 — un emitent căzut nu-i oprește pe ceilalți; se spune în jurnal
             print("portal %s: EROARE %s" % (PORTAL_EMITENTI[emitent], e))
+            CADERI.append(PORTAL_EMITENTI[emitent])
             continue
         for doc_id, eticheta in acte:
             if procesate >= max_acte:
@@ -340,6 +359,7 @@ def ruleaza_portal(azi=None, max_acte=PORTAL_MAX_ACTE):
                 titlu, text = text_act(doc_id)
             except Exception as e:  # noqa: BLE001 — se reia la rularea următoare (marcajul nu se scrie)
                 print("portal %s: EROARE la actul %s: %s" % (PORTAL_EMITENTI[emitent], doc_id, e))
+                CADERI.append("actul %s" % doc_id)
                 continue
             de_analizat = emitent in PORTAL_TOATE or bool(_FISCAL.search(text))
             alerte = analizeaza(text) if de_analizat else []
@@ -371,12 +391,9 @@ def _main():
     import sys as _sys
     from core import db
     db.init_pool()
-    if "--doar-emitere" in _sys.argv:  # [F103 auto] cronul zilnic 7/3/0
-        with db.get_conn() as conn:
-            n = emite_alerte_programate(conn)
-        print(f"{n} anunturi automate emise")
-        return
-    noi = ruleaza()                    # [P5 val 3] isi deschide singura tranzactiile scurte
+    CADERI.clear()
+    # [F103 auto] cronul zilnic 7/3/0; [AC1064] portalul se citește zilnic, nu numai lunea: un act publicat sâmbăta poate intra în vigoare luni
+    noi = [] if "--doar-emitere" in _sys.argv else ruleaza()   # [P5 val 3] isi deschide singura tranzactiile scurte
     noi += ruleaza_portal()            # [17.10.2026, lotul 7 pct.2.6] a doua sursa: Portalul Legislativ
     with db.get_conn() as conn:
         emise = emite_alerte_programate(conn)  # [F103 auto] si dupa detectie
@@ -386,6 +403,8 @@ def _main():
     notificate = notifica_importante(noi)
     print(f"{len(noi)} alerte noi ({sum(1 for a in noi if a.get('_relevanta') == 'mare')} importante, {notificate} notificari); "
           f"{emise} anunturi automate")
+    if CADERI:
+        raise RuntimeError("Portalul Legislativ nu s-a citit complet (%s). Actele necitite se reiau la rularea următoare." % ", ".join(CADERI[:6]))
 
 def emite_alerte_programate(conn):
     """[F103 auto] La 7/3/0 zile inainte de data intrarii in vigoare, anunt automat

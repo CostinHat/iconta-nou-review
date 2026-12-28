@@ -44,7 +44,7 @@ def _din_formular(man, campuri, liste):
     return out
 
 
-@pytest.mark.parametrize("cod", sp.CODURI)
+@pytest.mark.parametrize("cod", [c for c in sp.CODURI if c != "d392"])      # D392 citește baza: core/test_d392.py
 def test_formularul_comun_produce_xml_valid_duk(cod):
     gen, conn, per, man = _cazuri()[cod]
     f = sp.SPECIALE[cod]
@@ -57,7 +57,7 @@ def test_formularul_comun_produce_xml_valid_duk(cod):
 
 
 def test_fiecare_fisa_are_intrebarea_si_motivul():
-    assert len(sp.SPECIALE) == 18
+    assert len(sp.SPECIALE) == 16
     for cod, f in sp.SPECIALE.items():
         assert f["intrebare"].startswith("Firma ") and f["intrebare"].endswith("?"), cod
         assert f["pentru_cine"] and f["motiv_nu"] and f["temei"], cod
@@ -71,7 +71,8 @@ def test_fiecare_fisa_are_intrebarea_si_motivul():
 
 @pytest.mark.parametrize("cod,an,luna,activ", [
     ("d130", 2015, 12, True), ("d130", 2026, 12, False),
-    ("d393", 2015, 12, True), ("d393", 2026, 12, False),
+    ("d393", 2015, 12, True), ("d393", 2025, 12, False), ("d393", 2026, 12, True),
+    ("d392", 2025, 12, False), ("d392", 2026, 12, True),
     ("d399", 2020, 3, True), ("d399", 2026, 9, False),
 ])
 def test_eligibilitatea_dovedita_de_perioada(cod, an, luna, activ):
@@ -79,18 +80,18 @@ def test_eligibilitatea_dovedita_de_perioada(cod, an, luna, activ):
     assert (motiv is None) == activ, motiv
     if cod == "d399" and not activ:
         assert "D398" in motiv
-    if cod == "d393" and not activ:
-        assert "suspendată până la 31.12.2026" in motiv
+    if cod in ("d392", "d393") and not activ:
+        assert "până la 31.12.2026" in motiv
 
 
 @pytest.mark.parametrize("cod,an,luna,manual,termen", [
-    ("d106", 2025, 12, {"data_hotarare": "20.05.2026"}, dt.date(2026, 6, 25)),
     ("d108", 2025, 12, {"tip": "anual"}, dt.date(2025, 2, 28)),
     ("d395", 2026, 7, {}, dt.date(2026, 8, 25)),
     ("d397", 2026, 8, {}, dt.date(2026, 9, 30)),
     ("d407", 2025, 12, {}, dt.date(2026, 1, 26)),
     ("d393", 2015, 12, {}, dt.date(2016, 2, 25)),
-    ("d401", 2025, 12, {}, dt.date(2026, 4, 10)),
+    ("d392", 2026, 12, {}, dt.date(2027, 2, 25)),
+    ("d393", 2026, 12, {}, dt.date(2027, 2, 25)),
     ("d120", 2025, 12, {}, dt.date(2026, 4, 30)),
 ])
 def test_termenele_fiselor(cod, an, luna, manual, termen):

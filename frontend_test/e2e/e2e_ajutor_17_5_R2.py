@@ -94,25 +94,28 @@ F259_APROBAT = "84b07714dacccaaafa3a00775fdd04f1a80e298d39cfb6f77292015d90da3764
 
 
 # [17.5-Z1, AC786, C456/C458] Rândurile aprobate integral. Toate câmpurile, inclusiv ajutorul, rămân verificate.
+# [17.5-Z25, AC1040 / AC1047] amprente noi: starea LIVE după proba pe ecran; F228, F234, F238 (D106, D119, D401) în arhivă, ELIMINAT; F249 cu textul corectat.
+ELIMINATE_Z25 = {"F228", "F234", "F238"}
 AJUTOR_SPECIALE_Z1 = {
-    "F218": "5f1f7e8c341a8aa8d2efba679cb5d794411a6947bdd23a3adc9608f687bdf655",
-    "F219": "8f48a31ffea15704838a8912a37a9f2a058230968a973a2d824b0da07cffb338",
-    "F220": "b1a7426c0153815d5681292d660ffa941fe7ece44b985645ef043633258da34c",
-    "F226": "ff663577446337e3c0fc3ceb813ed7ddc7b943bee1d85a25fcdff53315a378e0",
-    "F228": "a5201a4d522ae1b95d140e9047f336c0de94c5a947a298e635efd47b47665aaf",
-    "F229": "855022f2db3cc13ecc985196779c4388148bff33fd9ae02ec84a0a0190f6ddcb",
-    "F231": "5ef9e90491e7c3cd1a4d1a74099a9444b26e8c8448542a2f74a33c61cd1824a5",
-    "F234": "76887522af26d3f7797e89ca9d0e55834ee1adadbc57fa4d3f0bd26c2d18c5ba",
-    "F235": "c2442ec439329926bce03daaf5be56d65335f783d0e0ac412f5d564bc5e07585",
-    "F236": "52cf888ce563b0dc65edd6c31ec856aa673a371e8a89a8cec316871150fcee61",
-    "F237": "73c8c9b706feffcdb7ca333623eeaa7334ab59b39767b3acf8b1d9c8d71db4ed",
-    "F238": "41d50e8c076baf2410bcd8c614bc5e61482ee3dd33884dc887aca74ea03c6c41",
-    "F239": "364d2c1662fc73f8e3ae696cc541ec62d2107ddf2eff3489b17fd2558e02ca48",
-    "F240": "f4149cd3a16e57b9e1dd97f676cb93855703d560e774224ee9f12cb410a6ed8b",
-    "F241": "5cfe1068d4c83387f95bc4e31b3cd99000cdea64429377e36361ba09644ae926",
-    "F243": "f300c81e7f97db025c2dcf7ef1f70e94e482f6a39b849aa3ff4d3c446913a280",
-    "F244": "e46b58bd49b04c7e8b24759916ba8610f5f4c8e495f69ab20a2af7df1ec31da2",
-    "F245": "4ff16c01356310bfc1035b20f79d60a323221148f5d2fb7842eb986b2372d172"
+    "F218": "83d02eab4b52c132921d6ddb0a4ac4de560ec268d3b613335c35d7c5cd4dc899",
+    "F219": "937f1f4c63f2c8ef78eca6ec8dc320838928aca2715efe950d2c21e6feee1f37",
+    "F220": "62165c7b9110af412d505886cd422c59a7c24be08f84d70d967fdccc5c5616a9",
+    "F226": "9f081cc2cca363214c3bbc754c8565b9fd600ff7b88f2661692a1a575d0f85f0",
+    "F228": "796c4ca658320171d600d31ab06ee74f1e7f08aaa3b0bb0229a4dbd3f5adce56",
+    "F229": "762bf2447ec03c2bdb0437362ace1f4ead628feb8931dd64964b4062f9b72738",
+    "F231": "6a2d52be6bae772220a2a4be390eb039e46a870ec1bbd383ddbd7327ce500884",
+    "F234": "ed3331a83aa20c3529c23bfe0f7602bf0b48b6af9ddc932627bcd0ce673cfb6e",
+    "F235": "e6afa7036ccb75ab0d9932dc1bc61bf357eaca61c561605936409a724663adb0",
+    "F236": "27c997d5dfe4983d2f125ba4de9de97294fac4d0294258ee638fffa126d2ce2f",
+    "F237": "674ab73089877811253e5dcec9a65550c4dac6c853b13656e46c1907584a2248",
+    "F238": "50c170362c8afcdc5e21c5497a841db9d7b0ebd0e4ef6cac6bea82bab71c761b",
+    "F239": "9cad5480e4c088c4c2833c30fc252b080c59aadf1885b5180aa74cc1f7610ef9",
+    "F240": "1270eb85ad34cc0630b0f80543fbde02e3ea00b8eaf1c21a853164fac7fb72f7",
+    "F241": "05caa7c678efd26cf26c152acf0c36adf3ea3e869f319befee53db12b4d3ef70",
+    "F243": "c98b437e8fe78b1dc587db629ac4dfe00a1662b0804600e0176efa30a2c46c29",
+    "F244": "25d7671eb2d099c8f42ca67ea9e0c83ec498f9f6a053c1f2f2fafe1315515eaf",
+    "F245": "f4fb3326c3b40716cf783acaae2b1abde296ba89a64f6b37aa3d59a9e809cc96",
+    "F249": "53efec29fb6e2c0a03d39dd30ccbef78380a39d55eb4b61dfdbc4ffcf1bfc073"
 }
 
 
@@ -157,7 +160,7 @@ def observa_static(repo, date):
             amprenta = AJUTOR_SPECIALE_Z1[i]
         if suma_rand({k:v for k,v in unificate[i].items() if k not in omit}) != amprenta:
             rele.append(f"{i}: câmpuri protejate")
-        if i not in mut and i not in activ: rele.append(f"{i}: lipsește din activ")
+        if i not in mut and i not in activ and i not in ELIMINATE_Z25: rele.append(f"{i}: lipsește din activ")
     for i, amprenta in arhiva_initiala.items():
         if i not in arhiva or suma_rand(arhiva[i]) != amprenta: rele.append(f"{i}: istoric arhivă")
     if cap != ref["coloane"] or cap_arc != cap: rele.append("coloane arhivă/registru")

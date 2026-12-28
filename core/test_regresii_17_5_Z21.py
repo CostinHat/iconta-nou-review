@@ -144,7 +144,9 @@ def test_AC457_1_fiecare_ruta_care_scrie_are_descrierea_ei():
     from core.jurnal_actiuni_texte import DESCRIERI_RUTE
     rute = _rute() - ja.CLASA_I
     assert not rute - set(DESCRIERI_RUTE) - set(ja.DESCRIERI), "rute fără descriere pentru contabil (core/jurnal_actiuni_texte.py)"
-    assert not set(DESCRIERI_RUTE) - rute, "descrieri pentru rute care nu mai există"
+    import main   # [17.5-Z25, AC1049] și deschiderile refuzate (GET) au text; ruta trebuie să existe
+    toate = {(m, r.path) for r in main.app.routes for m in (getattr(r, "methods", None) or ())}
+    assert not {k for k in DESCRIERI_RUTE if k not in (toate if k[0] == "GET" else rute)}, "descrieri pentru rute care nu mai există"
 
 
 @pytest.mark.parametrize("ruta, text", [

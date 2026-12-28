@@ -846,12 +846,22 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
       const vies = c.vies ? `<div class="em-cui-stare" id="op-${c.nume}-vies" aria-live="polite"></div>` : "";
       return `<div class="camp ${clasaLat}"${cond}><label class="camp-eticheta" for="op-${c.nume}">${esc(c.eticheta)}${c.optional ? "" : '<span class="oblig">*</span>'}</label>${input}${ajutor}${vies}</div>`;
     };
+    // [17.5-Z25, AC1030] contul bancar se cere numai când banii trec prin bancă: nu la «Casă», nici la operația de calcul (fără notă)
+    // [AC1060] numai operațiunile a căror notă trece prin alegerea contului pe server (`conturi_bancare.linii_operatiune`); la celelalte alegerea nu se folosea
+    const cuContBancar = ["credit", "asociati", "avans", "decont", "contract_special", "bacsis", "sponsorizare", "subventie", "sgr", "ong", "lichidare"].includes(opCurenta.cheie);
+    const conditieContBancar = (op) => {
+      const calcul = op.calcul && op.campuri.find((x) => x.nume === op.calcul.camp);
+      const fara = op.campuri.some((x) => x.nume === "cu_plata") ? ["cu_plata", "false"] : op.campuri.some((x) => x.nume === "sursa") ? ["sursa", "casa"] : null;   // [AC1060] dividendul neplătit acum nu mișcă bani
+      const faraBani = op.cheie === "asociati" ? ' data-cond2-camp="operatie" data-cond2-val="dividend|imprumut|restituire_dividend"' : "";   // regularizarea interimarelor e o compensare
+      return faraBani + (fara ? ` data-condnu-camp="${fara[0]}" data-condnu-val="${fara[1]}"` : "")
+        + (calcul ? ` data-cond-camp="${calcul.nume}" data-cond-val="${calcul.optiuni.map((o) => o[0]).filter((v) => v !== op.calcul.val).join("|")}"` : "");
+    };
     corp.innerHTML = `
       <h2 class="pf-titlu">${esc(opCurenta.titlu)}${_OP_AJUTOR[opCurenta.cheie] ? " " + semnAjutor(_OP_AJUTOR[opCurenta.cheie]) : ""}</h2>
       <div class="pf-frand" style="display:block">
         <div id="op-refuz-fel"></div>
         ${formularGrupat(opCurenta.campuri, camp)}
-        ${conturiBanca.length ? `<label class="camp"><span class="camp-eticheta">Cont bancar pentru plăți și încasări prin bancă</span>
+        ${cuContBancar && conturiBanca.length ? `<label class="camp"${conditieContBancar(opCurenta)}><span class="camp-eticheta">Cont bancar pentru plăți și încasări prin bancă</span>
           <select class="camp-input" id="op-cont-bancar" aria-label="Contul bancar al operațiunii">${conturiBanca.length === 1 ? "" : '<option value="">— alege —</option>'}
           ${conturiBanca.map(c => `<option value="${esc(c.id)}">${esc(c.cont)} · ${esc(c.iban_mascat)} · ${esc(c.valuta)}</option>`).join("")}</select></label>` : ""}
         ${opCurenta.multi ? `<div class="op-multi-bloc"${opCurenta.multiCond ? ` data-cond-camp="${opCurenta.multiCond.camp}" data-cond-val="${[].concat(opCurenta.multiCond.val).join("|")}"` : ""}><div class="pf-frand-nume" style="margin:12px 0 6px">${esc(opCurenta.multiTitlu || "Solduri")}</div><div id="op-multi"></div></div>` : ""}
@@ -985,7 +995,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=ec67f58bde");
+      const { ecranJurnal } = await import("./firme.js?v=10c68c390b");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -1058,7 +1068,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     };
     const btnSpre = corp.querySelector("#op-spre-emitere-buton");
     if (btnSpre) btnSpre.addEventListener("click", async () => {   // [C84] peste formular: „←” readuce operațiunea
-      const { randeazaEmitere } = await import("./emitere_ecran.js?v=4382664cd1");
+      const { randeazaEmitere } = await import("./emitere_ecran.js?v=a7d743c898");
       nav.deschide("Emite factură", (c2) => randeazaEmitere(c2, nav, t.id, { inapoi: () => nav.inapoi() }));
     });
     opCurenta.campuri.filter((c) => c.tip === "select").forEach((c) =>
@@ -1139,7 +1149,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         zonaRefuz.innerHTML = "";
         zonaRefuz.appendChild(cardRezumat({ text: "Firma aplică TVA la încasare: factura furnizorului se înregistrează în Facturi primite.", ton: "eroare",
           detalii: r.refuz, actiune: { eticheta: "Deschide Facturi primite", laClic: async () => {
-            const { primiteSPV } = await import("./facturi_ecran.js?v=0e2503a6dc");
+            const { primiteSPV } = await import("./facturi_ecran.js?v=2ae9e8b602");
             nav.deschide("Facturi primite", (c2) => primiteSPV(c2, nav, t.id, {}));
           } } }));
         inactiv(btn, "Nota nu se poate genera: factura se înregistrează în Facturi primite.");
@@ -1598,8 +1608,8 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
         if (!corpReq[opCurenta.multi].length) { arataMesaj(zona, "Completează cel puțin un rând.", "eroare"); return; }
       }
       try {
-        const contBancar = corp.querySelector("#op-cont-bancar")?.value;
-        if (contBancar) corpReq.cont_bancar_id = contBancar;
+        const selBancar = corp.querySelector("#op-cont-bancar");
+        if (selBancar && selBancar.value && selBancar.closest(".camp").style.display !== "none") corpReq.cont_bancar_id = selBancar.value;
         const r = await api.post(`/tenants/${t.id}/${opCurenta.ruta}`, corpReq);
         if (pastrare) pastrare.sterge();   // [15.1, 721] salvat: formularul se golește
         uitaFereastra();

@@ -82,7 +82,9 @@ def articole(conn, schema, la_data=None):
                         "locatii": locatii.get(a["id"], [])})
             if la_data:   # [17.5-F12, pct. 8] scripticul la data aleasă în fereastra inventarului (prefixul mișcărilor de până la ea)
                 c_d, v_d = sold_la_data(_sl.miscari(cur, schema, a["id"]), la_data)
-                out[-1]["la_data"] = {"data": str(la_data)[:10], "cantitate": str(c_d), "valoare": str(v_d)}
+                out[-1]["la_data"] = {"data": str(la_data)[:10], "cantitate": str(c_d), "valoare": str(v_d),
+                                      # [17.5-Z25, AC1059] și ciornele se numără numai până la acea zi
+                                      "miscari_ciorna": sum(1 for m in miscari if clasa.get(m["id"]) == "ciorna" and str(m["data"])[:10] <= str(la_data)[:10])}
                 # [17.5-K59, AC770] și stocul validat la acea dată (numai mișcările în evidență), pentru reconcilierea lunii alese
                 try:
                     c_vd, v_vd = sold_la_data(valide, la_data) if fv is not None else (None, None)

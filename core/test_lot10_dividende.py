@@ -177,7 +177,7 @@ def test_430a_ciornele_de_dividende_consuma_profitul_disponibil(firma):
     _nota({"brut": 30000})
     d = _refuz({"brut": 10000})        # 34.650 - 30.000 propuși în ciornă = 4.650 disponibili
     assert ("117 (fără analitic): sold creditor 34.650,00 lei; din 117, 30.000,00 lei sunt deja propuși ca dividende în nota "
-            "nevalidată (din 20.05.2099)") in d["mesaj"], d
+            "nevalidată, din 20.05.2099") in d["mesaj"], d
 
 
 def test_430bcde_nota_pe_asociati_cu_hotararea_sursa_si_formatele(firma):

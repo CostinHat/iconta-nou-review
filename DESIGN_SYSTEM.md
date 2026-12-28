@@ -103,6 +103,10 @@ Toate butoanele au umbră. Butoanele deschise la culoare au și bordură. Paddin
   derulează numai pe verticală; pe telefon tot ecranul. `{ lat: "lucru" }` o cere și pe prima fereastră; `{ lat: "mic" }` o ține mică — numai
   pentru o confirmare. (3) Explicația din fereastră: cel mult o frază; restul în „?” (`semnAjutor`). Rândurile adăugate într-un formular
   (cap.24) și refuzul de pe un rând (cap.6) nu sunt „conținut deschis”. Gard: verificator `FEREASTRA_INLINE` + `core/test_lot13_ds_ferestre.py`.
+- **O listă cu detalii deschide rândul în fereastra lui (17.5-Z25, AC1050; Costin, 27.12.2026: „se deschide doar ce este selectat, într-o fereastră
+  centrală, generoasă, umbrind restul”).** INTERZIS detaliul alături de listă sau desfăcut sub rând. La întoarcere lista păstrează fila, căutarea și rândul.
+  **Discuția (`static/js/ecrane/fir_chat.js`, `.rap-chat`)** e o conversație: capul sus, mesajele celui care citește la dreapta, ale celuilalt la stânga,
+  zilele despărțite, asistentul AI cu contur și nume, deschidere la ultimul mesaj, câmpul de scris fix jos. O singură piesă pentru contabil și pentru echipă.
 - **Orice acțiune e un buton (v2.104, lotul 13, deficiența 674 — clasă; comanda Costin 13.1, verbatim: „Orice acțiune e un buton, nu text pe
   care se dă click (ex. «▸ Compoziția netului»). Excepție: traseul din antetul ferestrei. Gard în verificator.”).** INTERZISE: un
   `<details>` închis care ascunde date (un tabel) sau un formular — „▸ Compoziția netului” devine un buton care deschide fereastra (cap.2a,
@@ -1476,7 +1480,7 @@ judecat pe ecran (`core/limba_ecran.py` + `text_ecran_scan.py`, artefact păzit 
 numit cu rândul formularului (D300, D101), diferențele de reconciliere prin `pdf_util.diferenta`; marcajul `# invariant-intern-ok:`
 pentru excepțiile care nu ajung la contabil. **cap.18** — ecranul „Plan de conturi” (decizia Costin O12).
 **v2.84 (08.10.2026)** — lotul „Retest 08.10”: **cap.9** — în fereastra largă (corp = coloană flex) niciun copil direct nu se strânge
-sub conținutul lui; se strâng (și derulează ele) numai zonele declarate (`.mig-sold-tabel`, `.rap-split`, `.pac-text`); `.dec-xml` nu
+sub conținutul lui; se strâng (și derulează ele) numai zonele declarate (`.mig-sold-tabel`, `.pac-text`); `.dec-xml` nu
 mai crește și nu mai e strivit (D406/D394: tabelul „Din ce e făcută” curgea peste „Vezi XML-ul generat”, subsol și „Trimite în coadă”;
 goluri mari între secțiuni). Gard: `FER_LARG_STRIVIT`. **cap.7** — antetul unui raport contabil PDF: firma · CUI · momentul generării
 (`documente_api.antet_raport`). **Textul afișat** (cap.0, „diacritice complete”, extins): nici identificatori de cod (`modul.atribut`,

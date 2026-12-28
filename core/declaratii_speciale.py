@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""core/declaratii_speciale.py — cele 18 declarații speciale (AC436, contractul 17.5-D1, executat în lotul 17.5-K5).
+"""core/declaratii_speciale.py — declarațiile speciale (AC436, contractul 17.5-D1, executat în lotul 17.5-K5).
+
+[17.5-Z25] AC1047: D106, D119 și D401 au ieșit (le depun societățile controlate de stat, Banca Națională și primăriile; Costin, 27.12.2026: „contabilitatea
+privată, nu de stat”). AC1043: a intrat D392 (392A / 392B).
 
 Decizia lui Costin din 09.12.2026, ora 09:29 (contract_D1 pct. 1): cele 18 poziții din `declaratii_fara_ecran.tsv` primesc ecran, în același
 ecran Declarații, într-un grup separat «Declarații speciale». Fiecare are deja `core/<cod>.py`, `POST /declaratii/<cod>` și
@@ -42,7 +45,7 @@ _DECLARANT_3 = [_c("nume_declar", "Nume declarant", din="declarant_nume"),
                 _c("prenume_declar", "Prenume declarant", din="declarant_prenume"),
                 _c("functie_declar", "Funcția declarantului", din="declarant_functie")]
 
-#: Cele 18 fișe (contract_D1 pct. 4), în ordinea fișelor. `perioada` = unitatea perioadei formularului.
+#: Fișele (contract_D1 pct. 4), în ordinea lor. `perioada` = unitatea perioadei formularului.
 SPECIALE = {
     "d101g": {
         "titlu": "D101G — Impozitul pe profit al grupului fiscal",
@@ -63,18 +66,6 @@ SPECIALE = {
                      [_c("denumire", "Membru"), _c("cui", "CUI membru"),
                       _c("rezultat", "Rezultat fiscal (lei; pierdere cu minus)", "numar")], singular="membru")],
     },
-    "d106": {
-        "titlu": "D106 — Dividendele cuvenite acționarilor",
-        "pentru_cine": "societatea sau compania din sfera OG 64/2001 care a aprobat repartizarea dividendelor.",
-        "intrebare": "Firma este societate sau companie la care statul este acționar unic, majoritar ori deține controlul (OG 64/2001)?",
-        "motiv_nu": "firma nu este în sfera OG 64/2001 (societate privată)",
-        "exclus_pfa": True,
-        "temei": "OG 64/2001; OPANAF 1292/2014, anexa 2",
-        "campuri": [_c("data_hotarare", "Data hotărârii de repartizare (ZZ.LL.AAAA)", "data", oblig=False)],
-        "liste": [_l("actionari", "Acționarii din hotărâre și din registrul acționarilor",
-                     [_c("denumire", "Acționar"), _c("cif", "CIF acționar"), _c("cota", "Cotă de participare (%)", "numar"),
-                      _c("dividend", "Dividend cuvenit (lei)", "numar")], singular="acționar")],
-    },
     "d108": {
         "titlu": "D108 — Impozitul pe reprezentanță",
         "pentru_cine": "reprezentanța autorizată în România a unei persoane juridice străine.",
@@ -93,20 +84,6 @@ SPECIALE = {
                        ajutor="Necompletată: activitate tot anul (termenul anual)."),
                     _c("datai", "Data înființării (ZZ.LL.AAAA)", "data", oblig=False),
                     _c("dataincetarii", "Data desființării (ZZ.LL.AAAA)", "data", oblig=False)],
-        "liste": [],
-    },
-    "d119": {
-        "titlu": "D119 — Declarația specială a BNR",
-        "pentru_cine": "Banca Națională a României, pentru cota din veniturile nete.",
-        "intrebare": "Firma este Banca Națională a României?",
-        "motiv_nu": "declarantul nu este BNR",
-        "exclus_pfa": True,
-        "temei": "Legea 312/2004, art. 43 alin. (1)–(2)",
-        "campuri": [_c("cif", "CIF", din="cui"), _c("den", "Denumire", din="nume"), _c("adresaS", "Adresa sediului", din="adresa_completa"),
-                    _c("banca", "Banca", din="banca"), _c("Cont", "Cont (IBAN)", din="iban"),
-                    _c("nume", "Nume semnatar", din="declarant_nume"), _c("prenume", "Prenume semnatar", din="declarant_prenume"),
-                    _c("functie", "Funcția semnatarului", din="declarant_functie"),
-                    _c("suma_dat", "Suma datorată (lei)", "numar"), _c("suma_ded", "Sume deduse (lei)", "numar")],
         "liste": [],
     },
     "d120": {
@@ -223,6 +200,29 @@ SPECIALE = {
                     _c("numeD", "Nume semnatar", din="declarant_complet"), _c("functieD", "Calitatea semnatarului", din="declarant_functie")],
         "liste": [],
     },
+    "d392": {
+        "titlu": "D392 — Livrări, prestări și achiziții ale firmelor cu cifra de afaceri sub 300.000 lei",
+        "pentru_cine": "firma cu cifra de afaceri a anului sub 300.000 lei. Varianta (392A, 392B) o alege aplicația după înregistrarea în scopuri de TVA la 31 decembrie.",
+        "intrebare": "Firma a avut în anul ales o cifră de afaceri sub 300.000 lei?",
+        "motiv_nu": "cifra de afaceri a anului este de cel puțin 300.000 lei",
+        "exclus_pfa": False,
+        "temei": "Codul fiscal, art. 324 alin. (4) și (5); OPANAF 522/2016, anexele 1 și 2; OUG 115/2023, art. LXII",
+        "campuri": [_c("cif", "CUI", din="cui"), _c("cod_CAEN", "Cod CAEN principal", din="caen"), _c("nume1", "Denumire", din="nume"),
+                    _c("adresa1", "Adresă", din="adresa_completa"),
+                    _c("nume_declarant", "Nume declarant", din="declarant_nume"),
+                    _c("prenume_declarant", "Prenume declarant", din="declarant_prenume"),
+                    _c("functia_declarant", "Funcția declarantului", din="declarant_functie"),
+                    _c("cifra_afaceri", "Cifra de afaceri a anului (lei)", "numar", oblig=False,
+                       ajutor="Lasă sumele goale: aplicația le calculează din facturi, rapoarte Z și chitanțe. Completează numai o sumă pe care o corectezi."),
+                    _c("val1_L", "Livrări către persoane înregistrate în scopuri de TVA (lei)", "numar", oblig=False),
+                    _c("tva1_L", "TVA la livrările către persoane înregistrate, numai la 392A (lei)", "numar", oblig=False),
+                    _c("val2_L", "Livrări către persoane neînregistrate (lei)", "numar", oblig=False),
+                    _c("tva2_L", "TVA la livrările către persoane neînregistrate, numai la 392A (lei)", "numar", oblig=False),
+                    _c("val1_A", "Achiziții de la persoane înregistrate, numai la 392B (lei)", "numar", oblig=False),
+                    _c("tva1_A", "TVA la achizițiile de la persoane înregistrate, numai la 392B (lei)", "numar", oblig=False),
+                    _c("val2_A", "Achiziții de la persoane neînregistrate, numai la 392B (lei)", "numar", oblig=False)],
+        "liste": [],
+    },
     "d393": {
         "titlu": "D393 — Bilete pentru transportul rutier internațional de persoane",
         "pentru_cine": "transportatorul înregistrat în scopuri de TVA, pentru bilete internaționale cu plecare din România în perioada activă.",
@@ -293,35 +293,6 @@ SPECIALE = {
                      [_c("mscon_state", "Statul de consum (cod)"), _c("vat_rate_type", "Tipul cotei", "alegere",
                                                                       optiuni=(("0", "standard"), ("1", "redusă"))),
                       _c("vat_rate", "Cota (%)", "numar"), _c("taxable_amount", "Baza (EUR)", "numar")], singular="prestare")],
-    },
-    "d401": {
-        "titlu": "D401 — Imobile din România deținute de rezidenții altor state UE",
-        "pentru_cine": "organul fiscal local care raportează proprietățile din România ale rezidenților celorlalte state UE.",
-        "intrebare": "Firma este organ fiscal local?",
-        "motiv_nu": "declarantul nu este organ fiscal local",
-        "exclus_pfa": True,
-        "temei": "Ordinul comun 4031/2067/2015 modificat prin 1016/3824/2017",
-        "campuri": [_c("cif", "CIF", din="cui"), _c("den_primarie", "Denumirea organului fiscal local", din="nume"),
-                    _c("judet_primarie", "Cod județ", "numar"), _c("localitate_primarie", "Localitate"),
-                    _c("adresa_primarie", "Adresă", din="adresa")] + _DECLARANT_3,
-        "liste": [_l("detinatori", "Deținătorii rezidenți în alte state UE",
-                     [_c("den_detinator", "Nume"), _c("tip_detinator", "Tip (1 = persoană fizică)", "numar"),
-                      _c("stat_detinator", "Statul de rezidență (cod)"), _c("nationalitate", "Cetățenia (cod)"),
-                      _c("data_nasterii", "Data nașterii (ZZ.LL.AAAA)", "data"), _c("localitate_sr", "Localitatea rezidenței"),
-                      _c("strada_sr", "Strada"), _c("nr_sr", "Nr.")],
-                     subliste=[_l("proprietati", "Imobilele deținute",
-                                  [_c("tip_proprietate", "Tip (1 = clădire)", "numar"), _c("data_d", "Data dobândirii (ZZ.LL.AAAA)", "data"),
-                                   _c("act_nr_d", "Actul dobândirii"), _c("act_emitent_d", "Emitentul actului"),
-                                   _c("mod_d", "Modul dobândirii (cod)", "numar"),
-                                   _c("data_i", "Data înstrăinării (ZZ.LL.AAAA)", "data", oblig=False),
-                                   _c("act_nr_i", "Actul înstrăinării", oblig=False), _c("act_emitent_i", "Emitentul actului de înstrăinare", oblig=False),
-                                   _c("mod_i", "Modul înstrăinării (cod)", "numar", oblig=False), _c("judet_prop", "Cod județ"),
-                                   _c("localitate_prop", "Localitate"), _c("strada_prop", "Strada"), _c("nr_prop", "Nr."),
-                                   _c("suprafata_cladire", "Suprafața (mp)", "numar"), _c("destinatie_cladire", "Destinația (cod)"),
-                                   _c("val1", "Valoarea", "numar"), _c("moneda1", "Moneda"),
-                                   _c("tip_unic_coprop", "Proprietar unic = 1", "numar"), _c("cota_proprietar", "Cota (%)", "numar")],
-                                  singular="imobil")],
-                     singular="deținător")],
     },
     "d402": {
         "titlu": "D402 — Salarii și remunerații ale rezidenților altor state UE",
@@ -401,13 +372,11 @@ CODURI = tuple(SPECIALE)
 #: listă: generatorul refuză „cel puțin un …”); `cand` = lista se cere numai la valoarea dată a unui câmp (D407: persoanele, la tipDoc 2).
 #: Formularul (`declaratii.js::randeazaFormularSpecial`) ține «Generează» inactiv cât lipsește un rând, cu motivul în limba contabilului.
 LISTE_CERUTE = {
-    "d106": {"actionari": None},
     "d169": {"fiduciari": None, "constituitori": None, "beneficiari": None, "beneficiari_reali": None},
     "d169n": {"beneficiari": None},
     "d213": {"terenuri": None},
     "d395": {"trimiteri": None},
     "d397": {"operatori": None},
-    "d401": {"detinatori": None},
     "d402": {"beneficiari": None},
     "d403": {"polite": None},
     "d407": {"persoane": ("tip_doc", "2")},
@@ -460,10 +429,13 @@ def _zi_lucratoare(d):
 
 #: Perioadele în care formularul nu se datorează, dovedit de lege (fișele 06, 11, 14): (de la «AAAA-LL», până la «AAAA-LL», motivul). Aceeași
 #: listă o citește ecranul (`pentru_ecran`), deci selectorul și generarea spun același motiv.
+_SUSPENDAT_324 = "nu se datorează — depunerea a fost suspendată din 2017 până la 31.12.2026 (ultima dată prin OUG 115/2023, art. LXII)"
 PERIOADE_INACTIVE = {
     "d130": (("2016-01", "2100-12", "nu se datorează — obligația istorică nu este activă pentru anul ales (Legea 571/2003, abrogată prin "
                                      "Legea 227/2015, art. 502 alin. (1) pct. 1)"),),
-    "d393": (("2023-01", "2026-12", "nu se datorează — depunerea este suspendată până la 31.12.2026 (OUG 115/2023, art. LXII)"),),
+    # [17.5-Z25, AC1043] suspendarea se încheie la 31.12.2026, iar declarația anului 2026 are termen 25.02.2027: 2026 nu mai e «nu se datorează»
+    "d392": (("2016-01", "2025-12", _SUSPENDAT_324),),
+    "d393": (("2016-01", "2025-12", _SUSPENDAT_324),),
     "d399": (("2021-07", "2100-12", "nu se datorează — perioada selectată este ulterioară regimului MOSS; din 01.07.2021 se depune D398 "
                                      "(OSS/IOSS)"),),
 }
@@ -490,18 +462,13 @@ def termen(cod, an, luna=None, manual=None):
     m = manual or {}
     an = int(an)
     luna = int(luna or 12)
-    if cod in ("d119", "d395"):
+    if cod == "d395":
         d = _luna_urm(an, luna, 25)
     elif cod == "d397":
         a, l = (an + 1, 1) if luna == 12 else (an, luna + 1)
         d = _ultima_zi(a, l)
     elif cod == "d101g":
         d = _dt.date(an + 1, 6, 25)
-    elif cod == "d106":
-        dh = _data(m.get("data_hotarare"))
-        if not dh:
-            return None
-        d = _luna_urm(dh.year, dh.month, 25)
     elif cod == "d108":
         t = str(m.get("tip") or "anual")
         if t == "infiintare" and _data(m.get("datai")):
@@ -531,13 +498,14 @@ def termen(cod, an, luna=None, manual=None):
         d = dp + _dt.timedelta(days=60)
         return (d, "cererea se poate formula după %s (60 de zile de la primirea documentației, fără decizia organului competent)"
                 % _data_ro(d))
-    elif cod == "d393":
+    elif cod in ("d392", "d393"):
         d = _dt.date(an + 1, 2, 25)
+        if an == 2026:      # la 27.12.2026 niciun act publicat nu prelungea suspendarea; ANAF nu s-a pronunțat
+            d = _zi_lucratoare(d)
+            return (d, "termen de depunere %s; suspendarea depunerii se încheie la 31.12.2026. Verifică înainte dacă a fost prelungită" % _data_ro(d))
     elif cod == "d399":
         q = (luna - 1) // 3 + 1
         d = _ultima_zi(an, q * 3) + _dt.timedelta(days=20)
-    elif cod == "d401":
-        d = _dt.date(an + 1, 4, 10)
     elif cod in ("d402", "d403"):
         d = _ultima_zi(an + 1, 2)
     elif cod == "d407":
@@ -570,8 +538,6 @@ def pregateste_manual(cod, manual, an, luna):
                           for x in membri)))
         for k in [k for k in m if k.startswith("P") and str(m[k]).strip() == ""]:
             m.pop(k)
-    elif cod == "d106":
-        m.pop("data_hotarare", None)
     elif cod == "d120":
         rand = m.pop("accize", None)
         if isinstance(rand, list):
@@ -594,9 +560,6 @@ def pregateste_manual(cod, manual, an, luna):
     elif cod == "d399":
         for p in m.get("prestari") or []:
             p.setdefault("fix_est", m.get("moss_voes") or "RO")
-    elif cod == "d401":
-        m.setdefault("an", an)
-        m.setdefault("luna", 12)
     return m, prov
 
 

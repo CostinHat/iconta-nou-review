@@ -5258,6 +5258,62 @@
       "tip_forma": null,
       "acopera": []
     },
+    "oug_54_2026.html": {
+      "exista": true,
+      "tip_forma": "forma_la_data",
+      "acopera": [
+        {
+          "cota": "facilitate_salariu_minim",
+          "data_in": "2027-01-01",
+          "valoare": "200",
+          "nivel_sursa": "MO",
+          "temei": "OUG 54/2026 art.60"
+        },
+        {
+          "cota": "facilitate_salariu_minim",
+          "data_in": "2027-07-01",
+          "valoare": "100",
+          "nivel_sursa": "MO",
+          "temei": "OUG 54/2026 art.60"
+        },
+        {
+          "cota": "facilitate_salariu_minim",
+          "data_in": "2028-01-01",
+          "valoare": "0",
+          "nivel_sursa": "MO",
+          "temei": "OUG 54/2026 art.60"
+        },
+        {
+          "cota": "plafon_facilitate_salariu_minim",
+          "data_in": "2027-01-01",
+          "valoare": "4600",
+          "nivel_sursa": "MO",
+          "temei": "OUG 54/2026 art.60"
+        },
+        {
+          "cota": "plafon_facilitate_salariu_minim",
+          "data_in": "2027-07-01",
+          "valoare": "4800",
+          "nivel_sursa": "MO",
+          "temei": "OUG 54/2026 art.60"
+        }
+      ]
+    },
+    "oug_54_2026.html.sha256": {
+      "exista": true,
+      "tip_forma": null,
+      "acopera": []
+    },
+    "oug_54_2026.txt": {
+      "exista": true,
+      "tip_forma": "forma_la_data",
+      "acopera": []
+    },
+    "oug_54_2026.txt.sha256": {
+      "exista": true,
+      "tip_forma": null,
+      "acopera": []
+    },
     "oug_68_2025.html": {
       "exista": true,
       "tip_forma": null,

@@ -15,10 +15,10 @@ import { sesiune } from "../sesiune.js?v=6c87afbac5";
 // [lotul 11, 440] numele câmpurilor din refuzul serverului -> id-ul de pe ecran (`pre` + nume), pentru `arataRefuzul` (toate erorile deodată)
 const _campuriCu = (e, pre) => Object.fromEntries(((e && e.erori_campuri) || []).map((c) => [c.camp, pre + c.camp]));
 // [ajutor_contextual] mapare tip declaratie -> ID functionalitate pentru semnul "?" dinamic
-// [17.5-Z1, AC786] și declarațiile speciale, fiecare cu funcția ei (pasul 1 și titlul pasului 2): D101G F240, D106 F228, D108 F229, D119 F234, D120 F226,
-// D130 F231, D169 F241, D169N F235, D213 F236, D214 F237, D393 F218, D395 F219, D397 F220, D399 F243, D401 F238, D402 F239, D403 F244, D407 F245
-const _DECL_AJUTOR = { d101g:"F240", d106:"F228", d108:"F229", d119:"F234", d120:"F226", d130:"F231", d169:"F241", d169n:"F235", d213:"F236", d214:"F237",
-  d393:"F218", d395:"F219", d397:"F220", d399:"F243", d401:"F238", d402:"F239", d403:"F244", d407:"F245",
+// [17.5-Z1, AC786] și declarațiile speciale, fiecare cu funcția ei (pasul 1 și titlul pasului 2): D101G F240, D108 F229, D120 F226,
+// D130 F231, D169 F241, D169N F235, D213 F236, D214 F237, D392 F293, D393 F218, D395 F219, D397 F220, D399 F243, D402 F239, D403 F244, D407 F245
+const _DECL_AJUTOR = { d101g:"F240", d108:"F229", d120:"F226", d130:"F231", d169:"F241", d169n:"F235", d213:"F236", d214:"F237",
+  d392:"F293", d393:"F218", d395:"F219", d397:"F220", d399:"F243", d402:"F239", d403:"F244", d407:"F245",
   d100:"F026", d101:"F027", d112:"F028", d205:"F029", d300:"F031",
   d301:"F032", d390:"F033", d394:"F034", d406:["F035", "F036", "F037"], d710:"F192", d311:"F207", d307:"F217", d107:"F211", d177:"F210", d207:"F209", d212:["F030", "F246"], d230:"F208", d204:"F223", d216:"F225", d208:"F224", d603:"F233", d104:"F212", d114:"F230", d110:"F216", d398:"F242", d318:"F232" };
 
@@ -402,7 +402,7 @@ async function declaratiiExistente(zona, tenantId) {
 // trimestrul trecut, anul trecut) — perioada în curs nu e scadentă. {an, luna}: la trimestru, luna de sfârșit.
 // [17.5-A4, AC725] declarațiile anuale ale unui exercițiu (nu ale unui eveniment, ca la server `declaratii_api.ANUALE_EVENIMENT`): anul propus
 // nu e dinaintea înființării; firma înființată în anul curent primește anul curent, iar fără niciun an eligibil propunerea e goală (an: null)
-const ANUALE_EVENIMENT = new Set(["d106", "d108", "d169", "d169n", "d213", "d214"]);
+const ANUALE_EVENIMENT = new Set(["d108", "d169", "d169n", "d213", "d214"]);
 function _primulExercitiu(tip) {
   if (ANUALE_EVENIMENT.has(tip) || S.periodicitate[tip] !== "anual" || !S.dataInfiintare) return null;
   return parseInt(String(S.dataInfiintare).slice(0, 4), 10) || null;
@@ -1119,7 +1119,7 @@ function legaturiFacturi(zona, nav, tenantId, documente) {
   zona.appendChild(lista);
   lista.querySelectorAll("[data-factura]").forEach((b) => b.addEventListener("click", async () => {
     const d = documente[parseInt(b.dataset.factura, 10)];
-    const { deschideFactura } = await import("./facturi_ecran.js?v=0e2503a6dc");
+    const { deschideFactura } = await import("./facturi_ecran.js?v=2ae9e8b602");
     deschideFactura(nav, tenantId, d.factura_id);
   }));
 }

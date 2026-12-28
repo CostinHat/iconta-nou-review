@@ -79,6 +79,14 @@ def document(tip, ref):
         c["doc"] = (str(tip), str(ref))
 
 
+def actiune(cabinet_id, descriere):
+    """[17.5-Z25, AC1049] Acțiunea administratorului platformei asupra unui cabinet: evenimentul cererii poartă cabinetul și descrierea date aici,
+    când ruta nu le spune (`/admin/facturare/{fid}/…`). No-op în afara unei cereri (jobul zilnic)."""
+    c = _cerere.get()
+    if c is not None:
+        c["cabinet"], c["descriere"] = cabinet_id, descriere
+
+
 def sablon(scope):
     """(metoda, șablonul rutei) din scope-ul cererii (FastAPI pune ruta potrivită în `scope["route"]`)."""
     r = scope.get("route") if scope else None
@@ -237,8 +245,9 @@ def la_commit(conn):
                 cabinet = int(params["firm_id"])
             except (TypeError, ValueError):
                 pass
+        descriere = c.get("descriere") or descriere
         inregistreaza(cur, felul="%s %s" % (metoda, cale), descriere=descriere,
-                      clasa="A" if cale.startswith(("/auth/", "/asistenti", "/admin/cabinete", "/securitate/", "/anaf/oauth")) else "D",
+                      clasa="A" if cale.startswith(("/auth/", "/asistenti", "/admin/cabinete", "/admin/facturare", "/securitate/", "/anaf/oauth")) else "D",
                       uid=c["uid"], rol=c.get("rol"), cabinet_id=cabinet, tenant_id=_tenant_din(params), document_tip=tip, document_ref=ref)
     c["scris"] = True
 
@@ -270,8 +279,9 @@ def dupa_raspuns(ctx, scope, status):
 PE_PAGINA = 50
 
 _SELECT = """SELECT j.id, j.moment, j.autor, j.cod_operator, j.rol, j.cabinet_id, j.firma_id AS tenant_id, t.nume AS firma, j.nivel, j.clasa, j.felul,
-       j.document_tip, j.document_ref, j.descriere, n.nume AS nume_operator
+       j.document_tip, j.document_ref, j.descriere, n.nume AS nume_operator, c.nume AS cabinet
   FROM public.jurnal_actiuni j
+  LEFT JOIN public.accounting_firms c ON c.id = j.cabinet_id
   LEFT JOIN public.tenants t ON t.id = j.firma_id
   LEFT JOIN public.operator_nume n ON n.cod = j.cod_operator AND j.moment >= n.valabil_de_la
                                   AND (n.valabil_pana_la IS NULL OR j.moment < n.valabil_pana_la)"""
@@ -323,7 +333,7 @@ def lista(cur, perimetru, f, dupa=None, limita=PE_PAGINA):
     _texte_afisate(cur, randuri[:limita])
     for r in randuri[:limita]:
         out.append({"id": r["id"], "moment": r["moment"].isoformat(), "autor": r["autor"], "operator": cod_afisat(r["cod_operator"]),
-                    "nume_operator": r["nume_operator"], "rol": r["rol"], "firma": r["firma"], "tenant_id": r["tenant_id"],
+                    "nume_operator": r["nume_operator"], "rol": r["rol"], "cabinet": r["cabinet"], "firma": r["firma"], "tenant_id": r["tenant_id"],
                     "nivel": r["nivel"], "clasa": r["clasa"], "felul": r["felul"], "document_tip": r["document_tip"],
                     "document_ref": r["document_ref"], "descriere": r["descriere"]})
     return {"randuri": out, "total": total, "pe_clasa": pe_clasa, "urmatorul": urm}

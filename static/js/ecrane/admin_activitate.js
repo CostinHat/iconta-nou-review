@@ -1,6 +1,9 @@
 // admin_activitate.js — Admin iConta: activitate + business cabinete (doar superadmin).
 // Sumar + lista cu firme/utilizatori/recomandari/actiuni, suspenda/reactiveaza, „Fișa” -> fereastra cabinetului.
-import { api, semnAjutor, dataRo, confirmaCaseta, esc, cate, arataMesaj, arataRefuzul } from "../api.js?v=4380f82fc7";  /* audit_cab_lot2_v1 + esc_nc27 */
+import { api, atributeInactiv, semnAjutor, dataRo, confirmaCaseta, esc, cate, arataMesaj, arataRefuzul, bani, cantitate } from "../api.js?v=4380f82fc7";  /* audit_cab_lot2_v1 + esc_nc27 */
+import { tabelDS } from "../ds_piese.js?v=4a0c9a5450";
+import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=41b3d89f95";
+import { ecranGratuitate } from "./admin_facturare.js?v=c42af7246d";
 
 // [lotul 13, deficiența 645 — anexa comenzii 13.1, decizia Costin + arhitect 24.10.2026, verbatim: „motiv obligatoriu din listă fixă —
 // neplată, la cererea cabinetului, încălcarea termenilor, acces suspect / securitate, la cererea unei autorități — plus notă internă
@@ -17,6 +20,13 @@ export const MOTIVE_SUSPENDARE = [
 
 // confirmarea suspendării, arătată de lista redesenată după închiderea ferestrei de suspendare (`nav.inapoi` o redesenează)
 let _mesajUrmator = null;
+
+// [17.5-Z25, AC1034 pct.4] filtrele listei; «nou» și «fără activitate» se socotesc pe 30 de zile
+const _zile = (v) => (v ? (Date.now() - new Date(v).getTime()) / 86400000 : Infinity);
+let _filtru = "toate";
+const FILTRE = [["toate", "Toate", () => true], ["nou", "Noi", (c) => _zile(c.creat_la) <= 30], ["activ", "Active", (c) => c.activ && _zile(c.ultima_activitate) <= 30],
+  ["inactiv", "Fără activitate", (c) => c.activ && _zile(c.ultima_activitate) > 30], ["restant", "Restante", (c) => c.restante > 0], ["gratuit", "Gratuite", (c) => c.gratuit],
+  ["suspendat", "Suspendate", (c) => !c.activ], ["test", "De test", (c) => c.de_test]];
 
 export async function randeazaAdminActivitate(corp, nav) {
   const f = corp.closest(".fereastra");
@@ -81,23 +91,36 @@ async function randeaza(corp, nav, mesajOk) {
   corp.innerHTML = `
     <h2 class="pf-titlu">Activitate cabinete ${semnAjutor("F109")}</h2>
     <div class="rezumat-fix">
+      <div class="fa-actiuni"><button class="buton-secundar" id="ac-anaf" data-fara-actiune="deschide starea ANAF a cabinetelor">Starea ANAF</button></div>
+      <div class="rap-tabs" role="group" aria-label="Filtru">${FILTRE.map(([k, t, fn]) => `<button type="button" class="rap-tab" aria-pressed="false" data-filtru="${k}" data-fara-actiune="filtru al listei">${t} <b>${cabinete.filter(fn).length}</b></button>`).join("")}</div>
       <label class="camp" style="max-width:340px;margin-bottom:10px"><span class="camp-eticheta">Caută cabinet</span><input type="text" id="ac-cauta" class="camp-input" placeholder="nume cabinet"></label>
       <div id="ac-mesaj"></div>
     </div>
     <div class="pf-lista zebra-lista" id="ac-lista" data-zona-derulare>${randuri}</div>
+    <p class="stare-goala" id="ac-gol" hidden>Niciun cabinet la acest filtru.</p>
   `;
   if (mesajOk) arataMesaj(corp.querySelector("#ac-mesaj"), mesajOk, "ok");
 
-  corp.querySelector("#ac-cauta").addEventListener("input", (e) => {  // [ac_cauta] filtrare live
-    const q = e.target.value.trim().toLowerCase();
+  // [ac_cauta] căutarea și filtrul ales se combină; filtrul rămâne la revenirea din fișă
+  const filtreaza = () => {
+    const q = corp.querySelector("#ac-cauta").value.trim().toLowerCase(), fn = FILTRE.find((f) => f[0] === _filtru)[2];
+    let n = 0;
     corp.querySelectorAll("#ac-lista .pf-frand").forEach((rand, i) => {
-      rand.style.display = !q || (cabinete[i].nume || "").toLowerCase().includes(q) ? "" : "none";
+      const da = fn(cabinete[i]) && (!q || (cabinete[i].nume || "").toLowerCase().includes(q));
+      rand.style.display = da ? "" : "none";
+      if (da) { rand.dataset.zebra = String(n % 2); n += 1; }
     });
-  });
+    corp.querySelectorAll("[data-filtru]").forEach((b) => { const da = b.dataset.filtru === _filtru; b.classList.toggle("rap-tab-activ", da); b.setAttribute("aria-pressed", String(da)); });
+    corp.querySelector("#ac-gol").hidden = n > 0;
+  };
+  corp.querySelector("#ac-cauta").addEventListener("input", filtreaza);
+  corp.querySelectorAll("[data-filtru]").forEach((b) => b.addEventListener("click", () => { _filtru = b.dataset.filtru; filtreaza(); }));
+  corp.querySelector("#ac-anaf").addEventListener("click", () => nav.deschide("Starea ANAF", ecranAnaf, { lat: "larg" }));
+  filtreaza();
   // [lotul 13, 673] fișa cabinetului e o acțiune din fereastră: fereastră nouă, nu un bloc desfăcut sub listă
   corp.querySelectorAll("#ac-lista [data-fisa]").forEach((b) => b.addEventListener("click", () => {
     const c = cabinete[Number(b.dataset.fisa)];
-    nav.deschide(`Fișa cabinetului ${c.nume || ""}`, (corpF) => deschideFisa(corpF, c), { lat: "larg" });
+    nav.deschide(`Fișa cabinetului ${c.nume || ""}`, (corpF) => deschideFisa(corpF, nav, c), { lat: "larg" });
   }));
 
   // [715.1, comanda 14.3] marcajul „cabinet de test”: excepția alertei de acces urmează marcajul, nu numele cabinetului
@@ -186,29 +209,6 @@ function formularSuspendare(corp, c, dupa) {
   });
 }
 
-function actiuneRo(a) {  // [aa_ro] jurnalul pe romaneste; necunoscutele raman brute
-  a = a || "";
-  if (a === "login") return "Autentificare";
-  const REGULI = [
-    ["control-fiscal", "A deschis Control fiscal"], ["eu/competente", "A deschis competențele"],
-    ["eu/cabinet", "A deschis cabinetul"], ["recomanda", "A deschis Recomandă"],
-    ["asistenti/echipa", "A deschis echipa"], ["facturi", "A lucrat în Facturi"],
-    ["declaratii", "A lucrat în Declarații"], ["salariati", "A lucrat în Salariați"],
-    ["migrare", "A lucrat în Migrare"], ["stocuri", "A lucrat în Stocuri"],
-    ["banca", "A lucrat în Bancă"], ["portal", "A folosit portalul"],
-    ["raportari", "A folosit Suport"], ["termene", "A deschis Termene"],
-    ["anunturi", "A citit anunțurile"], ["notificari", "A citit notificările"],
-    ["educatie", "A deschis Educație pe tipare"], ["patru-ochi", "A deschis patru-ochi"],
-    ["asistenti", "A deschis echipa"], ["coada", "A lucrat în coada de validare"],
-    ["plan-conturi", "A deschis planul de conturi"], ["firma-profil", "A deschis profilul firmei"],
-    ["capacitate", "A deschis Capacitate"], ["permisiuni", "A deschis permisiunile"],
-    ["consolidare", "A deschis Consolidare"],
-    ["tenants", "A deschis o firmă"], ["recomanda", "A deschis Recomandă"],
-  ];
-  for (const [k, t] of REGULI) if (a.includes(k)) return t;
-  return a;
-}
-
 // [645] jurnalul suspendărilor: cine, când, motivul, nota internă (o vede numai Admin iConta), reactivarea
 function htmlSuspendari(lst) {
   if (!lst.length) return "";
@@ -220,50 +220,156 @@ function htmlSuspendari(lst) {
     <tbody>${lst.map(rand).join("")}</tbody></table>`;
 }
 
-async function deschideFisa(corp, cabinet) {
-  corp.innerHTML = `<p class="ecran-nota">Se încarcă istoricul...</p>`;
-  let activitate = [], suspendari = [];
+// [17.5-Z25, AC1034] fișa cabinetului: tot ce ține de administrarea lui, nimic contabil al firmelor. Utilizatorii apar numai cu codul.
+const _data = (v) => (v && /^\d{4}-\d\d-\d\dT/.test(v) ? dataRo(v, "cu_ora") : v && /^\d{4}-\d\d-\d\d$/.test(v) ? dataRo(v) : esc(v || "—"));
+const _rand = (e, v) => `<tr><td>${esc(e)}</td><td>${v}</td></tr>`;
+const _sectiune = (titlu, html) => `<h3 class="pf-subtitlu" style="margin-top:14px">${titlu}</h3>${html}`;
+
+async function deschideFisa(corp, nav, cabinet, mesajOk) {
+  corp.innerHTML = `<p class="ecran-nota">Se încarcă fișa...</p>`;
+  let d, suspendari;
   try {
-    const r = await api.get(`/admin/activitate/cabinet/${cabinet.id}`);
-    activitate = (r && r.activitate) || [];
-    suspendari = (r && r.suspendari) || [];
+    const [f, a] = await Promise.all([api.get(`/admin/cabinete/${cabinet.id}/fisa`), api.get(`/admin/activitate/cabinet/${cabinet.id}`)]);
+    d = f; suspendari = (a && a.suspendari) || [];
   } catch (e) {
-    // [17.5-Z4, AC612] motivul serverului, escapat
-    corp.innerHTML = `<div class="ecran-nota">Nu s-a putut încărca istoricul cabinetului${e && e.mesaj ? ": " + esc(e.mesaj) : "."} Reîncearcă.</div>`;
+    corp.innerHTML = `<div class="ecran-nota">Fișa nu s-a putut încărca${e && e.mesaj ? ": " + esc(e.mesaj) : "."} Reîncearcă.</div>`;
     return;
   }
-  // [aa_grupe] DS cap.2: nimic vizibil decat la selectie - jurnal grupat pe categorii, butoane toggle
-  const grupe = {};
-  activitate.forEach((a) => {
-    const t = actiuneRo(a.actiune);
-    (grupe[t] = grupe[t] || []).push(a);
-  });
-  const butoane = Object.keys(grupe).map((t, i) =>
-    `<button class="buton-secundar buton-mic" data-grup="${i}">${esc(t)} (${grupe[t].length})</button>`).join(" ");
-  const c = cabinet;  // [aa_rezumat] cifrele cabinetului, vizibile in capul detaliului
+  const c = d.cabinet, f = d.folosire, ab = d.abonament, an = d.anaf, ai = d.ai;
+  const inreg = d.inregistrare.campuri.map((x) => `<tr><td>${esc(x.eticheta)}</td><td>${esc(x.atunci)}</td><td>${x.acum ? esc(x.acum) : "neschimbat"}</td></tr>`).join("");
+  const spv = { neconectat: "neconectat", deconectat: "deconectat — cabinetul trebuie să se reconecteze", conectat: "conectat" }[an.stare];
   corp.innerHTML = `
-    <div class="rezumat-fix" id="ac-detaliu">
-      <div class="pf-frand-nume" style="margin-bottom:4px">${esc(c.nume || "")}</div>
-      <div class="pf-frand-sub" style="margin-bottom:10px">${cifreCabinet(c)}</div>
+    <div class="rezumat-fix"><h2 class="pf-titlu">Fișa cabinetului</h2>
+    <p class="pf-frand-sub"><b>${esc(c.nume || "")}</b> · ${c.activ ? "activ" : "suspendat"}${c.de_test ? " · de test" : ""} · creat ${_data(c.creat_la)}</p>
+    <div class="fa-actiuni">
+      <button class="buton-secundar" id="fc-jurnal" data-fara-actiune="deschide jurnalul cabinetului">Jurnal</button>
+      <button class="buton-secundar" id="fc-gratuitate" data-fara-actiune="deschide gratuitatea și tariful">Gratuitate și tarif</button>
+      <button class="buton-secundar" id="fc-note" data-fara-actiune="deschide notele interne">Note interne (${d.note.length})</button>
+      <button class="buton-secundar" id="fc-anunt" data-fara-actiune="deschide formularul anunțului"${c.activ ? "" : atributeInactiv("Cabinetul este suspendat: nu intră în aplicație.")}>Anunț</button>
+      <button class="buton-secundar" id="fc-suport" data-fara-actiune="deschide vederea de suport"${c.activ ? "" : atributeInactiv("Cabinetul este suspendat: nu poate da acordul.")}>Vedere de suport</button>
     </div>
+    <div id="fc-mesaj"></div></div>
+    <div data-zona-derulare id="fc-sectiuni">
+    ${_sectiune("Folosire", `<table class="fd-tabel ac-fisa"><tbody>
+      ${_rand("Firme active", String(f.firme_active))}${_rand("Firme inactive", String(f.firme_inactive))}
+      ${_rand("Ultima activitate", _data(f.ultima_activitate))}${_rand("Ultima intrare în cont", _data(f.ultima_intrare))}
+      ${_rand("Documente citite de AI, luna aceasta", String(f.documente_ai))}
+      ${_rand("Venit AI, luna aceasta", bani(ai.venit_lei) + " lei")}
+      ${_rand("Cost AI, luna aceasta", cantitate(Number(ai.cost_usd)) + " USD" + (ai.necunoscute ? ` (${cate(ai.necunoscute, "apel", "apeluri")} fără cost cunoscut)` : ""))}</tbody></table>`)}
+    ${_sectiune("Abonament", `<table class="fd-tabel ac-fisa"><tbody>
+      ${_rand("Factura lunii viitoare, la starea de azi", ab.se_factureaza ? bani(ab.urmatoarea) + " lei" : "nu se facturează")}
+      ${_rand("Gratuitate", ab.gratuit ? (ab.gratuit.pana_la ? "până la " + dataRo(ab.gratuit.pana_la) : "fără termen") : "nu")}
+      ${_rand("Restanțe", ab.restante ? `${cate(ab.restante, "factură", "facturi")}, ${bani(ab.rest_lei)} lei` : "niciuna")}</tbody></table>`)}
+    ${_sectiune("ANAF", `<table class="fd-tabel ac-fisa"><tbody>
+      ${_rand("SPV", spv + (an.expira ? `, până la ${_data(an.expira)}` : ""))}
+      ${_rand("Firme cu drept în SPV", String(an.cu_drept))}${_rand("Firme fără drept în SPV", String(an.fara_drept))}
+      ${_rand("Ultima citire reușită", _data(an.ultima))}
+      ${_rand("e-Factura, ultimele 30 de zile", `${cate(an.efactura.trimise, "trimisă", "trimise")} · ${cate(an.efactura.respinse, "respinsă", "respinse")} · ${an.efactura.erori} cu eroare`)}</tbody></table>`)}
+    ${_sectiune("Utilizatori", d.utilizatori.length ? `<table class="fd-tabel ac-fisa"><thead><tr><th>Utilizator</th><th>Ultima intrare</th><th>Acces</th></tr></thead><tbody>
+      ${d.utilizatori.map((u, i) => `<tr><td>${esc(u.cod)} · ${esc(u.rol)}</td><td>${_data(u.intrat)}</td>
+        <td><button class="buton-secundar buton-mic" data-reset="${i}" data-actiune="POST /admin/cabinete/{firm_id}/utilizatori/{uid}/resetare">Resetează</button></td></tr>`).join("")}</tbody></table>`
+      : `<div class="stare-goala">Cabinetul nu are utilizatori activi.</div>`) + (d.dezactivati ? `<p class="tip-desc">și ${cate(d.dezactivati, "cont dezactivat", "conturi dezactivate")}</p>` : "")}
+    ${_sectiune("Date de înregistrare", `<table class="fd-tabel ac-fisa"><thead><tr><th>Câmp</th><th>La înscriere</th><th>Acum</th></tr></thead><tbody>${inreg}</tbody></table>
+      <table class="fd-tabel ac-fisa" style="margin-top:8px"><tbody>${d.inregistrare.fapte.map((x) => _rand(x.eticheta, _data(x.valoare))).join("")}</tbody></table>`)}
+    ${_sectiune("Sesizări", d.sesizari.length ? `<table class="fd-tabel ac-fisa"><thead><tr><th>Data</th><th>Subiect</th><th>Stare</th></tr></thead><tbody>
+      ${d.sesizari.map((s) => `<tr><td>${_data(s.creat_la)}</td><td>${esc(s.subiect || "—")}</td><td>${esc(s.stare || "—")}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="stare-goala">Cabinetul nu a trimis nicio sesizare.</div>`)}
     ${htmlSuspendari(suspendari)}
-    ${activitate.length ? `<h3 class="pf-subtitlu" style="margin-top:14px">Activitate</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${butoane}</div><div id="aa-evenimente"></div>`
-      : `<div class="stare-goala">Niciun eveniment înregistrat încă. Apar aici pe măsură ce cabinetul lucrează.</div>`}`;
-  const chei = Object.keys(grupe);
-  let deschis = null;
-  corp.querySelectorAll("[data-grup]").forEach((b) => b.addEventListener("click", () => {
-    const i = Number(b.dataset.grup);
-    const ev = corp.querySelector("#aa-evenimente");
-    corp.querySelectorAll("[data-grup]").forEach((x) => x.classList.remove("buton-activ"));  // DS cap.1: fratii se inchid
-    if (deschis === i) { deschis = null; ev.innerHTML = ""; return; }
-    deschis = i; b.classList.add("buton-activ");
-    ev.innerHTML = `<div class="sol-fir" style="margin-top:10px">${grupe[chei[i]].map((a) => `
-      <div class="sol-rand sol-cabinet">
-        <div class="sol-meta">${esc(a.nume || "")} ${esc(a.prenume || "")} · ${dataRo(a.created_at, "cu_ora")}</div>
-      </div>`).join("")}</div>`;
+    </div>`;
+  const msg = corp.querySelector("#fc-mesaj");
+  if (mesajOk) arataMesaj(msg, mesajOk, "ok");
+    corp.querySelector("#fc-jurnal").addEventListener("click", () =>
+    nav.deschide(`Jurnalul cabinetului ${c.nume || ""}`, (x) => randeazaJurnalActiuni(x, nav, { nivel: "cabinet", cabinetId: c.id }), { lat: "larg" }));
+  corp.querySelector("#fc-gratuitate").addEventListener("click", () =>
+    nav.deschide(`Gratuitate și tarif: ${c.nume || ""}`, (x) => ecranGratuitate(x, nav, { id: c.id, nume: c.nume }), { lat: "larg" }));
+  if (c.activ) {
+    corp.querySelector("#fc-anunt").addEventListener("click", () => nav.deschide(`Anunț: ${c.nume || ""}`, (x) => ecranAnunt(x, c)));
+    corp.querySelector("#fc-suport").addEventListener("click", () => nav.deschide(`Vedere de suport: ${c.nume || ""}`, (x) => ecranSuportAdmin(x, c)));
+  }
+  corp.querySelectorAll("[data-reset]").forEach((b) => b.addEventListener("click", () => {
+    const u = d.utilizatori[Number(b.dataset.reset)];
+    confirmaCaseta(b.parentElement, `Trimiți utilizatorului ${esc(u.cod)} linkul pentru o parolă nouă? Pleacă pe emailul lui și e valabil 60 de minute.`, async () => {
+      try { await api.post(`/admin/cabinete/${c.id}/utilizatori/${u.id}/resetare`, {}); arataMesaj(msg, `Linkul a fost cerut pentru ${u.cod}.`, "ok"); }
+      catch (e) { arataMesaj(msg, (e && e.mesaj) || "Linkul nu s-a putut trimite.", "eroare"); }
+    }, { textOk: "Trimite linkul" });
   }));
+  corp.querySelector("#fc-note").addEventListener("click", () => nav.deschide(`Note interne: ${c.nume || ""}`, (x) => ecranNote(x, c)));
 }
 
-// audit_cab_lot1_v1
+// [pct.3] anunțul către un singur cabinet: același drum și aceeași listă de trimiteri ca în Admin › Anunțuri
+function ecranAnunt(corp, c) {
+  corp.innerHTML = `<div data-formular><h2 class="pf-titlu">Anunț</h2><p class="pf-intro">Îl vede numai ${esc(c.nume || "")}, la următoarea intrare în aplicație.</p>
+    <div class="camp"><label for="fa-anunt" class="camp-eticheta">Mesaj<span class="oblig">*</span></label><textarea class="camp-input" id="fa-anunt" rows="5" style="resize:vertical"></textarea></div>
+    <div class="bara-fixa"><button class="buton-primar" id="fa-anunt-ok" data-actiune-principala data-actiune="POST /admin/anunturi">Trimite anunțul</button><div id="fa-anunt-msg"></div></div></div>`;
+  const camp = corp.querySelector("#fa-anunt"), msg = corp.querySelector("#fa-anunt-msg");
+  corp.querySelector("#fa-anunt-ok").addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    try { await api.post("/admin/anunturi", { mesaj: camp.value.trim(), segment: "cabinete", cabinet_ids: [c.id] }); camp.value = ""; arataMesaj(msg, "Anunțul este trimis.", "ok"); }
+    catch (er) { arataRefuzul(corp, er, msg, { campuri: { mesaj: "fa-anunt" } }); } finally { b.disabled = false; }
+  });
+}
 
-// audit_cab_lot2_v1
+// [pct.6] vederea de suport: cerere cu motiv → acordul șefului (24 de ore) → filă separată, numai în citire
+async function ecranSuportAdmin(corp, c, mesajOk) {
+  let s;
+  try { s = (await api.get(`/admin/cabinete/${c.id}/fisa`)).suport; }
+  catch (e) { corp.innerHTML = `<p class="ecran-nota">${esc((e && e.mesaj) || "Starea nu s-a putut citi.")}</p>`; return; }
+  const text = !s ? "Vezi aplicația cabinetului așa cum o vede șeful lui, fără să poți modifica nimic. Șeful primește cererea și își dă acordul pentru 24 de ore."
+    : s.stare === "asteapta" ? `Cererea din ${dataRo(s.cerut_la, "cu_ora")} așteaptă acordul cabinetului.` : `Acordul este dat până la ${dataRo(s.expira_la, "cu_ora")}.`;
+  corp.innerHTML = `<div data-formular><h2 class="pf-titlu">Vedere de suport</h2><p class="pf-intro">${text}</p>${s ? `<p>Motivul: ${esc(s.motiv)}</p>`
+    : `<div class="camp"><label for="su-motiv" class="camp-eticheta">Motivul, îl vede cabinetul<span class="oblig">*</span></label><textarea class="camp-input" id="su-motiv" rows="3" maxlength="300" style="resize:vertical"></textarea></div>`}
+    <div class="fa-actiuni">${!s ? `<button class="buton-primar" id="su-cere" data-actiune="POST /admin/cabinete/{firm_id}/suport">Cere acordul</button>`
+    : `<button class="buton-primar" id="su-deschide" data-actiune="POST /admin/cabinete/{firm_id}/suport/deschide"${s.stare === "aprobat" ? "" : atributeInactiv("Așteaptă acordul cabinetului.")}>Deschide vederea</button>
+       <button class="buton-secundar" id="su-inchide" data-actiune="POST /admin/cabinete/{firm_id}/suport/inchide">${s.stare === "aprobat" ? "Închide accesul" : "Retrage cererea"}</button>`}</div><div id="su-amsg"></div></div>`;
+  const msg = corp.querySelector("#su-amsg");
+  if (mesajOk) arataMesaj(msg, mesajOk, "ok");
+  const leaga = (id, fn) => { const b = corp.querySelector(id); if (b) b.addEventListener("click", async () => { b.disabled = true; try { await fn(); } catch (e) { arataRefuzul(corp, e, msg, { campuri: { motiv: "su-motiv" } }); } finally { b.disabled = false; } }); };
+  leaga("#su-cere", async () => { await api.post(`/admin/cabinete/${c.id}/suport`, { motiv: corp.querySelector("#su-motiv").value.trim() }); await ecranSuportAdmin(corp, c, "Cererea a plecat la șeful de cabinet."); });
+  leaga("#su-inchide", async () => { await api.post(`/admin/cabinete/${c.id}/suport/inchide`, {}); await ecranSuportAdmin(corp, c, "Accesul este închis."); });
+  leaga("#su-deschide", async () => {
+    const r = await api.post(`/admin/cabinete/${c.id}/suport/deschide`, {});
+    window.open(`/#${new URLSearchParams({ acces: r.token, u: JSON.stringify(r.user) }).toString()}`, "_blank");
+    arataMesaj(msg, "Vederea s-a deschis într-o filă nouă. Se închide singură după o oră.", "ok");
+  });
+}
+
+// [pct.5] starea ANAF a tuturor cabinetelor; e-Factura pe ultimele 30 de zile
+const FILTRE_ANAF = [["toate", "Toate", () => true], ["conectat", "SPV activ", (c) => c.stare === "conectat"], ["fara", "Fără SPV", (c) => c.stare !== "conectat"],
+  ["respinse", "Cu respingeri", (c) => c.efactura.respinse > 0], ["erori", "Cu erori", (c) => c.erori > 0 || c.efactura.erori > 0]];
+async function ecranAnaf(corp) {
+  corp.innerHTML = `<p class="ecran-nota">Se încarcă...</p>`;
+  let d;
+  try { d = (await api.get("/admin/anaf")).cabinete; }
+  catch (e) { corp.innerHTML = `<p class="ecran-nota">${esc((e && e.mesaj) || "Starea ANAF nu s-a putut citi.")}</p>`; return; }
+  let ales = "toate";
+  corp.innerHTML = `<h2 class="pf-titlu">Starea ANAF</h2><p class="pf-intro">Conectarea SPV a cabinetelor și facturile trimise prin e-Factura în ultimele 30 de zile.</p>
+    <div class="rap-tabs" role="group" aria-label="Filtru">${FILTRE_ANAF.map(([k, t, fn]) => `<button type="button" class="rap-tab" data-fanaf="${k}" data-fara-actiune="filtru al listei">${t} <b>${d.filter(fn).length}</b></button>`).join("")}</div><div id="aa-lista"></div>`;
+  const efactura = (c) => [c.efactura.trimise ? cate(c.efactura.trimise, "trimisă", "trimise") : "nimic trimis", c.efactura.respinse && cate(c.efactura.respinse, "respinsă", "respinse"), c.efactura.erori && `${c.efactura.erori} cu eroare`,
+    c.erori && `${cate(c.erori, "firmă", "firme")} cu eroare SPV`, c.fara_drept && `${cate(c.fara_drept, "firmă", "firme")} fără drept SPV`].filter(Boolean).join(", ");
+  const TON = { conectat: "ok", deconectat: "eroare", neconectat: "info" };
+  const deseneaza = () => {
+    corp.querySelectorAll("[data-fanaf]").forEach((b) => { const da = b.dataset.fanaf === ales; b.classList.toggle("rap-tab-activ", da); b.setAttribute("aria-pressed", String(da)); });
+    tabelDS(corp.querySelector("#aa-lista"), { gol: "Niciun cabinet la acest filtru.",
+      coloane: [{ cheie: "cabinet", titlu: "Cabinet" }, { cheie: "stare", titlu: "SPV", tip: "stare" }, { cheie: "ef", titlu: "e-Factura" }],
+      randuri: d.filter(FILTRE_ANAF.find((f) => f[0] === ales)[2]).map((c) => ({ stare: { text: { conectat: "activ", deconectat: "oprit", neconectat: "nu" }[c.stare], ton: TON[c.stare] }, celule: { cabinet: c.cabinet, ef: efactura(c) } })) });
+  };
+  corp.querySelectorAll("[data-fanaf]").forEach((b) => b.addEventListener("click", () => { ales = b.dataset.fanaf; deseneaza(); }));
+  deseneaza();
+}
+
+// notele interne despre cabinet: le vede numai administratorul platformei
+async function ecranNote(corp, c, mesajOk) {
+  let note;
+  try { note = (await api.get(`/admin/cabinete/${c.id}/fisa`)).note; }
+  catch (e) { corp.innerHTML = `<p class="ecran-nota">${esc((e && e.mesaj) || "Notele nu s-au putut citi.")}</p>`; return; }
+  corp.innerHTML = `<div data-formular><h2 class="pf-titlu">Note interne</h2><p class="pf-intro">Cabinetul nu le vede.</p>
+    <div class="camp"><label for="fc-nota" class="camp-eticheta">Notă nouă<span class="oblig">*</span></label><textarea class="camp-input" id="fc-nota" rows="3" maxlength="1000" style="resize:vertical"></textarea></div>
+    <div class="bara-fixa"><button class="buton-primar" id="fc-nota-ok" data-actiune-principala data-actiune="POST /admin/cabinete/{firm_id}/note">Salvează nota</button><div id="fc-nota-msg"></div></div></div>
+    ${note.length ? note.map((n) => `<div class="sol-rand sol-cabinet"><div class="sol-meta">${_data(n.scrisa_la)}</div><div>${esc(n.text)}</div></div>`).join("") : `<div class="stare-goala">Nu ai scris încă nicio notă despre acest cabinet.</div>`}`;
+  const msg = corp.querySelector("#fc-nota-msg");
+  if (mesajOk) arataMesaj(msg, mesajOk, "ok");
+  corp.querySelector("#fc-nota-ok").addEventListener("click", async () => {
+    try { await api.post(`/admin/cabinete/${c.id}/note`, { nota: corp.querySelector("#fc-nota").value.trim() }); await ecranNote(corp, c, "Nota e salvată."); }
+    catch (e) { arataRefuzul(corp, e, msg, { campuri: { nota: "fc-nota" } }); }
+  });
+}

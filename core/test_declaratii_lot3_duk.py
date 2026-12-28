@@ -1,32 +1,17 @@
 # -*- coding: utf-8 -*-
 """Lot 3 de declaratii noi (6): proba DUK pe fiecare, cu validatorul OFICIAL ANAF.
 
-D106 (informativa dividende, root declaratie106, OPANAF 1292/2014), D108 (impozit reprezentanta, root D108,
+D108 (impozit reprezentanta, root D108,
 Cod fiscal Titlul VI), D130 (decont titei, root declaratie130, OPANAF 1950/2012), D318 (rambursare TVA alt
 stat UE, root D318, art.302 CF/Directiva 2008/9), D603 (exceptare CASS, root d603, art.154 CF), D114 (CAM,
-root D114, CF Titlul V). Structura din validator (arbitru); generatoare manuale. D106 trage header-ul din
-firma_profil -> conn mock in test.
+root D114, CF Titlul V). Structura din validator (arbitru); generatoare manuale. 
 """
 from types import SimpleNamespace
 
 import pytest
 
 from core.common import Perioada
-from core import duk, d106, d108, d114, d130, d318, d603
-
-
-class _ConnD106:
-    """Mock conn pentru d106.pull: firma_profil.id=1 -> (den,cui,adresa,declar_nume,prenume,functie,tel,email)."""
-    def cursor(self):
-        return self
-    def __enter__(self):
-        return self
-    def __exit__(self, *a):
-        pass
-    def execute(self, *a):
-        pass
-    def fetchone(self):
-        return ("TEST DE STAT SRL", "4221306", "Bucuresti", "Popescu", "Ion", "Administrator", "0211", "t@t.ro")
+from core import duk, d108, d114, d130, d318, d603
 
 
 _MANUAL = {
@@ -56,9 +41,6 @@ _MANUAL = {
                             "furnizor": {"denumire": "Muster GmbH", "strada": "Hauptstr 1",
                                          "vat_id": "DE123456789", "tara": "DE"},
                             "bunuri": [{"code": "6"}]}]},
-    "d106": {"d_rec": 0, "actionari": [
-        {"cif": "4221306", "denumire": "Ministerul Finantelor", "cota": 70, "dividend": 105000},
-        {"cif": "12345674", "denumire": "AAAS", "cota": 30, "dividend": 45000}]},
 }
 
 CAZURI = [
@@ -67,7 +49,6 @@ CAZURI = [
     ("d603", d603, None, Perioada(2026, luna=12)),
     ("d114", d114, None, Perioada(2026, luna=6)),
     ("d318", d318, None, Perioada(2024, luna=12)),
-    ("d106", d106, _ConnD106(), Perioada(2025, luna=12)),
 ]
 
 

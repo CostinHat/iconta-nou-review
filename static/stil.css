@@ -797,7 +797,7 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
    strange sub inaltimea continutului: corpul derulează. Dovedit de doua ori: #pc-cauta din import plan conturi cadea 40px->20px,
    iar in Declaratii (D406/D394) „Din ce e facuta declaratia” se strangea si tabelul ei curgea peste „Vezi XML-ul generat”,
    textul de subsol si „Trimite in coada”. Se strang (si deruleaza ele) numai zonele declarate mai jos: .mig-sold-tabel,
-   .rap-split, .pac-text — lista e pazita de verificator (FER_LARG_STRIVIT). */
+   .pac-text — lista e pazita de verificator (FER_LARG_STRIVIT). */
 .fereastra.fer-larg .fereastra-corp > * { flex-shrink: 0; }
 .fereastra.fer-larg .mig-sold-tabel { max-height: none; flex: 1 1 auto; min-height: 100px; }
 .fereastra.fer-larg .mig-inapoi,
@@ -1261,17 +1261,7 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
 .rap-stare-raspuns { background:#e6f6ec; color:#15803d; }
 .rap-stare-inchisa { background:#f0efe9; color:#8a897f; }
 .rap-fir-data { font-size: var(--text-mic); color: var(--gri);   /* [17.10.2026] era #9a988f: contrast 2,8:1 sub WCAG AA (axe color-contrast pe Suport); --gri = textul secundar */ }
-.rap-fir-corp { padding:8px 14px 14px; border-top:0.5px solid #eee; }
 .rap-mesaje { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
-.rap-mesaj { padding:8px 12px; border-radius:9px; max-width:85%; }
-.rap-msg-eu { background:#e9f0fe; align-self:flex-end; }
-.rap-msg-admin { background:#f3f1ec; align-self:flex-start; }
-.rap-mesaj-cap { display:flex; gap:8px; align-items:baseline; font-size: var(--text-mic); color:#5f5e5a; margin-bottom:3px; }
-.rap-mesaj-data { font-size: var(--text-mic); color:#a8a69d; }
-.rap-mesaj-text { font-size: var(--text-mic); color:#1a2535; white-space:pre-wrap; }
-.rap-replica { display:flex; gap:8px; align-items:flex-end; }
-.rap-replica .rap-replica-text { flex:1; }
-.rap-replica-btn { white-space:nowrap; }
 
 
 /* [p37_rap_img] imagini in raportari */
@@ -1293,67 +1283,16 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
 
 
 /* [p36_admin_raportari] */
-/* ----- Admin Raportari: split master-detail in fereastra fer-larg ----- */
-/* fereastra fer-larg: corpul devine flex column; split-ul ia spatiul ramas */
-/* [17.5-L23, AC763] lista și detaliul alăturate pe ambele file, de la prima desenare (nu numai după ce fereastra devine lată) */
-.rap-split, .fereastra.fer-larg .rap-split {
-  display: flex;
-  gap: 16px;
-  flex: 1 1 auto;
-  min-height: 200px;
-}
-.fereastra.fer-larg .mig-intro { flex: 0 0 auto; }
-/* [17.5-L23, AC763] aceeași așezare a listei și a detaliului pe ambele file («De la utilizatori», «De la AI»): alăturate pe ecranul lat, una sub alta
-   pe cel îngust (panoul aplicației), unde indicația selecției goale spune «de mai sus» */
-.rap-gol-ingust { display: none; }
-
-/* coloana stanga: lista sesizari, un singur scrollbar; [17.5-L2, AC437] lata cat sa incapa cele patru coloane ale randului */
-.rap-col-lista {
-  flex: 0 0 clamp(320px, 52%, 720px);
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--linie);
-  border-radius: var(--raza);
-  overflow: hidden;
-}
-.rap-col-lista > div {
-  overflow-y: auto;
-  flex: 1 1 auto;
-}
-
-/* coloana dreapta: firul, antet fix + mesaje scrollabile + compose fix */
-.rap-col-fir {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--linie);
-  border-radius: var(--raza);
-  overflow: hidden;
-  min-width: 0;
-}
-
-/* [17.5-L23, AC763] pe ecranul îngust lista stă deasupra detaliului (după regulile de bază, ca să le înlocuiască) */
-@media (max-width: 900px) {
-  .rap-split, .fereastra.fer-larg .rap-split { flex-direction: column; }
-  .rap-col-lista { flex: 0 0 auto; max-height: 45vh; }
-  .rap-col-fir { flex: 0 0 auto; }
-  .rap-gol-lat { display: none; }
-  .rap-gol-ingust { display: inline; }
-}
-.rap-gol {
-  padding: 24px;
-  color: var(--gri);
-  font-size: var(--text-mic);
-  text-align: center;
-  margin: auto;
-}
+/* [17.5-Z25, AC1050] lista pe toată lățimea; sesizarea se deschide în fereastra ei (`.rap-chat`, mai jos) */
+.rap-gol { padding: 24px; color: var(--gri); font-size: var(--text-mic); text-align: center; margin: auto; }
+.rap-lista-lata { max-width: none; gap: 0; border: 1px solid var(--linie); border-radius: var(--raza); background: var(--alb); }
 
 /* ----- rand sesizare (lista) ----- */
 /* [17.5-L2, AC437] un singur rând în coloane: cabinet, utilizator, subiect, dată (capul `.rap-cap` are aceleași coloane); textul se rupe în
    coloana lui, întreg, fără tăiere și fără rând al doilea sub rând */
 .rap-cap, .rap-rand {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.6fr) max-content;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 3fr) minmax(0, 0.9fr) 110px 116px;
   column-gap: 10px;
 }
 .rap-cap {
@@ -1392,27 +1331,14 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
 }
 .rap-bulina-on { background: var(--rosu-semafor); border-color: var(--rosu-semafor); }
 
-.rap-rand-text { flex: 1 1 auto; min-width: 0; }
 .rap-filtre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 8px; }
 .rap-filtre .rap-cauta { flex: 0 1 320px; }
 .rap-leaga { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 100%; }
-.rap-rand-sus {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  align-items: baseline;
-}
 .rap-subiect {
   font-size: var(--text-mic); font-weight: 600; color: var(--ardezie);
   white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere;
 }
 .rap-cand { flex: 0 0 auto; font-size: var(--text-mic); color: var(--gri); }
-.rap-rand-jos {
-  display: block;
-  font-size: var(--text-mic); color: var(--gri);
-  margin-top: 2px;
-  white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere;
-}
 
 /* ----- firul sesizarii (dreapta) ----- */
 .rap-fir-cap {
@@ -1448,13 +1374,50 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
 }
 .rap-msg-cand { font-size: var(--text-mic); color: var(--gri); margin-top: 3px; }
 
-/* utilizator = stanga, gri; admin = dreapta, albastru */
-.rap-msg-user { align-self: flex-start; }
-.rap-msg-user .rap-msg-text { background: var(--albastru-clar); color: var(--ardezie); }
-/* [lotul 13, 572] numai în Panou Admin → Raportări (`#rap-mesaje`): în Suportul utilizatorului (`raporteaza.js`, aceeași clasă) răspunsul
-   echipei / asistentului AI stătea la dreapta, cu textul aliniat la dreapta; textul unui mesaj se citește de la stânga, oriunde */
-#rap-mesaje .rap-msg-admin { align-self: flex-end; }
-.rap-msg-admin .rap-msg-text { background: var(--albastru); color: var(--alb); }
+/* ce scrie cel care citește = dreapta; celălalt = stânga; asistentul AI are contur (AC1050) */
+.rap-msg-celalalt { align-self: flex-start; }
+.rap-msg-celalalt .rap-msg-text { background: var(--fundal); color: var(--ardezie); }
+.rap-msg-meu { align-self: flex-end; }
+.rap-msg-meu .rap-msg-cine { text-align: right; }
+.rap-msg-meu .rap-msg-text { background: var(--albastru); color: var(--alb); }
+.rap-msg-ai .rap-msg-text { border: 1px dashed var(--gri); }
+.rap-msg-cine { font-size: var(--text-mic); color: var(--gri); margin-bottom: 3px; }
+.rap-zi { display: flex; align-items: center; gap: 10px; color: var(--gri); font-size: var(--text-mic); }
+.rap-zi::before, .rap-zi::after { content: ""; flex: 1; border-top: 1px solid var(--linie); }
+.rap-semn-ai { display: inline-block; padding: 0 6px; border: 1px solid var(--linie); border-radius: 8px; color: var(--gri); font-weight: 400; }
+
+/* fereastra discuției: capul sus, mesajele derulează, câmpul de scris fix jos */
+.fereastra .fereastra-corp.rap-chat-corp, .rap-chat-corp { display: flex; flex-direction: column; overflow: hidden; }
+.rap-chat { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 960px; margin: 0 auto; background: var(--alb); border: 1px solid var(--linie); border-radius: var(--raza); overflow: hidden; }
+.fereastra .fereastra-corp.rap-chat-corp { overflow: hidden !important; }
+.fereastra .fereastra-corp.rap-chat-corp > .rap-chat { flex: 1 1 0; }
+.rap-chat .rap-mesaje { flex: 1 1 0; min-height: 120px; margin: 0; }
+.rap-leaga-bloc > summary { cursor: pointer; color: var(--albastru); }
+/* rândul din «Sesizările mele»: subiectul la stânga, starea și data la capăt, pe toată lățimea */
+.rap-lista > .rap-fir { flex: 0 0 auto; }   /* lista lungă derulează, rândurile nu se strivesc */
+.rap-fir > .rap-fir-cap { width: 100%; justify-content: flex-start; text-align: left; text-decoration: none; flex-wrap: nowrap; border-bottom: 0; }
+.rap-fir > .rap-fir-cap .rap-fir-subiect { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.rap-fir > .rap-fir-cap .rap-fir-stare, .rap-fir > .rap-fir-cap .rap-fir-data { flex: 0 0 auto; }
+.rap-chat .rap-leaga .camp-input { max-width: 100%; min-width: 0; flex: 0 1 320px; }
+.rap-chat .rap-fir-cap { cursor: default; }
+.rap-chat .rap-fir-cap:hover { background: var(--fundal); }
+.rap-chat-actiuni { display: flex; flex-wrap: wrap; gap: 8px; }
+.rap-chat-scrie { display: flex; align-items: flex-end; gap: 8px; }
+.rap-chat-scrie textarea { flex: 1 1 auto; min-width: 0; resize: none; max-height: 160px; }
+.rap-chat-atas { flex: 0 0 auto; cursor: pointer; }
+.rap-chat .msg-refuz-rand { flex: 1 1 100%; }
+.rap-chat-scrie:has(.msg-refuz-rand) { flex-wrap: wrap; }
+@media (max-width: 700px) {
+  .rap-cap { display: none; }
+  .rap-rand { grid-template-columns: minmax(0, 1fr) max-content; row-gap: 4px; }
+  .rap-rand .rap-subiect { grid-column: 1 / -1; order: 3; }
+  .rap-msg { max-width: 90%; }
+  .rap-fir > .rap-fir-cap { flex-wrap: wrap; }
+  .rap-fir > .rap-fir-cap .rap-fir-subiect { flex: 1 1 100%; }
+  .rap-chat .rap-fir-cap { max-height: 40vh; overflow-y: auto; }
+  .rap-chat-scrie { flex-wrap: wrap; }
+  .rap-chat-scrie textarea { flex: 1 1 100%; order: -1; }
+}
 
 /* ----- compose (raspuns) ----- */
 /* [17.5-K1, AC517] câmpul de răspuns și «Trimite» rămân la vedere împreună, sub istoricul derulabil separat: firul lung derulează în .rap-mesaje,
@@ -1468,9 +1431,6 @@ body:has(.fereastra-overlay) .desktop > .bara-antet { position: relative; z-inde
   bottom: 0;
   z-index: 1;
 }
-.rap-col-fir .rap-mesaje { max-height: 45vh; }
-/* coloana firului taie fără să devină ea însăși container de derulare: editorul lipit jos se raportează la derularea ferestrei */
-.fereastra .rap-col-fir { overflow: clip; }
 .rap-text {
   width: 100%;
   resize: vertical;
@@ -3687,13 +3647,8 @@ textarea.em-l-den { height: auto; field-sizing: content; min-height: 44px; max-h
 .fereastra-antet .cautare-in-fereastra .cautare-camp { height: 40px; }
 .fereastra-corp:has(> .fereastra-jos) { display: flex; flex-direction: column; }
 .fereastra-corp:has(> .fereastra-jos):not(.cu-zona) > * { flex: 0 0 auto; }
-/* [17.5-L23, AC763] Raportări își declară zonele (`.rap-split[data-fara-zona]`: lista și firul derulează fiecare în coloana lui): perechea ia restul ferestrei, ca
-   fereastra să nu deruleze, oricâte sesizări ar avea fila */
-.fereastra-corp:has(> .fereastra-jos):not(.cu-zona) > .rap-split { flex: 1 1 auto; min-height: 200px; }
 /* pe ecranul lat firul derulează în coloana lui, cu editorul și «Trimite» lipite jos în ea; pe cel îngust (coloanele una sub alta) fereastra derulează și editorul
    rămâne lipit jos în fereastră (17.5-K1, AC517) */
-@media (min-width: 901px) { .fereastra .rap-col-fir { overflow-x: hidden; overflow-y: auto; } }
-@media (max-width: 900px) { .fereastra-corp:has(> .fereastra-jos):not(.cu-zona) > .rap-split { flex: 0 0 auto; } }
 .fereastra-corp > .fereastra-jos { position: sticky; bottom: -16px; z-index: 3; box-sizing: border-box; height: 72px; margin: auto -16px -16px; padding: 0 16px;
   display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #e9edf3; border-top: 1px solid var(--linie); flex: 0 0 auto; }
 /* [17.5, 789] bara fără nicio acțiune și fără motiv (ferestre de stare și meniuri) rămâne la locul ei, de 72 px, dar nu mai acoperă conținutul: fără fundal și fără linie, neclicabilă */
@@ -4103,4 +4058,17 @@ table.ds-tabel-proba :is(th, td) { overflow-wrap: normal !important; word-break:
 }
 .firma-peste-fereastra:has([data-redeschide-firma]) .fereastra-overlay > .fereastra {
   max-height: 100%;
+}
+/* [17.5-Z25, AC1031] Abonament și Admin › Facturare: panourile și butoanele au spațiu între ele (DS: 12 px, 8 px) */
+.ab-panouri { display: grid; gap: 12px; }
+.ab-panouri > * { min-width: 0; margin: 0; }
+.fa-actiuni { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+
+/* [17.5-Z25, AC1034] Admin › Cabinete pe telefon: textul rândului pe toată lățimea, butoanele sub el; adresele lungi din fișă se rup în celulă */
+.ac-fisa td { overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .ac-fisa th, .ac-fisa td { padding-left: 6px; padding-right: 6px; }
+  #ac-lista .pf-frand { flex-wrap: wrap; row-gap: 8px; }
+  #ac-lista .pf-frand-text { flex: 1 1 100%; }
+  #ac-lista .pf-frand > button { margin-left: 0 !important; margin-right: 8px; }
 }

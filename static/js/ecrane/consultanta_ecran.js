@@ -37,7 +37,7 @@ function formularDosar(cod, c) {
         ${txt("cs-m1-dosar-" + a.cheie, "Referința dosarului")}</div></fieldset>`).join("");
   }
   if (cod === "M2") {
-    return `<div class="grila-campuri">${txt("cs-m2-data", "Data acordării (AAAA-LL-ZZ)")}${sel("cs-m2-sector", [["privat", "Angajator privat"], ["public", "Instituție publică"], ["altul", "Alt regim"], ["necunoscut", "Necunoscut"]], "Felul angajatorului")}${txt("cs-m2-act", "Bugetul și acordul aplicabil")}</div>`
+    return `<div class="grila-campuri">${txt("cs-m2-data", "Data acordării (AAAA-LL-ZZ)")}${sel("cs-m2-sector", [["privat", "Angajator privat"], ["altul", "Alt regim"], ["necunoscut", "Necunoscut"]], "Felul angajatorului")}${txt("cs-m2-act", "Bugetul și acordul aplicabil")}</div>`
       + (c.salariati || []).map((x) => `<fieldset class="cs-dosar-persoana"><legend>${esc(x.nume)}</legend><div class="grila-campuri">
         ${nr("cs-m2-vac-" + x.cheie, "Vouchere propuse (lei)")}${nr("cs-m2-anterior-" + x.cheie, "Acordate anterior în an (lei)")}
         ${nr("cs-m2-zile-" + x.cheie, "Zile de masă eligibile", "1")}${nr("cs-m2-cim-" + x.cheie, "Fracția perioadei eligibile (1 = tot anul)", "0.0001")}

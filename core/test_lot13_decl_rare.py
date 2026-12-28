@@ -49,7 +49,16 @@ def _din_teste_pe_tip():
     m207 = T207._manual()
     m207["beneficiari"][0]["imp"] = 1000   # dividende 2025: 10% din 10.000 (CF art.224 alin.(4) lit.b, OUG 156/2024)
     m207["beneficiari"][1]["imp"] = 800    # dobânzi: 16% din 5.000 (CF art.224 alin.(4) lit.d)
+    from core import d392, test_d392 as T392
+
+    def g392():   # [17.5-Z25, AC1043] citirea din bază e un dublu, ca în testul formularului
+        vechi, d392.pull = d392.pull, lambda *a: T392._date(True, cifra_afaceri=15000, val1_L=10000, tva1_L=2100, val2_L=5000, tva2_L=1050)
+        try:
+            return d392.genereaza(None, "s", Perioada(2026, luna=12), dict(T392.MANUAL))
+        finally:
+            d392.pull = vechi
     return {
+        "d392": (g392, 2026, 12, dict(T392.MANUAL)),
         "d104": (lambda: d104.genereaza(T104._P(), "s", Perioada(2024, trim=4), T104._manual()), 2024, 12, T104._manual()),
         "d107": (lambda: d107.genereaza(T107._P(), "s", Perioada(2024, luna=12), T107._manual()), 2024, 12, T107._manual()),
         "d110": (lambda: d110.genereaza(T110._P(), "s", Perioada(2025, luna=6), m110), 2025, 6, m110),

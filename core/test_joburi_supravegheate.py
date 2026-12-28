@@ -141,7 +141,8 @@ def test_fiecare_modul_supravegheat_chiar_exista_in_repo():
     """Un prag pentru un modul care nu se poate importa e un prag pentru nimic."""
     rad = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     lipsa = [n for n in cron.RITMURI
-             if not os.path.isfile(os.path.join(rad, "core", n + ".py"))]
+             if not os.path.isfile(os.path.join(rad, "core", n + ".py"))
+             and not os.path.isfile(os.path.join(rad, {v: k for k, v in cron.JOBURI_DIN_SCRIPTS.items()}.get(n, "-")))]
     assert not lipsa, "praguri pentru module inexistente în `core/`: %s" % lipsa
 
 

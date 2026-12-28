@@ -17,7 +17,7 @@ def fara_whatsapp(monkeypatch):
     def interzis(*args, **kw):
         apeluri.append(True)
         pytest.fail("D1: apel WhatsApp din aplicație")
-    for nume in ("trimite_notificare", "trimite_cod", "_cere"):
+    for nume in ("trimite_notificare", "_cere"):
         monkeypatch.setattr(wa,nume,interzis)
     return apeluri
 
@@ -394,7 +394,7 @@ def test_d1_suprafata_transportului():
         if f.name.startswith("test_") or f.name=="whatsapp.py":
             continue
         text=f.read_text(encoding="utf-8")
-        if not any(k in text for k in ("whatsapp","trimite_notificare","graph.facebook.com","trimite_cod")):
+        if not any(k in text for k in ("whatsapp","trimite_notificare","graph.facebook.com")):
             continue
         tree=ast.parse(text)
         if f.relative_to(root).as_posix()=="core/raportari_ai.py":
@@ -416,7 +416,7 @@ def test_d1_suprafata_transportului():
                     if "whatsapp" in mod:
                         vazute.append((f.relative_to(root).as_posix(),mod,a.asname))
             elif isinstance(nod,ast.Call):
-                if getattr(nod.func,"attr","") in ("trimite_notificare","trimite_cod","_cere") and getattr(nod.func.value,"id","") in ("_wa","wa","_whatsapp","whatsapp"):
+                if getattr(nod.func,"attr","") in ("trimite_notificare","_cere") and getattr(nod.func.value,"id","") in ("_wa","wa","_whatsapp","whatsapp"):
                     vazute.append((f.relative_to(root).as_posix(),nod.func.attr,None))
             elif isinstance(nod,ast.Constant) and isinstance(nod.value,str) and any(
                     x in nod.value for x in ("graph.facebook.com/","alerta_whatsapp.py","core.whatsapp")):
@@ -427,7 +427,6 @@ def test_d1_suprafata_transportului():
         ("core/uc_cont_notificari.py","core.whatsapp","_wa"),
         ("core/notificari.py","core.whatsapp","_wa"),
         ("core/raportari_ai.py","core.whatsapp","_wa"),
-        ("core/uc_cont_notificari.py","trimite_cod",None),
         ("core/notificari.py","trimite_notificare",None),
     ]), vazute
 

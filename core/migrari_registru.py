@@ -351,6 +351,27 @@ _K56_FUNCTII = ('consuma_avans_bancar', 'consuma_cantitate_stornata', 'pastreaza
 _K56_INDEXURI = ('avansuri_bancare_incasate_factura_avans_key', 'avansuri_bancare_incasate_pkey', 'cantitati_stornate_linii_pkey', 'regularizari_avans_bancar_pkey', 'retururi_stoc_linie_storno_miscare_iesire_key', 'retururi_stoc_pkey', 'stornari_facturi_cerere_key', 'stornari_facturi_linii_factura_storno_linie_sursa_key', 'stornari_facturi_linii_pkey', 'stornari_facturi_pkey', 'stornari_facturi_sursa_idx')
 
 
+def _plan_z25(plan):
+    """[17.5-Z25] Planul migrării facturării cabinetelor: numai tabele publice, nimic în schemele firmelor."""
+    return plan is not None and (plan.lot, plan.fisier, plan.digest, plan.tabel, plan.coloana) == (
+        "17.5-Z25", "core/migrare_facturare_cabinete.py", "b2d285b7d97522ba87181d604ceb675fa77858ef8c6547da74e88d4c3ab0e597", "facturi_cabinet", "cabinet_id")
+
+
+#: [17.5-Z25] indecșii fără de care migrarea nu e întreagă (unicitatea facturii pe lună și a accesului de suport)
+_INDECSI_Z25 = ("facturi_cabinet_una_pe_luna", "gratuitati_cabinet_activ", "acces_suport_unul_deschis")
+
+
+def _schema_z25(cur):
+    """[17.5-Z25] [] dacă tabelele și indecșii migrării există în public; altfel motivele, tabelele în ordinea din migrare."""
+    from core import migrare_facturare_cabinete as m
+    erori = []
+    for nume in m.TABELE + _INDECSI_Z25:
+        cur.execute("SELECT to_regclass(%s)", ("public." + nume,))
+        if cur.fetchone()[0] is None:
+            erori.append("public.%s lipsește" % nume)
+    return erori
+
+
 def _plan_k56(plan):
     return plan is not None and (plan.fisier, plan.tabel, plan.coloana) == (
         "core/migrare_17_5_k56.py", "avansuri_bancare_incasate", "extras_id") and plan.lot in ("17.5-K56", "17.5-K57", "17.5-K58")
@@ -1002,6 +1023,8 @@ def evalueaza(sha, conn=None, plan=None, operatie_dir=None):
                 from core import audit_schema as au
                 if _plan_revocari(plan):
                     schema = _schema_revocari(cur)
+                elif _plan_z25(plan):
+                    schema = _schema_z25(cur)
                 elif _plan_k56(plan):
                     scheme = au._schemele_tenant(cur)
                     template = _git("show", "%s:tenant_template.sql" % sha)
@@ -1130,6 +1153,10 @@ def decizie_plan(ev, plan):
         if _plan_acces(plan) and (ev["drift"] or ev["schema"] != [
                 "public.factor_cabinet lipsește", "public.livrari_tranzactionale lipsește"]):
             return "refuz", "Schema publică nu este în starea inițială pentru S8."
+        if _plan_z25(plan):
+            from core import migrare_facturare_cabinete as m
+            if ev["drift"] or ev["schema"] != ["public.%s lipsește" % t for t in m.TABELE + _INDECSI_Z25]:
+                return "refuz", "Schema publică nu este în starea inițială pentru 17.5-Z25 (o parte a migrării există deja)."
         if _plan_revocari(plan) and (ev["drift"] or ev["schema"] != ["public.sesiuni_revocate lipsește"]):
             return "refuz", "Derivă independentă sau tabelă publică deja prezentă înainte de migrare."
         if _plan_l2(plan) and (ev["drift"] or ev["schema"] != ["public.%s lipsește" % t for t in _TABELE_L2]):

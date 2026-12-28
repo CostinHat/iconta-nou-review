@@ -13,6 +13,7 @@ from io import BytesIO
 
 from core import auth_api, db, erori as _erori
 from core import jurnal_actiuni as J
+from core.common import cate
 
 FARA_DREPT_CABINET = "Jurnalul cabinetului îl consultă administratorul cabinetului și asistenții, pe firmele repartizate lor."
 
@@ -27,7 +28,7 @@ def _perimetru_firma(conn, ctx, tenant_id):
     return ["j.firma_id = %s"], [int(tenant_id)]
 
 
-def _perimetru_cabinet(conn, ctx, tenant_id=None):
+def _perimetru_cabinet(conn, ctx, tenant_id=None, cabinet_id=None):
     rol = ctx.get("rol")
     if rol == "admin_firma":
         cond, val = ["j.cabinet_id = %s"], [ctx.get("firm")]
@@ -38,7 +39,7 @@ def _perimetru_cabinet(conn, ctx, tenant_id=None):
         cond, val = ["j.cabinet_id = %s", "j.firma_id = ANY(%s)"], [ctx.get("firm"), permise]
     elif rol == "superadmin":
         # [AC457] jurnalul în Panou Admin: administratorul platformei vede evenimentele tuturor cabinetelor (numai citire), filtrabile pe firmă
-        cond, val = ["TRUE"], []
+        cond, val = (["j.cabinet_id = %s"], [int(cabinet_id)]) if str(cabinet_id or "").isdigit() else (["TRUE"], [])   # [AC1049] filtrul pe cabinet
     else:
         raise _erori.FaraDrept(FARA_DREPT_CABINET)
     if tenant_id:
@@ -57,8 +58,24 @@ def lista_firma(tenant_id, q, ctx):
 def lista_cabinet(q, ctx):
     """GET /jurnal-actiuni — cabinetul (filtrul `tenant_id` în limitele drepturilor)."""
     with db.get_conn() as conn, conn.cursor() as cur:
-        per = _perimetru_cabinet(conn, ctx, q.get("tenant_id") or None)
-        return dict(J.lista(cur, per, _filtre(q), dupa=q.get("dupa") or None), coduri=_coduri(cur, per), firme=_firme(cur, ctx, per))
+        per = _perimetru_cabinet(conn, ctx, q.get("tenant_id") or None, q.get("cabinet_id"))
+        d = J.lista(cur, per, _filtre(q), dupa=q.get("dupa") or None)
+        _numai_coduri(ctx, d["randuri"])
+        return dict(d, coduri=_coduri(cur, per), firme=_firme(cur, ctx, per, q.get("cabinet_id")), cabinete=_cabinete(cur, ctx))
+
+
+def _numai_coduri(ctx, randuri):
+    """[AC1049, Costin 27.12.2026: „da numai codul”] Administratorul platformei vede operatorii numai cu codul; cabinetul nu se vede pe el însuși ca
+    o coloană. Numele rămân la șeful de cabinet."""
+    for r in randuri:
+        r["nume_operator" if ctx.get("rol") == "superadmin" else "cabinet"] = None
+
+
+def _cabinete(cur, ctx):
+    if ctx.get("rol") != "superadmin":
+        return []
+    cur.execute("SELECT id, nume FROM public.accounting_firms ORDER BY nume")
+    return [{"id": r[0], "nume": r[1]} for r in cur.fetchall()]
 
 
 def _coduri(cur, per):
@@ -69,9 +86,10 @@ def _coduri(cur, per):
     return [J.cod_afisat(r[0]) for r in cur.fetchall()]
 
 
-def _firme(cur, ctx, per):
+def _firme(cur, ctx, per, cabinet_id=None):
     if ctx.get("rol") == "superadmin":   # [AC457] Panou Admin: firmele platformei, pentru filtrul vederii
-        cur.execute("SELECT id, nume FROM public.tenants ORDER BY nume")
+        cab = int(cabinet_id) if str(cabinet_id or "").isdigit() else None   # [AC1049] cabinetul ales restrânge și lista firmelor
+        cur.execute("SELECT id, nume FROM public.tenants WHERE %s::integer IS NULL OR accounting_firm_id = %s ORDER BY nume", (cab, cab))
         return [{"id": r[0], "nume": r[1]} for r in cur.fetchall()]
     if ctx.get("rol") == "admin_firma":
         cur.execute("SELECT id, nume FROM public.tenants WHERE accounting_firm_id = %s ORDER BY nume", (ctx.get("firm"),))
@@ -92,9 +110,11 @@ def pdf_firma(tenant_id, q, ctx):
 
 def pdf_cabinet(q, ctx):
     with db.get_conn() as conn, conn.cursor() as cur:
-        per = _perimetru_cabinet(conn, ctx, q.get("tenant_id") or None)
+        per = _perimetru_cabinet(conn, ctx, q.get("tenant_id") or None, q.get("cabinet_id"))
         randuri, total = J.toate(cur, per, _filtre(q))
-    return _pdf(randuri, total, "Jurnalul acțiunilor — cabinetul", _filtre(q))
+        _numai_coduri(ctx, randuri)
+    platforma = ctx.get("rol") == "superadmin"
+    return _pdf(randuri, total, "Jurnalul acțiunilor — %s" % ("platforma" if platforma else "cabinetul"), _filtre(q), platforma)
 
 
 def _selectia(f):
@@ -110,7 +130,7 @@ def _selectia(f):
     return "; ".join(parti) or "toate evenimentele permise"
 
 
-def _pdf(randuri, total, titlu, f):
+def _pdf(randuri, total, titlu, f, cu_cabinet=False):
     """PDF-ul selecției (aceleași rânduri ca vederea, cu numele operatorului valabil la data evenimentului sau numai codul)."""
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.units import mm
@@ -129,13 +149,13 @@ def _pdf(randuri, total, titlu, f):
     s_m = ParagraphStyle("m", parent=st["Normal"], fontName=fr, fontSize=9, textColor=colors.HexColor("#555555"))
     s_c = ParagraphStyle("c", parent=st["Normal"], fontName=fr, fontSize=7.5, leading=9)
     s_h = ParagraphStyle("h", parent=st["Normal"], fontName=fb, fontSize=8, textColor=colors.white)
-    el = [Paragraph(titlu, s_t), Paragraph("Selecția: %s · %s" % (_selectia(f), "%d evenimente" % total), s_m), Spacer(1, 6)]
-    date = [[Paragraph(x, s_h) for x in ("Momentul", "Operator", "Rol", "Firma", "Acțiunea", "Document")]]
+    el = [Paragraph(titlu, s_t), Paragraph("Selecția: %s · %s" % (_selectia(f), cate(total, "eveniment", "evenimente")), s_m), Spacer(1, 6)]
+    date = [[Paragraph(x, s_h) for x in ("Momentul", "Operator", "Rol", *(("Cabinetul",) if cu_cabinet else ()), "Firma", "Acțiunea", "Document")]]
     for r in randuri:
         date.append([Paragraph(data_ro(r["moment"][:10]) + " " + r["moment"][11:19], s_c), Paragraph(J.autor_afisat(r), s_c),
-                     Paragraph(r.get("rol") or "", s_c), Paragraph(r.get("firma") or "", s_c), Paragraph(r["descriere"], s_c),
+                     Paragraph(r.get("rol") or "", s_c), *([Paragraph(r.get("cabinet") or "", s_c)] if cu_cabinet else []), Paragraph(r.get("firma") or "", s_c), Paragraph(r["descriere"], s_c),
                      Paragraph(("%s %s" % (r["document_tip"], r["document_ref"])) if r.get("document_ref") else "", s_c)])
-    t = Table(date, colWidths=[30 * mm, 48 * mm, 30 * mm, 45 * mm, 80 * mm, 34 * mm], repeatRows=1)
+    t = Table(date, colWidths=[x * mm for x in ((30, 24, 26, 40, 40, 75, 32) if cu_cabinet else (30, 48, 30, 45, 80, 34))], repeatRows=1)
     t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1d4ed8")), ("VALIGN", (0, 0), (-1, -1), "TOP"),
                            ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#cccccc"))]))
     el.append(t)

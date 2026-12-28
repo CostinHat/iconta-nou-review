@@ -35,7 +35,7 @@ LOT = 20
 #: [17.10.2026] locurile din aplicație spre care trimite o notificare: `GET /deschide/<cheie>` -> `/#deschide=<cheie>`, iar aplicația, după
 #: autentificare, apasă elementul cu `data-deschide="<cheie>"` (`static/js/app.js`). O rută cu o cale, nu un `#` în butonul WhatsApp: partea
 #: variabilă a URL-ului din șablon e un sufix de cale. Mulțime ÎNCHISĂ (o cheie necunoscută duce la pagina principală).
-DESCHIDERI = ("notificari", "raportari", "anunturi", "raport")
+DESCHIDERI = ("notificari", "raportari", "anunturi", "raport", "abonament", "suport")
 
 #: [deficiența 320, comanda Costin 17.10.2026 7.2, verbatim în DECIZII] „În Setări cont → Notificări apar toate tipurile de notificări ale
 #: aplicației, grupate (Termene și declarații, Facturi și SPV, Validări, Clienți, Cont și echipă), fiecare cu un rând care spune ce face
@@ -114,6 +114,23 @@ TIPURI = {
     "raspuns_suport": {"eticheta": "un răspuns nou la sesizarea ta din Suport", "deschide": "raport", "grup": "Cont și echipă",
                        "rand": "Când echipa iConta.eu răspunde la o sesizare trimisă de tine din Suport.", "cine": "cabinet",
                        "implicit": True},
+    # [17.5-Z25, AC1031] fără sumă în mesaj. `fara_email`: emailul lor pleacă separat (factura cu PDF, datele de verificat), oricare ar fi bifa;
+    # aici rămân clopoțelul și WhatsApp, ca omul să nu primească două emailuri pentru același lucru
+    "factura_abonament_noua": {"eticheta": "factura de abonament iConta.eu", "deschide": "abonament", "grup": "Cont și echipă",
+                               "rand": "Când se emite factura de abonament. Factura în PDF vine întotdeauna pe email.", "cine": "admin", "implicit": True,
+                               "fara_email": True},
+    "date_facturare": {"eticheta": "datele de facturare ale cabinetului cer verificarea ta", "deschide": "abonament", "grup": "Cont și echipă",
+                       "rand": "Când datele pentru factura de abonament trebuie confirmate sau adresa de email a fost respinsă.", "cine": "admin",
+                       "implicit": True, "fara_email": True},
+    "factura_abonament": {"eticheta": "plata abonamentului iConta.eu", "deschide": "abonament", "grup": "Cont și echipă",
+                          "rand": "La scadența facturii de abonament, la 15 și la 30 de zile după ea și înainte de sfârșitul gratuității.", "cine": "admin",
+                          "implicit": True},
+    "limita_documente": {"eticheta": "o firmă a folosit documentele incluse în abonament", "deschide": "abonament", "grup": "Cont și echipă",
+                         "rand": "Când o firmă ajunge la cele 30 de documente citite de AI incluse în lună. Lucrul nu se oprește.", "cine": "admin",
+                         "implicit": True},
+    # [17.5-Z25, AC1034] cererea de acord pentru vederea de suport
+    "acces_suport": {"eticheta": "iConta.eu cere acordul să vadă aplicația, pentru suport", "deschide": "suport", "grup": "Cont și echipă",
+                     "rand": "Când echipa iConta.eu cere acordul tău să vadă aplicația, numai în citire.", "cine": "admin", "implicit": True},
     "sesizare": {"eticheta": "o sesizare nouă în Suport", "deschide": "raportari", "grup": "Platformă",
                  "rand": "Când un cabinet trimite o sesizare din Suport.", "cine": "superadmin"},
     "cerere_import": {"eticheta": "o cerere nouă de import din altă aplicație", "deschide": "raportari", "grup": "Platformă",
@@ -237,6 +254,9 @@ def _jurnal(nid, user_id, tip, canal, stare, mesaj_id=None, rezerva=False, detal
 
 
 def _pe_email(nid, d, tip, rezerva=False, detaliu=None):
+    if TIPURI[tip].get("fara_email"):       # [17.5-Z25, AC1031] emailul tipului pleacă separat; al doilea ar fi dublura lui
+        _jurnal(nid, d["uid"], tip, "email", "netrimis", rezerva=rezerva, detaliu="; ".join(x for x in (detaliu, "emailul pleacă separat") if x))
+        return "netrimis"
     ok = _obs.trimite_email_html_sau_semnaleaza("notificare %s" % tip, d["email"], subiect_email(tip), html_email(tip, d.get("text")),
                                                   intern=TIPURI[tip]["cine"]=="superadmin")
     _jurnal(nid, d["uid"], tip, "email", "trimis" if ok else "netrimis", rezerva=rezerva, detaliu=detaliu)

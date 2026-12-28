@@ -138,9 +138,14 @@ RITMURI = {
     "spv_receive":         2,     # timer spv-receive, la 30 de minute (*:17,47)
     "spv_refresh":         50,    # timer spv-refresh, zilnic 03:30
     # [14.10.2026, comanda Costin pct.5] backup-ul local al bazei, verificat zilnic la 04:30 (core/backup_verificare.py)
-    "backup_verificare":   50,
+    # [17.5-Z25, AC1034 pct.7] 26 de ore (o zi și trecerea la ora de iarnă): lipsa unei verificări reușite se vede a doua zi, nu după două nopți
+    "backup_verificare":   26,
     # [15.10.2026, decizia Costin pct.4] proba de restaurare a backup-ului de noapte, zilnic 05:00 (core/proba_restaurare_noapte.py)
     "proba_restaurare_noapte": 50,
+    # [17.5-Z25, AC1051] validatoarele DUK instalate față de cele publicate de ANAF, zilnic 06:20 (scripts/verifica_duk_publicat.py --zilnic)
+    "verificare_duk":      50,
+    # [17.5-Z25, AC1031] pregătirea facturilor de abonament, plățile și scadențele, zilnic 07:20 (core/facturare_job.py)
+    "facturare_job":       50,
 }
 
 # Ce NU se supravegheaza aici, si de ce - ca absenta sa fie declarata, nu tacuta:
@@ -162,6 +167,10 @@ NESUPRAVEGHEATE = {"cron": "heartbeat-ul insusi - cere deadman EXTERN",
 # Functiile de mai jos sunt PURE (primesc text, intorc structura), ca sa poata fi calibrate;
 # `citeste_sistemul()` e singura care atinge discul.
 
+#: [17.5-Z25, AC1051] joburile zilnice care stau în `scripts/`, nu în `core/`: {calea: numele cu care bat}
+JOBURI_DIN_SCRIPTS = {"scripts/verifica_duk_publicat.py": "verificare_duk"}
+
+
 def joburi_din_crontab(text):
     """Modulele `core.X` chemate din liniile necomentate ale unui crontab. -> set(nume)."""
     import re
@@ -170,6 +179,7 @@ def joburi_din_crontab(text):
         if linie.strip().startswith("#") or not linie.strip():
             continue
         gasite.update(re.findall(r"-m\s+core\.([A-Za-z_][A-Za-z_0-9]*)", linie))
+        gasite.update(n for cale, n in JOBURI_DIN_SCRIPTS.items() if cale in linie)
     return gasite
 
 

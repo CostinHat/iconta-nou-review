@@ -1325,7 +1325,9 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     const disponibil = selectorAvans.selectedOptions[0]?.dataset.baza || "";
     bazaAvans.value = disponibil;
     bazaAvans.max = disponibil;
+    recalc();   // [17.5-Z25, AC1062] avansul ales și baza lui intră în starea butonului «Emite factură»
   });
+  for (const ev of ["input", "change"]) bazaAvans.addEventListener(ev, recalc);
   async function incarcaAvansuri() {
     if (dinPortal) return;
     const versiune = ++cerereAvans, regularizare = corp.querySelector("#em-tipop").value === "regularizare_avans";
@@ -1349,6 +1351,7 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
       }
       if (!r.avansuri.length) stare.textContent = "Niciun avans disponibil pentru client la această dată și în această monedă.";
     } catch { if (versiune === cerereAvans) stare.textContent = "Lista avansurilor nu s-a putut citi."; }
+    recalc();
   }
   for (const id of ["em-tipop","em-cui","em-data","em-moneda","em-pf","em-nume"]) corp.querySelector("#" + id)?.addEventListener("change", incarcaAvansuri);
   incarcaAvansuri();

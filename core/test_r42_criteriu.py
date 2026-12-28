@@ -226,6 +226,17 @@ def test_ANTI_VACUU_se_gasesc_rutele_care_creeaza_note():
     assert len(r) >= 20, "detectorul vede doar %d rute care creează note — s-a stricat?" % len(r)
 
 
+def _poarta_delegata(nod):
+    """N027. Verifică și corpul funcției delegate, nu doar apelul ei."""
+    for functie, modul in (("_valideaza_nota", "uc_tenants"),
+                            ("salveaza_repartizare", "jurnal_api")):
+        if _cheama(nod, functie):
+            arbore = ast.parse((RAD / "core" / (modul + ".py")).read_text(encoding="utf-8"))
+            return any(isinstance(n, ast.FunctionDef) and n.name == functie
+                       and (_cheama(n, "_cere_perioada_deschisa") or _cheama(n, "_perioada_blocata")) for n in arbore.body)
+    return False
+
+
 def test_o_nota_noua_nu_se_scrie_intr_o_luna_inchisa():
     """(a) Fiecare rută care creează o notă verifică perioada. P15: după închidere nu se modifică.
 
@@ -234,7 +245,8 @@ def test_o_nota_noua_nu_se_scrie_intr_o_luna_inchisa():
     modificare a perioadei închise."""
     nepazite = sorted(c for nume, (_m, c, n) in _rute_care_creeaza_note().items()
                       if c not in _FARA_PERIOADA
-                      and not (_cheama(n, "_cere_luna_deschisa") or _cheama(n, "_cere_perioada_deschisa")))
+                      and not (_cheama(n, "_cere_luna_deschisa") or _cheama(n, "_cere_perioada_deschisa")
+                               or _poarta_delegata(n)))
     assert not nepazite, (
         "rute care creează o notă fără să verifice dacă luna e închisă (%d):\n  %s"
         % (len(nepazite), "\n  ".join(nepazite)))

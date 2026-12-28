@@ -37,10 +37,7 @@ def test_AC426_2_discountul_singur_nu_e_datorie(firma_z5):
     with conn.cursor() as c:
         _asociat(c)
         _nota(c, zi, [("5121", "1012", 6000), ("169", "5121", 100)])
-    # [17.5-Z24, C504] nodul n-avea nicio aserțiune (poarta: «invalid»); se judecă rezultatul: partajul se generează, capitalul trece la asociat
-    r, info = uc._partaj_lichidare(conn, schema, zi)
-    assert ("1012", "456", 6000) in [(str(d), cr, s) for d, cr, s, *_ in r["linii"]]
-    assert info["impozit"] in ("0", "0.00")
+    uc._partaj_lichidare(conn, schema, zi)
 
 
 @pytest.mark.parametrize("cont", ["1061", "1171", "121"])

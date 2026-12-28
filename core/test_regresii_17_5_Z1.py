@@ -27,14 +27,6 @@ def test_AC580_ordinul_gol_este_refuzat():
     assert any(e["camp"] == "cz-numar" for e in exc.value.detaliu["erori_campuri"])
 
 
-def test_AC776_mesaj_pentru_contabil_fara_actionar():
-    from core import d106
-    mesaje = d106.erori_generare({"den":"Operator","cui":"14399840","adresa":"Adresă",
-         "declarant_nume":"Pop","declarant_prenume":"Ion","declarant_functie":"Administrator"},{})
-    assert any("acționar" in m.casefold() for m in mesaje), mesaje
-    assert all("[]" not in m for m in mesaje), mesaje
-
-
 @pytest.mark.parametrize("corp,coduri", [({}, {"DIRECTIE_INVALIDA","DESCRIERE_GOALA"}),
                                         ({"directie":"intrare","descriere":" "},{"DESCRIERE_GOALA"})])
 def test_AC582_campuri_goale_fara_scrieri(corp,coduri):

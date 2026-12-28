@@ -615,7 +615,7 @@ def _inregistreaza_activitate(method, path, status, auth_header):
         return
     if not ctx.get("ok"):
         return
-    uid = ctx.get("uid")
+    uid = ctx.get("suport_de") or ctx.get("uid")   # [17.5-Z25, AC1034] vederea de suport e activitatea administratorului, nu a șefului de cabinet
     if not uid:
         return
     tenant_id = None
@@ -658,6 +658,8 @@ async def _jurnal_dupa_raspuns(request, status, ctx=None):
             return
     if not (ctx and ctx.get("ok") and ctx.get("uid")):
         return
+    if ctx.get("suport_de"):
+        ctx = dict(ctx, uid=ctx["suport_de"], rol="superadmin")
     try:
         await _run_in_threadpool_audit(_jurnal_actiuni.dupa_raspuns, ctx, request.scope, status)
     except Exception as _e:
@@ -3765,8 +3767,305 @@ def factura_sterge(tenant_id: int, factura_id: int,                    ctx=Depen
 # ============================================================
 #  CLIENȚI (în schema tenantului)
 # ============================================================
+class DateFacturareIn(BaseModel):
+    denumire: str = ""
+    cui: str = ""
+    adresa: str = ""
+    oras: str = ""
+    judet: str = ""
+    email_facturi: str = ""
+
+
+class RetrimiteFacturaIn(BaseModel):
+    unde: str
+
+
+class AmanaScadentaIn(BaseModel):
+    scadenta: Optional[str] = None
+
+
+class LamurestePlataIn(BaseModel):
+    cabinet_id: int
+    repartizare: dict
+
+
+class GratuitateIn(BaseModel):
+    fara_termen: bool = False
+    pana_la: Optional[str] = None
+    documente_gratuite: Optional[bool] = None
+    motiv: str = ""
+
+
+class NotaCabinetIn(BaseModel):
+    nota: str = ""
+
+
+class SuportIn(BaseModel):
+    motiv: str = ""
+
+
+class SuportRaspunsIn(BaseModel):
+    acord: Optional[bool] = None
+
+
+class TarifCabinetIn(BaseModel):
+    trepte: Optional[list] = None
+    de_la: Optional[str] = None
+
+
+@app.get("/cabinet/contor-ai")
+def cabinet_contor_ai(an: int | None = None, luna: int | None = None, ctx=Depends(cere_rol("admin_firma"))):
+    """[17.5-Z25, AC1031] Contorul «Documente citite de AI» al cabinetului din cont: aceleași numere ca factura."""
+    from core import uc_abonament as _u
+    try:
+        return _u.contor_ai(ctx, an, luna)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/cabinet/abonament")
+def cabinet_abonament(ctx=Depends(cere_rol("admin_firma"))):
+    """[17.5-Z25, AC1031] Setări cont › Abonament."""
+    from core import uc_abonament as _u
+    try:
+        return _u.abonament(ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/cabinet/abonament/date")
+def cabinet_abonament_date(date: DateFacturareIn, ctx=Depends(cere_rol("admin_firma"))):
+    """[17.5-Z25, AC1031] Confirmarea datelor de facturare."""
+    from core import uc_abonament as _u
+    try:
+        return _u.salveaza_date(ctx, date.model_dump())
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/cabinet/abonament/anaf")
+def cabinet_abonament_anaf(cui: str, ctx=Depends(cere_rol("admin_firma"))):
+    """[17.5-Z25, AC1031] Datele cabinetului din ANAF, după CUI; nu scrie nimic."""
+    from core import uc_abonament as _u
+    try:
+        return _u.din_anaf(ctx, cui)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/cabinet/abonament/facturi/{fid}/pdf")
+def cabinet_abonament_pdf(fid: int, ctx=Depends(cere_rol("admin_firma", "superadmin"))):
+    """[17.5-Z25, AC1031] PDF-ul facturii de abonament: cabinetul numai pe ale lui."""
+    from core import uc_abonament as _u
+    try:
+        pdf, nume = _u.pdf(ctx, fid)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+    return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="%s"' % nume})
+
+
+@app.get("/admin/facturare")
+def admin_facturare(ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1031] Admin › Facturare: lista facturilor și a plăților de lămurit."""
+    from core import uc_facturare_admin as _u
+    try:
+        return _u.lista(ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/admin/facturare/{fid}/emite")
+def admin_facturare_emite(fid: int, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1031] Admin › Facturare: emiterea, e-Factura și emailul."""
+    from core import uc_facturare_admin as _u
+    try:
+        return _u.emite(ctx, fid)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/admin/facturare/{fid}/refa")
+def admin_facturare_refa(fid: int, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1031] Admin › Facturare: recalcularea unei facturi neemise."""
+    from core import uc_facturare_admin as _u
+    try:
+        return _u.refa(ctx, fid)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/admin/facturare/{fid}/retrimite")
+def admin_facturare_retrimite(fid: int, date: RetrimiteFacturaIn, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1031] Admin › Facturare: retrimiterea emailului sau a e-Facturii."""
+    from core import uc_facturare_admin as _u
+    try:
+        return _u.retrimite(ctx, fid, date.unde)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/admin/facturare/{fid}/amana")
+def admin_facturare_amana(fid: int, date: AmanaScadentaIn, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1031] Admin › Facturare: amânarea scadenței."""
+    from core import uc_facturare_admin as _u
+    try:
+        return _u.amana(ctx, fid, date.scadenta)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/admin/facturare/plati/{pid}")
+def admin_facturare_plata(pid: int, date: LamurestePlataIn, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1031] Admin › Facturare: repartizarea unei plăți de lămurit."""
+    from core import uc_facturare_admin as _u
+    try:
+        return _u.lamureste(ctx, pid, date.cabinet_id, date.repartizare)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/admin/cabinete/{firm_id}/gratuitate")
+def admin_gratuitate(firm_id: int, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1048] Admin › Facturare: gratuitățile și tariful unui cabinet."""
+    from core import uc_facturare_admin as _u
+    try:
+        return _u.gratuitate_citeste(ctx, firm_id)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/admin/cabinete/{firm_id}/gratuitate")
+def admin_gratuitate_acorda(firm_id: int, date: GratuitateIn, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1048] Admin › Facturare: acordarea gratuității."""
+    from core import uc_facturare_admin as _u
+    try:
+        return _u.gratuitate_acorda(ctx, firm_id, date.model_dump())
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/admin/cabinete/{firm_id}/gratuitate/{gid}/retrage")
+def admin_gratuitate_retrage(firm_id: int, gid: int, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1048] Admin › Facturare: retragerea gratuității."""
+    from core import uc_facturare_admin as _u
+    try:
+        return _u.gratuitate_retrage(ctx, firm_id, gid)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/admin/cabinete/{firm_id}/cere-date-facturare")
+def admin_cere_date_facturare(firm_id: int, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1031 B.7] Admin › Facturare: mesajul «Verifică datele de facturare», către cabinet."""
+    from core import uc_facturare_admin as _u
+    try:
+        return _u.cere_date(ctx, firm_id)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/admin/cabinete/{firm_id}/tarif")
+def admin_tarif(firm_id: int, date: TarifCabinetIn, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1048] Admin › Facturare: tariful propriu al unui cabinet."""
+    from core import uc_facturare_admin as _u
+    try:
+        return _u.tarif(ctx, firm_id, date.model_dump())
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/admin/anaf")
+def admin_starea_anaf(ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1034] Conectarea la ANAF și e-Factura, pe toate cabinetele."""
+    from core import uc_fisa_cabinet as _u
+    try:
+        return _u.starea_anaf(ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/admin/cabinete/{firm_id}/fisa")
+def admin_fisa_cabinet(firm_id: int, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1034] Fișa cabinetului."""
+    from core import uc_fisa_cabinet as _u
+    try:
+        return _u.fisa(ctx, firm_id)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/admin/cabinete/{firm_id}/note")
+def admin_nota_cabinet(firm_id: int, date: NotaCabinetIn, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1034] Notă internă, văzută numai de administratorul platformei."""
+    from core import uc_fisa_cabinet as _u
+    try:
+        return _u.nota_adauga(ctx, firm_id, date.nota)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/admin/cabinete/{firm_id}/utilizatori/{uid}/resetare")
+def admin_resetare_acces(firm_id: int, uid: int, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1034] Linkul de resetare, trimis utilizatorului."""
+    from core import uc_fisa_cabinet as _u
+    try:
+        return _u.resetare_acces(ctx, firm_id, uid)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/admin/cabinete/{firm_id}/suport")
+def admin_suport_cere(firm_id: int, date: SuportIn, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1034] Cere cabinetului acordul pentru vederea de suport."""
+    from core import acces_suport as _u
+    try:
+        return _u.cere(ctx, firm_id, date.motiv)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/admin/cabinete/{firm_id}/suport/deschide")
+def admin_suport_deschide(firm_id: int, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1034] Deschide vederea, numai în citire, cât ține acordul."""
+    from core import acces_suport as _u
+    try:
+        return _u.deschide(ctx, firm_id)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/admin/cabinete/{firm_id}/suport/inchide")
+def admin_suport_inchide(firm_id: int, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z25, AC1034] Închide vederea sau retrage cererea."""
+    from core import acces_suport as _u
+    try:
+        return _u.renunta(ctx, firm_id)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/cabinet/suport")
+def cabinet_suport(ctx=Depends(cere_rol("admin_firma"))):
+    """[17.5-Z25, AC1034] Cererea în curs și istoricul vederilor de suport."""
+    from core import acces_suport as _u
+    try:
+        return _u.citeste(ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/cabinet/suport/{aid}")
+def cabinet_suport_raspunde(aid: int, date: SuportRaspunsIn, ctx=Depends(cere_rol("admin_firma"))):
+    """[17.5-Z25, AC1034] Acordul, refuzul sau oprirea."""
+    from core import acces_suport as _u
+    try:
+        return _u.raspunde(ctx, aid, date.acord)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
 @app.get("/consum-ai")
-def raport_consum_ai(an: int, luna: int, ctx=Depends(cere_rol("superadmin", "admin_firma"))):
+def raport_consum_ai(an: int, luna: int, ctx=Depends(cere_rol("superadmin"))):
     from core import consum_ai
     try:
         with db.get_conn() as conn:
@@ -5948,10 +6247,6 @@ class CerereCodIn(BaseModel):
     acord: bool = False
 
 
-class CodTelefonIn(BaseModel):
-    cod: str
-
-
 class CanalIn(BaseModel):
     canal: str
     acord: Optional[bool] = None
@@ -5993,18 +6288,9 @@ def eu_telefon(date: TelefonIn, ctx=Depends(cere_utilizator)):
 
 @app.post("/eu/telefon/cod")
 def eu_telefon_cod(date: CerereCodIn, ctx=Depends(cere_utilizator)):
-    """Acordul pentru mesaje pe WhatsApp + codul de confirmare trimis pe WhatsApp."""
+    """Acordul pentru mesaje pe WhatsApp + linkul cu care omul își confirmă numărul din WhatsApp."""
     try:
         return _uc_cont_notif.cere_cod(date, ctx)
-    except _erori.EroareDeDomeniu as e:
-        raise _http_din(e)
-
-
-@app.post("/eu/telefon/confirma")
-def eu_telefon_confirma(date: CodTelefonIn, ctx=Depends(cere_utilizator)):
-    """Codul primit pe WhatsApp: numărul devine confirmat."""
-    try:
-        return _uc_cont_notif.confirma_cod(date, ctx)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
 
@@ -6037,7 +6323,7 @@ def whatsapp_webhook_verificare(request: Request):
 
 @app.post("/whatsapp/webhook")  # [api_intern_v1] îl cheamă Meta, nu un ecran: stările mesajelor WhatsApp (lotul 7, 2.1)
 async def whatsapp_webhook(request: Request):
-    """Stările mesajelor WhatsApp (trimis / livrat / citit / eșuat), semnate de Meta; „eșuat” trimite notificarea pe email."""
+    """Stările mesajelor (trimis / livrat / citit / eșuat; „eșuat” trimite notificarea pe email) și mesajele de confirmare a numărului, semnate de Meta."""
     corp = await request.body()
     if not _whatsapp.semnatura_valida(corp, request.headers.get("x-hub-signature-256")):
         raise HTTPException(403, "Semnătură absentă sau greșită.")
@@ -6047,6 +6333,8 @@ async def whatsapp_webhook(request: Request):
         raise HTTPException(400, "Corpul nu e JSON.")
     for mid, stare, detaliu in _whatsapp.stari_din_webhook(payload):
         await _run_in_threadpool_audit(_notificari.stare_livrare, mid, stare, detaliu)
+    for tel, cod in _whatsapp.confirmari_din_webhook(payload):   # [17.5-Z25, AC1061]
+        await _run_in_threadpool_audit(_uc_cont_notif.confirma_din_mesaj, tel, cod)
     return {"ok": True}
 
 
@@ -8463,7 +8751,9 @@ _GHID_REDIRECT = {
     "vinde-mijloc-fix-complet-amortizat": "vanzare-mijloc-fix-amortizat-complet",
 }
 #: [06.10.2026 pct.5] adrese care au existat fără un ghid-succesor: 301 spre cuprinsul temelor
-_GHID_REDIRECT_HUB = ("proba-ghid",)
+_GHID_REDIRECT_HUB = ("proba-ghid",
+                      # [17.5-Z25, AC1047] D106 a ieșit din aplicație (o depun numai societățile controlate de stat); ghidurile ei nu au succesor
+                      "completeaza-sectiunea-ii-d106-actionar", "corectezi-d106-declaratia-rectificativa-acelasi")
 _GHID_OG_IMAGINE = _GHID_BAZA + "/static/logo_login.png"   # provizoriu; DE_FACUT: imagine dedicata per ghid
 
 # Shell public: leaga stil.css, foloseste DOAR clase + tokeni (fara <style> inline, fara culori

@@ -300,7 +300,12 @@ def test_def_646_b_propunerea_monitorului_arata_datele_actului(superadmin):
                 "data_vigoare": "2099-02-01", "data_publicarii": "2099-01-15"},
                {"titlu": "E2E 646 b act fara date", "rezumat": "r", "directie": "necunoscut", "declaratii_atinse": []}]
     with _db().get_conn() as conn:
-        noi = monitor_fiscal.salveaza(conn, "portal_alerta", analiza, "https://legislatie.just.ro/Public/DetaliiDocument/0")
+        # AC739 grupează după URL când titlul nu identifică actul.
+        # 646 b verifică două acte diferite.
+        noi = []
+        for i, act in enumerate(analiza):
+            noi.extend(monitor_fiscal.salveaza(conn, "portal_alerta", [act],
+                       f"https://legislatie.just.ro/Public/DetaliiDocument/{i}"))
     assert [x["titlu"] for x in noi] == ["E2E 646 b act cu date", "E2E 646 b act fara date"], noi
     ids = dict(sql("SELECT titlu, id FROM public.alerte_fiscale WHERE sursa = 'portal_alerta' AND titlu LIKE %s", ("E2E 646 b act %",)))
     a1, a2 = ids["E2E 646 b act cu date"], ids["E2E 646 b act fara date"]

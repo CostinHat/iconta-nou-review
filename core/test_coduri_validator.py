@@ -91,21 +91,15 @@ def test_CALIBRARE_pe_univers_fabricat_in_toate_directiile():
     assert not _s.confrunta(proza)[0], "un cuvânt fără cifră e numărat drept cod — proză raportată"
 
 
-def test_cele_TREI_corectii_din_14_09_chiar_sunt_in_arbore():
+def test_corectiile_din_14_09_chiar_sunt_in_arbore():
     """Anti-vacuum pe reparație: fără asta, clichetul ar fi trecut și dacă citările reveneau.
 
-    A91b nu mai e citată nemarcat sub D300/D390; d119 nu mai numește R15 ramura care e R14; d710
+    A91b nu mai e citată nemarcat sub D300/D390 (D119 a ieșit din aplicație, 17.5-Z25, AC1047); d710
     nu mai atribuie lui R17 un refuz care vine din domeniul atributului."""
     nec = {(m["fisier"], m["cod"]) for m in _s.confrunta()[0]}
     for f in ("core/test_d300.py", "core/test_d390.py", "core/d390.py"):
         assert (f, "A91b") not in nec, "%s citează iar A91b fără marca (D112)" % f
 
-    # Pe citarile PARSATE, nu pe textul fisierului: intrebarea e „ce cod e citat in ce fisier",
-    # iar aia e o pereche in inventarul instrumentului, nu un sir cautat intr-un alt sir.
-    citate = {(m["fisier"], m["cod"]) for m in _s.mentiuni()}
-    assert ("core/d119.py", "R14") in citate, (
-        "d119 nu mai citeaza R14 — ramura `Suma_dat >= Suma_ded` e R14 la validator "
-        "(rulat 14.09.2026), iar eticheta R15 de dinainte era gresita")
     # A treia corecție (d710: refuzul pe `cota` nu vine din R17, ci din domeniul atributului) NU are
     # aici o gardă proprie: R17 rămâne o regulă REALĂ a lui D710, deci nici scanul, nici o pereche
     # (fișier, cod) n-o pot deosebi de citarea corectă. O păzesc garda de citare canonică

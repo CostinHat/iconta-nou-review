@@ -11,6 +11,7 @@
 #   contului gratuit); F185 ELIMINAT 26.07.2026 (gardul de coliziune CUI cabinet–gratuit); F186 ELIMINAT 26.07.2026 (raportul coliziunilor CUI);
 #   F194 (D392), F195 (D094), F196 (D700) RESPINS 20.07.2026; F213 (D220) RESPINS 25.10.2026; F214 (D223), F215 (D221), F221 (D200), F222 (D201),
 #   F227 (D600) RESPINS 25.10.2026 (deficiența 660). F067 rămâne: trece din LIVE în INTERN, tot „în aplicație”.
+# [28.12.2026, 17.5-Z25] au ieșit POST /eu/telefon/confirma (AC1061: confirmarea vine din mesajul omului) și F228, F234, F238 (AC1047: D106, D119, D401).
 [rute]
 DELETE /asistenti/{uid}/firme/{tid}
 DELETE /cabinet/api-chei/{kid}
@@ -296,7 +297,6 @@ POST /eu/patru-ochi
 POST /eu/profil
 POST /eu/schimba-parola
 POST /eu/telefon/cod
-POST /eu/telefon/confirma
 POST /gdpr/cerere-stergere
 POST /gdpr/sterge-cabinet/{cabinet_id}/executa
 POST /gdpr/sterge-cabinet/{cabinet_id}/previzualizare
@@ -718,17 +718,14 @@ F223
 F224
 F225
 F226
-F228
 F229
 F230
 F231
 F232
 F233
-F234
 F235
 F236
 F237
-F238
 F239
 F240
 F241

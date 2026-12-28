@@ -65,6 +65,9 @@ def test_registrul_de_cote_e_masurat_si_nu_e_gol():
     trece pe o lume goală. Iar numărul de justificate nu are voie să scadă tăcut."""
     r = sv.rezumat()
     assert r["total"] >= 30, "doar %d intrări citite din registrul de cote — parsarea s-a rupt" % r["total"]
-    assert r["nejustificate"] == 0, (
+    # [17.5-Z25, AC1042] facilitatea încetează la 31.12.2027 (OUG 54/2026 art. 60 alin. (6)): zeroul din 2028 e încetarea, nu o sumă scrisă în act
+    incetari = {("facilitate_salariu_minim", "2028-01-01")}
+    rele = {(x[0], str(x[1])) for x in sv.inventar() if x[4] is False}
+    assert rele == incetari, (
         "intrări din registru a căror valoare NU apare în citatul propriu: %d. Nu înseamnă automat "
         "greșit (poate fi parafrază sau valoare în cuvinte), dar cere citire." % r["nejustificate"])

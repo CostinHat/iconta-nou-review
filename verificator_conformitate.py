@@ -1852,7 +1852,7 @@ for _fis, _txt in sorted(fisiere.items()):
 #     `flex: G 1 …` / `flex-shrink: 1` numai pe zonele care deruleaza ele insele (ZONE_STRANSE). Mutatia care o probeaza:
 #     `.fereastra.fer-larg .dec-xml { flex: 1 1 auto; … }` pusa la loc -> TOTAL > 0. LIMITA: vede `stil.css`, nu stilurile inline.
 rap["fer_larg_strivit"] = []
-_ZONE_STRANSE = {".mig-sold-tabel", ".rap-split", ".pac-text"}
+_ZONE_STRANSE = {".mig-sold-tabel", ".pac-text"}
 _css = _surse_css["stil.css"]
 if not re.search(r"\.fereastra\.fer-larg \.fereastra-corp > \* \{ flex-shrink: 0; \}", _css):
     rap["fer_larg_strivit"].append(("stil.css", 0, "FER_LARG", "lipseste regula generala `.fereastra-corp > * { flex-shrink: 0; }`"))

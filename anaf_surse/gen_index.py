@@ -156,6 +156,8 @@ TIP_FORMA = {
     "hg_295_2025_reges_online_registru_salariati.html": "forma_la_data",  # REGES-ONLINE
     "oug_70_2024_ro_etva_decont_precompletat.html": "forma_la_data",  # RO e-TVA decont precompletat
     "legea_448_2006_protectia_persoanelor_cu_handicap.html": "forma_la_data",  # cota 4% handicap (salarizare)
+    "oug_54_2026.html": "forma_la_data",   # [17.5-Z25, AC1042] art. 60, facilitatea la salariul minim pe 2027
+    "oug_54_2026.txt": "forma_la_data",
     "oug_89_2025.html": "forma_la_data",
     "legea_207_2015_consolidat.html": "consolidat_la_zi",  # Cod procedura fiscala (consolidat la zi, OUG 38/2026)
     "omf_1235_2023.pdf": "forma_la_data",

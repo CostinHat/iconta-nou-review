@@ -80,6 +80,8 @@ def construieste_payload(user_row):
         p["generatie"] = user_row["generatie"]
     if user_row.get("preview"):  # [F-preview] token de previzualizare portal (read-only), tab-local
         p["preview"] = True
+    if user_row.get("suport"):   # [17.5-Z25, AC1034] vederea de suport: acordul cabinetului, verificat la fiecare cerere
+        p["suport"] = user_row["suport"]
     return p
 
 
@@ -111,7 +113,13 @@ def context_din_token(token, secret=None, acum=None):
             rand = cur.fetchone()
         if (rand[0] if rand else None) != p.get("generatie"):
             return {"ok": False, "mesaj": "Setarea de securitate s-a schimbat. Intră din nou în cont."}
-    return {"ok": True, "generatie":p.get("generatie"), "uid": p.get("uid"), "rol": p.get("rol"), "firm": p.get("firm"),
+    suport_de = None
+    if p.get("suport"):
+        from core import acces_suport
+        suport_de = acces_suport.valabil(p["suport"], p.get("firm")) if p.get("preview") else None
+        if not suport_de:
+            return {"ok": False, "mesaj": "Accesul de suport s-a încheiat."}
+    return {"ok": True, "suport_de": suport_de, "generatie":p.get("generatie"), "uid": p.get("uid"), "rol": p.get("rol"), "firm": p.get("firm"),
             "iat": p.get("iat"),  # [reset_parola_v1] pt invalidarea sesiunilor la schimbarea parolei
             "preview": bool(p.get("preview"))}  # [F-preview] read-only enforcement pe backend
 

@@ -1301,10 +1301,17 @@ def salveaza_repartizare(conn, schema, tenant_id, linie_id, activitate, procent_
     with conn.cursor() as cur:
         if not tabela_repartizari(cur):
             raise _erori.Conflict("Repartizarea pe activități nu e încă instalată pe server (migrarea 17.5-Z16).")
-        cur.execute(f"""SELECT l.id FROM {schema}.inregistrari_linii l WHERE l.id = %s
+        cur.execute(f"""SELECT i.data FROM {schema}.inregistrari_linii l JOIN {schema}.inregistrari i ON i.id = l.inregistrare_id WHERE l.id = %s
                          AND (split_part(l.cont_debit, '.', 1) LIKE '6%%' OR split_part(l.cont_credit, '.', 1) LIKE '6%%')""", (int(linie_id),))
-        if not cur.fetchone():
+        linie = cur.fetchone()
+        if not linie:
             raise _erori.Inexistent("Linia nu există în firmă sau nu e o linie de cheltuieli.")
+        # [17.5-Z25, AC1063, găsit de GPT la N027] repartizarea schimbă rezultatul pe activități al lunii notei: o lună închisă n-o mai primește.
+        # Lacătul lunii e cel al închiderii, deci o închidere pornită în același timp ori vede repartizarea, ori o refuză.
+        from core import salarii_rectificare, uc_comun
+        salarii_rectificare.blocheaza_luna(cur, schema, linie[0].year, linie[0].month)
+        if uc_comun._perioada_blocata(conn, schema, linie[0]):
+            raise _erori.Blocat(uc_comun.PERIOADA_INCHISA)
         cur.execute("""INSERT INTO public.ong_repartizari (tenant_id, linie_id, activitate, procent_afsp, temei) VALUES (%s, %s, %s, %s, %s)
                        ON CONFLICT (tenant_id, linie_id) DO UPDATE SET activitate = EXCLUDED.activitate, procent_afsp = EXCLUDED.procent_afsp,
                        temei = EXCLUDED.temei""", (tenant_id, int(linie_id), act, proc, tm))

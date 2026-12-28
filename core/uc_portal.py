@@ -671,6 +671,16 @@ def _cui_cumparator_din_raspuns(date):
     return cod
 
 
+def _anunta_limita(tenant_id):
+    """[17.5-Z25, AC1031] Anunțul nu oprește citirea bonului: eșecul lui ajunge la operator."""
+    from core import facturare_job, observare
+    try:
+        with db.get_conn() as conn:
+            facturare_job.anunta_limita(conn, tenant_id)
+    except Exception as e:  # noqa: BLE001
+        observare.esec_secundar("anunțul limitei de documente, firma %s" % tenant_id, e)
+
+
 def portal_bon(fisiere, tenant_id, ctx):
     """[P7 · use-case] Corpul rutei `/portal/bon`; docstringul ei a ramas in stratul HTTP."""
     from core import ai_client
@@ -723,6 +733,7 @@ def portal_bon(fisiere, tenant_id, ctx):
         from hashlib import sha256
         with consum_ai.lucrare(t["id"], "document_portal", tuple(sha256(b).hexdigest() for b, _ in imagini)):
             text = ai_client.citeste_imagini(imagini, prompt)
+        _anunta_limita(t["id"])   # [17.5-Z25, AC1031] după apelul plătit, și când răspunsul nu se poate citi
         text = text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
         date = _json.loads(text)
     except Exception:

@@ -4,7 +4,7 @@
 // Regula design: fer-larg, antet fix, doar tabelul scrolleaza (un singur scrollbar).
 
 import { api, ultimaCerere, dataIso } from "../api.js?v=4380f82fc7";
-import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=8a2920ada1";   // [AC457] jurnalul cronologic = jurnalul unic al acțiunilor
+import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=41b3d89f95";   // [AC457] jurnalul cronologic = jurnalul unic al acțiunilor
 
 // perioade selectabile -> [de, pana] ISO (sau null pentru tot)
 function interval(cheie) {

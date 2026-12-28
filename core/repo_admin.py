@@ -55,6 +55,12 @@ def activitate_pe_cabinete(cur):
                        (SELECT s.motiv FROM public.suspendari_cabinet s WHERE s.cabinet_id = f.id AND s.reactivat_la IS NULL) AS motiv_suspendare,
                        (SELECT s.suspendat_la FROM public.suspendari_cabinet s WHERE s.cabinet_id = f.id AND s.reactivat_la IS NULL) AS suspendat_la,
                        COALESCE(p.nr_recomandari, 0) AS nr_recomandari, COALESCE(p.nr_facturi, 0) AS nr_facturi,
+                       -- [17.5-Z25, AC1034] filtrele listei: facturi de abonament cu scadența trecută și gratuitatea în vigoare azi
+                       (SELECT COUNT(*) FROM public.facturi_cabinet fc WHERE fc.cabinet_id = f.id AND fc.stare = 'emisa' AND fc.fel <> 'restituire'
+                          AND fc.incasat < fc.total AND fc.scadenta < (now() AT TIME ZONE 'Europe/Bucharest')::date) AS restante,
+                       EXISTS (SELECT 1 FROM public.gratuitati_cabinet gc WHERE gc.cabinet_id = f.id AND gc.retras_la IS NULL
+                          AND gc.de_la <= (now() AT TIME ZONE 'Europe/Bucharest')::date
+                          AND (gc.pana_la IS NULL OR gc.pana_la >= (now() AT TIME ZONE 'Europe/Bucharest')::date)) AS gratuit,
                        COALESCE(p.nr_declaratii, 0) AS nr_declaratii, p.ultima_activitate, p.ultim_login,
                        COALESCE(p.nr_actiuni, 0) AS nr_actiuni, COALESCE(p.nr_logari, 0) AS nr_logari
                 FROM public.accounting_firms f

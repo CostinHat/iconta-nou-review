@@ -1,4 +1,4 @@
-import { butonConsumAI } from "./consum_ai.js?v=2bf9dce979";
+import { TITLU_CONTOR, ecranContorAI, actualizeazaContorAI } from "./contor_ai.js?v=f5e7363241";   // [17.5-Z25] contorul din factură
 // cabinet.js — desktopul cabinetului (admin_firma / superadmin).
 // Banda de salut cu „Recomandă” și „Suport” (salut.js, aceeași la asistent) + cardurile pastel, fiecare cu sinteza lui.
 // Click pe card -> deschide fereastra/funcția corespunzătoare.
@@ -7,16 +7,16 @@ import { api, semnAjutor, confirmaCaseta, esc, dataRo, bani, ICOANE, CULORI_CARD
 import { semaforCard as _semaforCard, semaforCardControl } from "./semafor.js?v=5f072d24c2";  // [p87_asistent] [224]
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import * as _coaja from "../coaja.js?v=2776271008";  // [DS cap.25] contractul proprietar<->chirias
-import { randeazaListaFirme } from "./firme.js?v=ec67f58bde";
-import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=53b56c2b3b";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
+import { randeazaListaFirme } from "./firme.js?v=10c68c390b";
+import { ecranConsultanta } from "./consultanta_ecran.js?v=f305797c94";   // [17.5-F6, Cabinet 3 b)] intrarea directă în funcția 502
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=eed0bdbea4";   // [17.5-F6, Cabinet 3 a)] intrarea directă în funcția 501
 import { tabelDS } from "../ds_piese.js?v=4a0c9a5450";   // [17.5-F6] lista firmelor fiecărui card de consultanță
 import { randeazaMigrare } from "./migrare.js?v=d8dfb0fc78";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
 import { randeazaActivitateCabinet } from "./activitate_cabinet.js?v=92d4772081"; // [p17_activitate]
-import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=8a2920ada1";   // [17.5-L2, J1] jurnalul acțiunilor
-import { randeazaSetari } from "./setari.js?v=376902b925"; // [p28_setari]
-import { randeazaRaporteaza } from "./raporteaza.js?v=caad58985c"; // [p34_raporteaza] din Sinteza zilei („sesizări noi”)
+import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=41b3d89f95";   // [17.5-L2, J1] jurnalul acțiunilor
+import { randeazaSetari } from "./setari.js?v=81f6c78b62"; // [p28_setari]
+import { randeazaRaporteaza } from "./raporteaza.js?v=64b3ad9fa0"; // [p34_raporteaza] din Sinteza zilei („sesizări noi”)
 import { paginaPrincipala, legaBenzile } from "./salut.js?v=11b536ae17"; // [225 + 231] banda de sus, aceeași la ambele roluri
 import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
 import { randeazaTermene, etichetaZile } from "./termene.js?v=17683d9f85";
@@ -412,7 +412,13 @@ function randeazaPanou(continut, nav) {
     }
     (CARDURI_SEF.includes(c.cheie) ? cardurileSefului : grila).appendChild(card);
   });
-  if (sesiune.rol() === "admin_firma") cardurileSefului.appendChild(butonConsumAI(nav));
+  if (sesiune.rol() === "admin_firma") {   // [17.5-Z25, AC1031] contorul stă la vedere, nu în secțiunea pliată: arată ce se plătește
+    const { bg, fg } = CULORI_CARD.teal, card = document.createElement("button");
+    card.className = "cab-card"; card.style.background = bg; card.style.color = fg; card.dataset.actiune = "GET /cabinet/contor-ai";
+    card.innerHTML = `<div class="cab-card-cap">${svg("gauge", fg)}<span class="cab-card-titlu">${TITLU_CONTOR}</span></div><div class="cab-card-sinteza" data-cheie="contor_ai">se încarcă…</div>`;
+    card.addEventListener("click", () => nav.deschide(TITLU_CONTOR, ecranContorAI, { nivel: "cabinet", lat: "tabel" }));
+    grila.appendChild(card);
+  }
   desenazaSectiuneaSefului(grila, cardurileSefului);
   desenazaSectiuneaConsultanta(grila, nav);   // [17.5-F6, Cabinet 1] imediat după secțiunea șefului, ultima
 
@@ -423,6 +429,7 @@ function randeazaPanou(continut, nav) {
     actualizeazaActivitate(grila);
     actualizeazaValidat(grila);
     actualizeazaAsistenti(grila);
+    actualizeazaContorAI(grila);
     actualizeazaConsultanta(grila);   // [17.5-F6] rezumatele secțiunii «Consultanță»
   };
   contoare();

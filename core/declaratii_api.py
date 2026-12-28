@@ -24,9 +24,9 @@ CALCUL+DB stau în module (au pull+genereaza). Aici doar: validare cerere (pură
 from __future__ import annotations
 
 from core import (d100, d101, d104, d107, d110, d307, d112, d177, d205, d207, d230, d300, d301, d311, d390, d394, d406, d710,
-                  d120, d204, d208, d216, d393, d395, d397,
-                  d106, d108, d114, d130, d318, d603,
-                  d119, d169n, d213, d214, d401, d402,
+                  d120, d204, d208, d216, d392, d393, d395, d397,
+                  d108, d114, d130, d318, d603,
+                  d169n, d213, d214, d402,
                   d101g, d169, d398, d399, d403, d407,
                   d212)
 from core.common import Perioada
@@ -144,6 +144,10 @@ def _d311(conn, schema, b):
     return d311.genereaza(conn, schema, Perioada(b["an"], luna=b["luna"]), b.get("manual") or {})
 
 
+def _d392(conn, schema, b):   # [17.5-Z25, AC1043] 392A / 392B, anuală
+    return d392.genereaza(conn, schema, Perioada(b["an"], luna=12), b.get("manual") or {})
+
+
 def _d393(conn, schema, b):   # informativa bilete transport international (anuala)
     return d393.genereaza(conn, schema, Perioada(b["an"], luna=12), b.get("manual") or {})
 
@@ -178,10 +182,6 @@ def _d120(conn, schema, b):   # decont accize (anual)
 
 
 
-def _d106(conn, schema, b):   # informativa dividende actionari de stat (anuala); header din firma_profil
-    return d106.genereaza(conn, schema, Perioada(b["an"], luna=12), b.get("manual") or {})
-
-
 def _d108(conn, schema, b):   # impozit pe reprezentanta (anuala)
     return d108.genereaza(conn, schema, Perioada(b["an"], luna=12), b.get("manual") or {})
 
@@ -202,10 +202,6 @@ def _d603(conn, schema, b):   # exceptare CASS - declaratie pe propria raspunder
     return d603.genereaza(conn, schema, Perioada(b["an"], luna=12), b.get("manual") or {})
 
 
-def _d119(conn, schema, b):   # declaratie speciala BNR - obligatii buget din venituri nete (lunara)
-    return d119.genereaza(conn, schema, Perioada(b["an"], luna=int(b["luna"])), b.get("manual") or {})
-
-
 def _d169n(conn, schema, b):  # neconcordante beneficiar real fiducie - AML (anuala)
     return d169n.genereaza(conn, schema, Perioada(b["an"], luna=12), b.get("manual") or {})
 
@@ -216,10 +212,6 @@ def _d213(conn, schema, b):   # instrainare pachet control - terenuri agricole e
 
 def _d214(conn, schema, b):   # instrainare teren agricol extravilan prin hotarare judecatoreasca (anuala/eveniment)
     return d214.genereaza(conn, schema, Perioada(b["an"], luna=12), b.get("manual") or {})
-
-
-def _d401(conn, schema, b):   # informativa proprietati imobiliare - schimb automat DAC (anuala)
-    return d401.genereaza(conn, schema, Perioada(b["an"], luna=12), b.get("manual") or {})
 
 
 def _d402(conn, schema, b):   # informativa venituri salariale nerezidenti - DAC1 (anuala)
@@ -296,6 +288,7 @@ DECLARATII = {
     # nu intra in semaforul de restante (control_fiscal_api / termene_api): e la cerere,
     # depusa doar cand exista o eroare de corectat. Vezi DECIZII 20.07.
     "d710": ("trimestrial", _d710),   # perioada D100-ului corectat; pe ecran: `ETICHETA_PERIODICITATE`
+    "d392": ("anual",       _d392),
     "d393": ("anual",       _d393),
     "d395": ("lunar",       _d395),
     "d397": ("lunar",       _d397),
@@ -303,17 +296,14 @@ DECLARATII = {
     "d208": ("lunar",       _d208),
     "d216": ("anual",       _d216),
     "d120": ("anual",       _d120),
-    "d106": ("anual",       _d106),
     "d108": ("anual",       _d108),
     "d114": ("semestrial",  _d114),   # [17.5-A5, AC749] ordinul comun 2.006/1.193/4.680/2023, anexa 2: semestrial (luna 6 / 12)
     "d130": ("anual",       _d130),
     "d318": ("anual",       _d318),
     "d603": ("anual",       _d603),
-    "d119": ("lunar",       _d119),
     "d169n": ("anual",      _d169n),
     "d213": ("anual",       _d213),
     "d214": ("anual",       _d214),
-    "d401": ("anual",       _d401),
     "d402": ("anual",       _d402),
     "d101g": ("anual",      _d101g),
     "d169": ("anual",       _d169),
@@ -330,9 +320,9 @@ DECLARATII = {
 # `obligatii` = corectiile contabilului -> flux dedicat viitor, nu selectorul generic (altfel
 # ar aparea in dropdown si ar esua la generare). Ramane in DECLARATII (dispecer + test cheie DUK).
 _DOAR_API = frozenset((
-                       "d393", "d395", "d397", "d120",
-                       "d106", "d108", "d130",
-                       "d119", "d169n", "d213", "d214", "d401", "d402",
+                       "d392", "d393", "d395", "d397", "d120",
+                       "d108", "d130",
+                       "d169n", "d213", "d214", "d402",
                        "d101g", "d169", "d399", "d403", "d407"))
 
 
@@ -499,7 +489,7 @@ def periodicitate_firma(tip, prof=None):
 #  VALIDARE CERERE — PURĂ (testabilă fără DB)
 # ============================================================
 #: [17.5-K5, AC436] anul minim al cererii pentru formularele care se depun pe perioade istorice (fișele D130, D393, D399 din contractul D1)
-AN_MINIM_ISTORIC = {"d130": 2010, "d393": 2010, "d399": 2015}
+AN_MINIM_ISTORIC = {"d130": 2010, "d392": 2010, "d393": 2010, "d399": 2015}
 
 
 def valideaza_cerere(tip, body, per_efectiv=None):
@@ -740,9 +730,9 @@ def refuza_perioada_neincheiata(tip, body):
         raise _RefuzGenerare(motiv)
 
 
-#: [17.5-K5, AC459] formularele anuale al căror an e un exercițiu (nu un eveniment: D106 la aprobare, D108 la înființare / desființare,
+#: [17.5-K5, AC459] formularele anuale al căror an e un exercițiu (nu un eveniment: D108 la înființare / desființare,
 #: D169 / D169N / D213 / D214 la act sau la constatare)
-ANUALE_EVENIMENT = frozenset(("d106", "d108", "d169", "d169n", "d213", "d214"))
+ANUALE_EVENIMENT = frozenset(("d108", "d169", "d169n", "d213", "d214"))
 
 
 def _refuz_inainte_de_infiintare(conn, schema, tip, body):

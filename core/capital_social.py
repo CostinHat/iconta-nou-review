@@ -36,7 +36,7 @@ FORME = {
     "SCA": ("Societate în comandită pe acțiuni (SCA)", "subscris_varsat"),
     "SNC": ("Societate în nume colectiv (SNC)", None),
     "SCS": ("Societate în comandită simplă (SCS)", None),
-    "ALTA": ("Altă entitate (ONG, cooperativă, regie etc.)", None),
+    "ALTA": ("Altă entitate (ONG, cooperativă etc.)", None),
 }
 COD_REFUZ = "CAPITAL_SOCIAL_LIPSA"
 

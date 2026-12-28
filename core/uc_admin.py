@@ -356,7 +356,16 @@ def admin_sanatate(ctx):
     # [lotul 13, 643] pragurile alertelor, lângă cifre și pe grafice — aceleași cu cele ale buclei de alertă (`alerta_load`)
     from core import alerta_load as _al
     _praguri = _al.praguri(_os.cpu_count(), _os.environ.get("WEB_CONCURRENCY") or 1, db.config_din_env()["maxconn"])
+    # [17.5-Z25, AC1034 pct.7] copia de siguranță și proba de restaurare: ultima reușită a fiecăreia
+    copii = {}
+    try:
+        with db.get_conn() as conn, conn.cursor() as cur:
+            cur.execute("SELECT nume, ultima_reusita, ultima_reusita < now() - interval '26 hours' FROM public.cron_batai WHERE nume IN ('backup_verificare', 'proba_restaurare_noapte')")
+            copii = {n: {"ultima": u.isoformat(), "intarziata": bool(i)} for n, u, i in cur.fetchall()}
+    except Exception as _e:
+        _obs.esec_secundar("admin sanatate: copiile de siguranță", _e)  # inghitit, dar nu tacut
     return {
+        "copii": copii,
         "curs_bnr": curs_bnr,
         "praguri": _praguri,
         "server": {"load1": load1, "load5": load5, "load15": load15, "ram": ram, "disc": disc},

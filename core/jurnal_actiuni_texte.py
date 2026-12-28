@@ -15,6 +15,28 @@ POST /admin/alerte-fiscale/{aid}/tratat | a marcat ca tratată alerta fiscală
 POST /admin/cabinete/{firm_id}/suspenda | a suspendat cabinetul
 POST /admin/cabinete/{firm_id}/reactiveaza | a reactivat cabinetul
 POST /admin/cabinete/{firm_id}/de-test | a schimbat marcajul „cabinet de test”
+POST /admin/cabinete/{firm_id}/gratuitate | a acordat o gratuitate
+POST /admin/cabinete/{firm_id}/gratuitate/{gid}/retrage | a retras o gratuitate
+POST /admin/cabinete/{firm_id}/tarif | a schimbat tariful cabinetului
+POST /admin/cabinete/{firm_id}/note | a scris o notă internă
+POST /admin/cabinete/{firm_id}/utilizatori/{uid}/resetare | a trimis linkul de resetare a parolei
+POST /admin/cabinete/{firm_id}/suport | a cerut vederea de suport
+POST /admin/cabinete/{firm_id}/suport/deschide | a deschis vederea de suport
+POST /admin/cabinete/{firm_id}/suport/inchide | a închis vederea de suport
+POST /cabinet/suport/{aid} | a răspuns cererii de suport
+GET /cabinet/suport | a deschis accesul de suport
+POST /admin/facturare/{fid}/emite | a emis factura de abonament
+POST /admin/facturare/{fid}/refa | a recalculat factura de abonament
+POST /admin/facturare/{fid}/retrimite | a retrimis factura de abonament
+POST /admin/facturare/{fid}/amana | a amânat scadența facturii de abonament
+POST /admin/cabinete/{firm_id}/cere-date-facturare | a cerut confirmarea datelor de facturare
+POST /admin/facturare/plati/{pid} | a repartizat o plată de abonament
+GET /cabinet/contor-ai | a deschis contorul documentelor citite de AI
+GET /cabinet/abonament | a deschis abonamentul
+GET /admin/facturare | a deschis facturarea abonamentelor
+GET /admin/anaf | a deschis starea ANAF a cabinetelor
+GET /admin/cabinete/{firm_id}/fisa | a deschis fișa cabinetului
+POST /cabinet/abonament/date | a confirmat datele de facturare
 POST /gdpr/sterge-cabinet/{cabinet_id}/previzualizare | a cerut previzualizarea ștergerii cabinetului
 POST /gdpr/sterge-cabinet/{cabinet_id}/executa | a șters cabinetul și datele lui
 POST /gdpr/cerere-stergere | a cerut ștergerea contului
@@ -218,7 +240,6 @@ POST /eu/schimba-parola | a schimbat parola
 POST /eu/profil | a modificat profilul
 PUT /eu/telefon | a modificat numărul de telefon
 POST /eu/telefon/cod | a cerut codul de verificare a telefonului
-POST /eu/telefon/confirma | a confirmat numărul de telefon
 PUT /eu/notificari | a schimbat notificările
 POST /eu/cabinet | a modificat datele cabinetului
 POST /whatsapp/webhook | a primit starea livrării pe WhatsApp

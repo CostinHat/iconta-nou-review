@@ -64,6 +64,13 @@ def codul_in_curs(cur, uid):
     return cur.fetchone()
 
 
+def conturi_cu_cod(cur, tel):
+    """[17.5-Z25, AC1061] Conturile active cu numărul acesta salvat și un cod în curs pentru el."""
+    cur.execute("SELECT c.user_id FROM public.telefon_coduri c JOIN public.users u ON u.id = c.user_id "
+                "WHERE u.activ AND u.telefon = %s AND c.telefon = %s ORDER BY c.user_id", (tel, tel))
+    return [r[0] for r in cur.fetchall()]
+
+
 def sterge_codul(cur, uid):
     cur.execute("DELETE FROM public.telefon_coduri WHERE user_id = %s", (uid,))
 

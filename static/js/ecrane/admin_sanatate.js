@@ -144,6 +144,10 @@ export async function randeazaAdminSanatate(corp, nav) {
             ${cifra(bd.conexiuni ?? "—", `conexiuni active · pragul de alertă: ${pr.conexiuni_db ?? "—"}`)}
             ${cifra(bd.marime ?? "—", "mărime bază de date")}
           </div>`)}
+          ${sectiune("Copii de siguranță", `<div class="cap-cifre" id="san-copii">
+            ${[["backup_verificare", "ultima copie verificată"], ["proba_restaurare_noapte", "ultima restaurare de probă reușită"]].map(([k, t]) => { const c = (d.copii || {})[k];
+              return cifra(c ? dataRo(c.ultima, "cu_ora") : "—", t + (c && !c.intarziata ? "" : c ? " · mai veche de o zi" : " · nicio reușită înscrisă"), c && !c.intarziata ? 0 : 100); }).join("")}
+          </div>`)}
           ${sectiune("Erori (ultimele 24h)", `<div class="cap-cifre">${cifra(d.erori_24h ?? 0, "erori server (500+)", d.erori_24h > 0 ? 100 : 0)}</div>`)}
         </div>
       </div>

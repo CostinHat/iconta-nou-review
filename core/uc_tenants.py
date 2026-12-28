@@ -7315,9 +7315,16 @@ def _sursa_profitului(cur, schema, data_hot, brut):
              for c, s in solduri.items()]
     for c, (suma, ids) in rezervat.items():
         if suma > 0:
-            parti.append("din %s, %s sunt deja propuși ca dividende în %s (%s)" % (
-                c, bani(suma, "lei"), "nota nevalidată" if len(ids) == 1 else _common.cate(len(ids), "notă nevalidată", "note nevalidate"),
-                _et.lista(cur, schema, ids)))
+            # AC1029.1: când toate datele coincid, numărul apare o singură dată.
+            etichete = [e for _, e in _et.note(cur, schema, ids)]
+            if len(etichete) == len(ids) and len(set(etichete)) == 1:
+                grup = _common.cate(len(ids), "notă nevalidată", "note nevalidate") if len(ids) > 1 else "nota nevalidată"
+                date_note = etichete[0]
+            else:
+                grup = "note nevalidate" if len(ids) > 1 else "nota nevalidată"
+                date_note = _et.lista(cur, schema, ids)
+            parti.append("din %s, %s sunt deja propuși ca dividende în %s, %s" % (
+                c, bani(suma, "lei"), grup, date_note))
     m = ("Dividendul brut de %s depășește profitul nerepartizat la %s — %s. Legea 31/1990 art.67 alin.(3): „Nu se vor putea "
          "distribui dividende decât din profituri determinate potrivit legii.”" % (bani(brut, "lei"), data_ro(data_hot), "; ".join(parti)))
     if all(s > 0 for s in solduri.values()):
@@ -8917,7 +8924,7 @@ _FORME_SOCIETATI = ("SRL", "SA", "SCA", "SNC", "SCS")
 def motiv_operatiune_exclusa(cur, schema, op):
     """[17.5-L2, AC455] Motivul pentru care forma juridică a firmei exclude operațiunea, sau None. OMFP 3103/2017, art. 1: reglementările se
     aplică persoanelor juridice fără scop patrimonial (asociații, fundații, federații); o societate (SRL, SA…) sau o persoană fizică
-    autorizată nu înregistrează operațiuni ONG. Forma «Altă entitate (ONG, cooperativă, regie etc.)» le permite."""
+    autorizată nu înregistrează operațiuni ONG. Forma «Altă entitate (ONG, cooperativă etc.)» le permite."""
     if op == "taxare_inversa":
         # [17.5-L2, AC425] CF art.331 alin.(1): taxarea inversă internă se aplică numai când furnizorul ȘI beneficiarul sunt înregistrați în scopuri
         # de TVA conform art.316; codul special de la art.317 nu îndeplinește condiția (anaf_surse/cod_fiscal_227_2015_consolidat.txt)

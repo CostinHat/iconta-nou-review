@@ -216,30 +216,29 @@ class _D:
 
 @pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
 def test_ordinea_numar_acord_cod_canal(baza, monkeypatch):
-    """MUTAȚIE: `hmac.compare_digest` -> `True` în `confirma_cod` -> un cod greșit confirmă numărul -> pică."""
+    """[17.5-Z25, AC1061] Codul îl trimite omul din WhatsApp-ul lui. MUTAȚIE: `hmac.compare_digest` -> `True` în `confirma_din_mesaj` -> un cod greșit
+    confirmă numărul -> pică."""
     from core import erori, uc_cont_notificari as U
     ctx = {"uid": baza["uid"]}
-    coduri = []
     monkeypatch.setenv("WHATSAPP_TOKEN", "t")
-    monkeypatch.setattr(W, "trimite_cod", lambda tel, cod: coduri.append((tel, cod)) or "wamid.C")
     with pytest.raises(erori.CerereGresita) as e:
         U.telefon_seteaza(_D(telefon="07591"), ctx)
     assert e.value.detaliu["cod"] == U.COD_TELEFON_INVALID and e.value.detaliu["erori_campuri"][0]["camp"] == "not-telefon"
-    assert U.telefon_seteaza(_D(telefon="0759 638 499"), ctx)["telefon"] == "+40759638499"
+    assert U.telefon_seteaza(_D(telefon="0759 638 498"), ctx)["telefon"] == "+40759638498"
     with pytest.raises(erori.CerereGresita) as e:
         U.cere_cod(_D(acord=False), ctx)
-    assert e.value.detaliu["cod"] == U.COD_ACORD_LIPSA and coduri == [], "fără acord nu pleacă nimic, nici codul"
+    assert e.value.detaliu["cod"] == U.COD_ACORD_LIPSA
     with pytest.raises(erori.Conflict) as e:
         U.canal_seteaza(_D(canal="whatsapp", acord=True), ctx)
     assert e.value.detaliu["cod"] == U.COD_NECONFIRMAT
-    assert U.cere_cod(_D(acord=True), ctx) == {"ok": True, "minute": W.COD_MINUTE}
-    (tel, cod), = coduri
-    assert tel == "+40759638499" and len(cod) == 6 and cod.isdigit()
+    r = U.cere_cod(_D(acord=True), ctx)
+    cod = r["text"][-6:]
+    assert r["ok"] and r["minute"] == W.COD_MINUTE and cod.isdigit() and r["link"].startswith("https://wa.me/")
     assert _sql(baza, "SELECT cod_hash FROM public.telefon_coduri WHERE user_id = %s", baza["uid"])[0][0] != cod, "numai hash-ul"
-    with pytest.raises(erori.CerereGresita) as e:
-        U.confirma_cod(_D(cod="%06d" % ((int(cod) + 1) % 10 ** 6)), ctx)
-    assert e.value.detaliu["cod"] == U.COD_COD_GRESIT
-    assert U.confirma_cod(_D(cod=cod), ctx)["confirmat"] is True
+    assert U.confirma_din_mesaj("+40759638498", "%06d" % ((int(cod) + 1) % 10 ** 6)) == 0 and U.stare(ctx)["confirmat"] is False
+    assert U.confirma_din_mesaj("+40722000999", cod) == 0, "codul de pe alt număr nu confirmă"
+    assert U.confirma_din_mesaj("+40759638498", cod) == 1 and U.stare(ctx)["confirmat"] is True
+    assert U.confirma_din_mesaj("+40759638498", cod) == 0, "codul e de unică folosință"
     st = U.canal_seteaza(_D(canal="whatsapp", acord=None), ctx)
     assert (st["canal"], st["acord"], st["confirmat"]) == ("whatsapp", True, True)
     st = U.telefon_seteaza(_D(telefon="+40 722 000 111"), ctx)
@@ -248,19 +247,15 @@ def test_ordinea_numar_acord_cod_canal(baza, monkeypatch):
 
 @pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
 def test_codul_expira_dupa_incercari(baza, monkeypatch):
-    from core import erori, uc_cont_notificari as U
+    from core import uc_cont_notificari as U
     ctx = {"uid": baza["uid"]}
-    coduri = []
     monkeypatch.setenv("WHATSAPP_TOKEN", "t")
-    monkeypatch.setattr(W, "trimite_cod", lambda tel, cod: coduri.append(cod) or "wamid.C")
-    U.telefon_seteaza(_D(telefon="0759638499"), ctx)
-    U.cere_cod(_D(acord=True), ctx)
+    U.telefon_seteaza(_D(telefon="0759638498"), ctx)
+    cod = U.cere_cod(_D(acord=True), ctx)["text"][-6:]
+    gresit = "%06d" % ((int(cod) + 1) % 10 ** 6)
     for _ in range(U.INCERCARI):
-        with pytest.raises(erori.CerereGresita):
-            U.confirma_cod(_D(cod="xxxxxx"), ctx)
-    with pytest.raises(erori.CerereGresita) as e:
-        U.confirma_cod(_D(cod=coduri[0]), ctx)
-    assert e.value.detaliu["cod"] == U.COD_COD_EXPIRAT, "după încercările permise nici codul corect nu mai trece"
+        assert U.confirma_din_mesaj("+40759638498", gresit) == 0
+    assert U.confirma_din_mesaj("+40759638498", cod) == 0, "după încercările permise nici codul corect nu mai trece"
 
 
 @pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")

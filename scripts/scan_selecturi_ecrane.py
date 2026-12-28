@@ -246,6 +246,8 @@ def danu_necerute(fisiere=None):
 #: acordul D177, e_int D398, RIP / cota forfetară / CAS-CASS străinătate D212).
 _REC = "tipul declarației: „Rectificativă” nebifată = declarația inițială, cazul uzual (DS cap.17 corectat, (a)-(c)); se vede și se bifează"
 CASUTE = {
+    "admin_facturare.js:data-factura": "AC1031 — selecție explicită a facturilor acoperite de plată; nu e un fapt fiscal Da/Nu",
+    "admin_facturare.js:fara_termen": "AC1048 — gratuitate fără dată de sfârșit: alternativa câmpului de dată, setare a platformei, nu fapt fiscal",
     "declaratii.js:dec-sp-confirm": "Confirmarea explicită a datelor preluate, pornește nebifată. Nu este o opțiune fiscală.",
     "firme.js:cb-fi-tot": "AC905 — selecție explicită a tuturor liniilor eligibile ale extrasului ales",
     "firme.js:data-fi": "AC905 — selecția vizibilă a unei linii de extras pentru atribuirea confirmată",

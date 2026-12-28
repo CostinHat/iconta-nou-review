@@ -99,8 +99,10 @@ TEMEI_TERMEN = {
              'obligația calculării și plății sumei prevăzute la alin. (1) revine organului fiscal competent, pe baza cererii depuse de aceștia până la termenul prevăzut la art. 122 alin. (3) , sub sancțiunea decăderii'),
     'd318': ('HG 1/2016 pct.73 alin.(11)', 'anaf_surse/hg_1_2016_norme_cod_fiscal.html',
              'Cererea de rambursare este transmisă electronic organului fiscal competent din România prin intermediul portalului electronic pus la dispoziție de acesta, cel târziu până la data de 30 septembrie a anului calendaristic care urmează perioadei de rambursare.'),
-    'd401': ('CPF art.60 alin.(4)', _CPF,
-             'organul fiscal local are obligația de a transmite, anual, până la data de 10 aprilie a anului curent, pentru anul anterior, organului fiscal central informații cu privire la bunurile imobile deținute în proprietate de rezidenți ai altor state membre ale Uniunii Europene'),
+    'd392': ('CF art.324 alin.(4) și (5)', _CF,
+             'trebuie să comunice printr-o notificare scrisă organelor fiscale de care aparțin, până la data de 25 februarie inclusiv a anului următor'),
+    'd393': ('CF art.324 alin.(6)', _CF,
+             'trebuie să comunice printr-o notificare scrisă organelor fiscale competente, până la data de 25 februarie inclusiv a anului următor, suma totală a veniturilor obținute din vânzarea de bilete'),
     'd402': ('CPF art.60 alin.(1)', _CPF,
              'Plătitorii de venituri de natura celor prevăzute la art. 291 alin. (1) lit. a)-d) au obligația să depună la organul fiscal central o declarație privind veniturile plătite fiecărui beneficiar care este rezident al altor state membre ale Uniunii Europene, până în ultima zi a lunii februarie a anului curent, pentru anul expirat.'),
 }
@@ -193,11 +195,12 @@ _ANUALE = {tip: (da, ll, zi, _Tm(text=TEMEI_TERMEN[tip][0], url=TEMEI_TERMEN[tip
         "d230": (1, 5, 25),    # CF art.123^1 alin.(3) -> art.122 alin.(3): „până la data de 25 mai inclusiv” (anul +1, luna 5, ziua 25)
         "d204": (1, 2, None),  # CF art.125 alin.(4): „până în ultima zi a lunii februarie inclusiv a anului următor” (anul +1, luna 2)
         "d207": (1, 2, None),  # CF art.231 alin.(1): „până în ultima zi a lunii februarie inclusiv a anului curent pentru anul expirat” (anul +1, luna 2)
+        "d392": (1, 2, 25),    # CF art.324 alin.(4) și (5): „până la data de 25 februarie inclusiv a anului următor” (anul +1, luna 2, ziua 25)
+        "d393": (1, 2, 25),    # CF art.324 alin.(6): „până la data de 25 februarie inclusiv a anului următor” (anul +1, luna 2, ziua 25)
         "d402": (1, 2, None),  # CPF art.60 alin.(1): „până în ultima zi a lunii februarie a anului curent, pentru anul expirat” (anul +1, luna 2)
         "d108": (0, 2, None),  # CF art.237 alin.(1): „până în ultima zi a lunii februarie inclusiv a anului de impunere” (anul +0, luna 2)
         "d120": (1, 4, 30),    # CF art.346 alin.(4): „până la data de 30 aprilie a anului următor” (anul +1, luna 4, ziua 30)
         "d318": (1, 9, 30),    # HG 1/2016 pct.73 alin.(11): „până la data de 30 septembrie a anului calendaristic care urmează” (anul +1, luna 9, ziua 30)
-        "d401": (1, 4, 10),    # CPF art.60 alin.(4): „până la data de 10 aprilie a anului curent, pentru anul anterior” (anul +1, luna 4, ziua 10)
            }.items()}
 # [493] tipuri cu perioadă (lună de sfârșit) dar FĂRĂ termen sursat: nu primesc „ziua 25 a lunii următoare” ghicită. Fiecare cu
 # actul care trimite termenul în altă parte (act, fișier din corpus, citat VERBATIM) — refuzul îl numește. D407: ordinul comun

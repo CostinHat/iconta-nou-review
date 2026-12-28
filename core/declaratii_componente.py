@@ -298,9 +298,9 @@ ACOPERIRE = ("completa", "absenta", "necunoscuta", "formular")
 #: compoziția lor e chiar formularul, deasupra rezultatului — `acoperire="formular"`, iar ecranul nu mai scrie nimic despre ea. Până la 658
 #: ieșeau „necunoscuta”, iar ecranul spunea „Cifra acestui tip de declarație nu se poate desface — nu e trecut în harta de componente”
 #: (limbaj intern, D207 / D318). Fiecare tip al dispecerului e ori în `COMPONENTE`, ori aici (`core/test_lot13_decl_componente.py`).
-DIN_FORMULAR = frozenset(("d104", "d106", "d107", "d108", "d110", "d114", "d119", "d120", "d130", "d169", "d169n", "d177", "d204",
-                          "d207", "d208", "d212", "d213", "d214", "d216", "d230", "d307", "d311", "d318", "d393", "d395", "d397", "d398",
-                          "d399", "d401", "d402", "d403", "d407", "d603", "d101g"))
+DIN_FORMULAR = frozenset(("d104", "d107", "d108", "d110", "d114", "d120", "d130", "d169", "d169n", "d177", "d204",
+                          "d207", "d208", "d212", "d213", "d214", "d216", "d230", "d307", "d311", "d318", "d392", "d393", "d395", "d397", "d398",
+                          "d399", "d402", "d403", "d407", "d603", "d101g"))
 
 
 def componente(tip, res):

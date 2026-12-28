@@ -23,7 +23,8 @@ from core import scadente
     ("d108", 2026, date(2026, 2, 28)),    # CF art.237 alin.(1): „până în ultima zi a lunii februarie inclusiv a anului de impunere”
     ("d120", 2025, date(2026, 4, 30)),    # CF art.346 alin.(4): „până la data de 30 aprilie a anului următor celui de raportare”
     ("d318", 2025, date(2026, 9, 30)),    # HG 1/2016 pct.73 alin.(11): „până la data de 30 septembrie a anului calendaristic care urmează”
-    ("d401", 2025, date(2026, 4, 10)),    # CPF art.60 alin.(4): „până la data de 10 aprilie a anului curent, pentru anul anterior”
+    ("d392", 2026, date(2027, 2, 25)),    # CF art.324 alin.(4) și (5): „până la data de 25 februarie inclusiv a anului următor”
+    ("d393", 2026, date(2027, 2, 25)),    # CF art.324 alin.(6): același termen
 ])
 def test_def_493_termenul_nominal_din_act(tip, an, nominala):
     assert scadente.are_termen(tip, an)
@@ -34,7 +35,7 @@ def test_def_493_termenul_nominal_din_act(tip, an, nominala):
 def test_def_493_termenul_legal_se_muta_la_zi_lucratoare():
     # 28.02.2026 e sâmbătă -> luni 02.03.2026; 10.04.2026 e Vinerea Mare, 13.04 a doua zi de Paște (Legea 220/2016) -> 14.04.2026
     assert scadente.scadenta("d207", 2025) == "02.03.2026"
-    assert scadente.scadenta("d401", 2025) == "14.04.2026"
+    assert scadente.scadenta("d392", 2026) == "25.02.2027"
 
 
 def test_def_493_d407_nu_primeste_un_termen_ghicit():
@@ -64,7 +65,7 @@ def _db_ok():
 def test_def_493_vechi_elementele_din_coada_primesc_termenul():
     """Firmă și an SINTETICE (tenant 990493, anul 2098), în tranzacție anulată: un D207 activ cu „anul 2098” primește termenul din
     `scadente.scadenta` (CF art.231 alin.(1)); un al doilea, activ, care ar ciocni elementul activ deja pe termen, se sare și se numește;
-    D106 (termen pe eveniment) rămâne cu „anul 2098”."""
+    D169 (termen pe eveniment) rămâne cu „anul 2098”."""
     from core import db, migrare_termene_anuale as m
     db.init_pool()
     p = db.pool()
@@ -74,7 +75,7 @@ def test_def_493_vechi_elementele_din_coada_primesc_termenul():
             termen = scadente.scadenta("d207", 2098)
             ids = []
             for tenant, tip, per, stare in ((990493, "d207", "anul 2098", "la_senior"), (990494, "d207", "anul 2098", "la_senior"),
-                                            (990494, "d207", termen, "aprobata"), (990493, "d106", "anul 2098", "la_senior")):
+                                            (990494, "d207", termen, "aprobata"), (990493, "d169", "anul 2098", "la_senior")):
                 # fixtura-sintetica-ok: tenanții 990493/990494 nu există, anul 2098 (termenul lui cade în 2099), ROLLBACK la capăt
                 cur.execute("INSERT INTO public.declaratii_coada (cabinet_id, tenant_id, tip, perioada, stare) VALUES (1, %s, %s, %s, %s) "
                             "RETURNING id", (tenant, tip, per, stare))
@@ -84,7 +85,7 @@ def test_def_493_vechi_elementele_din_coada_primesc_termenul():
             per = dict(cur.fetchall())
         assert per[ids[0]] == termen and termen.endswith(".2099"), per   # termenul legal (februarie 2099), nu „anul 2098”
         assert per[ids[1]] == "anul 2098" and any(s[0] == ids[1] for s in rez["sarite"]), (per, rez)   # ciocnirea: sărit și numit
-        assert per[ids[3]] == "anul 2098"   # D106: termen pe eveniment (OPANAF 1292/2014), rămâne în datorie
+        assert per[ids[3]] == "anul 2098"   # D169: termen pe eveniment, rămâne în datorie
         assert m.aplica(c)["actualizate"] == 0   # idempotentă
     finally:
         c.rollback()

@@ -9,7 +9,7 @@ Toate manuale (conn=None). Structura din validator (arbitru).
 """
 import pytest
 from core.common import Perioada
-from core import duk, d119, d169n, d213, d214, d401, d402
+from core import duk, d169n, d213, d214, d402
 
 CAZURI = [
     ("d213", d213, Perioada(2025, luna=12), {
@@ -23,11 +23,6 @@ CAZURI = [
         "dataAct": "15.06.2026", "actInstrainare": "1234/2026", "optiuneInstrainare": "1",
         "numeD": "Popescu Ion", "functieD": "Titular"}),
 
-    ("d119", d119, Perioada(2026, luna=6), {
-        "cif": "361684", "den": "BANCA NATIONALA A ROMANIEI", "adresaS": "Bucuresti Str Lipscani 25",
-        "banca": "BNR", "Cont": "RO49AAAA1B31007593840000", "nume": "Popescu", "prenume": "Ion",
-        "functie": "Director", "suma_dat": 1000, "suma_ded": 0}),
-
     ("d402", d402, Perioada(2025, luna=12), {
         "cif": "14399840", "den_p": "TEST SRL", "adresa_p": "Bucuresti Str A 1", "tip_p": 2,
         "forma_jurid_p": 1, "nume_declar": "Ion", "prenume_declar": "Pop", "functie_declar": "Administrator",
@@ -36,23 +31,6 @@ CAZURI = [
             "calitate_b": 1, "tip_adr": 2, "categ_b": 2, "impozit_venit": 0,
             "venituri": [{"tip_venit": 1, "da_nu": 2, "data_i": "01.01.2025", "per_venit": 4,
                           "regim_fisc": 1, "suma_venit": 5000, "moneda_venit": "EUR"}]}]}),
-
-    ("d401", d401, Perioada(2025, luna=12), {
-        "an": 2025, "luna": 12, "d_rec": 0, "cif": "4267117",
-        "den_primarie": "Primaria Municipiului Cluj-Napoca", "judet_primarie": "12",
-        "localitate_primarie": "Cluj-Napoca", "adresa_primarie": "Str. Motilor nr. 3",
-        "nume_declar": "Popescu", "prenume_declar": "Ion", "functie_declar": "Inspector",
-        "detinatori": [
-            {"tip_detinator": 1, "den_detinator": "Muller Hans", "stat_detinator": "DE",
-             "nationalitate": "DE", "data_nasterii": "10.05.1970", "localitate_sr": "Berlin",
-             "strada_sr": "Hauptstrasse", "nr_sr": "10",
-             "proprietati": [
-                 {"tip_proprietate": 1, "data_d": "15.03.2010", "data_i": "20.06.2025",
-                  "act_nr_d": "1234", "act_emitent_d": "Notar public X", "act_nr_i": "5678",
-                  "act_emitent_i": "Notar public Y", "mod_d": 2, "mod_i": 2, "judet_prop": "12",
-                  "localitate_prop": "Cluj-Napoca", "strada_prop": "Str. Memorandumului", "nr_prop": "5",
-                  "suprafata_cladire": "120", "destinatie_cladire": "1", "val1": "350000", "moneda1": "RON",
-                  "tip_unic_coprop": 1, "cota_proprietar": "100"}]}]}),
 
     ("d169n", d169n, Perioada(2025, luna=12), {
         "nume": "Popescu Ion", "functie": "Director general",

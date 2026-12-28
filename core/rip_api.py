@@ -185,6 +185,14 @@ def inchide_luna(conn, schema, an, luna, user_id, motiv=None, redeschide=False):
             return {"eroare": "Registrul lunii %s nu e închis: nu are ce să se redeschidă." % per}
         if not redeschide and inchisa:
             return {"eroare": "Registrul lunii %s e deja închis." % per}
+        if not redeschide:      # [17.5-Z25, AC1065] ca la partida dublă (R58): ciorna închisă înăuntru nu se mai poate valida și nu mai intră în sold
+            cur.execute("SELECT count(*) FROM %s.rip_operatiuni WHERE status = 'ciorna' AND extract(year FROM data_operatiune) = %%s "
+                        "AND extract(month FROM data_operatiune) = %%s" % schema, (an, luna))
+            n = cur.fetchone()[0]
+            if n:
+                from core.common import cate
+                return {"eroare": "Registrul lunii %s are %s. Validează sau șterge ciornele, apoi închide luna." % (
+                    per, cate(n, "operațiune nevalidată", "operațiuni nevalidate"))}
         motiv = (motiv or "").strip()
         if redeschide and not motiv:   # [AC875.1] ca la partida dublă: redeschiderea are motivul ei
             return {"eroare": "Scrie motivul redeschiderii registrului lunii %s: rămâne în istoric." % per}
@@ -259,7 +267,17 @@ def lista(conn, schema, an, luna=None, status=None):
     return rez
 
 
+def _serializeaza_scrierea(conn, schema):
+    """AC1065. Același lacăt ca închiderea, înainte de citirea datei sau a stării lunii."""
+    with conn.cursor() as cur:
+        if _are_inchideri(cur):
+            tid = _tenant_schemei(cur, schema)
+            if tid is not None:
+                cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("rip_inchideri:%s" % tid,))
+
+
 def adauga(conn, schema, op, user_id=None):
+    _serializeaza_scrierea(conn, schema)
     err = _valideaza(op)
     if err:
         return {"eroare": err}
@@ -288,6 +306,7 @@ def _data_op(conn, schema, op_id):
 
 
 def valideaza(conn, schema, op_id, user_id=None):
+    _serializeaza_scrierea(conn, schema)
     inchis = refuz_inchis(conn, schema, _data_op(conn, schema, op_id))
     if inchis:
         return _refuz(inchis)
@@ -301,6 +320,7 @@ def valideaza(conn, schema, op_id, user_id=None):
 
 
 def sterge(conn, schema, op_id):
+    _serializeaza_scrierea(conn, schema)
     inchis = refuz_inchis(conn, schema, _data_op(conn, schema, op_id))
     if inchis:
         return _refuz(inchis)
@@ -316,6 +336,7 @@ def modifica(conn, schema, op_id, op):
     (banca_linie_id) sau cu documentul de casă (casa_operatiune_id). La o ciornă importată, data, sensul, suma și metoda rămân ale sursei;
     se corectează categoria, deductibilitatea, explicația și documentul. [AC875] Refuzată când data veche ori cea nouă cade într-o lună
     închisă."""
+    _serializeaza_scrierea(conn, schema)
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(f"""SELECT id, data_operatiune, tip, suma, metoda, status, banca_linie_id, casa_operatiune_id, categorie,
                                deductibilitate, explicatie, document_numar, document_tip, document_data, valuta, suma_valuta, curs_valutar
@@ -361,6 +382,7 @@ def import_banca(conn, schema, an, luna, user_id=None):
     Idempotent pe banca_linie_id. [17.5-Z4, AC871] categoria propusă din textul operației (`clasifica_miscare`), iar documentul ciornei e
     referința liniei din extras (identitatea sursei); o ciornă ștearsă se reface la reimport, tot o singură dată pe linie. [AC875] Refuzat
     pe o lună închisă."""
+    _serializeaza_scrierea(conn, schema)
     inchis = refuz_inchis(conn, schema, (int(an), int(luna)))
     if inchis:
         return _refuz(inchis)
@@ -391,6 +413,7 @@ def import_banca(conn, schema, an, luna, user_id=None):
 def import_casa(conn, schema, an, luna, user_id=None):
     """Ciorne din casa_operatiuni (coloane: data,tip,categorie,document,partener,suma).
     Idempotent pe casa_operatiune_id. [17.5-Z4, AC875] Refuzat pe o lună închisă."""
+    _serializeaza_scrierea(conn, schema)
     inchis = refuz_inchis(conn, schema, (int(an), int(luna)))
     if inchis:
         return _refuz(inchis)

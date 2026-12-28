@@ -4,6 +4,7 @@
 deci un tip doar-API nu are voie sa fie marcat LIVE (ar minti ca e accesibil), si invers."""
 import csv, io
 from core.declaratii_api import DECLARATII, _DOAR_API
+from core.declaratii_speciale import SPECIALE
 
 
 def test_live_declaratie_implica_accesibila_in_selector():
@@ -15,7 +16,7 @@ def test_live_declaratie_implica_accesibila_in_selector():
         rr = [x for x in r[1:] if len(x) > max(isr, ist) and ("core/%s.py" % tip) in (x[isr] or "")]
         for x in rr:
             live = x[ist].strip().upper().startswith("LIVE")
-            in_api = tip in _DOAR_API
+            in_api = tip in _DOAR_API and tip not in SPECIALE   # [17.5-Z25, AC1040] declarațiile speciale au ecranul lor
             if in_api and live:
                 prob.append("%s (%s): LIVE dar e doar-API (nu in selector) - fa-l accesibil sau schimba starea" % (tip, x[inume]))
             if (not in_api) and (not live):

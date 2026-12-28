@@ -74,9 +74,9 @@ FERESTRE_FORMULAR = [
     # [17.5-K54, AC713] «Autentificare în doi pași» (Setări cont și Panou Admin), înregistrată acum în catalog: formularul codului de verificare
     "ecran:setari.factor", "ecran:admin.factor",
     # [17.5-K54, AC436] cele 18 declarații speciale se deschid din registru în același pas 1 al ecranului Declarații, ca celelalte declarații de mai jos
-    "declaratie:d101g", "declaratie:d106", "declaratie:d108", "declaratie:d119", "declaratie:d120", "declaratie:d130", "declaratie:d169",
-    "declaratie:d169n", "declaratie:d213", "declaratie:d214", "declaratie:d393", "declaratie:d395", "declaratie:d397", "declaratie:d399",
-    "declaratie:d401", "declaratie:d402", "declaratie:d403", "declaratie:d407",
+    "declaratie:d101g", "declaratie:d108", "declaratie:d120", "declaratie:d130", "declaratie:d169",
+    "declaratie:d169n", "declaratie:d213", "declaratie:d214", "declaratie:d392", "declaratie:d393", "declaratie:d395", "declaratie:d397", "declaratie:d399",
+    "declaratie:d402", "declaratie:d403", "declaratie:d407",
     "Fereastră mică — confirmare storno F1", "Raport Z F1", "Bilanț anual F2", "Emite factură F1", "NIR nou F1", "Firmă nouă",
     "Date firmă F1", "Pachete lunare", "Panou Admin — Înregistrare", "Panou Admin — Notificări",
     "Declarații F1 pasul 1", "Borderou de achiziție F1", "Chirii / comodat / refacturări F2",

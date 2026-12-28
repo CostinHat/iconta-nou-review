@@ -74,6 +74,11 @@ def executa(conn, cabinet_id, confirmare, sters_de_user_id):
         cur.execute("DELETE FROM public.user_tenants WHERE user_id=ANY(%s)", (uid,))
         cur.execute("DELETE FROM public.tenants WHERE accounting_firm_id=%s", (cabinet_id,))
         cur.execute("DELETE FROM public.users WHERE accounting_firm_id=%s", (cabinet_id,))
+        # [17.5-Z25, AC1031] evidența abonamentului cade cu cabinetul (legăturile ei opresc altfel ștergerea); facturile emise rămân documente
+        # contabile ale firmei emitente, în registrele ei, cât cere Legea contabilității
+        cur.execute("DELETE FROM public.plati_cabinet WHERE cabinet_id=%s", (cabinet_id,))
+        cur.execute("DELETE FROM public.plati_cabinet_facturi WHERE factura_cabinet_id IN (SELECT id FROM public.facturi_cabinet WHERE cabinet_id=%s)", (cabinet_id,))
+        cur.execute("DELETE FROM public.facturi_cabinet WHERE cabinet_id=%s", (cabinet_id,))
         cur.execute("DELETE FROM public.accounting_firms WHERE id=%s", (cabinet_id,))
         cur.execute("INSERT INTO public.gdpr_stergeri (cabinet_id, nr_tenanti, nr_useri, scheme_sterse, sters_de_user_id, detalii) "
                     "VALUES (%s,%s,%s,%s,%s,%s) RETURNING id, sters_la",

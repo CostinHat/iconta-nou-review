@@ -7,11 +7,11 @@ from pathlib import Path
 from core import cautare, declaratii_api
 
 RAD = Path(__file__).resolve().parents[1]
-# [17.5-K54, AC436 / AC713] cele 18 declarații speciale (decizia lui Costin din 09.12.2026, 09:29) au fereastra comună din grupul
+# [17.5-K54, AC436 / AC713] declarațiile speciale (decizia lui Costin din 09.12.2026, 09:29) au fereastra comună din grupul
 # «Declarații speciale» și se găsesc în căutare; inventarul generatoarelor rămâne integral.
 SPECIALE = {
-    "d101g", "d106", "d108", "d119", "d120", "d130", "d169", "d169n", "d213",
-    "d214", "d393", "d395", "d397", "d399", "d401", "d402", "d403", "d407",
+    "d101g", "d108", "d120", "d130", "d169", "d169n", "d213",
+    "d214", "d392", "d393", "d395", "d397", "d399", "d402", "d403", "d407",
 }
 
 

@@ -1,0 +1,7 @@
+{
+ "lot": "17.5-Z25",
+ "fisier": "core/migrare_facturare_cabinete.py",
+ "tabel": "facturi_cabinet",
+ "coloana": "cabinet_id",
+ "digest": "b2d285b7d97522ba87181d604ceb675fa77858ef8c6547da74e88d4c3ab0e597"
+}

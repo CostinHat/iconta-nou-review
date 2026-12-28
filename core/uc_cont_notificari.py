@@ -6,7 +6,7 @@ sau email (implicit email). WhatsApp se activează numai după confirmarea numă
 mesaje.”
 
 Ordinea, impusă aici și în bază (CHECK `users_canal_notificari_check`): numărul -> bifa de acord (fără ea nu se trimite nimic pe WhatsApp,
-nici codul) -> codul primit pe WhatsApp -> canalul WhatsApp. Schimbarea numărului șterge confirmarea și întoarce canalul pe email; retragerea
+nici codul) -> mesajul cu codul, trimis de om din WhatsApp-ul lui [17.5-Z25, AC1061] -> canalul WhatsApp. Schimbarea numărului șterge confirmarea și întoarce canalul pe email; retragerea
 acordului la fel. Codul: 6 cifre, valabil `whatsapp.COD_MINUTE` minute, cel mult `INCERCARI` încercări, cel mult unul pe minut; se păstrează
 numai hash-ul lui.
 """
@@ -27,33 +27,24 @@ COD_TELEFON_INVALID = "TELEFON_INVALID"
 COD_TELEFON_LIPSA = "TELEFON_LIPSA"
 COD_ACORD_LIPSA = "ACORD_WHATSAPP_LIPSA"
 COD_NECONFIRMAT = "TELEFON_NECONFIRMAT"
-COD_COD_GRESIT = "COD_TELEFON_GRESIT"
-COD_COD_EXPIRAT = "COD_TELEFON_EXPIRAT"
 COD_PREA_DES = "COD_TELEFON_PREA_DES"
 COD_WA_INDISPONIBIL = "WHATSAPP_INDISPONIBIL"
 COD_CANAL_INVALID = "CANAL_INVALID"
 
 MESAJ_TELEFON_INVALID = ("Numărul nu e un număr de telefon: scrie-l cu prefixul țării (+40 7xx xxx xxx) sau ca număr românesc "
                          "(07xx xxx xxx).")
-MESAJ_ACORD_LIPSA = "Bifează acordul pentru mesaje pe WhatsApp: fără el nu se trimite nimic pe WhatsApp, nici codul."
+MESAJ_ACORD_LIPSA = "Bifează acordul pentru mesaje pe WhatsApp: fără el nu se trimite nimic pe WhatsApp."
 MESAJ_TELEFON_LIPSA = "Scrie întâi numărul de telefon și salvează-l."
-MESAJ_PREA_DES = "Un cod a plecat acum mai puțin de un minut. Așteaptă-l pe WhatsApp sau cere altul peste un minut."
+MESAJ_PREA_DES = "Un cod s-a făcut acum mai puțin de un minut. Trimite mesajul din WhatsApp sau încearcă din nou peste un minut."
 MESAJ_WA_INACTIV = ("Trimiterea pe WhatsApp nu e încă activă pe iConta.eu. Acordul tău a fost salvat; notificările rămân pe email până se "
                     "activează.")
-#: [deficiența 598, lotul 12: „La eșecul WhatsApp, mesajul îi cere contabilului să-și verifice numărul și arată termeni tehnici; trebuie
-#: spus că WhatsApp nu e disponibil și notificările vin pe email.”] Meta a refuzat sau n-a primit cererea: nu se știe că ar fi de vină
-#: numărul (pe 22.10 era contul iConta.eu, neînregistrat la Meta), deci nu i se cere omului să-l verifice; i se spune ce face aplicația
-MESAJ_WA_ESUAT = ("WhatsApp nu e disponibil acum, deci codul de confirmare nu a plecat. Notificările îți vin în continuare pe email; "
-                  "poți cere codul din nou mai târziu.")
 #: [deficiența 335 + 336, 18.10.2026] motivul, spus pe ecran înainte de orice clic (codul pe WhatsApp nu se mai oferă cât WhatsApp nu
 #: trimite) și în mesajul de după salvare („vin pe email” fără motiv)
 MOTIV_WA_INACTIV = "Trimiterea pe WhatsApp nu e încă activă pe iConta.eu, deci notificările vin pe email până se activează."
 #: [deficiența 338, 18.10.2026] același număr la alt cont: avertisment, fără să se spună al cui e contul (alt cabinet, poate)
 AVERTISMENT_TELEFON_DUBLU = ("Același număr e salvat și la alt cont din iConta.eu. Codul de confirmare și mesajele pe WhatsApp pleacă la "
                              "numărul ăsta pentru fiecare cont care îl are: verifică dacă e numărul tău.")
-MESAJ_COD_EXPIRAT = "Codul a expirat sau a fost încercat de prea multe ori. Cere un cod nou."
-MESAJ_COD_GRESIT = "Codul nu se potrivește. Scrie cele 6 cifre primite pe WhatsApp."
-MESAJ_NECONFIRMAT = "Confirmă întâi numărul cu codul primit pe WhatsApp."
+MESAJ_NECONFIRMAT = "Confirmă întâi numărul din WhatsApp."
 MESAJ_CANAL_INVALID = "Alege email sau WhatsApp."
 
 
@@ -132,7 +123,7 @@ def telefon_seteaza(date, ctx):
 
 
 def cere_cod(date, ctx):
-    """Bifa de acord + codul pe WhatsApp. Fără bifă nu se trimite nimic (nici codul)."""
+    """Bifa de acord + codul pe care omul îl trimite din WhatsApp-ul lui (`whatsapp.link_confirmare`)."""
     if ctx.get("rol") == "superadmin":
         raise _erori.FaraDrept("Notificările platformei se trimit prin email.")
     if not date.acord:
@@ -148,37 +139,29 @@ def cere_cod(date, ctx):
     if not _wa.configurat():
         raise _erori.Conflict({"mesaj": MESAJ_WA_INACTIV, "cod": COD_WA_INDISPONIBIL})
     cod = "%06d" % secrets.randbelow(10 ** 6)
-    with db.get_conn() as conn:          # codul se scrie ÎNAINTE de trimitere: un cod trimis și nescris n-ar mai putea fi confirmat
-        with conn.cursor() as cur:
-            _repo.scrie_codul(cur, ctx["uid"], tel, _hash(ctx["uid"], cod), _wa.COD_MINUTE)
-    try:
-        _wa.trimite_cod(tel, cod)
-    except (_wa.Neconfigurat, _wa.Refuzat, OSError) as e:
-        # [598] răspunsul Meta (HTTP, cod, „Account not registered”) e pentru echipa iConta.eu: în jurnal și în alertă, nu pe ecran
-        from core import observare as _obs
-        _obs.esec_secundar("whatsapp: codul de confirmare", e, alerta=True)
-        raise _erori.Conflict({"mesaj": MESAJ_WA_ESUAT, "cod": COD_WA_INDISPONIBIL})
-    return {"ok": True, "minute": _wa.COD_MINUTE}
-
-
-def confirma_cod(date, ctx):
-    cod = (date.cod or "").strip()
     with db.get_conn() as conn:
         with conn.cursor() as cur:
-            r = _repo.codul_in_curs(cur, ctx["uid"])
-            expirat = not r or not r[1] or not r[3] or r[2] >= INCERCARI
-            if expirat:
-                _repo.sterge_codul(cur, ctx["uid"])
-            elif not hmac.compare_digest(r[0], _hash(ctx["uid"], cod)):
-                _repo.numara_incercarea(cur, ctx["uid"])
-            else:
-                _repo.confirma_telefonul(cur, ctx["uid"])
-                _repo.sterge_codul(cur, ctx["uid"])
-                return _stare(cur, ctx["uid"])
-    # refuzul se ridică DUPĂ commit: încercarea numărată (sau codul șters) rămâne scrisă
-    if expirat:
-        raise _refuz_camp(_erori.CerereGresita, COD_COD_EXPIRAT, "not-cod", MESAJ_COD_EXPIRAT)
-    raise _refuz_camp(_erori.CerereGresita, COD_COD_GRESIT, "not-cod", MESAJ_COD_GRESIT)
+            _repo.scrie_codul(cur, ctx["uid"], tel, _hash(ctx["uid"], cod), _wa.COD_MINUTE)
+    return {"ok": True, "minute": _wa.COD_MINUTE, "link": _wa.link_confirmare(cod), "text": _wa.TEXT_CONFIRMARE % cod, "numar_iconta": _wa.NUMAR_AFISAT}
+
+
+def confirma_din_mesaj(telefon, cod):
+    """[17.5-Z25, AC1061] Mesajul primit de pe `telefon` (expeditorul atestat de Meta) confirmă conturile care au numărul acesta salvat și codul
+    acesta în curs. Un cod greșit numără încercarea; expirat, vechi sau de pe alt număr: nimic. -> câte conturi s-au confirmat."""
+    n = 0
+    with db.get_conn() as conn:
+        with conn.cursor() as cur:
+            for uid in _repo.conturi_cu_cod(cur, telefon):
+                r = _repo.codul_in_curs(cur, uid)
+                if not r or not r[1] or not r[3] or r[2] >= INCERCARI:
+                    continue
+                if hmac.compare_digest(r[0], _hash(uid, cod)):
+                    _repo.confirma_telefonul(cur, uid)
+                    _repo.sterge_codul(cur, uid)
+                    n += 1
+                else:
+                    _repo.numara_incercarea(cur, uid)
+    return n
 
 
 COD_TELEFON_OBLIGATORIU = "TELEFON_OBLIGATORIU"

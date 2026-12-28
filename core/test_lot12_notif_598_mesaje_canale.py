@@ -45,36 +45,6 @@ def _butoane(text):
     return set(re.findall(r"„([^”]+)”", text))
 
 
-@pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
-def test_def_598_esecul_whatsapp_spune_ca_notificarile_vin_pe_email(baza, monkeypatch):
-    """MUTAȚIE: `MESAJ_WA_ESUAT` înapoi la „Codul nu a putut pleca pe WhatsApp (%s). Verifică numărul…” % e -> pică."""
-    from core import erori, observare, uc_cont_notificari as U
-    ctx = {"uid": baza["uid"]}
-    jurnal = []
-    monkeypatch.setenv("WHATSAPP_TOKEN", "t")
-    monkeypatch.setattr(observare, "esec_secundar", lambda et, e, alerta=False: jurnal.append((et, str(e), alerta)))
-
-    def refuz(tel, cod):
-        raise W.Refuzat("Meta a refuzat cererea (HTTP 400, cod 133010): Account not registered")
-    monkeypatch.setattr(W, "trimite_cod", refuz)
-    U.telefon_seteaza(_D(telefon="0759 638 499"), ctx)
-    with pytest.raises(erori.Conflict) as e:
-        U.cere_cod(_D(acord=True), ctx)
-    m = e.value.detaliu["mesaj"]
-    assert m == U.MESAJ_WA_ESUAT, m
-    assert set(_bucati(m)) >= {"WhatsApp nu e disponibil acum", "Notificările îți vin în continuare pe email"}, _bucati(m)
-    assert "număr" not in m and not TEHNIC.search(m), m
-    assert e.value.detaliu["cod"] == U.COD_WA_INDISPONIBIL
-    # detaliul Meta ajunge la echipa iConta.eu (jurnal + alertă), nu la contabil
-    assert jurnal == [("whatsapp: codul de confirmare", "Meta a refuzat cererea (HTTP 400, cod 133010): Account not registered", True)]
-    # rețeaua căzută: același text
-    monkeypatch.setattr(W, "trimite_cod", lambda tel, cod: (_ for _ in ()).throw(OSError("timed out")))
-    monkeypatch.setattr(U, "PAUZA_COD_SEC", 0)
-    with pytest.raises(erori.Conflict) as e:
-        U.cere_cod(_D(acord=True), ctx)
-    assert e.value.detaliu["mesaj"] == U.MESAJ_WA_ESUAT
-
-
 def test_def_598_spv_fiecare_esec_are_textul_lui_fara_exceptie():
     ce = "Factura nu a plecat în SPV și rămâne netrimisă."
     cazuri = [
@@ -292,5 +262,5 @@ def test_simulatorul_meta_al_plasei_porneste_numai_cu_raspunsul_pregatit(tmp_pat
                                             encoding="utf-8")
     assert W.configurat()
     with pytest.raises(W.Refuzat) as e:
-        W.trimite_cod("+40700000000", "123456")
+        W.trimite_notificare("+40700000000", "probă", "notificari")
     assert str(e.value) == "Meta a refuzat cererea (HTTP 400, cod 133010): Account not registered"

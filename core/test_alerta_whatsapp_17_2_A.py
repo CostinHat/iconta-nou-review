@@ -432,7 +432,7 @@ def test_meta_garda_independenta_de_sabloane(meta, monkeypatch):
     monkeypatch.setattr(meta.wa, "trimite_sablon_spre_aprobare", lambda s: trimise.append(s["name"]) or {"id": "1"})
     assert meta.cli(["inregistreaza"]) == 0
     assert meta.cli(["sabloane", "--trimite"]) == 0
-    assert meta.cli(["sabloane", "--trimite"]) == 1 and len(trimise) == 3
+    assert meta.cli(["sabloane", "--trimite"]) == 1 and len(trimise) == 2   # [17.5-Z25, AC1061] codul de confirmare îl trimite omul: șablonul lui a ieșit
 
 
 def test_meta_incercarea_de_acum_73_de_ore_nu_blocheaza(meta):
@@ -459,7 +459,7 @@ def test_meta_refuz_de_la_meta_scrie_rand_si_blocheaza_reincercarea(meta, monkey
 
 
 # ── (16) șabloanele ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-def test_meta_sablonul_alertei_si_ordinea_celor_trei(amb, monkeypatch):
+def test_meta_sablonul_alertei_si_ordinea_sabloanelor(amb, monkeypatch):
     A = amb
     assert len(A.SABLOANE_ALERTA) == 1
     s = A.SABLOANE_ALERTA[0]
@@ -470,7 +470,7 @@ def test_meta_sablonul_alertei_si_ordinea_celor_trei(amb, monkeypatch):
     M = _incarca("whatsapp_meta.py", "meta")
     assert M.cli(["sabloane"]) == 0 and A.fals.cereri == []
     assert M.cli(["sabloane", "--trimite"]) == 0
-    assert [c[1]["name"] for c in A.fals.cereri] == ["iconta_alerta_lot", "iconta_cod_confirmare", "iconta_notificare"]
+    assert [c[1]["name"] for c in A.fals.cereri] == ["iconta_alerta_lot", "iconta_notificare"]
     assert all(c[0].endswith("/message_templates") for c in A.fals.cereri)
 
 
@@ -508,12 +508,12 @@ def test_meta_un_refuz_nu_opreste_celelalte_sabloane(meta, monkeypatch, capsys):
 
     def trimite(s):
         trimise.append(s["name"])
-        if s["name"] == "iconta_cod_confirmare":
+        if s["name"] == "iconta_alerta_lot":
             raise meta.wa.Refuzat("Meta a refuzat cererea (HTTP 400, cod 100/2388024): x")
         return {"id": "1"}
     monkeypatch.setattr(meta.wa, "trimite_sablon_spre_aprobare", trimite)
     assert meta.cli(["sabloane", "--trimite"]) == 0
-    assert trimise == ["iconta_alerta_lot", "iconta_cod_confirmare", "iconta_notificare"]
+    assert trimise == ["iconta_alerta_lot", "iconta_notificare"]
     linii = (meta.amb.tmp / "sabloane_trimise.txt").read_text(encoding="utf-8").splitlines()
-    assert linii == ["iconta_alerta_lot ok", "iconta_cod_confirmare refuz HTTP 400 cod 100/2388024", "iconta_notificare ok"]
-    assert capsys.readouterr().out.splitlines()[-3:] == linii
+    assert linii == ["iconta_alerta_lot refuz HTTP 400 cod 100/2388024", "iconta_notificare ok"]
+    assert capsys.readouterr().out.splitlines()[-2:] == linii

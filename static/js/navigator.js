@@ -99,7 +99,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
   // [17.5-Z7, AC802] redeschiderea firmei în lucru: fereastra firmei cere
   // înregistrarea ei întreagă (regimul contabil decide cardurile), din lista firmelor contului, ca la căutare (`cautare.js::firmaInLucruDinLista`)
   async function _redeschideFirma() {
-    const [m, t] = await Promise.all([import("./ecrane/firme.js?v=ec67f58bde"), firmaInLucruDinLista(nav)]);
+    const [m, t] = await Promise.all([import("./ecrane/firme.js?v=10c68c390b"), firmaInLucruDinLista(nav)]);
     if (t) m.deschideFirma(t, nav);
   }
   let firmaInLucruCui = "";
@@ -147,7 +147,7 @@ export function creeazaNavigator(radacina, desktopRandator) {
   function leagaAlegerea(zona) {
     const buton = zona.querySelector("button[data-schimba-firma]");
     if (buton) buton.addEventListener("click", async () => {
-      const m = await import("./ecrane/firme.js?v=ec67f58bde");
+      const m = await import("./ecrane/firme.js?v=10c68c390b");
       m.alegeFirmaDinBara(nav);
     });
   }
@@ -986,6 +986,14 @@ export function creeazaNavigator(radacina, desktopRandator) {
 // clopoțelul: `deschide:<cheie>`): elementul desktopului cu `data-deschide="<cheie>"` se apasă. Cheile: `core/notificari.DESCHIDERI`.
 export function deschideCheie(cheie) {
   if (window._navGlobal) window._navGlobal.acasa();
+  if (cheie === "abonament" && window._navGlobal) {   // [17.5-Z25, AC1031] factura de abonament: direct în Setări cont › Abonament
+    import("./ecrane/abonament_ecran.js?v=a6b281b4e7").then((m) => window._navGlobal.deschide("Abonament", m.ecranAbonament, { nivel: "cabinet" }));
+    return true;
+  }
+  if (cheie === "suport" && window._navGlobal) {   // [17.5-Z25, AC1034] cererea de acord: direct în Setări cont › Acces suport
+    import("./ecrane/suport_ecran.js?v=270d0a187d").then((m) => window._navGlobal.deschide("Acces suport", (c) => m.ecranSuport(c, window._navGlobal), { nivel: "cabinet" }));
+    return true;
+  }
   const el = document.querySelector(`[data-deschide="${String(cheie).replace(/[^\w-]/g, "")}"]`);
   if (el) el.click();
   return !!el;
@@ -1174,7 +1182,7 @@ function _clopotInit(bara, ecran) {  // [p60_clopot]
             if (!Number.isFinite(tid)) { console.warn("[clopot] link jurnal malformat:", n.link); return; }
             try {
               const { api } = await import("./api.js?v=4380f82fc7");
-              const { ecranJurnal } = await import("./ecrane/firme.js?v=ec67f58bde");
+              const { ecranJurnal } = await import("./ecrane/firme.js?v=10c68c390b");
               const t = ((await api.get("/tenants")).tenants || []).find((x) => x.id === tid);
               if (!t) { console.warn("[clopot] firma notificării nu e în lista ta:", tid); return; }
               window._navGlobal.acasa();

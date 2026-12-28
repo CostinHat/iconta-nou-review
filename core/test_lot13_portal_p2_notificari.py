@@ -201,7 +201,7 @@ def test_565_jobul_de_cron_trimite_si_fara_pool_initializat(monkeypatch, tmp_pat
         nou = _db._pool
         if nou is not None and nou is not vechi:
             nou.closeall()
-    assert rez == {"trimise": 1, "sarite": 0, "debifate": 1}, rez
+    assert rez == {"trimise": 1, "esuate": 0, "sarite": 0, "debifate": 1}, rez
     (f,) = os.listdir(cutie)
     e = json.load(open(os.path.join(cutie, f), encoding="utf-8"))
     assert e["catre"] == "zt_l13p2_patron@invalid" and e["subiect"].startswith("Sinteza zilei ") and "Cabinet Probă P2" in e["subiect"]
@@ -222,36 +222,6 @@ def test_564_lista_cheilor_da_momentele_in_iso(tx):
 
 
 # ── 647 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-def test_647_refuzul_meta_133010_ajunge_la_om_ca_mesaj_simplu(monkeypatch):
-    """`POST /eu/telefon/cod` cu Meta refuzând 133010: omul primește „WhatsApp nu e disponibil acum … pe email”, fără cod HTTP / text
-    Meta; textul Meta merge în jurnal (`esec_secundar`). MUTAȚIE: `MESAJ_WA_ESUAT` -> `str(e)` -> textul Meta ajunge la om -> pică."""
-    from core import erori, uc_cont_notificari as U, whatsapp as W
-
-    class _Repo:
-        def __getattr__(self, n):
-            return lambda *a, **k: {"telefonul": "+40700000001", "cod_cerut_de_curand": False}.get(n)
-    jurnal = []
-    monkeypatch.setattr(U, "_repo", _Repo())
-    monkeypatch.setattr(U.db, "get_conn", lambda *a, **k: _Ctx())
-    monkeypatch.setattr(W, "configurat", lambda: True)
-
-    def _refuz(tel, cod):
-        raise W._refuz(400, {"message": "(#133010) Account not registered", "code": 133010, "type": "OAuthException"})
-    monkeypatch.setattr(W, "trimite_cod", _refuz)
-    from core import observare
-    monkeypatch.setattr(observare, "esec_secundar", lambda et, e, alerta=False: jurnal.append((et, str(e), alerta)))
-
-    class _D:
-        acord = True
-    with pytest.raises(erori.Conflict) as ex:
-        U.cere_cod(_D(), {"uid": 1})
-    corp = ex.value.args[0]
-    assert corp["cod"] == U.COD_WA_INDISPONIBIL and corp["mesaj"] == U.MESAJ_WA_ESUAT, corp
-    assert "WhatsApp nu e disponibil acum" in corp["mesaj"] and "email" in corp["mesaj"]
-    assert "133010" not in corp["mesaj"] and "Meta" not in corp["mesaj"] and "HTTP" not in corp["mesaj"], corp
-    assert jurnal and "133010" in jurnal[0][1] and jurnal[0][2] is True, jurnal
-
-
 class _Ctx:
     def __enter__(self):
         return self

@@ -16,6 +16,8 @@ _RAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Inventarul ecranelor de firmă la 19.08.2026. Un ecran nou => se adaugă AICI (conștient) + de preferat în ECRANE.
 _BASELINE = {
+    # [17.5-Z25, AC1031 / AC1034] elemente din Admin › Facturare și Admin › Cabinete (nu ecrane de firmă): probate la 1366 și 390 px
+    "fa-act", "fa-actiuni", "fa-amana", "fa-anunt", "fa-lista", "fa-msg",
     # [lotul 10, 428, deciziile Costin 20.10.2026] compensările și fișele clienților — ecrane noi, scanate (`nav_ecrane.ECRANE`)
     "fa-compensari", "fa-clienti",
     "fa-furnizori",   # [lotul 11, decizia Costin 10.3] fișele furnizorilor — ecran nou, scanat (`nav_ecrane.ECRANE`)

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""core/whatsapp.py — WhatsApp Cloud API (Meta): trimiterea unui șablon, codul de confirmare a numărului, webhook-ul.
+"""core/whatsapp.py — WhatsApp Cloud API (Meta): trimiterea unui șablon, linkul de confirmare a numărului, webhook-ul.
 
 Comanda Costin 17.10.2026, lotul 7 pct.2.1 și 2.4 (verbatim în DECIZII „Lotul 6 închis”): „Notificări WhatsApp [...]: mesaj scurt, fără
 conținut fiscal, cu link în aplicație.” Contul: WhatsApp Business 1658480942307403, numărul +40 759 638 499, Phone Number ID
@@ -7,7 +7,6 @@ conținut fiscal, cu link în aplicație.” Contul: WhatsApp Business 165848094
 
 Sursa (documentația Meta, citită 17.10.2026):
 - trimiterea: `POST https://graph.facebook.com/<v>/<PHONE_NUMBER_ID>/messages`, `messaging_product: "whatsapp"`, `type: "template"`;
-  șablonul de autentificare cu buton „copiază codul” primește codul ȘI în corp, ȘI în butonul `url` (`index: "0"`);
 - înregistrarea numărului: `POST /<PHONE_NUMBER_ID>/register` cu `messaging_product` și `pin` (6 cifre; cel mult 10 cereri în 72 de ore);
 - webhook-ul: verificarea `hub.mode` / `hub.verify_token` / `hub.challenge`; semnătura `X-Hub-Signature-256: sha256=<HMAC-SHA256 al
   corpului cu App Secret>`; răspunsul 200.
@@ -33,20 +32,15 @@ APP_ID = "1815754089771073"
 NUMAR_AFISAT = "+40 759 638 499"
 
 #: șabloanele (numele și limba) — definițiile complete, pentru aprobare, în `SABLOANE`
-SABLON_COD = "iconta_cod_confirmare"
 SABLON_NOTIFICARE = "iconta_notificare"
 LIMBA = "ro"
-#: minutele de valabilitate ale codului (subsolul șablonului de autentificare și expirarea din `telefon_coduri`)
+#: minutele de valabilitate ale codului de confirmare a numărului (`telefon_coduri`)
 COD_MINUTE = 10
+TEXT_CONFIRMARE = "Confirm numărul meu pentru iConta.eu: %s"
 
 #: definițiile trimise spre aprobare (`POST /<WABA_ID>/message_templates`, `scripts/whatsapp_meta.py sabloane`). Notificarea e UTILITY:
-#: o etichetă scurtă, fără conținut fiscal (ce s-a întâmplat, nu cifre), și butonul spre locul din aplicație. Codul e AUTHENTICATION
-#: (textul corpului îl fixează Meta: „<cod> is your verification code”, în limba șablonului).
+#: o etichetă scurtă, fără conținut fiscal (ce s-a întâmplat, nu cifre), și butonul spre locul din aplicație.
 SABLOANE = [
-    {"name": SABLON_COD, "language": LIMBA, "category": "AUTHENTICATION",
-     "components": [{"type": "BODY", "add_security_recommendation": True},
-                    {"type": "FOOTER", "code_expiration_minutes": COD_MINUTE},
-                    {"type": "BUTTONS", "buttons": [{"type": "OTP", "otp_type": "COPY_CODE", "text": "Copiază codul"}]}]},
     {"name": SABLON_NOTIFICARE, "language": LIMBA, "category": "UTILITY",
      "components": [{"type": "BODY", "text": "Ai o notificare nouă în iConta.eu: {{1}}. Detaliile sunt în aplicație.",
                      "example": {"body_text": [["o sesizare nouă de la un cabinet"]]}},
@@ -156,14 +150,11 @@ def _mesaj_id(r):
     return ((r or {}).get("messages") or [{}])[0].get("id")
 
 
-def trimite_cod(telefon, cod):
-    """Codul de confirmare a numărului (șablonul de autentificare). Întoarce id-ul mesajului."""
-    p = [{"type": "text", "text": cod}]
-    return _mesaj_id(_cere("%s/messages" % _pnid(), {
-        "messaging_product": "whatsapp", "recipient_type": "individual", "to": telefon, "type": "template",
-        "template": {"name": SABLON_COD, "language": {"code": LIMBA},
-                     "components": [{"type": "body", "parameters": p},
-                                    {"type": "button", "sub_type": "url", "index": "0", "parameters": p}]}}))
+def link_confirmare(cod):
+    """[17.5-Z25, AC1061] Linkul care deschide WhatsApp-ul omului cu mesajul gata scris către numărul iConta. Expeditorul îl atestă Meta, deci numărul
+    se confirmă fără șablonul de autentificare (refuzat de Meta, 100/2388060)."""
+    from urllib.parse import quote
+    return "https://wa.me/%s?text=%s" % (re.sub(r"\D", "", NUMAR_AFISAT), quote(TEXT_CONFIRMARE % cod))
 
 
 def trimite_notificare(telefon, eticheta, cheie):
@@ -251,4 +242,17 @@ def stari_din_webhook(payload):
                     err = (s.get("errors") or [{}])[0]
                     detaliu = ("%s %s" % (err.get("code", ""), err.get("title") or err.get("message") or "")).strip() or None
                     out.append((s["id"], stare, detaliu))
+    return out
+
+
+def confirmari_din_webhook(payload):
+    """PURĂ. [17.5-Z25, AC1061] [(telefon, cod)] din mesajele primite (`value.messages[]`, numai text): cele 6 cifre ale confirmării."""
+    out = []
+    for e in (payload or {}).get("entry") or []:
+        for ch in e.get("changes") or []:
+            for m in (ch.get("value") or {}).get("messages") or []:
+                cod = re.search(r"(?<!\d)(\d{6})(?!\d)", str((m.get("text") or {}).get("body") or "")) if m.get("type") == "text" else None
+                tel = normalizeaza("+" + re.sub(r"\D", "", str(m.get("from") or "")))
+                if cod and tel:
+                    out.append((tel, cod.group(1)))
     return out

@@ -830,7 +830,7 @@ def simulare_m1(d, campuri, la):
 
 def simulare_m2(d, campuri, la):
     if d.get("sector") != "privat":
-        if d.get("sector") in ("public", "altul"):
+        if d.get("sector") == "altul":
             return {"stare": NU_SE_APLICA, "text": "Regimul privat al voucherelor nu se aplică acestui angajator: %s." % d.get("sector")}
         return {"stare": LIPSESC, "text": "Lipsesc date: felul angajatorului (#cs-m2-sector).", "camp": "cs-m2-sector"}
     zi = _data_dosar(d.get("data")) or la

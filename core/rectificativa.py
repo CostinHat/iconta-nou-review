@@ -444,9 +444,9 @@ def aplica(res, st):
 #: nu le are). Valoarea = câmpul din `manual` în care formularul cere indexul de depunere al inițialei, dacă îl cere (completat din
 #: depunerea înregistrată, când indexul e cunoscut). D216 / D395 / D397 își fac singure calculul (`stabileste`), nu sunt aici.
 DREC_DIN_MANUAL = {
-    "d104": None, "d106": None, "d107": None, "d108": None, "d110": None, "d114": None, "d119": None, "d120": None, "d130": None,
+    "d104": None, "d107": None, "d108": None, "d110": None, "d114": None, "d120": None, "d130": None,
     "d177": "index", "d204": None, "d207": None, "d213": "index_init",
-    "d307": None, "d311": None, "d318": None, "d393": None, "d401": None, "d402": None, "d403": None,
+    "d307": None, "d311": None, "d318": None, "d392": None, "d393": None, "d402": None, "d403": None,
     "d407": None,
 }
 

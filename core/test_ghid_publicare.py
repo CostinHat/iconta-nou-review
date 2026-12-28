@@ -19,7 +19,7 @@ import pytest
 NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 #: numărul ghidurilor publicate; se schimbă NUMAI printr-o decizie a lui Costin (pct.2e): 6.558 la înghețare (13.10.2026) -> 6.513 după
 #: comasarea celor 45 de grupuri (răspunsul la §6 COMANDA_13_10 pct.1, aceeași zi)
-PUBLICATE_LA_INGHETARE = 6513
+PUBLICATE_LA_INGHETARE = 6511   # [17.5-Z25, AC1047] ies cele două ghiduri D106 (301 spre cuprins)
 
 
 @pytest.fixture(scope="module")

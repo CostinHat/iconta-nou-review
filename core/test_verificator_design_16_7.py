@@ -96,7 +96,7 @@ def test_registrul_are_cele_unsprezece_nume_noi_si_detaliul_factura_fara_acelasi
     assert len(set(nume)) == len(nume) and len({V.slug(n) for n in nume}) == len(nume)
     assert {"Alege firma", "Datele cabinetului (GDPR)", "Rezultate D394 din cabinet",
             "Rezultate SPV din De validat"} <= set(nume)
-    assert len(reg) == 109
+    assert len(reg) == 112   # [17.5-Z25] + Facturare, Administrare platformă, Audit statutar (109 până la Z24)
     identificatori = {"ecran:" + g["nume"] for g in reg if "catalog" in g}
     identificatori.update(f["fel"] + ":" + (f.get("id") or f.get("cheie") or f["tip"])
                           for g in reg for f in g.get("functii", []) if f.get("acces") != "fără ecran")

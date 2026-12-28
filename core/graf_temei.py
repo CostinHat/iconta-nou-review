@@ -35,7 +35,7 @@ def _cote_directe(node):
         if isinstance(n, ast.Call):
             fn = n.func
             nume = getattr(fn, "attr", None) or getattr(fn, "id", None)
-            if nume == "cota" and n.args:
+            if nume in ("cota", "_cota") and n.args:   # [17.5-Z25] `_cota(nume, la)` = accesorul din consultanta_fiscala
                 a0 = n.args[0]
                 if isinstance(a0, ast.Constant) and isinstance(a0.value, str):
                     keys.add(a0.value)

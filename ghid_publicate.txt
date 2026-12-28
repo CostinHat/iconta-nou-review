@@ -1099,7 +1099,6 @@ completeaza-d301-servicii-cumparate-ue
 completeaza-declaratia-beneficiar-real
 completeaza-fisa-magazie
 completeaza-ii-declaratia-unica-d212
-completeaza-sectiunea-ii-d106-actionar
 completez-d101-prima-data
 completez-d101-srl-fost-micro
 completez-d101-srl-profit-2026
@@ -1740,7 +1739,6 @@ corectez-vectorul-fiscal-regimul-impozitare
 corectezi-amortizarea-omisa-luna-anterioara
 corectezi-concediu-medical-declarat-gresit
 corectezi-contabil-achizitie-trebuia-inregistrata
-corectezi-d106-declaratia-rectificativa-acelasi
 corectezi-d112-concediu-medical-primit
 corectezi-d112-platit-contributiile
 corectezi-d205-erori

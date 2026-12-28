@@ -19,7 +19,7 @@ def test_502_2_1_ipoteza_de_baza_si_simularea_documentata(monkeypatch):
     assert rezultat["stare"] == cf.SE_APLICA and len(rezultat["salariati"]) == 1
     assert rezultat["sens"] == cf.SENS_NET_SALARIATI
     assert "dosarul M2" in ipoteze and "plafonul lor nu e în registrul datat" not in ipoteze
-    assert cf.simulare_m2({"sector": "public"}, campuri, DATA)["stare"] == cf.NU_SE_APLICA
+    assert cf.simulare_m2({"sector": "altul"}, campuri, DATA)["stare"] == cf.NU_SE_APLICA
 
 
 def test_ac294_text_si_componente():

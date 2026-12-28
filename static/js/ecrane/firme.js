@@ -69,12 +69,12 @@ import { fluxConcediu, calculatorCM } from "./flux_concediu.js?v=95a67cc386";  /
 import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  /* [lotul 13, 655] suma scrisă de om, prin `numarRo` */
 import { MESAJ_NUMAR_RO } from "../api.js?v=4380f82fc7";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275, 289] */
-import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=0e2503a6dc";   // [lotul 13, 543] seria chitanțelor pe loc
-import { cautaInLista } from "./emitere_ecran.js?v=4382664cd1";   /* [lotul 12, 488] căutarea în listele lungi de articole */
+import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=2ae9e8b602";   // [lotul 13, 543] seria chitanțelor pe loc
+import { cautaInLista } from "./emitere_ecran.js?v=a7d743c898";   /* [lotul 12, 488] căutarea în listele lungi de articole */
 import { ecranRip, scrieSincron, cerereSincrona } from "./rip_ecran.js?v=4bbc70eb83";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza, legaturiNote } from "./coada_trimite.js?v=e98a682cd6";  /* [C11, 07.10.2026] bilanțul prin coadă */
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=53b56c2b3b";
-import { ecranConsultanta } from "./consultanta_ecran.js?v=a7347de24c";   // [17.5-F5, funcția 502]
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=eed0bdbea4";
+import { ecranConsultanta } from "./consultanta_ecran.js?v=f305797c94";   // [17.5-F5, funcția 502]
 import { ecranAudit } from "./audit_ecran.js?v=20a71c72ce";   // [17.5-Z14, AC378]
 import { listaRapoarteHtml, legaListaRapoarte } from "./rapoarte_firma.js?v=76e6470f33";   // [17.5-K62, AC609] «Rapoarte» din fereastra firmei
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] șirul de carduri-rezumat de sub titlu
@@ -83,7 +83,7 @@ import { ecranEtransport } from "./etransport_ecran.js?v=30e8ce6cad";
 import { cnpCorect } from "./tari_partener.js?v=e18eadcd15";   // [17.5-Z1] CNP-ul, regula unică
 import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=d8dfb0fc78";  // [p96_import_firma] + [Q4] import in masa
 import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
-import { declaratiiPerFirma } from "./declaratii.js?v=10e429e11c";  // [decl_firma_v1]
+import { declaratiiPerFirma } from "./declaratii.js?v=4b61e5279e";  // [decl_firma_v1]
 import { CULORI as CULORI_VERDICT, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=99bb618f90";  // renderer unic verdict control fiscal (DS cap.20)
 import { randeazaProduse } from "./produse_ecran.js?v=8923b7bde5";  // [produse_firma_v1]
 import { ecranMagazin } from "./woo_ecran.js?v=9e37cf972f";  // [wc_extras_v1]
@@ -2908,7 +2908,21 @@ function ecranRaspunsReges(corp, nav, t, r) {
 // diferență 2.711,36 nesemnalată. Fereastra arată stocul validat (egal cu 371 …) și separat ce e în ciornă, cu reconcilierea față de balanță.
 // Tot aici: articol dublat („grau” 200 kg și 10 kg, același CMP) fără coloana de gestiune”] Tabelul arată stocul VALIDAT (mișcările în evidență
 // și soldul preluat — `stocuri_cv_api.articole`), ciorna într-o coloană separată, gestiunea articolului; totalul e al valorii validate.
-function randeazaSituatiaStocului(corp, arts) {
+// [17.5-Z25, AC1059] stocul la sfârșitul lunii alese: tabelul, totalul și ciornele au aceeași dată ca reconcilierea cu balanța. Formularele (ieșire,
+// transfer, inventar) rămân pe stocul de acum.
+function stocLaData(arts) {
+  const cmp = (v, q) => (Number(q) > 0 ? String(Number(v) / Number(q)) : null);
+  return arts.map((a) => {
+    const d = a.la_data;
+    if (!d) return a;
+    const v = d.validat;
+    return { ...a, stoc: d.cantitate, valoare: d.valoare, cmp: cmp(d.valoare, d.cantitate), stoc_validat: v ? v.cantitate : null, valoare_validata: v ? v.valoare : null,
+      cmp_validat: v ? cmp(v.valoare, v.cantitate) : null, valoare_ciorna: v ? String(Number(d.valoare) - Number(v.valoare)) : null, miscari_ciorna: d.miscari_ciorna };
+  });
+}
+
+function randeazaSituatiaStocului(corp, articole) {
+  const arts = stocLaData(articole), zi = (arts.find((a) => a.la_data) || { la_data: {} }).la_data.data;
   const z = corp.querySelector("#s-situatie");
   if (!z) return;
   if (!arts.length) { z.innerHTML = `<div class="stare-goala">Niciun articol în gestiune. Intrările se fac prin NIR sau din „Mișcări, fișe de magazie”.</div>`; return; }
@@ -2927,7 +2941,7 @@ function randeazaSituatiaStocului(corp, arts) {
       <td class="fd-td-num">${!are(a) ? "\u2014" : (cuValid ? a.cmp_validat : a.cmp) == null ? "\u2014" : pretUnitar(cuValid ? a.cmp_validat : a.cmp)}${cuCmpCiorne(a) ? `<br><span class="tip-micut">cu ciornele ${pretUnitar(a.cmp)}</span>` : ""}</td>
       <td class="fd-td-num">${are(a) ? bani(val(a)) : "\u2014"}</td>
       <td class="fd-td-num">${cuValid && are(a) && Number(a.valoare_ciorna) ? bani(a.valoare_ciorna) : "\u2014"}</td></tr>`).join("")}</tbody>
-    <tfoot><tr><td colspan="${cuGestiuni ? 5 : 4}"><b>Total valoare stoc${cuValid ? " validat" : ""}</b></td><td class="fd-td-num"><b>${bani(total)}</b></td><td class="fd-td-num">${totCiorne ? bani(totCiorne) : "\u2014"}</td></tr></tfoot>
+    <tfoot><tr><td colspan="${cuGestiuni ? 5 : 4}"><b>Total valoare stoc${cuValid ? " validat" : ""}${zi ? ` la ${dataRo(zi)}` : ""}</b></td><td class="fd-td-num"><b>${bani(total)}</b></td><td class="fd-td-num">${totCiorne ? bani(totCiorne) : "\u2014"}</td></tr></tfoot>
   </table>${arts.some(cuCmpCiorne) ? `<p class="ecran-nota" id="s-cmp-ciorne">CMP-ul e al mișcărilor validate. La articolele cu ciorne, ieșirile noi se evaluează la costul mediu cu ciornele (valoarea tuturor mișcărilor împărțită la cantitatea lor), arătat sub el.</p>` : ""}`;
 }
 
@@ -2936,7 +2950,7 @@ function randeazaSituatiaStocului(corp, arts) {
 function carduriStocuri(corp, nav, r, nirs, deschideNirii, t) {
   const zona = corp.querySelector("#s-carduri");
   if (!zona) return;
-  const arts = (r && r.articole) || [], rec = (r && r.reconciliere) || [];
+  const arts = stocLaData((r && r.articole) || []), rec = (r && r.reconciliere) || [];
   const carduri = [];
   if (arts.length && rec.length) {
     const dif = rec.filter((x) => !x.ok);

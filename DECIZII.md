@@ -25899,3 +25899,30 @@ Sursa: «auditul Pilot din 13.11.2026, 45 de poziții, pe versiunea 17.5-I»; de
 - [17.5-Z24] Dovezile «dupa» / haiku_1 de pe C au stat în stash cât a rulat poarta (arborele curat) și intră în commitul registrelor.
 - [17.5-Z24] R12 rulat pe C (patch-ul atinge navigator.js, app.js și 22 de ecrane JS), deși comanda nu îl numește: regula R12 din CLAUDE.md.
 - [17.5-Z24] C504: după poarta 1 ROȘU numai pe «invalid 1» (un test nou al arhitectului fără aserțiuni), am reparat testul pe loc (comanda pct. 7: greșeală de test, în fișierele permise), cu aserțiunea rezultatului pe care îl numește, nu cu o aserțiune goală; am rulat numai acel test, apoi «dupa» + haiku_2 pe C2 și poarta 2, completă (verdictul de publicare îl dă numai rularea completă). Fără `--reia`: n-ar fi dat verdict de publicare.
+
+
+## 27–28.12.2026 — perimetrul, facturarea și ordinea loturilor (17.5-Z25)
+
+Se transcriu în DECIZII.md de 17.5-Z25, în același commit cu codul.
+
+1. PERIMETRUL (Costin, 20:41 și 20:43). iConta acoperă toată contabilitatea privată: societăți de orice mărime, ONG, PFA, II, IF, profesii liberale. Contabilitatea de stat nu intră; ce există de stat se scoate.
+   Iese (AC1047, Z25): D119 (Banca Națională), D401 (primării), D106 (companii controlate de stat), opțiunea angajatorului public din Consultanță fiscală, cele două ghiduri D106.
+   Rămân, fiindcă le depun firme private: D120, D130, D402, D403, D407.
+2. DECLARAȚIILE (Costin, 20:39). Avem 44, ies trei și intră D392: 42. Se construiește tot ce depune un client privat: inventar complet întâi, apoi lotul 17_5_Z26 (AC1044, AC1045, AC1046). D392 merge în Z25 (AC1043), dacă suspendarea nu s-a prelungit.
+   Nu se construiesc: D200, D201, D220, D221, D223, D600 (înlocuite de D212); L153 și formularele instituțiilor publice.
+3. LEGISLAȚIA 2027: OUG 54/2026 intră în Z25 (AC1042).
+4. RETESTUL. Scurt după Z24 (91 de cazuri, 137 de rulări; Retest_scurt_Z24_final.zip). Complet, o singură dată, la final.
+5. ORDINEA (actualizată 21:25): retest scurt → 17_5_Z25 → 17_5_Z6 → 17_5_U758 → 17_5_Z26 → retest complet. 17_5_D2 e comasat în 17_5_Z26.
+   Z25: AC1030, AC1031, AC1034, AC1040, AC1042, AC1043, AC1047–AC1050, AC640, AC642, AC662 și deficiențele din retestul scurt.
+   Z26: AC1033, AC1035–AC1038, AC1044–AC1046, AC655 (stocul cantitativ-valoric la preț de vânzare și FIFO; amânarea din 07.10.2026 ridicată), la urmă cardul «Funcționalități și prețuri» (AC1041).
+6. ASISTENTUL AI: taxa e zero până când Termenii (§11.2) o prevăd, cardul o arată și preavizul de 30 de zile a trecut.
+7. DESCHISE, la Costin: factura cabinetului real pe ianuarie 2027 după publicarea Z25; prețurile neindexate în 2027.
+
+8. TRECEREA COMPLETĂ, 21:45. Poziții noi: AC1051, AC1052, AC1055 (Z25), AC1053, AC1054 (Z26), AC1056 (pași pe server, între Z26 și retestul complet).
+   Ștergerea contului inactiv după 1 an (18.07.2026) se retrage; rămâne termenul de 90 de zile de la încetare.
+   Jurnalul: nicio ștergere de mână; expirarea la 12 luni rămâne, fiindcă e promisă public.
+9. ADMIN (Costin, 20:50–21:30): AC1034, AC1048, AC1049, AC1050 în Z25; sesizarea se deschide în fereastră și arată ca un chat, la administrator și la contabil; operatorii apar numai cu codul.
+10. Dictarea prin voce (AC839): amânată de Costin, 21:19.
+11. D392 și D393 (AC1043): suspendarea ține până la 31.12.2026; pentru 2026 aplicația arată termenul 25.02.2027 și cere verificarea unei prelungiri.
+12. Datele de facturare se cer cabinetului numai prin butonul administratorului din Admin › Facturare; mesajul nu pleacă singur.
+13. Registrul de încasări și plăți nu se închide cu operațiuni nevalidate (AC1065).

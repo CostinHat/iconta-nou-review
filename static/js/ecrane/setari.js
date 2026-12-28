@@ -2,6 +2,8 @@
 import { api, esc, confirmaCaseta, arataMesaj, arataRefuzul, dataRo, semnAjutor, semnAjutorGrup, descarca, refuzPeRand, cate, eroareCamp, aduInVedere, atributeInactiv } from "../api.js?v=4380f82fc7";
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { cardRezumat } from "../ds_piese.js?v=4a0c9a5450";   // [17.5-Q6, 867] sumarul firmelor fără drept în SPV
+import { ecranSuport } from "./suport_ecran.js?v=270d0a187d";   // [17.5-Z25, AC1034]
+import { ecranAbonament } from "./abonament_ecran.js?v=a6b281b4e7";   // [17.5-Z25, AC1031]
 import { panouIntocmitor } from "./intocmitor_bilant.js?v=5d705395fe";   // [lotul 11, decizia 10.3] întocmitorul bilanțului, sub Date cabinet
 
 export async function randeazaSetari(corp, nav) {
@@ -21,6 +23,7 @@ export async function randeazaSetari(corp, nav) {
       ] },
       { titlu: "Cabinet", itemi: eAdmin ? [
         { cheie: "cabinet", titlu: "Date cabinet" },
+        ...(u.rol === "admin_firma" ? [{ cheie: "abonament", titlu: "Abonament" }, { cheie: "suport", titlu: "Acces suport" }] : []),   // [17.5-Z25, AC1031]
         { cheie: "competente", titlu: "Ce pot face" },
         { cheie: "gdpr", titlu: "Datele cabinetului (GDPR)" },
       ] : [] },
@@ -51,6 +54,8 @@ export async function randeazaSetari(corp, nav) {
 
   function deschide(cheie) {
     if (cheie === "cabinet") randeazaCabinet();
+    else if (cheie === "abonament") ecranAbonament(corp);
+    else if (cheie === "suport") ecranSuport(corp, nav);
     else if (cheie === "competente") randeazaCompetente();
     else if (cheie === "chei") randeazaChei();
     else if (cheie === "spv") randeazaSPV();
@@ -408,8 +413,8 @@ export async function panouNotificari(zona, opt = {}) {
   // [deficiențele 335 + 336, 18.10.2026] de ce WhatsApp nu e ales: întâi pentru că nu trimite încă (atunci nici codul nu se oferă), apoi
   // numărul / confirmarea / acordul. Același motiv sub listă și în mesajul de după salvare.
   const motivWa = (s) => (deschis(s) ? "" : !s.whatsapp_disponibil ? (s.whatsapp_motiv || "")
-    : !s.telefon ? "WhatsApp: salvează întâi numărul, apoi confirmă-l cu codul."
-    : !s.confirmat ? "WhatsApp: numărul nu e confirmat încă — confirmă-l cu codul primit pe WhatsApp."
+    : !s.telefon ? "WhatsApp: salvează întâi numărul, apoi confirmă-l din WhatsApp."
+    : !s.confirmat ? "WhatsApp: numărul nu e confirmat încă — apasă «Confirmă din WhatsApp»."
     : "WhatsApp: bifează acordul pentru mesaje.");
   zona.innerHTML = `
     <div class="panou" data-zona-derulare>
@@ -426,12 +431,8 @@ export async function panouNotificari(zona, opt = {}) {
       <div id="not-avert-telefon" class="caseta-atentie" hidden><div class="ca-mesaj"></div></div>
       <div id="not-confirmare">
         <label class="set-bifa"><input type="checkbox" id="not-acord"${st.acord ? " checked" : ""}> <span>Sunt de acord să primesc mesaje de la iConta.eu pe WhatsApp (${esc(st.numar_iconta)}), la numărul de mai sus.</span></label>
-        <button class="buton-secundar" id="not-cere-cod">Trimite codul pe WhatsApp</button>
-        <label class="camp">
-          <span class="camp-eticheta">Codul primit pe WhatsApp</span>
-          <input id="not-cod" class="camp-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
-        </label>
-        <button class="buton-secundar" id="not-confirma">Confirmă numărul</button>
+        <button type="button" class="buton-secundar" id="not-cere-cod" data-actiune="POST /eu/telefon/cod">Confirmă din WhatsApp</button>
+        <p class="ecran-nota" id="not-pas" role="status"></p>
       </div>
       <label class="camp">
         <span class="camp-eticheta">Primește notificările pe</span>
@@ -480,19 +481,30 @@ export async function panouNotificari(zona, opt = {}) {
     try { arata(await api.put("/eu/telefon", { telefon: $("#not-telefon").value.trim() })); arataMesaj(zm, st.telefon ? `Numărul ${st.telefon} a fost salvat.` : "Numărul a fost șters.", "ok"); }
     catch (e) { arataRefuzul(zona, e, zm); }
   });
+  // [17.5-Z25, AC1061] omul trimite codul din WhatsApp-ul lui; fereastra se deschide pe clic (altfel browserul o oprește), iar panoul așteaptă confirmarea
+  let urmarire = 0;
   $("#not-cere-cod").addEventListener("click", async () => {
-    try { const r = await api.post("/eu/telefon/cod", { acord: $("#not-acord").checked }); arataMesaj(msg, `Codul a plecat pe WhatsApp. E valabil ${cate(r.minute, "minut", "minute")}.`, "ok"); }
-    // [lotul 13, deficiența 647: „Afișare: «NU s-a salvat» deși numărul e salvat”] WhatsApp indisponibil nu e un refuz al unei salvări:
-    // numărul și acordul sunt salvate, doar codul n-a plecat — avertisment, fără caseta „NU s-a salvat” (care se leagă numai de „eroare”)
+    const pas = $("#not-pas"), fila = window.open("", "_blank"), a_mea = ++urmarire;
+    pas.textContent = "";
+    let r;
+    try { r = await api.post("/eu/telefon/cod", { acord: $("#not-acord").checked }); }
     catch (e) {
-      if ((e.detaliu || {}).cod === "WHATSAPP_INDISPONIBIL") arataMesaj(msg, e.mesaj || "WhatsApp nu e disponibil acum; notificările vin pe email.", "avert");
-      else arataRefuzul(zona, e, msg);
+      if (fila) fila.close();
+      // [647] WhatsApp indisponibil nu e refuzul unei salvări: numărul și acordul sunt salvate
+      if ((e.detaliu || {}).cod === "WHATSAPP_INDISPONIBIL") arataMesaj(msg, e.mesaj, "avert"); else arataRefuzul(zona, e, msg);
+      return;
     }
-    try { arata(await api.get("/eu/notificari")); } catch { /* starea rămâne cea afișată */ }
-  });
-  $("#not-confirma").addEventListener("click", async () => {
-    try { arata(await api.post("/eu/telefon/confirma", { cod: $("#not-cod").value.trim() })); arataMesaj(msg, "Numărul e confirmat. Poți alege WhatsApp.", "ok"); }
-    catch (e) { arataMesaj(msg, e.mesaj || "Codul nu s-a putut verifica.", "eroare"); }
+    if (fila) { fila.opener = null; fila.location.href = r.link; }
+    pas.innerHTML = `În WhatsApp apasă «Trimite». Mesajul e gata scris și e valabil ${cate(r.minute, "minut", "minute")}. Dacă WhatsApp e pe telefon, trimite de acolo la ${esc(r.numar_iconta)} textul: <b>${esc(r.text)}</b>. <a href="${esc(r.link)}" target="_blank" rel="noopener">Deschide WhatsApp</a>`;
+    const pana = Date.now() + r.minute * 60000;
+    while (a_mea === urmarire && zona.isConnected && pas.isConnected && Date.now() < pana) {
+      await new Promise((ok) => setTimeout(ok, 3000));
+      let s = null;
+      try { s = await api.get("/eu/notificari"); } catch { /* se încearcă din nou */ }
+      if (a_mea !== urmarire || !pas.isConnected) return;
+      if (s && s.confirmat) { pas.textContent = ""; arata(s); arataMesaj(msg, "Numărul e confirmat. Poți alege WhatsApp.", "ok"); return; }
+    }
+    if (a_mea === urmarire && pas.isConnected) pas.textContent = "Mesajul n-a ajuns în timpul dat. Apasă din nou «Confirmă din WhatsApp».";
   });
   $("#not-salveaza-canal").addEventListener("click", async () => {
     try {

@@ -584,3 +584,10 @@ def test_ac758_scoaterea_copiei_reale_comite_fiecare_schema_separat():
     ev.clear()
     d._sterge_copia(_Cur())
     assert ev == tinte, "implicit (testele în ROLLBACK): nicio confirmare în interiorul scoaterii"
+
+
+def test_AC1052_fiecare_rand_neinchis_are_pozitie_in_registrul_unic():
+    """[17.5-Z25] Un rând neînchis fără poziție (ACnnn) nu ajunge în nicio comandă și se uită. MUTAȚIE: poziția scoasă dintr-un rând -> pică."""
+    fara = [r["nr"] for r in randuri() if not r["nr"].startswith("N") and r["stare"] in ("parțial", "nerezolvată", "neverificat", "amânată")
+            and not re.search(r"\bAC\d+", " ".join(str(v) for v in r.values()))]
+    assert not fara, "rânduri neînchise fără poziție în registrul unic: %s" % fara

@@ -122,10 +122,13 @@ BASELINE = {
     "beneficii_api.py": 1, "casa.py": 0, "cashflow.py": 2, "common.py": 8,
     "contracte_speciale.py": 3, "control_fiscal_api.py": 1, "control_incrucisat.py": 1,
     "cor_api.py": 2, "d101.py": 3, "d101g.py": 0, "d108.py": 1, "d169.py": 1, "d169n.py": 1,
-    "d205.py": 0, "d212_engine.py": 11, "d216.py": 2, "d394.py": 2, "d401.py": 2, "d402.py": 3,
+    "d205.py": 0, "d212_engine.py": 11, "d216.py": 2, "d394.py": 2, "d402.py": 3,
     "d403.py": 5, "d406.py": 5, "d406_active.py": 7, "d407.py": 2,
     "decontari_asociati.py": 1, "deconturi.py": 1, "duk.py": 2, "efactura_send.py": 1,
-    "factura_pdf.py": 1, "monitor_fiscal.py": 4, "motor.py": 2, "notificari.py": 2, "notificari_scadenta.py": 2,
+    "factura_pdf.py": 1,
+    # [17.5-Z25, 28.12.2026] operaționale, nu fiscale: `facturare_cabinete.py` 3 (scadența facturii de abonament, 15 zile, și cele două limite de
+    # citire ale ecranului de administrare); `monitor_fiscal.py` 4 -> 5 (`acte_portal(pagini=20)`, câte pagini de rezultate se citesc)
+    "facturare_cabinete.py": 3, "monitor_fiscal.py": 5, "motor.py": 2, "notificari.py": 2, "notificari_scadenta.py": 2,
     "ong.py": 2, "produse_api.py": 0, "provizioane.py": 1, "salariati_api.py": 1,
     "salarizare.py": 18, "scadentar.py": 2, "scadente.py": 3,
     "scan_constante.py": 1, "sponsorizari.py": 3, "stat_plata_api.py": 1, "termene_api.py": 1,

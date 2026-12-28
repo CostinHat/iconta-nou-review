@@ -184,6 +184,49 @@ EXCEPTII = {
     "GET /consum-ai": "AC928", "GET /tenants/{tenant_id}/partener-din-evidenta": "AC912",
     # [17.5-Z21, AC864.1] contul de consum al articolului existent, ales de contabil
     "POST /tenants/{tenant_id}/stocuri/articole/{articol_id}/cont-cheltuiala": "AC864.1",
+    # [17.5-Z25] facturarea cabinetelor, gratuitatea și tariful, fișa cabinetului și vederea de suport, D392, starea reală a declarațiilor speciale
+    "GET /admin/facturare": "AC1031",
+    "POST /admin/facturare/{fid}/emite": "AC1031",
+    "POST /admin/facturare/{fid}/refa": "AC1031",
+    "POST /admin/facturare/{fid}/retrimite": "AC1031",
+    "POST /admin/facturare/{fid}/amana": "AC1031",
+    "POST /admin/facturare/plati/{pid}": "AC1031",
+    "POST /admin/cabinete/{firm_id}/cere-date-facturare": "AC1031",
+    "GET /cabinet/abonament": "AC1031",
+    "GET /cabinet/abonament/anaf": "AC1031",
+    "GET /cabinet/abonament/facturi/{fid}/pdf": "AC1031",
+    "POST /cabinet/abonament/date": "AC1031",
+    "GET /cabinet/contor-ai": "AC1031",
+    "GET /admin/cabinete/{firm_id}/gratuitate": "AC1048",
+    "POST /admin/cabinete/{firm_id}/gratuitate": "AC1048",
+    "POST /admin/cabinete/{firm_id}/gratuitate/{gid}/retrage": "AC1048",
+    "POST /admin/cabinete/{firm_id}/tarif": "AC1048",
+    "GET /admin/anaf": "AC1034",
+    "GET /admin/cabinete/{firm_id}/fisa": "AC1034",
+    "POST /admin/cabinete/{firm_id}/note": "AC1034",
+    "POST /admin/cabinete/{firm_id}/utilizatori/{uid}/resetare": "AC1034",
+    "POST /admin/cabinete/{firm_id}/suport": "AC1034",
+    "POST /admin/cabinete/{firm_id}/suport/deschide": "AC1034",
+    "POST /admin/cabinete/{firm_id}/suport/inchide": "AC1034",
+    "GET /cabinet/suport": "AC1034",
+    "POST /cabinet/suport/{aid}": "AC1034",
+    "F293": "AC1043",
+    "LIVE F293": "AC1043",
+    "LIVE F218": "AC1040",
+    "LIVE F219": "AC1040",
+    "LIVE F220": "AC1040",
+    "LIVE F226": "AC1040",
+    "LIVE F229": "AC1040",
+    "LIVE F231": "AC1040",
+    "LIVE F235": "AC1040",
+    "LIVE F236": "AC1040",
+    "LIVE F237": "AC1040",
+    "LIVE F239": "AC1040",
+    "LIVE F240": "AC1040",
+    "LIVE F241": "AC1040",
+    "LIVE F243": "AC1040",
+    "LIVE F244": "AC1040",
+    "LIVE F245": "AC1040",
     "F268": "681",
     "LIVE F268": "681",
 }
@@ -192,7 +235,8 @@ EXCEPTII = {
 #: (660: F214, F215, F221, F222, F227, trecute în RESPINS) — exactă în ambele sensuri; amprenta veche: 4b107c8b…
 #: [24.11.2026, lotul 17.5-R, R1] referința s-a schimbat numai prin scoaterea din [functionalitati] a celor 21 de ID-uri mutate în
 #: FUNCTIONALITATI_ARHIVA.csv (motivul fiecăruia în antetul referinței); [rute] și [live] neschimbate; amprenta veche: 5d5b9b7a…
-AMPRENTA_REFERINTA = "af1050887cb078d53e5e74edf6c34b2f413ef0b960d06ae3ddae26a20bde7fa9"
+#: [28.12.2026, 17.5-Z25] numai scoateri: vezi antetul referinței; amprenta veche: af105088…
+AMPRENTA_REFERINTA = "aeda03a65cfa7e7f46bbbf293bd5184e8813d938697990917a3b002dde7eb194"
 DOMENII_PILOT = ("facturi", "bancă", "casă", "stoc", "salarii", "închidere", "D300", "D394", "D112", "D100", "balanță")
 STARI_PILOT = ("neprobat", "în probă", "probat")
 

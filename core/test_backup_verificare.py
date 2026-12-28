@@ -104,5 +104,5 @@ def test_lipsa_vechimea_trunchierea_si_arhiva_necitibila_alarmeaza(tmp_path, pg_
 
 def test_jobul_e_supravegheat_si_backupul_nu_mai_e_scutit():
     from core import cron
-    assert cron.RITMURI["backup_verificare"] == 50
+    assert cron.RITMURI["backup_verificare"] == 26   # [17.5-Z25, AC1034 pct. 7] alertă la 24 de ore fără copie reușită (+ marja jobului); era 50
     assert cron.NESUPRAVEGHEATE["iconta-backup"].endswith("verificat zilnic de backup_verificare")

@@ -6,50 +6,20 @@ import { insereazaFragmentUnic } from "../ds_piese.js?v=4a0c9a5450";
 // exporturi (CSV, XLS/XLSX, ZIP). [C36] Fisierele firului stau in depozitul privat: se arata si se descarca numai prin ruta
 // autentificata `/raportari/fisiere/{id}` (echipa iConta si autorul), iar autorul le poate sterge.
 
-import { api, semnAjutor, ultimaCerere, dataRo, arataMesaj, esc, cereBlob, descarca, deschideLupa, confirmaCaseta, eroareCamp, curataEroriCamp, cate, refuzPeRand, atributeInactiv } from "../api.js?v=4380f82fc7";
+import { api, semnAjutor, ultimaCerere, dataRo, arataMesaj, esc, eroareCamp, curataEroriCamp, cate } from "../api.js?v=4380f82fc7";
+import { deschideFir, STARI } from "./fir_chat.js?v=ea1eaa9bbf";
 
 function dataScurta(iso) {
   return dataRo(iso, "cu_ora");
 }
 
-const CAPTURI = ["png", "jpg", "webp"];
 const MARIME_MAXIMA = 8 * 1024 * 1024;   // aceeași ca `core/fisiere_private.MARIME_MAXIMA`
 
-// [C36] fișierele unui mesaj: capturile ca imagini (încărcate prin ruta autentificată), celelalte ca nume de descărcat;
-// autorul sesizării primește și „Șterge”. Folosit și de ecranul echipei iConta (admin_raportari.js).
-export function fisiereHTML(atasamente, poateSterge) {
-  return (atasamente || []).map((a) => {
-    // [lotul 13, 675 — DS cap.1] „Șterge” stă la fiecare fișier; la echipa iConta.eu (nu e autorul sesizării) e inactiv, cu motivul
-    const butonSterge = ` <button type="button" class="buton-sters buton-mic" data-sterge-fisier="${a.id}" data-actiune="DELETE /raportari/fisiere/{fid}" aria-label="Șterge fișierul ${esc(a.nume)}"${
-      poateSterge ? "" : atributeInactiv("Numai autorul sesizării își șterge fișierele.")}>Șterge</button>`;
-    if (CAPTURI.includes(a.tip)) {
-      return `<span class="rap-fisier" data-fisier="${a.id}"><a href="#" class="rap-img-link" data-deschide-fisier="${a.id}"><img class="rap-img" data-captura="${a.id}" alt="captura ${esc(a.nume)}"></a>${butonSterge}</span>`;
-    }
-    return `<span class="rap-fisier" data-fisier="${a.id}"><button type="button" class="btn-link" data-descarca-fisier="${a.id}" data-nume="${esc(a.nume)}" data-fara-actiune="descărcarea unui fișier al sesizării — echipa iConta.eu și autorul">${esc(a.nume)}</button>${butonSterge}</span>`;
-  }).join(" ");
-}
-
-// leagă imaginile și butoanele dintr-un fir deja randat; `dupaStergere` reîncarcă firul
-export function legaFisiere(zona, dupaStergere) {
-  zona.querySelectorAll("img[data-captura]").forEach(async (img) => {
-    try {
-      const r = await cereBlob(`/raportari/fisiere/${img.dataset.captura}`);
-      img.src = URL.createObjectURL(await r.blob());
-    } catch { img.alt = "captura nu s-a putut încărca"; }
-  });
-  zona.querySelectorAll("[data-deschide-fisier]").forEach((a) => a.addEventListener("click", (e) => {
-    e.preventDefault();
-    const img = a.querySelector("img");
-    if (img && img.src) deschideLupa(img.src);
-  }));
-  zona.querySelectorAll("[data-descarca-fisier]").forEach((b) => b.addEventListener("click", () =>
-    descarca(`/raportari/fisiere/${b.dataset.descarcaFisier}`, b.dataset.nume).catch(() => {})));
-  zona.querySelectorAll("[data-sterge-fisier]").forEach((b) => b.addEventListener("click", () => {
-    confirmaCaseta(b, "Ștergi fișierul? Se scoate și din iConta.eu, nu doar din fir.", async () => {
-      try { await api.del(`/raportari/fisiere/${b.dataset.stergeFisier}`); if (dupaStergere) await dupaStergere(); }
-      catch (e) { refuzPeRand(b, (e && e.mesaj) || "Fișierul nu s-a putut șterge."); }
-    }, { textOk: "Șterge fișierul" });
-  }));
+// titlul discuției: subiectul scris, altfel începutul primului mesaj al autorului
+function titluMeu(f) {
+  const primul = f.tip === "cerere_import" ? `Cerere import din ${f.aplicatie || ""}`
+    : ((f.subiect || "").trim() || ((f.mesaje || []).find((m) => m.rol_autor === "utilizator") || (f.mesaje || [])[0] || {}).text || "(sesizare)");
+  return primul.length > 120 ? primul.slice(0, 120).replace(/\s+\S*$/, "") + "…" : primul;
 }
 
 export async function randeazaRaporteaza(corp, nav) {
@@ -207,91 +177,34 @@ export async function randeazaRaporteaza(corp, nav) {
       fire.forEach((f) => legaFir(f));
     } catch {
       if (!actuala()) return;
-      lista.innerHTML = `<div class="rap-gol">Nu s-au putut încărca sesizarile.</div>`;
+      lista.innerHTML = `<div class="rap-gol">Nu s-au putut încărca sesizările.</div>`;
     }
   }
 
+  // [17.5-Z25, AC1050] rândul deschide discuția în fereastra ei (DS cap.2a); lista arată subiectul, starea și data
   function renderFir(f) {
-    // [deficiența 291] bulina = o veste de la iConta necitită (răspuns sau stare schimbată), nu cererea mea în așteptare — aia o spune
-    // starea de lângă („în așteptare”)
+    // [deficiența 291] bulina = o veste de la iConta necitită (răspuns sau stare schimbată), nu cererea mea în așteptare
     const badge = f.necitite > 0 ? `<span class="rap-badge-pct rap-badge-verde" title="răspuns sau stare nouă de la iConta.eu, necitită"></span>` : "";
-    const stareEt = { noua: "în așteptare", raspuns: "răspuns primit", inchisa: "închisă" }[f.stare] || f.stare;
-    // titlul firului = inceputul primului mesaj (al meu)
-    const primul = f.tip === "cerere_import" ? `Cerere import din ${f.aplicatie || ""}`
-      : ((f.mesaje.find((m) => m.rol_autor === "utilizator") || f.mesaje[0] || {}).text || "");
-    const titlu = primul.length > 70 ? primul.slice(0, 70) + "…" : primul;
-    const mesaje = f.mesaje.map((m) => {
-      const cls = m.rol_autor === "utilizator" ? "rap-msg-eu" : "rap-msg-admin";
-      const cine = m.rol_autor === "admin" ? "iConta.eu" : (m.rol_autor === "ai" ? "Asistent AI" : "Eu");
-      const poze = fisiereHTML(m.atasamente, true);   // [C36] prin ruta autentificată; autorul firului le poate șterge
-      return `
-        <div class="rap-mesaj ${cls}">
-          <div class="rap-mesaj-cap"><b>${cine}</b><span class="rap-mesaj-data">${dataScurta(m.cand)}</span></div>
-          <div class="rap-mesaj-text">${esc(m.text)}</div>
-          ${poze ? `<div class="rap-mesaj-poze">${poze}</div>` : ""}
-        </div>`;
-    }).join("");
     return `
       <div class="rap-fir" data-id="${f.id}">
-        <button type="button" class="btn-link rap-fir-cap" data-rol="cap" aria-expanded="false">
-          <span class="rap-fir-subiect">${esc(titlu || "(sesizare)")}</span>
+        <button type="button" class="btn-link rap-fir-cap" data-rol="cap" data-fara-actiune="deschide discuția sesizării">
+          <span class="rap-fir-subiect">${esc(titluMeu(f))}</span>
           ${badge}
-          <span class="rap-fir-stare rap-stare-${f.stare}">${stareEt}</span>
+          <span class="rap-fir-stare rap-stare-${f.stare}">${STARI[f.stare] || f.stare}</span>
           <span class="rap-fir-data">${dataScurta(f.ultim_mesaj_la)}</span>
         </button>
-        <div class="rap-fir-corp" style="display:none">
-          <div class="rap-mesaje">${mesaje}</div>
-          <div class="rap-replica">
-            <textarea aria-label="Mesaj nou" class="rap-replica-text camp-input" rows="2" style="overflow:hidden;resize:none" placeholder="Adaugă un mesaj..."></textarea>
-            <button class="buton-primar rap-replica-btn">Trimite</button>
-          </div>
-        </div>
       </div>`;
   }
 
   function legaFir(f) {
     const el = lista.querySelector(`.rap-fir[data-id="${f.id}"]`);
     if (!el) return;
-    const cap = el.querySelector(".rap-fir-cap");
-    const corpFir = el.querySelector(".rap-fir-corp");
-    legaFisiere(el, async () => {   // după ștergerea unui fișier: firul se reîncarcă și rămâne deschis
-      await incarcaFire();
-      const elNou = lista.querySelector(`.rap-fir[data-id="${f.id}"] .rap-fir-corp`);
-      if (elNou) { elNou.style.display = "block"; elNou.parentElement.querySelector(".rap-fir-cap").setAttribute("aria-expanded", "true"); }
-    });
-    cap.addEventListener("click", async () => {
-      const deschis = corpFir.style.display !== "none";
-      cap.setAttribute("aria-expanded", String(!deschis));
-      corpFir.style.display = deschis ? "none" : "block";
-      if (!deschis && f.necitite > 0) {   // [291] firul deschis = vestea văzută: bulina (aici și pe „Suport”) se stinge
-        try {
-          await api.post(`/raportari/${f.id}/citit`, {});
-          f.necitite = 0;
-          const b = cap.querySelector(".rap-badge-pct"); if (b) b.remove();
-          document.dispatchEvent(new CustomEvent("raportari:schimbat"));
-        } catch (e) {
-          const z = document.createElement("div");
-          corpFir.prepend(z);
-          arataMesaj(z, `Vestea nu s-a putut marca drept citită (${e.mesaj || "eroare"}): bulina rămâne până la următoarea deschidere.`, "avert");
-        }
-      }
-      const ta2 = el.querySelector(".rap-replica-text"); if (!deschis && ta2) { ta2.style.height = "auto"; ta2.style.height = Math.max(ta2.scrollHeight, 44) + "px"; }  // [fix_autogrow] scrollHeight e 0 cat firul e ascuns
-    });
-    const btn = el.querySelector(".rap-replica-btn");
-    const ta = el.querySelector(".rap-replica-text");
-    if (ta) autoGrow(ta);
-    btn.addEventListener("click", async () => {
-      const text = (ta.value || "").trim();
-      if (!text) return;
-      btn.disabled = true;
-      try {
-        await api.post(`/raportari/${f.id}/mesaj`, { text });
-        await incarcaFire();
-        // redeschide firul
-        const elNou = lista.querySelector(`.rap-fir[data-id="${f.id}"] .rap-fir-corp`);
-        if (elNou) { elNou.style.display = "block"; elNou.parentElement.querySelector(".rap-fir-cap").setAttribute("aria-expanded", "true"); }
-      } catch { btn.disabled = false; refuzPeRand(btn, "Nu s-a putut trimite răspunsul. Reîncearcă."); }
-    });
+    el.querySelector(".rap-fir-cap").addEventListener("click", () => deschideFir(nav, f.id, {
+      parte: "autor", titlu: "Sesizare",
+      cap: (r) => `<div class="rap-fir-subiect">${esc(titluMeu(r))}</div><span class="rap-fir-stare rap-stare-${r.stare}">${STARI[r.stare] || r.stare}</span>`,
+      laSchimbare: incarcaFire,
+      laCitit: async () => { await incarcaFire(); document.dispatchEvent(new CustomEvent("raportari:schimbat")); },
+    }));
   }
 
   // trimitere sesizare noua

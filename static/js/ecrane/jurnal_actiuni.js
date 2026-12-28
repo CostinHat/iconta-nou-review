@@ -23,6 +23,7 @@ export async function randeazaJurnalActiuni(corp, nav, ctx = { nivel: "cabinet" 
       <label class="camp"><span class="camp-eticheta">De la</span><input type="date" class="camp-input" id="ja-de-la"></label>
       <label class="camp"><span class="camp-eticheta">Până la</span><input type="date" class="camp-input" id="ja-pana-la"></label>
       <label class="camp"><span class="camp-eticheta">Operator</span><select class="camp-input" id="ja-operator">${optiuneToate("toți")}</select></label>
+      <label class="camp" id="ja-cabinet-camp" hidden><span class="camp-eticheta">Cabinetul</span><select class="camp-input" id="ja-cabinet">${optiuneToate("toate")}</select></label>
       ${ctx.nivel === "cabinet" ? `<label class="camp"><span class="camp-eticheta">Firma</span><select class="camp-input" id="ja-firma">${optiuneToate("toate")}</select></label>` : ""}
       <label class="camp"><span class="camp-eticheta">Felul acțiunii</span><input type="search" class="camp-input" id="ja-fel" placeholder="ex. validat, facturi"></label>
     </div>
@@ -34,7 +35,7 @@ export async function randeazaJurnalActiuni(corp, nav, ctx = { nivel: "cabinet" 
   const $ = (s) => corp.querySelector(s);
   if (ctx.de) $("#ja-de-la").value = ctx.de;
   if (ctx.pana) $("#ja-pana-la").value = ctx.pana;
-  let randuri = [], urmatorul = null, cerere = 0, optiuniPuse = false;
+  let randuri = [], urmatorul = null, cerere = 0, optiuniPuse = false, platforma = false;   // [AC1049] platforma: administratorul iConta.eu, cu coloana cabinetului
   const filtre = () => {
     const q = new URLSearchParams();
     const v = (s) => (($(s) || {}).value || "").trim();
@@ -42,6 +43,8 @@ export async function randeazaJurnalActiuni(corp, nav, ctx = { nivel: "cabinet" 
     if (v("#ja-pana-la")) q.set("pana_la", v("#ja-pana-la"));
     if (v("#ja-operator")) q.set("operator", v("#ja-operator"));
     if (v("#ja-fel")) q.set("fel", v("#ja-fel"));
+    if (ctx.cabinetId) q.set("cabinet_id", String(ctx.cabinetId));
+    else if (v("#ja-cabinet")) q.set("cabinet_id", v("#ja-cabinet"));
     if (ctx.nivel === "cabinet" && v("#ja-firma")) q.set("tenant_id", v("#ja-firma"));
     if (ctx.nivel === "document") { q.set("document_tip", ctx.documentTip); q.set("document_ref", String(ctx.documentRef)); }
     return q;
@@ -50,9 +53,10 @@ export async function randeazaJurnalActiuni(corp, nav, ctx = { nivel: "cabinet" 
     $("#ja-numar").textContent = total ? `${cate(total, "eveniment", "evenimente")} în selecție` + (randuri.length < total ? ` · arătate ${randuri.length}` : "") : "";
     tabelDS($("#ja-lista"), {
       coloane: [{ cheie: "moment", titlu: "Momentul" }, { cheie: "operator", titlu: "Operator" }, { cheie: "rol", titlu: "Rol" },
+                ...(platforma && !ctx.cabinetId ? [{ cheie: "cabinet", titlu: "Cabinetul" }] : []),
                 ...(ctx.nivel === "cabinet" ? [{ cheie: "firma", titlu: "Firma" }] : []), { cheie: "actiune", titlu: "Acțiunea" }],
       randuri: randuri.map((r) => ({ celule: { moment: `${dataRo(r.moment.slice(0, 10))} ${r.moment.slice(11, 16)}`, operator: autor(r),
-                                                rol: r.rol || "", firma: r.firma || (r.nivel === "cabinet" ? "cabinetul" : ""), actiune: r.descriere } })),
+                                                rol: r.rol || "", cabinet: r.cabinet || "", firma: r.firma || (r.nivel === "cabinet" ? "cabinetul" : ""), actiune: r.descriere } })),
       gol: "Niciun eveniment în selecția aleasă.",
       subsol: cate(randuri.length, "rând", "rânduri"),
     });
@@ -69,13 +73,18 @@ export async function randeazaJurnalActiuni(corp, nav, ctx = { nivel: "cabinet" 
     urmatorul = d.urmatorul || null;
     if (!optiuniPuse) {
       optiuniPuse = true;
+      platforma = (d.cabinete || []).length > 0;
+      if (platforma && !ctx.cabinetId) {
+        $("#ja-cabinet").insertAdjacentHTML("beforeend", d.cabinete.map((c) => `<option value="${c.id}">${esc(c.nume)}</option>`).join(""));
+        $("#ja-cabinet-camp").hidden = false;
+      }
       $("#ja-operator").insertAdjacentHTML("beforeend", (d.coduri || []).map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join(""));
       if ($("#ja-firma")) $("#ja-firma").insertAdjacentHTML("beforeend", (d.firme || []).map((f) => `<option value="${f.id}">${esc(f.nume)}</option>`).join(""));
     }
     deseneaza(d.total || 0);
     if (ctx.laNumarare) ctx.laNumarare(d.total || 0, d.pe_clasa || {}, q.get("de_la"), q.get("pana_la"));
   };
-  ["#ja-de-la", "#ja-pana-la", "#ja-operator", "#ja-firma"].forEach((s) => { const el = $(s); if (el) el.addEventListener("change", () => incarca()); });
+  ["#ja-de-la", "#ja-pana-la", "#ja-operator", "#ja-cabinet", "#ja-firma"].forEach((s) => { const el = $(s); if (el) el.addEventListener("change", () => incarca()); });
   $("#ja-fel").addEventListener("input", () => incarca());
   $("#ja-mai-mult").addEventListener("click", () => incarca(true));
   $("#ja-pdf").addEventListener("click", async () => {
