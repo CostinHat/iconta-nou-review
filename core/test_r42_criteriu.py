@@ -486,8 +486,10 @@ def test_verificarea_LASA_o_data_din_luna_deschisa(conn):
     m = importlib.import_module("main")
     with conn.cursor() as cur:
         cur.execute("INSERT INTO %s.perioade_blocate (an, luna) VALUES (2026, 3)" % SCHEMA_PROBA)
-    m._cere_luna_deschisa(conn, SCHEMA_PROBA, "2026-04-01")   # luna următoare: deschisă
-    m._cere_luna_deschisa(conn, SCHEMA_PROBA, "2026-02-28")   # luna dinainte: deschisă
+    # [17.5-T] stabilizat: [17.5-Z25, C508] nodul n-avea nicio aserțiune (poarta: «invalid», fișierul atins de cod_17_5_Z25.patch);
+    # se judecă rezultatul: poarta lasă luna deschisă să treacă (nu ridică, nu întoarce un refuz)
+    assert m._cere_luna_deschisa(conn, SCHEMA_PROBA, "2026-04-01") is None   # luna următoare: deschisă
+    assert m._cere_luna_deschisa(conn, SCHEMA_PROBA, "2026-02-28") is None   # luna dinainte: deschisă
 
 
 @pytest.mark.skipif(not _db_ok(), reason="DB indisponibil")
