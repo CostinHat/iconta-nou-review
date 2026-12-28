@@ -2,20 +2,14 @@ Citește CLAUDE.md (versiunea din 29.10.2026 — singura sursă a regulilor de l
 
 # PREDARE LANȚ — **27.10.2026: loturile 12 + 13 (comenzile 12.1–12.3 și 13.1) comise pe ramura `lucru/lot12-2026-10-23` (worktree `/home/costin/iconta_lot12`), TOT PÂNĂ LA POARTA LOTULUI FĂCUT, NEPUBLICAT; `~/iconta_nou` = versiunea publicată (`d850db00`, lotul 11); poarta o singură dată pe loturile 12 + 13 (DECIZII „Comanda 13.1 în coadă”); publicarea cere confirmarea lui Costin (regimul pilot)**
 ## LOTUL 17.5-Z25 — facturarea cabinetelor, fișa și jurnalul din Admin, sesizările ca un chat, D392, fără declarațiile de stat, legislația 2027 (25 de poziții), pe Z24 publicat (0e16bf58), cu migrare de producție
-- STARE (28.12.2026, corecția 2): OPRIT NEPUBLICAT după poarta 1 ROȘU pe C4 f9b0c3c2 (2.925 teste; regresie 1, nou_regresie 1, invalid 2; 55 / 913 / 30 / 2.565 s, total 3.703 s), prima rulare completă din două.
-  - C506: e2e_fundatie_17_5_F6 e.9 cere șase carduri de sus, iar AC1031 D.0 adaugă cardul «Documente citite de AI». Fișierul e în afara listei permise și a `plasa_modificabile`.
-  - C507: test_py_niciun_numar_cu_forma_scrisa_fix pică și pe E (41 de locuri), iar patch-ul adaugă 2.
-  - C508: cele două teste fără aserțiuni, reparate în C5 1501eb68.
-  - A doua rulare nepornită. Nimic împins, nicio migrare.
-- E = 0e16bf581d2bddf6c73486ae748961272a473749. Ramura `lucru/lot17-5z25`: C1 78426ab3 → C 494f1c7e → C2 61d6aea7 → registre 6b0f039b → C3 6b434716 → C4 f9b0c3c2 → registre a8fcb9dc → C5 1501eb68 → registrele. Ramura locală `lucru/lot17-5z25-c4` = C4 (a rulat poarta 1). Worktree `~/iconta_lot17_5z25`. Copia de test ~/snapshot_17_5_Z25_C, cu BAZA_TEST_ENV=~/.iconta/test_Z25C.env (iconta_test rămâne pe ea, migrată).
-- Pe C4: cele patru fișiere ale lui C505 38 / 38 (C505 închisă); «dupa» a.1, a.2 trec; haiku_1 2 / 2 (runda 1 din 2). R12 nerulat (vine după poartă).
-- De reluat, după decizia pe C506 / C507:
-  - reparația pe C6;
-  - «dupa» și haiku_2 pe C6 (ultima rundă);
-  - poarta: a doua și ultima rulare completă;
-  - R12 după poartă, cu serverul liber (cel mult trei calibrări);
-  - publicarea în doi timpi (rc 75; backup, acordul semnat și migrarea `core/migrare_facturare_cabinete.py` la arhitect).
-- Deschise: C506, C507; C373, C497, C499; din loturile anterioare C424, C430, C437, C438, C455, C468, C475, C477, C479–C484, C490, C494; AC674. Următorul C liber: C509.
+- STARE (28.12.2026, corecția 3): OPRIT NEPUBLICAT înaintea porții 2, pe C6 dc374d11 (C506 și C507 reparate după deciziile arhitectului).
+  - Proba dinaintea porții: testele de server din diff 794 / 794, plasa fixă din set verde (inclusiv F6).
+  - C509: trei teste e2e vechi, din afara porții și a listei permise, roșii din cauza lotului (e2e_lot14_2 715 la AC1034; e2e_lot72_cont 320 la tipurile noi de notificare; e2e_pilot_x07, roșu și pe E, cu 6 aserțiuni în plus pe C6). Corecția 3 nu lasă poarta să pornească cu un roșu.
+  - Poarta 2, «dupa», haiku_2, R12, publicarea: nepornite. Nimic împins, nicio migrare.
+- E = 0e16bf581d2bddf6c73486ae748961272a473749. Ramura `lucru/lot17-5z25`: C1 78426ab3 → C 494f1c7e → C2 61d6aea7 → registre 6b0f039b → C3 6b434716 → C4 f9b0c3c2 → registre a8fcb9dc → C5 1501eb68 → registre 14abc4b9 → C6 dc374d11 → registrele. Ramura locală `lucru/lot17-5z25-c4` = C4 (a rulat poarta 1). Worktree `~/iconta_lot17_5z25`. Copia de test ~/snapshot_17_5_Z25_C, cu BAZA_TEST_ENV=~/.iconta/test_Z25C.env (iconta_test rămâne pe ea, migrată).
+- Pe C6: «dupa» și haiku nerulate pe C6 (haiku_1 pe C4, runda 1 din 2). Clasificarea roșiilor e2e: `~/dovezi_17_5_Z25/c6_clasificare.txt`.
+- De reluat, după decizia pe C509: alinierea celor trei teste (dacă intră în listă), proba lor pe noul C, «dupa» și haiku_2 (ultima rundă), poarta 2 (ultima rulare completă), R12 după poartă cu serverul liber, publicarea în doi timpi (rc 75; backup, acordul semnat și migrarea `core/migrare_facturare_cabinete.py` la arhitect).
+- Deschise: C506 (fără verdict Haiku), C509; C373, C497, C499; din loturile anterioare C424, C430, C437, C438, C455, C468, C475, C477, C479–C484, C490, C494; AC674. Închise: C505, C507, C508. Următorul C liber: C510.
 - Raport `~/lot_17_5_Z25_raport.md`, ZIP `~/lot_17_5_Z25.zip`, dosar `~/dovezi_17_5_Z25/`.
 ## LOTUL 17.5-Z24 — factura de mână la PFA, TVA la neplătitori, partajul lichidării, portal, emailuri de acces, ecrane (22 de poziții), pe Z23 publicat (8a40db7c), fără migrare
 - STARE (27.12.2026): poarta 2 VERDE pe C2 919d67b2a43df06b5af07fa84357ef7df9fbc184 (2.319 teste; regresie 0; 45 / 637 / 29 / 2.512 s), a doua și ultima rulare completă; poarta 1 ROȘU pe C a262b26c numai pe C504 (invalid 1, test nou fără aserțiuni), reparată în C2. «dupa» a.1, a.2 trec și haiku_2 2 / 2 «corespunde» pe C2. R12 pe C2: 0 / 0 / 0. Publicarea prin `sh scripts/publica_lot.sh`, fără migrare; rezultatul efectiv în faza «publicare» a jurnalului.
