@@ -1,0 +1,18 @@
+{
+ "asertiuni": [
+  {
+   "id": "a.1",
+   "pas": "setari",
+   "operator": "text_vizibil",
+   "valoare": "Date cabinet",
+   "cheie": "dom:.fereastra-overlay:not(.fundal)|text"
+  },
+  {
+   "id": "a.2",
+   "pas": "setari",
+   "operator": "text_vizibil",
+   "valoare": "Abonament",
+   "cheie": "dom:.fereastra-overlay:not(.fundal)|text"
+  }
+ ]
+}

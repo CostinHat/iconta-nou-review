@@ -1,0 +1,200 @@
+produs
+lot: 17.5-Z25
+max hook 82
+max poarta_verificator 56
+max poarta_pytest 1108
+max poarta_plasa 3735
+ajustare poarta_plasa +539 s: pragul automat 3196 s; teste noi masurate 0 s (niciun test nou; main 0e16bf581d2b); estimare teste istorice modificate 449 s; total 449 s peste jumatatea marjei de 533 s; 3196 + ceil(1,2 x 449) = 3735 (regula: ajustare_plasa.py)
+runde_verificator_max: 2
+sursa pragurilor 17.5-Z25: generate de scripts/praguri_automate.py la 2026-12-28T07:10:46+02:00 din .lot_jurnal.log; loturi folosite: 17.5-Z5, 17.5-Z23, 17.5-Z24 (3)
+  hook: maxim 68 s (lotul 17.5-Z23, rularea 1008562-1798368345722) din 14 rulari complete, 0 rulari «intrerupt» ignorate, prag 82 s
+  poarta_verificator: maxim 46 s (lotul 17.5-Z23, rularea 1062071-1798369877105) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 56 s
+  poarta_pytest: maxim 923 s (lotul 17.5-Z23, rularea 1062071-1798369923855) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 1108 s
+  poarta_plasa: maxim 2663 s (lotul 17.5-Z5, rularea 4123749-1798192102948) din 5 rulari complete, 0 rulari «intrerupt» ignorate, prag 3196 s
+limite aplicate de scripts/poarta_rulare.py (:116, :146): cel mult 2 rulari complete si 2 reluari; nu se scriu aici.
+plasa_modificabile frontend_test/e2e/e2e_pozitii_validate.py frontend_test/e2e/e2e_ajutor_17_5_R2.py frontend_test/e2e/e2e_pilot_luna.py
+durata_istoric frontend_test/e2e/e2e_pozitii_validate.py 120 docs/dovezi/17_5_Z24/baza.json
+durata_istoric frontend_test/e2e/e2e_ajutor_17_5_R2.py 19 docs/dovezi/17_5_Z24/baza.json
+durata_istoric frontend_test/e2e/e2e_pilot_luna.py 310 docs/dovezi/17_5_Z24/baza.json
+fisiere_permise:
+  CATALOG_INVALIDITATE.md
+  CLAUDE.md
+  DECIZII.md
+  DEFICIENTE.md
+  DESIGN_SYSTEM.md
+  FUNCTIONALITATI.csv
+  FUNCTIONALITATI_ARHIVA.csv
+  LANSARE.md
+  PREDARE_LANT.md
+  TRASEE.md
+  TRASEE_VERIFICARI.md
+  anaf_surse/INDEX.json
+  anaf_surse/PROVENIENTA.json
+  anaf_surse/gen_index.py
+  anaf_surse/oug_54_2026.html
+  anaf_surse/oug_54_2026.html.sha256
+  anaf_surse/oug_54_2026.txt
+  anaf_surse/oug_54_2026.txt.sha256
+  core/abonament.py
+  core/acces_suport.py
+  core/auth_api.py
+  core/capital_social.py
+  core/catalog_ecrane.json
+  core/common.py
+  core/consultanta_fiscala.py
+  core/cron.py
+  core/d106.py
+  core/d119.py
+  core/d392.py
+  core/d401.py
+  core/declaratii_api.py
+  core/declaratii_componente.py
+  core/declaratii_speciale.py
+  core/duk.py
+  core/facturare_cabinete.py
+  core/facturare_emitere.py
+  core/facturare_job.py
+  core/gdpr_sterge.py
+  core/graf_temei.py
+  core/jurnal_actiuni.py
+  core/jurnal_actiuni_texte.py
+  core/jurnal_api.py
+  core/limba_ecran.py
+  core/migrare_facturare_cabinete.py
+  core/migrari_registru.py
+  core/monitor_fiscal.py
+  core/notificari.py
+  core/raportari_api.py
+  core/rectificativa.py
+  core/repo_admin.py
+  core/repo_cont_notificari.py
+  core/rip_api.py
+  core/scadente.py
+  core/stocuri_cv_api.py
+  core/straturi.py
+  core/test_abonament.py
+  core/test_alerta_whatsapp_17_2_A.py
+  core/test_audit_gpt_z25.py
+  core/test_audit_z24_r2.py
+  core/test_backup_verificare.py
+  core/test_coduri_validator.py
+  core/test_constante_nesursate.py
+  core/test_consultanta_17_5_F15.py
+  core/test_d392.py
+  core/test_datorie.py
+  core/test_declaratii_lot3_duk.py
+  core/test_declaratii_lot4_duk.py
+  core/test_declaratii_speciale_17_5_K5.py
+  core/test_deficiente.py
+  core/test_diacritice_afisate.py
+  core/test_facturare_cabinete.py
+  core/test_facturare_emitere.py
+  core/test_facturare_job.py
+  core/test_fara_functii_noi.py
+  core/test_garzi_tacere_ui.py
+  core/test_ghid_publicare.py
+  core/test_harta_ecrane.py
+  core/test_joburi_supravegheate.py
+  core/test_live_accesibil.py
+  core/test_lot10_dividende.py
+  core/test_lot12_decl_493_termene.py
+  core/test_lot12_notif_598_mesaje_canale.py
+  core/test_lot13_decl_rare.py
+  core/test_lot13_portal_p2_notificari.py
+  core/test_mesaje_generare_fara_camp_intern.py
+  core/test_notificari_canal.py
+  core/test_pg_de_unica_folosinta.py
+  core/test_plan_migrare_17_5_z25.py
+  core/test_plural_dupa_numar.py
+  core/test_r42_criteriu.py
+  core/test_registru_17_5_CAT.py
+  core/test_regresii_17_5_Z1.py
+  core/test_regresii_17_5_Z21.py
+  core/test_regresii_17_5_Z25.py
+  core/test_securitate_17_5_S8.py
+  core/test_temei_termene.py
+  core/test_uc_abonament.py
+  core/test_valoare_in_citat.py
+  core/test_verificator_design_16_7.py
+  core/uc_abonament.py
+  core/uc_admin.py
+  core/uc_cont_notificari.py
+  core/uc_facturare_admin.py
+  core/uc_fisa_cabinet.py
+  core/uc_jurnal_actiuni.py
+  core/uc_portal.py
+  core/uc_tenants.py
+  core/verificare_bun_simt.py
+  core/whatsapp.py
+  docs/dovezi/17_5_H/harta_bara_jos.txt
+  docs/dovezi/17_5_Z25/ (nou)
+  docs/dovezi/17_5_Z25/migrare_asteptata.json
+  frontend_test/e2e/e2e_ajutor_17_5_R2.py
+  frontend_test/e2e/e2e_cabinet_17_5_K54.py
+  frontend_test/e2e/e2e_lot12_notif.py
+  frontend_test/e2e/e2e_lot13_admin.py
+  frontend_test/e2e/e2e_lot13_admin2.py
+  frontend_test/e2e/e2e_lot13_portal_p2.py
+  frontend_test/e2e/e2e_lot5_migrare.py
+  frontend_test/e2e/e2e_lot6.py
+  frontend_test/e2e/e2e_lot7.py
+  frontend_test/e2e/e2e_lot81.py
+  frontend_test/e2e/e2e_pilot_luna.py
+  frontend_test/e2e/e2e_pozitii_validate.py
+  frontend_test/e2e/e2e_raportari_17_5_K1.py
+  frontend_test/e2e/e2e_receptie_17_5_Z1.py
+  frontend_test/proba_decl50.json
+  frontend_test/proba_decl50.py
+  ghid/completeaza-sectiunea-ii-d106-actionar.md
+  ghid/corectezi-d106-declaratia-rectificativa-acelasi.md
+  ghid_publicate.txt
+  main.py
+  scripts/plasa_16_2.manifest (numai SHA-256 ale modulelor istorice; fara teste noi in plasa)
+  scripts/plasa_scoasa.manifest
+  scripts/poarta_harta.txt
+  scripts/praguri_17_5_Z25.txt (nou)
+  scripts/rute_inainte_de_pilot.txt
+  scripts/scan_selecturi_ecrane.py
+  scripts/scan_trasee.py
+  scripts/verificator_design.py
+  static/
+  static/index.html
+  static/js/app.js
+  static/js/cautare.js
+  static/js/ecrane/abonament_ecran.js
+  static/js/ecrane/activitate_cabinet.js
+  static/js/ecrane/admin.js
+  static/js/ecrane/admin_activitate.js
+  static/js/ecrane/admin_facturare.js
+  static/js/ecrane/admin_raportari.js
+  static/js/ecrane/admin_sanatate.js
+  static/js/ecrane/asistent.js
+  static/js/ecrane/borderou_ecran.js
+  static/js/ecrane/cabinet.js
+  static/js/ecrane/coada_trimite.js
+  static/js/ecrane/consultanta_ecran.js
+  static/js/ecrane/contor_ai.js
+  static/js/ecrane/control_verdict.js
+  static/js/ecrane/declaratii.js
+  static/js/ecrane/ecran_destinatie.js
+  static/js/ecrane/emitere_ecran.js
+  static/js/ecrane/facturi_ecran.js
+  static/js/ecrane/fir_chat.js
+  static/js/ecrane/firme.js
+  static/js/ecrane/inceput.js
+  static/js/ecrane/jurnal_actiuni.js
+  static/js/ecrane/login.js
+  static/js/ecrane/migrare.js
+  static/js/ecrane/operatiuni_ecran.js
+  static/js/ecrane/portal.js
+  static/js/ecrane/raporteaza.js
+  static/js/ecrane/reevaluare_ecran.js
+  static/js/ecrane/salut.js
+  static/js/ecrane/setari.js
+  static/js/ecrane/suport_ecran.js
+  static/js/ecrane/termene.js
+  static/js/ecrane/validat.js
+  static/js/navigator.js
+  static/spv_callback.html
+  static/stil.css
+  verificator_conformitate.py

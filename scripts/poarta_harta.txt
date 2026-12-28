@@ -198,3 +198,9 @@ static/js/versiune.js => e2e_bloc_a.py
 static/js/ecrane/consum_ai.js => e2e_lot13_admin.py e2e_lot13_admin2.py
 # [17.5-Z5, R11] partener_evidenta.js: completarea partenerului din fișă / ultima factură / sold (emitere_ecran.js, facturi_ecran.js, AC912)
 static/js/ecrane/partener_evidenta.js => e2e_lot12_emit.py e2e_lot13_fact.py
+# [17.5-Z25, R11] ecranele noi ale lotului, după importatorii lor: Abonament din Setări (setari.js), Facturare și vederea de suport din administrare (admin.js), contorul AI de pe pagina cabinetului (cabinet.js), discuția sesizării la administrator și la contabil (admin_raportari.js, raporteaza.js)
+static/js/ecrane/abonament_ecran.js => e2e_lot7.py e2e_lot81.py e2e_lot12_notif.py e2e_lot13_portal_p2.py
+static/js/ecrane/admin_facturare.js => e2e_lot13_admin.py
+static/js/ecrane/suport_ecran.js => e2e_lot13_admin.py
+static/js/ecrane/contor_ai.js => e2e_lot13_admin2.py e2e_lot5_migrare.py
+static/js/ecrane/fir_chat.js => e2e_lot13_admin2.py e2e_lot5_migrare.py e2e_lot6.py e2e_pozitii_validate.py e2e_raportari_17_5_K1.py
