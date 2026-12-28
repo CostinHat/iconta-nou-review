@@ -25926,3 +25926,7 @@ Se transcriu în DECIZII.md de 17.5-Z25, în același commit cu codul.
 11. D392 și D393 (AC1043): suspendarea ține până la 31.12.2026; pentru 2026 aplicația arată termenul 25.02.2027 și cere verificarea unei prelungiri.
 12. Datele de facturare se cer cabinetului numai prin butonul administratorului din Admin › Facturare; mesajul nu pleacă singur.
 13. Registrul de încasări și plăți nu se închide cu operațiuni nevalidate (AC1065).
+
+## 28.12.2026 — 17.5-Z25 oprit înaintea porții (C505)
+- Decizia lui Code, pe varianta cea mai sigură (comanda pct. 7: «O cerință care contrazice … altă cerință: te oprești cu cauza și cu propunerea ta»): poarta nu pornește pe C2 61d6aea7, fiindcă ar ieși sigur ROȘU cu nou_regresie 4 (C505), iar a doua rulare la fel, cât test_RITMURI cere crontabul de după publicare.
+- Propunerea: (1) test_RITMURI — arhitectul îl scoate din poarta acestui lot printr-o regulă scrisă (de ex. rândul lui în scripts/poarta_sare.txt până la crontab) sau pune joburile în crontab înaintea porții; (2) cele trei teste vechi — fie Code le repară în lot (excepția formei articulate «cheltuiala» în detectorul de diacritice; legătura între paginile publice acceptată în test_ghid_publicare; cele 7 locuri ale gărzii 598, care cer fișiere din afara listei: core/livrare_email.py, core/observare.py, core/vector_fiscal_perioade.py), fie arhitectul le declară ca test_plural_dupa_numar în poarta_sare.txt. După decizie: «dupa» + haiku_1 pe C-ul final, poarta (o rulare completă), R12, proba_decl50, publicarea în doi timpi.
