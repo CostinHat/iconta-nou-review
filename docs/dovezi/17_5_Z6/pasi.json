@@ -1,0 +1,18 @@
+{
+ "asertiuni": [
+  {
+   "id": "a.1",
+   "pas": "asistenti",
+   "operator": "text_vizibil",
+   "valoare": "Adaugă asistent",
+   "cheie": "dom:.fereastra-overlay:not(.fundal)|text"
+  },
+  {
+   "id": "a.2",
+   "pas": "asistenti",
+   "operator": "text_vizibil",
+   "valoare": "Asistent AI",
+   "cheie": "dom:.fereastra-overlay:not(.fundal)|text"
+  }
+ ]
+}
