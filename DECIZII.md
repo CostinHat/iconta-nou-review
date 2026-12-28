@@ -25962,3 +25962,14 @@ Se transcriu în DECIZII.md de 17.5-Z25, în același commit cu codul.
 - C510 rămâne deschisă și trece pe 17.5-Z6, cu rulare completă.
 - Publicarea pe același C, fără altă rulare a porții: HEAD-ul atinge numai registrele și dovezile (`publica_lot.py --verifica 3b35203e HEAD` PASS înaintea acestui commit). Oprire la codul 75; backup-ul, acordul semnat, migrarea și confirmarea sunt ale arhitectului.
 - Pe viitor (analiza arhitectului): un ecran adăugat în catalog vine cu rândul lui DS cap. 2, verificat înaintea porții.
+
+## 28.12.2026 — 17.5-Z6: asistentul AI al cabinetului (AC927), deciziile de implementare pe varianta cea mai sigură
+- Identitatea AI în bază, nu în cod: `users.este_ai` + constrângerile `users_ai_drepturi` (rol angajat, pregătește, nu validează, nu depune; NULL refuzat) și `users_ai_fara_acces` (parola «!», adresa în domeniul rezervat `.invalid`, fără telefon, fără tipuri de notificări), declanșatorul `users_ai_identitate` (tipul, cabinetul, adresa, parola, rolul, drepturile nu se schimbă; numele și starea numai din serviciul AI), indexul `users_ai_activ_unic` (un AI activ pe cabinet, și la activări simultane).
+- Numele afișat al contului AI e «asistent AI (OP-nnnnnn)», scris de serviciu la creare: toate ecranele care arată autorul (De validat, Activitate, istoricul, jurnalul) îl arată la fel, fără o a doua regulă de afișare.
+- Pregătirea refolosește funcțiile fluxului uman (contarea facturii, a liniei de extras, nota bonului — acum o singură funcție `uc_tenants.scrie_nota_bon` —, dispoziția de casă pentru chitanță), cu autorul = contul AI prin `iconta.utilizator`, într-o singură tranzacție cu legătura, coada, unitatea și rezervarea. Ce regula refuză omului, refuză și asistentului (lucrarea merge la om, cu motivul regulii).
+- Chitanța: se pregătește numai cu exact o factură deschisă a aceluiași furnizor cu aceeași sumă; altfel la om (nicio plată alocată din presupunere).
+- Gratuitatea contractuală a documentelor scutește atât baza, cât și adaosul imediat (varianta mai sigură pentru contabil); o fotografie numărată pe calea veche (Z25) nu se mai numără ca unitate AI.
+- Costul apelurilor din loturi rămâne «necunoscut» (NULL) cât timp tariful de lot nu e în registrul AC928 (`consum_ai.TARIFE`), nu 50% din standard scris de mână.
+- Coada omului: lucrarea lăsată omului se închide singură când omul pregătește documentul pe drumul obișnuit (jobul); rutele ei rămân API intern până la integrarea în De validat.
+- Jobul AI e declarat supravegheat (`cron.DE_PROGRAMAT`), nu în `RITMURI`: deadman-ul ar suna pentru un job neprogramat; la programare (după publicare) intrarea trece în RITMURI.
+- Pe copia de test, migrarea 17.5-Z5 (schema prezentă, rândul de registru lipsă) a fost marcată, ca ordinea `DUPA` să permită rularea oficială; pe producție rândul există din publicarea Z5.
