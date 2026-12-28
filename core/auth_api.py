@@ -71,6 +71,8 @@ def construieste_payload(user_row):
     Din rândul user (dict) construiește payload-ul token (doar ce e necesar).
     NU pune email/nume în token — minim necesar pentru autorizare.
     """
+    if user_row.get("este_ai"):   # [17.5-Z6, AC927 C1] nicio sesiune pentru asistentul AI, pe nicio cale
+        raise ValueError("Contul asistentului AI nu primește sesiune.")
     p = {
         "uid": user_row["id"],
         "rol": user_row["rol"],
@@ -106,6 +108,8 @@ def context_din_token(token, secret=None, acum=None):
     if token_revocat(token):
         return {"ok": False, "mesaj": "Sesiunea s-a încheiat. Intră din nou în cont."}
     p = r["payload"]
+    if cont_ai(p.get("uid")):   # [17.5-Z6, AC927 C1] un token vechi ori emis pe ocolite tot nu deschide contul AI (inclusiv reactivat)
+        return {"ok": False, "mesaj": "Sesiunea nu e validă: autentifică-te din nou."}
     from core.factor_cabinet import ROLURI
     if p.get("rol") in ROLURI:
         with db.get_conn() as conn, conn.cursor() as cur:
@@ -128,6 +132,15 @@ def context_din_token(token, secret=None, acum=None):
 #  Revocare individuală. În bază se păstrează doar amprenta tokenului semnat.
 def amprenta_token(token):
     return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+
+def cont_ai(uid):
+    """[17.5-Z6, AC927 C1] True dacă `uid` e contul asistentului AI (refuzat la orice cerere autentificată)."""
+    if uid is None:
+        return False
+    with db.get_conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT EXISTS (SELECT 1 FROM public.users WHERE id = %s AND este_ai)", (uid,))
+        return bool(cur.fetchone()[0])
 
 
 def token_revocat(token):
@@ -188,13 +201,13 @@ def sesiune_pentru_user(conn, user_id, secret=None, cod=None, reinnoire=None):
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
         cur.execute(
             "SELECT u.id, u.email, u.nume, u.prenume, u.rol, u.accounting_firm_id, u.activ, "
-            "u.poate_pregati, u.poate_valida, u.poate_depune, u.bun_venit_vazut_la, "
+            "u.poate_pregati, u.poate_valida, u.poate_depune, u.bun_venit_vazut_la, u.este_ai, "
             "af.nume AS nume_firma, af.cui AS cui_firma, af.activ AS firma_activa "
             "FROM public.users u "
             "LEFT JOIN public.accounting_firms af ON af.id = u.accounting_firm_id "
             "WHERE u.id = %s", (user_id,))
         u = cur.fetchone()
-    if not u or not u["activ"]:
+    if not u or not u["activ"] or u.get("este_ai"):   # [17.5-Z6, AC927 C1] nicio sesiune (nici reînnoire) pentru asistentul AI
         return {"ok": False, "cod": "AUTH_ESEC", "mesaj": "Contul nu există sau nu e activ."}   # [lotul 13, 608] propoziție întreagă
     if u["accounting_firm_id"] and u["firma_activa"] is False:
         # [lotul 13, 645] cabinetul suspendat: apelantul spune motivul ales (`uc_admin.mesaj_suspendare(cabinet_id)`)
@@ -233,7 +246,7 @@ def login(conn, email, parola, secret=None, cod=None):
         cur.execute(  # [p20_sursa_unica]
             "SELECT u.id, u.email, u.password_hash, u.nume, u.prenume, u.rol, "
             "u.accounting_firm_id, u.activ, "
-            "u.poate_pregati, u.poate_valida, u.poate_depune, u.bun_venit_vazut_la, "
+            "u.poate_pregati, u.poate_valida, u.poate_depune, u.bun_venit_vazut_la, u.este_ai, "
             "af.nume AS nume_firma, af.cui AS cui_firma, af.activ AS firma_activa "  # ICRD_CABINETE_CONSOLIDAT_LOGIN_V1
             "FROM public.users u "
             "LEFT JOIN public.accounting_firms af ON af.id = u.accounting_firm_id "
@@ -241,7 +254,7 @@ def login(conn, email, parola, secret=None, cod=None):
             (email,))
         u = cur.fetchone()
 
-    if not u or not u["activ"]:
+    if not u or not u["activ"] or u.get("este_ai"):   # [17.5-Z6, AC927 C1] același răspuns: existența contului AI nu se dezvăluie
         return {"ok": False, "cod": "AUTH_ESEC", "mesaj": "Email sau parolă greșite."}   # [lotul 13, 608] propoziție întreagă
     # [lotul 13, 645] parola ÎNAINTEA suspendării: motivul suspendării (`uc_admin.mesaj_suspendare`) îl află numai cine știe parola, iar
     # mesajul nu mai trimite la „furnizor” (decizia Costin 24.10.2026: motivul ales, fără linie de contact)

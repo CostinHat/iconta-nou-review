@@ -321,7 +321,7 @@ def asistenti_ramasi_fara_firma(conn, tenant_id):
         cur.execute(
             "SELECT u.id, u.email, NULLIF(trim(concat_ws(' ', u.prenume, u.nume)), '') AS nume FROM public.users u "
             "JOIN public.user_tenants ut ON ut.user_id = u.id "
-            "WHERE ut.tenant_id = %s AND u.rol = 'angajat' AND u.activ "
+            "WHERE ut.tenant_id = %s AND u.rol = 'angajat' AND u.activ AND NOT u.este_ai "   # [17.5-Z6, AC927 C2] AI nu intră în regula umană
             "  AND u.accounting_firm_id = (SELECT t.accounting_firm_id FROM public.tenants t WHERE t.id = %s) "
             "  AND NOT EXISTS (SELECT 1 FROM public.user_tenants x "
             "                  WHERE x.user_id = u.id AND x.tenant_id <> %s) "

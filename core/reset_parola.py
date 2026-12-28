@@ -31,7 +31,7 @@ def cere_reset(conn, email):
         # curatare la scriere: expirate SAU deja folosite
         cur.execute("DELETE FROM public.reset_parola_token WHERE expira < now() OR folosit = true")
         cur.execute("SELECT id, rol, nume, prenume FROM public.users "
-                    "WHERE lower(email) = %s AND activ = true", (email,))
+                    "WHERE lower(email) = %s AND activ = true AND NOT este_ai", (email,))   # [17.5-Z6, AC927 C1] fără resetare pentru contul AI
         u = cur.fetchone()
         if not u or u[1] == "client":   # clientii au magic-link, nu parola
             return None, None
@@ -47,9 +47,10 @@ def seteaza(conn, token, parola_noua):
     noua si INVALIDEAZA sesiunile existente (sesiuni_valide_de=now()). Ridica ValueError daca
     tokenul e invalid / expirat / deja folosit. Parola se valideaza in ruta INAINTE de apel."""
     with conn.cursor() as cur:
-        cur.execute("UPDATE public.reset_parola_token SET folosit = true "
-                    "WHERE token_hash = %s AND folosit = false AND expira >= now() "
-                    "RETURNING user_id", (_hash(token),))
+        cur.execute("UPDATE public.reset_parola_token t SET folosit = true "
+                    "WHERE t.token_hash = %s AND t.folosit = false AND t.expira >= now() "
+                    "AND NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = t.user_id AND u.este_ai) "   # [17.5-Z6, AC927 C1]
+                    "RETURNING t.user_id", (_hash(token),))
         r = cur.fetchone()
         if not r:
             raise ValueError("token invalid, expirat sau deja folosit")

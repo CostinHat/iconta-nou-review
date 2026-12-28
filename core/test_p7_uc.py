@@ -786,6 +786,9 @@ APELURI_INLOCUITE = {
 #: Creditul NU se dă orb: se numără apelurile din corpul ajutorului (plus funcțiile modulului lui pe care le cheamă direct), deci
 #: un apel care nu există nici acolo rămâne pierdut. Anti-vacuu: `test_EXTRAGERILE_declarate_chiar_cheama_ajutorul`.
 APELURI_EXTRASE_IN_AJUTOR = {
+    # [17.5-T] actualizat la AC927 C4 (core/uc_tenants.py::scrie_nota_bon): verdictul TVA, liniile fără TVA, creditul casei ori al avansului și
+    # legătura bon–notă stau într-o singură funcție, chemată de contabil (`bon_aproba`) și de asistentul AI (aceleași reguli, C4)
+    'bon_aproba': (("core/uc_tenants.py", "scrie_nota_bon"), "Lotul 17.5-Z6, AC927 C4: nota bonului, sursa unică pentru om și pentru asistentul AI."),
     'nota_decont_deplasare': (('core/uc_tenants.py', '_plafon_diurnei'), _MOTIV_L13_OPS + ' 670: plafonul diurnei se socotește în decont, pe salariat (`_plafon_diurnei`).'),
     # [lotul 12, 642 — clasa] `try: precompleteaza_din_anaf … except: esec_secundar` din `tenant_creeaza` a devenit ajutorul cu punct de revenire
     'tenant_creeaza': (("core/tenant_provisioning.py", "precompleteaza_sau_semnaleaza"), _MOTIV_642_PRECOMPLETARE),
@@ -1198,6 +1201,13 @@ def test_INLOCUIRILE_declarate_chiar_exista():
         _cale, _nod = _ef.functia(fn_nume)
         chemate = {x.func.attr for x in _ast.walk(_nod)
                    if isinstance(x, _ast.Call) and isinstance(x.func, _ast.Attribute)}
+        # [17.5-T] actualizat la AC927 C4 (core/uc_tenants.py::scrie_nota_bon): înlocuitorul chemat de AJUTORUL DECLARAT al funcției
+        # (APELURI_EXTRASE_IN_AJUTOR) e tot în cod — corpul s-a mutat, apelul nu s-a pierdut
+        if fn_nume in APELURI_EXTRASE_IN_AJUTOR:
+            _ca, _aj = APELURI_EXTRASE_IN_AJUTOR[fn_nume][0]
+            _arb = _ast.parse(io.open(os.path.join(RAD, _ca), encoding="utf-8").read())
+            for _f in (n for n in _arb.body if isinstance(n, _ast.FunctionDef) and n.name == _aj):
+                chemate |= {x.func.attr for x in _ast.walk(_f) if isinstance(x, _ast.Call) and isinstance(x.func, _ast.Attribute)}
         assert nou in chemate, (
             "%s: inlocuirea declarata (%s -> %s) NU e in cod — tabelul ar scuza o pierdere reala"
             % (fn_nume, vechi, nou))
@@ -1729,8 +1739,9 @@ def test_NICIUN_APEL_nu_s_a_pierdut_pe_drum():
             acum.pop(tinta[1])
         # [R187] INLOCUIRILE declarate se contabilizeaza pe numele VECHI: apelul nu s-a pierdut, i
         # s-a schimbat numele. Tabelul e pazit de `test_INLOCUIRILE_declarate_chiar_exista`.
-        for (_fn, _vechi), (_nou, _m) in APELURI_INLOCUITE.items():
-            if _fn == nume and acum.get(_nou):
+        _inlocuite = [(_vechi, _nou) for (_fn, _vechi), (_nou, _m) in APELURI_INLOCUITE.items() if _fn == nume]
+        for _vechi, _nou in _inlocuite:
+            if acum.get(_nou) and nume not in APELURI_EXTRASE_IN_AJUTOR:
                 acum[_vechi] = acum.get(_vechi, 0) + acum[_nou]
         # [08.10.2026] corpul EXTRAS într-un ajutor: creditul = apelurile pe care ajutorul chiar le face (vezi tabelul de sus)
         if nume in APELURI_EXTRASE_IN_AJUTOR and acum.get(APELURI_EXTRASE_IN_AJUTOR[nume][0][1]):
@@ -1748,6 +1759,12 @@ def test_NICIUN_APEL_nu_s_a_pierdut_pe_drum():
             _ale = (_apeluri(uc[_cheie_uc], harta) if _cheie_uc in uc else _apeluri_ajutor(_cale_a, _ajutor))
             for k, v in _ale.items():
                 acum[k] = acum.get(k, 0) + v * _n_apel
+        # [17.5-T] actualizat la AC927 C4 (core/uc_tenants.py::scrie_nota_bon): la o funcție cu ajutor declarat, înlocuirile se creditează DUPĂ
+        # apelurile ajutorului (înlocuitorul poate sta în ajutor, ca `_q` și `nota_bon_ciorna` ale lui `bon_aproba`)
+        if nume in APELURI_EXTRASE_IN_AJUTOR:
+            for _vechi, _nou in _inlocuite:
+                if acum.get(_nou):
+                    acum[_vechi] = acum.get(_vechi, 0) + acum[_nou]
         for (_fn, _apel), _m in APELURI_SCOASE.items():
             if _fn == nume:
                 inainte.pop(_apel, None)

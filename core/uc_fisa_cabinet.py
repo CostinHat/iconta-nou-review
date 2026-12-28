@@ -54,7 +54,7 @@ def _inregistrarea(cur, cab):
 
 def _utilizatori(cur, firm_id):
     cur.execute("SELECT u.id, o.cod, u.rol, u.activ, u.creat_la, (SELECT max(a.created_at) FROM public.audit_log a WHERE a.user_id = u.id AND a.actiune = 'login') AS intrat "
-                "FROM public.users u LEFT JOIN public.operatori o ON o.cont_id = u.id WHERE u.accounting_firm_id = %s AND u.rol IN ('admin_firma', 'angajat') AND u.activ ORDER BY o.cod", (firm_id,))
+                "FROM public.users u LEFT JOIN public.operatori o ON o.cont_id = u.id WHERE u.accounting_firm_id = %s AND u.rol IN ('admin_firma', 'angajat') AND u.activ AND NOT u.este_ai ORDER BY o.cod", (firm_id,))   # [17.5-Z6, AC927 C1] oamenii
     return [{"id": r["id"], "cod": cod_afisat(r["cod"]) or "fără cod", "rol": "șef de cabinet" if r["rol"] == "admin_firma" else "asistent", "activ": r["activ"],
              "intrat": _iso(r["intrat"])} for r in cur.fetchall()]
 
@@ -104,7 +104,7 @@ def fisa(ctx, firm_id):
         cab = _cabinet(cur, firm_id)
         cur.execute("SELECT count(*) FILTER (WHERE activ) AS active, count(*) FILTER (WHERE NOT activ) AS inactive FROM public.tenants WHERE accounting_firm_id = %s", (firm_id,))
         firme = cur.fetchone()
-        cur.execute("SELECT count(*) AS n FROM public.users WHERE accounting_firm_id = %s AND rol IN ('admin_firma', 'angajat') AND NOT activ", (firm_id,))
+        cur.execute("SELECT count(*) AS n FROM public.users WHERE accounting_firm_id = %s AND rol IN ('admin_firma', 'angajat') AND NOT activ AND NOT este_ai", (firm_id,))   # [17.5-Z6, AC927 C1]
         dezactivati = cur.fetchone()["n"]
         cur.execute("SELECT max(a.created_at) AS ultima, max(a.created_at) FILTER (WHERE a.actiune = 'login') AS intrare FROM public.audit_log a JOIN public.users u ON u.id = a.user_id "
                     "WHERE u.accounting_firm_id = %s AND " + _aa.sql_actiune_omului("a"), (firm_id, *_aa.PARAM_OMULUI))

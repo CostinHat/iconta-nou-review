@@ -1847,45 +1847,57 @@ def bon_aproba(tenant_id, bon_id, b, ctx):
             from core.pdf_util import bani as _bani
             raise _erori.CerereGresita("Suma articolelor citite (%s) nu se închide cu totalul (%s). Corectează valorile articolelor "
                                        "sau totalul, după poză, apoi contează." % (_bani(suma_linii), _bani(b.total)))
-        # [17.5-P, AC153; D2–D3] verdictul TVA din codul cumpărătorului STOCAT (nu din cerere), codul firmei și cursul EUR al zilei bonului:
-        # «nu» = TVA nedeductibil (valoarea întreagă a liniilor pe cheltuială, fără 4426); «da» și «de_verificat» = ca până acum
-        stare, avertisment = "da", None
-        if b.tva:
-            with conn.cursor() as cur:
-                platitor = (repo_firma_profil.platitor_tva(cur, schema, str(b.data)) or (True,))[0]
-                if platitor:
-                    rc = repo_casa.cui_cumparator_bon(cur, schema, bon_id)
-                    rf = repo_firma_profil.cui_firma(cur, schema)
-            if not platitor:
-                stare = "nu"
-                avertisment = "Firma nu este plătitoare de TVA la data bonului. TVA intră în cheltuială."
-            else:
-                cui_bon, cui_f = (rc[0] if rc else None), (rf[0] if rf else None)
-                stare, motiv = _btd.verdict(cui_bon, cui_f, b.total, _btd.curs_euro(conn, b.data))
-                if stare != "da":
-                    avertisment = _btd.text(motiv, cui_bon, cui_f)
-        tva_dedus = b.tva if (b.tva and stare != "nu") else 0
-        # valorile articolelor sunt cu TVA inclus; scad TVA proportional (numai TVA dedus)
-        factor = (b.total - tva_dedus) / b.total if b.total else 1
+        iid, tva_dedus, avertisment = scrie_nota_bon(conn, None, schema, bon_id, b.data, b.comerciant, b.total,
+                                                     [(l.cont, l.valoare) for l in b.linii], b.tva, din_avans)
         with conn.cursor() as cur:
-            iid = repo_contabilitate.nota_bon_ciorna(cur, schema, b.data, f"BON-{bon_id}", f"Bon {b.comerciant}",
-                                                       _jurnal_api.eticheta_document("Bon fiscal", None, b.data, b.comerciant))[0]
-            for l in b.linii:
-                # [280] valoarea fără TVA a liniei e o sumă nouă, intră în notă: rotunjire aritmetică (`common._q`), nu `round()` la par
-                val = float(_common._q(_common._dec(l.valoare) * _common._dec(factor)))
-                if din_avans:   # [17.5-K63, AC886] creditul e avansul titularului (542), nu casa
-                    _rec.adauga_linie_avans(cur, schema, iid, l.cont, val, din_avans)
-                else:
-                    repo_contabilitate.adauga_linie_credit_casa(cur, schema, iid, l.cont, val)
-            if tva_dedus:
-                if din_avans:
-                    _rec.adauga_linie_avans(cur, schema, iid, "4426", tva_dedus, din_avans)
-                else:
-                    repo_contabilitate.adauga_linie_tva_din_casa(cur, schema, iid, tva_dedus)
-            repo_casa.aproba_bonul(cur, schema, b.comerciant, b.data, b.total, iid, bon_id)
             if din_avans:
                 _rec.leaga_decont_bon(cur, schema, tenant_id, b.extras_linie_id, bon_id, iid, ctx["uid"])
     return {"ok": True, "nota_id": iid, "tva_dedus": float(tva_dedus), "avertisment": avertisment}
+
+
+def scrie_nota_bon(conn, cur, schema, bon_id, data, comerciant, total, linii, tva, din_avans=None):
+    """[17.5-Z6, AC927 C4] Nota bonului fiscal, sursa unică pentru contabil (`bon_aproba`) și pentru asistentul AI: verdictul TVA din codul
+    cumpărătorului STOCAT, cursul EUR al zilei, valorile fără TVA ale articolelor (rotunjire aritmetică), creditul casei ori al avansului și legătura
+    bon–notă. `linii` = [(cont, valoare cu TVA)]. Autorul notei e utilizatorul cererii (`iconta.utilizator`). -> (id notă, TVA dedus, avertisment)."""
+    from core import bon_tva_deductibil as _btd
+    from core import reconciliere_api as _rec
+    # [17.5-P, AC153; D2–D3] verdictul TVA din codul cumpărătorului STOCAT (nu din cerere), codul firmei și cursul EUR al zilei bonului:
+    # «nu» = TVA nedeductibil (valoarea întreagă a liniilor pe cheltuială, fără 4426); «da» și «de_verificat» = ca până acum
+    stare, avertisment = "da", None
+    if tva:
+        with conn.cursor() as c2:
+            platitor = (repo_firma_profil.platitor_tva(c2, schema, str(data)) or (True,))[0]
+            if platitor:
+                rc = repo_casa.cui_cumparator_bon(c2, schema, bon_id)
+                rf = repo_firma_profil.cui_firma(c2, schema)
+        if not platitor:
+            stare = "nu"
+            avertisment = "Firma nu este plătitoare de TVA la data bonului. TVA intră în cheltuială."
+        else:
+            cui_bon, cui_f = (rc[0] if rc else None), (rf[0] if rf else None)
+            stare, motiv = _btd.verdict(cui_bon, cui_f, total, _btd.curs_euro(conn, data))
+            if stare != "da":
+                avertisment = _btd.text(motiv, cui_bon, cui_f)
+    tva_dedus = tva if (tva and stare != "nu") else 0
+    # valorile articolelor sunt cu TVA inclus; scad TVA proportional (numai TVA dedus)
+    factor = (total - tva_dedus) / total if total else 1
+    with conn.cursor() as cur:
+        iid = repo_contabilitate.nota_bon_ciorna(cur, schema, data, f"BON-{bon_id}", f"Bon {comerciant}",
+                                                   _jurnal_api.eticheta_document("Bon fiscal", None, data, comerciant))[0]
+        for cont, valoare in linii:
+            # [280] valoarea fără TVA a liniei e o sumă nouă, intră în notă: rotunjire aritmetică (`common._q`), nu `round()` la par
+            val = float(_common._q(_common._dec(valoare) * _common._dec(factor)))
+            if din_avans:   # [17.5-K63, AC886] creditul e avansul titularului (542), nu casa
+                _rec.adauga_linie_avans(cur, schema, iid, cont, val, din_avans)
+            else:
+                repo_contabilitate.adauga_linie_credit_casa(cur, schema, iid, cont, val)
+        if tva_dedus:
+            if din_avans:
+                _rec.adauga_linie_avans(cur, schema, iid, "4426", tva_dedus, din_avans)
+            else:
+                repo_contabilitate.adauga_linie_tva_din_casa(cur, schema, iid, tva_dedus)
+        repo_casa.aproba_bonul(cur, schema, comerciant, data, total, iid, bon_id)
+    return iid, tva_dedus, avertisment
 
 
 def mesaj_luna_blocata_salarii(an, luna, poate_debloca):

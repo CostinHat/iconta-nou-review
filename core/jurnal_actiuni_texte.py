@@ -37,6 +37,17 @@ GET /admin/facturare | a deschis facturarea abonamentelor
 GET /admin/anaf | a deschis starea ANAF a cabinetelor
 GET /admin/cabinete/{firm_id}/fisa | a deschis fișa cabinetului
 POST /cabinet/abonament/date | a confirmat datele de facturare
+POST /cabinet/asistent-ai | a creat asistentul AI al cabinetului
+POST /cabinet/asistent-ai/opreste | a oprit asistentul AI
+POST /cabinet/asistent-ai/reactiveaza | a pornit din nou asistentul AI
+POST /cabinet/asistent-ai/firme/{tenant_id} | a alocat o firmă asistentului AI
+DELETE /cabinet/asistent-ai/firme/{tenant_id} | a scos o firmă din lucrul asistentului AI
+POST /cabinet/asistent-ai/firme/{tenant_id}/acord | a acceptat acordul de prelucrare pentru asistentul AI
+DELETE /cabinet/asistent-ai/firme/{tenant_id}/acord | a retras acordul de prelucrare pentru asistentul AI
+PUT /cabinet/asistent-ai/firme/{tenant_id}/plafon | a schimbat plafonul suplimentului AI
+POST /cabinet/asistent-ai/firme/{tenant_id}/cere | a cerut pregătirea unui document de către asistentul AI
+POST /tenants/{tenant_id}/asistent-ai/la-om/{lucrare_id}/rezolva | a rezolvat un document lăsat de asistentul AI
+POST /admin/asistent-ai/comutator | a schimbat comutatorul comercial al asistentului AI
 POST /gdpr/sterge-cabinet/{cabinet_id}/previzualizare | a cerut previzualizarea ștergerii cabinetului
 POST /gdpr/sterge-cabinet/{cabinet_id}/executa | a șters cabinetul și datele lui
 POST /gdpr/cerere-stergere | a cerut ștergerea contului

@@ -28,14 +28,18 @@ DEFICIENTE_PROBATE = ()   # fără numere în acest lot (praguri_17_2.txt: „nu
 
 TOP = ".fereastra-overlay:not(.fundal) "
 SUS = ["validat", "control", "termene", "firme", "brief", "setari"]
-SEF = ["activitate", "pachete", "supervizor", "capacitate", "consolidare", "asistenti"]
+# [17.5-T] actualizat la AC1031 D.0 / corecția 3 a lui 17.5-Z25 (static/js/ecrane/cabinet.js:415–420): al șaptelea card al șefului, «Documente citite de AI»
+# (`contor_ai`), stă în secțiunea șefului, în locul vechiului card «Consumul AI» (C509)
+SEF = ["activitate", "pachete", "supervizor", "capacitate", "consolidare", "asistenti", "contor_ai"]
 # [17.5-T] actualizat la comanda 17.5-F6 pct.4 (secțiunea «Consultanță», static/js/ecrane/cabinet.js:CARDURI_CONSULTANTA): după secțiunea șefului, ultima, funcțiile 501, 502
 CONS = ["hotarari_aga", "consultanta"]
 TITLURI_CONS = ["Hotărâri AGA", "Consultanță fiscală"]
 # [17.5-T] actualizat la comanda 17.5-F6 pct.4: oracolul lotului 17.2 rămâne neatins; parcursul și inventarul verdictelor folosesc aceeași copie F6 (x07_pasi.json)
 PASI_X07 = os.path.join(RAD, "docs", "dovezi", "17_5_F6", "x07_pasi.json")
 # [17.5-T] actualizat la comanda 17.5-S82 pct.5 (AC414): cardul factorului urmează după parola contului.
-SETARI = [["Date profil", "Schimbă parola", "Autentificare în doi pași", "Notificări"], ["Date cabinet", "Ce pot face", "Datele cabinetului (GDPR)"], ["Chei API", "Conectare SPV"]]
+# [17.5-T] actualizat la AC1031 D.1 și AC1034 pct. 6 (static/js/ecrane/setari.js:26): șeful are în Setări › Cabinet «Abonament» și «Acces suport» (C509)
+SETARI = [["Date profil", "Schimbă parola", "Autentificare în doi pași", "Notificări"], ["Date cabinet", "Abonament", "Acces suport", "Ce pot face",
+          "Datele cabinetului (GDPR)"], ["Chei API", "Conectare SPV"]]
 TITLURI_SETARI = ["Contul meu", "Cabinet", "Conexiuni"]
 
 # prefixul aserțiunii -> ce se vede

@@ -508,7 +508,12 @@ def index():
     if os.path.isfile(cale):
         # [15.10.2026, deficiența 256] pagina principală se REVALIDEAZĂ la fiecare încărcare, ca modulele (`_StaticNoCache`). Fără
         # antet, browserul o socotea proaspătă euristic (10% din vârsta ei, după `Last-Modified`) și o lua din cache după o publicare.
-        return FileResponse(cale, headers={"Cache-Control": "no-cache"})
+        # [17.5-Z6, AC1054] blocul static (ce este iConta, ce face, prețul, «Ghiduri contabile»), în HTML-ul servit fără JavaScript
+        from core import ghid_teme as _gt, pagina_principala as _pp
+        _ps, pe_tema = _ghid_teme_index()
+        teme = [(t[1], t[2]) for t in _gt.TEME if pe_tema.get(t[0])]
+        with open(cale, encoding="utf-8") as f:
+            return Response(content=_pp.pagina(f.read(), teme), media_type="text/html; charset=utf-8", headers={"Cache-Control": "no-cache"})
     raise HTTPException(404, "frontend neinstalat")
 
 
@@ -5968,6 +5973,82 @@ def _cer_admin_cabinet(ctx):
         return _uc_comun._cer_admin_cabinet(ctx)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
+
+
+# [17.5-Z6, AC927] asistentul AI al cabinetului: gestionarea lui (numai șeful), acordul, plafonul, cererea, coada omului și comutatorul platformei
+from core import uc_asistent_ai as _uc_ai
+
+
+def _ai(fn, *a):
+    try:
+        return fn(*a)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/cabinet/asistent-ai")
+def asistent_ai_stare(ctx=Depends(cere_drept(_drepturi.ADMIN))):
+    return _ai(_uc_ai.stare, ctx)
+
+
+@app.post("/cabinet/asistent-ai")
+def asistent_ai_creeaza(ctx=Depends(cere_drept(_drepturi.ADMIN))):
+    return _ai(_uc_ai.creeaza, ctx)
+
+
+@app.post("/cabinet/asistent-ai/opreste")
+def asistent_ai_opreste(ctx=Depends(cere_drept(_drepturi.ADMIN))):
+    return _ai(_uc_ai.opreste, ctx)
+
+
+@app.post("/cabinet/asistent-ai/reactiveaza")
+def asistent_ai_reactiveaza(ctx=Depends(cere_drept(_drepturi.ADMIN))):
+    return _ai(_uc_ai.reactiveaza, ctx)
+
+
+@app.post("/cabinet/asistent-ai/firme/{tenant_id}")
+def asistent_ai_aloca(tenant_id: int, ctx=Depends(cere_drept(_drepturi.ADMIN))):
+    return _ai(_uc_ai.aloca, tenant_id, ctx)
+
+
+@app.delete("/cabinet/asistent-ai/firme/{tenant_id}")
+def asistent_ai_dezaloca(tenant_id: int, ctx=Depends(cere_drept(_drepturi.ADMIN))):
+    return _ai(_uc_ai.dezaloca, tenant_id, ctx)
+
+
+@app.post("/cabinet/asistent-ai/firme/{tenant_id}/acord")
+def asistent_ai_accepta_acord(tenant_id: int, date: dict = Body(...), ctx=Depends(cere_drept(_drepturi.ADMIN))):
+    return _ai(_uc_ai.accepta_acord, tenant_id, date, ctx)
+
+
+@app.delete("/cabinet/asistent-ai/firme/{tenant_id}/acord")
+def asistent_ai_retrage_acord(tenant_id: int, ctx=Depends(cere_drept(_drepturi.ADMIN))):
+    return _ai(_uc_ai.retrage_acord, tenant_id, ctx)
+
+
+@app.put("/cabinet/asistent-ai/firme/{tenant_id}/plafon")
+def asistent_ai_plafon(tenant_id: int, date: dict = Body(...), ctx=Depends(cere_drept(_drepturi.ADMIN))):
+    return _ai(_uc_ai.plafon, tenant_id, date, ctx)
+
+
+@app.post("/cabinet/asistent-ai/firme/{tenant_id}/cere")
+def asistent_ai_cere(tenant_id: int, date: dict = Body(...), ctx=Depends(cere_drept(_drepturi.ADMIN))):
+    return _ai(_uc_ai.cere, tenant_id, date, ctx)
+
+
+@app.get("/tenants/{tenant_id}/asistent-ai/la-om")  # [api_intern_v1] [17.5-Z6, AC927 C5] coada omului: documentele lăsate de asistentul AI, pentru integrarea în De validat (lotul ecranului)
+def asistent_ai_la_om(tenant_id: int, ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    return _ai(_uc_ai.la_om, tenant_id, ctx)
+
+
+@app.post("/tenants/{tenant_id}/asistent-ai/la-om/{lucrare_id}/rezolva")  # [api_intern_v1] [17.5-Z6, AC927 C5] închiderea de către om; jobul o face singur când omul a preluat documentul
+def asistent_ai_rezolva(tenant_id: int, lucrare_id: int, ctx=Depends(cere_drept(_drepturi.PREGATI))):
+    return _ai(_uc_ai.rezolva, tenant_id, lucrare_id, ctx)
+
+
+@app.post("/admin/asistent-ai/comutator")  # [api_intern_v1] [17.5-Z6, AC927 C9] comutatorul comercial: pornit numai în probe, de administratorul platformei
+def asistent_ai_comutator(date: dict = Body(...), ctx=Depends(cere_rol("superadmin"))):
+    return _ai(_uc_ai.comutator, date, ctx)
 
 
 @app.get("/asistenti")

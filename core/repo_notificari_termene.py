@@ -26,7 +26,7 @@ def firmele_cabinetelor(cur):
 
 def destinatarii_firmei(cur, cabinet_id, tenant_id):
     """[uid] — cine pregătește pe firmă: administratorul cabinetului și asistenții cu „Poate pregăti” cărora le e alocată."""
-    cur.execute("SELECT u.id FROM public.users u WHERE u.activ = true AND u.accounting_firm_id = %s AND (u.rol = 'admin_firma' "
+    cur.execute("SELECT u.id FROM public.users u WHERE u.activ = true AND NOT u.este_ai AND u.accounting_firm_id = %s AND (u.rol = 'admin_firma' "
                 "OR (u.rol = 'angajat' AND COALESCE(u.poate_pregati, false) AND EXISTS (SELECT 1 FROM public.user_tenants ut "
                 "WHERE ut.user_id = u.id AND ut.tenant_id = %s))) ORDER BY u.id", (cabinet_id, tenant_id))
     return [r[0] for r in cur.fetchall()]

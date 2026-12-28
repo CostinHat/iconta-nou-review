@@ -4,14 +4,14 @@
    "id": "a.1",
    "pas": "implicit",
    "operator": "nr_randuri",
-   "valoare": "14",
+   "valoare": "15",
    "cheie": "dom:.cab-grila button.cab-card|numar"
   },
   {
    "id": "a.2",
    "pas": "implicit",
    "operator": "egal",
-   "valoare": "Control fiscal,Termene,Firme,Sinteza zilei,Setări cont,Activitate,Pachete lunare,Supervizor,Capacitate,Consolidare,Asistenți,Hotărâri AGA,Consultanță fiscală",
+   "valoare": "Control fiscal,Termene,Firme,Sinteza zilei,Setări cont,Activitate,Pachete lunare,Supervizor,Capacitate,Consolidare,Asistenți,Documente citite de AI,Hotărâri AGA,Consultanță fiscală",
    "cheie": "dom:.cab-grila button.cab-card:not(:has([data-cheie=\"validat\"])) .cab-card-titlu|text"
   },
   {
@@ -32,14 +32,14 @@
    "id": "a.5",
    "pas": "implicit",
    "operator": "nr_randuri",
-   "valoare": "6",
+   "valoare": "7",
    "cheie": "dom:.cab-grila > section.firme-grup[aria-labelledby=\"fg-sef\"] button.cab-card|numar"
   },
   {
    "id": "a.6",
    "pas": "implicit",
    "operator": "egal",
-   "valoare": "Activitate,Pachete lunare,Supervizor,Capacitate,Consolidare,Asistenți",
+   "valoare": "Activitate,Pachete lunare,Supervizor,Capacitate,Consolidare,Asistenți,Documente citite de AI",
    "cheie": "dom:.cab-grila > section.firme-grup[aria-labelledby=\"fg-sef\"] button.cab-card .cab-card-titlu|text"
   },
   {
@@ -88,7 +88,7 @@
    "id": "a.13",
    "pas": "implicit",
    "operator": "nr_randuri",
-   "valoare": "6",
+   "valoare": "7",
    "cheie": "dom:.cab-grila > section.firme-grup[aria-labelledby=\"fg-sef\"] button.cab-card [data-cheie]|numar"
   },
   {
@@ -179,7 +179,7 @@
    "id": "b.4",
    "pas": "setari",
    "operator": "egal",
-   "valoare": "Date cabinet,Ce pot face,Datele cabinetului (GDPR)",
+   "valoare": "Date cabinet,Abonament,Acces suport,Ce pot face,Datele cabinetului (GDPR)",
    "cheie": "dom:.fereastra-overlay:not(.fundal) h3.ds-grup-titlu:nth-of-type(2) + .set-meniu .meniu-card|text"
   },
   {
@@ -333,14 +333,14 @@
    "id": "f.3",
    "pas": "implicit",
    "operator": "nr_randuri",
-   "valoare": "14",
+   "valoare": "15",
    "cheie": "dom:.cab-grila button.cab-card [data-cheie]|numar"
   },
   {
    "id": "f.4",
    "pas": "setari",
    "operator": "nr_randuri",
-   "valoare": "9",
+   "valoare": "11",
    "cheie": "dom:.fereastra-overlay:not(.fundal) .set-meniu .meniu-card|numar"
   },
   {

@@ -1,0 +1,2 @@
+# [17.5-Z6, AC927 C7] programarea asistentului AI, de instalat după publicare (crontab -e), apoi `asistent_ai_job` trece din cron.DE_PROGRAMAT în cron.RITMURI
+*/5 * * * * cd /home/costin/iconta_nou && set -a && . /home/costin/.iconta/db.env && . /home/costin/.iconta/api_keys.env && set +a && /home/costin/iconta_nou/venv/bin/python3 -m core.asistent_ai_job >> /home/costin/iconta_nou/asistent_ai.log 2>&1

@@ -81,7 +81,7 @@ def capacitate(conn, cabinet_id):
         cur.execute(
             "SELECT id, prenume, nume, poate_pregati, poate_valida, poate_depune "
             "  FROM public.users "
-            " WHERE accounting_firm_id = %s AND activ = true "
+            " WHERE accounting_firm_id = %s AND activ = true AND NOT este_ai "   # [17.5-Z6, AC927 C6] AI separat de oameni
             "   AND (poate_pregati OR poate_valida OR poate_depune) "
             " ORDER BY prenume, nume", (cabinet_id,))
         procesatori = cur.fetchall()
@@ -142,6 +142,18 @@ def capacitate(conn, cabinet_id):
                 "poate_valida": p["poate_valida"],
             })
         out["asistenti"] = asistenti
+        # [17.5-Z6, AC927 C6] asistentul AI, cu codul lui, separat de încărcarea oamenilor (distribuția muncii e numai între oameni)
+        from core import asistent_ai as _ai
+        a = _ai.actorul(cur, cabinet_id)
+        if a:
+            cur.execute("SELECT count(*) FILTER (WHERE stare IN ('asteapta', 'in_zbor')) AS in_lucru, "
+                        "count(*) FILTER (WHERE stare = 'pregatita' AND pregatita_la >= %s) AS pregatite_luna, "
+                        "count(*) FILTER (WHERE stare = 'la_om') AS la_om FROM public.ai_lucrari WHERE cabinet_id = %s", (prima_zi, cabinet_id))
+            r = cur.fetchone()
+            out["asistent_ai"] = {"nume": a["nume"], "activ": a["activ"], "in_lucru": int(r["in_lucru"]),
+                                  "pregatite_luna": int(r["pregatite_luna"]), "la_om": int(r["la_om"])}
+        else:
+            out["asistent_ai"] = None
 
         # ---------- 3) TIMP pe tip ----------
         cur.execute(

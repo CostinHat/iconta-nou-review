@@ -35,6 +35,14 @@ def linii(randuri, cod_plata):
             iese.append(_linie("Documente citite peste limita de %s pe firmă, %s" % (cate(A.DOCUMENTE_INCLUSE, "document", "documente"), _luna(luna)), n, A.PRET_DOCUMENT))
             if n * A.PRET_DOCUMENT != suma:
                 raise F.Refuz("Rândul documentelor nu se potrivește cu tariful. Recalculează factura.")
+        elif r["fel"] == "documente pregătite de AI":   # [17.5-Z6, AC927 C8] un singur rând, cu nivelurile, depășirea și ambele subtotaluri
+            from core import asistent_ai_pret as _p
+            calc = _p.cabinet({i: (int(n), int(m)) for i, (n, m) in enumerate(r["pe_firma"])}, versiune=r["versiune"])
+            if _p.lei(calc["total"]) != suma or str(_p.lei(calc["baza"])) != r["baza"] or str(_p.lei(calc["adaos"])) != r["adaos"]:
+                raise F.Refuz("Rândul documentelor pregătite de AI nu se potrivește cu tariful. Recalculează factura.")
+            iese.append(_linie("Documente pregătite de AI, %s — peste noapte: %s; imediat: %s; peste limita lunară pe firmă (%s): %s; bază %s lei; "
+                               "adaos imediat %s lei" % (_luna(luna), r["noapte"], r["imediat"], cate(_p.INCLUSE, "document inclus", "documente incluse"),
+                                                         r["peste"], r["baza"].replace(".", ","), r["adaos"].replace(".", ",")), 1, suma))
         elif r["fel"] == "firme adăugate în anul plătit":
             iese.append(_linie("Abonament iConta.eu, %s: firmele adăugate în anul plătit (%s în total)" % (_luna(luna), firme), 1, suma))
         else:

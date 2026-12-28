@@ -3,7 +3,7 @@
 // (incarcare per procesator), 3) timp mediu pe tip de declaratie.
 // Regula 4: control/comparatii doar la cabinet, niciodata la asistent.
 import { api, semnAjutor, esc, cate } from "../api.js?v=4380f82fc7";
-import { randeazaAsistenti } from "./asistenti.js?v=c9c1edcd22";
+import { randeazaAsistenti } from "./asistenti.js?v=3da3a08c23";
 import { tabelDSHtml } from "../ds_piese.js?v=4a0c9a5450";
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */
 
@@ -39,6 +39,9 @@ export async function randeazaCapacitate(corp, nav) {
 
   // --- PRAG ECHILIBRU: sub 5 actori care poarta munca (patron inclus),
   // semnalul e gol pe echipa mica -> nu afisam cifrele, ci empty state + indrumare.
+  // [17.5-Z6, AC927 C6] asistentul AI, cu codul lui, separat de încărcarea oamenilor (nu primește muncă împărțită între oameni)
+  const ai = d.asistent_ai;
+  const sectAI = ai ? `<p class="ecran-nota" id="cap-asistent-ai">${esc(ai.nume)}${ai.activ ? "" : " (oprit)"} — ciorne pregătite luna aceasta: ${ai.pregatite_luna}; în lucru: ${ai.in_lucru}; lăsate echipei: ${ai.la_om}. Nu intră în încărcarea oamenilor.</p>` : "";
   const PRAG_ECHILIBRU = 5;
   if (asistenti.length < PRAG_ECHILIBRU) {
     // [17.5-M2, AC025] persoanele echipei mici, în tabelul DS (piesa tabelDSHtml): numele cu rolul, firmele atribuite, în lucru; `cap-tabel` rămâne ancora ecranului
@@ -54,7 +57,7 @@ export async function randeazaCapacitate(corp, nav) {
         <h2 class="pf-titlu">${esc(nav.titluCurent ? nav.titluCurent() : "")} ${semnAjutor("F014")}</h2>
         <div class="stare-goala">
           <p>Verifică firmele atribuite și declarațiile în lucru pentru fiecare coleg. Pentru a schimba repartizarea, deschide Asistenți.</p>
-          <p>Semnalul de încărcare se calculează de la 5 persoane care lucrează declarații. Acum sunt ${asistenti.length}.</p>${tabelPersoane}
+          <p>Semnalul de încărcare se calculează de la 5 persoane care lucrează declarații. Acum sunt ${asistenti.length}.</p>${tabelPersoane}${sectAI}
           <p>${butonAsistenti}</p>
         </div>
       </div>`;
@@ -137,6 +140,6 @@ export async function randeazaCapacitate(corp, nav) {
     <p class="cap-nota">Durata = de la deschiderea ecranului până la generare. Pe ${cate(timp.total_mostre, "declarație", "declarații")}; devine mai precisă în timp.</p>
   `;
 
-  corp.innerHTML = `<div class="cap-ecran"><h2 class="pf-titlu">${esc(nav.titluCurent ? nav.titluCurent() : "")} ${semnAjutor("F014")}</h2>${sectCabinet}${sectAsist}${sectTimp}<p>${butonAsistenti}</p></div>`;
+  corp.innerHTML = `<div class="cap-ecran"><h2 class="pf-titlu">${esc(nav.titluCurent ? nav.titluCurent() : "")} ${semnAjutor("F014")}</h2>${sectCabinet}${sectAsist}${sectAI}${sectTimp}<p>${butonAsistenti}</p></div>`;
   corp.querySelector("#cap-adauga-asistenti").addEventListener("click", deschideAsistenti);
 }

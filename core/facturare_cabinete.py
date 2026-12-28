@@ -78,6 +78,10 @@ def contor(cur, cabinet_id, luna):
     """Contorul de pe ecran, din aceleași numere ca factura. Calculul e pe firmă, totalul e suma firmelor; întâi firmele peste limită."""
     numere, g = documente_in(cur, cabinet_id, luna), A.gratuitatea(luna, gratuitati(cur, cabinet_id))
     pret = Decimal(0) if g and g.documente_gratuite else A.PRET_DOCUMENT
+    from core import asistent_ai as _ai
+    nou = _ai.politica(cur, cabinet_id, luna)[0] == "ai_v1"
+    if nou:   # [17.5-Z6, AC927 C8/C9] sub noua grilă, fotografiile nu mai au taxa veche: un singur contor, al documentelor pregătite de AI
+        pret = Decimal(0)
     cur.execute("SELECT id, nume FROM public.tenants WHERE id = ANY(%s) OR (accounting_firm_id = %s AND activ)", (list(numere), cabinet_id))
     firme = []
     for r in cur.fetchall():
@@ -85,8 +89,12 @@ def contor(cur, cabinet_id, luna):
         peste = max(0, n - A.DOCUMENTE_INCLUSE)
         firme.append({"id": r["id"], "nume": r["nume"], "documente": n, "incluse": min(n, A.DOCUMENTE_INCLUSE), "peste": peste, "lei": A.bani(peste * pret)})
     firme.sort(key=lambda f: (-f["peste"], -f["documente"], f["nume"] or ""))
-    return {"luna": luna, "documente": sum(f["documente"] for f in firme), "lei": sum((f["lei"] for f in firme), Decimal("0.00")),
-            "incluse_pe_firma": A.DOCUMENTE_INCLUSE, "pret": A.PRET_DOCUMENT, "gratuit": pret == 0, "firme": firme}
+    rez = {"luna": luna, "documente": sum(f["documente"] for f in firme), "lei": sum((f["lei"] for f in firme), Decimal("0.00")),
+           "incluse_pe_firma": A.DOCUMENTE_INCLUSE, "pret": A.PRET_DOCUMENT, "gratuit": pret == 0, "firme": firme}
+    if nou:
+        nr = _ai.numaratoare(cur, cabinet_id, luna)
+        rez.update(gratuit=False, ai={k: nr[k] for k in ("noapte", "imediat", "peste", "versiune")}, lei=A.bani(_ai.P.lei(nr["total"])))
+    return rez
 
 
 def gratuitati(cur, cabinet_id):
@@ -113,6 +121,15 @@ def calcul(cur, cab, luna):
     ab, firme = cur.fetchone(), firme_la(cur, cab["id"], luna)
     randuri = A.factura(luna, cab["inscriere"], firme, documente_in(cur, cab["id"], A.plus_luni(luna, -1)), loc=cab["loc"], propriu=_trepte_proprii(ab),
                         gratuitati=gratuitati(cur, cab["id"]), anual=_anual(cur, cab["id"], luna))
+    # [17.5-Z6, AC927 C8/C9] sub noua grilă (numai când luna încheiată a cabinetului e pe politica «ai_v1»): vechea taxă foto nu se adună, iar
+    # documentele pregătite de AI intră într-un singur rând; cu comutatorul oprit (implicit) totul rămâne ca în Z25
+    from core import asistent_ai as _ai
+    incheiata = A.plus_luni(luna, -1)
+    if _ai.politica(cur, cab["id"], incheiata)[0] == "ai_v1":
+        randuri = [r for r in randuri if r["fel"] != "documente peste limită"]
+        r_ai = _ai.rand_factura(cur, cab["id"], incheiata)
+        if r_ai and (randuri or incheiata >= cab["inscriere"]):
+            randuri.append(r_ai)
     return ab, firme, randuri
 
 

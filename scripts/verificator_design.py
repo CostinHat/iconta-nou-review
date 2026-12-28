@@ -86,6 +86,9 @@ FERESTRE_FORMULAR = [
     "Declarație D114 F1 pasul 2", "Declarație D177 F2 pasul 2", "Declarație D205 F1 pasul 2",
     "Declarație D307 F1 pasul 2", "Declarație D398 F1 pasul 2", "Declarație D710 F1 pasul 2",
     "Declarație D301 F3 pasul 2",
+    # [17.5-Z6, C510] «Audit statutar F1» (intrat în catalog la 17.5-Z25): ecran-formular — încadrarea exercițiului, auditorul, ASPAAS și contractul
+    # sunt scopul ferestrei (DESIGN_SYSTEM.md cap. 2, excepția ecranelor-formular)
+    "Audit statutar F1",
     # Destinații distincte sau aliasuri de formular ale căutării, deschise deja prin selecție.
     "ecran:cabinet.cheie_noua",  # selecția explicită „Generează cheie API”, distinctă de „Chei API”
     "card:declaratii", "ecran:asistent.declaratii", "ecran:cabinet.suport", "ecran:cabinet.recomanda",

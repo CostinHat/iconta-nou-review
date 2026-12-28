@@ -61,13 +61,18 @@ def test_def_715_cererile_automate_ale_ecranelor_nu_sunt_actiuni(browser, reques
         rand = pg.locator(".pf-frand[data-cabinet='%d']" % cab["id"])
         rand.wait_for(timeout=60000)
         rand.locator("[data-fisa]").click()
-        pg.wait_for_selector("#ac-detaliu", timeout=30000)
+        # [17.5-T] actualizat la AC1034 (fișa cabinetului din Admin, static/js/ecrane/admin_activitate.js:228): fișa nouă are secțiunile
+        # `#fc-sectiuni`, iar acțiunile cabinetului stau în «Jurnal» (jurnalul acțiunilor), nu în grupele vechi `#ac-detaliu [data-grup]` (C509)
+        pg.wait_for_selector("#fc-sectiuni", timeout=30000)
         pg.wait_for_timeout(500)
         text = " ".join(pg.inner_text(".fereastra:last-of-type").split())
         sa.captura("fisa_cabinetului")
         assert "drepturi" not in text.lower() and "semafor" not in text.lower(), text
-        grupe = pg.eval_on_selector_all(_F + "[data-grup]", "els => els.map(e => e.innerText)")
-        assert not [g for g in grupe if re.search(r"drepturi|semafor|patru|coada|termene", g, re.I)], grupe
+        pg.locator(_F + "#fc-jurnal").click()
+        pg.wait_for_timeout(2500)
+        jurnal = " ".join(pg.inner_text(".fereastra:last-of-type").split())
+        sa.captura("jurnalul_cabinetului")
+        assert not re.search(r"/eu/drepturi|semafor|patru-ochi|GET /coada|/termene", jurnal, re.I), jurnal
 
 
 # ── 712 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

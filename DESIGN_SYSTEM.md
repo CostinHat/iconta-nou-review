@@ -65,7 +65,7 @@ Toate butoanele au umbră. Butoanele deschise la culoare au și bordură. Paddin
 
 - Un ecran arată la deschidere DOAR: titlu + informația de stare esențială + itemii de meniu (`.acces-card`/`.meniu-card`) sau lista care e scopul ecranului.
 - Formularele de adăugare/editare/configurare NU apar la deschidere — apar la apăsarea unui buton dedicat.
-- Excepție: ecranele-formular, unde formularul ESTE scopul (Raport Z, Bilanț, Emitere factură).
+- Excepție: ecranele-formular, unde formularul ESTE scopul (Raport Z, Bilanț, Emitere factură, Audit statutar — încadrarea exercițiului, auditorul și contractul se completează la deschidere; 17.5-Z6, C510).
 - Bara de jos a ferestrei cu formular nu are «Renunță»: revenirea este «←» din antet, iar «✕» închide fereastra. Excepții: ferestrele fără «←» activ în starea formularului și acțiunile cu efect propriu, listate în PASTREAZA_RENUNTA; dialogurile de confirmare au «Renunță». (v2.109, 17.3; lista: `static/js/cadru.js::PASTREAZA_RENUNTA` = `scripts/verificator_design.py::PASTREAZA_RENUNTA`.)
 - **Ascuns = invizibil (v2.74, lotul 07.10 pct.20):** un element cu atributul `hidden` nu se vede, orice `display` ar avea în stil sau în clasă — regula globală `[hidden] { display: none !important; }` din `stil.css`. INTERZIS `hidden` împreună cu `style="…display:…"` pe același element (instanța: „NIR nou” deschis fără să fie cerut, plus Casa ×2 și Încasări/plăți). Gard: verificator `HIDDEN_CU_DISPLAY`.
 

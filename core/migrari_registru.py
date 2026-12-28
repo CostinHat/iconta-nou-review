@@ -101,6 +101,9 @@ def inregistreaza(cur, fisier, amp, fel, commit=None, motiv=None):
 #: `core/test_migrari_registru.py::test_ordinea_numeste_tot_ce_creeaza_alta_migrare`; `nerulate` le pune în ordine, iar
 #: `ruleaza` refuză o migrare cât timp una din cele de dinaintea ei e nerulată pe aceeași bază.
 DUPA = {
+    # [17.5-Z6, AC927] asistentul AI: coloanele noi stau pe `consum_ai` (17.5-Z5) și pe `users`, iar regula contului AI citește coloanele
+    # create de canalul notificărilor (telefon, canal, acord WhatsApp) și resetarea parolei (`sesiuni_valide_de`)
+    "core/migrare_asistent_ai.py": ("core/migrare_17_5_z5.py", "core/migrare_canal_notificari.py", "core/migrare_reset_parola.py"),
     # [17.5-K56] istoricul stornărilor citește `factura_linii.categorie_tva` și returul de stoc `miscari_stoc.factura_id`, create acolo
     "core/migrare_17_5_k56.py": ("core/migrare_categorie_tva_linie.py", "core/migrare_punte_stoc.py"),
     # [17.5-K1] migrarea lotului adaugă coloane pe tabelele create de acestea (asociati_istoric, perioade_inchideri) și citește
@@ -370,6 +373,23 @@ def _schema_z25(cur):
         if cur.fetchone()[0] is None:
             erori.append("public.%s lipsește" % nume)
     return erori
+
+
+def _plan_z6(plan):
+    """[17.5-Z6, AC927] Planul migrării asistentului AI: numai `public` (coloana `users.este_ai`, regulile ei și tabelele asistentului), nimic în
+    schemele firmelor. Digestul e cel declarat în docs/dovezi/17_5_Z6/migrare_asteptata.json."""
+    return plan is not None and (plan.lot, plan.fisier, plan.digest, plan.tabel, plan.coloana) == (
+        "17.5-Z6", "core/migrare_asistent_ai.py", _DIGEST_Z6, "users", "este_ai")
+
+
+#: [17.5-Z6] amprenta fișierului migrării (M.amprenta), aceeași ca în declarație
+_DIGEST_Z6 = "0b8f11e8aab3b50eaefa9b54f8a1b72d41e80b997bffd455b0b98934f4711ac1"
+
+
+def _schema_z6(cur):
+    """[17.5-Z6] [] dacă migrarea asistentului AI e întreagă în public; altfel ce lipsește, în ordinea din migrare."""
+    from core import migrare_asistent_ai as m
+    return m.lipsuri(cur)
 
 
 def _plan_k56(plan):
@@ -1025,6 +1045,8 @@ def evalueaza(sha, conn=None, plan=None, operatie_dir=None):
                     schema = _schema_revocari(cur)
                 elif _plan_z25(plan):
                     schema = _schema_z25(cur)
+                elif _plan_z6(plan):
+                    schema = _schema_z6(cur)
                 elif _plan_k56(plan):
                     scheme = au._schemele_tenant(cur)
                     template = _git("show", "%s:tenant_template.sql" % sha)
@@ -1157,6 +1179,10 @@ def decizie_plan(ev, plan):
             from core import migrare_facturare_cabinete as m
             if ev["drift"] or ev["schema"] != ["public.%s lipsește" % t for t in m.TABELE + _INDECSI_Z25]:
                 return "refuz", "Schema publică nu este în starea inițială pentru 17.5-Z25 (o parte a migrării există deja)."
+        if _plan_z6(plan):
+            from core import migrare_asistent_ai as m6
+            if ev["drift"] or ev["schema"] != m6.toate_lipsurile():
+                return "refuz", "Schema publică nu este în starea inițială pentru 17.5-Z6 (o parte a migrării există deja)."
         if _plan_revocari(plan) and (ev["drift"] or ev["schema"] != ["public.sesiuni_revocate lipsește"]):
             return "refuz", "Derivă independentă sau tabelă publică deja prezentă înainte de migrare."
         if _plan_l2(plan) and (ev["drift"] or ev["schema"] != ["public.%s lipsește" % t for t in _TABELE_L2]):

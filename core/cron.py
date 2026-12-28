@@ -148,6 +148,12 @@ RITMURI = {
     "facturare_job":       50,
 }
 
+#: [17.5-Z6, AC927 C7] joburile declarate supravegheate, încă neprogramate: linia de crontab e pregătită în docs/dovezi/17_5_Z6/
+#: crontab_asistent_ai.txt și se instalează după publicare; atunci intrarea trece în RITMURI (deadman-ul nu sună pentru un job care nu rulează).
+DE_PROGRAMAT = {
+    "asistent_ai_job":     1,     # la 5 minute
+}
+
 # Ce NU se supravegheaza aici, si de ce - ca absenta sa fie declarata, nu tacuta:
 #   `cron`            = heartbeat-ul insusi. Cine il supravegheaza pe el cere un deadman
 #                       EXTERN; limita e scrisa in verifica_batai si nu se rezolva azi.

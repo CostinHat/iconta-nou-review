@@ -50,7 +50,7 @@ def activitate_pe_cabinete(cur):
                        (SELECT COUNT(*) FROM public.tenants t WHERE t.accounting_firm_id = f.id) AS nr_firme,
                        -- [lotul 13, 644 b] conturile de utilizator ale cabinetului (administrator + asistenți), nu salariații firmelor
                        (SELECT COUNT(*) FROM public.users u2 WHERE u2.accounting_firm_id = f.id
-                          AND u2.activ = true AND u2.rol IN ('admin_firma','angajat')) AS nr_utilizatori,
+                          AND u2.activ = true AND u2.rol IN ('admin_firma','angajat') AND NOT u2.este_ai) AS nr_utilizatori,   -- [17.5-Z6, AC927 C1] AI nu e loc de personal
                        -- [lotul 13, 645] motivul suspendării deschise (NULL = activ, sau suspendat înainte de jurnal)
                        (SELECT s.motiv FROM public.suspendari_cabinet s WHERE s.cabinet_id = f.id AND s.reactivat_la IS NULL) AS motiv_suspendare,
                        (SELECT s.suspendat_la FROM public.suspendari_cabinet s WHERE s.cabinet_id = f.id AND s.reactivat_la IS NULL) AS suspendat_la,

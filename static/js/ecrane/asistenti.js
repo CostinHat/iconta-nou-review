@@ -1,6 +1,7 @@
 // asistenti.js — managementul actorilor de cabinet (cardul Asistenți).
 // Trei niveluri: listă actori -> editare actor (permisiuni + firme atribuite) -> Vizualizează.
 // Doar admin_firma. Stil aliniat la validat.js / control.js (api.js + nav.deschide).
+import { tabelDSHtml, meniuActiuni } from "../ds_piese.js?v=4a0c9a5450";   /* [17.5-Z6, AC927] secțiunea «Asistent AI» */
 import { api, focusFaraSalt, semnAjutor, ultimaCerere, pastreazaCampulActiv, arataMesaj, confirmaCaseta, esc, eroareCamp, curataEroriCamp, dataIso, cate, atributeInactiv, activ, inactiv } from "../api.js?v=4380f82fc7";  /* audit_cab_lot2_v1 */
 /* [patch11_semafor_explicit] */
 function _semaforEticheta(culoare) {
@@ -32,7 +33,7 @@ export async function randeazaAsistenti(corp, nav) {
     corp.innerHTML = `<p class="ecran-nota">Nu s-au putut încărca asistenții.</p>`;
     return;
   }
-  const actori = (date && date.actori) || [];
+  const actori = ((date && date.actori) || []).filter((a) => !a.este_ai);   // [17.5-Z6, AC927] asistentul AI are secțiunea lui, fără controale editabile
   const sumar = (date && date.sumar) || { administratori: 0, asistenti: 0, asistenti_activi: 0 };
   // [comanda Costin 04.10.2026 pct.6] administratorul cabinetului NU e numărat printre asistenți
   const textSumar = `${cate(sumar.administratori, "administrator", "administratori")} · ` +
@@ -43,6 +44,7 @@ export async function randeazaAsistenti(corp, nav) {
     <h2 class="pf-titlu">${esc(nav.titluCurent ? nav.titluCurent() : "")} ${semnAjutor("F006")}</h2>
     <p class="mig-intro">Asistenții cabinetului: roluri, permisiuni și firmele pe care le lucrează.
       Tu decizi cine poate pregăti, valida și depune declarații.</p>
+    <section id="asi-ai" aria-labelledby="asi-ai-titlu" data-actiune="GET /cabinet/asistent-ai"></section>
     <div class="asi-sumar">${textSumar}</div>
     <div id="asi-confirmare" role="status"></div>
     <div id="asi-banner"></div>
@@ -56,6 +58,7 @@ export async function randeazaAsistenti(corp, nav) {
     confirmariInvitatie.delete(nav);
   }
   _asiBannerEchipa(corp, nav);
+  _asiSectiuneAI(corp.querySelector("#asi-ai"), corp, nav);
   corp.querySelector("#asi-adauga").addEventListener("click", () => {
     nav.deschide("Adaugă asistent", (zona) => formularInvitatie(zona, nav, async (rez, email) => {
       const trimisa = rez.email_trimis !== false;
@@ -93,6 +96,97 @@ export async function randeazaAsistenti(corp, nav) {
       btn.textContent = (deschis ? "Arată" : "Ascunde") + ` dezactivați (${inactivi.length})`;
     };
   }
+}
+
+
+// ── [17.5-Z6, AC927] secțiunea «Asistent AI»: actorul distinct de oameni, firmele lui, acordul de prelucrare și plafonul ──
+async function _asiSectiuneAI(host, corp, nav) {
+  if (!host) return;
+  let d;
+  try { d = await api.get("/cabinet/asistent-ai"); } catch { host.innerHTML = ""; return; }
+  const a = d.actor;
+  const titlu = `<h3 class="asi-sectiune-titlu" id="asi-ai-titlu">Asistent AI</h3>`;
+  const motiv = d.motiv_fara_versiune ? `<p class="ecran-nota" id="asi-ai-motiv">${esc(d.motiv_fara_versiune)}</p>` : "";
+  if (!a) {
+    host.innerHTML = `${titlu}<p class="ecran-nota">Asistentul AI pregătește ciorne pe firmele pe care i le aloci. Nu validează, nu depune, nu trimite nimic clientului; deciziile rămân ale echipei.</p>${motiv}
+      <button type="button" class="buton-secundar" id="asi-ai-creeaza" data-actiune="POST /cabinet/asistent-ai">Creează asistentul AI</button>
+      <div class="mig-eroare" id="asi-ai-eroare"></div>`;
+    host.querySelector("#asi-ai-creeaza").onclick = () => _aiActiune(host, corp, nav, () => api.post("/cabinet/asistent-ai", {}));
+    return;
+  }
+  const alocate = (d.firme || []).filter((f) => f.alocata);
+  const libere = (d.firme || []).filter((f) => !f.alocata);
+  const cal = d.calitate || {};
+  const calText = cal.validate ? `Ciorne validate fără schimbări: ${cal.fara_schimbari} din ${cal.validate}` + (cal.fara_schimbari ? ` (${cal.procent}%)` : "") : "Nicio ciornă a asistentului AI validată încă.";
+  const stare = a.activ ? "activ" : "oprit";
+  const randuri = alocate.map((f) => {
+    const vizibil = f.acord
+      ? `<button type="button" class="buton-secundar buton-mic" data-ai="plafon" data-firma="${f.id}" data-actiune="PUT /cabinet/asistent-ai/firme/{tenant_id}/plafon">Plafon</button>`
+      : `<button type="button" class="buton-secundar buton-mic" data-ai="acord" data-firma="${f.id}" data-actiune="POST /cabinet/asistent-ai/firme/{tenant_id}/acord">Acceptă acordul</button>`;
+    const meniu = meniuActiuni([
+      f.acord ? `<button type="button" class="btn-link" data-ai="retrage" data-firma="${f.id}" data-actiune="DELETE /cabinet/asistent-ai/firme/{tenant_id}/acord">Retrage acordul</button>` : `<button type="button" class="btn-link" data-ai="plafon" data-firma="${f.id}" data-actiune="PUT /cabinet/asistent-ai/firme/{tenant_id}/plafon">Plafon</button>`,
+      `<button type="button" class="btn-link" data-ai="scoate" data-firma="${f.id}" data-actiune="DELETE /cabinet/asistent-ai/firme/{tenant_id}">Scoate firma</button>`,
+    ]);
+    return { celule: [f.nume, f.acord ? "acceptat" : "lipsă", f.plafon_lei + " lei", `${f.noapte} peste noapte · ${f.imediat} imediat`], actiuniHtml: vizibil + meniu };
+  });
+  const tabel = alocate.length ? tabelDSHtml({
+    coloane: [{ titlu: "Firma" }, { titlu: "Acord" }, { titlu: "Plafon lună" }, { titlu: "Documente lună" }, { titlu: "Acțiuni", tip: "actiuni" }],
+    randuri, subsol: cate(alocate.length, "firmă alocată", "firme alocate"),
+  }) : `<p class="ecran-nota">Nicio firmă alocată asistentului AI.</p>`;
+  const alocare = libere.length ? `<div class="camp"><label for="asi-ai-firma" class="camp-eticheta">Alocă o firmă</label>
+      <select class="camp-input" id="asi-ai-firma" data-fara-actiune="alegerea firmei de alocat; alocarea o face butonul «Alocă firma»"><option value="">— alege —</option>${libere.map((f) => `<option value="${f.id}">${esc(f.nume)}</option>`).join("")}</select></div>
+      <button type="button" class="buton-secundar buton-mic" id="asi-ai-aloca" data-actiune="POST /cabinet/asistent-ai/firme/{tenant_id}">Alocă firma</button>` : "";
+  host.innerHTML = `${titlu}
+    <div class="asi-rol" id="asi-ai-actor">${esc(a.nume || "asistent AI")} · ${stare} · ${cate(alocate.length, "firmă", "firme")} · nu validează și nu depune</div>
+    ${motiv}<p class="ecran-nota">${esc(calText)}</p>${tabel}${alocare}
+    <button type="button" class="buton-secundar buton-mic" id="asi-ai-stare" ${a.activ ? 'data-actiune="POST /cabinet/asistent-ai/opreste"' : 'data-actiune="POST /cabinet/asistent-ai/reactiveaza"'}>${a.activ ? "Oprește asistentul AI" : "Pornește din nou"}</button>
+    <div class="mig-eroare" id="asi-ai-eroare"></div>`;
+  host.querySelector("#asi-ai-stare").onclick = () => _aiActiune(host, corp, nav,
+    () => (a.activ ? api.post("/cabinet/asistent-ai/opreste", {}) : api.post("/cabinet/asistent-ai/reactiveaza", {})));
+  const bAloca = host.querySelector("#asi-ai-aloca");
+  if (bAloca) bAloca.onclick = () => {
+    const tid = host.querySelector("#asi-ai-firma").value;
+    if (!tid) { arataMesaj(host.querySelector("#asi-ai-eroare"), "Alege firma pe care o aloci asistentului AI.", "eroare"); return; }
+    _aiActiune(host, corp, nav, () => api.post(`/cabinet/asistent-ai/firme/${tid}`, {}));
+  };
+  host.querySelectorAll("[data-ai]").forEach((b) => {
+    const tid = b.dataset.firma;
+    b.onclick = () => {
+      if (b.dataset.ai === "scoate") return _aiActiune(host, corp, nav, () => api.del(`/cabinet/asistent-ai/firme/${tid}`));
+      if (b.dataset.ai === "retrage") return _aiActiune(host, corp, nav, () => api.del(`/cabinet/asistent-ai/firme/${tid}/acord`));
+      if (b.dataset.ai === "plafon") return _aiPlafon(host, corp, nav, tid, d.luna);
+      if (!d.versiune_acord) { arataMesaj(host.querySelector("#asi-ai-eroare"), d.motiv_fara_versiune, "eroare"); return; }
+      confirmaCaseta(host, `<p><b>Acord de prelucrare, versiunea ${esc(d.versiune_acord.versiune)}</b></p><p>${esc(d.versiune_acord.text)}</p>`,
+        () => _aiActiune(host, corp, nav, () => api.post(`/cabinet/asistent-ai/firme/${tid}/acord`, { versiune: d.versiune_acord.versiune, text_sha256: d.versiune_acord.sha256 })),
+        { textOk: "Accept acordul" });
+    };
+  });
+}
+
+async function _aiActiune(host, corp, nav, cerere) {
+  try {
+    await cerere();
+  } catch (e) {
+    arataMesaj(host.querySelector("#asi-ai-eroare"), (e && e.mesaj) || "Operația nu s-a făcut.", "eroare");
+    return;
+  }
+  _asiSectiuneAI(host, corp, nav);
+}
+
+function _aiPlafon(host, corp, nav, tid, luna) {
+  nav.deschide("Plafonul suplimentului AI", (zona) => {
+    zona.innerHTML = `<p class="ecran-nota">Suma maximă, în lei, pe care o poate costa suplimentul AI al firmei în luna aceasta (fără abonament). La 0 rămân numai cele 30 de documente incluse, peste noapte.</p>
+      <div class="camp"><label for="asi-ai-plafon" class="camp-eticheta">Plafon în lei</label><input class="camp-input" id="asi-ai-plafon" inputmode="decimal" autocomplete="off"></div>
+      <button type="button" class="buton-primar" id="asi-ai-plafon-salveaza" data-actiune-principala data-actiune="PUT /cabinet/asistent-ai/firme/{tenant_id}/plafon">Salvează plafonul</button>
+      <div class="mig-eroare" id="asi-ai-plafon-eroare"></div>`;
+    zona.querySelector("#asi-ai-plafon-salveaza").onclick = async () => {
+      try {
+        await api.put(`/cabinet/asistent-ai/firme/${tid}/plafon`, { lei: zona.querySelector("#asi-ai-plafon").value, luna });
+      } catch (e) { arataMesaj(zona.querySelector("#asi-ai-plafon-eroare"), (e && e.mesaj) || "Plafonul nu s-a salvat.", "eroare"); return; }
+      nav.inapoi();
+      _asiSectiuneAI(host, corp, nav);
+    };
+  });
 }
 
 function pastilaPerm(activ, text) {
@@ -400,10 +494,13 @@ async function _asiBannerEchipa(corp, nav) {
   if (cnt.verde) detalii.push(`${cnt.verde} f\u0103r\u0103 probleme`);
   const text = detalii.length ? detalii.join(" \u00b7 ") : "nicio declara\u021bie lucrat\u0103 \u00een aceast\u0103 perioad\u0103"; /* semafor_text_explicit_v1 */
   const areErori = (cnt.rosu || 0) + (cnt.galben || 0) > 0;
+  // [17.5-Z6, AC927 C6] asistentul AI, separat de oameni: numărătorul și numitorul, fără procent la zero
+  const ai = s.asistent_ai;
+  const textAI = ai ? ` · ${esc(ai.nume)}: ${ai.validate ? `fără schimbări ${ai.fara_schimbari} din ${cate(ai.validate, "ciornă validată", "ciorne validate")}` + (ai.fara_schimbari ? ` (${ai.procent}%)` : "") : "nicio ciornă validată"}` : "";
   host.innerHTML = `
     <div class="asi-echipa-banner">
       <span class="asi-sem asi-sem-${s.culoare}"></span>
-      <span class="asi-echipa-text">Calitatea echipei (${cate(s.zile, "zi", "zile")}): ${text}</span>
+      <span class="asi-echipa-text">Calitatea echipei (${cate(s.zile, "zi", "zile")}): ${text}${textAI}</span>
       <button class="buton-secundar buton-mic" id="asi-vezi-erori"${areErori ? "" : atributeInactiv("Nicio eroare a echipei în această perioadă.")}>Vezi erorile</button>
     </div>`;
   const b = host.querySelector("#asi-vezi-erori");

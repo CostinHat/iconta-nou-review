@@ -217,6 +217,9 @@ def trimite_email_html(catre, subiect, html, attachments=None, reply_to=None,
     if intern:
         from core import canal_intern
         return canal_intern.trimite(catre, subiect, html)
+    if _domeniu(catre) == "asistent-ai.invalid":   # [17.5-Z6, AC927 C1] contul asistentului AI nu primește mesaje, nici în cutia de probă
+        print("[email netrimis, cont al asistentului AI] %s" % subiect, flush=True)
+        return _esec("destinatarul e asistentul AI al cabinetului, care nu primește mesaje")
     cutie = cfg("ICONTA_EMAIL_CUTIE")
     if cutie:
         return _in_cutia_de_test(cutie, catre, subiect, html, antete)

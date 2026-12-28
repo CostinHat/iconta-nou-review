@@ -32,13 +32,13 @@ def conturi_client_ale_firmei(cur, tenant_id):
 
 def contul_dupa_email(cur, email):
     cur.execute("SELECT id, rol, activ, accounting_firm_id FROM public.users "
-                        "WHERE lower(email)=%s",
+                        "WHERE lower(email)=%s AND NOT este_ai",   # [17.5-Z6, AC927 C1] contul AI nu are adresă
                 (email,))
     return cur.fetchone()
 
 
 def id_cont_activ_dupa_email(cur, email):
-    cur.execute("SELECT id FROM public.users WHERE email=%s AND activ",
+    cur.execute("SELECT id FROM public.users WHERE email=%s AND activ AND NOT este_ai",   # [17.5-Z6, AC927 C1] fără link magic
                 (email,))
     return cur.fetchone()
 
@@ -68,20 +68,20 @@ def emailul_contului(cur, user_id):
 
 def contul_dupa_email_2(cur, email):
     cur.execute("SELECT id, rol, activ, accounting_firm_id FROM public.users "
-                        "WHERE lower(email)=%s",
+                        "WHERE lower(email)=%s AND NOT este_ai",   # [17.5-Z6, AC927 C1]
                 (email,))
     return cur.fetchone()
 
 
 def conturi_active_ale_cabinetului(cur, firm_id):
     cur.execute("SELECT id FROM public.users WHERE accounting_firm_id=%s AND activ=true "
-                    "AND rol IN ('admin_firma', 'angajat')",
+                    "AND rol IN ('admin_firma', 'angajat') AND NOT este_ai",   # [17.5-Z6, AC927 C1] oamenii cabinetului
                 (firm_id,))
     return cur.fetchall()
 
 
 def id_si_activ_dupa_email(cur, email):
-    cur.execute("SELECT id, activ FROM public.users WHERE email=%s",
+    cur.execute("SELECT id, activ FROM public.users WHERE email=%s AND NOT este_ai",   # [17.5-Z6, AC927 C1]
                 (email,))
     return cur.fetchone()
 
@@ -107,16 +107,16 @@ def cont_din_token_activare(cur, token_hash):
 
 
 def cont_din_token_activare_2(cur, token_hash):
-    cur.execute("""SELECT user_id FROM public.tokene_activare
-                           WHERE token_hash=%s AND NOT folosit AND expira > now()""",
+    cur.execute("""SELECT t.user_id FROM public.tokene_activare t JOIN public.users u ON u.id = t.user_id
+                           WHERE t.token_hash=%s AND NOT t.folosit AND t.expira > now() AND NOT u.este_ai""",   # [17.5-Z6, AC927 C1] nicio activare
                 (token_hash,))
     return cur.fetchone()
 
 
 def schimbare_email_in_asteptare(cur, token_hash):
-    cur.execute("SELECT id, user_id, tenant_id, email_vechi, email_nou "
-                        "FROM public.schimbari_email "
-                        "WHERE token_hash=%s AND confirmat_la IS NULL AND expira > now()",
+    cur.execute("SELECT s.id, s.user_id, s.tenant_id, s.email_vechi, s.email_nou "
+                        "FROM public.schimbari_email s JOIN public.users u ON u.id = s.user_id "
+                        "WHERE s.token_hash=%s AND s.confirmat_la IS NULL AND s.expira > now() AND NOT u.este_ai",   # [17.5-Z6, AC927 C1]
                 (token_hash,))
     return cur.fetchone()
 

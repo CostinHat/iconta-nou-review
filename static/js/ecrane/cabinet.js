@@ -22,8 +22,8 @@ import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
 import { randeazaTermene, etichetaZile } from "./termene.js?v=17683d9f85";
 import { randeazaValidat, titluCardCoada, noteDeValidatInCoada } from "./validat.js?v=c634aa6864";
 import { randeazaSupervizor } from "./supervizor.js?v=1e447c47be"; // [supervizor] rulare LA CERERE
-import { randeazaAsistenti } from "./asistenti.js?v=c9c1edcd22";
-import { randeazaCapacitate } from "./capacitate.js?v=696bc88a86"; // [p71_capacitate]
+import { randeazaAsistenti } from "./asistenti.js?v=3da3a08c23";
+import { randeazaCapacitate } from "./capacitate.js?v=fd010d2b3c"; // [p71_capacitate]
 import { randeazaTipare } from "./tipare.js?v=6ceb0b2ba6"; // [p72_tipare]
 
 // iconițe SVG inline (autonome, fără dependență externă de rețea)

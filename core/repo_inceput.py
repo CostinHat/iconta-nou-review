@@ -56,7 +56,7 @@ def spv_conectat(cur, cabinet_id):
 
 def echipa(cur, cabinet_id):
     """(are un asistent adăugat, „Lucrez singur” ales)."""
-    cur.execute("SELECT EXISTS (SELECT 1 FROM public.users WHERE accounting_firm_id = %s AND rol = 'angajat'), "
+    cur.execute("SELECT EXISTS (SELECT 1 FROM public.users WHERE accounting_firm_id = %s AND rol = 'angajat' AND NOT este_ai), "
                 "(SELECT lucreaza_singur_la IS NOT NULL FROM public.accounting_firms WHERE id = %s)", (cabinet_id, cabinet_id))
     r = cur.fetchone()
     return bool(r[0]), bool(r[1])

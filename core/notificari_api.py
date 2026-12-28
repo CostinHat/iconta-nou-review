@@ -15,10 +15,14 @@ def adauga(conn, user_id, tip, text, link=None):
         cur.execute(
             # [17.10.2026, lotul 7 pct.2.1] `de_livrat`: după commit, notificarea pleacă și pe canalul omului (email implicit sau
             # WhatsApp) — `core/notificari.py`, cutia de ieșire
+            # [17.5-Z6, AC927 C1] asistentul AI nu are canal de notificări: nici direct, nici în lot (`adauga_multi`)
             "INSERT INTO public.notificari (user_id, tip, text, link, de_livrat) "
-            "VALUES (%s,%s,%s,%s,true) RETURNING id",
-            (int(user_id), tip, text, link))
-        nid = cur.fetchone()[0]
+            "SELECT %s,%s,%s,%s,true WHERE NOT EXISTS (SELECT 1 FROM public.users WHERE id = %s AND este_ai) RETURNING id",
+            (int(user_id), tip, text, link, int(user_id)))
+        r = cur.fetchone()
+        if r is None:
+            return {"ok": False, "cod": "ASISTENT_AI"}
+        nid = r[0]
     return {"ok": True, "id": nid}
 
 
@@ -26,8 +30,7 @@ def adauga_multi(conn, user_ids, tip, text, link=None):
     """Aceeasi notificare pentru mai multi useri (ex: toti validatorii)."""
     n = 0
     for uid in (user_ids or []):
-        if uid:
-            adauga(conn, uid, tip, text, link)
+        if uid and adauga(conn, uid, tip, text, link).get("ok"):
             n += 1
     return {"ok": True, "trimise": n}
 

@@ -55,8 +55,8 @@ def lista_actori(conn, cabinet_id):
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
         cur.execute(
             f"""
-            SELECT u.id, u.nume, u.prenume, u.email, u.rol, u.functie, u.activ,
-                   u.poate_pregati, u.poate_valida, u.poate_depune,
+            SELECT u.id, u.nume, u.prenume, CASE WHEN u.este_ai THEN NULL ELSE u.email END AS email, u.rol, u.functie, u.activ,
+                   u.poate_pregati, u.poate_valida, u.poate_depune, u.este_ai,   -- [17.5-Z6, AC927 C1] păstrat explicit în gestionare
                    COALESCE(f.nr, 0) AS nr_firme,
                    'OP-' || lpad(o.cod::text, 6, '0') AS cod_operator   -- [17.5-L2, AC456] codul permanent al operatorului
               FROM public.users u
@@ -241,7 +241,7 @@ def sumar(conn, cabinet_id):
     scria „asistenți”: cu un singur asistent, cabinetul Sesiunea B vedea „2 asistenți · 2 activi”, fiindcă
     administratorul intra în numărătoare. Câmpurile au acum numele a ceea ce numără."""
     actori = lista_actori(conn, cabinet_id)
-    asist = [a for a in actori if a["rol"] == "angajat"]
+    asist = [a for a in actori if a["rol"] == "angajat" and not a.get("este_ai")]   # [17.5-Z6, AC927 C1] AI numărat separat
     return {"administratori": sum(1 for a in actori if a["rol"] == "admin_firma"),
             "asistenti": len(asist),
             "asistenti_activi": sum(1 for a in asist if a["activ"])}
@@ -356,6 +356,17 @@ def educatie_marcheaza(conn, cabinet_id):
     return {"ok": True, "nr_validatori": nr}
 
 
+MESAJ_AI_FIX = "Asistentul AI se gestionează din secțiunea «Asistent AI»: drepturile, firmele și starea lui nu se schimbă de aici."
+
+
+def _e_ai(conn, user_id):
+    """[17.5-Z6, AC927 C1/C2] contul asistentului AI: identitatea, tipul, cabinetul și drepturile nu se schimbă prin editare generică."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT este_ai FROM public.users WHERE id = %s", (user_id,))
+        r = cur.fetchone()
+    return bool(r and r[0])
+
+
 def get_competente_proprii(conn, user_id):
     """Competentele userului logat (oricine, inclusiv patronul)."""
     with conn.cursor() as cur:
@@ -373,6 +384,8 @@ def get_competente_proprii(conn, user_id):
 
 def set_competente_proprii(conn, user_id, preg, val, dep):
     """Userul isi seteaza propriile competente. Fara restrictii (zero e valid)."""
+    if _e_ai(conn, user_id):
+        return {"ok": False, "cod": "asistent_ai", "mesaj": MESAJ_AI_FIX}
     with conn.cursor() as cur:
         cur.execute(
             "UPDATE public.users SET poate_pregati=%s, poate_valida=%s, poate_depune=%s "
@@ -391,6 +404,8 @@ def set_permisiuni(conn, cabinet_id, user_id, preg, val, dep):
     = True cand exact aceasta salvare a facut patru-ochi sa devina efectiv (posibil false->true, cu
     politica deja pornita). Trecerea granitei NU e tacuta: ecranul o anunta in punctul de actiune,
     peste indicatorul persistent din subbara. Vezi DECIZII 20.08.2026."""
+    if _e_ai(conn, user_id):
+        return {"ok": False, "cod": "asistent_ai", "mesaj": MESAJ_AI_FIX}
     from core.coada_api import patru_ochi_stare as _po
     actor = _actor_din_cabinet(conn, cabinet_id, user_id)
     if not actor:
@@ -420,6 +435,8 @@ def set_permisiuni(conn, cabinet_id, user_id, preg, val, dep):
 # ============================================================
 def atribuie_firma(conn, cabinet_id, user_id, tenant_id):
     """Adaugă firma în portofoliul actorului (idempotent)."""
+    if _e_ai(conn, user_id):
+        return {"ok": False, "cod": "asistent_ai", "mesaj": MESAJ_AI_FIX}
     if not _actor_din_cabinet(conn, cabinet_id, user_id):
         return {"ok": False, "cod": "actor_inexistent"}
     with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
@@ -443,6 +460,8 @@ def atribuie_firma(conn, cabinet_id, user_id, tenant_id):
 
 def elimina_firma(conn, cabinet_id, user_id, tenant_id):
     """Scoate firma din portofoliul actorului."""
+    if _e_ai(conn, user_id):
+        return {"ok": False, "cod": "asistent_ai", "mesaj": MESAJ_AI_FIX}
     if not _actor_din_cabinet(conn, cabinet_id, user_id):
         return {"ok": False, "cod": "actor_inexistent"}
     with conn.cursor() as cur:
@@ -469,6 +488,8 @@ def aplica_regula_zero_firme(conn, cabinet_id, user_id):
     """La ZERO firme: competentele se golesc.
     angajat -> cont dezactivat (ramane in istoric).
     admin_firma -> contul ramane intact (iese doar din procesatori)."""
+    if _e_ai(conn, user_id):   # [17.5-Z6, AC927 C2] regula umană a celor zero firme nu golește bifele fixe ale AI
+        return {"ok": True, "aplicat": False}
     actor = _actor_din_cabinet(conn, cabinet_id, user_id)
     if not actor:
         return {"ok": False, "cod": "actor_inexistent"}
@@ -510,7 +531,7 @@ def semafor_echipa(conn, cabinet_id, zile=30):
     Culoarea cea mai grava + numaratoare per culoare."""
     import datetime as _dt
     de = (_dt.date.today() - _dt.timedelta(days=int(zile))).isoformat()
-    actori = [a for a in lista_actori(conn, cabinet_id) if a["activ"]]
+    actori = [a for a in lista_actori(conn, cabinet_id) if a["activ"] and not a.get("este_ai")]   # [17.5-Z6, AC927 C6] AI separat
     counts = {"rosu": 0, "galben": 0, "verde": 0}
     detaliu = []
     for a in actori:
@@ -529,8 +550,13 @@ def semafor_echipa(conn, cabinet_id, zile=30):
             "rata": cal.get("rata_respins", 0),
         })
     glob = "rosu" if counts["rosu"] else ("galben" if counts["galben"] else "verde")
+    # [17.5-Z6, AC927 C6] asistentul AI, cu codul lui, separat de indicatorii oamenilor: ciornele validate fără schimbări din totalul validat
+    from core import asistent_ai as _ai
+    with conn.cursor(cursor_factory=_E.RealDictCursor) as cur:
+        act = _ai.actorul(cur, cabinet_id)
+        ai = dict(_ai.calitate(cur, cabinet_id, de=de), nume=act["nume"]) if act else None
     return {"ok": True, "culoare": glob, "counts": counts,
-            "zile": int(zile), "asistenti": detaliu}
+            "zile": int(zile), "asistenti": detaliu, "asistent_ai": ai}
 
 
 def erori_echipa(conn, cabinet_id, zile=30):
@@ -538,7 +564,7 @@ def erori_echipa(conn, cabinet_id, zile=30):
     cu tiparele lor. Ultimele `zile`."""
     import datetime as _dt
     de = (_dt.date.today() - _dt.timedelta(days=int(zile))).isoformat()
-    actori = [a for a in lista_actori(conn, cabinet_id) if a["activ"]]
+    actori = [a for a in lista_actori(conn, cabinet_id) if a["activ"] and not a.get("este_ai")]   # [17.5-Z6, AC927 C6] AI separat
     rez = []
     for a in actori:
         cal = calitate(conn, cabinet_id, a["id"], de=de)
@@ -562,6 +588,8 @@ def erori_echipa(conn, cabinet_id, zile=30):
 # ============================================================
 def dezactiveaza(conn, cabinet_id, user_id, apelant_id):
     """Pune activ=false. Nu te poți dezactiva pe tine; nu dezactivezi un admin."""
+    if _e_ai(conn, user_id):
+        return {"ok": False, "cod": "asistent_ai", "mesaj": MESAJ_AI_FIX}
     if user_id == apelant_id:
         return {"ok": False, "cod": "auto_dezactivare"}
     actor = _actor_din_cabinet(conn, cabinet_id, user_id)
@@ -580,6 +608,8 @@ def dezactiveaza(conn, cabinet_id, user_id, apelant_id):
 
 def reactiveaza(conn, cabinet_id, user_id):
     """Repune activ=true (simetric cu dezactivarea)."""
+    if _e_ai(conn, user_id):
+        return {"ok": False, "cod": "asistent_ai", "mesaj": MESAJ_AI_FIX}
     if not _actor_din_cabinet(conn, cabinet_id, user_id):
         return {"ok": False, "cod": "actor_inexistent"}
     with conn.cursor() as cur:

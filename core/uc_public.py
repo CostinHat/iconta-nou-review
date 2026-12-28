@@ -80,7 +80,7 @@ def magic_login(date, ip=None):
         sursa = gard.incepe(conn,ip)
         hash_link = _uc_comun._hash_tok(tok)
         cur.execute("SELECT t.user_id,lower(u.email) FROM public.tokene_activare t JOIN public.users u ON u.id=t.user_id "
-                    "WHERE t.token_hash=%s AND NOT t.folosit AND t.expira>now() FOR UPDATE OF t", (hash_link,))
+                    "WHERE t.token_hash=%s AND NOT t.folosit AND t.expira>now() AND NOT u.este_ai FOR UPDATE OF t", (hash_link,))   # [17.5-Z6, AC927 C1]
         r = cur.fetchone() if tok.startswith("ml_") else None
         if not r:
             alerta = gard.esec(conn,sursa)

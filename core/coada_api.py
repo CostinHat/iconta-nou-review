@@ -915,7 +915,7 @@ def validatori_activi(conn, cabinet_id, exclude_id=None):
     with conn.cursor() as cur:
         cur.execute(
             "SELECT id FROM public.users "
-            " WHERE accounting_firm_id = %s AND activ = true AND poate_valida = true",
+            " WHERE accounting_firm_id = %s AND activ = true AND poate_valida = true AND NOT este_ai",   # [17.5-Z6, AC927 C2] AI nu validează
             (cabinet_id,))
         ids = [r[0] for r in cur.fetchall()]
     if exclude_id is not None:

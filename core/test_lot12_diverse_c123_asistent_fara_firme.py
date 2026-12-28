@@ -131,7 +131,10 @@ def test_def_c123_toate_drumurile_care_rup_legatura_sunt_numite():
     numite = {"core/tenant_stergere.py",    # prin TABELE_TENANT (`DELETE FROM public."%s"`), apoi regula pe asistenți
               "core/asistenti_api.py",      # elimina_firma; regula: `finalizeaza-firme`, după toate bifele ecranului colegului
               "core/gdpr_sterge.py",        # conturile cabinetului se șterg imediat după
-              "core/repo_utilizatori.py"}   # `dezleaga_contul_de_firma`: portalul clientului, numai conturi de client
+              "core/repo_utilizatori.py",   # `dezleaga_contul_de_firma`: portalul clientului, numai conturi de client
+              # [17.5-T] actualizat la AC927 C2 (core/asistent_ai.py::dezaloca): dezalocarea asistentului AI are regula lui — la ultima firmă se
+              # oprește lucrul, bifele fixe și istoricul rămân (regula umană a celor zero firme nu i se aplică)
+              "core/asistent_ai.py"}
     gasite = set()
     for d, _, fs in os.walk(os.path.join(RAD, "core")):
         for f in fs:

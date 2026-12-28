@@ -23,7 +23,7 @@ async function deschide(cheie, nav, laSchimbare) {
     const { panouNotificari } = await import("./setari.js?v=81f6c78b62");
     nav.deschide("Notificări", (c) => panouNotificari(c, { dupaSalvare: laSchimbare }));
   } else if (cheie === "asistenti") {
-    const { randeazaAsistenti } = await import("./asistenti.js?v=c9c1edcd22");
+    const { randeazaAsistenti } = await import("./asistenti.js?v=3da3a08c23");
     nav.deschide("Asistenți", (c) => randeazaAsistenti(c, nav), { nivel: "cabinet" });
   } else if (cheie === "firme") {
     const { randeazaListaFirme } = await import("./firme.js?v=10c68c390b");

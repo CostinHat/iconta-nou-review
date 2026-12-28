@@ -160,9 +160,12 @@ def test_def_320_prima_intrare_cere_telefonul_canalul_si_bifele_grupate_dupa_dre
         # [lotul 13] + `solicitare_client` (566: bifată din oficiu, mesajul clientului cere răspuns) și `sinteza_zilnica` (565: emailul
         # de seară al administratorului, bifat din oficiu); + `raspuns_suport` (648, zona admin: răspunsul la o sesizare din Suport ajunge
         # în clopoțel, bifat din oficiu — `core/notificari.TIPURI`, „implicit”)
+        # [17.5-T] actualizat la AC1031 și AC1034 (core/notificari.py:119–132, «implicit»: True): șeful cabinetului primește din oficiu factura
+        # de abonament, plata ei, datele de facturare, limita documentelor și cererea de acces pentru suport (C509)
         assert set(bifate) == {"termen_declaratie", "declaratie_reluata", "depusa", "control_fiscal", "de_validat", "aprobata",
                                "respinsa", "factura_recurenta_refuzata", "factura_recurenta_avertisment", "solicitare_client",
-                               "sinteza_zilnica", "raspuns_suport"}, bifate
+                               "sinteza_zilnica", "raspuns_suport", "factura_abonament_noua", "date_facturare", "factura_abonament",
+                               "limita_documente", "acces_suport"}, bifate
         assert "Emailurile contului" in pg.inner_text("#not-tipuri") and "pleacă mereu" in pg.inner_text("#not-tipuri")
         assert "Cu trei zile înainte de termenul unei declarații" in pg.inner_text("#not-tipuri")
         pg.screenshot(path=os.path.join(os.environ.get("E2E_CAPTURI", "/tmp"), "320_prima_intrare.png"), full_page=True)
