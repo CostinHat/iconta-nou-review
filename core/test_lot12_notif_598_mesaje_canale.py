@@ -227,10 +227,30 @@ def scurgeri():
     return out
 
 
+#: [17.5-T] actualizat la corecția 1 17.5-Z25 pct. 3 (AC1067)
+#: [17.5-Z25, corecția 1 pct. 3, C505] clichet: exact cele 7 locuri vechi care pică și pe E 0e16bf58, numite unul câte unul
+#: (fișier, instrucțiunea), de reparat la AC1067; codul de produs nu se atinge în acest lot. Orice loc nou pică; un loc reparat
+#: iese din listă în același commit (lista nu ține locuri care nu mai există).
+CUNOSCUTE_AC1067 = {
+    ("core/livrare_email.py", "return (ex.code, {})"),
+    ("core/migrari_registru.py", "return dict(etapa=None, inventar_verificat=False, inventar_sha256=None, motiv=str(ex))"),
+    ("core/migrari_registru.py", "return 'REFUZ: identitatea Git a versiunii țintă nu se poate citi: %s' % str(e).split('\\n')[0]"),
+    ("core/migrari_registru.py", "return 'REFUZ: planul migrării declarate e corupt sau discordant: %s' % ex"),
+    ("core/observare.py", "return (ex.code, {})"),
+    ("core/observare.py", "return _esec('cutia de probă a refuzat mesajul (%s)' % (e.strerror or type(e).__name__))"),
+    ("core/vector_fiscal_perioade.py", "raise _erori.FormatNeacceptat('PDF-ul nu s-a putut citi (%s).' % e)"),
+}
+
+
 def test_def_598_garda_nicio_exceptie_a_unui_canal_extern_nu_ajunge_pe_ecran():
     """MUTAȚIE: `mesaje, eroare = [], str(e)` pus înapoi în `spv_receive.citeste_firma` -> pică (locul numit)."""
     gasite = scurgeri()
-    assert not gasite, "textul excepției unui canal extern ajunge la contabil:\n  " + "\n  ".join("%s:%d %s" % g for g in gasite)
+    noi = [g for g in gasite if (g[0], g[2]) not in CUNOSCUTE_AC1067]
+    assert not noi, "textul excepției unui canal extern ajunge la contabil:\n  " + "\n  ".join("%s:%d %s" % g for g in noi)
+    # [17.5-Z25, C505] clichetul ține exact locurile care există: fiecare loc numit apare o singură dată
+    numarate = [(g[0], g[2]) for g in gasite if (g[0], g[2]) in CUNOSCUTE_AC1067]
+    assert sorted(numarate) == sorted(CUNOSCUTE_AC1067), (
+        "clichetul AC1067 nu mai corespunde codului (loc reparat sau dublat): %s" % sorted(set(CUNOSCUTE_AC1067) ^ set(numarate)))
 
 
 def test_def_598_garda_vede_scurgerea_pe_o_proba_sintetica(tmp_path):

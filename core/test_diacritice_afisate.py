@@ -115,6 +115,12 @@ def flag(s):
     # („afară”) cere diacritica. Excepția e îngustă: fiecare „afara” din șir stă după „din”.
     if "afara" in hit and all(s.lower()[max(0, m.start() - 4):m.start()] == "din " for m in re.finditer(r"\bafara\b", s.lower())):
         hit.discard("afara")
+    # [17.5-T] actualizat la corecția 1 17.5-Z25 pct. 1 (core/d100.py:500)
+    # [17.5-Z25, corecția 1 pct. 1, C505] forma articulată „cheltuiala” („contul 691 — cheltuiala cu impozitul”) se scrie FĂRĂ ă;
+    # numai forma nearticulată („o cheltuială”, „de cheltuială”, „ca cheltuială”) cere diacritica. Excepția e îngustă: niciun
+    # „cheltuiala” din șir nu stă după un determinant al formei nearticulate.
+    if "cheltuiala" in hit and not re.search(r"\b(o|nicio|vreo|orice|oricare|fiecare|alta|ca|de|drept)\s+cheltuiala\b", s.lower()):
+        hit.discard("cheltuiala")
     return sorted(hit) if hit else None
 
 

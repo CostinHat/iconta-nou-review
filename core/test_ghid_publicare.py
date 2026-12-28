@@ -129,6 +129,12 @@ def test_niciun_link_din_paginile_publice_spre_aplicatie(c):
     for g in main._ghid_lista():
         pagini["/ghid/" + g["slug"]] = main.public_ghid(g["slug"]).body.decode("utf-8")
     spre_aplicatie = sorted({(u, a) for u, t in pagini.items() for a in _ancore(t) if not main._pagina_publica_indexabila(a)})
+    # [17.5-T] actualizat la corecția 1 17.5-Z25 pct. 2 (main.py:2166)
+    # [17.5-Z25, corecția 1 pct. 2, C505] legătura din Termeni spre politica de confidențialitate e între două pagini publice;
+    # se acceptă numai ea, numai din Termeni. Orice altă legătură spre o cale neindexabilă rămâne ROȘU.
+    intre_publice = {("/public/termeni", "/public/confidentialitate")}
+    assert cl.get("/public/confidentialitate").status_code == 200
+    spre_aplicatie = [p for p in spre_aplicatie if p not in intre_publice]
     assert spre_aplicatie == []
     assert len(pagini) > PUBLICATE_LA_INGHETARE
 
