@@ -1,0 +1,32 @@
+{
+ "asertiuni": [
+  {
+   "id": "a.0",
+   "pas": "termeni_firma",
+   "operator": "text_vizibil",
+   "valoare": "Firmă administrată",
+   "cheie": "dom:body|text"
+  },
+  {
+   "id": "a.1",
+   "pas": "termeni_firma",
+   "operator": "text_vizibil",
+   "valoare": "organizație fără scop patrimonial",
+   "cheie": "dom:body|text"
+  },
+  {
+   "id": "b.1",
+   "pas": "termeni_dpa",
+   "operator": "text_vizibil",
+   "valoare": "în aplicație",
+   "cheie": "dom:body|text"
+  },
+  {
+   "id": "c.1",
+   "pas": "termeni_plata",
+   "operator": "text_vizibil",
+   "valoare": "920",
+   "cheie": "dom:body|text"
+  }
+ ]
+}
