@@ -757,8 +757,12 @@ async def _garda_dpa(request: Request, call_next):
     if auth and auth.startswith("Bearer "):
         from core import dpa as _dpa
         if not _dpa.cale_libera(request.url.path):
+            # numai semnătura (fără citiri în bază): validarea întreagă a sesiunii o face dependența rutei; aici contează rolul și contul
             try:
-                ctx = auth_api.context_din_token(auth[7:])
+                from core import nucleu as _nucleu
+                _v = _nucleu.verifica_token(auth[7:], auth_api.cfg_secret("JWT_SECRET"))
+                _p = _v.get("payload") or {}
+                ctx = {"ok": bool(_v.get("ok")), "uid": _p.get("uid"), "rol": _p.get("rol"), "firm": _p.get("firm"), "preview": bool(_p.get("preview"))}
             except Exception:
                 ctx = None
             if ctx and ctx.get("ok") and ctx.get("rol") not in ("superadmin", "client") and not ctx.get("preview"):
