@@ -762,7 +762,8 @@ async def _garda_dpa(request: Request, call_next):
                 from core import nucleu as _nucleu
                 _v = _nucleu.verifica_token(auth[7:], auth_api.cfg_secret("JWT_SECRET"))
                 _p = _v.get("payload") or {}
-                ctx = {"ok": bool(_v.get("ok")), "uid": _p.get("uid"), "rol": _p.get("rol"), "firm": _p.get("firm"), "preview": bool(_p.get("preview"))}
+                ctx = {"ok": bool(_v.get("ok")), "uid": _p.get("uid"), "rol": _p.get("rol"), "firm": _p.get("firm"), "preview": bool(_p.get("preview")),
+                       "iat": _p.get("iat")}
             except Exception:
                 ctx = None
             if ctx and ctx.get("ok") and ctx.get("rol") not in ("superadmin", "client") and not ctx.get("preview"):

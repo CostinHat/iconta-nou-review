@@ -244,3 +244,35 @@ def test_garda_serverului_e_in_aplicatie_si_inaintea_rutelor():
     assert "_garda_dpa" in mw
     src = open(os.path.join(RAD, "main.py"), encoding="utf-8").read()
     assert '"cod": "DPA_NEACCEPTAT"' in src and "status_code=403" in src
+
+
+def test_garda_tine_minte_numai_sesiunile_libere(monkeypatch):
+    from core import uc_dpa as U
+    raspunsuri = iter([D.MESAJ_SEF, None, "nu trebuie citit a treia oară"])
+    citiri = []
+
+    def refuz_pentru(cur, ctx):
+        citiri.append(ctx["iat"])
+        return next(raspunsuri)
+
+    class _Conn:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def cursor(self, **k):
+            return self
+
+        def rollback(self):
+            pass
+    monkeypatch.setattr(U.D, "refuz_pentru", refuz_pentru)
+    monkeypatch.setattr(U.db, "get_conn", lambda: _Conn())
+    monkeypatch.setattr(U, "_LIBERE", {})
+    ctx = {"uid": 7, "rol": "admin_firma", "iat": 100}
+    assert U.refuz(ctx) == D.MESAJ_SEF          # refuzul nu se ține minte
+    assert U.refuz(ctx) is None                  # după acceptare: liber
+    assert U.refuz(ctx) is None and citiri == [100, 100]   # a treia cerere nu mai citește baza
+    assert U.refuz(dict(ctx, iat=101)) == "nu trebuie citit a treia oară"   # altă sesiune: citită din nou
+
