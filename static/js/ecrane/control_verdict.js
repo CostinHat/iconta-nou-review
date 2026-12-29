@@ -7,7 +7,7 @@
 // VERDICT_PARITATE (verificator) impune paritatea prin inventarul declarat VC_RANDATE de mai jos.
 import { VERDICT_POZITIV } from "./verdict.js?v=fb322c8d48";  // [P13c] punctul unic de verdict
 import { api, semnAjutor, semnAjutorGrup, ultimaCerere, pastreazaCampulActiv, cate, esc, dataRo, confirmaCaseta, arataMesaj, bani, focusFaraSalt, refuzPeRand, atributeInactiv, minusReal, baniSemn, motivLangaControl, numarCuSerie } from "../api.js?v=4380f82fc7";
-import { semnalHtml, rezumatHtml, tabelDSHtml, legaSemnale } from "../ds_piese.js?v=81d876d05d";   // [15.1-E3] semnale pe rând, card-rezumat, tabel DS
+import { semnalHtml, rezumatHtml, tabelDSHtml, legaSemnale } from "../ds_piese.js?v=1e8710c64e";   // [15.1-E3] semnale pe rând, card-rezumat, tabel DS
 import { cuLegareaNir, interogareLegare } from "./nir_legare.js?v=200eda21e4";
 import { ECRANE as ECRANE_DESTINATIE } from "./ecran_destinatie.js?v=b3d45000bd";   // [D2, 14.3] butonul „de lămurit” spre Date firmă
 // [17.5-F8 pct. 12 a, AC221] textele gata formatate de server (constatări, cauze, remedii): suma negativă cu minusul tipografic, apoi scăpate pentru HTML

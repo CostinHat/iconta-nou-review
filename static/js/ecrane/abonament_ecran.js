@@ -1,7 +1,7 @@
 // abonament_ecran.js — [17.5-Z25, AC1031] Setări cont › Abonament, numai pentru șeful de cabinet: ce urmează să plătească, datele de facturare,
 // contul pentru plată și facturile lui. Sumele vin de la server, din aceleași funcții ca factura.
 import { api, esc, bani, dataRo, cate, arataMesaj, arataRefuzul, descarca, refuzPeRand, numarCuSerie } from "../api.js?v=4380f82fc7";
-import { tabelDS } from "../ds_piese.js?v=81d876d05d";
+import { tabelDS } from "../ds_piese.js?v=1e8710c64e";
 
 export const lunaText = (iso) => dataRo(iso, "luna_an");
 

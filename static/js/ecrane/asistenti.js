@@ -1,7 +1,7 @@
 // asistenti.js — managementul actorilor de cabinet (cardul Asistenți).
 // Trei niveluri: listă actori -> editare actor (permisiuni + firme atribuite) -> Vizualizează.
 // Doar admin_firma. Stil aliniat la validat.js / control.js (api.js + nav.deschide).
-import { tabelDSHtml, meniuActiuni } from "../ds_piese.js?v=81d876d05d";   /* [17.5-Z6, AC927] secțiunea «Asistent AI» */
+import { tabelDSHtml, meniuActiuni } from "../ds_piese.js?v=1e8710c64e";   /* [17.5-Z6, AC927] secțiunea «Asistent AI» */
 import { api, focusFaraSalt, semnAjutor, ultimaCerere, pastreazaCampulActiv, arataMesaj, confirmaCaseta, esc, eroareCamp, curataEroriCamp, dataIso, cate, atributeInactiv, activ, inactiv, bani } from "../api.js?v=4380f82fc7";  /* audit_cab_lot2_v1 */
 /* [patch11_semafor_explicit] */
 function _semaforEticheta(culoare) {

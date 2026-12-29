@@ -4,7 +4,7 @@
 // Regula 4: control/comparatii doar la cabinet, niciodata la asistent.
 import { api, semnAjutor, esc, cate } from "../api.js?v=4380f82fc7";
 import { randeazaAsistenti } from "./asistenti.js?v=1ae935c607";
-import { tabelDSHtml } from "../ds_piese.js?v=81d876d05d";
+import { tabelDSHtml } from "../ds_piese.js?v=1e8710c64e";
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */
 
 function celulaCifra(valoare, eticheta, accent) {

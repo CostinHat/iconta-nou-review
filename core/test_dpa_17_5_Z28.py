@@ -209,8 +209,9 @@ def test_jurnalul_expira_numai_peste_12_luni_si_numai_din_job(c):
 
 
 def test_singura_creare_de_cabinet_din_aplicatie_cere_acordul():
-    """Garda limitei declarate în core/dpa.py: în codul aplicației (în afara testelor și a migrărilor) un cabinet se creează numai la
-    înregistrare, cu `dpa_cerut = 'nou'`."""
+    """Garda limitei declarate în core/dpa.py: în codul aplicației (în afara testelor și a migrărilor) un cabinet se creează numai prin
+    `auth_api.inregistreaza_cabinet`, iar fiecare apel al lui din aplicație (înregistrarea prin invitație și confirmarea înregistrării libere)
+    cere acordul (`dpa_cerut="nou"`); NULL rămâne numai cabinetelor create direct de teste."""
     gasite = []
     for f in sorted(os.listdir(os.path.join(RAD, "core"))) + ["../main.py"]:
         if not f.endswith(".py") or os.path.basename(f).startswith(("test_", "migrare_")):
@@ -219,7 +220,14 @@ def test_singura_creare_de_cabinet_din_aplicatie_cere_acordul():
         for m in re.finditer(r"INSERT INTO (?:public\.)?accounting_firms\s*\(([^)]*)\)", txt):
             gasite.append((os.path.basename(f), m.group(1).replace(" ", "")))
     assert gasite == [("auth_api.py", "nume,dpa_cerut")], gasite
-    assert "VALUES (%s, 'nou') RETURNING id" in open(os.path.join(RAD, "core", "auth_api.py"), encoding="utf-8").read()
+    apeluri = []
+    for f in sorted(os.listdir(os.path.join(RAD, "core"))) + ["../main.py"]:
+        if not f.endswith(".py") or os.path.basename(f).startswith("test_"):
+            continue
+        txt = open(os.path.join(RAD, "core", f), encoding="utf-8").read()
+        apeluri += [(os.path.basename(f), "dpa_cerut=\"nou\"" in txt[m.start():m.start() + 400])
+                    for m in re.finditer(r"auth_api\.inregistreaza_cabinet\(", txt)]
+    assert apeluri == [("uc_auth.py", True), ("uc_auth.py", True)], apeluri
 
 
 def test_garda_serverului_e_in_aplicatie_si_inaintea_rutelor():

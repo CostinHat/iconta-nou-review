@@ -6,7 +6,7 @@
 // Categoria entității (pct. 563 alin. (1), pct. 564) schimbă numai încadrarea afișată; nu se salvează.
 
 import { api, esc, bani, baniRotund, cantitate, dataRo, arataMesaj, descarca, ALEGE } from "../api.js?v=4380f82fc7";
-import { tabelDSHtml } from "../ds_piese.js?v=81d876d05d";
+import { tabelDSHtml } from "../ds_piese.js?v=1e8710c64e";
 
 const intreg = (v) => (v == null ? "necunoscut" : cantitate(v));
 const lei = (v) => (v == null ? "necunoscut" : bani(v));

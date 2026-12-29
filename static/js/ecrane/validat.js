@@ -31,7 +31,7 @@
 import { api, semnAjutor, cate, dataRo, esc, eroareCamp, arataMesaj, bani, confirmaCaseta, focusFaraSalt, refuzPeRand, ultimaCerere } from "../api.js?v=4380f82fc7";
 import { htmlTabelNote, legaTabelNote, htmlCautare, normalizeaza, locInDetaliu } from "./tabel_note.js?v=db5873ec3a";  // [lotul 12, 622] tabelul comun de note
 import { randA as randConstatare } from "./control_verdict.js?v=99bb618f90";
-import { legaSemnale, meniuActiuni, paginareDS } from "../ds_piese.js?v=81d876d05d";   // [15.1-E3] pliarea semnalelor constatărilor
+import { legaSemnale, meniuActiuni, paginareDS } from "../ds_piese.js?v=1e8710c64e";   // [15.1-E3] pliarea semnalelor constatărilor
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { deschideFirma, ecranJurnal, textSoldPreluat } from "./firme.js?v=eba8f4993d";
 import { permis } from "../drepturi.js?v=34d0fb0afd";

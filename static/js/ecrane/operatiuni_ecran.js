@@ -3,7 +3,7 @@
 import { api, ultimaCerere, activ, inactiv, dataRo, cate, cantitate, cursValutar, esc, bani, arataMesaj, semnAjutor, descarca, dataIso, stareNota, pasNota, eroareCamp, curataEroriCamp, dupaGenerare, noteGenerate, alegereButoane } from "../api.js?v=4380f82fc7";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 import { cerereSincrona } from "./rip_ecran.js?v=4bbc70eb83";   // [17.5-Z4, AC429] lista facturilor de cost, citită la deschiderea formularului
-import { formularGrupat, actualizeazaGrupe, cardRezumat, latimeCamp, listaCuCautare } from "../ds_piese.js?v=81d876d05d";   // [15.1] piesele formularului grupat
+import { formularGrupat, actualizeazaGrupe, cardRezumat, latimeCamp, listaCuCautare } from "../ds_piese.js?v=1e8710c64e";   // [15.1] piesele formularului grupat
 import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748";   // [15.1, 725] F5 readuce fereastra
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";   // [15.1, 721] ciorna formularului, pe server
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */

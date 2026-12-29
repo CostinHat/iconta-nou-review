@@ -390,7 +390,7 @@ def actualizeaza_cabinet(conn, firm_id, nume=None, cui=None):
 CUI_CABINET_EXISTA = "CUI-ul %s e deja înregistrat pe iConta.eu pentru alt cabinet. Verifică cifrele."
 
 
-def inregistreaza_cabinet(conn, email, parola, nume_cabinet, nume=None, prenume=None, parola_hash=None):
+def inregistreaza_cabinet(conn, email, parola, nume_cabinet, nume=None, prenume=None, parola_hash=None, dpa_cerut=None):
     """
     Creează un cabinet nou (accounting_firms) + user admin_firma (scrypt).
     `parola_hash`: [15.10.2026, lotul 4] hash-ul gata făcut (scrypt) — la confirmarea înregistrării libere parola NU se mai știe în
@@ -411,9 +411,10 @@ def inregistreaza_cabinet(conn, email, parola, nume_cabinet, nume=None, prenume=
         try:
             with _chei.refuza_dublura(cur, ("users_email_key",), lambda c, e: _chei.CheieDublata(exista["mesaj"], valoare=email,
                                                                                              camp="email")):
-                # [17.5-Z28, P8, AC1057] cabinetul nou nu lucrează cu datele firmelor înainte de acceptarea acordului de prelucrare
-                cur.execute("INSERT INTO public.accounting_firms (nume, dpa_cerut) VALUES (%s, 'nou') RETURNING id",
-                            (nume_cabinet,))
+                # [17.5-Z28, P8, AC1057] cabinetul înscris pe drumul aplicației (`uc_auth`, cu `dpa_cerut="nou"`) nu lucrează cu datele firmelor
+                # înainte de acceptarea acordului de prelucrare
+                cur.execute("INSERT INTO public.accounting_firms (nume, dpa_cerut) VALUES (%s, %s) RETURNING id",
+                            (nume_cabinet, dpa_cerut))
                 firm_id = cur.fetchone()["id"]
                 cur.execute(
                     # [B3 06.08.2026] proprietarul cabinetului (radacina) primeste drepturile operationale la

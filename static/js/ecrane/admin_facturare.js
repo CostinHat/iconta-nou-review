@@ -1,7 +1,7 @@
 // admin_facturare.js — [17.5-Z25, AC1031, AC1048] Admin › Facturare: facturile de abonament ale cabinetelor și plățile de lămurit. Lista ocupă toată
 // lățimea; un rând se deschide în fereastra lui, cu toate acțiunile (DS cap.2a). Nimic nu se emite fără «Emite».
 import { api, ALEGE, atributeInactiv, esc, bani, dataRo, cate, arataMesaj, arataRefuzul, confirmaCaseta, descarca, refuzPeRand, numarCuSerie, dataIso } from "../api.js?v=4380f82fc7";
-import { tabelDS } from "../ds_piese.js?v=81d876d05d";
+import { tabelDS } from "../ds_piese.js?v=1e8710c64e";
 import { lunaText, randuriFactura } from "./abonament_ecran.js?v=20962cf1b0";
 
 const FILE = [["emis", "De emis", (f) => !f.emisa], ["emise", "Emise", (f) => f.emisa], ["restante", "Restanțe", (f) => f.stare === "Restantă"], ["plati", "Plăți de lămurit", null]];

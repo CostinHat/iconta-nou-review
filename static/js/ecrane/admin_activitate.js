@@ -1,7 +1,7 @@
 // admin_activitate.js — Admin iConta: activitate + business cabinete (doar superadmin).
 // Sumar + lista cu firme/utilizatori/recomandari/actiuni, suspenda/reactiveaza, „Fișa” -> fereastra cabinetului.
 import { api, atributeInactiv, semnAjutor, dataRo, confirmaCaseta, esc, cate, arataMesaj, arataRefuzul, bani, cantitate, descarca } from "../api.js?v=4380f82fc7";  /* audit_cab_lot2_v1 + esc_nc27 */
-import { tabelDS } from "../ds_piese.js?v=81d876d05d";
+import { tabelDS } from "../ds_piese.js?v=1e8710c64e";
 import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=41b3d89f95";
 import { ecranGratuitate } from "./admin_facturare.js?v=c42af7246d";
 

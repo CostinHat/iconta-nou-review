@@ -733,9 +733,11 @@ export function carduriDSAplica(corp) {
     // [17.5-Z28, P15.7] „▾ detalii” aduce ceva numai când linia vizibilă e tăiată: textul care încape întreg pe linie nu se mai repetă dedesubt
     const plieAuto = el.querySelector(":scope > .ds-rezumat-plie-auto");
     if (plieAuto && el.__detalii) {
-      plieAuto.hidden = true;   // măsurat fără buton: lățimea lui nu are voie să taie textul
-      const taiat = sp.scrollWidth > sp.clientWidth + 1;
-      plieAuto.hidden = !taiat && el.__detalii.hidden;
+      // măsurat fără să atingă butonul (o schimbare la fiecare sincronizare ar porni din nou sincronizarea): lățimea textului cu tot locul
+      // butonului, iar atributul se scrie numai când starea se schimbă
+      const loc = sp.clientWidth + (plieAuto.hidden ? 0 : plieAuto.getBoundingClientRect().width + (parseFloat(getComputedStyle(el).columnGap) || 0));
+      const ascuns = !(sp.scrollWidth > loc + 1) && el.__detalii.hidden;
+      if (plieAuto.hidden !== ascuns) plieAuto.hidden = ascuns;
     }
     if (ton !== "eroare") vazute.push({ el, ton, expl: el.matches(".msg-info, .msg-ok, .msg-avert, .msg-avertisment, .msg-eroare") ? 0 : 1 });
   }

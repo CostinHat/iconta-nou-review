@@ -1,7 +1,7 @@
 // suport_ecran.js — [17.5-Z25, AC1034 pct.6] Setări cont › Acces suport: șeful de cabinet acceptă, refuză sau oprește vederea de suport a
 // administratorului iConta.eu. Vederea e numai în citire și ține 24 de ore de la acord.
 import { api, esc, cate, dataRo, arataMesaj, confirmaCaseta } from "../api.js?v=4380f82fc7";
-import { tabelDS } from "../ds_piese.js?v=81d876d05d";
+import { tabelDS } from "../ds_piese.js?v=1e8710c64e";
 
 export async function ecranSuport(corp, nav, mesajOk) {
   corp.innerHTML = `<p class="ecran-nota">Se încarcă...</p>`;

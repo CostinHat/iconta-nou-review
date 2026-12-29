@@ -2,7 +2,7 @@
 // Grupate pe data-termen; click pe o declaratie -> firmele; click pe o firma -> fisa firmei.
 
 import { api, semnAjutor, semnAjutorGrup, cate, dupaNumar, dataRo, esc } from "../api.js?v=4380f82fc7";
-import { tabelDS } from "../ds_piese.js?v=81d876d05d";   // [15.1-E3] lista scadențelor pe tabelul DS
+import { tabelDS } from "../ds_piese.js?v=1e8710c64e";   // [15.1-E3] lista scadențelor pe tabelul DS
 import { deschideFirma } from "./firme.js?v=eba8f4993d";
 import { randeazaDeclaratii } from "./declaratii.js?v=13d3918753";   // [17.5-M, AC014] „Deschide declarația” din Detaliu termen; declaratii.js nu importă termene.js (fără ciclu)   // [P2] refolosim fisa firmei (firme.js:146), nu ruta noua; ?v=7 aliniat cu cabinet/asistent ca sa nu apara o a doua instanta a modulului
 

@@ -270,23 +270,23 @@ def test_p15_10_d100_veniturile_vechi_butonul_inactiv_pe_campurile_goale(browser
         assert st and not st["inactiv"], st
 
 
-def test_p15_11_motivul_blocajului_se_vede_langa_de_depus(browser):
-    """D406 pe 10/2026 la F1 (17 facturi fără notă validată): «Pune în „De depus”» e inactiv, iar caseta motivului stă sub marginea ecranului la
-    1366×768; motivul (prima propoziție) se vede în bara de jos, lângă buton."""
+# ---------------------------------------------------------------- P18 (AC1043, AC1060, AC1031) pe ecran
+def test_p18_ac1060_dividendul_neplatit_nu_cere_contul_bancar(browser):
     with sesiune_izolata(browser, "dovada.71507@sesiuneab.test", 1366, 768) as c, c.new_page() as pg:
-        pg.set_default_timeout(30000)
-        firm(pg, F1, "declaratii")
-        window(pg).locator("#dec-tip").wait_for(state="attached", timeout=30000)
-        alege_tipul(pg, "d406", zona=TOP + " ")
-        alege_perioada(pg, 2026, 10, zona=TOP + " ")
-        window(pg).locator("#dec-continua").click()
-        pg.wait_for_function("() => [...document.querySelectorAll('.fereastra')].pop().innerText.includes('Pasul 2 din 3')", timeout=120000)
-        b = window(pg).locator("#dec-trimite")
-        expect(b).to_be_disabled()
-        caseta = window(pg).locator("#dec-blocaj")
-        prima = caseta.inner_text().strip().split(". ")[0]
-        motiv = window(pg).locator("#fj-motiv-text")
-        expect(motiv).to_be_visible()
-        r = motiv.bounding_box()
-        assert r and r["y"] + r["height"] <= 768, r
-        assert motiv.inner_text().startswith(prima[:40]), (motiv.inner_text(), prima)
+        pg.set_default_timeout(25000)
+        firm(pg, F1)
+        intrare = next(o for o in operatiuni() if o["cheie"] == "asociati")
+        alege_din_cautare(pg, intrare, intrare["titlu"])
+        w = window(pg)
+        alege = "(v) => { const s = document.querySelector('.fereastra-overlay:not(.fundal) #op-cu_plata'); s.value = v; s.dispatchEvent(new Event('change', {bubbles: true})); }"
+        w.locator("#op-operatie").select_option("dividend")
+        pg.evaluate(alege, "false")                                    # «Dividendul se plătește acum: Nu» (alegere din butoane)
+        pg.wait_for_timeout(800)
+        st = pg.evaluate(_INACTIV)
+        assert st and "Cont bancar" not in st["motiv"], st
+        cont = w.locator("#op-cont-bancar")
+        assert cont.count() == 0 or not cont.is_visible()
+        pg.evaluate(alege, "true")
+        pg.wait_for_timeout(800)
+        assert w.locator("#op-cont-bancar").is_visible()            # plata prin bancă: contul se cere din nou
+

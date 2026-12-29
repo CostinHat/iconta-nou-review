@@ -3,7 +3,7 @@
 // combină; lista vine pe pagini („Arată mai multe”), iar PDF-ul descarcă aceeași selecție. Operatorul apare prin codul permanent
 // (OP-000001), cu numele valabil la data evenimentului; „sistem” pentru lucrările programate.
 import { api, esc, dataRo, descarca, arataMesaj, cate } from "../api.js?v=4380f82fc7";
-import { tabelDS } from "../ds_piese.js?v=81d876d05d";
+import { tabelDS } from "../ds_piese.js?v=1e8710c64e";
 
 const autor = (r) => r.autor === "sistem" ? "sistem"
   : (r.autor === "asistent_ai" ? "asistent AI, în numele " : "") + (r.operator || "—") + (r.nume_operator ? ` (${r.nume_operator})` : "");

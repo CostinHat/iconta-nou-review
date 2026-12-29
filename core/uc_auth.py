@@ -204,7 +204,7 @@ def _register_cu_invitatie(date, _versiune_termeni):
             _verifica_invitatia(cur)   # din nou, în tranzacția contului: invitația poate fi folosită între timp
         r = auth_api.inregistreaza_cabinet(
             conn, date.email, date.parola, date.nume_cabinet,
-            nume=date.nume, prenume=date.prenume)
+            nume=date.nume, prenume=date.prenume, dpa_cerut="nou")   # [17.5-Z28, P8] acordul de prelucrare, la prima intrare
         if not r["ok"]:
             conn.rollback()
             raise _erori.CerereGresita(r["mesaj"])
@@ -345,7 +345,7 @@ def confirma_inregistrarea(token, ip=None):
                 conn.rollback()
                 raise _erori.Conflict("Există deja un cont cu emailul %s. Intră în cont." % c["email"])
         r = auth_api.inregistreaza_cabinet(conn, c["email"], None, c["nume_cabinet"], nume=c["nume"], prenume=c["prenume"],
-                                           parola_hash=c["parola_hash"])
+                                           parola_hash=c["parola_hash"], dpa_cerut="nou")   # [17.5-Z28, P8] acordul, la prima intrare
         if not r["ok"]:
             conn.rollback()
             raise _erori.CerereGresita(r["mesaj"])

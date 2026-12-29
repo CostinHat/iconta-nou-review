@@ -16,7 +16,7 @@
 // inactiv, cu motivul „Completează: …” în bară. Ecranul spune doar ce e obligatoriu; el nu-și mai ține butonul activ / inactiv.
 
 import { focusFaraSalt, alegereButoane, alegereComutator, alegereText, esteAlege, inactiv, activ, MAX_BUTOANE, cate } from "./api.js?v=4380f82fc7";
-import { inDetaliiInchise, listaCuCautare, tabeleDSAplica, carduriDSAplica, listeDSAplica, coloaneDateSumeAplica, tiparesteTabel, LISTE_ASTEA } from "./ds_piese.js?v=81d876d05d";
+import { inDetaliiInchise, listaCuCautare, tabeleDSAplica, carduriDSAplica, listeDSAplica, coloaneDateSumeAplica, tiparesteTabel, LISTE_ASTEA } from "./ds_piese.js?v=1e8710c64e";
 
 const _normalizeaza = (t) => String(t || "").replace(/\*/g, "").replace(/\s+/g, " ").trim();
 // [AC1016] ce stă într-un `<details>` închis nu se vede: se află din structură. Browserul ține conținutul lui cu dispunerea blocată, deci
@@ -460,11 +460,7 @@ export function baraDeJos(fer, corp, { renunta }) {
       const legat = (principal.getAttribute("aria-describedby") || "").split(/\s+/).filter((id) => id && id !== "fj-motiv-text")
         .map((id) => document.getElementById(id)).find((e) => e && (e.textContent || "").trim());
       const dinLegat = legat ? ((legat.textContent || "").replace(/\s+/g, " ").trim().match(/^.{1,220}?[.!?](?=\s|$)/) || [(legat.textContent || "").replace(/\s+/g, " ").trim().slice(0, 220)])[0] : "";
-      // [17.5-Z28, P15.11] caseta legată (motivul blocajului) ține locul textului din bară numai cât se vede în fereastră: sub marginea ecranului
-      // (D406 cu multe avertismente), prima ei propoziție stă lângă buton
-      const _inVedere = (e) => { const r = e.getBoundingClientRect(); const f = corp.getBoundingClientRect();
-        return r.height > 0 && r.top >= Math.max(0, f.top) - 1 && r.bottom <= Math.min(innerHeight, f.bottom) + 1; };
-      text = legat && ["dec-blocaj", "dec-sp-motiv", "dec-sp-rezultat", "bl-actiuni-motiv", "val-selectie-motiv", "rap-motiv"].includes(legat.id) && legat.getClientRects().length && _inVedere(legat) ? "" : dinEcran && !scrisDeja ? dinEcran : dinLegat || "Completează datele cerute în fereastră, ca să poți continua.";
+      text = legat && ["dec-blocaj", "dec-sp-motiv", "dec-sp-rezultat", "bl-actiuni-motiv", "val-selectie-motiv", "rap-motiv"].includes(legat.id) && legat.getClientRects().length ? "" : dinEcran && !scrisDeja ? dinEcran : dinLegat || "Completează datele cerute în fereastră, ca să poți continua.";
     }
     let sp = motiv.querySelector(".fj-text");
     if (text) {
