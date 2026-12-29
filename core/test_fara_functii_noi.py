@@ -23,6 +23,9 @@ parametru nou, un ecran nou peste API-ul vechi) nu se vede mecanic — rămâne 
 
 CRITERIILE PILOTULUI stau ca date în `PILOT_CRITERII.md` (cele 11 domenii, fiecare cu starea lui); garda de aici le păzește forma.
 """
+# [17.5-T] actualizat la AC921 (scripts/poarta_nucleu.txt: modulul intră în nucleul porții, 17.5-U758 P3; scos din scripts/poarta_sare.txt);
+# testele de mai jos sunt neschimbate. Comentariul pune fișierul în diff-ul lotului: clasificatorul porții (scripts/poarta_clasifica.py)
+# trece altfel testele unui modul nou intrat în nucleu drept «test nou în afara diff-ului lotului» (C518).
 import ast
 import csv
 import hashlib
