@@ -25973,3 +25973,12 @@ Se transcriu în DECIZII.md de 17.5-Z25, în același commit cu codul.
 - Coada omului: lucrarea lăsată omului se închide singură când omul pregătește documentul pe drumul obișnuit (jobul); rutele ei rămân API intern până la integrarea în De validat.
 - Jobul AI e declarat supravegheat (`cron.DE_PROGRAMAT`), nu în `RITMURI`: deadman-ul ar suna pentru un job neprogramat; la programare (după publicare) intrarea trece în RITMURI.
 - Pe copia de test, migrarea 17.5-Z5 (schema prezentă, rândul de registru lipsă) a fost marcată, ca ordinea `DUPA` să permită rularea oficială; pe producție rândul există din publicarea Z5.
+
+## 29.12.2026 — 17.5-U758 (unelte, P1–P12): deciziile de implementare pe varianta cea mai sigură
+- Mutarea `asistent_ai_job` în cron.RITMURI (comanda pct. 1) nu intră în C: core/cron.py e refuzat de lista permisă a lotului de unelte (scripts/publica_lot.py::unelte_refuzuri), iar includerea lui ar fi oprit publicarea întregului lot; patch-ul e pregătit și probat în copie (C512).
+- Reparațiile de produs găsite (C513 core/intrastat.py, C514 core/common.py, C515 core/expirare_cote.py) nu se fac în lotul de unelte (core/ nenumit în praguri): testele care le cer stau în poartă ca xfail strict, cu numărul deficienței (se înroșesc singure când reparația ajunge, ca să fie scoase din xfail).
+- ID-urile pașilor contractului: docs/dovezi/17_5_U758/pasi_contract.txt, nu pasi.txt (care la un lot de unelte face proba de contract să ceară oracolul: C517).
+- Testul C436 e un test de browser în core (frontend_test/ e în afara listei permise a lotului de unelte): modulul real operatiuni_ecran.js servit static, răspunsurile reținute și eliberate în ordinea testului.
+- Probele cu bază din afara porții (exteriorul nucleului, P8, P9, P2-browser) au rulat pe un Postgres privat (port 55432, aceeași arhivă cu SHA-ul fixat, restaurată înaintea fiecărei rulări), nu pe iconta_test; prima rulare a exteriorului pe E a fost invalidă (rolul `iconta_user` lipsea din clusterul privat: 100 de erori de rol și tăieri la 10 min de tranzacție abandonată) și s-a reluat după crearea rolului (NOLOGIN).
+- Probele e2e țintite (F12 h.15, S8 b.8, modulele P2) au rulat numai prin scripts/diagnostic_plasa.py (o invocare = o restaurare), cu manifeste proprii în ~/dovezi_17_5_U758/P2/manifeste/.
+- P12: refolosirea rămâne oprită (ACTIV = False, nechemată de poartă); baza oficială a lotului e cea nativă.
