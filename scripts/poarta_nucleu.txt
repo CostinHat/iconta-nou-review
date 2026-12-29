@@ -238,3 +238,6 @@ core/test_tva_incasare.py
 core/test_tva_incasare_291_5.py
 core/test_vector_platitor_tva_oblig.py
 core/test_verificator_design_17_5_Z.py
+# [17.5-U758, P3 / AC921] garda «nicio funcție nouă până la pilot» (rută, ID, trecere în LIVE neînscrise) și contractul lotului U758
+core/test_fara_functii_noi.py
+core/test_contract_17_5_U758.py

@@ -1,0 +1,6009 @@
+{
+ "obligatii": {
+  "core/test_317_320_alerta_notificari.py::test_317_emailul_de_alerta_are_diacritice": {
+   "cale": "core/test_317_320_alerta_notificari.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "74233da9f7e5256e",
+     "b8da0c69ab507079"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 10,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_317_emailul_de_alerta_are_diacritice",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_325_deschideri.py::test_325_ferestrele_deschise_de_aplicatie_sunt_cele_aprobate": {
+   "cale": "core/test_325_deschideri.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0ec12c3d994e9573"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_325_ferestrele_deschise_de_aplicatie_sunt_cele_aprobate",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_394_migrare_cum_se_face.py::test_pasii_raman_in_aceeasi_ordine_si_nu_se_pliaza": {
+   "cale": "core/test_394_migrare_cum_se_face.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "05d2a949c065a17d",
+     "6ef5198b28f466e3",
+     "92ce3535907d8c72"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_pasii_raman_in_aceeasi_ordine_si_nu_se_pliaza",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_afirmatii_tipate.py::test_campul_mort_explicatie_nu_reapare": {
+   "cale": "core/test_afirmatii_tipate.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "b10421025664452e",
+     "f37177f9558cd3b4"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_campul_mort_explicatie_nu_reapare",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_afirmatii_tipate.py::test_excluderea_nomenclatoarelor_ramane_tintita": {
+   "cale": "core/test_afirmatii_tipate.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "88257c58888bed50"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_excluderea_nomenclatoarelor_ramane_tintita",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_afirmatii_tipate.py::test_niciun_fisier_nou": {
+   "cale": "core/test_afirmatii_tipate.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8381ca24dcabc07b"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_niciun_fisier_nou",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_afirmatii_tipate.py::test_niciun_fisier_nu_creste": {
+   "cale": "core/test_afirmatii_tipate.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_niciun_fisier_nu_creste",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_agenda.py::test_bifele_nu_stau_pe_o_baza_schimbata": {
+   "cale": "core/test_agenda.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "56423a4e47fb0cc7"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_bifele_nu_stau_pe_o_baza_schimbata",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_agenda.py::test_verificarile_A_nu_sunt_in_urma_codului": {
+   "cale": "core/test_agenda.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "5ad08ea5c14148d0",
+     "d3c66ba812c2088d"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_verificarile_A_nu_sunt_in_urma_codului",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_ancore_in_cod.py::test_nicio_ancora_absenta": {
+   "cale": "core/test_ancore_in_cod.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_nicio_ancora_absenta",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_ancore_in_cod.py::test_nicio_ancora_nu_traieste_doar_in_proza": {
+   "cale": "core/test_ancore_in_cod.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_nicio_ancora_nu_traieste_doar_in_proza",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_ansamblu.py::test_numai_pe_pagina_cabinetului_e_adevarat": {
+   "cale": "core/test_ansamblu.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "672782d62d6851dc",
+     "9645cfa01866222d",
+     "ce047f1bfd3f0962"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_numai_pe_pagina_cabinetului_e_adevarat",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_aritmetica_in_prezentare.py::test_nicio_formula_noua_pe_nume_neutre": {
+   "cale": "core/test_aritmetica_in_prezentare.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "eccd6df00ee997c8"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_nicio_formula_noua_pe_nume_neutre",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_atribuire_scrieri.py::test_atribuirea_nu_degenereaza": {
+   "cale": "core/test_atribuire_scrieri.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "b249e6f0bef1e9bf"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_atribuirea_nu_degenereaza",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_atribuire_scrieri.py::test_o_ruta_de_citire_nu_imprumuta_scrieri": {
+   "cale": "core/test_atribuire_scrieri.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "2fb750baadf0ade2",
+     "5c1999357a842b75"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_o_ruta_de_citire_nu_imprumuta_scrieri",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_bilant_f30.py::test_c15_inchiderea_in_121_nu_e_rulaj_in_nicio_interogare_pe_clasele_6_7": {
+   "cale": "core/test_bilant_f30.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_c15_inchiderea_in_121_nu_e_rulaj_in_nicio_interogare_pe_clasele_6_7",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_blocante_clasificate.py::test_multimea_ramasa_pe_bucla_e_cea_scrisa": {
+   "cale": "core/test_blocante_clasificate.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "b2c7e1fd3d686cdc",
+     "be8ac58e86cd1dc3"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_multimea_ramasa_pe_bucla_e_cea_scrisa",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_bon_cui_cumparator_17_5_P2.py::test_bonul_cu_codul_firmei_peste_100_euro_si_cel_vechi_isi_pastreaza_tva_cu_observatie": {
+   "cale": "core/test_bon_cui_cumparator_17_5_P2.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "1131cabe519aa4ea",
+     "8408946c9fe8c13f",
+     "d0cb54f370cc8d8d"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_bonul_cu_codul_firmei_peste_100_euro_si_cel_vechi_isi_pastreaza_tva_cu_observatie",
+   "grupe": [
+    "P1",
+    "P2"
+   ],
+   "param": ""
+  },
+  "core/test_cabinet_consultanta_17_5_F6.py::test_firmele_neeligibile_nu_intra_in_liste": {
+   "cale": "core/test_cabinet_consultanta_17_5_F6.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0329e14db89adf6b",
+     "4acf6440f96f7c28",
+     "9443bb2da51e214d",
+     "a8d112d50d092ac8"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_firmele_neeligibile_nu_intra_in_liste",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_cai_creare_factura.py::test_seedurile_nu_cresc": {
+   "cale": "core/test_cai_creare_factura.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "08f3e99bb32f28a0",
+     "59fbe98b0820ecef"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_seedurile_nu_cresc",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_cerere_veche.py::test_campul_in_care_scrie_omul_nu_se_pierde_la_redesenare": {
+   "cale": "core/test_cerere_veche.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_campul_in_care_scrie_omul_nu_se_pierde_la_redesenare",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_cerere_veche.py::test_nicio_cerere_din_editare_nu_scrie_un_raspuns_vechi": {
+   "cale": "core/test_cerere_veche.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_nicio_cerere_din_editare_nu_scrie_un_raspuns_vechi",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_cerere_veche.py::test_scrierile_din_editare_sunt_clasificate": {
+   "cale": "core/test_cerere_veche.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8381ca24dcabc07b"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_scrierile_din_editare_sunt_clasificate",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_chei_duplicate.py::test_nicio_cheie_duplicata": {
+   "cale": "core/test_chei_duplicate.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_nicio_cheie_duplicata",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_chei_unice.py::test_cheile_din_registrele_ecranelor_sunt_unice": {
+   "cale": "core/test_chei_unice.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "a77224b32086d3c2"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_cheile_din_registrele_ecranelor_sunt_unice",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_chei_unice.py::test_dictionarele_literale_din_python_nu_repeta_chei": {
+   "cale": "core/test_chei_unice.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0388a738da278125",
+     "6dca8d2dfcc3bcc1"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_dictionarele_literale_din_python_nu_repeta_chei",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_clichete_generate.py::test_blocul_e_IDENTIC_caracter_cu_caracter": {
+   "cale": "core/test_clichete_generate.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [],
+    "aserturi": 0,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_blocul_e_IDENTIC_caracter_cu_caracter",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_clichete_generate.py::test_fiecare_CIFRA_din_bloc_e_cea_de_ACUM": {
+   "cale": "core/test_clichete_generate.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "868943fd51756dc8"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fiecare_CIFRA_din_bloc_e_cea_de_ACUM",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_comparatii_clasificate.py::test_neclasificatele_nu_cresc": {
+   "cale": "core/test_comparatii_clasificate.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "913742ca3896ae92"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_neclasificatele_nu_cresc",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_cont_din_corp_normalizat.py::test_clichetul_celor_neconfruntate_nu_creste": {
+   "cale": "core/test_cont_din_corp_normalizat.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8381ca24dcabc07b",
+     "cf852eb11a3498ac"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_clichetul_celor_neconfruntate_nu_creste",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_cont_din_corp_normalizat.py::test_orice_cont_din_corpul_cererii_trece_prin_strip": {
+   "cale": "core/test_cont_din_corp_normalizat.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_orice_cont_din_corpul_cererii_trece_prin_strip",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_contrast_zebra.py::test_textul_colorat_pe_randul_zebra_al_tabelelor_are_contrast_aa": {
+   "cale": "core/test_contrast_zebra.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "76645156cae9c8fc",
+     "8fa6dd9b4c1b2e8f"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_textul_colorat_pe_randul_zebra_al_tabelelor_are_contrast_aa",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_corpus_continut.py::test_actele_din_manifest_au_toate_documentele": {
+   "cale": "core/test_corpus_continut.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "1e12c51778e2556a",
+     "cb3318024eb66037",
+     "ccff6f02b176adbd"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_actele_din_manifest_au_toate_documentele",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_corpus_continut.py::test_inventarul_anexelor_din_INDEX_e_cel_generat": {
+   "cale": "core/test_corpus_continut.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "20878e18faf56cbc",
+     "23a5ec6dcffb90eb",
+     "3afbb257177a2be9"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_inventarul_anexelor_din_INDEX_e_cel_generat",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_corpus_continut.py::test_materialele_poarta_amprenta_actului_lor": {
+   "cale": "core/test_corpus_continut.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "cf2b64d0f99e3ba9",
+     "e795d9d594213410"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_materialele_poarta_amprenta_actului_lor",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_cui_cnp_test_valid.py::test_cui_cnp_de_test_trec_checksum": {
+   "cale": "core/test_cui_cnp_test_valid.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_cui_cnp_de_test_trec_checksum",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_d230_formular.py::test_d230_procent_plafonat_structural": {
+   "cale": "core/test_d230_formular.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "4c6e16502bd36dc4"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_d230_procent_plafonat_structural",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_data_curenta.py::test_niciun_apel_nou_nu_OMITE_data": {
+   "cale": "core/test_data_curenta.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e59743c000a65f40"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_niciun_apel_nou_nu_OMITE_data",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_date_firma_alege_placeholder.py::test_placeholder_randat_la_valoare_lipsa": {
+   "cale": "core/test_date_firma_alege_placeholder.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e73393bd153449f9",
+     "feba66f6dd1df66c"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_placeholder_randat_la_valoare_lipsa",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_decizii_0810_uvw.py::test_coada_cere_poarta_d406": {
+   "cale": "core/test_decizii_0810_uvw.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "b28b37d83136bd07",
+     "fb42c9bd0fb0d305"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 8,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_coada_cere_poarta_d406",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_decizii_0810_uvw.py::test_inchiderea_lunii_are_cardul_ei_in_grupul_zilnic": {
+   "cale": "core/test_decizii_0810_uvw.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "5929090ac46fe8b9",
+     "f6b94b2fcf188014"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_inchiderea_lunii_are_cardul_ei_in_grupul_zilnic",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_dependente_ramuri.py::test_3D_sursa_publica_e_exercitata": {
+   "cale": "core/test_dependente_ramuri.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "3ef5f1c70d74349a"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "d878b7e1873b5c5d",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_3D_sursa_publica_e_exercitata",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_dependente_ramuri.py::test_3F_garda_pica_daca_o_sursa_iese_din_registru": {
+   "cale": "core/test_dependente_ramuri.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "761547bc2dbadd53",
+     "9a475256f018afb0"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 1,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_3F_garda_pica_daca_o_sursa_iese_din_registru",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_dependente_ramuri.py::test_nicio_sursa_observata_nu_lipseste_din_registru": {
+   "cale": "core/test_dependente_ramuri.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "06e33a2b0ce21351"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_nicio_sursa_observata_nu_lipseste_din_registru",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_dependente_ramuri.py::test_ramurile_acopera_tot_ce_declara_registrul": {
+   "cale": "core/test_dependente_ramuri.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "fde06efd370f32a3"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_ramurile_acopera_tot_ce_declara_registrul",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_dependente_ramuri.py::test_sursele_publice_observate_sunt_clasificate": {
+   "cale": "core/test_dependente_ramuri.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "c9d9c626c3a2803c"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_sursele_publice_observate_sunt_clasificate",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_descarcare_muta.py::test_niciun_fetch_nu_inghite_motivul_serverului": {
+   "cale": "core/test_descarcare_muta.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "179c5dd9e33ddb1b"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_niciun_fetch_nu_inghite_motivul_serverului",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_diacritice_afisate.py::test_generatoare_declaratii_cu_diacritice": {
+   "cale": "core/test_diacritice_afisate.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "2adff0fd9b0f6151"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 1
+   },
+   "functie": "test_generatoare_declaratii_cu_diacritice",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_drepturi_ui.py::test_caile_nelegabile_sunt_pinate_cu_motiv": {
+   "cale": "core/test_drepturi_ui.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "20dcfc68dad9d7c4",
+     "2134a16280bc150c",
+     "8381ca24dcabc07b"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_caile_nelegabile_sunt_pinate_cu_motiv",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_drepturi_ui.py::test_declaratiile_sunt_rute_reale": {
+   "cale": "core/test_drepturi_ui.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_declaratiile_sunt_rute_reale",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_drepturi_ui.py::test_intrarile_nelegabile_spre_ecrane_de_administrator_sunt_pinate_cu_motiv": {
+   "cale": "core/test_drepturi_ui.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "20dcfc68dad9d7c4",
+     "2134a16280bc150c",
+     "8381ca24dcabc07b"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_intrarile_nelegabile_spre_ecrane_de_administrator_sunt_pinate_cu_motiv",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_drepturi_ui.py::test_marcajul_sta_pe_elementul_legat": {
+   "cale": "core/test_drepturi_ui.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "bfd7032d1a3957ca",
+     "e939998901a0e78a",
+     "f3f8a5a7783cdd28"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_marcajul_sta_pe_elementul_legat",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_duk_instalat.py::test_comparatia_cu_anaf_nu_e_mai_veche_de_o_luna": {
+   "cale": "core/test_duk_instalat.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "21c6fa9f76df221a"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_comparatia_cu_anaf_nu_e_mai_veche_de_o_luna",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_e2a_univers.py::test_ANTI_VACUU_universul_e_cel_real": {
+   "cale": "core/test_e2a_univers.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "317a8bcf255a1aa8",
+     "3ad8732e77bc688c",
+     "47ff7c68c5ed8a31"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_ANTI_VACUU_universul_e_cel_real",
+   "grupe": [
+    "P1",
+    "P2"
+   ],
+   "param": ""
+  },
+  "core/test_e2a_univers.py::test_CLICHET_amestecul_observat_nu_creste": {
+   "cale": "core/test_e2a_univers.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "a2ad6389360feb81",
+     "d354d09e28e90e16"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_CLICHET_amestecul_observat_nu_creste",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_e2a_univers.py::test_CLICHET_contradictia_declaratie_cod_nu_creste": {
+   "cale": "core/test_e2a_univers.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "d0c28b052874883d"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_CLICHET_contradictia_declaratie_cod_nu_creste",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_e2a_univers.py::test_CRITERIU_niciun_modul_cu_SQL_nu_e_nedeclarat": {
+   "cale": "core/test_e2a_univers.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "30ace5de4909a4fd"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_CRITERIU_niciun_modul_cu_SQL_nu_e_nedeclarat",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_e2a_univers.py::test_DEPOZITUL_nu_deschide_conexiunea_si_nu_comite": {
+   "cale": "core/test_e2a_univers.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "092f2e1df5196fcd"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "fd1bbc3c76a88cef",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_DEPOZITUL_nu_deschide_conexiunea_si_nu_comite",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_e2e_azi_acum.py::test_fiecare_asertiune_cu_azi_spune_ce_data_compara": {
+   "cale": "core/test_e2e_azi_acum.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "7d6023417d4265b6"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fiecare_asertiune_cu_azi_spune_ce_data_compara",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_e2e_fara_date_fabricate.py::test_e2e_nu_fabrica_prin_sql_datele_aplicatiei": {
+   "cale": "core/test_e2e_fara_date_fabricate.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_e2e_nu_fabrica_prin_sql_datele_aplicatiei",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_email_html_dupa_commit.py::test_solicitarea_escapeaza_mesajul_in_html": {
+   "cale": "core/test_email_html_dupa_commit.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "31a411852df7ebe7",
+     "5d496fbccf758138"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 5,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_solicitarea_escapeaza_mesajul_in_html",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_email_html_dupa_commit.py::test_solicitarea_trimite_dupa_commit": {
+   "cale": "core/test_email_html_dupa_commit.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "2f49ea4b977fcb97",
+     "45045981fbfbbded",
+     "5507b84a10ddf986",
+     "61e796ac38cefff5",
+     "bf6edcfd8a91bcfd"
+    ],
+    "aserturi": 5,
+    "inghitite": 0,
+    "mock": 5,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_solicitarea_trimite_dupa_commit",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_emitere_randuri_dinamice.py::test_doua_randuri_cu_erori_simultan": {
+   "cale": "core/test_emitere_randuri_dinamice.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "723b8eca57611392",
+     "e6e6d8ec719aef5e",
+     "ffb21990ac9f9b8e"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_doua_randuri_cu_erori_simultan",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_emitere_randuri_dinamice.py::test_noop_lista_nefiltrata_si_sha256_factura": {
+   "cale": "core/test_emitere_randuri_dinamice.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "39610cfba3307539",
+     "50c7a5769ad10875",
+     "b6793b4e13571dc6"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_noop_lista_nefiltrata_si_sha256_factura",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_emitere_randuri_dinamice.py::test_rand_incomplet_in_mijloc_nu_dispare": {
+   "cale": "core/test_emitere_randuri_dinamice.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "52f0ea347c9c89ad",
+     "c3a430c2742a332b",
+     "e6e6d8ec719aef5e"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_rand_incomplet_in_mijloc_nu_dispare",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_emitere_randuri_dinamice.py::test_revalidare_dupa_corectarea_unuia_singur": {
+   "cale": "core/test_emitere_randuri_dinamice.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "723b8eca57611392",
+     "723b8eca57611392",
+     "e6e6d8ec719aef5e",
+     "e745828b6505f714"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_revalidare_dupa_corectarea_unuia_singur",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_exceptie_hook_17_5_U2.py::test_recipisa_reala_f6_pe_jurnalul_real": {
+   "cale": "core/test_exceptie_hook_17_5_U2.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "46be8bbfd9788d5c",
+     "60803afba623ad3c",
+     "d578080a4c278f1a",
+     "eb3a8a16d9e54778"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 1
+   },
+   "functie": "test_recipisa_reala_f6_pe_jurnalul_real",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_facturi_recurente_randuri_dinamice.py::test_doua_randuri_cu_erori_simultan": {
+   "cale": "core/test_facturi_recurente_randuri_dinamice.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "b16216be22488861",
+     "c58256f76dd135c9",
+     "f599b48ea068f236"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_doua_randuri_cu_erori_simultan",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_facturi_recurente_randuri_dinamice.py::test_noop_lista_nefiltrata_si_hash": {
+   "cale": "core/test_facturi_recurente_randuri_dinamice.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "50c7a5769ad10875",
+     "b6793b4e13571dc6",
+     "ed61e0220dd91d31"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_noop_lista_nefiltrata_si_hash",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_facturi_recurente_randuri_dinamice.py::test_rand_incomplet_in_mijloc_nu_dispare": {
+   "cale": "core/test_facturi_recurente_randuri_dinamice.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "52f0ea347c9c89ad",
+     "c3a430c2742a332b",
+     "c58256f76dd135c9"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_rand_incomplet_in_mijloc_nu_dispare",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_facturi_recurente_randuri_dinamice.py::test_revalidare_dupa_corectarea_unuia_singur": {
+   "cale": "core/test_facturi_recurente_randuri_dinamice.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "aedaea8bb97530b5",
+     "c58256f76dd135c9",
+     "f599b48ea068f236",
+     "f599b48ea068f236"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_revalidare_dupa_corectarea_unuia_singur",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_fara_probe_imagine.py::test_nicio_imagine_noua_nu_intra_in_repo": {
+   "cale": "core/test_fara_probe_imagine.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8381ca24dcabc07b"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_nicio_imagine_noua_nu_intra_in_repo",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_fara_probe_imagine.py::test_niciun_cod_nu_compara_doua_imagini": {
+   "cale": "core/test_fara_probe_imagine.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "5c1999357a842b75",
+     "cf431f1e22208156"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_niciun_cod_nu_compara_doua_imagini",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_fara_radacina_absoluta.py::test_nicio_cale_absoluta_spre_checkoutul_publicat_in_cod": {
+   "cale": "core/test_fara_radacina_absoluta.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0388a738da278125",
+     "877d0c039132c41b"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_nicio_cale_absoluta_spre_checkoutul_publicat_in_cod",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_fara_secrete_in_git.py::test_tiparele_de_secrete_dau_exact_lista_inchisa": {
+   "cale": "core/test_fara_secrete_in_git.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "6ba1857ccf850c31",
+     "6df53d47c80ec915",
+     "c5f63703ca73234f"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_tiparele_de_secrete_dau_exact_lista_inchisa",
+   "grupe": [
+    "P1",
+    "P2"
+   ],
+   "param": ""
+  },
+  "core/test_fereastra_firmei_grupuri.py::test_fereastra_firmei_are_titluri_cu_carduri_si_niciun_arbore": {
+   "cale": "core/test_fereastra_firmei_grupuri.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "b623841788188755",
+     "f9665ab294b6a144",
+     "fc2ff883a1e8a817"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "b19d2c53647045ed",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fereastra_firmei_are_titluri_cu_carduri_si_niciun_arbore",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_fixturi_shared_period.py::test_fixturi_shared_period_marcate": {
+   "cale": "core/test_fixturi_shared_period.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fixturi_shared_period_marcate",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_frecventa_document_care_raspunde.py::test_volumul_dupa_reparatie_e_CEL_MASURAT": {
+   "cale": "core/test_frecventa_document_care_raspunde.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "1d721da90840919b"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_volumul_dupa_reparatie_e_CEL_MASURAT",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_front_e_editare_identitate.py::test_ui_cableaza_editarea_identitatii": {
+   "cale": "core/test_front_e_editare_identitate.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0d8d6002696cf147",
+     "212cb620dc5a6c35",
+     "3d0462023d1b9643",
+     "d08e273bbed15f86"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 1
+   },
+   "functie": "test_ui_cableaza_editarea_identitatii",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_gard_masca_zero.py::test_module_bani_fara_except_masca_zero": {
+   "cale": "core/test_gard_masca_zero.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "ccff6f02b176adbd",
+     "ec3096eb1eff1386"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_module_bani_fara_except_masca_zero",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_garzi_17_5_S1.py::test_schema_publica_si_plan": {
+   "cale": "core/test_garzi_17_5_S1.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "1765e83505170a13",
+     "6bd7caa86745bce6",
+     "abc91eee7dcdd927",
+     "c6683dd9a5f3ca72"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_schema_publica_si_plan",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_garzi_17_5_Y.py::test_t2_t4_inventar_si_semantica": {
+   "cale": "core/test_garzi_17_5_Y.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "a4f50b51c83ce26a"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_t2_t4_inventar_si_semantica",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_garzi_17_5_Y.py::test_t5_matricea_monografiei_si_alocarea": {
+   "cale": "core/test_garzi_17_5_Y.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "1a795869c509c13a",
+     "8416dd8d67ece4ab",
+     "961573a88d819466"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 1,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_t5_matricea_monografiei_si_alocarea",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_garzi_17_5_Y.py::test_t8_catalogul_se_gaseste_pe_sine": {
+   "cale": "core/test_garzi_17_5_Y.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "b9f9a7c875f695b4",
+     "f2857ddab47d1424"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_t8_catalogul_se_gaseste_pe_sine",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_garzi_inventar.py::test_blocul_din_GARZI_e_identic_cu_ce_genereaza_instrumentul": {
+   "cale": "core/test_garzi_inventar.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "d0fc9208e3349f95"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_blocul_din_GARZI_e_identic_cu_ce_genereaza_instrumentul",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_garzi_inventar.py::test_fara_docstring_nu_creste": {
+   "cale": "core/test_garzi_inventar.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "99e42d6439e28f16",
+     "a1a470a95765000b"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fara_docstring_nu_creste",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_garzi_mesaje_afisabile.py::test_niciun_test_aserteaza_pe_sir_de_mesaj_afisabil": {
+   "cale": "core/test_garzi_mesaje_afisabile.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "64b1e66365891dee"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 1
+   },
+   "functie": "test_niciun_test_aserteaza_pe_sir_de_mesaj_afisabil",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_garzi_pe_text.py::test_ancorele_pe_ceva_ce_apare_oricum_nu_cresc": {
+   "cale": "core/test_garzi_pe_text.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "b5bf2e0c5901ec15"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_ancorele_pe_ceva_ce_apare_oricum_nu_cresc",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_garzi_pe_text.py::test_cele_trei_categorii_se_numara_separat": {
+   "cale": "core/test_garzi_pe_text.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "4bccf4cc9e5a1b93"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_cele_trei_categorii_se_numara_separat",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_garzi_pe_text.py::test_niciun_fisier_nu_creste": {
+   "cale": "core/test_garzi_pe_text.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "69cd39ba8c1ecdc9"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_niciun_fisier_nu_creste",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_garzi_pe_text.py::test_suprapunerea_cu_19_nu_creste": {
+   "cale": "core/test_garzi_pe_text.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "4f439fb0df18a8fd"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_suprapunerea_cu_19_nu_creste",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_garzi_pe_text.py::test_un_fisier_NOU_porneste_de_la_zero": {
+   "cale": "core/test_garzi_pe_text.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8381ca24dcabc07b"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_un_fisier_NOU_porneste_de_la_zero",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_ghid_publicare.py::test_niciun_link_din_paginile_publice_spre_aplicatie": {
+   "cale": "core/test_ghid_publicare.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "1646937276b332ed",
+     "a8c1d5e8154fbcee",
+     "a92504e848966707"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_niciun_link_din_paginile_publice_spre_aplicatie",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_hotarare_dividende_17_5_F5.py::test_f6c_pj_propunerea_fara_impozit_net_si_total_iar_nota_refuzata": {
+   "cale": "core/test_hotarare_dividende_17_5_F5.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "1030dba2f7041142",
+     "ad95115cf061667b",
+     "b885916f1722840f",
+     "b9a6d182efec0e2e",
+     "cc1285c54b4acced",
+     "fb42c9bd0fb0d305",
+     "fea466ea521c7537"
+    ],
+    "aserturi": 7,
+    "inghitite": 0,
+    "mock": 1,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 1
+   },
+   "functie": "test_f6c_pj_propunerea_fara_impozit_net_si_total_iar_nota_refuzata",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_id_intern_afisat.py::test_niciun_text_pentru_om_nu_numeste_o_inregistrare_prin_id_intern": {
+   "cale": "core/test_id_intern_afisat.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0388a738da278125"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_niciun_text_pentru_om_nu_numeste_o_inregistrare_prin_id_intern",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_identitate_acte.py::test_titlul_din_document_confirma_numele_fisierului": {
+   "cale": "core/test_identitate_acte.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "1ebdc4bf44fd4fc6",
+     "e795d9d594213410"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_titlul_din_document_confirma_numele_fisierului",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_importuri_nefolosite.py::test_baseline_nu_e_stat": {
+   "cale": "core/test_importuri_nefolosite.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "9277ed9150a68dfa"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_baseline_nu_e_stat",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_importuri_nefolosite.py::test_clichetul_nu_creste": {
+   "cale": "core/test_importuri_nefolosite.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "709a3bf60effea41"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_clichetul_nu_creste",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lista3.py::test_tabelul_de_proba_e_GENERAT_nu_scris": {
+   "cale": "core/test_lista3.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "18bd5ce09a39be6f",
+     "9659f24bf3c5c422"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_tabelul_de_proba_e_GENERAT_nu_scris",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_liste_exceptii_16_8_B.py::test_refuza_marcaj_si_conditie_meniu": {
+   "cale": "core/test_liste_exceptii_16_8_B.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "6debef7445397003",
+     "bbe8f4cf0ea5f5c8"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_refuza_marcaj_si_conditie_meniu",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot10_c73_chei_unice.py::test_gardul_cheilor_unice": {
+   "cale": "core/test_lot10_c73_chei_unice.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "69b0e560d40472b7",
+     "a379d01191a597c0",
+     "f14db152c3a5c809"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_gardul_cheilor_unice",
+   "grupe": [
+    "P1",
+    "P2"
+   ],
+   "param": ""
+  },
+  "core/test_lot10_inlocuire_clasa.py::test_def_426_clasa_ecranul_cere_confirmarea_la_fiecare_import_care_inlocuieste": {
+   "cale": "core/test_lot10_inlocuire_clasa.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "099321482dd69908",
+     "183fafc5e2c979e1",
+     "3ca40b6d43f281a9",
+     "410333dbb98bba34",
+     "4e30ed65291296ce",
+     "66758e997e948f5c",
+     "9a33e9fe2fc36362",
+     "9bb99b0b838f098d",
+     "b9045ee7bbc4c38e",
+     "d2597dbda71d72a5",
+     "e3d5b22b8c278685",
+     "e795d9d594213410",
+     "e911012b5d1249b3",
+     "fb4aceea693fbe12"
+    ],
+    "aserturi": 14,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_426_clasa_ecranul_cere_confirmarea_la_fiecare_import_care_inlocuieste",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot10_operatiuni_frecventa.py::test_ecranul_separa_lunarele_de_cele_rare": {
+   "cale": "core/test_lot10_operatiuni_frecventa.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "074ff4cc97c7ac85",
+     "1229c82b9441a214",
+     "94031c3cb29cc856",
+     "df5568b6eb5339d6"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_ecranul_separa_lunarele_de_cele_rare",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot10_rezumat_fix.py::test_cadrul_previzualizarilor_fara_rezumat_e_prins": {
+   "cale": "core/test_lot10_rezumat_fix.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "714f65e3efab575c",
+     "ad76571f14555226"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_cadrul_previzualizarilor_fara_rezumat_e_prins",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot10_rezumat_fix.py::test_fara_niciun_rezumat_toate_ecranele_cu_tabel_sunt_prinse": {
+   "cale": "core/test_lot10_rezumat_fix.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "6064864ed73a1041",
+     "9835bc3175987611"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fara_niciun_rezumat_toate_ecranele_cu_tabel_sunt_prinse",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot10_search_path_pool.py::test_niciun_test_nou_nu_lasa_search_path_in_pool": {
+   "cale": "core/test_lot10_search_path_pool.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8381ca24dcabc07b"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_niciun_test_nou_nu_lasa_search_path_in_pool",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot10b_436_note_nevalidate_blocheaza.py::test_ecranul_pasului_2_tine_butonul_inactiv_cu_motivul_sub_el": {
+   "cale": "core/test_lot10b_436_note_nevalidate_blocheaza.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "13d51d0a864af886",
+     "36c896b3c26ba4cf",
+     "a65ebd30e47db3ed",
+     "eb2ed8f394915db2"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_ecranul_pasului_2_tine_butonul_inactiv_cu_motivul_sub_el",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot10b_deschidere_aleasa.py::test_adeverinta_si_contabilizarea_nu_deschid_formularul_cor": {
+   "cale": "core/test_lot10b_deschidere_aleasa.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "c4c6e87e882e2d28"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_adeverinta_si_contabilizarea_nu_deschid_formularul_cor",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot10b_deschidere_aleasa.py::test_clicurile_programatice_sunt_numai_cele_alese_de_om": {
+   "cale": "core/test_lot10b_deschidere_aleasa.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e82117ccef0b42f1"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_clicurile_programatice_sunt_numai_cele_alese_de_om",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot10b_deschidere_aleasa.py::test_formularul_cor_ales_vine_cu_codul_salariatului": {
+   "cale": "core/test_lot10b_deschidere_aleasa.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "3e736ac2e5ad8bef",
+     "6070414a10e884a2"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_formularul_cor_ales_vine_cu_codul_salariatului",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot10b_stoc_mesaje.py::test_def_zstoc_iesirea_pe_articol_refuza_cu_unitatea_articolului": {
+   "cale": "core/test_lot10b_stoc_mesaje.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "1785e46d5d91c711",
+     "4b32007fb74ae859"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_zstoc_iesirea_pe_articol_refuza_cu_unitatea_articolului",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot11_cf_cui_forma_unica.py::test_garda_nicio_normalizare_locala_a_prefixului_ro": {
+   "cale": "core/test_lot11_cf_cui_forma_unica.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8381ca24dcabc07b"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_garda_nicio_normalizare_locala_a_prefixului_ro",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot11_g2_pre_line.py::test_fiecare_caseta_a_textului_serverului_pastreaza_randurile": {
+   "cale": "core/test_lot11_g2_pre_line.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fiecare_caseta_a_textului_serverului_pastreaza_randurile",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot11_migrare_o_data.py::test_a_doua_rulare_pe_productie_e_refuzata": {
+   "cale": "core/test_lot11_migrare_o_data.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8de8f3314dbcf19c",
+     "8f5ece2ac7347acd"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_a_doua_rulare_pe_productie_e_refuzata",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot11_migrare_o_data.py::test_prima_rulare_pe_productie_merge": {
+   "cale": "core/test_lot11_migrare_o_data.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "68b9b465802c59a6"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_prima_rulare_pe_productie_merge",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot11_n_443_existente.py::test_443_sql_nu_lipeste_seria_de_numar": {
+   "cale": "core/test_lot11_n_443_existente.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "70134e99eaebb22c",
+     "7ab3b259bee13126",
+     "e795d9d594213410"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_443_sql_nu_lipeste_seria_de_numar",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot11_p_cui.py::test_fiecare_coloana_de_cod_fiscal_are_trigger": {
+   "cale": "core/test_lot11_p_cui.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "4febbe7f26060490",
+     "e794bc2f93858c45"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fiecare_coloana_de_cod_fiscal_are_trigger",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot11_sql_fara_schema.py::test_nicio_functie_cu_schema_nu_numeste_tabelul_firmei_fara_ea": {
+   "cale": "core/test_lot11_sql_fara_schema.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8381ca24dcabc07b"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_nicio_functie_cu_schema_nu_numeste_tabelul_firmei_fara_ea",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot11_u0_serie_nr.py::test_nicio_lipire_de_mana_a_seriei_de_numar": {
+   "cale": "core/test_lot11_u0_serie_nr.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_nicio_lipire_de_mana_a_seriei_de_numar",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot11_v_curs.py::test_garda_un_singur_loc_alege_cursul": {
+   "cale": "core/test_lot11_v_curs.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "cad1516c858e17f0"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_garda_un_singur_loc_alege_cursul",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot11_w3_ratchet.py::test_cifra_clasei_nu_creste": {
+   "cale": "core/test_lot11_w3_ratchet.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "4d725a6215eab09d"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_cifra_clasei_nu_creste",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot11_w4_verificator.py::test_stilul_si_navigatorul_fara_lipirea_totalului_sunt_prinse": {
+   "cale": "core/test_lot11_w4_verificator.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "02946dcc95b5ff2d",
+     "8cf56e7781bd6dbb",
+     "e4f39215a8f7edac",
+     "ee1cb770595e7d98"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_stilul_si_navigatorul_fara_lipirea_totalului_sunt_prinse",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot11_x_c78_vanzare_ic.py::test_GARDA_c78_cine_emite_o_factura_nu_mai_scrie_o_nota_proprie": {
+   "cale": "core/test_lot11_x_c78_vanzare_ic.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0388a738da278125"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_GARDA_c78_cine_emite_o_factura_nu_mai_scrie_o_nota_proprie",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot12_emit_ciorna.py::test_transportul_comun_citeste_serverul_si_urca_ciorna_veche_din_browser": {
+   "cale": "core/test_lot12_emit_ciorna.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "02552befcd57fb50",
+     "049acf87d6fe4786",
+     "1ee41d18d9c77f8d",
+     "300c1e57163c0475",
+     "64db5a5f4da7d5a7",
+     "988524ade4a4763e",
+     "ceae1c0077c7051d",
+     "da898c38d9dd236e"
+    ],
+    "aserturi": 8,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_transportul_comun_citeste_serverul_si_urca_ciorna_veche_din_browser",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot12_emit_recurente.py::test_firma_fara_forma_juridica_nu_poate_salva_sablonul": {
+   "cale": "core/test_lot12_emit_recurente.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "ea99e5b30475ef50",
+     "f6b0d0bb4e8b8358"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 2
+   },
+   "functie": "test_firma_fara_forma_juridica_nu_poate_salva_sablonul",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot12_fe3_ecrane.py::test_9_cota_scoasa_de_pe_zero_goleste_categoria_iar_neplatitorul_are_cota_zero": {
+   "cale": "core/test_lot12_fe3_ecrane.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "41f6a5d9de7dfe50",
+     "50e6f16a3b205bc7",
+     "c7713168638908df",
+     "d2993f8cf16f8b1b",
+     "d638ac1add377f62",
+     "e4095a2728ebbe5f",
+     "fc7c41e798efb981"
+    ],
+    "aserturi": 7,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 1,
+    "slabiri": 0
+   },
+   "functie": "test_9_cota_scoasa_de_pe_zero_goleste_categoria_iar_neplatitorul_are_cota_zero",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot12_fe3_ecrane.py::test_9_sablonul_platitorului_alege_cota_si_categoria_pe_linie_ca_la_factura": {
+   "cale": "core/test_lot12_fe3_ecrane.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "09d0e7c5cd204b4f",
+     "10968b3dd05926a3",
+     "4644041786289b75",
+     "640bd2260ae375ac",
+     "bb31970601fc8c71",
+     "bb9a8556d572e25e",
+     "e4095a2728ebbe5f",
+     "ebf33cc583ce04c3"
+    ],
+    "aserturi": 8,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 1,
+    "slabiri": 0
+   },
+   "functie": "test_9_sablonul_platitorului_alege_cota_si_categoria_pe_linie_ca_la_factura",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot12_fe3_ecrane.py::test_def_c164_pe_fereastra_scunda_antetul_e_un_rand_iar_actiunile_raman_jos": {
+   "cale": "core/test_lot12_fe3_ecrane.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "26c7c1e9ecc0539a",
+     "57bc421b9bf047a1",
+     "ac27e165ea91e974",
+     "e4095a2728ebbe5f"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_c164_pe_fereastra_scunda_antetul_e_un_rand_iar_actiunile_raman_jos",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot12_notif_317_alerte_diacritice.py::test_def_317_alertele_operatorului_au_diacritice": {
+   "cale": "core/test_lot12_notif_317_alerte_diacritice.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "5526757e117355c1",
+     "702c56022160d918",
+     "868943fd51756dc8"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_317_alertele_operatorului_au_diacritice",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot12_notif_598_mesaje_canale.py::test_def_598_garda_nicio_exceptie_a_unui_canal_extern_nu_ajunge_pe_ecran": {
+   "cale": "core/test_lot12_notif_598_mesaje_canale.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8381ca24dcabc07b",
+     "f2627bed51648e40"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_598_garda_nicio_exceptie_a_unui_canal_extern_nu_ajunge_pe_ecran",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot12_p252_garda_cititori.py::test_def_252_fiecare_cititor_al_facturilor_spune_ce_face_cu_facturile_preluate": {
+   "cale": "core/test_lot12_p252_garda_cititori.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "1e66b6d53b98d513"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_252_fiecare_cititor_al_facturilor_spune_ce_face_cu_facturile_preluate",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot12_scad_primita.py::test_def_477_factura_de_mana_are_forma_facturii_din_xml": {
+   "cale": "core/test_lot12_scad_primita.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "7c4249923582b749",
+     "ac7fdc991a902b17"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_477_factura_de_mana_are_forma_facturii_din_xml",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot12_scad_primita.py::test_def_477_tipul_furnizorului_necunoscut_se_cere": {
+   "cale": "core/test_lot12_scad_primita.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "a8f86102a499c5e2",
+     "af491233ac1228c7",
+     "fb42c9bd0fb0d305"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_477_tipul_furnizorului_necunoscut_se_cere",
+   "grupe": [
+    "P1",
+    "P2"
+   ],
+   "param": ""
+  },
+  "core/test_lot12_stare_ecran.py::test_aduinvedere_lasa_pe_loc_linia_de_stare_a_ecranului": {
+   "cale": "core/test_lot12_stare_ecran.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "c9577ca45c1dfab3"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_aduinvedere_lasa_pe_loc_linia_de_stare_a_ecranului",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot12_ui2_ecrane.py::test_def_622_validarea_ramane_pe_loc_cu_confirmarea_in_rezumat": {
+   "cale": "core/test_lot12_ui2_ecrane.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "41e65cc5d75e1d63",
+     "4e16be36ded45064",
+     "63f19236ad8482f5",
+     "98feb68d6d624fcc"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_622_validarea_ramane_pe_loc_cu_confirmarea_in_rezumat",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot13_ds_ferestre.py::test_def_581_caseta_din_bara_de_jos_nu_mananca_tabelul": {
+   "cale": "core/test_lot13_ds_ferestre.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "7197bb77db1b019a",
+     "b2c8ea2892b66d49"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_581_caseta_din_bara_de_jos_nu_mananca_tabelul",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot13_firme2_ecrane.py::test_440_dispozitia_refuzata_pastreaza_ambele_erori_dupa_previzualizare": {
+   "cale": "core/test_lot13_firme2_ecrane.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "98feb68d6d624fcc",
+     "996eb11c8084aedc"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 1,
+    "slabiri": 0
+   },
+   "functie": "test_440_dispozitia_refuzata_pastreaza_ambele_erori_dupa_previzualizare",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot13_firme2_ecrane.py::test_def_589_plan_de_conturi": {
+   "cale": "core/test_lot13_firme2_ecrane.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "016f5f4ab8cdde63",
+     "375faefe502a6118",
+     "39057e1cb561f3d5",
+     "8bfaa35450ee215b",
+     "98feb68d6d624fcc",
+     "b8bd2b7183c86973",
+     "d51c272737cec007"
+    ],
+    "aserturi": 7,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_589_plan_de_conturi",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot13_firme2_ecrane.py::test_def_602_563_610_registrul_jurnal": {
+   "cale": "core/test_lot13_firme2_ecrane.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0f44d40a94c989df",
+     "10ebd2631c68f44f",
+     "40a9c807eddd132e",
+     "9777ac7bb3b0db26",
+     "98feb68d6d624fcc",
+     "9adb02e2cfc7514d",
+     "a6e525df68693fb5",
+     "b71e20b1fd6cd3e2",
+     "c2d96972a433ece2",
+     "d1803909f3390c37"
+    ],
+    "aserturi": 10,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_602_563_610_registrul_jurnal",
+   "grupe": [
+    "P1",
+    "P2"
+   ],
+   "param": ""
+  },
+  "core/test_lot13_firme2_ecrane.py::test_def_605_raport_z": {
+   "cale": "core/test_lot13_firme2_ecrane.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0263c3e4cea41c3d",
+     "04ceb500ca396a0c",
+     "08b120a71b73a7f4",
+     "6a7e15d7b1fccdc1",
+     "98feb68d6d624fcc",
+     "ad89e089697c37ae"
+    ],
+    "aserturi": 6,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_605_raport_z",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot13_infra_o_conexiune.py::test_nicio_functie_nu_tine_doua_conexiuni_in_afara_celor_permise": {
+   "cale": "core/test_lot13_infra_o_conexiune.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "4a0c526066864a06",
+     "8381ca24dcabc07b",
+     "ab24ca0d79edc6f0"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_nicio_functie_nu_tine_doua_conexiuni_in_afara_celor_permise",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot13_migr_previzualizare.py::test_581_refuzurile_stau_in_pagina_deasupra_tabelului_nu_in_bara_de_jos": {
+   "cale": "core/test_lot13_migr_previzualizare.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "d0e396d4d4256786",
+     "daf57d3dee2e21ad"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_581_refuzurile_stau_in_pagina_deasupra_tabelului_nu_in_bara_de_jos",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot13_ops_dovezi.py::test_mutatiile_au_ancora_unica_si_testul_lor": {
+   "cale": "core/test_lot13_ops_dovezi.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "4872f3019ee8109e",
+     "61318abf25b6f179",
+     "a23cdb972405a075",
+     "c10734a71cb1b67c"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_mutatiile_au_ancora_unica_si_testul_lor",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot13_portal_p1_forme.py::test_mutatiile_au_ancora_o_data_si_testul_lor": {
+   "cale": "core/test_lot13_portal_p1_forme.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "b6295182e783791c"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_mutatiile_au_ancora_o_data_si_testul_lor",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot13_portal_p3_ecrane.py::test_def_525_deschide_date_firma_din_refuz_duce_la_asociati": {
+   "cale": "core/test_lot13_portal_p3_ecrane.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "98feb68d6d624fcc",
+     "bbe5fb3c9520c874"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_525_deschide_date_firma_din_refuz_duce_la_asociati",
+   "grupe": [
+    "P1",
+    "P2"
+   ],
+   "param": ""
+  },
+  "core/test_lot13_portal_p3_ecrane.py::test_def_525_dupa_salveaza_fereastra_ramane_unde_lucrai": {
+   "cale": "core/test_lot13_portal_p3_ecrane.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "4222a269dee2ecbf",
+     "7d8dd758475e5fdb",
+     "98feb68d6d624fcc"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_525_dupa_salveaza_fereastra_ramane_unde_lucrai",
+   "grupe": [
+    "P1",
+    "P2"
+   ],
+   "param": ""
+  },
+  "core/test_lot13_sal_alegeri.py::test_fiecare_lista_care_poarta_un_fapt_se_cere_la_salvare": {
+   "cale": "core/test_lot13_sal_alegeri.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "15519a13af801679",
+     "e795d9d594213410"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fiecare_lista_care_poarta_un_fapt_se_cere_la_salvare",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot14_rulaje_refuz.py::test_695_d100_micro_pe_trimestrul_cu_luni_dinainte_de_preluare_se_refuza": {
+   "cale": "core/test_lot14_rulaje_refuz.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "000c9ec90779cd48",
+     "3f1e37c2211d427f",
+     "a6e6c805578eb059"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_695_d100_micro_pe_trimestrul_cu_luni_dinainte_de_preluare_se_refuza",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot14_stocuri_validat.py::test_stocul_validat_separa_ciorna_si_se_potriveste_cu_371": {
+   "cale": "core/test_lot14_stocuri_validat.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "53256f6f46f792e7",
+     "759a1a44bfcbb778",
+     "90225e5a0999031e",
+     "aa8c45ac7efd05d7",
+     "d45869ee2181ba78"
+    ],
+    "aserturi": 5,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 2
+   },
+   "functie": "test_stocul_validat_separa_ciorna_si_se_potriveste_cu_371",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_lot15_e4.py::test_import_date_are_intrarea_audit_de_preluare_cu_butonul_ei": {
+   "cale": "core/test_lot15_e4.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "2fe46a47c7c5a9bd",
+     "3548800e573bff84"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_import_date_are_intrarea_audit_de_preluare_cu_butonul_ei",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_masti.py::test_nicio_masca_tacuta_peste_query": {
+   "cale": "core/test_masti.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e4fd0b84cec28145"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_nicio_masca_tacuta_peste_query",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_mesaje_fara_camp_intern.py::test_niciun_mesaj_user_facing_cu_nume_intern_de_camp": {
+   "cale": "core/test_mesaje_fara_camp_intern.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "2adff0fd9b0f6151"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 1
+   },
+   "functie": "test_niciun_mesaj_user_facing_cu_nume_intern_de_camp",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_mesaje_valueerror_publicat.py::test_diacritice_clichet_per_fisier": {
+   "cale": "core/test_mesaje_valueerror_publicat.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "69cd39ba8c1ecdc9"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_diacritice_clichet_per_fisier",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_module_nelegate.py::test_setul_nu_creste": {
+   "cale": "core/test_module_nelegate.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "22e5f20e5fe159f2",
+     "46c18ecff7a5738e"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_setul_nu_creste",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_p7_clasificare.py::test_D1_ANTI_VACUUM_universul_real_nu_e_gol_si_contine_un_item_cunoscut": {
+   "cale": "core/test_p7_clasificare.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "01039e5b6efce6d0",
+     "a6e6df692d68797b"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_D1_ANTI_VACUUM_universul_real_nu_e_gol_si_contine_un_item_cunoscut",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_p7_criterii.py::test_P7_e_INCHISA_si_planul_o_spune": {
+   "cale": "core/test_p7_criterii.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "399f2818b546b1b9",
+     "9fc00b6529d0db48",
+     "a2a89d5393f75a2a",
+     "f6e2d022e874adc7"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_P7_e_INCHISA_si_planul_o_spune",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_p7_criterii.py::test_cele_trei_detectoare_sunt_ZERO_si_raman": {
+   "cale": "core/test_p7_criterii.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "047ace8fac4f3cbf",
+     "8db2979790070f85",
+     "8f4818779476e153"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_cele_trei_detectoare_sunt_ZERO_si_raman",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_p7_criterii.py::test_use_case_ul_DETINE_tranzactia_si_asa_ramane": {
+   "cale": "core/test_p7_criterii.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "3554cd3e2c7479f7",
+     "a8d32e50990e09ba"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_use_case_ul_DETINE_tranzactia_si_asa_ramane",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_p7_straturi.py::test_D2_SE_APRINDE_pe_un_univers_sintetic": {
+   "cale": "core/test_p7_straturi.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8bf65eaa832ee284",
+     "986aced9a6a57060",
+     "f2783e4d0db306fd"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 1,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_D2_SE_APRINDE_pe_un_univers_sintetic",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_p7_straturi.py::test_cele_37_de_module_separate_chiar_nu_mai_au_SQL": {
+   "cale": "core/test_p7_straturi.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "6c9b46ab604c8c4a",
+     "6f581847fe33aade"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_cele_37_de_module_separate_chiar_nu_mai_au_SQL",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_p7_straturi.py::test_cifra_din_motiv_nu_imbatraneste_tacut": {
+   "cale": "core/test_p7_straturi.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "29fbc5c807ac20bd",
+     "6fb3b37915b7a0ef"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 2,
+    "slabiri": 0
+   },
+   "functie": "test_cifra_din_motiv_nu_imbatraneste_tacut",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_p7_straturi.py::test_fiecare_modul_din_univers_are_un_strat_declarat": {
+   "cale": "core/test_p7_straturi.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "ac7fdc991a902b17"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fiecare_modul_din_univers_are_un_strat_declarat",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_p7_straturi.py::test_un_modul_NOU_in_univers_FARA_declaratie_pica": {
+   "cale": "core/test_p7_straturi.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "104fdbd20268c6af"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_un_modul_NOU_in_univers_FARA_declaratie_pica",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_p7_uc.py::test_INLOCUIRILE_declarate_chiar_exista": {
+   "cale": "core/test_p7_uc.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "044427c69d3e4fb2",
+     "c66cfd4ed228722c",
+     "cc1f68a43b0b4c22"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_INLOCUIRILE_declarate_chiar_exista",
+   "grupe": [
+    "P2"
+   ],
+   "param": ""
+  },
+  "core/test_p7_uc.py::test_NICIUN_APEL_nu_s_a_pierdut_pe_drum": {
+   "cale": "core/test_p7_uc.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "b96b827622d4eb78",
+     "c64cef412c18bb6f"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_NICIUN_APEL_nu_s_a_pierdut_pe_drum",
+   "grupe": [
+    "P2"
+   ],
+   "param": ""
+  },
+  "core/test_p7_uc.py::test_perechile_cod_mesaj_sunt_NESCHIMBATE": {
+   "cale": "core/test_p7_uc.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "c64cef412c18bb6f"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_perechile_cod_mesaj_sunt_NESCHIMBATE",
+   "grupe": [
+    "P2"
+   ],
+   "param": ""
+  },
+  "core/test_p7_v1_citiri.py::test_READ_SQL_IN_HTTP_ROUTE_e_zero": {
+   "cale": "core/test_p7_v1_citiri.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "7a3715656ae00714"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_READ_SQL_IN_HTTP_ROUTE_e_zero",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_p7_v2_scrieri.py::test_D1_e_zero_pe_toate_clasele_si_UNKNOWN_ramane_zero": {
+   "cale": "core/test_p7_v2_scrieri.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "366a42b9216fbe27"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_D1_e_zero_pe_toate_clasele_si_UNKNOWN_ramane_zero",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_p7_v2_scrieri.py::test_numarul_de_instructiuni_se_conserva": {
+   "cale": "core/test_p7_v2_scrieri.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "9e70bb03f0218611"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_numarul_de_instructiuni_se_conserva",
+   "grupe": [
+    "P1",
+    "P2"
+   ],
+   "param": ""
+  },
+  "core/test_parametri_umbriti.py::test_niciun_parametru_interior_nu_acopera_unul_exterior": {
+   "cale": "core/test_parametri_umbriti.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8d45c7137c38d0d1"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_niciun_parametru_interior_nu_acopera_unul_exterior",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_perimetru_firma_declarat.py::test_perimetrul_declarat_e_valid_si_complet": {
+   "cale": "core/test_perimetru_firma_declarat.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 1
+   },
+   "functie": "test_perimetrul_declarat_e_valid_si_complet",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_periodicitate_declaratii.py::test_CALIBRARE_garda_selectorului_prinde": {
+   "cale": "core/test_periodicitate_declaratii.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "691a559776ac7def"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 1,
+    "parametrize": "71326a0640e6cf88",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_CALIBRARE_garda_selectorului_prinde",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_plural_dupa_numar.py::test_py_niciun_numar_cu_forma_scrisa_fix": {
+   "cale": "core/test_plural_dupa_numar.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "601d202d91f64e5f",
+     "8381ca24dcabc07b"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_py_niciun_numar_cu_forma_scrisa_fix",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_poarta_citire_istorica.py::test_poarta_de_citire_are_exact_cei_13_apelanti_numiti": {
+   "cale": "core/test_poarta_citire_istorica.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "aadc9b5c8629c6bc"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_poarta_de_citire_are_exact_cei_13_apelanti_numiti",
+   "grupe": [
+    "P1",
+    "P2"
+   ],
+   "param": ""
+  },
+  "core/test_poarta_citire_istorica.py::test_poarta_de_citire_e_ceruta_NUMAI_de_GET_uri": {
+   "cale": "core/test_poarta_citire_istorica.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "a23c337eee5966e4",
+     "ad55c06ae290d76a",
+     "fcb5c97f34165d58"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_poarta_de_citire_e_ceruta_NUMAI_de_GET_uri",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_poarta_fara_slabire.py::test_niciun_test_slabit_ocolit_sau_sters_fata_de_intrarea_lotului": {
+   "cale": "core/test_poarta_fara_slabire.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "d3c66ba812c2088d",
+     "e795d9d594213410"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_niciun_test_slabit_ocolit_sau_sters_fata_de_intrarea_lotului",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_poarta_scurta.py::test_js_atins_nu_porneste_suita_ci_verificatorul_e2e_si_garzile_statice": {
+   "cale": "core/test_poarta_scurta.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "d996505520b7a2a5",
+     "daab7897299a4265",
+     "e65176983e44a3f0",
+     "eda63ac1626487c7"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_js_atins_nu_porneste_suita_ci_verificatorul_e2e_si_garzile_statice",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_portal_ids.py::test_actele_din_registru_au_id": {
+   "cale": "core/test_portal_ids.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "ac7fdc991a902b17"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_actele_din_registru_au_id",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_pozitii_validate.py::test_fiecare_test_al_pozitiilor_are_mutatia_lui_si_randul_lui": {
+   "cale": "core/test_pozitii_validate.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "41ed6cd1a64f8900",
+     "7401f516837aa844",
+     "b5009c0cfb8d9106",
+     "c6b1ccecfb1b0f21",
+     "d1d1eacda390420e"
+    ],
+    "aserturi": 5,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fiecare_test_al_pozitiilor_are_mutatia_lui_si_randul_lui",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_pozitii_validate.py::test_plasa_portii_colecteaza_toate_fisierele_e2e": {
+   "cale": "core/test_pozitii_validate.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_plasa_portii_colecteaza_toate_fisierele_e2e",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_pozitii_validate.py::test_suita_portii_colecteaza_testele_din_core": {
+   "cale": "core/test_pozitii_validate.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_suita_portii_colecteaza_testele_din_core",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_predare_cifre.py::test_blocul_de_cifre_e_identic_cu_interogarea_de_ACUM": {
+   "cale": "core/test_predare_cifre.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "dd0a27dff8b4568f"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_blocul_de_cifre_e_identic_cu_interogarea_de_ACUM",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_predare_cifre.py::test_orice_test_care_creeaza_firme_readuce_contorul_de_scheme": {
+   "cale": "core/test_predare_cifre.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "52f0b227448274e9",
+     "e795d9d594213410"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_orice_test_care_creeaza_firme_readuce_contorul_de_scheme",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_provenienta.py::test_fiecare_fisier_isi_stie_clasa": {
+   "cale": "core/test_provenienta.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e382eb1b90ae8868"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fiecare_fisier_isi_stie_clasa",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_raspuns_citit.py::test_ecranul_citeste_din_raspunsul_scrierii_numai_ce_ruta_intoarce": {
+   "cale": "core/test_raspuns_citit.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0388a738da278125",
+     "c377659378564497",
+     "db2531bf37c26fd8"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_ecranul_citeste_din_raspunsul_scrierii_numai_ce_ruta_intoarce",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_reevaluare_registru.py::test_ANTI_VACUU_validarea_notei_CHEAMA_aplicarea": {
+   "cale": "core/test_reevaluare_registru.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "1dd6a7478e3e1777",
+     "d65b67757ab190dc"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_ANTI_VACUU_validarea_notei_CHEAMA_aplicarea",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_refuz_generator_422.py::test_refuzul_emiterii_nu_ajunge_la_contabil_ca_500": {
+   "cale": "core/test_refuz_generator_422.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "5cbe0602a95df4aa"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_refuzul_emiterii_nu_ajunge_la_contabil_ca_500",
+   "grupe": [
+    "P2"
+   ],
+   "param": ""
+  },
+  "core/test_refuz_tacut.py::test_citirile_mute_raman_declarate_nu_uitate": {
+   "cale": "core/test_refuz_tacut.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "ea3a5087e1fd705a"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_citirile_mute_raman_declarate_nu_uitate",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_refuz_tacut.py::test_clichetul_de_scrieri_mute_nu_ramane_peste_realitate": {
+   "cale": "core/test_refuz_tacut.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0033d8e2949c4f1a"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_clichetul_de_scrieri_mute_nu_ramane_peste_realitate",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_refuz_tacut.py::test_scrierile_mute_nu_cresc": {
+   "cale": "core/test_refuz_tacut.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "46ff33e698d300db"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_scrierile_mute_nu_cresc",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_refuzuri.py::test_datoria_nu_creste_pe_niciun_fisier": {
+   "cale": "core/test_refuzuri.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "69cd39ba8c1ecdc9"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_datoria_nu_creste_pe_niciun_fisier",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_refuzuri.py::test_un_fisier_NOU_porneste_de_la_zero": {
+   "cale": "core/test_refuzuri.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8381ca24dcabc07b"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_un_fisier_NOU_porneste_de_la_zero",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_registru_17_5_CAT.py::test_nicio_fereastra_sau_actiune_fara_destinatie": {
+   "cale": "core/test_registru_17_5_CAT.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8dd9ee8cf7967958",
+     "ac7fdc991a902b17"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_nicio_fereastra_sau_actiune_fara_destinatie",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_registru_exceptii.py::test_datoria_reala_e_in_ACEEASI_unitate_ca_clichetul": {
+   "cale": "core/test_registru_exceptii.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "993d19653688f524",
+     "c1a0be1fa43c10b4"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_datoria_reala_e_in_ACEEASI_unitate_ca_clichetul",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_regresii_17_5_Z2.py::test_AC818_audit3_numar_pe_traseu_id_si_coloana_inexistenta": {
+   "cale": "core/test_regresii_17_5_Z2.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0b34c5ba9510845f",
+     "310f62315e57e390",
+     "88f681480203d226",
+     "9315f25b21029b18",
+     "ad61c9b5fc5acc6a",
+     "d9dc11c74cb6715b"
+    ],
+    "aserturi": 6,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_AC818_audit3_numar_pe_traseu_id_si_coloana_inexistenta",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_regresii_17_5_Z2.py::test_AC818_proiectii_explicit_nominale": {
+   "cale": "core/test_regresii_17_5_Z2.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8f2eb290147e42f2",
+     "d9dc11c74cb6715b"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_AC818_proiectii_explicit_nominale",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_retest2.py::test_pct12_ciornele_proprii_se_vad": {
+   "cale": "core/test_retest2.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0eac4d6167d30a34",
+     "3c3bc32b9185f8f1"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_pct12_ciornele_proprii_se_vad",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_retest_0810_s6.py::test_pct13_lunile_lipsa_se_strang_in_intervale": {
+   "cale": "core/test_retest_0810_s6.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "44712a605be47bcc",
+     "5981b0af1cac9b91",
+     "8014dff5931da1d4"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_pct13_lunile_lipsa_se_strang_in_intervale",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_retest_0810_s6.py::test_pct16_validarea_si_generarea_spun_acelasi_lucru_despre_rezultat": {
+   "cale": "core/test_retest_0810_s6.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "10ad1849d05aa5c9",
+     "3e6adb3137046c66"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_pct16_validarea_si_generarea_spun_acelasi_lucru_despre_rezultat",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_reverificare.py::test_ANTI_VACUU_si_distributia_pinata": {
+   "cale": "core/test_reverificare.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "49da266933e37bce",
+     "7a0ec2700bfb4a16",
+     "edc28b9a77821569"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_ANTI_VACUU_si_distributia_pinata",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_reverificare.py::test_nicio_valoare_nu_devine_verificata_MAI_RAR": {
+   "cale": "core/test_reverificare.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "4ee4d750b9b364f4",
+     "6f82c82f47040a59",
+     "925e9e330fc18ac0",
+     "b4ba90bb8943d583"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 1,
+    "slabiri": 0
+   },
+   "functie": "test_nicio_valoare_nu_devine_verificata_MAI_RAR",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_rosu_termen_depasit.py::test_detaliul_nu_coloreaza_rosu_decat_restantele": {
+   "cale": "core/test_rosu_termen_depasit.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "607190bcc416e76a",
+     "a19d2c3fae25ede1",
+     "d5c4bb5bef30375b"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_detaliul_nu_coloreaza_rosu_decat_restantele",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_rotunjire_fiscala.py::test_rotunjirea_in_toata_aplicatia_e_aritmetica_sau_motivata": {
+   "cale": "core/test_rotunjire_fiscala.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410",
+     "e7d482fd1d3e4d42"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_rotunjirea_in_toata_aplicatia_e_aritmetica_sau_motivata",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_rute_fiscale_lot3b.py::test_A_DOUA_contare_a_aceleiasi_linii_se_REFUZA": {
+   "cale": "core/test_rute_fiscale_lot3b.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "299e0e5b2b28eec6",
+     "58747e2d11b630c0",
+     "868e84df95cbecfc"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 1
+   },
+   "functie": "test_A_DOUA_contare_a_aceleiasi_linii_se_REFUZA",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_rute_fiscale_lot3b.py::test_LINIA_DE_EXTRAS_contata_ajunge_in_rulajul_bancii": {
+   "cale": "core/test_rute_fiscale_lot3b.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "25db43a312d50d85",
+     "7388e491171b1db7",
+     "820b3207734f94b7",
+     "98a841e4a4d51621",
+     "a1c42db9ac5d1305",
+     "b20857333adf36fa"
+    ],
+    "aserturi": 6,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 1
+   },
+   "functie": "test_LINIA_DE_EXTRAS_contata_ajunge_in_rulajul_bancii",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_schema_coloane.py::test_coloane_sql_exista_in_schema": {
+   "cale": "core/test_schema_coloane.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "99ea4c1e88b52eda"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_coloane_sql_exista_in_schema",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_stare_nota_salvata.py::test_niciun_mesaj_de_ecran_nu_afirma_ciorna_scris_de_mana": {
+   "cale": "core/test_stare_nota_salvata.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0388a738da278125",
+     "d4807debe6e25f58"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_niciun_mesaj_de_ecran_nu_afirma_ciorna_scris_de_mana",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_stare_proces.py::test_clichetul_de_actiune_nu_creste": {
+   "cale": "core/test_stare_proces.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "973f0a96c15b2ef9"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_clichetul_de_actiune_nu_creste",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_stare_proces.py::test_fiecare_nume_mutabil_e_clasificat": {
+   "cale": "core/test_stare_proces.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "c9d9c626c3a2803c"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fiecare_nume_mutabil_e_clasificat",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_stocuri_situatie.py::test_situatia_stocului_e_prima_si_formularele_la_cerere": {
+   "cale": "core/test_stocuri_situatie.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0c38fc6a1c3ba628",
+     "31dfc5575728dac5",
+     "5ef3aaeac0b60843",
+     "85b771f214c178da",
+     "d9ec60ff6128936b"
+    ],
+    "aserturi": 5,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_situatia_stocului_e_prima_si_formularele_la_cerere",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_supervizor.py::test_FARA_SUBIECT_nu_se_poate_citi_ca_VERIFICAT_SI_CURAT": {
+   "cale": "core/test_supervizor.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "4dba54ba37a5dfda",
+     "8c087f5865a97f85",
+     "a73ef1adcbea5390"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_FARA_SUBIECT_nu_se_poate_citi_ca_VERIFICAT_SI_CURAT",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_supervizor.py::test_TOATE_CELE_TREI_rezultate_apar_si_SUMA_lor_e_domeniul": {
+   "cale": "core/test_supervizor.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "3c07cf6edbe81638",
+     "6008b7249fd7c385",
+     "b4a0da006a67d3e8",
+     "cd679406bbc468f1",
+     "f2e69ccfbbe49fac",
+     "fe56b89743b07438"
+    ],
+    "aserturi": 6,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_TOATE_CELE_TREI_rezultate_apar_si_SUMA_lor_e_domeniul",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_supervizor.py::test_o_CERTA_ROSIE_cere_confirmare_iar_confirmarea_RAMANE_SCRISA": {
+   "cale": "core/test_supervizor.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0e13ee4453e8c2bb",
+     "796d227456b0c631",
+     "807d1e25b290ff2e",
+     "9778a835a4e20c45",
+     "a55e11f5de971d2c",
+     "ba61cbc13998891a",
+     "bf6564b44a5dabf1"
+    ],
+    "aserturi": 7,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_o_CERTA_ROSIE_cere_confirmare_iar_confirmarea_RAMANE_SCRISA",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_supervizor.py::test_o_EURISTICA_nu_cere_NIMIC_la_depunere": {
+   "cale": "core/test_supervizor.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0f8e567df2df21f2",
+     "b22ab1dcec9c3411"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_o_EURISTICA_nu_cere_NIMIC_la_depunere",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_supervizor.py::test_o_confirmare_pe_ALTA_amprenta_nu_stinge_cererea": {
+   "cale": "core/test_supervizor.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "b22ab1dcec9c3411",
+     "bf6564b44a5dabf1"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_o_confirmare_pe_ALTA_amprenta_nu_stinge_cererea",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_supervizor.py::test_o_firma_care_RIDICA_e_NUMITA_nu_tacuta": {
+   "cale": "core/test_supervizor.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "2914b77a3005c2d9",
+     "2bfaa22e77be3fb2",
+     "57a2de5b7ba16968",
+     "8c210dfd6d3340b9",
+     "c32cc75da4523e53",
+     "d4f01133944d4427",
+     "f115cbdfb29240a4"
+    ],
+    "aserturi": 7,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_o_firma_care_RIDICA_e_NUMITA_nu_tacuta",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_tenant_stergere.py::test_niciun_orfan_NOU_dupa_ultima_stergere": {
+   "cale": "core/test_tenant_stergere.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "22825d75be166ba0",
+     "61f4977f1209df02",
+     "a9f152ef3afcb3db"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_niciun_orfan_NOU_dupa_ultima_stergere",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_text_afisat_limbaj.py::test_aplicatia_vorbeste_la_persoana_a_treia": {
+   "cale": "core/test_text_afisat_limbaj.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "17f7af32dc228f95",
+     "e795d9d594213410"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_aplicatia_vorbeste_la_persoana_a_treia",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_text_afisat_limbaj.py::test_cuvintele_singure_afisate_au_diacritice": {
+   "cale": "core/test_text_afisat_limbaj.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_cuvintele_singure_afisate_au_diacritice",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_text_afisat_limbaj.py::test_datele_din_textul_afisat_trec_prin_data_ro": {
+   "cale": "core/test_text_afisat_limbaj.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_datele_din_textul_afisat_trec_prin_data_ro",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_text_afisat_limbaj.py::test_ecranele_fara_majuscule_de_accent": {
+   "cale": "core/test_text_afisat_limbaj.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8d45c7137c38d0d1"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_ecranele_fara_majuscule_de_accent",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_text_afisat_limbaj.py::test_perioada_afisata_are_o_singura_forma": {
+   "cale": "core/test_text_afisat_limbaj.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "e795d9d594213410"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_perioada_afisata_are_o_singura_forma",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_text_afisat_limbaj.py::test_textul_afisat_e_limba_romana": {
+   "cale": "core/test_text_afisat_limbaj.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "8d45c7137c38d0d1"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_textul_afisat_e_limba_romana",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_text_afisat_limbaj.py::test_textul_js_compus_din_bucati_fara_majuscule_de_accent": {
+   "cale": "core/test_text_afisat_limbaj.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "17f7af32dc228f95",
+     "e795d9d594213410"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_textul_js_compus_din_bucati_fara_majuscule_de_accent",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_tichet_cresa.py::test_cresa_impozit_fara_cass": {
+   "cale": "core/test_tichet_cresa.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0ed865bbc93babd8",
+     "2884a45cdbc5bffa",
+     "4172b7274edf81a1",
+     "57f60d8e2df65350",
+     "ae49d282c3a68083",
+     "bfe572b69d4ff630"
+    ],
+    "aserturi": 6,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_cresa_impozit_fara_cass",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_tichet_cultural.py::test_cultural_impozit_fara_cass": {
+   "cale": "core/test_tichet_cultural.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0ed865bbc93babd8",
+     "57f60d8e2df65350",
+     "cf7624caa0a7a845",
+     "d96e092b2e9d9db3",
+     "e160ef8175a8187c",
+     "fb175b6a5134f2b7"
+    ],
+    "aserturi": 6,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_cultural_impozit_fara_cass",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_tranzactii_clasificate.py::test_contabilitatea_inventarului_brut_se_inchide": {
+   "cale": "core/test_tranzactii_clasificate.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "7d99bcf2f3289fc1",
+     "87c1e0313b16e171",
+     "cb757ac4d940aea6"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_contabilitatea_inventarului_brut_se_inchide",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_tranzactii_clasificate.py::test_fiecare_candidat_brut_are_verdict": {
+   "cale": "core/test_tranzactii_clasificate.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "dbd1e916139e8af0",
+     "fb92064bcd34eda4"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fiecare_candidat_brut_are_verdict",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_tranzactii_clasificate.py::test_fiecare_efect_din_tranzactie_e_judecat": {
+   "cale": "core/test_tranzactii_clasificate.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "809087eaf3e3f9ee",
+     "9995036c77cc2fde"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fiecare_efect_din_tranzactie_e_judecat",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_tranzactii_clasificate.py::test_fiecare_verdict_poarta_regula_si_motiv": {
+   "cale": "core/test_tranzactii_clasificate.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0388a738da278125"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fiecare_verdict_poarta_regula_si_motiv",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_tranzactii_clasificate.py::test_regulile_care_cer_judecata_nu_au_regula_de_clasa": {
+   "cale": "core/test_tranzactii_clasificate.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0388a738da278125"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_regulile_care_cer_judecata_nu_au_regula_de_clasa",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_trasee.py::test_CALIBRARE_un_nume_umbrit_local_NU_mai_e_alias_de_modul": {
+   "cale": "core/test_trasee.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0dfa3163b41d5f46",
+     "cf751be50868e115"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 1,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_CALIBRARE_un_nume_umbrit_local_NU_mai_e_alias_de_modul",
+   "grupe": [
+    "P2"
+   ],
+   "param": ""
+  },
+  "core/test_trasee.py::test_adnotarea_din_TRASEE_VERIFICARI_e_IDENTICA_cu_ce_masoara_instrumentul": {
+   "cale": "core/test_trasee.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "67812c42a3a8301b",
+     "8f673c66dfb7f671",
+     "c7b87abb1b40af45"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_adnotarea_din_TRASEE_VERIFICARI_e_IDENTICA_cu_ce_masoara_instrumentul",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_trasee.py::test_antetul_fiecarui_traseu_e_GENERAT_nu_scris": {
+   "cale": "core/test_trasee.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "a27f31ca77d7e479",
+     "d38499a7765c8267",
+     "e795d9d594213410"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_antetul_fiecarui_traseu_e_GENERAT_nu_scris",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_trasee.py::test_blocul_din_TRASEE_e_identic_cu_ce_genereaza_instrumentul": {
+   "cale": "core/test_trasee.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "2ba1ba434bdd2e1f"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_blocul_din_TRASEE_e_identic_cu_ce_genereaza_instrumentul",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_trasee.py::test_clichet_documente_predate_fara_rol": {
+   "cale": "core/test_trasee.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "4ee2256b9ad0e936",
+     "baad1703c2ea12fc"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_clichet_documente_predate_fara_rol",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_trasee.py::test_fiecare_pas_care_schimba_ceva_are_LOC_de_verificare": {
+   "cale": "core/test_trasee.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "26c70915c96b6eb0",
+     "ac7fdc991a902b17"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fiecare_pas_care_schimba_ceva_are_LOC_de_verificare",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_trasee.py::test_fisierul_de_tabele_cunoscute_nu_imbatraneste": {
+   "cale": "core/test_trasee.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "ac7fdc991a902b17"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 1
+   },
+   "functie": "test_fisierul_de_tabele_cunoscute_nu_imbatraneste",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_trasee.py::test_nicio_ruta_in_afara_inventarului": {
+   "cale": "core/test_trasee.py",
+   "deselectat": true,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "00c90627fbfd676d"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_nicio_ruta_in_afara_inventarului",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_upsert_motivat.py::test_do_update_are_justificare": {
+   "cale": "core/test_upsert_motivat.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "ac7fdc991a902b17"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_do_update_are_justificare",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_val3_contracte.py::test_clasa_C5_nu_creste": {
+   "cale": "core/test_val3_contracte.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "c8e2c676466e5db2",
+     "de3d42c94f7c0a1e"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_clasa_C5_nu_creste",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_valori_fiscale_js.py::test_tabelul_nu_e_gol_si_ancorele_traiesc": {
+   "cale": "core/test_valori_fiscale_js.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "1dbac946172b5dfb",
+     "6f6caabf2650bdbf",
+     "b88a167179dbb0f8"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_tabelul_nu_e_gol_si_ancorele_traiesc",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_valori_fiscale_js.py::test_valoarea_din_ecran_e_cea_din_registru": {
+   "cale": "core/test_valori_fiscale_js.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "2c6a5342332eb22b",
+     "33a0d24cb56d0f78",
+     "4a46e101d17cbbc3",
+     "64ba9e96386bc9c7",
+     "64c79602dd5e4255",
+     "837208338cd2143c",
+     "ce0b270822904554",
+     "ecbf01b5abe50046"
+    ],
+    "aserturi": 8,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "3217a633643bda3f",
+    "returnuri_inainte": 1,
+    "slabiri": 0
+   },
+   "functie": "test_valoarea_din_ecran_e_cea_din_registru",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_vector_camp_marcat.py::test_frontend_colecteaza_multi_camp": {
+   "cale": "core/test_vector_camp_marcat.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "4cc3a0d657c48d71",
+     "b482c774215189c4",
+     "e00bb4879e127723"
+    ],
+    "aserturi": 3,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_frontend_colecteaza_multi_camp",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_vigoare_articole_registru.py::test_fiecare_articol_din_registru_e_masurat_la_sursa": {
+   "cale": "core/test_vigoare_articole_registru.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "ac7fdc991a902b17"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_fiecare_articol_din_registru_e_masurat_la_sursa",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "core/test_zero_base_declaratii.py::test_d100_pe_zero_refuza": {
+   "cale": "core/test_zero_base_declaratii.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "99a151e3b1fff813",
+     "99a151e3b1fff813"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 1
+   },
+   "functie": "test_d100_pe_zero_refuza",
+   "grupe": [
+    "P1"
+   ],
+   "param": ""
+  },
+  "frontend_test/e2e/e2e_bloc_a.py::test_def_28_stocuri_arata_situatia_si_fara_retete_la_comert": {
+   "cale": "frontend_test/e2e/e2e_bloc_a.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "ac4c3be219b289b0",
+     "be5f171ff78f8af3",
+     "da367094acd28e58",
+     "e9ce32eabe04738a"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_28_stocuri_arata_situatia_si_fara_retete_la_comert",
+   "grupe": [
+    "P2"
+   ],
+   "param": ""
+  },
+  "frontend_test/e2e/e2e_bloc_a.py::test_def_29_fereastra_firmei_grupata_sub_titluri": {
+   "cale": "frontend_test/e2e/e2e_bloc_a.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0ac2353fbb05cd76",
+     "628b5fa07f041329",
+     "6a97a3dc773bb37a",
+     "aa24599322d17a70"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_29_fereastra_firmei_grupata_sub_titluri",
+   "grupe": [
+    "P2"
+   ],
+   "param": ""
+  },
+  "frontend_test/e2e/e2e_bonuri_17_5_K1.py::test_ac521_dublura_facturii_validate_se_opreste_la_certificare[b.22]": {
+   "cale": "frontend_test/e2e/e2e_bonuri_17_5_K1.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "06c0fb4a9d3d1f1d",
+     "143f22b70bce245c",
+     "143f22b70bce245c",
+     "2c038c9cd38f21d0",
+     "ada074ea2df71025",
+     "dafb5473f660f06a",
+     "f56caa5102c59ef3",
+     "f56caa5102c59ef3"
+    ],
+    "aserturi": 8,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "39dc7426c5000d7c",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_ac521_dublura_facturii_validate_se_opreste_la_certificare",
+   "grupe": [
+    "P2"
+   ],
+   "param": "[b.22]"
+  },
+  "frontend_test/e2e/e2e_lot11_a453.py::test_def_454_salariat_nou_toate_erorile_deodata_cnp_si_norma_obligatorii": {
+   "cale": "frontend_test/e2e/e2e_lot11_a453.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "0960d6f8a6d140d1",
+     "0a9de69cbc5d9a62",
+     "0a9de69cbc5d9a62",
+     "1d110db29982a79b",
+     "225a56e118574b5d",
+     "45944699f929bf0f",
+     "62d87c5bb75d69b9",
+     "6ef2314f33b7047a",
+     "a6354bde6d7ea2d7",
+     "d77cfda7587bd8a1",
+     "f4caab6ab2b4eafd"
+    ],
+    "aserturi": 11,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_454_salariat_nou_toate_erorile_deodata_cnp_si_norma_obligatorii",
+   "grupe": [
+    "P2"
+   ],
+   "param": ""
+  },
+  "frontend_test/e2e/e2e_lot12_firme2.py::test_def_c133_salariatul_scutit_cere_motivul_scutirii": {
+   "cale": "frontend_test/e2e/e2e_lot12_firme2.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "687b9b7d3362950e",
+     "8ac11f5781fa3d2e",
+     "b20eb57d0571f1cc",
+     "db9bc2defd9d4705"
+    ],
+    "aserturi": 4,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_def_c133_salariatul_scutit_cere_motivul_scutirii",
+   "grupe": [
+    "P2"
+   ],
+   "param": ""
+  },
+  "frontend_test/e2e/e2e_lot17_5_f12.py::test_contract_f12[h.2-kpi_absent-1366x768]": {
+   "cale": "frontend_test/e2e/e2e_lot17_5_f12.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "07f349e8f70c0073",
+     "7efc3c5ed4dc04a6"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "9afec02db332dd30",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_contract_f12",
+   "grupe": [
+    "P2"
+   ],
+   "param": "[h.2-kpi_absent-1366x768]"
+  },
+  "frontend_test/e2e/e2e_lot17_5_f12.py::test_contract_f12[h.2-kpi_absent-603x590]": {
+   "cale": "frontend_test/e2e/e2e_lot17_5_f12.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "07f349e8f70c0073",
+     "7efc3c5ed4dc04a6"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "9afec02db332dd30",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_contract_f12",
+   "grupe": [
+    "P2"
+   ],
+   "param": "[h.2-kpi_absent-603x590]"
+  },
+  "frontend_test/e2e/e2e_lot17_5_f12.py::test_contract_f12[h.22-ancora_veche-tehnic]": {
+   "cale": "frontend_test/e2e/e2e_lot17_5_f12.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "07f349e8f70c0073",
+     "7efc3c5ed4dc04a6"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "9afec02db332dd30",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_contract_f12",
+   "grupe": [
+    "P2"
+   ],
+   "param": "[h.22-ancora_veche-tehnic]"
+  },
+  "frontend_test/e2e/e2e_lot17_5_f12.py::test_contract_f12[h.22-garda_ineficienta-tehnic]": {
+   "cale": "frontend_test/e2e/e2e_lot17_5_f12.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "07f349e8f70c0073",
+     "7efc3c5ed4dc04a6"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "9afec02db332dd30",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_contract_f12",
+   "grupe": [
+    "P2"
+   ],
+   "param": "[h.22-garda_ineficienta-tehnic]"
+  },
+  "frontend_test/e2e/e2e_lot17_5_f12.py::test_contract_f12[h.22-parametru_sarit-tehnic]": {
+   "cale": "frontend_test/e2e/e2e_lot17_5_f12.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "07f349e8f70c0073",
+     "7efc3c5ed4dc04a6"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "9afec02db332dd30",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_contract_f12",
+   "grupe": [
+    "P2"
+   ],
+   "param": "[h.22-parametru_sarit-tehnic]"
+  },
+  "frontend_test/e2e/e2e_lot17_5_f12.py::test_contract_f12[h.22-trei_mutatii_native-tehnic]": {
+   "cale": "frontend_test/e2e/e2e_lot17_5_f12.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "07f349e8f70c0073",
+     "7efc3c5ed4dc04a6"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "9afec02db332dd30",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_contract_f12",
+   "grupe": [
+    "P2"
+   ],
+   "param": "[h.22-trei_mutatii_native-tehnic]"
+  },
+  "frontend_test/e2e/e2e_lot17_5_f12.py::test_contract_f12[h.5-catalog_multilinie-1366x768]": {
+   "cale": "frontend_test/e2e/e2e_lot17_5_f12.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "07f349e8f70c0073",
+     "7efc3c5ed4dc04a6"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "9afec02db332dd30",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_contract_f12",
+   "grupe": [
+    "P2"
+   ],
+   "param": "[h.5-catalog_multilinie-1366x768]"
+  },
+  "frontend_test/e2e/e2e_lot17_5_f12.py::test_contract_f12[h.5-catalog_multilinie-603x590]": {
+   "cale": "frontend_test/e2e/e2e_lot17_5_f12.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "07f349e8f70c0073",
+     "7efc3c5ed4dc04a6"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "9afec02db332dd30",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_contract_f12",
+   "grupe": [
+    "P2"
+   ],
+   "param": "[h.5-catalog_multilinie-603x590]"
+  },
+  "frontend_test/e2e/e2e_lot17_5_f12.py::test_contract_f12[h.5-ferestre_si_grup-1366x768]": {
+   "cale": "frontend_test/e2e/e2e_lot17_5_f12.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "07f349e8f70c0073",
+     "7efc3c5ed4dc04a6"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "9afec02db332dd30",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_contract_f12",
+   "grupe": [
+    "P2"
+   ],
+   "param": "[h.5-ferestre_si_grup-1366x768]"
+  },
+  "frontend_test/e2e/e2e_lot17_5_f12.py::test_contract_f12[h.5-ferestre_si_grup-603x590]": {
+   "cale": "frontend_test/e2e/e2e_lot17_5_f12.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "07f349e8f70c0073",
+     "7efc3c5ed4dc04a6"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "9afec02db332dd30",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_contract_f12",
+   "grupe": [
+    "P2"
+   ],
+   "param": "[h.5-ferestre_si_grup-603x590]"
+  },
+  "frontend_test/e2e/e2e_lot17_5_f12.py::test_contract_f12[h.5-raspunsuri_paralele-1366x768]": {
+   "cale": "frontend_test/e2e/e2e_lot17_5_f12.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "07f349e8f70c0073",
+     "7efc3c5ed4dc04a6"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "9afec02db332dd30",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_contract_f12",
+   "grupe": [
+    "P2"
+   ],
+   "param": "[h.5-raspunsuri_paralele-1366x768]"
+  },
+  "frontend_test/e2e/e2e_lot17_5_f12.py::test_contract_f12[h.5-raspunsuri_paralele-603x590]": {
+   "cale": "frontend_test/e2e/e2e_lot17_5_f12.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "07f349e8f70c0073",
+     "7efc3c5ed4dc04a6"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "9afec02db332dd30",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_contract_f12",
+   "grupe": [
+    "P2"
+   ],
+   "param": "[h.5-raspunsuri_paralele-603x590]"
+  },
+  "frontend_test/e2e/e2e_receptie_17_5_K54.py::test_ac543_suma_articolelor_o_singura_explicatie_si_fara_contare": {
+   "cale": "frontend_test/e2e/e2e_receptie_17_5_K54.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "2fce44975f51c241",
+     "30a1c431842a0a20",
+     "30a1c431842a0a20",
+     "30a1c431842a0a20",
+     "30a1c431842a0a20",
+     "5b7a1158c9faf56f",
+     "6e513aa96549dc0a",
+     "740d3ba1013831fa",
+     "7459c50269ade817",
+     "7459c50269ade817",
+     "7459c50269ade817",
+     "8cdfbb1398baf01a",
+     "bacf55f88ba8b8c9"
+    ],
+    "aserturi": 13,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_ac543_suma_articolelor_o_singura_explicatie_si_fara_contare",
+   "grupe": [
+    "P2"
+   ],
+   "param": ""
+  },
+  "frontend_test/e2e/e2e_receptie_17_5_K60.py::test_AC842_controlul_impozitului_inainte_de_blocare[fara_nota]": {
+   "cale": "frontend_test/e2e/e2e_receptie_17_5_K60.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "4b12619ad428e614",
+     "cc1285c54b4acced"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "854bb2529f0ce75a",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_AC842_controlul_impozitului_inainte_de_blocare",
+   "grupe": [
+    "P2"
+   ],
+   "param": "[fara_nota]"
+  },
+  "frontend_test/e2e/e2e_receptie_17_5_K60.py::test_AC842_controlul_impozitului_inainte_de_blocare[nota_validata]": {
+   "cale": "frontend_test/e2e/e2e_receptie_17_5_K60.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "4b12619ad428e614",
+     "cc1285c54b4acced"
+    ],
+    "aserturi": 2,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "854bb2529f0ce75a",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_AC842_controlul_impozitului_inainte_de_blocare",
+   "grupe": [
+    "P2"
+   ],
+   "param": "[nota_validata]"
+  },
+  "frontend_test/e2e/e2e_receptie_17_5_K60.py::test_AC843_profit_fara_P23_manual": {
+   "cale": "frontend_test/e2e/e2e_receptie_17_5_K60.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "1c8c369dc87402ef"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_AC843_profit_fara_P23_manual",
+   "grupe": [
+    "P2"
+   ],
+   "param": ""
+  },
+  "frontend_test/e2e/e2e_receptie_17_5_K60.py::test_AC844_contul_celor_doua_facturi_de_servicii": {
+   "cale": "frontend_test/e2e/e2e_receptie_17_5_K60.py",
+   "deselectat": false,
+   "exista": true,
+   "fapte": {
+    "aser_norm": [
+     "292720022b5977e8"
+    ],
+    "aserturi": 1,
+    "inghitite": 0,
+    "mock": 0,
+    "parametrize": "",
+    "returnuri_inainte": 0,
+    "slabiri": 0
+   },
+   "functie": "test_AC844_contul_celor_doua_facturi_de_servicii",
+   "grupe": [
+    "P2"
+   ],
+   "param": ""
+  }
+ },
+ "ocoliri": 3,
+ "sha": "bfa6059e4cdd17a02f81126596582041de34299a"
+}

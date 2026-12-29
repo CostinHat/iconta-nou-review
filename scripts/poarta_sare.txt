@@ -19,7 +19,7 @@ core/test_text_afisat_limbaj.py
 core/test_plural_dupa_numar.py
 core/test_e2e_azi_acum.py
 core/test_e2e_fara_date_fabricate.py
-core/test_fara_functii_noi.py
+# [17.5-U758, P3 / AC921] core/test_fara_functii_noi.py a ieșit de aici: e în nucleul porții (scripts/poarta_nucleu.txt)
 core/test_importuri_nefolosite.py
 core/test_dependente_ramuri.py
 core/test_dependente_masurate.py

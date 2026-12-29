@@ -37,11 +37,11 @@ _RE_OCOLIRE = re.compile(r"collect_ignore|pytest_collection_modifyitems|pytest_i
 _SLABIRI = {"skip", "skipif", "xfail", "importorskip"}
 _ASERTIUNI = {"raises", "fail", "warns"}
 #: [regula 3d] excepțiile motivate: {"<fișier>::<test>": "<motiv, cu decizia / deficiența numită>"}
-MOTIVATE = {
-    "scripts/githooks/poarta-suita::<colectare>":
-        "schimbare decisă de Costin (comanda 15.0, pct.6, CLAUDE.md §5): testele care verifică doar forma codului ies din rulare prin "
-        "`--ignore` din scripts/poarta_forma.txt (fără să fie șterse); garda: core/test_poarta_ordine.py::test_poarta_ruleaza_toata_suita_in_paralel_fara_selectie",
-}
+# [17.5-T] actualizat la U758 P1 / AC1067 (core/test_poarta_fara_slabire.py::test_niciun_test_slabit_ocolit_sau_sters_fata_de_intrarea_lotului, roșu pe E
+# bfa6059e: «excepții MOTIVATE fără abatere»): excepția comenzii 15.0 pct.6 pentru `scripts/githooks/poarta-suita::<colectare>` se folosea numai în
+# lotul care a schimbat fișierul; în orice alt lot e fără abatere, deci garda o raporta ca stale. Decizia ei rămâne în DECIZII (comanda 15.0) și în
+# core/test_poarta_ordine.py::test_poarta_ruleaza_toata_suita_in_paralel_fara_selectie; o ocolire nouă în poarta-suita cere din nou un motiv aici.
+MOTIVATE = {}
 
 
 def _git(*a):
