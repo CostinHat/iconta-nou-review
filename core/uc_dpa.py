@@ -41,25 +41,9 @@ def pdf_admin(cabinet_id):
     return r
 
 
-#: [17.5-Z28, C4 → C5] sesiunile care au trecut deja de gardă, ținute minte 60 de secunde pe proces (cheia: contul, rolul și momentul emiterii
-#: sesiunii): un acord acceptat nu se retrage, iar regimul cabinetului îl scrie numai migrarea, deci «trece» nu devine «refuz» de la sine.
-#: Refuzul nu se ține minte: acceptarea se vede la cererea următoare. Fără o interogare în plus pe fiecare cerere a unei sesiuni libere.
-_LIBERE = {}
-LIBER_SEC = 60
-
-
 def refuz(ctx):
     """Mesajul refuzului pentru o cerere spre datele firmelor, sau None (garda din main.py)."""
-    import time
-    cheie = (ctx.get("uid"), ctx.get("rol"), ctx.get("iat"))
-    acum = time.monotonic()
-    if _LIBERE.get(cheie, 0) > acum:
-        return None
     with db.get_conn() as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
         r = D.refuz_pentru(cur, ctx)
         conn.rollback()
-    if r is None:
-        if len(_LIBERE) > 5000:
-            _LIBERE.clear()
-        _LIBERE[cheie] = acum + LIBER_SEC
     return r
