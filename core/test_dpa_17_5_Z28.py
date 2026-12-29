@@ -104,6 +104,9 @@ def test_garda_pe_roluri_si_regim(c):
     assert D.refuz_pentru(cur, _ctx(sef_nou, nou, "admin_firma")) == D.MESAJ_SEF
     assert D.refuz_pentru(cur, _ctx(asistent_nou, nou, "angajat")) == D.MESAJ_ECHIPA   # cabinet nou: nimeni înainte de acceptare
     assert D.refuz_pentru(cur, _ctx(sef_fara, fara, "admin_firma")) is None
+    q(c, "UPDATE accounting_firms SET de_test = true WHERE id = %s", vechi)
+    assert D.refuz_pentru(c.cursor(), _ctx(sef, vechi, "admin_firma")) is None and not D.stare(c.cursor(), _ctx(sef, vechi, "admin_firma"))["cerut"]
+    q(c, "UPDATE accounting_firms SET de_test = false WHERE id = %s", vechi)
     assert D.refuz_pentru(cur, {"uid": 999, "firm": None, "rol": "superadmin"}) is None
     assert D.refuz_pentru(cur, {"uid": 998, "firm": None, "rol": "client"}) is None
     D.accepta(c, _ctx(sef_nou, nou, "admin_firma"), D.VERSIUNE, D.previzualizare(cur, _ctx(sef_nou, nou, "admin_firma"))["model_sha256"],
@@ -157,6 +160,10 @@ def test_acceptarea_refuzurile_si_dovada(c):
     assert a2["deja"] and a2["id"] == r["id"] and q(c, "SELECT count(*) AS n FROM dpa_acceptari")[0]["n"] == 1
     with pytest.raises(psycopg2.Error):
         q(c, "UPDATE dpa_acceptari SET persoana = 'Altcineva'")                      # dovada nu se rescrie
+    c.rollback()
+    q(c, "DELETE FROM users WHERE id = %s", sef)                                      # contul se poate șterge: legătura se rupe, dovada rămâne
+    r2 = q(c, "SELECT user_id, persoana, pdf_sha256 FROM dpa_acceptari")[0]
+    assert r2["user_id"] is None and r2["persoana"] == "Ana Pop" and r2["pdf_sha256"] == rand["pdf_sha256"]
     c.rollback()
     persoana, valoare = D.fapt_fisa(c.cursor(), vechi)[0], D.fapt_fisa(c.cursor(), vechi)[1]
     assert valoare and persoana.startswith("versiunea 1.0, acceptat la ") and "Ana Pop (administrator)" in persoana

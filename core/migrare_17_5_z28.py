@@ -32,6 +32,12 @@ CREATE TABLE IF NOT EXISTS public.dpa_acceptari (
 
 CREATE OR REPLACE FUNCTION public.dpa_acceptari_neschimbate() RETURNS trigger LANGUAGE plpgsql AS $f$
 BEGIN
+    -- singura schimbare admisă: legătura cu contul se rupe când contul se șterge (ON DELETE SET NULL); dovada rămâne neschimbată
+    IF NEW.user_id IS NULL AND (NEW.id, NEW.cabinet_id, NEW.persoana, NEW.email, NEW.functie, NEW.versiune, NEW.model_sha256, NEW.pdf_sha256,
+            NEW.acceptat_la) IS NOT DISTINCT FROM (OLD.id, OLD.cabinet_id, OLD.persoana, OLD.email, OLD.functie, OLD.versiune, OLD.model_sha256,
+            OLD.pdf_sha256, OLD.acceptat_la) AND NEW.pdf = OLD.pdf THEN
+        RETURN NEW;
+    END IF;
     RAISE EXCEPTION 'acceptarea acordului de prelucrare nu se modifică' USING ERRCODE = 'insufficient_privilege';
 END
 $f$;

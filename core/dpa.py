@@ -10,6 +10,7 @@ Deciziile arhitectului (28.12.2026, E):
      Termenii și suportul rămân accesibile), ceilalți lucrează mai departe; la cabinetele noi (`'nou'`, scris la înregistrare) nimeni nu
      lucrează cu datele firmelor înainte de acceptare.
 Fără acceptare retroactivă: data e cea a serverului la acceptare; o acceptare existentă pentru versiunea în vigoare nu se rescrie.
+Cabinetul de test al platformei (`de_test`, marcat în Admin) nu e oprit: nu prelucrează date ale unui client sub un acord.
 LIMITĂ DECLARATĂ: un cabinet creat altfel decât prin înregistrare (fixture de test) are `dpa_cerut` NULL și nu e oprit; garda
 core/test_dpa_17_5_Z28.py cere ca singura scriere în public.accounting_firms din aplicație să fie înregistrarea, care pune «nou»."""
 import hashlib
@@ -90,7 +91,8 @@ def amprenta(text):
 
 def stare(cur, ctx):
     """Starea acordului pentru utilizatorul din `ctx`: {cerut, acceptat, versiune, poate_accepta, acceptare|None}."""
-    cur.execute("""SELECT f.id, f.dpa_cerut, d.id AS acc_id, d.persoana, d.functie, d.acceptat_la, d.pdf_sha256, d.model_sha256
+    cur.execute("""SELECT f.id, CASE WHEN f.de_test THEN NULL ELSE f.dpa_cerut END AS dpa_cerut, d.id AS acc_id, d.persoana, d.functie,
+                          d.acceptat_la, d.pdf_sha256, d.model_sha256
                    FROM public.users u JOIN public.accounting_firms f ON f.id = u.accounting_firm_id
                    LEFT JOIN public.dpa_acceptari d ON d.cabinet_id = f.id AND d.versiune = %s WHERE u.id = %s""", (VERSIUNE, ctx["uid"]))
     r = cur.fetchone()
@@ -108,11 +110,12 @@ def refuz_pentru(cur, ctx):
     """Mesajul refuzului pentru o cerere spre datele firmelor, sau None dacă cererea trece (garda din main.py)."""
     if ctx.get("rol") in ("superadmin", "client") or ctx.get("preview"):
         return None
-    cur.execute("""SELECT f.dpa_cerut, EXISTS (SELECT 1 FROM public.dpa_acceptari d WHERE d.cabinet_id = f.id AND d.versiune = %s) AS acc
+    cur.execute("""SELECT f.dpa_cerut, f.de_test, EXISTS (SELECT 1 FROM public.dpa_acceptari d WHERE d.cabinet_id = f.id AND d.versiune = %s) AS acc
                    FROM public.users u JOIN public.accounting_firms f ON f.id = u.accounting_firm_id WHERE u.id = %s""",
                 (VERSIUNE, ctx["uid"]))
     r = cur.fetchone()
-    if r is None or r["dpa_cerut"] is None or r["acc"]:
+    # cabinetul de test al platformei (marcat în Admin, `de_test`) nu prelucrează date ale unui client sub un acord: nu e oprit
+    if r is None or r["dpa_cerut"] is None or r["de_test"] or r["acc"]:
         return None
     if ctx.get("rol") == "admin_firma":
         return MESAJ_SEF

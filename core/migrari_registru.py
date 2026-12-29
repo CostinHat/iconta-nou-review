@@ -402,7 +402,7 @@ def _plan_z28(plan):
 
 
 #: [17.5-Z28] amprenta fișierului migrării (M.amprenta), aceeași ca în declarație
-_DIGEST_Z28 = "e35f29ddb6a6a03d20781cacd6900b175a8c6bd6785b6296fb84ed19035ca4d5"
+_DIGEST_Z28 = "7fc8f80fbd3981f6f437ddfd1822ee76890aad1169c2738b4dd12ebd4409f250"
 
 
 def _schema_z28(cur):
