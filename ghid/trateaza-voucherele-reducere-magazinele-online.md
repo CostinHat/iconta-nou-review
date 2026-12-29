@@ -31,6 +31,6 @@ Un voucher de reducere folosit la un magazin online (cod promoțional, cupon de 
 
 ## Ce face iConta.eu
 
-La verificarea codului, iConta.eu **nu are o funcție dedicată voucherelor de reducere pentru comerțul electronic**. Aplicația are un modul separat pentru tichetele de masă și voucherele de vacanță acordate angajaților (beneficii salariale, cu regim fiscal complet diferit), dar nu conține un mecanism automat de aplicare sau ajustare a bazei de TVA pentru cupoanele de discount folosite de clienți la o comandă online — facturarea la prețul redus, respectiv nota de ajustare ulterioară, se gestionează manual prin funcțiile generale de facturare din aplicație.
+iConta.eu **nu are un ecran dedicat voucherelor de reducere pentru comerțul electronic**. Aplicația are un modul separat pentru tichetele de masă și voucherele de vacanță acordate angajaților (beneficii salariale, cu regim fiscal complet diferit), dar nu conține un mecanism automat de aplicare sau ajustare a bazei de TVA pentru cupoanele de discount folosite de clienți la o comandă online — facturarea la prețul redus, respectiv nota de ajustare ulterioară, se gestionează manual prin funcțiile generale de facturare din aplicație.
 
 [iConta.eu](/)

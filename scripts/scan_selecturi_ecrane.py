@@ -272,6 +272,8 @@ CASUTE = {
     "asistenti.js:data-tid": "firmele alocate asistentului — setare de acces",
     "asistenti.js:data-perm": "drepturi pe firmă ale asistentului — setare de acces",
     "login.js:reg-termeni": "acceptarea termenilor — consimțământ; nebifată, înregistrarea se refuză",
+    # [17.5-Z28, P8, AC1057] decizia arhitectului E.2: reprezentantul declară că are dreptul să încheie acordul
+    "dpa_acord.js:dpa-declar": "declarația reprezentantului la acceptarea acordului de prelucrare — consimțământ; nebifată, acordul nu se acceptă",
     "admin.js:an-toate": "destinatarii anunțului (646, decizia Costin 24.10): bifă explicită «Toate cabinetele»; nebifată și fără alt cabinet bifat, trimiterea se refuză — alegere de destinatari, nu fapt fiscal",
     "setari.js:not-acord": "acordul pentru mesaje pe WhatsApp (lotul 7, 2.2) — consimțământ; nebifată, nu pleacă nimic pe WhatsApp (nici codul) și canalul rămâne email",
     "migrare.js:data-i": "ce rânduri găsite se importă — selecție de lucru, fiecare rând e vizibil",

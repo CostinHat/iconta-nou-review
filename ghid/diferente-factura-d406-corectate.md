@@ -31,6 +31,6 @@ Notă onestă: nu am găsit în corpus un articol care să reglementeze explicit
 
 ## Ce face iConta.eu
 
-iConta.eu are integrare atât cu RO e-Factura (aplicația), cât și cu generarea Declarației D406, fiecare declarație fiscală generată de aplicație (D406, D394, D301, D390, D112 etc.) trecând printr-un modul propriu de reconciliere care recalculează independent balanța și blochează generarea în caz de dezechilibru (de exemplu, aplicația verifică Σdebit = Σcredit pe baza notelor contabile, separat de motorul de generare). La verificarea codului nu am găsit însă o funcție dedicată care să compare direct, linie cu linie, facturile din RO e-Factura cu secțiunile de facturi din D406 — reconcilierile existente verifică fiecare declarație împotriva propriei evidențe contabile, nu una față de cealaltă.
+iConta.eu are integrare atât cu RO e-Factura (aplicația), cât și cu generarea Declarației D406, fiecare declarație fiscală generată de aplicație (D406, D394, D301, D390, D112 etc.) trecând printr-un modul propriu de reconciliere care recalculează independent balanța și blochează generarea în caz de dezechilibru (de exemplu, aplicația verifică Σdebit = Σcredit pe baza notelor contabile, separat de motorul de generare). Aplicația nu are însă un ecran care să compare direct, linie cu linie, facturile din RO e-Factura cu secțiunile de facturi din D406 — reconcilierile existente verifică fiecare declarație împotriva propriei evidențe contabile, nu una față de cealaltă.
 
 [iConta.eu](/)

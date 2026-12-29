@@ -30,9 +30,11 @@ def test_AC1064_sursa_cazuta_face_rularea_nereusita(monkeypatch, cade):
     from contextlib import nullcontext
     from core import db, monitor_fiscal as m
     chemate = []
+    intervale = []
 
     def acte(emitent, de, pana, pagini=20):
         chemate.append(emitent)
+        intervale.append((de, pana))
         if cade and emitent == "3":
             raise RuntimeError("500")
         return []
@@ -46,7 +48,12 @@ def test_AC1064_sursa_cazuta_face_rularea_nereusita(monkeypatch, cade):
             m._main()
     else:
         m._main()
-    assert chemate == list(m.PORTAL_EMITENTI)      # un emitent căzut nu-i oprește pe ceilalți
+    from datetime import timedelta
+    assert chemate == list(m.PORTAL_EMITENTI) * 2
+    inceput, sfarsit = intervale[0][0], intervale[-1][1]
+    assert sfarsit - inceput == timedelta(days=m.PORTAL_ZILE)
+    assert intervale == ([(inceput, inceput)] * len(m.PORTAL_EMITENTI)
+                         + [(inceput + timedelta(days=1), sfarsit)] * len(m.PORTAL_EMITENTI))
 
 
 # ---------------------------------------------------------------- AC1042: OUG 54/2026, art. 60
@@ -97,3 +104,24 @@ def test_AC1065_registrul_cu_ciorne_nu_se_inchide(monkeypatch):
     assert "are 1 operațiune nevalidată" in rip_api.inchide_luna(Con(), "tenant_1", 2026, 12, 1)["eroare"]
     raspunsuri[:] = [0]
     assert rip_api.inchide_luna(Con(), "tenant_1", 2026, 12, 1)["stare"] == "inchisa"
+
+
+# ---------------------------------------------------------------- AC1064: paginarea instabilă a portalului
+def test_AC1064_paginare_instabila_nu_pierde_acte(monkeypatch):
+    """MUTAȚIE: oprire la prima trecere fără nimic nou -> lipsește actul 2."""
+    from datetime import date
+    from types import SimpleNamespace
+    from core import monitor_fiscal as m
+    treceri = [[["1"], ["3"]], [["1"], ["3"]], [["1"], ["2"]], [["2"], ["3"]]]
+    n = {"t": -1}
+
+    def ia(url, params=None):
+        if params["page"] == 1:
+            n["t"] += 1
+        pagini = treceri[min(n["t"], 3)]
+        return SimpleNamespace(text=pagini[params["page"] - 1] if params["page"] <= len(pagini) else [])
+    monkeypatch.setattr(m, "_ia", ia)
+    monkeypatch.setattr(m, "acte_din_pagina", lambda t: [(i, "") for i in t])
+    zi = date(2026, 12, 29)
+    assert sorted(i for i, _ in m.acte_portal("3", zi, zi)) == ["1", "2", "3"]
+    assert n["t"] == 4

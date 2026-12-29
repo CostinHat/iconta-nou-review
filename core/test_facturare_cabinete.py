@@ -119,7 +119,11 @@ def test_anuntul_sfarsitului(c):
     i=cab(c); F.acorda_gratuitate(c,i,date(2026,12,27),date(2027,3,31),True,"x",1); n=lambda d:len(F.anunturi_gratuitate(c,d))
     assert [n(date(2027,2,28)),n(date(2027,3,1)),n(date(2027,3,2)),n(date(2027,3,24)),n(date(2027,3,25)),n(date(2027,4,1))]==[0,1,0,1,0,0]
 def test_anuala_si_firme_in_plus(c):
+    # [17.5-T] actualizat la decizia arhitectului B.3 din 28.12.2026 (comanda 17.5-Z28, P1: «Acoperirea anuală pornește numai după încasarea
+    # integrală»; core/facturare_cabinete.py:_anual): factura anuală emisă și neîncasată nu acoperă luna; încasată integral, o acoperă
     i=cab(c,firme=10); q(c,"INSERT INTO facturi_cabinet(cabinet_id,fel,luna,firme,randuri,total,stare,factura_id,scadenta,emisa_la) VALUES (%s,'anuala','2027-01-01',10,'[]',1020,'emisa',1,'2027-01-16',now())",i)
+    assert F._anual(c.cursor(cursor_factory=E.RealDictCursor),i,FEB) is None
+    q(c,"UPDATE facturi_cabinet SET incasat=total WHERE cabinet_id=%s AND fel='anuala'",i)
     assert F.pregateste(c,FEB)==0
     for _ in range(15): q(c,"INSERT INTO tenants(accounting_firm_id,creat_la) VALUES (%s,'2027-02-10')",i)
     assert F.pregateste(c,date(2027,3,1))==1 and fact(c,i)[-1]["total"]==140

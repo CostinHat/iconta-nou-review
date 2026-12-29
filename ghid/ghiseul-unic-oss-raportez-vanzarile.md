@@ -34,6 +34,6 @@ Mecanismul, pe scurt:
 
 ## Ce face iConta.eu
 
-La verificarea codului sursă, iConta.eu are un modul dedicat care generează și validează declarația D398 — „Declarație specială de TVA pentru regimurile speciale UE/non-UE/import (OSS)" — acoperind atât regimul UE de la art. 315, cât și regimul non-UE (art. 314) și regimul de import/IOSS (art. 315^2). Declarația este însă **manuală**: aplicația nu ține evidența automată a operațiunilor OSS pe stat de consum și cotă străină din facturile emise, așa că toate sumele (TVA defalcat pe state membre, cotele aplicate) trebuie introduse de utilizator, nu sunt deduse automat din registrele contabile ale firmei. Înregistrarea inițială în regimul OSS rămâne, de asemenea, în afara aplicației.
+iConta.eu are un ecran dedicat care generează și validează declarația D398 — „Declarație specială de TVA pentru regimurile speciale UE/non-UE/import (OSS)" — acoperind atât regimul UE de la art. 315, cât și regimul non-UE (art. 314) și regimul de import/IOSS (art. 315^2). Declarația este însă **manuală**: aplicația nu ține evidența automată a operațiunilor OSS pe stat de consum și cotă străină din facturile emise, așa că toate sumele (TVA defalcat pe state membre, cotele aplicate) trebuie introduse de utilizator, nu sunt deduse automat din registrele contabile ale firmei. Înregistrarea inițială în regimul OSS rămâne, de asemenea, în afara aplicației.
 
 [iConta.eu](/)

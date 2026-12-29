@@ -749,6 +749,29 @@ async def _autor_si_note_in_coada(request: Request, call_next):
 
 
 @app.middleware("http")
+async def _garda_dpa(request: Request, call_next):
+    """[17.5-Z28, P8, AC1057, decizia E.3] Cererile spre datele firmelor așteaptă acordul de prelucrare: la un cabinet existent numai șeful
+    e oprit (exportul, Termenii, suportul și contul propriu rămân deschise, `dpa.CAI_LIBERE`); la un cabinet nou, toată echipa. Serverul
+    decide, nu ecranul: o sesiune deschisă dinainte sau un utilizator secundar trece prin aceeași gardă."""
+    auth = request.headers.get("authorization")
+    if auth and auth.startswith("Bearer "):
+        from core import dpa as _dpa
+        if not _dpa.cale_libera(request.url.path):
+            try:
+                ctx = auth_api.context_din_token(auth[7:])
+            except Exception:
+                ctx = None
+            if ctx and ctx.get("ok") and ctx.get("rol") not in ("superadmin", "client") and not ctx.get("preview"):
+                from starlette.concurrency import run_in_threadpool
+                from core import uc_dpa as _udpa
+                motiv = await run_in_threadpool(_udpa.refuz, ctx)
+                if motiv:
+                    from fastapi.responses import JSONResponse
+                    return JSONResponse(status_code=403, content={"detail": motiv, "cod": "DPA_NEACCEPTAT"})
+    return await call_next(request)
+
+
+@app.middleware("http")
 async def _preview_readonly_guard(request: Request, call_next):
     """[F-preview] Read-only enforcement pe BACKEND: un token de PREVIZUALIZARE portal blocheaza
     orice mutatie (POST/PUT/DELETE/PATCH -> 403); GET permis. La nivel de request (nu ascuns butoane
@@ -3864,6 +3887,57 @@ def cabinet_abonament_pdf(fid: int, ctx=Depends(cere_rol("admin_firma", "superad
     from core import uc_abonament as _u
     try:
         pdf, nume = _u.pdf(ctx, fid)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+    return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="%s"' % nume})
+
+
+class AcceptareDpaIn(BaseModel):   # [17.5-Z28, P8, AC1057] acceptarea acordului de prelucrare, pe textul afișat
+    versiune: str
+    model_sha256: str
+    functie: str = ""
+    declar: bool = False
+
+
+@app.get("/cabinet/dpa")
+def cabinet_dpa(ctx=Depends(cere_context)):
+    """[17.5-Z28, P8, AC1057] Starea acordului de prelucrare (DPA) și, pentru șeful care trebuie să-l accepte, textul completat."""
+    from core import uc_dpa as _u
+    if ctx.get("rol") == "client":
+        raise HTTPException(403, "Acordul de prelucrare privește oamenii cabinetului.")
+    try:
+        return _u.stare(ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.post("/cabinet/dpa/accepta")
+def cabinet_dpa_accepta(date: AcceptareDpaIn, ctx=Depends(cere_rol("admin_firma"))):
+    """[17.5-Z28, P8, AC1057] Acceptarea electronică a acordului de prelucrare de către șeful cabinetului."""
+    from core import uc_dpa as _u
+    try:
+        return _u.accepta(ctx, date)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+
+
+@app.get("/cabinet/dpa/pdf")
+def cabinet_dpa_pdf(ctx=Depends(cere_context)):
+    """[17.5-Z28, P8, AC1057] Exemplarul acceptat (PDF), pentru oamenii cabinetului."""
+    from core import uc_dpa as _u
+    try:
+        nume, pdf = _u.pdf_cabinet(ctx)
+    except _erori.EroareDeDomeniu as e:
+        raise _http_din(e)
+    return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="%s"' % nume})
+
+
+@app.get("/admin/dpa/{cabinet_id}/pdf")
+def admin_dpa_pdf(cabinet_id: int, ctx=Depends(cere_rol("superadmin"))):
+    """[17.5-Z28, P8, AC1057] Exemplarul acceptat al unui cabinet, pentru administratorul platformei."""
+    from core import uc_dpa as _u
+    try:
+        nume, pdf = _u.pdf_admin(cabinet_id)
     except _erori.EroareDeDomeniu as e:
         raise _http_din(e)
     return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="%s"' % nume})

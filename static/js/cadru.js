@@ -16,7 +16,7 @@
 // inactiv, cu motivul „Completează: …” în bară. Ecranul spune doar ce e obligatoriu; el nu-și mai ține butonul activ / inactiv.
 
 import { focusFaraSalt, alegereButoane, alegereComutator, alegereText, esteAlege, inactiv, activ, MAX_BUTOANE, cate } from "./api.js?v=4380f82fc7";
-import { inDetaliiInchise, listaCuCautare, tabeleDSAplica, carduriDSAplica, listeDSAplica, coloaneDateSumeAplica, tiparesteTabel, LISTE_ASTEA } from "./ds_piese.js?v=4a0c9a5450";
+import { inDetaliiInchise, listaCuCautare, tabeleDSAplica, carduriDSAplica, listeDSAplica, coloaneDateSumeAplica, tiparesteTabel, LISTE_ASTEA } from "./ds_piese.js?v=81d876d05d";
 
 const _normalizeaza = (t) => String(t || "").replace(/\*/g, "").replace(/\s+/g, " ").trim();
 // [AC1016] ce stă într-un `<details>` închis nu se vede: se află din structură. Browserul ține conținutul lui cu dispunerea blocată, deci
@@ -271,7 +271,11 @@ function _urma(b) { const u = document.createComment("fj"); b.before(u); return 
 
 // containerul de formular din care vine butonul: numai câmpurile lui hotărăsc dacă butonul e inactiv (nu etichetele altor părți ale ferestrei). [17.5-H2] Ecranul al cărui
 // formular nu e `form` / `.ds-formular` îl numește cu `data-formular` (Ore suplimentare, Certificat nou, Firmă nouă, D104 pasul 2): fereastra care nu-l numește nu devine inactivă
-const _formularul = (b) => b.closest("form, .ds-formular, .pf-frand:has(> .ds-formular), [data-formular]");
+// [17.5-Z28, P15.10 / P15.12] butonul principal desenat în afara containerului formularului (în `.bara-fixa` sau într-un `<p>` de după grila câmpurilor:
+// D100 cu veniturile dinaintea preluării, Operațiune nouă RIP, Chei REGES, Decontări asociați, Transfer între locații, Reclasificare) primește formularul
+// secțiunii lui: cel mai apropiat strămoș care are direct o grilă de câmpuri. Astfel aceeași regulă ca la celelalte formulare: câmpurile cu „*” goale
+// lasă butonul cenușiu, cu „Completează: …” (apăsat, arată în continuare refuzul întreg al ecranului).
+const _formularul = (b) => b.closest("form, .ds-formular, .pf-frand:has(> .ds-formular), [data-formular]") || b.closest(":has(> .grila-campuri)");
 
 // AC041. Măsoară piesa comună inclusiv la redimensionare; starea este locală ferestrei.
 function sincronizeazaBaraAdaptiva(corp, bara) {
@@ -456,7 +460,11 @@ export function baraDeJos(fer, corp, { renunta }) {
       const legat = (principal.getAttribute("aria-describedby") || "").split(/\s+/).filter((id) => id && id !== "fj-motiv-text")
         .map((id) => document.getElementById(id)).find((e) => e && (e.textContent || "").trim());
       const dinLegat = legat ? ((legat.textContent || "").replace(/\s+/g, " ").trim().match(/^.{1,220}?[.!?](?=\s|$)/) || [(legat.textContent || "").replace(/\s+/g, " ").trim().slice(0, 220)])[0] : "";
-      text = legat && ["dec-blocaj", "dec-sp-motiv", "dec-sp-rezultat", "bl-actiuni-motiv", "val-selectie-motiv", "rap-motiv"].includes(legat.id) && legat.getClientRects().length ? "" : dinEcran && !scrisDeja ? dinEcran : dinLegat || "Completează datele cerute în fereastră, ca să poți continua.";
+      // [17.5-Z28, P15.11] caseta legată (motivul blocajului) ține locul textului din bară numai cât se vede în fereastră: sub marginea ecranului
+      // (D406 cu multe avertismente), prima ei propoziție stă lângă buton
+      const _inVedere = (e) => { const r = e.getBoundingClientRect(); const f = corp.getBoundingClientRect();
+        return r.height > 0 && r.top >= Math.max(0, f.top) - 1 && r.bottom <= Math.min(innerHeight, f.bottom) + 1; };
+      text = legat && ["dec-blocaj", "dec-sp-motiv", "dec-sp-rezultat", "bl-actiuni-motiv", "val-selectie-motiv", "rap-motiv"].includes(legat.id) && legat.getClientRects().length && _inVedere(legat) ? "" : dinEcran && !scrisDeja ? dinEcran : dinLegat || "Completează datele cerute în fereastră, ca să poți continua.";
     }
     let sp = motiv.querySelector(".fj-text");
     if (text) {

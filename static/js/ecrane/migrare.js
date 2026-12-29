@@ -1,4 +1,4 @@
-import { insereazaFragmentUnic } from "../ds_piese.js?v=4a0c9a5450";
+import { insereazaFragmentUnic } from "../ds_piese.js?v=81d876d05d";
 // migrare.js  // [p127_mig_loading] — Migrare cabinet  // [p86_fara_intro]  // [p85_fix]: meniu de operațiuni (straturi) + wizard per strat.
 // Strat 1 (Firme) e funcțional: import ANAF -> decizie de finalizare (gata / mai am + notă).
 // Restul straturilor: placeholder până le construim. Starea fiecăruia vine din /migrare/status.
@@ -101,7 +101,7 @@ async function _existaPas(corp, firma, strat, nav = null) {
           an = z.getFullYear(); luna = z.getMonth() + 1;
         }
       } catch { /* fără dată citită: luna de lucru */ }
-      const { deschideBalanta } = await import("./firme.js?v=10c68c390b");
+      const { deschideBalanta } = await import("./firme.js?v=eba8f4993d");
       await deschideBalanta(nav, firma.tenant_id, an, luna);
     });
     el.append(" ", b);
@@ -1157,7 +1157,7 @@ async function wizardSolduri(corp, nav) {
 }
 
 function descarcaModelSolduri() {
-  // [Q10] model descarcabil: contabilul vede exact formatul asteptat, echilibrat (debit=credit=45000).
+  // [Q10] model descarcabil: contabilul vede exact formatul asteptat, echilibrat (debit = credit = 111.988; 17.5-Z28, P15.8).
   _descarcaModelCSV(MODELE.solduri);
 }
 
@@ -1167,11 +1167,16 @@ function descarcaModelSolduri() {
 const MODELE = {
   solduri: { fisier: "model_solduri_initiale.csv", coloane: ["cont", "denumire", "sold debitor", "sold creditor"],
     // [388, retestul 19.10.2026] 5121 (activ) are sold DEBITOR — modelul vechi îl punea creditor (20.000), pe partea opusă funcțiunii
-    // (OMFP 1802/2014 pct.594: „5121. Conturi la bănci în lei (A)”); balanța rămâne echilibrată: debit = credit = 65.000
-    randuri: [["1012", "Capital subscris vărsat", "0", "10000"], ["2131", "Echipamente tehnologice", "25000", "0"],
-              ["2813", "Amortizarea instalațiilor și mijloacelor de transport", "0", "5000"], ["371", "Mărfuri", "8000", "0"],
-              ["401", "Furnizori", "0", "15000"], ["4111", "Clienți", "12000", "0"], ["5121", "Conturi la bănci în lei", "20000", "0"],
-              ["1171", "Rezultatul reportat reprezentând profitul nerepartizat sau pierderea neacoperită", "0", "35000"]] },
+    // (OMFP 1802/2014 pct.594: „5121. Conturi la bănci în lei (A)”)
+    // [17.5-Z28, P15.8] modelele se potrivesc între ele: balanța are exact soldurile pe care le aduc celelalte modele — partenerii (4111 = 5.000,
+    // 401 = 3.000), articolele (301 = 100 × 3,50 + 50 × 8,20 = 760; 371 = 120 × 1,90 = 228) și mijloacele fixe (2131 = 6.000, 2133 = 80.000,
+    // 2813 = 3.300 + 54.666,67 = 57.966,67); setul încărcat în ordine pe o firmă nouă se salvează fără respingere. Debit = credit = 111.988
+    randuri: [["1012", "Capital subscris vărsat", "0", "10000"], ["2131", "Echipamente tehnologice", "6000", "0"],
+              ["2133", "Mijloace de transport", "80000", "0"],
+              ["2813", "Amortizarea instalațiilor și mijloacelor de transport", "0", "57966,67"], ["301", "Materii prime", "760", "0"],
+              ["371", "Mărfuri", "228", "0"], ["401", "Furnizori", "0", "3000"], ["4111", "Clienți", "5000", "0"],
+              ["5121", "Conturi la bănci în lei", "20000", "0"],
+              ["1171", "Rezultatul reportat reprezentând profitul nerepartizat sau pierderea neacoperită", "0", "41021,33"]] },
   // [388] CUI-uri REALE, cu cifra de control bună și găsite la ANAF (19.10.2026): modelul vechi avea 12345678 / 87654321, pe care propria
   // validare le respingea
   parteneri: { fisier: "model_solduri_parteneri.csv", coloane: ["cont", "cui", "denumire", "sold debitor", "sold creditor"],

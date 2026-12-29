@@ -191,7 +191,7 @@ def firma_in_sistem_in(cur, schema, inceput, sfarsit):
     return any(p["de_la"] <= s and (p["pana_la"] is None or p["pana_la"] >= i) for p in per)
 
 
-def text_regim_emitere(data, aplica, perioade, fara_data=False):
+def text_regim_emitere(data, aplica, perioade, fara_data=False, rol=None):
     """PURĂ. [lotul 11, deficiența 428, retestul Costin pe producție 21.10.2026] Ce spune ecranul de emitere despre sistemul TVA la încasare
     la DATA FACTURII — {aplica, mesaj} sau None (firma n-are nicio perioadă în sistem și nu-l aplică).
 
@@ -221,6 +221,9 @@ def text_regim_emitere(data, aplica, perioade, fara_data=False):
         return _af.afirmatie("fapt", "regim_tva_incasare_la_emitere", mesaj_, aplica=aplica_, mesaj=mesaj_, unde="factura din %s" % zi,
                              temei_completitudine="perioadele sistemului TVA la încasare scrise în Date firmă și decizia aplicației "
                                                   "la data facturii")
+    if rol == "client":   # [17.5-Z28, P13, AC1066] clientul din portal: aceeași semnificație, fără conturi și fără articole de lege
+        _a, _m = text_regim_client(zi, aplica, perioade, d, fara_data)
+        return _fapt(_a, _m) if _m else None
     if aplica:
         mesaj = ("Factura din %s: firma aplică sistemul TVA la încasare. TVA-ul facturii se înregistrează pe 4428 (neexigibil) și devine "
                  "exigibil la încasare; pe factură apare mențiunea „%s” (Cod fiscal art. 282 alin. (3), art. 319 alin. (20) lit. p)). Rămân "
@@ -275,14 +278,36 @@ def refuz_nota_tva_la_primire(cur, schema, data, linii):
             "aici l-ar deduce imediat." % data_ro(data))
 
 
-def regim_emitere_la(cur, schema, data):
+def text_regim_client(zi, aplica, perioade, d, fara_data=False):
+    """PURĂ. [17.5-Z28, P13, AC1066] (aplica, mesaj) pentru clientul din portal: aceleași trei situații ca `text_regim_emitere`, în cuvintele
+    clientului — fără conturi, fără articole de lege; ce trebuie corectat îl corectează contabilul. (aplica, None) = nimic de spus."""
+    from core.pdf_util import data_ro
+    if aplica:
+        mesaj = "Factura din %s: firma aplică sistemul TVA la încasare. TVA devine exigibilă la încasare; pe factură apare mențiunea „%s”." % (
+            zi, MENTIUNE)
+        if fara_data:
+            mesaj += " Data de la care firma aplică sistemul nu e completată: spune-i contabilului tău."
+        return True, mesaj
+    urm = next((p for p in perioade if p["de_la"] > d), None)
+    if urm:
+        return False, ("Factura din %s: firma aplică sistemul TVA la încasare abia de la %s. Factura aceasta are TVA exigibilă la emitere și nu "
+                       "poartă mențiunea „%s”. Dacă firma aplica sistemul și la această dată, spune-i contabilului tău." % (
+                           zi, data_ro(urm["de_la"]), MENTIUNE))
+    ies = [p for p in perioade if p.get("pana_la") and p["pana_la"] < d]
+    if ies:
+        return False, ("Factura din %s: firma a ieșit din sistemul TVA la încasare la %s. Factura aceasta are TVA exigibilă la emitere, fără "
+                       "mențiunea „%s”; facturile emise înainte rămân cu TVA exigibilă la încasare." % (zi, data_ro(ies[-1]["pana_la"]), MENTIUNE))
+    return aplica, None
+
+
+def regim_emitere_la(cur, schema, data, rol=None):
     """[lotul 11, 428] `text_regim_emitere` cu perioadele și decizia citite pe firmă — aceeași `regim_tva_incasare.aplica_la` ca motorul
     contării, nu o a doua definiție. Pentru ecranul de emitere (`facturi/numerotare?data=`)."""
     from core import regim_tva_incasare as _rg, repo_tva_incasare as _rp
     with _rp.search_path(cur, schema):
         per = _rg.perioade(cur)
         aplica = _rg.aplica_la(cur, data)
-    return text_regim_emitere(data, aplica, per, fara_data=bool(aplica and not per))
+    return text_regim_emitere(data, aplica, per, fara_data=bool(aplica and not per), rol=rol)
 
 
 #: ce citește regimul de pe antetul facturii (`repo_tva_incasare.factura`)

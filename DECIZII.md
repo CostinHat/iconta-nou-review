@@ -3123,7 +3123,9 @@ confirmarii OAuth ANAF.
 
 ---
 
-## Retentie cont gratuit inactiv — 1 an (18.07.2026)
+## Retentie cont gratuit inactiv — 1 an (18.07.2026) — RETRASĂ la 27.12.2026 (AC1053)
+
+> **RETRASĂ** (27.12.2026, hotărârea arhitectului, AC1053; marcată în 17.5-Z28): inactivitatea nu înseamnă încetare și nu se șterge niciun cont pentru că nu a mai intrat 12 luni. Decizia de retragere: DECIZII, 27.12.2026, «8. TRECEREA COMPLETĂ, 21:45» («Ștergerea contului inactiv după 1 an (18.07.2026) se retrage; rămâne termenul de 90 de zile de la încetare»). Rămâne numai ștergerea la 90 de zile de la încetarea contractului, Termeni și condiții §17 (AC1035). Textul de mai jos e păstrat ca istoric.
 
 DECIS (Costin): un cont gratuit inactiv 12 luni se sterge.
 
@@ -5865,7 +5867,9 @@ COMPENSARE (documentată pentru art. 32): acces fizic controlat de Hetzner; crip
 DE REEVALUAT: dacă apare oricum o migrare de server, LUKS se face ATUNCI (efort suplimentar zero).
 DE RIDICAT LA AVOCAT: dacă art. 32 GDPR + Legea 190/2018 cer explicit criptare la DEPOZITARE pentru CNP, decizia se schimbă.
 
-### 25.07.2026 Retenție 1 an inactivitate — CLARIFICARE scop + problemă tehnică  (DECIZII:447; nefacut)
+### 25.07.2026 Retenție 1 an inactivitate — CLARIFICARE scop + problemă tehnică  (DECIZII:447; nefacut) — RETRASĂ la 27.12.2026 (AC1053)
+
+> **RETRASĂ** împreună cu decizia din 18.07.2026 (vezi «Retentie cont gratuit inactiv — 1 an», marcată RETRASĂ; decizia de retragere: 27.12.2026, «8. TRECEREA COMPLETĂ, 21:45»; Termeni §17). Păstrată ca istoric.
 CLARIFICARE la decizia din 18.07 (Retenție cont gratuit inactiv): acoperă DOAR conturile GRATUITE (tenants.accounting_firm_id IS NULL, self-service fără cabinet). Conturile de CABINET (clienții contabilului) NU intră.
 CONTEXT: pâlnia gratuită publică e ÎNCHISĂ azi (F203) → zero conturi vizate → NU e presantă tehnic.
 DECIS: rămâne decizie VALIDĂ; se implementează ODATĂ cu redeschiderea înscrierii gratuite. NU intră în T&C ca promisiune ACTIVĂ până nu e implementată (altfel = promisiune nerespectată).

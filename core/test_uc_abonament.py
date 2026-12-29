@@ -11,7 +11,9 @@ def u(m,c,monkeypatch):
     e=types.ModuleType("core.erori")
     class Ero(Exception):
         def __init__(s,d=""): super().__init__(d); s.detaliu=d
-    for n in ("DateInvalide","Inexistent","ServiciuStrainCazut"): setattr(e,n,type(n,(Ero,),{}))
+    # [17.5-T] stabilizat: modulul de erori de probă are și clasele pe care le importă acum lanțul uc_abonament / uc_facturare_admin (Conflict,
+    # FaraDrept, CerereGresita); fără ele fixture-ul pica la import, pe E ca pe C (17.5-Z28, P18)
+    for n in ("DateInvalide","Inexistent","ServiciuStrainCazut","Conflict","FaraDrept","CerereGresita"): setattr(e,n,type(n,(Ero,),{}))
     class Form:
         def __init__(s,t): s.c={}
         def camp(s,k,v): s.c[k]=v
@@ -31,6 +33,7 @@ DATE=dict(denumire="Cab  SRL",cui="ro 123",adresa="Str. 1",oras="Buc",judet="B",
 
 def test_pagina_abonament(u,c):
     i,f=pregatit(c,25); s=sef(c,i); c.commit(); r=u.U.abonament(s)
+    assert r["consum"] == {"luna":"2027-01-01","documente":0} and r["urmatoarea"]["firme"]==25
     assert r["urmatoarea"]["luna"]=="2027-02-01" and r["urmatoarea"]["total"]=="240.00" and r["facturi"]==[] and r["plata"]["iban"]=="RO49" and r["email_sef"]=="sef@x.ro"
     u.E.emite(f,1,IAN); r=u.U.abonament(s); assert [(x["stare"],x["rest"]) for x in r["facturi"]]==[("De plătit","240.00")]
     u.azi=date(2027,1,17); assert u.U.abonament(s)["facturi"][0]["stare"]=="Restantă"

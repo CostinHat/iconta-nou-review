@@ -30,6 +30,6 @@ RCA-ul (asigurarea obligatorie de răspundere civilă auto) e o cheltuială cure
 
 ## Ce face iConta.eu
 
-La verificarea codului sursă, iConta.eu nu are un modul dedicat care să clasifice automat cheltuielile cu vehiculele (inclusiv RCA) în funcție de încadrarea în cele cinci categorii de excepție și să aplice automat limita de 50%. Cheltuiala se înregistrează așa cum e introdusă de utilizator, iar verificarea încadrării legale rămâne, la acest moment, o responsabilitate a contabilului.
+iConta.eu nu are un ecran dedicat care să clasifice automat cheltuielile cu vehiculele (inclusiv RCA) în funcție de încadrarea în cele cinci categorii de excepție și să aplice automat limita de 50%. Cheltuiala se înregistrează așa cum e introdusă de utilizator, iar verificarea încadrării legale rămâne, la acest moment, o responsabilitate a contabilului.
 
 [iConta.eu](/)

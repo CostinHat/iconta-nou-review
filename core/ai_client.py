@@ -67,7 +67,7 @@ def disponibil():
     return bool(_director_simulat() or os.environ.get("ANTHROPIC_API_KEY"))
 
 
-def genereaza_text(prompt, sistem=None, max_tokens=1200, temperatura=0.7, model=None):
+def genereaza_text(prompt, sistem=None, max_tokens=1200, temperatura=0.7, model=None, *, cere_final=False):
     """Trimite un prompt la Claude, intoarce textul raspunsului.
     Ridica RuntimeError daca nu e disponibil sau apelul esueaza (apelantul prinde)."""
     d = _director_simulat()
@@ -90,9 +90,13 @@ def genereaza_text(prompt, sistem=None, max_tokens=1200, temperatura=0.7, model=
     }
     if sistem:
         kwargs["system"] = sistem
+    if cere_final:
+        client = client.with_options(max_retries=0)
     resp = client.messages.create(**kwargs)
     from core import consum_ai
     consum_ai.inregistreaza(resp)
+    if cere_final and resp.stop_reason != "end_turn":
+        raise RuntimeError("Analiză incompletă: %s" % resp.stop_reason)
     # raspunsul e o lista de blocuri; concatenam textul
     parti = []
     for bloc in (resp.content or []):

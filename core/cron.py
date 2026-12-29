@@ -152,6 +152,7 @@ RITMURI = {
 #: crontab_asistent_ai.txt și se instalează după publicare; atunci intrarea trece în RITMURI (deadman-ul nu sună pentru un job care nu rulează).
 DE_PROGRAMAT = {
     "asistent_ai_job":     1,     # la 5 minute
+    "jurnal_actiuni_expirare": 50,   # [17.5-Z28, AC1049] zilnic; linia în docs/dovezi/17_5_Z28/crontab_jurnal_expirare.txt
 }
 
 # Ce NU se supravegheaza aici, si de ce - ca absenta sa fie declarata, nu tacuta:

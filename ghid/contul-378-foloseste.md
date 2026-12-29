@@ -1,8 +1,8 @@
 ---
-title: Ce este contul 378 și cum se folosește?
-description: Contul 378 „Diferențe de preț la mărfuri” ține evidența adaosului comercial din gestiunea la preț cu amănuntul — se creditează cu adaosul aferent mărfurilor intrate și se debitează cu adaosul aferent mărfurilor ieșite, iar soldul arată adaosul rămas în stocul de la sfârșitul perioadei.
+title: "Contul 378: adaosul comercial la mărfurile la preț cu amănuntul"
+description: "378 ține adaosul comercial al mărfurilor la preț cu amănuntul: se creditează la intrare, se debitează la ieșire, iar soldul e adaosul din stoc."
 published: 2026-09-25
-modified: 2026-10-13
+modified: 2026-12-29
 poarta: v1
 ---
 

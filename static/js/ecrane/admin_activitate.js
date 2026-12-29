@@ -1,7 +1,7 @@
 // admin_activitate.js — Admin iConta: activitate + business cabinete (doar superadmin).
 // Sumar + lista cu firme/utilizatori/recomandari/actiuni, suspenda/reactiveaza, „Fișa” -> fereastra cabinetului.
-import { api, atributeInactiv, semnAjutor, dataRo, confirmaCaseta, esc, cate, arataMesaj, arataRefuzul, bani, cantitate } from "../api.js?v=4380f82fc7";  /* audit_cab_lot2_v1 + esc_nc27 */
-import { tabelDS } from "../ds_piese.js?v=4a0c9a5450";
+import { api, atributeInactiv, semnAjutor, dataRo, confirmaCaseta, esc, cate, arataMesaj, arataRefuzul, bani, cantitate, descarca } from "../api.js?v=4380f82fc7";  /* audit_cab_lot2_v1 + esc_nc27 */
+import { tabelDS } from "../ds_piese.js?v=81d876d05d";
 import { randeazaJurnalActiuni } from "./jurnal_actiuni.js?v=41b3d89f95";
 import { ecranGratuitate } from "./admin_facturare.js?v=c42af7246d";
 
@@ -270,7 +270,8 @@ async function deschideFisa(corp, nav, cabinet, mesajOk) {
         <td><button class="buton-secundar buton-mic" data-reset="${i}" data-actiune="POST /admin/cabinete/{firm_id}/utilizatori/{uid}/resetare">Resetează</button></td></tr>`).join("")}</tbody></table>`
       : `<div class="stare-goala">Cabinetul nu are utilizatori activi.</div>`) + (d.dezactivati ? `<p class="tip-desc">și ${cate(d.dezactivati, "cont dezactivat", "conturi dezactivate")}</p>` : "")}
     ${_sectiune("Date de înregistrare", `<table class="fd-tabel ac-fisa"><thead><tr><th>Câmp</th><th>La înscriere</th><th>Acum</th></tr></thead><tbody>${inreg}</tbody></table>
-      <table class="fd-tabel ac-fisa" style="margin-top:8px"><tbody>${d.inregistrare.fapte.map((x) => _rand(x.eticheta, _data(x.valoare))).join("")}</tbody></table>`)}
+      <table class="fd-tabel ac-fisa" style="margin-top:8px"><tbody>${d.inregistrare.fapte.map((x) => _rand(x.eticheta, _data(x.valoare))).join("")}</tbody></table>
+      <button class="buton-secundar buton-mic" id="fc-dpa" data-actiune="GET /admin/dpa/{cabinet_id}/pdf"${d.inregistrare.dpa_acceptat ? "" : atributeInactiv("Cabinetul nu a acceptat încă acordul de prelucrare.")}>Descarcă acordul de prelucrare (PDF)</button>`)}
     ${_sectiune("Sesizări", d.sesizari.length ? `<table class="fd-tabel ac-fisa"><thead><tr><th>Data</th><th>Subiect</th><th>Stare</th></tr></thead><tbody>
       ${d.sesizari.map((s) => `<tr><td>${_data(s.creat_la)}</td><td>${esc(s.subiect || "—")}</td><td>${esc(s.stare || "—")}</td></tr>`).join("")}</tbody></table>`
       : `<div class="stare-goala">Cabinetul nu a trimis nicio sesizare.</div>`)}
@@ -286,6 +287,12 @@ async function deschideFisa(corp, nav, cabinet, mesajOk) {
     corp.querySelector("#fc-anunt").addEventListener("click", () => nav.deschide(`Anunț: ${c.nume || ""}`, (x) => ecranAnunt(x, c)));
     corp.querySelector("#fc-suport").addEventListener("click", () => nav.deschide(`Vedere de suport: ${c.nume || ""}`, (x) => ecranSuportAdmin(x, c)));
   }
+  // [17.5-Z28, P8, AC1057] exemplarul acceptat al acordului de prelucrare, pentru administratorul platformei
+  const _dpa = corp.querySelector("#fc-dpa");
+  if (_dpa) _dpa.addEventListener("click", async () => {
+    try { await descarca(`/admin/dpa/${c.id}/pdf`, `acord_prelucrare_cabinet_${c.id}.pdf`); }
+    catch (e) { arataMesaj(msg, (e && e.mesaj) || "Acordul nu s-a putut descărca.", "eroare"); }
+  });
   corp.querySelectorAll("[data-reset]").forEach((b) => b.addEventListener("click", () => {
     const u = d.utilizatori[Number(b.dataset.reset)];
     confirmaCaseta(b.parentElement, `Trimiți utilizatorului ${esc(u.cod)} linkul pentru o parolă nouă? Pleacă pe emailul lui și e valabil 60 de minute.`, async () => {

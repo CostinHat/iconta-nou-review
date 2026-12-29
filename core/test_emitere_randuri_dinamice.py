@@ -145,6 +145,8 @@ def em_env():
 def _fill_benef(pg):
     pg.fill("#em-nume", "Client SRL")
     pg.fill("#em-cui", "RO12345678")
+    pg.fill("#em-adresa", "Strada Test 1")
+    pg.select_option("#em-judet", index=1)
     # [07.10.2026, FAPT_FISCAL_NECERUT] ecranul nu mai alege moneda / țara / operația / documentul: le alege omul (și testul)
     pg.select_option("#em-moneda", "RON"); pg.select_option("#em-tara", "RO")
     pg.select_option("#em-tipop", "normal"); pg.select_option("#em-tip", "factura")
@@ -218,6 +220,7 @@ def test_revalidare_dupa_corectarea_unuia_singur(em_env):
     assert pg.locator('.msg-eroare[data-camp="em-l1-descriere"]').count() == 1
     assert pg.locator('.msg-eroare[data-camp="em-l1-cantitate"]').count() == 1
     pg.fill("#em-l1-descriere", "Serviciu nou")   # corectez DOAR denumirea (cantitate ramane 0)
+    pg.fill("#em-l1-pret_unitar", "50")     # fără preț «Emite» rămâne inactiv cu motivul scris (AC782), deci al doilea clic n-ar ajunge
     pg.click("#em-emite"); pg.wait_for_timeout(400)
     assert pg.locator('.msg-eroare[data-camp="em-l1-descriere"]').count() == 0, "eroarea denumirii corectate nu a fost curatata"
     assert pg.locator('.msg-eroare[data-camp="em-l1-cantitate"]').count() == 1, "eroarea cantitatii inca 0 a disparut gresit"

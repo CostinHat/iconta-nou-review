@@ -27,7 +27,7 @@ Descărcarea de gestiune — momentul în care o marfă sau materie primă iese 
 
 - Se amestecă cele două metode în aceeași gestiune — unele ieșiri evaluate la CMP, altele „ca și cum ar fi FIFO" — ceea ce face fișa de magazie inconsistentă și greu de reconciliat cu balanța contabilă.
 - Se crede că metoda de descărcare e o decizie tehnică fără impact fiscal — de fapt, ea influențează direct valoarea cheltuielii recunoscute și, implicit, rezultatul fiscal al perioadei.
-- Se presupune că un sistem informatic de gestiune oferă automat ambele metode ca opțiuni interschimbabile — în realitate, multe aplicații implementează o singură metodă, hardcodată în motorul de calcul.
+- Se presupune că un sistem informatic de gestiune oferă automat ambele metode ca opțiuni interschimbabile — în realitate, multe aplicații oferă o singură metodă, fără posibilitatea de a alege.
 
 ## Ce face iConta.eu
 

@@ -1,9 +1,9 @@
 // setari.js — Ecran Setari cont: meniu cu sectiuni; fiecare se deschide doar la selectie.
 import { api, esc, confirmaCaseta, arataMesaj, arataRefuzul, dataRo, semnAjutor, semnAjutorGrup, descarca, refuzPeRand, cate, eroareCamp, aduInVedere, atributeInactiv } from "../api.js?v=4380f82fc7";
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
-import { cardRezumat } from "../ds_piese.js?v=4a0c9a5450";   // [17.5-Q6, 867] sumarul firmelor fără drept în SPV
+import { cardRezumat } from "../ds_piese.js?v=81d876d05d";   // [17.5-Q6, 867] sumarul firmelor fără drept în SPV
 import { ecranSuport } from "./suport_ecran.js?v=270d0a187d";   // [17.5-Z25, AC1034]
-import { ecranAbonament } from "./abonament_ecran.js?v=a6b281b4e7";   // [17.5-Z25, AC1031]
+import { ecranAbonament } from "./abonament_ecran.js?v=20962cf1b0";   // [17.5-Z25, AC1031]
 import { panouIntocmitor } from "./intocmitor_bilant.js?v=5d705395fe";   // [lotul 11, decizia 10.3] întocmitorul bilanțului, sub Date cabinet
 
 export async function randeazaSetari(corp, nav) {

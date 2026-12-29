@@ -10,7 +10,7 @@ import { api, semnAjutor, esc, arataMesaj } from "../api.js?v=4380f82fc7";
 // [320] butoanele cardurilor: fiecare deschide ecranul REAL (aceleași funcții ca meniul aplicației)
 async function deschide(cheie, nav, laSchimbare) {
   if (cheie === "migrare") {
-    const { randeazaMigrare } = await import("./migrare.js?v=d8dfb0fc78");
+    const { randeazaMigrare } = await import("./migrare.js?v=8e49b0436a");
     nav.deschide("Migrare cabinet", (c) => randeazaMigrare(c, nav), { nivel: "cabinet" });
   } else if (cheie === "suport_import") {
     // banda „Suport” de pe pagina principală, apoi fila „Cerere import din altă aplicație”
@@ -23,10 +23,10 @@ async function deschide(cheie, nav, laSchimbare) {
     const { panouNotificari } = await import("./setari.js?v=81f6c78b62");
     nav.deschide("Notificări", (c) => panouNotificari(c, { dupaSalvare: laSchimbare }));
   } else if (cheie === "asistenti") {
-    const { randeazaAsistenti } = await import("./asistenti.js?v=3da3a08c23");
+    const { randeazaAsistenti } = await import("./asistenti.js?v=1ae935c607");
     nav.deschide("Asistenți", (c) => randeazaAsistenti(c, nav), { nivel: "cabinet" });
   } else if (cheie === "firme") {
-    const { randeazaListaFirme } = await import("./firme.js?v=10c68c390b");
+    const { randeazaListaFirme } = await import("./firme.js?v=eba8f4993d");
     nav.deschide("Firmele tale alocate", (c) => randeazaListaFirme(c, nav, null), { nivel: "cabinet" });
   }
 }

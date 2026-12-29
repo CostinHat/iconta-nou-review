@@ -51,7 +51,13 @@ def lei(bani):
 
 def bani_din_lei(valoare):
     """Plafonul scris de șef, în lei (cu cel mult două zecimale) -> bani întregi. Refuză negativul și a treia zecimală."""
-    d = Decimal(str(valoare).strip().replace(",", "."))
+    text = str(valoare if valoare is not None else "").strip().replace(",", ".")
+    if not text:   # [17.5-Z28, P15.3] câmpul gol: spunem ce lipsește, nu o eroare fără motiv
+        raise ValueError("Scrie plafonul în lei (de exemplu 25 sau 25,50); 0 înseamnă numai cele 30 de documente incluse.")
+    try:
+        d = Decimal(text)
+    except ArithmeticError:
+        raise ValueError("Plafonul se scrie ca număr, în lei (de exemplu 25 sau 25,50).")
     if not d.is_finite() or d < 0 or d.as_tuple().exponent < -2:
         raise ValueError("Plafonul se scrie în lei, cu cel mult două zecimale, fără minus.")
     return int(d * 100)

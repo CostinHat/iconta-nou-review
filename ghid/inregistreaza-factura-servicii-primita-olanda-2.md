@@ -24,7 +24,7 @@ Codul fiscal, art. 307 alin. (2): taxa e datorată de orice persoană impozabil�
 
 ### Condiția de bază
 
-Mecanismul de mai sus presupune că firma dumneavoastră din România e înregistrată în scopuri de TVA (cel puțin la nivel de cod special pentru achiziții intracomunitare, dacă nu e plătitoare normală de TVA) — o firmă neînregistrată nu poate aplica taxare inversă în sensul deducerii, ci datorează efectiv TVA la bugetul de stat, fără drept de deducere, dacă nu s-a înregistrat conform legii înainte de achiziție.
+Mecanismul de mai sus presupune că firma dumneavoastră din România e înregistrată în scopuri de TVA (cel puțin cu un cod special de TVA pentru achiziții intracomunitare, dacă nu e plătitoare normală de TVA) — o firmă neînregistrată nu poate aplica taxare inversă în sensul deducerii, ci datorează efectiv TVA la bugetul de stat, fără drept de deducere, dacă nu s-a înregistrat conform legii înainte de achiziție.
 
 ### Ce nu e taxare inversă
 

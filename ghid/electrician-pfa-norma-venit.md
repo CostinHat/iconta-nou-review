@@ -33,7 +33,7 @@ Pentru un electrician PFA, verificarea are doi pași și o consecință de calcu
 
 ## Ce face iConta.eu
 
-iConta.eu **nu verifică automat** dacă un cod CAEN de electrician e în nomenclatorul de normă de venit și nu calculează plafonul minim de 12 salarii de bază minime brute — aceste valori nu sunt hardcodate în aplicație și trebuie confirmate de contabil din sursa oficială.
+iConta.eu **nu verifică automat** dacă un cod CAEN de electrician e în nomenclatorul de normă de venit și nu calculează plafonul minim de 12 salarii de bază minime brute — aceste valori le confirmi din sursa oficială.
 
 Aplicația oferă **Registrul de evidență fiscală pentru persoane fizice**, care, la normă de venit, cere doar venitul brut pe sursă și categorie, fără cheltuieli deductibile (conform OMFP 3254/2017, art. 1 alin. (2)), pentru justificarea declarației depuse.
 

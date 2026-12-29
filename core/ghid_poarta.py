@@ -269,7 +269,34 @@ def verifica_ghid(cale, acte_corpus=None, registru=None):
         mesaje += ["CITAT care nu se regăsește literal în sursele oficiale locale: „%s”" % c[:120] for c in rele]
     # [17.5-C9, C-ghid pct.4] valoarea fiscală datată și exemplul ei, față de registru (`verifica_valori_fiscale`)
     mesaje += [_mesaj_valoare(slug, a) for a in verifica_valori_fiscale(corp)]
+    # [17.5-Z28, P14, AC1069] ghidul descrie ce vede și ce face contabilul, nu codul aplicației
+    mesaje += ["LIMBAJ DE IMPLEMENTARE: „%s”" % m for m in limbaj_implementare(corp)]
     return (not mesaje, mesaje)
+
+
+# ---------------------------------------------------------------- 4: limbajul de implementare (17.5-Z28, P14, AC1069)
+#
+# Un ghid public spune pașii vizibili, nu cum e scris programul. Formele judecate, pe textul fără diacritice și cu litere mici (deci
+# «hardcodat», «hardcodată», «la nivel de cod», «la verificarea codului», cu sau fără diacritice): «hardcod…», «la nivel de cod» (nu
+# «la nivel de cod fiscal» / «cod special»), «la verificarea codului». «Cod fiscal», «codul CAEN», «cod de TVA» rămân libere.
+# LIMITĂ DECLARATĂ: «verificat direct în cod», «codul sursă» (89 de ghiduri publicate la 29.12.2026) și identificatorii între apostrofi
+# inverși (`d_rec`) nu se judecă încă; inventarul lor e în raportul 17.5-Z28, P14, ca rest de rescris.
+_LIMBAJ_IMPLEMENTARE = (
+    re.compile(r"hardcod\w*"),
+    re.compile(r"la nivel de cod(?!\s+(?:fiscal|special|de procedura))\b"),
+    re.compile(r"la verificarea codului\b"),
+)
+
+
+def _fara_diacritice(text):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFKD", (text or "").lower()) if not unicodedata.combining(c))
+
+
+def limbaj_implementare(text):
+    """PURĂ. [17.5-Z28, P14] Formulările de implementare găsite în `text` (forma normalizată, în ordinea apariției); [] = curat."""
+    t = _fara_diacritice(text)
+    return [m.group(0) for r in _LIMBAJ_IMPLEMENTARE for m in r.finditer(t)]
 
 
 # ---------------------------------------------------------------- 3: valorile fiscale datate (17.5-C9, C-ghid pct.4)

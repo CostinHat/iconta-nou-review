@@ -1,6 +1,6 @@
 # Termeni și condiții — iConta.eu
 
-**Ultima actualizare: 15 decembrie 2026**
+**Ultima actualizare: 29 decembrie 2026**
 
 ---
 
@@ -24,7 +24,7 @@ Pentru claritate, în acest document folosim următorii termeni cu înțelesul d
 
 - **„Utilizator"** — persoana fizică ce accesează Platforma pe baza unui cont individual.
 - **„Cabinet"** — contul de organizație și toți utilizatorii asociați lui. Cabinetul este partea contractantă.
-- **„Firmă administrată"** — o entitate (societate, PFA, întreprindere individuală, întreprindere familială, profesie liberală) pentru care Cabinetul ține evidența contabilă în Platformă. **Firma administrată este unitatea de tarifare.**
+- **„Firmă administrată"** — o entitate (societate, organizație fără scop patrimonial, PFA, întreprindere individuală, întreprindere familială, profesie liberală) pentru care Cabinetul ține evidența contabilă în Platformă. **Firma administrată este unitatea de tarifare.**
 - **„Firmă activă"** — o firmă administrată care nu a fost dezactivată sau ștearsă din Platformă la data la care se face verificarea.
 - **„Conținut"** — documentele, datele și informațiile încărcate sau generate în Platformă.
 - **„Date ale clienților"** — datele aparținând clienților Cabinetului, procesate prin Platformă.
@@ -63,7 +63,7 @@ Te obligi să nu:
 
 ## 7. Conținutul și datele tale
 
-**Cui aparțin datele.** Conținutul rămâne proprietatea ta sau a clienților tăi. Nu dobândim niciun drept asupra lui. Ne acorzi un drept limitat de a-l procesa strict pentru a furniza și îmbunătăți Serviciul.
+**Cui aparțin datele.** Conținutul rămâne proprietatea ta sau a clienților tăi. Nu dobândim niciun drept asupra lui. Ne acorzi un drept limitat de a-l procesa strict pentru a furniza Serviciul, la instrucțiunile tale (§8). Nu folosim datele firmelor administrate pentru a îmbunătăți Serviciul.
 
 **Exportul.** Poți exporta datele Cabinetului în orice moment, direct din aplicație, fără intervenția noastră și fără să ceri permisiunea. Exportul cuprinde toate datele Cabinetului într-o arhivă descărcabilă.
 
@@ -71,7 +71,7 @@ Te obligi să nu:
 
 ## 8. Protecția datelor (GDPR)
 
-**Rolurile.** Pentru datele de cont ale Cabinetului — nume, e-mail, date de facturare — Furnizorul este **operator**. Pentru Datele clienților procesate prin Platformă, Cabinetul este **operator**, iar Furnizorul este **persoană împuternicită**, conform unui Acord de prelucrare a datelor (DPA), disponibil la cerere la contact@iconta.eu: primești modelul completat cu datele Cabinetului, îl semnezi și îl trimiți înapoi, iar exemplarul semnat se păstrează de ambele părți.
+**Rolurile.** Pentru datele de cont ale Cabinetului — nume, e-mail, date de facturare — Furnizorul este **operator**. Pentru Datele clienților procesate prin Platformă, Cabinetul este **operator**, iar Furnizorul este **persoană împuternicită**, conform Acordului de prelucrare a datelor (DPA), care se încheie în aplicație: înainte de a lucra cu datele firmelor, reprezentantul Cabinetului primește modelul completat cu datele Cabinetului, declară că are dreptul să îl încheie și îl acceptă. Documentul rezultat (PDF, cu versiunea, data, persoana și amprenta lui) se păstrează și se poate descărca oricând din aplicație, de Cabinet și de Furnizor. La cerere, la contact@iconta.eu, exemplarul se poate semna și pe hârtie.
 
 **Temeiul.** Prelucrarea respectă Regulamentul (UE) 2016/679 (GDPR). Detaliile complete sunt în [Politica de confidențialitate](/public/confidentialitate).
 
@@ -177,11 +177,12 @@ Factura se transmite prin e-mail și se raportează în sistemul RO e-Factura co
 
 Plata se face prin **transfer bancar**, în contul indicat pe factură.
 
-**Plata anuală în avans.** Poți plăti abonamentul pentru 12 luni în avans, cu o **reducere de 15%**. În acest caz:
+**Plata anuală în avans.** Nu se poate alege încă din aplicație: o anunțăm în aplicație și pe e-mail când devine disponibilă. Se va face pentru 12 luni, cu o **reducere de 15%**, după regulile de mai jos:
 
-- suma se calculează pe baza numărului de firme administrate la data plății;
+- acoperirea anuală începe numai după ce factura anuală e încasată integral; până atunci abonamentul se facturează lunar;
+- suma se calculează pe numărul de firme administrate la data încasării: dacă la încasare ai mai puține firme decât pe factură, diferența se stornează și ți se restituie; dacă ai mai multe, diferența se facturează separat, cu aceeași reducere;
 - dacă adaugi firme în cursul anului plătit, diferența se facturează lunar, la tariful standard, fără reducere;
-- dacă încetezi contractul înainte de expirarea celor 12 luni, îți returnăm contravaloarea lunilor neîncepute, **recalculată la tariful lunar standard** (fără reducerea de 15%), în termen de 30 de zile de la încetare.
+- dacă încetezi contractul înainte de expirarea celor 12 luni, îți restituim, în termen de 30 de zile de la încetare, suma plătită minus **lunile începute socotite la tariful lunar standard** (fără reducerea de 15%); restituirea nu e niciodată sub zero. Exemplu: pentru 10 firme plătești 1020 lei pe an (12 × 100 lei, minus 15%); dacă încetezi după 1 lună începută îți restituim 920 lei, după 5 luni începute 520 lei, iar după 11 luni începute 0 lei.
 
 ### 11.7 Prețurile publicate sunt finale
 

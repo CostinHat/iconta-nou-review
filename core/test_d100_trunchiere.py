@@ -22,9 +22,11 @@ def _res(nume, adresa):
 
 
 def test_den_si_adresa_normale_fara_avertisment():
+    # [17.5-T] actualizat la comanda 17.5-Z28, P16 (core/d100.py:mesaj_termen_121): trimestrul IV 2026 cu codul 121 poartă termenul legal pe ecran;
+    # în afara lui, denumirea și adresa normale nu dau niciun avertisment de trunchiere
     res = _res("ALFA MICRO SRL", "Str. Test 1 București")
     d100.build_xml(res)
-    assert res.avertismente == [], res.avertismente
+    assert res.avertismente == [d100.mesaj_termen_121(2026, 12, res.obligatii)], res.avertismente
 
 
 def test_denumire_prea_lunga_avertizeaza_si_numeste_campul():

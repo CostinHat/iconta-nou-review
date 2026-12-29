@@ -1,8 +1,8 @@
 ---
-title: Amenda pentru nedepunerea la termen a unei declarații fiscale
-description: Amenda pentru nedepunerea unei declarații fiscale variază după tipul faptei și categoria de contribuabil — de la 50-500 lei pentru persoane fizice, până la 25.000-27.000 lei pentru firme mari, plus dobânzi și penalități pentru sumele nedeclarate.
+title: "Amenda pentru nedepunerea la termen a declarațiilor fiscale: 500–5.000 lei"
+description: "Firmele: 500–1.000 lei, contribuabilii mijlocii și mari 1.000–5.000 lei (CPF art. 336); D390: 1.000–5.000 lei; declarația de venit: 50–500 lei."
 published: 2026-09-24
-modified: 2026-09-24
+modified: 2026-12-29
 poarta: v1
 ---
 

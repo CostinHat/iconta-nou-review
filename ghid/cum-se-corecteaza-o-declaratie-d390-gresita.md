@@ -39,7 +39,7 @@ O firmă a raportat greșit codul de țară al unui partener în D390 pentru lun
 
 ## Ce face iConta.eu
 
-Câmpul `d_rec` (bifa „declarație rectificativă") este **hardcodat la valoarea 0** în generarea XML a declarației D390, fără parametru de suprascriere — spre deosebire de alte module ale aplicației (D104, D106, D107, D108, D110), care citesc o valoare configurabilă pentru acest câmp. Practic, aplicația nu are, momentan, o cale de a genera XML-ul unei D390 cu bifa de rectificativă activată.
+Dacă declarația inițială e înregistrată în iConta.eu ca depusă pe aceeași perioadă, după ce corectezi operațiunile o generezi din nou din Declarații: aplicația o marchează rectificativă și scrie pe ecran «Rectificativă la …», cu depunerea pe care o corectează. XML-ul rectificativ trece prin validatorul ANAF înainte să intre în coada de depunere.
 
 Dacă descoperi o eroare într-o D390 deja depusă, procedura legală de mai sus (declarație nouă, pentru aceeași perioadă, bifată rectificativă, cu toate rubricile completate) rămâne valabilă și trebuie urmată, dar bifarea propriu-zisă a rectificativei nu poate fi generată momentan din iConta.eu — verifică varianta de completare oferită direct pe portalul ANAF pentru acest caz specific.
 

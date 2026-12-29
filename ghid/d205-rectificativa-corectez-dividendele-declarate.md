@@ -28,6 +28,6 @@ Se presupune că, la fel ca la generarea declarației inițiale, corecția unor 
 
 ## Ce face iConta.eu
 
-Aici trebuie spus explicit, fără ambiguitate: **iConta nu generează în acest moment o declarație D205 rectificativă** — parametrul intern care marchează caracterul rectificativ al declarației este fixat pe "nerectificativă" (`d_rec="0"`, hardcodat în generator), indiferent de situație. Este un gol de funcționalitate cunoscut și documentat intern, nu o opțiune ascunsă în interfață. Dacă aveți nevoie să corectați o D205 deja depusă, corecția datelor trebuie pregătită și depusă în afara fluxului automat al aplicației (de exemplu prin formularul oficial ANAF, folosind ca sursă de date corectate contul 457 și cotele asociaților din iConta). Înainte de a redepune, verificați totuși ca sursa (nota contabilă pe contul 457) să fie corectă — mecanismul de reconciliere internă al iConta vă poate confirma dacă baza și impozitul calculate corespund cu ce este înregistrat contabil, chiar dacă nu poate produce, el însuși, XML-ul rectificativ.
+Dacă declarația inițială e înregistrată în iConta.eu ca depusă pe aceeași perioadă, după ce corectezi operațiunile o generezi din nou din Declarații: aplicația o marchează rectificativă și scrie pe ecran «Rectificativă la …», cu depunerea pe care o corectează. Înainte de a o depune, verifică sursa: nota contabilă pe contul 457 și cotele asociaților din iConta.eu trebuie să fie corecte, fiindcă rectificativa se generează din ele.
 
 [iConta.eu](/)

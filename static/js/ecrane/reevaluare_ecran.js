@@ -1,4 +1,4 @@
-import { insereazaFragmentUnic } from "../ds_piese.js?v=4a0c9a5450";
+import { insereazaFragmentUnic } from "../ds_piese.js?v=81d876d05d";
 // [lotul 10, deficiența 429, comanda Costin 10.1 pct.8] Reevaluarea lunară în valută, PROPUSĂ de aplicație: „La închiderea lunii,
 // aplicația propune singură creanțele și datoriile în valută neîncasate (pe factură), disponibilitățile în valută, cursul din evidență,
 // cursul BNR din ultima zi bancară și diferența pe 665/765; contabilul verifică și generează nota.” Temeiul: OMFP 1802/2014 pct.325
@@ -13,7 +13,7 @@ import { insereazaFragmentUnic } from "../ds_piese.js?v=4a0c9a5450";
 // `.bara-fixa` (cap.6, v2.92), confirmarea care numește nota și consecința rămâne pe ecran (cap.27).
 import { api, semnAjutor, ultimaCerere, pastreazaCampulActiv, arataMesaj, bani, cursValutar as curs, dataIso, dupaGenerare, esc, dataRo, eroareCamp, noteGenerate, stareNota, pasNota, selectDaNu, daNu, cereAlegerile, focusFaraSalt } from "../api.js?v=4380f82fc7";
 
-import { MONEDE } from "./operatiuni_ecran.js?v=eed0bdbea4";   // [lotul 13, 631] aceeași listă de monede ca la factură
+import { MONEDE } from "./operatiuni_ecran.js?v=1f8c80a97a";   // [lotul 13, 631] aceeași listă de monede ca la factură
 
 const FEL = { creanta: "Creanță", datorie: "Datorie", disponibil: "Disponibil" };
 // [lotul 13, deficiența 631] „Moneda se scrie de mână; trebuie aleasă din lista de coduri BNR, ca la factură”: select, nu text

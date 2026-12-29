@@ -39,6 +39,6 @@ Important: acest plafon liniar (60/72 sm) e specific veniturilor din activităț
 
 ## Ce face iConta.eu
 
-Fișa D212 (RIP > Fișa D212) aplică automat plafonul corect în funcție de anul de venit cerut — 60 salarii minime pentru 2025, 72 salarii minime pentru 2026 — preluat de la server, nu hardcodat pe ecran. Calculul e limitat, intenționat, la anii de venit 2025 și 2026, pentru care plafoanele au fost verificate la sursă. Fișa calculează doar CASS pe activitatea independentă. CASS pe celelalte categorii de venit (dividende, chirii, investiții, alte surse) se calculează în Declarația unică (D212) din aplicație, pe trepte de 6, 12 sau 24 de salarii minime, din sumele introduse acolo.
+Fișa D212 (RIP > Fișa D212) aplică automat plafonul corect în funcție de anul de venit cerut — 60 salarii minime pentru 2025, 72 salarii minime pentru 2026 — fără să-l mai scrii tu pe ecran. Calculul e limitat, intenționat, la anii de venit 2025 și 2026, pentru care plafoanele au fost verificate la sursă. Fișa calculează doar CASS pe activitatea independentă. CASS pe celelalte categorii de venit (dividende, chirii, investiții, alte surse) se calculează în Declarația unică (D212) din aplicație, pe trepte de 6, 12 sau 24 de salarii minime, din sumele introduse acolo.
 
 [iConta.eu](/)

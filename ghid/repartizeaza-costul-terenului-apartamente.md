@@ -32,6 +32,6 @@ Notă onestă: nu am găsit în corpus un articol care să dea explicit o formul
 
 ## Ce face iConta.eu
 
-La verificarea codului, iConta.eu nu are o funcție dedicată repartizării costului terenului pe unitățile individuale ale unui ansamblu imobiliar — aplicația are module pentru declarațiile fiscale legate de proprietăți imobiliare (de exemplu D401, D208 — declarații informative privind bunurile imobile), dar acestea privesc raportarea către ANAF, nu calculul costului de producție al dezvoltatorului. Alocarea costului terenului rămâne, în prezent, o decizie și un calcul realizate manual de contabil, pe baza principiului general al costului de producție descris mai sus.
+iConta.eu nu are un ecran dedicat repartizării costului terenului pe unitățile individuale ale unui ansamblu imobiliar — aplicația are module pentru declarațiile fiscale legate de proprietăți imobiliare (de exemplu D401, D208 — declarații informative privind bunurile imobile), dar acestea privesc raportarea către ANAF, nu calculul costului de producție al dezvoltatorului. Alocarea costului terenului rămâne, în prezent, o decizie și un calcul realizate manual de contabil, pe baza principiului general al costului de producție descris mai sus.
 
 [iConta.eu](/)

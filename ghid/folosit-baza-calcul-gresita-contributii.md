@@ -39,6 +39,6 @@ Ce înseamnă asta concret pentru o eroare de bază de calcul la contribuții:
 
 ## Ce face iConta.eu
 
-Generatorul XML pentru D112 din iConta.eu marchează în prezent, la nivel de cod, declarația exclusiv ca inițială (`d_rec="0"`, valoare fixă în funcția de generare a antetului) — nu există încă suport pentru marcarea unei declarații D112 ca rectificativă (`d_rec="1"`). Alte declarații din aplicație (de exemplu D119, D120, D201, D212, D213, D318) au acest flag implementat dinamic; D301 are, la rândul ei, `d_rec="0"` fix în generarea XML, ca și D112. Până la extinderea suportului și la D112, o corecție de bază de calcul pentru contribuții se pregătește în afara acestui flux automat, cu marcarea manuală a caracterului rectificativ conform procedurii ANAF.
+Dacă declarația inițială e înregistrată în iConta.eu ca depusă pe aceeași perioadă, după ce corectezi operațiunile o generezi din nou din Declarații: aplicația o marchează rectificativă și scrie pe ecran «Rectificativă la …», cu depunerea pe care o corectează. La D112 ecranul îți arată și rubricile care se schimbă față de declarația depusă, ca să verifici corecția bazei de calcul înainte de depunere.
 
 [iConta.eu](/)

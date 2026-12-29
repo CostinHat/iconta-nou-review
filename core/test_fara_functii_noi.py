@@ -187,6 +187,8 @@ EXCEPTII = {
     "GET /consum-ai": "AC928", "GET /tenants/{tenant_id}/partener-din-evidenta": "AC912",
     # [17.5-Z21, AC864.1] contul de consum al articolului existent, ales de contabil
     "POST /tenants/{tenant_id}/stocuri/articole/{articol_id}/cont-cheltuiala": "AC864.1",
+    # [17.5-T] actualizat la decizia arhitectului E din 28.12.2026 (comanda 17.5-Z28, P8): acordul de prelucrare încheiat în aplicație
+    "GET /cabinet/dpa": "AC1057", "POST /cabinet/dpa/accepta": "AC1057", "GET /cabinet/dpa/pdf": "AC1057", "GET /admin/dpa/{cabinet_id}/pdf": "AC1057",
     # [17.5-Z25] facturarea cabinetelor, gratuitatea și tariful, fișa cabinetului și vederea de suport, D392, starea reală a declarațiilor speciale
     "GET /admin/facturare": "AC1031",
     "POST /admin/facturare/{fid}/emite": "AC1031",

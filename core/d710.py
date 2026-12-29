@@ -67,7 +67,7 @@ def _d_recN(an, luna):
     return fn()
 from dataclasses import dataclass, field
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
-from core.d100 import COD_BUGETAR, _nr_evid, _scadenta_zile
+from core.d100 import COD_BUGETAR, _nr_evid, _scadenta_zile, mesaj_termen_121
 from core.identitate import valideaza_cui   # T1: checksum CUI comun, sursa canonica (import read-only)
 
 NS = "mfp:anaf:dgti:d710:declaratie:v2"
@@ -142,12 +142,14 @@ class RezultatD710:
     prof: dict = field(default_factory=dict)
     obligatii: list = field(default_factory=list)
     total_plata_a: int = 0
+    avertismente: list = field(default_factory=list)   # [17.5-Z28, P16] termenul legal al impozitului micro pe trimestrul IV
 
 
 def _scadenta_d710(cod, an, luna):
     """(zi, luna, an) scadentei per cod_oblig. Standard = 25 a lunii urmatoare
-    (_scadenta_zile). EXCEPTIE cod 121 (impozit micro) trim4 (luna 12): scadenta e
-    25.06 an urmator - termenul special de definitivare (DUK regula R15 validator D710)."""
+    (_scadenta_zile). EXCEPTIE cod 121 (impozit micro) trim4 (luna 12): XML-ul poartă 25.06 an urmator, fiindcă
+    validatorul D710 (DUK regula R15) nu acceptă altă dată. [17.5-Z28, P16] Nu e termenul legal: de la impozitul pe 2026,
+    trimestrul IV se depune și se plătește până la 25.01 an+1 (CF art. 56 alin. (1)); ecranul îl spune (`d100.mesaj_termen_121`)."""
     if cod == "121" and luna == 12:
         return 25, 6, an + 1
     return _scadenta_zile(an, luna)
@@ -269,7 +271,11 @@ def calcul_d710(prof, perioada, date, manual=None):
         # (dovedit pe DUK: total fara suma_ded -> R11b respins). Sursa unica: proprietatile ObligatieRect.
         total += (r.suma_dat_i + r.suma_ded_i + r.suma_plata_i
                   + r.suma_dat_c + r.suma_ded_c + r.suma_plata_c)
-    return RezultatD710(an=an, luna=luna, prof=prof, obligatii=obl, total_plata_a=total)
+    _rez = RezultatD710(an=an, luna=luna, prof=prof, obligatii=obl, total_plata_a=total)
+    _termen = mesaj_termen_121(an, luna, obl)
+    if _termen:
+        _rez.avertismente.append(_termen)
+    return _rez
 
 
 def erori_generare(prof):

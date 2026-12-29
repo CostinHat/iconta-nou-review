@@ -730,6 +730,13 @@ export function carduriDSAplica(corp) {
       el.__detalii = det;
     }
     if (el.__detalii && el.__detalii.textContent !== intreg) el.__detalii.textContent = intreg;
+    // [17.5-Z28, P15.7] „▾ detalii” aduce ceva numai când linia vizibilă e tăiată: textul care încape întreg pe linie nu se mai repetă dedesubt
+    const plieAuto = el.querySelector(":scope > .ds-rezumat-plie-auto");
+    if (plieAuto && el.__detalii) {
+      plieAuto.hidden = true;   // măsurat fără buton: lățimea lui nu are voie să taie textul
+      const taiat = sp.scrollWidth > sp.clientWidth + 1;
+      plieAuto.hidden = !taiat && el.__detalii.hidden;
+    }
     if (ton !== "eroare") vazute.push({ el, ton, expl: el.matches(".msg-info, .msg-ok, .msg-avert, .msg-avertisment, .msg-eroare") ? 0 : 1 });
   }
   // cel mult 2 la vedere (cardurile de eroare nu se numără); restul sub „Semnale (n)”

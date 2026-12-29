@@ -761,7 +761,7 @@ def facturi_numerotare_get(tenant_id, ctx, la_data=None):
             # emitere dacă TVA-ul merge pe 4428 cu mențiunea „TVA la încasare” sau rămâne la emitere — și de ce
             from core import tva_incasare as _tvi
             with conn.cursor() as _cur:
-                r["tva_incasare"] = _tvi.regim_emitere_la(_cur, None, _d)
+                r["tva_incasare"] = _tvi.regim_emitere_la(_cur, None, _d, rol=ctx.get("rol"))   # [17.5-Z28, AC1066] textul pe rol
             # [AC848] neplătitorul vede, la data facturii, cifra de afaceri a anului față de plafonul scutirii (CF art.310)
             r["plafon_scutire"] = facturi_api.plafon_scutire_la(conn, _d)
             # [AC1002] regimul de TVA al firmei, pentru formularul din portal (clientul n-are acces la vectorul fiscal)

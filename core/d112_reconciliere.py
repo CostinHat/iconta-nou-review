@@ -109,6 +109,10 @@ def _stabil_la_minim(cur, schema, sid, luna_inc, luna_sf):
     return int((_repo.select_3(cur, schema, sid, luna_inc, luna_sf) or {"n": 0})["n"] or 0) == 0
 
 
+#: [AC1042] anul -> intrarea în vigoare a ordonanței (OUG 89/2025 art.III alin.(2); OUG 54/2026 art.60 alin.(2))
+_DIMINUARE_DE_LA = {2026: _date(2025, 12, 24), 2027: _date(2026, 12, 19)}
+
+
 def reconciliaza(conn, schema, an, luna, salariati_generator):
     """Recalcul independent al CAS/CASS pe cazul simplu, confruntat cu valorile generatorului.
     NU ridica. Intoarce:
@@ -224,7 +228,9 @@ def reconciliaza(conn, schema, an, luna, salariati_generator):
                 if not _stabil_la_minim(cur, schema, sid, luna_inc, luna_sf):
                     sarite.append(sid); continue   # schimbare in luna -> facilitate proratata (sub-caz ulterior) NEACOPERIT
                 # [S1] lit.b: venitul REALIZAT (cu elementele variabile) peste plafon -> facilitate 0
-                baza = (realizat - fac_val) if realizat <= plafon_fac else realizat
+                pierduta = an in _DIMINUARE_DE_LA and int(_repo.select_diminuari(
+                    cur, schema, sid, da, _DIMINUARE_DE_LA[an], luna_sf)["n"] or 0) > 0
+                baza = (realizat - fac_val) if (r["functie_baza"] and realizat <= plafon_fac and not pierduta) else realizat
                 exp = {"cas": _q(baza * cota_cas), "cass": _q(baza * cota_cass)}
                 reconciliati.append(sid)
                 for camp in ("cas", "cass"):

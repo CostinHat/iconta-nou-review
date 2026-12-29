@@ -25,7 +25,7 @@ def select_3(cur, schema, sid, luna_inc, luna_sf):
 
 
 def select_4(cur, schema, luna_inc):
-    cur.execute("SELECT id, part_time, scutit_contrib_minim, tichet_masa_valoare, "
+    cur.execute("SELECT id, part_time, functie_baza, scutit_contrib_minim, tichet_masa_valoare, "
                 "data_angajare, data_incetare FROM %s.salariati "
                 "WHERE (data_incetare IS NULL OR data_incetare >= %%s) ORDER BY id" % schema, (luna_inc,))
     return cur.fetchall()
@@ -66,3 +66,11 @@ def select_6(cur, schema, an, luna):
     cur.execute("SELECT DISTINCT salariat_id FROM %s.beneficii_lunare WHERE an=%%s AND luna=%%s"
                 % schema, (an, luna))
     return cur.fetchall()
+
+
+def select_diminuari(cur, schema, sid, angajare, inceput, sfarsit):
+    """[AC1042] A doua cale, scrisă separat de generator: câte intrări din fereastră sunt mai mici decât cea dinaintea lor."""
+    cur.execute("SELECT COUNT(*) AS n FROM (SELECT valabil_din, salariu_brut, lag(salariu_brut) OVER (ORDER BY valabil_din) AS ant "
+                "FROM %s.salariu_istoric WHERE salariat_id=%%s AND valabil_din >= COALESCE(%%s, valabil_din)) x "
+                "WHERE salariu_brut < ant AND valabil_din >= %%s AND valabil_din <= %%s" % schema, (sid, angajare, inceput, sfarsit))
+    return cur.fetchone()

@@ -33,7 +33,7 @@ Pentru un curier PFA, două lucruri contează concret:
 
 ## Ce face iConta.eu
 
-iConta.eu **nu verifică automat** dacă un cod CAEN de curierat e inclus în nomenclatorul de normă de venit și nu calculează nivelul normei sau plafonul minim de 12 salarii de bază minime brute — nicio cotă sau plafon fiscal nu e hardcodat în aplicație fără verificare la sursă.
+iConta.eu **nu verifică automat** dacă un cod CAEN de curierat e inclus în nomenclatorul de normă de venit și nu calculează nivelul normei sau plafonul minim de 12 salarii de bază minime brute — aceste valori le confirmi din sursa oficială.
 
 Aplicația oferă **Registrul de evidență fiscală pentru persoane fizice**, unde veniturile brute se înregistrează pe sursă și categorie, ca document justificativ pentru declarația unică depusă.
 

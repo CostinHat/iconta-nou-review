@@ -3,7 +3,7 @@ import { cereCod } from "../factor.js?v=f4ab0ba3d2";
 // Bara sus: logo + buton "Acces". Acces deschide central un modal umbrit
 // cu 2 optiuni: Intra in cont (login existent) / Client nou (inregistrare cabinet).
 import { api, arataMesaj, arataRefuzul, CULORI_CARD, ICOANE, esc, semnAjutor, semnAjutorGrup, inchidereDialog, focusFaraSalt, cate } from "../api.js?v=4380f82fc7";
-import { PRETURI_TITLU, preturiHTML } from "./preturi.js?v=0e00a65657";  // [preturi_v1] sursa unica a continutului de preturi
+import { PRETURI_TITLU, preturiHTML } from "./preturi.js?v=c94a25676c";  // [preturi_v1] sursa unica a continutului de preturi
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";  // [267] ciorna formularului de înregistrare
 import { legaDateAnaf } from "./date_anaf.js?v=503d474ed1";   // [lotul 12, 459.1] datele aduse de la ANAF țin de CUI-ul lor

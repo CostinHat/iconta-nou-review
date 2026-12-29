@@ -30,6 +30,6 @@ Cât timp lichidarea nu s-a încheiat, firma continuă să existe din punct de v
 
 În ecranul „Lichidare / radiere firmă" (categoria Diverse), operația „Vânzare activ la lichidare" generează automat nota contabilă pe baza prețului de vânzare, a valorii brute și a amortizării cumulate introduse: venitul din vânzare și TVA colectată se înregistrează în contul 461 (din 7583 și 4427), iar descărcarea din gestiune se face din cheltuiala cu valoarea rămasă (6583) și amortizarea cumulată (28xx), scoase din contul de imobilizare (21x). Descrierea notei este completată automat cu referința „OMFP 897/2015".
 
-Cota de TVA trebuie introdusă obligatoriu — aplicația nu are o valoare implicită și refuză operațiunea dacă lipsește, tocmai pentru a evita ca o cotă „hardcodată" să rămână neactualizată la o schimbare de lege. În ecran nu există însă un câmp separat, vizibil, dedicat cotei de TVA la această operațiune — verificați cu atenție cota aplicată efectiv, mai ales dacă firma are cote diferite pentru operațiuni diferite.
+Cota de TVA trebuie introdusă obligatoriu — aplicația nu are o valoare implicită și refuză operațiunea dacă lipsește, ca o cotă veche să nu rămână aplicată după o schimbare de lege. În ecran nu există însă un câmp separat, vizibil, dedicat cotei de TVA la această operațiune — verificați cu atenție cota aplicată efectiv, mai ales dacă firma are cote diferite pentru operațiuni diferite.
 
 [iConta.eu](/)

@@ -245,6 +245,12 @@ async function randeaza() {
     const pi = await import("./ecrane/inceput.js?v=35ccefe2f3");
     if (await pi.primaIntrareDeFacut()) { pi.ecranPrimaIntrare(radacina, () => randeaza()); return; }
   }
+  // [17.5-Z28, P8, AC1057] acordul de prelucrare a datelor, înainte de lucrul cu datele firmelor (decizia E.3; garda e a serverului)
+  if (!(sesiune.estePreview && sesiune.estePreview()) && sesiune.rol() !== "client" && sesiune.rol() !== "superadmin") {
+    const da = await import("./ecrane/dpa_acord.js?v=4ed28ff028");
+    const s = await da.acordDeAcceptat();
+    if (s) { da.ecranAcordDpa(radacina, s, () => randeaza()); return; }
+  }
 
   switch (sesiune.rol()) {
     case "client":

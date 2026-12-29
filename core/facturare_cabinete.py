@@ -19,7 +19,7 @@ FUS = "Europe/Bucharest"
 CAMPURI_FACTURARE = (("denumire", "denumirea"), ("cui", "CUI-ul"), ("adresa", "adresa"), ("oras", "localitatea"), ("judet", "județul"))
 #: [Costin, 19.12 și 27.12.2026] documentele citite de AI care se numără la limita firmei; asistentul AI (Z6) își adaugă aici operațiile
 OPERATII_NUMARATE = ("document_portal",)
-RE_COD = re.compile(r"(?<![A-Z0-9])IC[\s-]?(\d{6,9})(?!\d)", re.I)
+RE_COD = re.compile(r"(?<![A-Z0-9])IC[\s-]?(\d{6,11})(?!\d)", re.I)
 
 
 class Refuz(ValueError):
@@ -27,7 +27,7 @@ class Refuz(ValueError):
 
 
 def cod_plata(cabinet_id):
-    """IC + numărul cabinetului pe cel puțin 5 cifre + cifra de control (o cifră greșită sau două inversate nu dau codul altui cabinet)."""
+    """IC + numărul cabinetului pe cel puțin 5 cifre + cifra de control (detectează o cifră greșită, dar nu toate inversările)."""
     corp = "%05d" % int(cabinet_id)
     return "IC%s%d" % (corp, _luhn(corp))
 
@@ -110,7 +110,8 @@ def _trepte_proprii(r):
 
 
 def _anual(cur, cabinet_id, luna):
-    cur.execute("SELECT luna, firme FROM public.facturi_cabinet WHERE cabinet_id = %s AND fel = 'anuala' AND stare = 'emisa' AND luna <= %s "
+    # [17.5-Z28, P1, decizia B.3] acoperirea anuală pornește numai după încasarea integrală, nu la simpla emitere
+    cur.execute("SELECT luna, firme FROM public.facturi_cabinet WHERE cabinet_id = %s AND fel = 'anuala' AND stare = 'emisa' AND incasat >= total AND luna <= %s "
                 "ORDER BY luna DESC LIMIT 1", (cabinet_id, luna))
     r = cur.fetchone()
     return A.PlataAnuala(r["luna"], r["firme"]) if r else None

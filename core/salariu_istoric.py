@@ -135,12 +135,40 @@ def brut_cuvenit(cur, schema, salariat_id, an, luna, data_angajare=None, data_in
     return (total / Decimal(zl)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+#: [AC1042] anul facilității -> data de la care o diminuare a salariului de bază o pierde: intrarea în vigoare a ordonanței
+#: (OUG 89/2025 art.III alin.(2): M.Of. 1203/24.12.2025, pentru 2026; OUG 54/2026 art.60 alin.(2): M.Of. 1038/19.12.2026, pentru 2027).
+DIMINUARE_DE_LA = {2026: date(2025, 12, 24), 2027: date(2026, 12, 19)}
+
+
+def redus(cur, schema, salariat_id, an, luna, data_angajare=None, data_incetare=None):
+    """True dacă salariul de bază din contract a fost diminuat între intrarea în vigoare și sfârșitul lunii cerute.
+    Lunile dinaintea diminuării nu se recalculează (interpretare, de confirmat fiscal)."""
+    inceput = DIMINUARE_DE_LA.get(an)
+    if inceput is None:
+        return False
+    sfarsit = min(date(an, luna, calendar.monthrange(an, luna)[1]), _pd(data_incetare) or date.max)
+    angajare = _pd(data_angajare) or date.min
+    anterior = None
+    for zi, brut in intrari(cur, schema, salariat_id):
+        zi = _pd(zi)
+        if zi > sfarsit:
+            break
+        if zi < angajare:
+            continue
+        if zi >= inceput and anterior is not None and brut < anterior:
+            return True
+        anterior = brut
+    return False
+
+
 def zile_la_minim(cur, schema, salariat_id, an, luna, data_angajare=None, data_incetare=None, suspendari=()):
     """(zile_la_minim, zile_lucratoare_luna) — zilele lucratoare din luna in care contractul e ACTIV (nesuspendat)
     SI salariul e EXACT la nivelul minim al zilei (alin.4 lit.a). Baza proratarii facilitatii. [lot 19] Zilele de
     suspendare ies: OUG 156/2024 art.LXVI alin.(4) lit.c) — suma „se diminuează în funcție de … fracția din lună
     pentru care se determină veniturile din salarii”."""
     zl = _scad.zile_lucratoare_luna(an, luna)
+    if redus(cur, schema, salariat_id, an, luna, data_angajare, data_incetare):
+        return 0, zl
     n = 0
     for d in zile_active(an, luna, data_angajare, data_incetare, suspendari):
         sal = salariu_la(cur, schema, salariat_id, d)

@@ -4,7 +4,7 @@
 // (PUT /produse/{id}, consemnat în `produse_cota_jurnal`); [471] articolele din stoc fără produs vin cu cota propusă (NIR / potrivire).
 // Apelare: randeazaProduse(corp, nav, tenantId, { inapoi })
 import { api, semnAjutor, semnAjutorGrup, ultimaCerere, arataMesaj, confirmaCaseta, esc, bani, focusFaraSalt, eroareCamp, curataEroriCamp, arataRefuzul, cereCompletate } from "../api.js?v=4380f82fc7";  /* cap6_catch_v1b + investigatie_identitate_v1 */
-import { meniuActiuni, urmaresteCompletarea } from "../ds_piese.js?v=4a0c9a5450";
+import { meniuActiuni, urmaresteCompletarea } from "../ds_piese.js?v=81d876d05d";
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [lotul 12, 471] propunerea automată a cotei, numai cu dreptul ei */
 
 const SVG_BACK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';

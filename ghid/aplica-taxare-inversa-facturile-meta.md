@@ -34,6 +34,6 @@ Textul art. 307 alin. (2) nu face distincție după cum prestatorul e stabilit �
 
 ## Ce face iConta.eu
 
-Motorul de „Taxare inversă internă" din iConta.eu acoperă doar categoriile de la art. 331 alin. (2) și e construit pentru operațiuni între doi parteneri din România — nu se activează pentru facturi de la Meta sau Google. Pentru aceste servicii, folosește fluxul dedicat serviciilor primite de la prestatori nestabiliți în România; acest modul nu a fost examinat în detaliu, la nivel de cod, pentru acest ghid, așa că recomandăm să verifici direct în ecranul respectiv nota generată înainte de a o considera definitivă.
+Motorul de „Taxare inversă internă" din iConta.eu acoperă doar categoriile de la art. 331 alin. (2) și e construit pentru operațiuni între doi parteneri din România — nu se activează pentru facturi de la Meta sau Google. Pentru aceste servicii, folosește fluxul dedicat serviciilor primite de la prestatori nestabiliți în România; înainte de a considera nota definitivă, deschide-o în ecranul respectiv și verifică pe ce conturi s-a înregistrat TVA-ul.
 
 [iConta.eu](/)

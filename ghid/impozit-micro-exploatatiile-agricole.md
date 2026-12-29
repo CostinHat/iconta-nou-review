@@ -32,6 +32,6 @@ Ce înseamnă asta pentru o exploatație agricolă organizată ca SRL:
 
 ## Ce face iConta.eu
 
-Pentru o exploatație agricolă organizată ca SRL, iConta.eu aplică aceleași reguli ca pentru orice altă microîntreprindere: regimul fiscal se alege manual în configurarea firmei, iar declarația D100 se generează cu cota validă la data perioadei raportate — aplicația nu hardcodează cote de impozit, ci le citește dintr-un registru versionat pe date, tocmai pentru ca schimbările legislative (ca unificarea cotei la 1% din 2026) să nu rupă tăcut calculul. Aplicația nu are o secțiune specifică „agricultură" și nu tratează diferit acest sector față de oricare altul.
+Pentru o exploatație agricolă organizată ca SRL, iConta.eu aplică aceleași reguli ca pentru orice altă microîntreprindere: regimul fiscal se alege manual în configurarea firmei, iar declarația D100 se generează cu cota validă la data perioadei raportate — cota se alege automat după perioada declarației, așa că o schimbare de lege (ca unificarea cotei la 1% din 2026) se aplică de la data ei. Aplicația nu are o secțiune specifică „agricultură" și nu tratează diferit acest sector față de oricare altul.
 
 [iConta.eu](/)

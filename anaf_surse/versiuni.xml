@@ -133,11 +133,11 @@
 
 
 		<D112>
-			<versiuneJ>J27.0.6</versiuneJ>
+			<versiuneJ>J27.0.8</versiuneJ>
 			<versiuneP>P3.0.1</versiuneP>
-			<JURL>http://static.anaf.ro/static/10/Anaf/update5/D112_216/D112Validator.jar</JURL>
-			<PURL>http://static.anaf.ro/static/10/Anaf/update5/D112_216/D112Pdf.jar</PURL>
-			<DURL>http://static.anaf.ro/static/10/Anaf/update5/D112_216/D112IstoriaVersiunilor.txt</DURL>
+			<JURL>http://static.anaf.ro/static/10/Anaf/update5/D112_218/D112Validator.jar</JURL>
+			<PURL>http://static.anaf.ro/static/10/Anaf/update5/D112_218/D112Pdf.jar</PURL>
+			<DURL>http://static.anaf.ro/static/10/Anaf/update5/D112_218/D112IstoriaVersiunilor.txt</DURL>
 		</D112>
 
 <D114>
@@ -755,10 +755,10 @@
 		</D163>
                 <C168>
 			<versiuneJ>J3.0.1</versiuneJ>
-			<versiuneP>P3.0.0</versiuneP>
-			<JURL>http://static.anaf.ro/static/10/Anaf/update5/C168_17/C168Validator.jar</JURL>
-			<PURL>http://static.anaf.ro/static/10/Anaf/update5/C168_17/C168Pdf.jar</PURL>
-			<DURL>http://static.anaf.ro/static/10/Anaf/update5/C168_17/C168IstoriaVersiunilor.txt</DURL>
+			<versiuneP>P3.0.1</versiuneP>
+			<JURL>http://static.anaf.ro/static/10/Anaf/update5/C168_18/C168Validator.jar</JURL>
+			<PURL>http://static.anaf.ro/static/10/Anaf/update5/C168_18/C168Pdf.jar</PURL>
+			<DURL>http://static.anaf.ro/static/10/Anaf/update5/C168_18/C168IstoriaVersiunilor.txt</DURL>
 		</C168>
  		<D169>
 			<versiuneJ>J1.0.0</versiuneJ>

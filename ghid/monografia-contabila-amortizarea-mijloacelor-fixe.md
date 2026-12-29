@@ -24,6 +24,6 @@ Se presupune că există un singur cont "standard" de amortizare folosit pentru 
 
 ## Ce face iConta.eu
 
-Contul de amortizare nu e hardcodat pentru mijloacele fixe corporale — e un câmp introdus de contabil la import sau la înregistrarea activului, alături de contul de imobilizare. Motorul unic de amortizare calculează suma lunară pe metoda reală a activului, iar nota generată folosește contul de amortizare configurat pe acel activ. Spre deosebire de notele de casare și reevaluare, care sunt ciorne validate separat din Registrul jurnal, nota lunară de amortizare e înregistrată direct cu status „validată" — amortizarea lunii intră direct în contabilitate.
+Contul de amortizare nu e ales automat pentru mijloacele fixe corporale — e un câmp introdus de contabil la import sau la înregistrarea activului, alături de contul de imobilizare. Motorul unic de amortizare calculează suma lunară pe metoda reală a activului, iar nota generată folosește contul de amortizare configurat pe acel activ. Spre deosebire de notele de casare și reevaluare, care sunt ciorne validate separat din Registrul jurnal, nota lunară de amortizare e înregistrată direct cu status „validată" — amortizarea lunii intră direct în contabilitate.
 
 [iConta.eu](/)

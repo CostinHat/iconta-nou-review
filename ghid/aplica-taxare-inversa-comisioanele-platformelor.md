@@ -24,7 +24,7 @@ Da, dar nu prin mecanismul de taxare inversă internă (art. 331 CF), care e lim
 
 Mecanismul contabil rămâne același ca la taxarea inversă internă — norma îl extinde explicit la orice situație de autolichidare, nu doar la art. 331: „prevederile acestui alineat sunt valabile pentru orice alte situații în care se aplică taxarea inversă" (HG 1/2016, pct. 109 alin. (1)). Practic, primești factura de comision fără TVA de la platformă, iar tu, ca beneficiar înregistrat în scopuri de TVA în România, calculezi și înregistrezi taxa aferentă: `4426 = 4427`.
 
-**Notă**: sursele verificate pentru acest ghid confirmă temeiul legal (art. 307 alin. (2)) și formula contabilă generală de autolichidare, dar nu au examinat în detaliu, la nivel de cod, modulul aplicației dedicat operațiunilor cu prestatori din UE/non-UE (distinct de motorul de taxare inversă internă, care acoperă doar categoriile de la art. 331). Dacă ai nevoie de detalii tehnice suplimentare despre acest flux, verifică separat ecranul dedicat serviciilor primite din UE/non-UE.
+**Notă**: sursele verificate pentru acest ghid confirmă temeiul legal (art. 307 alin. (2)) și formula contabilă generală de autolichidare, dar nu descriu pas cu pas ecranul aplicației dedicat operațiunilor cu prestatori din UE/non-UE (distinct de motorul de taxare inversă internă, care acoperă doar categoriile de la art. 331). Dacă ai nevoie de detalii tehnice suplimentare despre acest flux, verifică separat ecranul dedicat serviciilor primite din UE/non-UE.
 
 ## Ce se greșește în practică
 

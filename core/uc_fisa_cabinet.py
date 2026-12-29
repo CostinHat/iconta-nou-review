@@ -49,7 +49,10 @@ def _inregistrarea(cur, cab):
              ("Confirmarea emailului", _iso((c or {}).get("confirmata_la") or (inv or {}).get("folosita_la")) or necerut),
              ("Termenii acceptați", t["versiune"] if t else (c or {}).get("termeni_versiune") or necerut), ("Acceptați la", _iso(t["acceptat_la"]) if t else necerut),
              ("Adresa IP", (c or {}).get("ip") or necerut)]
-    return {"campuri": randuri, "fapte": [{"eticheta": e, "valoare": v} for e, v in fapte]}
+    from core import dpa as _dpa   # [17.5-Z28, P8, AC1057] acordul de prelucrare, cu exemplarul de descărcat
+    dpa_text, dpa_acceptat = _dpa.fapt_fisa(cur, cab["id"])
+    fapte.append(("Acordul de prelucrare (DPA)", dpa_text))
+    return {"campuri": randuri, "fapte": [{"eticheta": e, "valoare": v} for e, v in fapte], "dpa_acceptat": dpa_acceptat}
 
 
 def _utilizatori(cur, firm_id):

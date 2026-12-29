@@ -4072,3 +4072,8 @@ table.ds-tabel-proba :is(th, td) { overflow-wrap: normal !important; word-break:
   #ac-lista .pf-frand-text { flex: 1 1 100%; }
   #ac-lista .pf-frand > button { margin-left: 0 !important; margin-right: 8px; }
 }
+
+/* AC1050 — antetul lung se derulează independent. */
+.rap-chat > .rap-fir-cap { max-height: min(24vh, 10rem); overflow-y: auto; overflow-wrap: anywhere; }
+.rap-chat .rap-mesaje { overflow-y:auto; }
+

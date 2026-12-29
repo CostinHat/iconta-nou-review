@@ -32,6 +32,6 @@ Precizare onestă: articolul de mai sus reglementează *interdicția legală de 
 
 ## Ce face iConta.eu
 
-La verificarea codului, iConta.eu **nu are o funcție dedicată verificării cazierului fiscal** al fondatorilor sau administratorilor — aplicația este un instrument de contabilitate și raportare fiscală pentru firme deja înființate, nu un instrument de due-diligence pentru etapa de înființare.
+iConta.eu **nu are un ecran dedicat verificării cazierului fiscal** al fondatorilor sau administratorilor — aplicația este un instrument de contabilitate și raportare fiscală pentru firme deja înființate, nu un instrument de due-diligence pentru etapa de înființare.
 
 [iConta.eu](/)

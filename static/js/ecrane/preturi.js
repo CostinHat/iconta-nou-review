@@ -40,7 +40,7 @@ export function preturiHTML() {
       <li><strong>utilizarea peste limită din luna încheiată</strong> &mdash; facturare în urmă, dacă a existat. Aceasta nu poate fi cunoscută dinainte, de aceea apare cu o lună decalaj.</li>
     </ul>
     <p>Plata se face prin transfer bancar, în contul indicat pe factură.</p>
-    <p><strong>Plata anuală în avans.</strong> Poți plăti abonamentul pentru 12 luni în avans, cu o reducere de 15%. Dacă adaugi firme în cursul anului plătit, diferența se facturează lunar, la tariful standard, fără reducere. Dacă încetezi contractul înainte de expirarea celor 12 luni, îți returnăm contravaloarea lunilor neîncepute, recalculată la tariful lunar standard, în termen de 30 de zile.</p>
+    <p><strong>Plata anuală în avans.</strong> Nu se poate alege încă din aplicație; o anunțăm în aplicație și pe e-mail când devine disponibilă. Se va face pentru 12 luni, cu o reducere de 15%, iar acoperirea anuală începe numai după încasarea integrală. Dacă încetezi contractul înainte de expirarea celor 12 luni, îți restituim, în 30 de zile, suma plătită minus lunile începute la tariful lunar standard, niciodată sub zero. Exemplu: 10 firme, 1020 lei plătiți; după 1, 5 sau 11 luni începute se restituie 920, 520, respectiv 0 lei.</p>
     <h3>Fără angajament</h3>
     <p>Contractul se încheie pe <strong>durată nedeterminată</strong>, cu ciclu lunar. Se reînnoiește tacit la fiecare început de lună, până când una dintre părți îl încetează. <strong>Nu există angajament minim și nu se percepe penalitate de încetare.</strong></p>
     <p>Poți înceta utilizarea oricând, cu efect de la sfârșitul lunii pentru care s-a facturat. Exportul datelor rămâne disponibil în aplicație, fără intervenția noastră.</p>

@@ -2,7 +2,7 @@ import { uuidLocal } from "../uuid_local.js?v=dddd90d4d5";
 // firme.js — lista de firme a cabinetului (parte din desktop, NU fereastră).
 // Click pe o firmă -> aceea se deschide central (fereastra firmei + "În lucru").
 
-import { urmaresteCompletarea, tabelDS, insereazaFragmentUnic, semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica, semnalHtml, legaSemnale, tabelDSHtml } from "../ds_piese.js?v=4a0c9a5450";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
+import { urmaresteCompletarea, tabelDS, insereazaFragmentUnic, semnaleDS, cardRezumat, meniuActiuni, rezumatHtml, tabeleDSAplica, semnalHtml, legaSemnale, tabelDSHtml } from "../ds_piese.js?v=81d876d05d";   // [15.1, 687.1] semnalele ferestrei, pe piesa DS
 import { api, textScurt, dataRo, arataMesaj, aduInVedere, confirmaCaseta, deschideLupa, bani, esc, CULORI_CARD, pct, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, descarca, deschide, cereBlob, dataIso, numarCuSerie, cantitate, stocLaAlegere, pretUnitar, ALEGE, alegeDacaLipseste, selectDaNu, daNu, cereAlegerile, focusFaraSalt, cate, dupaNumar, refuzPeRand, stareNota, pasNota, refuzuriInterne, TEXT_NOTA_INTERNA, atributeInactiv, micsoreazaImaginea } from "../api.js?v=4380f82fc7";  /* msg_conventie_fe_v1 + generalizare_zi_v1 */
 import { htmlCentru, valoareCentru } from "./centre_cost_linie.js?v=d776200e2b";   // [lotul 13, 536] centrul pe salariați și pe mijloace fixe
 import { dupaGenerare, butonGenerat, butonDeGenerat, noteGenerate } from "../api.js?v=4380f82fc7";  /* [8c] după generarea unei note — DS cap.6 v2.98 */
@@ -70,10 +70,10 @@ import { sumaRo } from "./sal_sume.js?v=cd0be29c82";  /* [lotul 13, 655] suma sc
 import { MESAJ_NUMAR_RO } from "../api.js?v=4380f82fc7";  /* [lotul 13, 655] (`atributeInactiv`, 675, vine din importul de sus) */
 import { randeazaStareSpv } from "./spv_stare.js?v=a73d995b01";  /* [lotul 6: 273, 275, 289] */
 import { emiteFactura, randeazaFacturi, cereSeriaChitanteiPeLoc, primiteSPV } from "./facturi_ecran.js?v=2ae9e8b602";   // [lotul 13, 543] seria chitanțelor pe loc
-import { cautaInLista } from "./emitere_ecran.js?v=a7d743c898";   /* [lotul 12, 488] căutarea în listele lungi de articole */
+import { cautaInLista } from "./emitere_ecran.js?v=a27ad9e0e4";   /* [lotul 12, 488] căutarea în listele lungi de articole */
 import { ecranRip, scrieSincron, cerereSincrona } from "./rip_ecran.js?v=4bbc70eb83";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, motivInFraza, legaturiNote } from "./coada_trimite.js?v=e98a682cd6";  /* [C11, 07.10.2026] bilanțul prin coadă */
-import { ecranOperatiuni } from "./operatiuni_ecran.js?v=eed0bdbea4";
+import { ecranOperatiuni } from "./operatiuni_ecran.js?v=1f8c80a97a";
 import { ecranConsultanta } from "./consultanta_ecran.js?v=f305797c94";   // [17.5-F5, funcția 502]
 import { ecranAudit } from "./audit_ecran.js?v=20a71c72ce";   // [17.5-Z14, AC378]
 import { listaRapoarteHtml, legaListaRapoarte } from "./rapoarte_firma.js?v=76e6470f33";   // [17.5-K62, AC609] «Rapoarte» din fereastra firmei
@@ -81,9 +81,9 @@ import { siraCarduri } from "../carduri.js?v=83757ff6e9";   // [lotul 14, 687] �
 import { ecranBorderou } from "./borderou_ecran.js?v=49b400e0ca";   /* [lotul 11, 450 / pct.23] borderoul de achiziție, lângă NIR */
 import { ecranEtransport } from "./etransport_ecran.js?v=30e8ce6cad";
 import { cnpCorect } from "./tari_partener.js?v=e18eadcd15";   // [17.5-Z1] CNP-ul, regula unică
-import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=d8dfb0fc78";  // [p96_import_firma] + [Q4] import in masa
+import { meniuMigrarePerFirma, randeazaPreluareFirma } from "./migrare.js?v=8e49b0436a";  // [p96_import_firma] + [Q4] import in masa
 import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";   // [17.5-J, AC052] refuzul care trimite la ce lipsește
-import { declaratiiPerFirma } from "./declaratii.js?v=4b61e5279e";  // [decl_firma_v1]
+import { declaratiiPerFirma } from "./declaratii.js?v=13d3918753";  // [decl_firma_v1]
 import { CULORI as CULORI_VERDICT, etichetaStare, randeazaCorpVerdict, legaVerdict } from "./control_verdict.js?v=99bb618f90";  // renderer unic verdict control fiscal (DS cap.20)
 import { randeazaProduse } from "./produse_ecran.js?v=8923b7bde5";  // [produse_firma_v1]
 import { ecranMagazin } from "./woo_ecran.js?v=9e37cf972f";  // [wc_extras_v1]
@@ -2862,8 +2862,8 @@ function ecranCheiReges(corp, nav, t) {
   corp.innerHTML = `<h2 class="pf-titlu">Chei API REGES ${semnAjutor("F075")}</h2>
     <p class="pf-intro">Din aplicația REGES Angajator.</p>
     <div class="grila-campuri">
-      <label class="camp"><span class="camp-eticheta">Username</span><input type="text" id="rg-user" class="camp-input" autocomplete="off" data-bwignore="true"></label>
-      <label class="camp"><span class="camp-eticheta">Parola</span><input type="password" id="rg-pass" class="camp-input" autocomplete="off" data-bwignore="true"></label>
+      <label class="camp"><span class="camp-eticheta">Username</span><input type="text" id="rg-user" class="camp-input" autocomplete="off" data-bwignore="true" required></label>
+      <label class="camp"><span class="camp-eticheta">Parola</span><input type="password" id="rg-pass" class="camp-input" autocomplete="off" data-bwignore="true" required></label>
       <div class="camp"><span class="camp-eticheta">Mediu<span class="oblig">*</span></span>${selectScurt("rg-mediu", [["test", "Test"], ["prod", "Producție"]], "", "Mediul REGES")}</div>
     </div>
     ${baraActiune(`<button class="buton-primar" id="rg-salveaza" data-actiune="POST /tenants/{tenant_id}/reges-config">Salvează</button>`, "rg-msg")}`;
@@ -3388,11 +3388,11 @@ export async function sectiuneaCV(corp, t, zonaM, nav = null) {   // [lotul 13, 
       <h2 class="pf-titlu">Transfer între locații ${semnAjutor("F138")}</h2>
       <p class="pf-intro">Fără notă contabilă: costul (CMP) rămâne al firmei, se mută numai locul mărfii.</p>
       <div class="grila-campuri">
-        <label class="camp"><span class="camp-eticheta">Articolul</span><select id="tr-art" aria-label="Articolul transferat" class="camp-input">${optArts}</select></label>
+        <label class="camp"><span class="camp-eticheta">Articolul</span><select id="tr-art" aria-label="Articolul transferat" class="camp-input" required>${optArts}</select></label>
         <label class="camp"><span class="camp-eticheta">Din locația</span><input type="text" id="tr-din" class="camp-input" aria-label="Din locație" list="cv-loc-list"></label>
         <label class="camp"><span class="camp-eticheta">În locația</span><input type="text" id="tr-in" class="camp-input" aria-label="În locație" list="cv-loc-list"></label>
-        <label class="camp"><span class="camp-eticheta">Cantitatea</span><input type="number" step="0.001" id="tr-cant" class="camp-input" aria-label="Cantitate"></label>
-        <label class="camp"><span class="camp-eticheta">Data</span><input type="date" id="tr-data" aria-label="Data transferului" class="camp-input" value="${dataIso()}"></label>
+        <label class="camp"><span class="camp-eticheta">Cantitatea</span><input type="number" step="0.001" id="tr-cant" class="camp-input" aria-label="Cantitate" required></label>
+        <label class="camp"><span class="camp-eticheta">Data</span><input type="date" id="tr-data" aria-label="Data transferului" class="camp-input" value="${dataIso()}" required></label>
       </div>
       <datalist id="cv-loc-list">${[...new Set((locInit || []).map((x) => x.locatie).filter((l) => l && l !== "(nespecificat)"))].map((l) => `<option value="${esc(l)}">`).join("")}</datalist>
       <div class="bara-fixa"><p style="margin-top:10px"><button class="buton-primar" id="tr-ok" data-actiune="POST /tenants/{tenant_id}/stocuri/transfer">Transferă</button></p>
@@ -3415,10 +3415,10 @@ export async function sectiuneaCV(corp, t, zonaM, nav = null) {   // [lotul 13, 
       <h2 class="pf-titlu">Reclasificare tip produs</h2>
       <p class="pf-intro">Ex. materie primă 301 → marfă 371: o notă ciornă mută soldul articolului (cont nou = cont vechi) la CMP-ul de acum; cantitatea rămâne.</p>
       <div class="grila-campuri">
-        <label class="camp"><span class="camp-eticheta">Articolul</span><select id="rc-art" aria-label="Articolul reclasificat" class="camp-input">${optArts}</select></label>
-        <label class="camp"><span class="camp-eticheta">Contul de stoc nou</span><input type="text" id="rc-cont" class="camp-input" placeholder="ex. 371" aria-label="Cont stoc nou"></label>
+        <label class="camp"><span class="camp-eticheta">Articolul</span><select id="rc-art" aria-label="Articolul reclasificat" class="camp-input" required>${optArts}</select></label>
+        <label class="camp"><span class="camp-eticheta">Contul de stoc nou</span><input type="text" id="rc-cont" class="camp-input" placeholder="ex. 371" aria-label="Cont stoc nou" required></label>
         <label class="camp"><span class="camp-eticheta">Contul de cheltuială nou</span><input type="text" id="rc-chelt" class="camp-input" placeholder="ex. 607" aria-label="Cont cheltuială nou"></label>
-        <label class="camp"><span class="camp-eticheta">Data</span><input type="date" id="rc-data" aria-label="Data reclasificării" class="camp-input" value="${dataIso()}"></label>
+        <label class="camp"><span class="camp-eticheta">Data</span><input type="date" id="rc-data" aria-label="Data reclasificării" class="camp-input" value="${dataIso()}" required></label>
       </div>
       <div class="bara-fixa"><p style="margin-top:10px"><button class="buton-primar" id="rc-ok" data-actiune="POST /tenants/{tenant_id}/stocuri/reclasificare">Reclasifică</button></p>
       <div id="rc-mesaj"></div></div>`;

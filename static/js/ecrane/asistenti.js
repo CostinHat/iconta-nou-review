@@ -1,8 +1,8 @@
 // asistenti.js — managementul actorilor de cabinet (cardul Asistenți).
 // Trei niveluri: listă actori -> editare actor (permisiuni + firme atribuite) -> Vizualizează.
 // Doar admin_firma. Stil aliniat la validat.js / control.js (api.js + nav.deschide).
-import { tabelDSHtml, meniuActiuni } from "../ds_piese.js?v=4a0c9a5450";   /* [17.5-Z6, AC927] secțiunea «Asistent AI» */
-import { api, focusFaraSalt, semnAjutor, ultimaCerere, pastreazaCampulActiv, arataMesaj, confirmaCaseta, esc, eroareCamp, curataEroriCamp, dataIso, cate, atributeInactiv, activ, inactiv } from "../api.js?v=4380f82fc7";  /* audit_cab_lot2_v1 */
+import { tabelDSHtml, meniuActiuni } from "../ds_piese.js?v=81d876d05d";   /* [17.5-Z6, AC927] secțiunea «Asistent AI» */
+import { api, focusFaraSalt, semnAjutor, ultimaCerere, pastreazaCampulActiv, arataMesaj, confirmaCaseta, esc, eroareCamp, curataEroriCamp, dataIso, cate, atributeInactiv, activ, inactiv, bani } from "../api.js?v=4380f82fc7";  /* audit_cab_lot2_v1 */
 /* [patch11_semafor_explicit] */
 function _semaforEticheta(culoare) {
   // [eticheta_din_fapt 20.08.2026] `gri` lipsea din harta -> M[culoare] || "" randa o bulina
@@ -122,12 +122,14 @@ async function _asiSectiuneAI(host, corp, nav) {
   const randuri = alocate.map((f) => {
     const vizibil = f.acord
       ? `<button type="button" class="buton-secundar buton-mic" data-ai="plafon" data-firma="${f.id}" data-actiune="PUT /cabinet/asistent-ai/firme/{tenant_id}/plafon">Plafon</button>`
-      : `<button type="button" class="buton-secundar buton-mic" data-ai="acord" data-firma="${f.id}" data-actiune="POST /cabinet/asistent-ai/firme/{tenant_id}/acord">Acceptă acordul</button>`;
+      // [17.5-Z28, P15.2] cât textul acordului nu e aprobat, butonul e inactiv, cu motivul pe el (nu un mesaj care mută tabelul)
+      : `<button type="button" class="buton-secundar buton-mic" data-ai="acord" data-firma="${f.id}" data-actiune="POST /cabinet/asistent-ai/firme/{tenant_id}/acord"${d.versiune_acord ? "" : atributeInactiv(d.motiv_fara_versiune || "Textul acordului nu e încă aprobat.")}>Acceptă acordul</button>`;
     const meniu = meniuActiuni([
       f.acord ? `<button type="button" class="btn-link" data-ai="retrage" data-firma="${f.id}" data-actiune="DELETE /cabinet/asistent-ai/firme/{tenant_id}/acord">Retrage acordul</button>` : `<button type="button" class="btn-link" data-ai="plafon" data-firma="${f.id}" data-actiune="PUT /cabinet/asistent-ai/firme/{tenant_id}/plafon">Plafon</button>`,
       `<button type="button" class="btn-link" data-ai="scoate" data-firma="${f.id}" data-actiune="DELETE /cabinet/asistent-ai/firme/{tenant_id}">Scoate firma</button>`,
     ]);
-    return { celule: [f.nume, f.acord ? "acceptat" : "lipsă", f.plafon_lei + " lei", `${f.noapte} peste noapte · ${f.imediat} imediat`], actiuniHtml: vizibil + meniu };
+    // [17.5-Z28, P15.5] suma în formatul românesc (virgulă), prin funcția unică de format
+    return { celule: [f.nume, f.acord ? "acceptat" : "lipsă", bani(f.plafon_lei) + " lei", `${f.noapte} peste noapte · ${f.imediat} imediat`], actiuniHtml: vizibil + meniu };
   });
   const tabel = alocate.length ? tabelDSHtml({
     coloane: [{ titlu: "Firma" }, { titlu: "Acord" }, { titlu: "Plafon lună" }, { titlu: "Documente lună" }, { titlu: "Acțiuni", tip: "actiuni" }],
@@ -177,9 +179,15 @@ function _aiPlafon(host, corp, nav, tid, luna) {
   nav.deschide("Plafonul suplimentului AI", (zona) => {
     zona.innerHTML = `<p class="ecran-nota">Suma maximă, în lei, pe care o poate costa suplimentul AI al firmei în luna aceasta (fără abonament). La 0 rămân numai cele 30 de documente incluse, peste noapte.</p>
       <div class="camp"><label for="asi-ai-plafon" class="camp-eticheta">Plafon în lei</label><input class="camp-input" id="asi-ai-plafon" inputmode="decimal" autocomplete="off"></div>
-      <button type="button" class="buton-primar" id="asi-ai-plafon-salveaza" data-actiune-principala data-actiune="PUT /cabinet/asistent-ai/firme/{tenant_id}/plafon">Salvează plafonul</button>
-      <div class="mig-eroare" id="asi-ai-plafon-eroare"></div>`;
+      <div class="bara-fixa"><button type="button" class="buton-primar" id="asi-ai-plafon-salveaza" data-actiune-principala data-actiune="PUT /cabinet/asistent-ai/firme/{tenant_id}/plafon">Salvează plafonul</button>
+      <div class="mig-eroare" id="asi-ai-plafon-eroare"></div></div>`;   /* [17.5-Z28, P15.4] zona mesajului lângă buton: refuzul se arată o singură dată */
     zona.querySelector("#asi-ai-plafon-salveaza").onclick = async () => {
+      // [17.5-Z28, P15.3 / P15.4] câmpul gol: spunem ce lipsește, o singură dată, fără cererea spre server
+      curataEroriCamp(zona);
+      if (!zona.querySelector("#asi-ai-plafon").value.trim()) {
+        eroareCamp(zona, "asi-ai-plafon", "Scrie plafonul în lei (de exemplu 25 sau 25,50); 0 înseamnă numai cele 30 de documente incluse.", { inRezumat: false });
+        return;
+      }
       try {
         await api.put(`/cabinet/asistent-ai/firme/${tid}/plafon`, { lei: zona.querySelector("#asi-ai-plafon").value, luna });
       } catch (e) { arataMesaj(zona.querySelector("#asi-ai-plafon-eroare"), (e && e.mesaj) || "Plafonul nu s-a salvat.", "eroare"); return; }

@@ -411,7 +411,8 @@ def inregistreaza_cabinet(conn, email, parola, nume_cabinet, nume=None, prenume=
         try:
             with _chei.refuza_dublura(cur, ("users_email_key",), lambda c, e: _chei.CheieDublata(exista["mesaj"], valoare=email,
                                                                                              camp="email")):
-                cur.execute("INSERT INTO public.accounting_firms (nume) VALUES (%s) RETURNING id",
+                # [17.5-Z28, P8, AC1057] cabinetul nou nu lucrează cu datele firmelor înainte de acceptarea acordului de prelucrare
+                cur.execute("INSERT INTO public.accounting_firms (nume, dpa_cerut) VALUES (%s, 'nou') RETURNING id",
                             (nume_cabinet,))
                 firm_id = cur.fetchone()["id"]
                 cur.execute(

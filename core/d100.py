@@ -203,7 +203,11 @@ def calcul_d100(prof, an, luna, obligatii):
     # total_plata_a = SUMA DE CONTROL (DUK R11b): sum(suma_dat + suma_ded + suma_plata + suma_rest) pe
     # obligatii. La obligatia simpla suma_ded=suma_rest=0 si suma_plata=suma_dat -> 2 x sum(suma_dat).
     # Stocat pe rezultat (ca la d101/d300/d390/d710) si EMIS de build_xml din res - o singura sursa.
-    return RezultatD100(an=an, luna=luna, prof=prof, obligatii=obl, total_plata_a=total * 2)
+    _rez = RezultatD100(an=an, luna=luna, prof=prof, obligatii=obl, total_plata_a=total * 2)
+    _termen = mesaj_termen_121(an, luna, obl)
+    if _termen:
+        _rez.avertismente.append(_termen)
+    return _rez
 
 
 def _scadenta_zile(an, luna):
@@ -216,21 +220,38 @@ def _scadenta_zile(an, luna):
     return 25, luna_urm, an_urm
 
 
+#: [17.5-Z28, P16] de la impozitul micro pe 2026, termenul legal al trimestrului IV (CF art. 56 alin. (1)) diferă de data cerută de validator
+AN_TERMEN_LEGAL_121 = 2026
+
+
+def mesaj_termen_121(an, luna, obligatii):
+    """[17.5-Z28, P16] Textul de pe ecran când XML-ul poartă 25.06 an+1 pentru impozitul micro (121) pe trimestrul IV, de la 2026: termenul
+    legal de depunere și plată e 25.01 an+1 (CF art. 56 alin. (1)). None când nu e cazul. `obligatii` = obiecte cu `cod_oblig` și `scadenta`."""
+    if luna != 12 or an < AN_TERMEN_LEGAL_121:
+        return None
+    if not any(str(o.cod_oblig) == "121" and o.scadenta == "25.06.%04d" % (an + 1) for o in obligatii or []):
+        return None
+    return ("Termen legal de depunere și plată: 25.01.%04d. Declarația poartă 25.06.%04d fiindcă validatorul ANAF nu acceptă altă dată."
+            % (an + 1, an + 1))
+
+
 def _scadenta_cod(cod, an, luna):
     """Scadenta pe cod_oblig + luna de raportare, cf. anaf_surse/d100_struct_anaf.txt
     (nomenclator scadente) SI validatorul oficial DUK regula R15.1:
-      - cod 121 (micro), trim IV (luna=12): scadenta = 25.06 an+1. Validatorul v9 (raportare
-        an 2026) RESPINGE 25.01.an+1 cu R15.1 ('scadenta ar fi trebuit sa fie 25.06.AAAA pt.
-        cod obligatie=121') - dovedit pe date populate. Nota 'pana in anul 2025 inclusiv' din
-        structura (linia 807-811) e superseda de comportamentul validatorului curent (acelasi
-        tipar de comentariu invechit ca la d394 - de aici prioritatea validatorului).
+      - cod 121 (micro), trim IV (luna=12): scadenta SCRISĂ în XML = 25.06 an+1, fiindcă validatorul v9 (raportare
+        an 2026) RESPINGE 25.01.an+1 cu R15.1 ('scadenta ar fi trebuit sa fie 25.06.AAAA pt. cod obligatie=121') -
+        dovedit pe date populate. [17.5-Z28, P16] Termenul LEGAL de depunere și plată nu e 25.06: Codul fiscal art. 56
+        alin. (1) (anaf_surse/cod_fiscal_227_2015_consolidat.txt) cere plata trimestrială «până la data de 25 inclusiv a
+        lunii următoare trimestrului», deci trim IV = 25.01 an+1, iar nota din structură (linia 807-811: 25.06 «până în
+        anul 2025 inclusiv») nu se mai aplică de la impozitul pe 2026. Data din XML rămâne cea cerută de validator, iar
+        contabilul primește termenul legal pe ecran (`mesaj_termen_121`).
       - cod 102/103/105 (impozit pe profit / plati anticipate), luna = luna de sfarsit de an
         fiscal (calendaristic = 12): scadenta = 25.LS = 25.12.an (structura linia 258-260;
         definitia '25LS' linia 3286).
       - restul (trim I/II/III): 25 a lunii urmatoare perioadei de raportare (default).
     """
     if cod == "121" and luna == 12:
-        return 25, 6, an + 1
+        return 25, 6, an + 1   # data cerută de validator, nu termenul legal (25.01 an+1, `mesaj_termen_121`)
     if cod in ("102", "103", "105") and luna == 12:
         return 25, 12, an
     return _scadenta_zile(an, luna)

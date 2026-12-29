@@ -31,6 +31,6 @@ Declarația 112 tratează diferit, din punct de vedere al contribuțiilor, un sa
 
 iConta calculează corect, intern, distincția dintre normă întreagă și normă parțială: motorul de salarizare primește parametrul de normă parțială și aplică baza minimă proporțională exact ca în text, iar generatorul D112 refolosește același calcul ca statul de plată, ca sursă unică de adevăr.
 
-Există însă o limită reală, verificată direct în cod la data acestui ghid: **câmpul din XML care declară tipul de contract față de ANAF (`B1_3`, cu valorile `N`/`P1`..`P7`) e scris hardcodat cu valoarea „N" (normă întreagă) pentru toți salariații**, indiferent dacă au contract part-time sau nu. Sumele bănești (contribuții, bază minimă) ies corect, dar acest câmp descriptiv e, în prezent, greșit pentru orice salariat part-time declarat prin iConta. E o limită cunoscută și documentată intern, aflată azi pe lista de lucru viitoare, nu o funcție finalizată — un ghid despre acest subiect nu poate afirma că aplicația marchează corect tipul de normă în declarația depusă.
+În D112, tipul de normă se declară din contractul salariatului: „N” pentru normă întreagă, „P1”–„P7” pentru normă parțială de 1–7 ore pe zi (OPANAF 605/2026, anexa 2, secțiunea B.1, rândul 3). Verifică în fișa salariatului că norma parțială și orele pe zi sunt scrise corect: din ele se completează declarația.
 
 [iConta.eu](/)

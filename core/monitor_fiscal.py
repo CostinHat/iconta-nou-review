@@ -2,6 +2,7 @@
 """Monitor fiscal: cron saptamanal. Citeste noutatile ANAF/MF, AI filtreaza
 relevanta pentru iConta (TVA, salarii, plafoane, declaratii), salveaza + email."""
 import re
+from contextvars import ContextVar
 
 import requests
 
@@ -51,20 +52,34 @@ def extrage_text(html):
     return " ".join(t.split())[:12000]
 
 
+_buget = ContextVar("monitor_analize_ramase", default=None)
+
+
 def analizeaza(text):
     from core import ai_client
     import json
     if not ai_client.disponibil():
-        return []
+        raise RuntimeError("Analiza fiscală indisponibilă")
     from core import consum_ai
     with consum_ai.lucrare(None, "monitor_fiscal"):
-        r = ai_client.genereaza_text(PROMPT + text, max_tokens=1500, temperatura=0)
+        ramas = _buget.get()
+        if ramas is not None:
+            if ramas <= 0:
+                raise RuntimeError("Plafon AI epuizat")
+            _buget.set(ramas - 1)
+        try:
+            r = ai_client.genereaza_text(PROMPT + text, max_tokens=4000, temperatura=0,
+                                         cere_final=True)
+        except Exception as exc:  # noqa: BLE001 — SDK-ul propagă erori proprii (429, rețea); actul rămâne restant
+            raise RuntimeError("Apelul de analiză a eșuat: %s" % type(exc).__name__) from exc
     try:
         curat = re.sub(r"```json|```", "", r or "").strip()
         d = json.loads(curat)
-        return d if isinstance(d, list) else []
-    except Exception:
-        return []
+    except ValueError as exc:
+        raise RuntimeError("Analiză fiscală JSON invalidă") from exc
+    if not isinstance(d, list) or not all(isinstance(a, dict) and a.get("titlu") for a in d):
+        raise RuntimeError("Format invalid al analizei fiscale")
+    return d
 
 
 def _data_iso(v):
@@ -76,7 +91,7 @@ def _data_iso(v):
         return None
 
 
-def salveaza(conn, sursa, alerte, url):
+def salveaza(conn, sursa, alerte, url, *, comite=True):
     noi = []
     with conn.cursor() as cur:
         for a in alerte:
@@ -93,7 +108,8 @@ def salveaza(conn, sursa, alerte, url):
             rel = _ca.relevanta_din(directie, decl)
             if _repo.insert_public(cur, sursa, url, rel, dv, directie, decl, a, dp):
                 noi.append(dict(a, _relevanta=rel))   # relevanța DERIVATĂ (nu cea din răspuns), pentru notificare
-    conn.commit()
+    if comite:
+        conn.commit()
     return noi
 
 
@@ -221,16 +237,19 @@ def ruleaza(max_buletine=3):
         r = requests.get(SURSA_LISTA, timeout=30, headers={"User-Agent": "Mozilla/5.0"})
         r.raise_for_status()
     except Exception as e:
+        CADERI.append("lista ANAF")
         print(f"lista: EROARE {e}")
         return []
     procesate = 0
     for titlu, href in buletine_din_lista(r.text):
-        if procesate >= max_buletine:
-            break
         with db.get_conn() as conn:                 # scurta, doar citirea
             deja = _procesat(conn, titlu)
         if deja:
             continue
+        if procesate >= max_buletine:
+            CADERI.append("buletine ANAF restante")
+            break
+        procesate += 1
         url = href if href.startswith("http") else BAZA + href.lstrip("/")
         stare = "?"
         try:                                        # fara nicio conexiune in mana
@@ -244,16 +263,19 @@ def ruleaza(max_buletine=3):
             # [17.5-A5, AC746] sursa necitită (PDF indisponibil — 503, eroare de rețea — sau fără text extras) NU e „0 modificări
             # relevante”: buletinul nu se marchează procesat, deci se recitește la rularea următoare. Numai un buletin citit și
             # analizat se marchează (chiar cu zero alerte — idempotența rezultatului rămâne).
+            CADERI.append("PDF ANAF")
             print(f"{titlu}: necitit (stare {stare}), se reia la rularea următoare")
-            procesate += 1
             continue
-        alerte = analizeaza(text)
+        try:
+            alerte = analizeaza(text)
+        except RuntimeError:
+            CADERI.append("analiză buletin ANAF")
+            continue
         with db.get_conn() as conn:                 # scurta, doar scrierea
             # marcam buletinul ca procesat chiar si fara alerte (idempotenta)
-            salveaza(conn, "anaf_buletin", [{"titlu": titlu, "rezumat": _cate(len(alerte), "modificare relevantă", "modificări relevante"), "relevanta": "info"}], url)
+            salveaza(conn, "anaf_buletin", [{"titlu": titlu, "rezumat": _cate(len(alerte), "modificare relevantă", "modificări relevante"), "relevanta": "info"}], url, comite=False)
             toate_noi += salveaza(conn, "anaf_alerta", alerte, url)
             conn.commit()
-        procesate += 1
     return toate_noi
 
 
@@ -272,7 +294,9 @@ PORTAL_TOATE = ("239", "5", "134")
 _FISCAL = re.compile(r"Codul fiscal|Codului fiscal|procedur\w+ fiscal|impozit|tax[aăe] pe valoarea adăugată|TVA|contribuți\w+ sociale|"
                      r"contribuți\w+ de asigurări|salariul de bază minim|declarați\w+ fiscal|e-Factura|SAF-T", re.I)
 PORTAL_ZILE = 45
-PORTAL_MAX_ACTE = 25
+PORTAL_MAX_ACTE = 25          # analize AI pe rulare
+PORTAL_LIMITE_TRECERI = 8     # reluări ale listării (paginare instabilă)
+PORTAL_LIMITE_CITIRI = 250       # acte citite pe rulare: cele fără subiect fiscal nu consumă din plafonul de analize
 _UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) iConta.eu monitor fiscal"}
 
 
@@ -299,18 +323,45 @@ def _ia(url, params=None, incercari=4):
         return r
 
 
-def acte_portal(emitent, de, pana, pagini=20):
-    """Actele unui emitent publicate între `de` și `pana` (date), pe toate paginile."""
-    vazute, out = set(), []
-    for page in range(1, pagini + 1):
-        r = _ia(PORTAL + "/Public/RezultateCautare", {
-            "page": page, "sectiuneact": emitent, "publicatinceputtext": de.strftime("%Y/%m/%d"),
-            "publicatsfarsittext": pana.strftime("%Y/%m/%d")})
-        noi = [a for a in acte_din_pagina(r.text) if a[0] not in vazute]
-        if not noi:
+def acte_portal(emitent, de, pana, pagini=40):     # Guvernul: 17 pagini în 45 de zile (măsurat 29.12)
+    """Actele unui emitent publicate între `de` și `pana` (date), pe toate paginile.
+
+    [AC1064] Portalul nu păstrează aceeași ordine între cereri: la o singură trecere lipsesc acte (măsurat 29.12: 160, apoi 159 din
+    aceeași interogare). Listarea se reia și se reunește până când două treceri la rând nu mai aduc nimic nou."""
+    vazute, out, fara_nou = set(), [], 0
+    for _trecere in range(PORTAL_LIMITE_TRECERI):
+        inainte = len(out)
+        intalnite = set()
+        for page in range(1, pagini + 1):
+            try:
+                r = _ia(PORTAL + "/Public/RezultateCautare", {
+                    "page": page, "sectiuneact": emitent, "publicatinceputtext": de.strftime("%Y/%m/%d"),
+                    "publicatsfarsittext": pana.strftime("%Y/%m/%d")})
+                if isinstance(r.text, str) and not r.text.strip():
+                    raise ValueError("răspuns gol")
+                acte = acte_din_pagina(r.text)
+            except Exception as exc:  # noqa: BLE001 — păstrăm actele din paginile deja citite
+                CADERI.append("listare %s %s–%s pagina %s (%s)" % (
+                    emitent, de, pana, page, type(exc).__name__))
+                return out
+            if not acte:
+                break
+            # O pagină exclusiv cu duplicate poate preceda alte acte.
+            for act in acte:
+                intalnite.add(act[0])
+                if act[0] not in vazute:
+                    vazute.add(act[0])
+                    out.append(act)
+        else:
+            CADERI.append("paginare limitată %s %s–%s" % (emitent, de, pana))
             break
-        vazute.update(i for i, _ in noi)
-        out += noi
+        # Fără rezultate după o trecere pozitivă nu înseamnă confirmare.
+        stabil = len(out) == inainte and (bool(intalnite) or not out)
+        fara_nou = fara_nou + 1 if stabil else 0
+        if fara_nou == 2:
+            break
+    else:
+        CADERI.append("listare instabilă %s %s–%s" % (emitent, de, pana))
     return out
 
 
@@ -339,37 +390,74 @@ def ruleaza_portal(azi=None, max_acte=PORTAL_MAX_ACTE):
     import datetime as _dt
     azi = azi or _dt.date.today()
     de = azi - _dt.timedelta(days=PORTAL_ZILE)
-    noi, procesate = [], 0
-    for emitent in PORTAL_EMITENTI:
-        try:
-            acte = acte_portal(emitent, de, azi)
-        except Exception as e:  # noqa: BLE001 — un emitent căzut nu-i oprește pe ceilalți; se spune în jurnal
-            print("portal %s: EROARE %s" % (PORTAL_EMITENTI[emitent], e))
-            CADERI.append(PORTAL_EMITENTI[emitent])
-            continue
-        for doc_id, eticheta in acte:
-            if procesate >= max_acte:
-                return noi
+    noi, procesate, citite = [], 0, 0
+    from itertools import zip_longest
+    # Data actului din titlu nu este neapărat data publicării.
+    # Separăm ziua care iese mâine din interval, apoi restul, fără suprapunere.
+    def candidati():
+        for start, stop in ((de, de), (de + _dt.timedelta(days=1), azi)):
+            liste = []
+            for emitent in PORTAL_EMITENTI:
+                try:
+                    acte = acte_portal(emitent, start, stop)
+                except Exception as e:
+                    print("portal %s: EROARE %s" % (PORTAL_EMITENTI[emitent], e))
+                    CADERI.append("%s %s" % (PORTAL_EMITENTI[emitent], start))
+                    continue
+                liste.append([(emitent, i) for i, _ in acte])
+            for grupa in zip_longest(*liste):
+                yield start == de, grupa
+
+    vazute = set()
+    for expira, grupa in candidati():
+        for pereche in grupa:
+            if pereche is None:
+                continue
+            emitent, doc_id = pereche
+            if doc_id in vazute:
+                continue
+            vazute.add(doc_id)
             with db.get_conn() as conn:
                 with conn.cursor() as cur:
                     deja = _repo.select_marcaj(cur, "portal_act", _marcaj(doc_id))
             if deja:
                 continue
+            def restanta(motiv):
+                if expira:
+                    print("URGENT ultima zi %s: %s" % (de, motiv))
+                    motiv = "ultima zi " + motiv
+                CADERI.append(motiv)
+
+            if citite >= PORTAL_LIMITE_CITIRI:
+                restanta("plafon %d citiri, act restant %s" % (PORTAL_LIMITE_CITIRI, doc_id))
+                return noi
+            citite += 1
             try:
                 titlu, text = text_act(doc_id)
+                if not text.strip():
+                    raise ValueError("act gol")
             except Exception as e:  # noqa: BLE001 — se reia la rularea următoare (marcajul nu se scrie)
                 print("portal %s: EROARE la actul %s: %s" % (PORTAL_EMITENTI[emitent], doc_id, e))
-                CADERI.append("actul %s" % doc_id)
+                restanta("actul %s" % doc_id)
                 continue
             de_analizat = emitent in PORTAL_TOATE or bool(_FISCAL.search(text))
-            alerte = analizeaza(text) if de_analizat else []
+            if de_analizat and procesate >= max_acte:
+                restanta("plafon %d analize, act restant %s" % (max_acte, doc_id))
+                continue
+            if de_analizat:
+                procesate += 1  # inclusiv răspuns invalid sau trunchiat
+            try:
+                alerte = analizeaza(text) if de_analizat else []
+            except RuntimeError:
+                restanta("analiză act %s" % doc_id)
+                continue
             url = "%s/Public/DetaliiDocument/%s" % (PORTAL, doc_id)
             with db.get_conn() as conn:
                 salveaza(conn, "portal_act", [{"titlu": _marcaj(doc_id), "rezumat": "%s — %s: %s" % (
                     PORTAL_EMITENTI[emitent], titlu[:300], _cate(len(alerte), "modificare relevantă", "modificări relevante")
-                    if de_analizat else "fără subiect fiscal în text"), "relevanta": "info"}], url)
+                    if de_analizat else "fără subiect fiscal în text"), "relevanta": "info"}], url, comite=False)
                 noi += salveaza(conn, "portal_alerta", alerte, url)
-            procesate += 1
+
     return noi
 
 
@@ -387,6 +475,19 @@ def notifica_importante(noi):
     return r.get("trimise", 0)
 
 
+def _cu_buget(f):
+    """[AC1064] Un singur buget de analize AI pe rulare, comun buletinelor și portalului; se reface la ieșire."""
+    def rulare():
+        token = _buget.set(PORTAL_MAX_ACTE)
+        try:
+            return f()
+        finally:
+            print("Analize AI solicitate: %d/%d" % (PORTAL_MAX_ACTE - _buget.get(), PORTAL_MAX_ACTE))
+            _buget.reset(token)
+    return rulare
+
+
+@_cu_buget
 def _main():
     import sys as _sys
     from core import db
@@ -394,7 +495,7 @@ def _main():
     CADERI.clear()
     # [F103 auto] cronul zilnic 7/3/0; [AC1064] portalul se citește zilnic, nu numai lunea: un act publicat sâmbăta poate intra în vigoare luni
     noi = [] if "--doar-emitere" in _sys.argv else ruleaza()   # [P5 val 3] isi deschide singura tranzactiile scurte
-    noi += ruleaza_portal()            # [17.10.2026, lotul 7 pct.2.6] a doua sursa: Portalul Legislativ
+    noi += ruleaza_portal(max_acte=_buget.get())            # [17.10.2026, lotul 7 pct.2.6] a doua sursa: Portalul Legislativ
     with db.get_conn() as conn:
         emise = emite_alerte_programate(conn)  # [F103 auto] si dupa detectie
     # [17.10.2026, lotul 7 pct.2.6] „alertele importante vin la mine pe canalul de notificare” — nu mai pleaca un email-rezumat pe
@@ -404,7 +505,7 @@ def _main():
     print(f"{len(noi)} alerte noi ({sum(1 for a in noi if a.get('_relevanta') == 'mare')} importante, {notificate} notificari); "
           f"{emise} anunturi automate")
     if CADERI:
-        raise RuntimeError("Portalul Legislativ nu s-a citit complet (%s). Actele necitite se reiau la rularea următoare." % ", ".join(CADERI[:6]))
+        raise RuntimeError("Monitorul fiscal nu a citit toate sursele (%s). Verificați restanțele înainte de ieșirea din interval." % ", ".join(CADERI[:6]))
 
 def emite_alerte_programate(conn):
     """[F103 auto] La 7/3/0 zile inainte de data intrarii in vigoare, anunt automat

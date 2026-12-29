@@ -31,6 +31,6 @@ Radierea din registrul comerțului marchează încetarea existenței juridice a 
 
 ## Ce face iConta.eu
 
-iConta.eu are un modul dedicat proceselor de lichidare și radiere a societății, care tratează corect notele contabile ale valorificării activelor, închiderii TVA și partajului final către asociați, conform OMFP 897/2015 și Legii 31/1990. La verificarea codului, aplicația nu are însă o funcție specifică pentru gestionarea facturilor primite după data radierii firmei — această situație depășește ciclul normal de contabilitate curentă și necesită, așa cum arată și temeiul legal de mai sus, o analiză punctuală, de regulă cu sprijin juridic.
+iConta.eu are un modul dedicat proceselor de lichidare și radiere a societății, care tratează corect notele contabile ale valorificării activelor, închiderii TVA și partajului final către asociați, conform OMFP 897/2015 și Legii 31/1990. Aplicația nu are însă un ecran specific pentru gestionarea facturilor primite după data radierii firmei — această situație depășește ciclul normal de contabilitate curentă și necesită, așa cum arată și temeiul legal de mai sus, o analiză punctuală, de regulă cu sprijin juridic.
 
 [iConta.eu](/)

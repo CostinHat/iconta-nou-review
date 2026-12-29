@@ -1,7 +1,7 @@
 // abonament_ecran.js — [17.5-Z25, AC1031] Setări cont › Abonament, numai pentru șeful de cabinet: ce urmează să plătească, datele de facturare,
 // contul pentru plată și facturile lui. Sumele vin de la server, din aceleași funcții ca factura.
 import { api, esc, bani, dataRo, cate, arataMesaj, arataRefuzul, descarca, refuzPeRand, numarCuSerie } from "../api.js?v=4380f82fc7";
-import { tabelDS } from "../ds_piese.js?v=4a0c9a5450";
+import { tabelDS } from "../ds_piese.js?v=81d876d05d";
 
 export const lunaText = (iso) => dataRo(iso, "luna_an");
 
@@ -23,11 +23,13 @@ export async function ecranAbonament(corp) {
   const u = d.urmatoarea;
   const urmatoarea = !d.se_factureaza ? "Cabinetul este de test și nu se facturează."
     : u.randuri.length ? `<ul>${randuriFactura(u.randuri)}</ul><p class="pf-intro">Total estimat: <b>${bani(u.total)} lei</b>. Suma se stabilește pe 1 ${lunaText(u.luna)}, după firmele active atunci.</p>`
-    : "Nu ai nimic de plată.";
+    : `Total estimat: ${bani(u.total)} lei. Nu ai nimic de plată.`;
   const gratuit = d.gratuit ? `<p class="pf-intro">Ai gratuitate ${d.gratuit.pana_la ? `până la ${dataRo(d.gratuit.pana_la)}` : "fără termen"}.</p>` : "";
   corp.innerHTML = `
     <h2 class="pf-titlu">Abonament</h2><div class="ab-panouri" data-actiune="GET /cabinet/abonament">
-    <div class="panou"><h3 class="pf-subtitlu">Factura din 1 ${lunaText(u.luna)}</h3>${gratuit}<div id="ab-urm">${urmatoarea}</div></div>
+    <div class="panou"><h3 class="pf-subtitlu">Factura din 1 ${lunaText(u.luna)}</h3>${gratuit}<div id="ab-urm"><p>Firme active pentru estimare: ${esc(String(u.firme))}. Documente folosite în ${lunaText(d.consum.luna)}: ${esc(String(d.consum.documente))}.</p>${urmatoarea}</div></div>
+    <div class="panou"><h3 class="pf-subtitlu">Acordul de prelucrare a datelor</h3><p class="pf-intro" id="ab-dpa">Exemplarul acceptat în aplicație (PDF, cu versiunea, data, persoana și amprenta).</p>
+      <button class="buton-secundar" id="ab-dpa-pdf" data-actiune="GET /cabinet/dpa/pdf">Descarcă acordul (PDF)</button></div>
     <div class="panou"><h3 class="pf-subtitlu">Datele de facturare</h3>
       <p class="pf-intro" id="ab-conf">${d.confirmate_la ? `Confirmate pe ${dataRo(d.confirmate_la)}.` : "Verifică datele și confirmă-le. Factura se emite pe ele."}</p>
       ${CAMPURI.map(([k, et]) => `<label class="camp"><span class="camp-eticheta">${et}</span><input class="camp-input" id="ab-${k}" type="${k === "email_facturi" ? "email" : "text"}" value="${esc(d.date[k])}"></label>`).join("")}
@@ -63,4 +65,7 @@ export async function ecranAbonament(corp) {
     randuri: d.facturi.map((f) => ({ celule: { nr: numarCuSerie(f.serie, f.numar), total: bani(f.total), scadenta: dataRo(f.scadenta) }, stare: { text: f.stare, ton: f.ton },
       actiuni: [{ eticheta: "PDF", faraActiune: "descărcare", laClic: (e) => descarca(`/cabinet/abonament/facturi/${f.id}/pdf`, `factura_iconta_${f.id}.pdf`).catch((x) => refuzPeRand(e.target, (x && x.mesaj) || "PDF-ul nu s-a putut descărca.")) }] })),
   });
+  // [17.5-Z28, P8, AC1057] exemplarul acceptat al acordului de prelucrare
+  corp.querySelector("#ab-dpa-pdf").addEventListener("click", (e) => descarca("/cabinet/dpa/pdf", "acord_prelucrare.pdf")
+    .catch((x) => refuzPeRand(e.target, (x && x.mesaj) || "Acordul nu s-a putut descărca.")));
 }

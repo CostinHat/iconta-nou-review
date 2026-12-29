@@ -9,7 +9,7 @@ import { completarePartener } from "./partener_evidenta.js?v=d7be5d6c26";
 // [cap.24 batch 3b] randuri dinamice: model pozitional cu valori + re-randare integrala + stergere/rand (splice);
 // validarea per-linie o face BACKENDUL (facturi_api.linii_campuri_lipsa -> 422.campuri {camp,eticheta}); frontendul
 // NU mai filtreaza randuri si plaseaza erorile langa campul lor prin eroareCamp (cap.6 mecanism A).
-import { cardRezumat, rezumatHtml } from "../ds_piese.js?v=4a0c9a5450";   // [15.1, F-A.1] caseta SPV de după emitere
+import { cardRezumat, rezumatHtml } from "../ds_piese.js?v=81d876d05d";   // [15.1, F-A.1] caseta SPV de după emitere
 import { api, ultimaCerere, pastreazaCampulActiv, arataMesaj, cate, bani, baniSemn, cursValutar, dataRo, esc, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, dataIso, cantitate, stocLaAlegere, confirmaCaseta, focusFaraSalt, aduInVedere, numarCuSerie, arataRefuzul, cereCompletate } from "../api.js?v=4380f82fc7";
 import { inactiv, activ } from "../api.js?v=4380f82fc7";   // [17.5-Q3, F172 / F252] starea butonului de emitere, cu motivul scris în bară de cadru
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
@@ -369,10 +369,14 @@ export function textDescarcare(d) {
 // [lotul 11, deficiența 428] ce s-a întâmplat cu TVA-ul unei facturi emise în sistemul TVA la încasare, din contarea ei (`contare_facturi.
 // contabilizeaza`: `regim_tva_incasare`) — același text la emitere, la transformarea proformei / avizului și la stornare (gol pe regulile
 // generale). Temei: CF art.282 alin.(3) (exigibil la încasare), alin.(10) (stornarea anulează întâi TVA-ul rămas neexigibil).
-export function textTvaIncasare(contare) {
+// [17.5-Z28, P13, AC1066] clientul din portal (rolul sesiunii, citit la fiecare apel: o schimbare de rol schimbă textul) primește aceeași
+// semnificație fără conturi; contabilul păstrează textul cu 4428.
+export function textTvaIncasare(contare, client = sesiune.rol() === "client") {
   const rg = contare && contare.regim_tva_incasare;
-  if (rg === "incasare") return " · TVA la încasare: TVA-ul e pe 4428 și devine exigibil la încasare; factura poartă mențiunea „TVA la încasare”";
-  if (rg === "storno_incasare") return " · TVA la încasare: stornarea anulează întâi TVA-ul rămas neexigibil pe factura stornată (4428), restul e exigibil la data stornării";
+  if (rg === "incasare") return client ? " · TVA devine exigibilă la încasare; factura poartă mențiunea „TVA la încasare”"
+    : " · TVA la încasare: TVA-ul e pe 4428 și devine exigibil la încasare; factura poartă mențiunea „TVA la încasare”";
+  if (rg === "storno_incasare") return client ? " · TVA la încasare: stornarea anulează întâi TVA-ul încă neexigibil al facturii stornate, restul devine exigibil la data stornării"
+    : " · TVA la încasare: stornarea anulează întâi TVA-ul rămas neexigibil pe factura stornată (4428), restul e exigibil la data stornării";
   return "";
 }
 
@@ -1060,6 +1064,8 @@ function formularEmitere(corp, nav, tenantId, num, opt) {
     const incepute = linii.map((l, i) => [l, i]).filter(([l]) => l && (String(l.descriere || "").trim() || l.articol_id));
     if (!incepute.length) lipsaModel.push("cel puțin o linie (denumirea și prețul)");
     incepute.forEach(([l, i]) => { if (l.pret_unitar === "" || l.pret_unitar == null) lipsaModel.push(`prețul la linia ${i + 1}`); });
+    // [17.5-Z28, P15.9] linia începută fără cantitate: «Emite» rămâne inactiv cu motivul, în locul refuzului tehnic al serverului
+    incepute.forEach(([l, i]) => { if (l.cantitate === "" || l.cantitate == null) lipsaModel.push(`cantitatea la linia ${i + 1}`); });
     if (clientRo && !String((corp.querySelector("#em-judet") || {}).value || "").trim()) lipsaModel.push("județul clientului (fila «Clasificare TVA și bon fiscal»)");
     const peste = depasirePlafon();
     if (motivDateFirma) {

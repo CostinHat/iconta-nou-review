@@ -1,4 +1,4 @@
-import { insereazaFragmentUnic } from "../ds_piese.js?v=4a0c9a5450";
+import { insereazaFragmentUnic } from "../ds_piese.js?v=81d876d05d";
 // raporteaza.js — cardul Raporteaza (perspectiva utilizatorului care proceseaza).
 // Trimite o observatie catre Admin iConta; vede firul cu raspunsuri; bec rosu = raspunsuri necitite.
 // Strat 2 (text + fir). Imagini: strat 3.
@@ -65,7 +65,7 @@ export async function randeazaRaporteaza(corp, nav) {
     </div>
 
     <div class="rap-titlu-lista">Sesizările mele</div>
-    <div id="rap-lista" class="rap-lista"><div class="rap-gol">Se încarcă...</div></div>
+    <div id="rap-lista" class="rap-lista rap-lista-lata"><div class="rap-gol">Se încarcă...</div></div>
   `;
 
   const lista = corp.querySelector("#rap-lista");

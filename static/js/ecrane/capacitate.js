@@ -3,8 +3,8 @@
 // (incarcare per procesator), 3) timp mediu pe tip de declaratie.
 // Regula 4: control/comparatii doar la cabinet, niciodata la asistent.
 import { api, semnAjutor, esc, cate } from "../api.js?v=4380f82fc7";
-import { randeazaAsistenti } from "./asistenti.js?v=3da3a08c23";
-import { tabelDSHtml } from "../ds_piese.js?v=4a0c9a5450";
+import { randeazaAsistenti } from "./asistenti.js?v=1ae935c607";
+import { tabelDSHtml } from "../ds_piese.js?v=81d876d05d";
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */
 
 function celulaCifra(valoare, eticheta, accent) {

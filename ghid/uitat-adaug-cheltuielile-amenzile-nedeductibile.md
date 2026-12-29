@@ -18,7 +18,7 @@ CF art.25 alin.(4) lit.a): cheltuiala cu impozitul pe profit (cont contabil 691)
 — Legea 227/2015 (Codul fiscal) consolidată, [Legea nr. 227/2015 privind Codul fiscal](https://legislatie.just.ro/Public/DetaliiDocument/171282), documentația aplicației.
 :::
 
-Amenzile, majorările de întârziere, confiscările și penalitățile datorate autorităților (române sau străine) sunt nedeductibile conform art.25 alin.(4) lit.b), cu excepția celor aferente unor contracte încheiate cu acele autorități — și trebuie adăugate înapoi la baza impozabilă, la rândul P23 din D101. Cel mai documentat caz verificat la nivel de cod al aplicației este cel al cheltuielii cu propriul impozit pe profit, cont 691 (art.25 alin.(4) lit.a)), pentru care iConta.eu are un control automat dedicat (vezi mai jos) — pentru amenzi, principiul e același, dar sursele acestui dosar nu confirmă un control automat similar în aplicație.
+Amenzile, majorările de întârziere, confiscările și penalitățile datorate autorităților (române sau străine) sunt nedeductibile conform art.25 alin.(4) lit.b), cu excepția celor aferente unor contracte încheiate cu acele autorități — și trebuie adăugate înapoi la baza impozabilă, la rândul P23 din D101. Cazul pe care aplicația îl controlează automat este cel al cheltuielii cu propriul impozit pe profit, cont 691 (art.25 alin.(4) lit.a)), pentru care iConta.eu are un control automat dedicat (vezi mai jos) — pentru amenzi, principiul e același, dar sursele acestui dosar nu confirmă un control automat similar în aplicație.
 
 ## Ce se greșește în practică
 

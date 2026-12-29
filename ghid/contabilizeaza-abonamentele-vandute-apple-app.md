@@ -32,6 +32,6 @@ Precizare onestă: modul exact în care Apple este calificat contractual (agent 
 
 ## Ce face iConta.eu
 
-La verificarea codului, iConta.eu **nu are o funcție dedicată** pentru vânzările prin marketplace-uri de aplicații (App Store, Play Store) — nu există în aplicație un flux specific de import sau contare automată a rapoartelor de vânzări Apple/Google. Facturarea către un astfel de intermediar se poate înregistra manual, ca orice altă factură de prestări servicii către o persoană impozabilă din UE sau din afara UE, folosind funcțiile generale de facturare și contare din aplicație, dar fără o automatizare specifică pentru acest tip de raportare.
+iConta.eu **nu are un ecran dedicat** pentru vânzările prin marketplace-uri de aplicații (App Store, Play Store) — nu există în aplicație un flux specific de import sau contare automată a rapoartelor de vânzări Apple/Google. Facturarea către un astfel de intermediar se poate înregistra manual, ca orice altă factură de prestări servicii către o persoană impozabilă din UE sau din afara UE, folosind funcțiile generale de facturare și contare din aplicație, dar fără o automatizare specifică pentru acest tip de raportare.
 
 [iConta.eu](/)

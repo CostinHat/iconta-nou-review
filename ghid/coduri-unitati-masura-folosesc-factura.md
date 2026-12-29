@@ -1,8 +1,8 @@
 ---
-title: "Ce coduri de unități de măsură se folosesc în e-Factura?"
-description: De ce unitatea de măsură dintr-o factură RO e-Factura trebuie să respecte un cod standardizat, nu textul liber obișnuit de pe factura pe hârtie, și unde e ancorat legal acest standard tehnic.
+title: "Coduri de unități de măsură în e-Factura: H87, KGM, MTR, LTR"
+description: "Codurile UN/ECE Rec. 20 cerute de RO_CIUS, nu abrevieri: H87 bucată, KGM kilogram, MTR metru, LTR litru. Alt cod aduce mesaj de eroare."
 published: 2026-09-24
-modified: 2026-09-24
+modified: 2026-12-29
 poarta: v1
 ---
 

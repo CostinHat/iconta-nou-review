@@ -33,7 +33,7 @@ Cota internă de 16% este punctul de plecare, dar nu e neapărat cea finală:
 
 ## Ce face iConta.eu
 
-D207, în iConta, este o declarație **manuală**: aplicația nu are un registru de plăți către nerezidenți din care să tragă automat lista de beneficiari, iar codul de venit, actul normativ aplicabil (Cod fiscal / convenție / acord internațional) și cota de impozit se introduc de contabil, nu se calculează automat de aplicație. Nu există, așadar, riscul unei „cote hardcodate greșite" pe D207 — dar nici o verificare automată a certificatului de rezidență sau a cotei corecte din convenție.
+D207, în iConta, este o declarație **manuală**: aplicația nu are un registru de plăți către nerezidenți din care să tragă automat lista de beneficiari, iar codul de venit, actul normativ aplicabil (Cod fiscal / convenție / acord internațional) și cota de impozit se introduc de contabil, nu se calculează automat de aplicație. Cota pe D207 o alegi tu — aplicația nu face nici o verificare automată a certificatului de rezidență sau a cotei corecte din convenție.
 
 Ce verifică efectiv aplicația: dacă în ecranul de facturare/D205 apare un beneficiar de dividende fără CNP românesc valid, acesta e tratat automat ca nerezident, iar generarea D205 pentru el este **refuzată** — mesajul îndrumă explicit spre D207. În schimb, modulul de decontări asociați (plata efectivă a dividendului, contabilizarea 455/457) nu are nicio logică specifică pentru asociatul nerezident: nu aplică reducerea din convenție și nu diferențiază cota internă de cota redusă — verificarea și aplicarea cotei corecte, la plată, rămân integral în sarcina contabilului.
 

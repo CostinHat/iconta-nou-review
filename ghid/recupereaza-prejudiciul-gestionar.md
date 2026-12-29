@@ -32,6 +32,6 @@ Din punct de vedere contabil, o lipsă **imputabilă** presupune două note dist
 
 ## Ce face iConta.eu
 
-În ecranul „Inventariere anuală" (categoria „Imobilizări și capital"), la operația **Minus**, bifând „imputabil" și completând valoarea de imputare și persoana vinovată (salariat/terț), aplicația generează automat nota de descărcare de gestiune și nota de imputare cu TVA calculată pe valoarea de imputare. Cota de TVA trebuie introdusă explicit — motorul nu acceptă o cotă implicită, tocmai pentru ca o cotă „hardcodată" să nu rămână tacit în urma unei schimbări legislative. Descrierea notei contabile primește automat sufixul „ - OMFP 2861/2009".
+În ecranul „Inventariere anuală" (categoria „Imobilizări și capital"), la operația **Minus**, bifând „imputabil" și completând valoarea de imputare și persoana vinovată (salariat/terț), aplicația generează automat nota de descărcare de gestiune și nota de imputare cu TVA calculată pe valoarea de imputare. Cota de TVA trebuie introdusă explicit — aplicația nu propune o cotă, ca o cotă veche să nu rămână aplicată după o schimbare de lege. Descrierea notei contabile primește automat sufixul „ - OMFP 2861/2009".
 
 [iConta.eu](/)

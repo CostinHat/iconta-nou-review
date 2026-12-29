@@ -82,6 +82,7 @@ def abonament(ctx):
         cur.execute("SELECT * FROM public.abonament_cabinet WHERE cabinet_id = %s", (cid,))
         ab = cur.fetchone()
         luna = A.plus_luni(A.prima_zi(azi), 1)
+        consum = F.contor(cur, cid, A.prima_zi(azi))
         urm, firme = [], F.firme_la(cur, cid, luna)
         if cab:
             _ab, firme, urm = F.calcul(cur, cab[0], luna)
@@ -94,6 +95,7 @@ def abonament(ctx):
     return {"date": {k: ab[k] or "" for k in CAMPURI}, "lipsuri": F.lipsuri(ab), "email_sef": catre[0] if catre else None,
             "confirmate_la": ab["date_confirmate_la"].isoformat() if ab["date_confirmate_la"] else None, "cod_plata": ab["cod_plata"], "plata": _cont_plata(),
             "se_factureaza": bool(cab), "gratuit": {"pana_la": g.pana_la.isoformat() if g.pana_la else None} if g else None,
+            "consum": {"luna": consum["luna"].isoformat(), "documente": consum["documente"]},
             "urmatoarea": {"luna": luna.isoformat(), "firme": firme, "randuri": randuri_iesire(urm), "total": str(A.total(urm))}, "facturi": facturi}
 
 

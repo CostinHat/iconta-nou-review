@@ -37,6 +37,6 @@ Dacă eroarea este descoperită **după** ce declarația a fost deja depusă la 
 
 Pentru corecțiile **înainte de depunere**, aplicația suportă integral fluxul: operațiunea greșită poate fi ștearsă din grilă și înlocuită cu una corectă (cotă, valoare, curs), iar declarația se regenerează pe baza operațiunilor actualizate.
 
-Pentru corecțiile **după depunere**, trebuie spus onest: iConta.eu **nu poate genera în prezent** un XML de declarație rectificativă pentru D301. Câmpul `d_rec` (declarație rectificativă) este hardcodat la valoarea `"0"` la generarea XML-ului, indiferent de situație — nu există în prezent niciun cod care să îl seteze la `"1"`. Aceasta este o limitare de produs cunoscută, nu o simplă necunoaștere a temei: dacă ai nevoie să depui o rectificativă D301 după ce declarația inițială a fost deja depusă la ANAF, această funcționalitate nu este disponibilă momentan în aplicație.
+Pentru corecțiile **după depunere**: Dacă declarația inițială e înregistrată în iConta.eu ca depusă pe aceeași perioadă, după ce corectezi operațiunile o generezi din nou din Declarații: aplicația o marchează rectificativă și scrie pe ecran «Rectificativă la …», cu depunerea pe care o corectează. XML-ul rectificativ trece prin validatorul ANAF înainte să intre în coada de depunere.
 
 [iConta.eu](/)

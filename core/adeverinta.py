@@ -44,11 +44,12 @@ def date_auto(conn, schema, salariat_id, an, luna):
         cur.execute("SELECT nume, prenume, cnp, cor, data_angajare, "
                     "part_time, persoane_intretinere, "
                     "data_nastere, copii_scolarizati, declaratie_copii, "
-                    "tip_contract, nr_cim, data_cim "   # [412] CIM-ul de pe fișă
+                    "tip_contract, nr_cim, data_cim, functie_baza, data_incetare "   # [412] CIM-ul de pe fișă
                     f"FROM {schema}.salariati WHERE id = %s", (salariat_id,))
         s = cur.fetchone()
         if s:
-            _brut = float(_si.salariu_la(cur, None, salariat_id, date(an, luna, 1)) or 0)  # [2b] salariul lunii din istoric
+            _brut = float(_si.salariu_la(cur, schema, salariat_id, date(an, luna, 1)) or 0)  # [2b] salariul lunii din istoric
+            _redus = _si.redus(cur, schema, salariat_id, an, luna, s[4], s[14])   # [AC1042]
     if not s:
         return None
     # [lotul 10] Precondiția firmei se cere DUPA ce se stie ca subiectul exista. Inainte, un
@@ -59,13 +60,14 @@ def date_auto(conn, schema, salariat_id, an, luna):
     _fpa.cere_administrator(conn, "Adeverința")   # [R66 (c)]
     brut = _brut
     calc = salarizare.calcul_salariu(brut, persoane=s[6] or 0, la_data=date(an, luna, 1),
-                                     norma_intreaga=not s[5], venit_brut_total=brut,
+                                     norma_intreaga=not s[5], venit_brut_total=brut, functie_baza=bool(s[13]),
                                      sub_26=salarizare.sub_26_la(s[7], date(an, luna, 1)),   # [deducere suplimentara]
                                      copii_scoala=(int(s[8] or 0) if s[9] else 0),
                                      declaratie_copii=bool(s[9]),
                                      # [lotul 12, 629] adeverința arată salariul din contract al lunii (`salariu_la`), nu luna realizată
                                      # din statul de plată: fără indemnizație CM, deci nici în treapta deducerii
-                                     cm_impozabil=None)
+                                     cm_impozabil=None,
+                                     facilitate_prorata=0 if _redus else None)
     return {
         "firma_nume": f[0] or "", "firma_cui": f[1] or "", "firma_adresa": f[2] or "",
         "reprezentant": f[3] or f[4] or "Administrator", "repr_functie": f[5] or "Administrator",

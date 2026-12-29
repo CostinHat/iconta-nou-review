@@ -12,10 +12,10 @@ import { sesiune } from "../sesiune.js?v=6c87afbac5";
 import { randeazaControl } from "./control.js?v=d2dc98938d";
 import { randeazaTermene } from "./termene.js?v=17683d9f85";
 import { randeazaValidat } from "./validat.js?v=c634aa6864";
-import { randeazaListaFirme } from "./firme.js?v=10c68c390b";
+import { randeazaListaFirme } from "./firme.js?v=eba8f4993d";
 import { paginaPrincipala, legaBenzile } from "./salut.js?v=11b536ae17"; // [225 + 231] banda de sus, aceeași la ambele roluri
 import { randeazaPachete } from "./pachete.js?v=2fb690d91e"; // [p63_pachete]
-import { randeazaDeclaratii } from "./declaratii.js?v=4b61e5279e"; // [p44_declaratii]
+import { randeazaDeclaratii } from "./declaratii.js?v=13d3918753"; // [p44_declaratii]
 import { randeazaSetari } from "./setari.js?v=81f6c78b62"; // [p28_setari] acces asistent: Date profil + Schimba parola (gating existent setari.js:8-19)
 import { actualizeazaTermene, actualizeazaValidat, sectiuneaConsultanta, randeazaConsolidare } from "./cabinet.js?v=da4468b7f4";   // [17.5-F6, Cabinet 2] secțiunea «Consultanță», pe firmele asistentului
 

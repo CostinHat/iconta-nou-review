@@ -24,6 +24,6 @@ Se presupune că aplicația completează automat contul de amortizare corect pen
 
 ## Ce face iConta.eu
 
-Contul de amortizare e un câmp separat, introdus manual de contabil la import sau la înregistrarea activului (alături de contul de imobilizare) — aplicația nu îl hardcodează pentru categoria de echipamente tehnologice, spre deosebire de imobilizările necorporale, unde contul de amortizare e fix pe fiecare tip (de exemplu 2808 pentru software).
+Contul de amortizare e un câmp separat, introdus manual de contabil la import sau la înregistrarea activului (alături de contul de imobilizare) — aplicația nu îl alege singură pentru categoria de echipamente tehnologice, spre deosebire de imobilizările necorporale, unde contul de amortizare e fix pe fiecare tip (de exemplu 2808 pentru software).
 
 [iConta.eu](/)

@@ -14,9 +14,9 @@ import { panouConectareSPV } from "./setari.js?v=81f6c78b62";
 import { randeazaProduse } from "./produse_ecran.js?v=8923b7bde5";
 import { ecranClienti, ecranFurnizori } from "./clienti_ecran.js?v=3beee52356";   // [lotul 11, decizia 10.3] fișa partenerului
 import { panouIntocmitor } from "./intocmitor_bilant.js?v=5d705395fe";            // [lotul 11, decizia 10.3] întocmitorul bilanțului
-import { meniuMigrarePerFirma } from "./migrare.js?v=d8dfb0fc78";   // [lotul 14, 683 / 695] importul balanței cu rulajele anului
+import { meniuMigrarePerFirma } from "./migrare.js?v=8e49b0436a";   // [lotul 14, 683 / 695] importul balanței cu rulajele anului
 import { sesiune } from "../sesiune.js?v=6c87afbac5";
-import { listaCuCautare } from "../ds_piese.js?v=4a0c9a5450";
+import { listaCuCautare } from "../ds_piese.js?v=81d876d05d";
 import { api } from "../api.js?v=4380f82fc7";
 
 export const ECRANE = {
@@ -61,11 +61,11 @@ export const ECRANE = {
   salarii: {
     titlu: "Salariați",
     // [17.5-F8 pct. 4, AC232] `per` = luna constatării ({an, luna}): statul se deschide pe ea
-    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=10c68c390b"); await deschideSalariati(nav, tenantId, per); },
+    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideSalariati } = await import("./firme.js?v=eba8f4993d"); await deschideSalariati(nav, tenantId, per); },
   },
   reconciliere_tva: {   // [17.5-K59, AC450] din D300: Verificări pe aceeași firmă și lună, cu reconcilierea TVA
     titlu: "Reconciliere TVA",
-    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideVerificari } = await import("./firme.js?v=10c68c390b"); await deschideVerificari(nav, tenantId, per); },
+    deschide: async (nav, tenantId, _inapoiLa, _camp, _marcheaza, per) => { const { deschideVerificari } = await import("./firme.js?v=eba8f4993d"); await deschideVerificari(nav, tenantId, per); },
   },
   conectare_spv: {
     titlu: "Conectare SPV",

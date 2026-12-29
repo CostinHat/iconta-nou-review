@@ -30,6 +30,6 @@ Contul 473 „Decontări din operațiuni în curs de clarificare" există pentru
 
 ## Ce face iConta.eu
 
-Contul 473 este prezent în planul de conturi implementat de iConta.eu, alături de descrierea sa oficială, dar la verificarea codului nu există în prezent o funcție dedicată care să alerteze automat asupra unui sold vechi (peste termenul legal de trei luni) rămas pe acest cont. Monitorizarea soldului contului 473 și clarificarea la timp a operațiunilor înregistrate provizoriu rămân, deocamdată, o sarcină manuală a contabilului.
+Contul 473 este prezent în planul de conturi implementat de iConta.eu, alături de descrierea sa oficială, dar aplicația nu are în prezent o alertă care să semnaleze automat asupra unui sold vechi (peste termenul legal de trei luni) rămas pe acest cont. Monitorizarea soldului contului 473 și clarificarea la timp a operațiunilor înregistrate provizoriu rămân, deocamdată, o sarcină manuală a contabilului.
 
 [iConta.eu](/)

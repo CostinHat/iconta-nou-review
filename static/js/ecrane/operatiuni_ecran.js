@@ -3,7 +3,7 @@
 import { api, ultimaCerere, activ, inactiv, dataRo, cate, cantitate, cursValutar, esc, bani, arataMesaj, semnAjutor, descarca, dataIso, stareNota, pasNota, eroareCamp, curataEroriCamp, dupaGenerare, noteGenerate, alegereButoane } from "../api.js?v=4380f82fc7";
 import { siraCarduri } from "../carduri.js?v=83757ff6e9";
 import { cerereSincrona } from "./rip_ecran.js?v=4bbc70eb83";   // [17.5-Z4, AC429] lista facturilor de cost, citită la deschiderea formularului
-import { formularGrupat, actualizeazaGrupe, cardRezumat, latimeCamp, listaCuCautare } from "../ds_piese.js?v=4a0c9a5450";   // [15.1] piesele formularului grupat
+import { formularGrupat, actualizeazaGrupe, cardRezumat, latimeCamp, listaCuCautare } from "../ds_piese.js?v=81d876d05d";   // [15.1] piesele formularului grupat
 import { memoreazaFereastra, uitaFereastra } from "../restaurare.js?v=2e679a8748";   // [15.1, 725] F5 readuce fereastra
 import { ciornaFormular } from "../ciorna_formular.js?v=22572f14c3";   // [15.1, 721] ciorna formularului, pe server
 import { permis } from "../drepturi.js?v=34d0fb0afd";  /* [drepturi_rol 04.10.2026] */
@@ -124,7 +124,7 @@ const REGISTRU = [
     C("suma_restituita", "Suma încasată", "numar", { cond: { camp: "operatie", val: "restituire_dividend" },
       ajutor: "Ce a intrat efectiv în cont: netul restituit de asociat sau impozitul restituit de buget (5121 = 463)." }),
     C("descriere", "Descriere", "text", { optional: true }) ] },
-  { cat: "Finanțare", cheie: "avans", titlu: "Avansuri (409/419)", ruta: "nota-avans", frecventa: "lunar", propune: "Avansul de la client: factura de avans și regularizarea ei, din Facturi (4111 = 419). Avansul plătit în numerar pentru un NIR: din Casă (409x = 5311). Formularul rămâne pentru avansul prin bancă.", campuri: [
+  { cat: "Finanțare", cheie: "avans", titlu: "Avansuri (409/419)", ruta: "nota-avans", frecventa: "lunar", propune: "Avansul de la client: factura de avans și regularizarea ei, din Facturi (4111 = 419). Avansul plătit în numerar pentru un NIR: din Casă (409x = 5311). Aici înregistrezi factura de avans (de la furnizor sau către client) și regularizarea ei; banii se înregistrează din Bancă sau din Casă.", campuri: [
     C("data", "Data", "data"),
     C("operatie", "Opera\u021bie", "select", { optiuni: [["avans_platit","Avans plătit (409)"],["regularizare_platit","Regularizare 409"],["avans_incasat","Avans încasat (419)"],["regularizare_incasat","Regularizare 419"]] }),
     C("suma", "Suma (fără TVA)"), C("cota", "Cota TVA %", "numar", { sugestie: "21" }),
@@ -332,7 +332,7 @@ const REGISTRU = [
     // valută) și analiticele lor (un procesator de plăți ținut ca analitic), fără nimic ales
     C("cont_banca", "Contul de trezorerie (bancă sau casă)", "cont_trezorerie", { cond: { camp: "tip", val: ["creanta", "datorie"] } }),
     C("descriere", "Descriere", "text", { optional: true }) ] },
-{ cat: "Extern", cheie: "achizitie_ic", titlu: "Achiziție intracomunitară", ruta: "achizitie-ic", frecventa: "lunar", ajutorIntreg: true, faraPropunere: "e documentul operațiunii (factura, borderoul, declarația vamală) — nu vine din alt ecran al aplicației, se introduce la fiecare operațiune", campuri: [
+{ cat: "Extern", cheie: "achizitie_ic", titlu: "Achiziție intracomunitară", ruta: "achizitie-ic", frecventa: "lunar", faraPropunere: "e documentul operațiunii (factura, borderoul, declarația vamală) — nu vine din alt ecran al aplicației, se introduce la fiecare operațiune", campuri: [
     C("data", "Data facturii", "data"),
     C("moneda", "Moneda facturii", "moneda", { cuRon: true }),
     C("valoare", "Valoarea din factură (în moneda ei)", "numar", { ajutor: "Cursul BNR al zilei exigibilității îl ia aplicația (art. 290 alin. (2))." }),
@@ -758,11 +758,12 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     }
     for (const vechi of (corp.closest(".fereastra-overlay") || corp).querySelectorAll("#op-motiv-inactiv")) vechi.remove();
     memoreazaFereastra({ nume: t.nume || t.denumire || "", drum: ["#fa-operatiuni", `button[data-op="${String(opCurenta.cheie).replace(/[^\w-]/g, "")}"]`] });   // [15.1, 725] F5 readuce aceeași fereastră
-    // [17.5-L23, AC766] formularul care o cere (`ajutorIntreg`: Achiziție intracomunitară — exigibilitatea, cursul BNR, cotele) își arată explicațiile întregi,
-    // rupte pe rânduri; celelalte formulare păstrează explicația pe un rând (fără derulare, e2e_lot15_1 670 / 509)
-    corp.classList.toggle("op-ajutor-intreg", !!opCurenta.ajutorIntreg);
-    const cuBanca = ["nota-credit","nota-asociati","nota-avans","nota-decont-deplasare","nota-contract-special","nota-bacsis",
-                     "nota-sponsorizare","nota-subventie","nota-sgr","nota-ong"].includes(opCurenta.ruta);
+    // [17.5-L23, AC766] explicațiile întregi, rupte pe rânduri (întâi numai la Achiziție intracomunitară)
+    // [17.5-Z28, P15.13] retestul 17.5-Z6: explicațiile tăiate cu „…” (Taxare inversă și celelalte) — aceeași clasă ca AC766, deci toate formularele
+    // Operațiunilor speciale își arată explicațiile întregi, rupte pe rânduri (la 1366×768 și 603×590 fereastra derulează, acțiunea rămâne în bara de jos)
+    corp.classList.add("op-ajutor-intreg");
+    const cuContBancar = ["credit", "asociati", "avans", "decont", "contract_special", "bacsis", "sponsorizare", "subventie", "sgr", "ong", "lichidare"].includes(opCurenta.cheie);
+    const cuBanca = cuContBancar && opCurenta.cheie !== "avans";
     let conturiBanca = [];
     if (cuBanca) {
       try { conturiBanca = (cerereSincrona("GET", `/tenants/${t.id}/banca/conturi`).conturi || []).filter(c => !c.de_clarificat); }
@@ -848,8 +849,13 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     };
     // [17.5-Z25, AC1030] contul bancar se cere numai când banii trec prin bancă: nu la «Casă», nici la operația de calcul (fără notă)
     // [AC1060] numai operațiunile a căror notă trece prin alegerea contului pe server (`conturi_bancare.linii_operatiune`); la celelalte alegerea nu se folosea
-    const cuContBancar = ["credit", "asociati", "avans", "decont", "contract_special", "bacsis", "sponsorizare", "subventie", "sgr", "ong", "lichidare"].includes(opCurenta.cheie);
     const conditieContBancar = (op) => {
+      const filtru = {
+        credit: ["operatie", "primire|plata"], lichidare: ["operatie", "partaj"],
+        sponsorizare: ["mod", "plata"], subventie: ["moment", "incasare"],
+        sgr: ["operatie", "vanzare|restituire|autofactura|virare"]
+      }[op.cheie];
+      if (filtru) return ` data-cond-camp="${filtru[0]}" data-cond-val="${filtru[1]}"`;
       const calcul = op.calcul && op.campuri.find((x) => x.nume === op.calcul.camp);
       const fara = op.campuri.some((x) => x.nume === "cu_plata") ? ["cu_plata", "false"] : op.campuri.some((x) => x.nume === "sursa") ? ["sursa", "casa"] : null;   // [AC1060] dividendul neplătit acum nu mișcă bani
       const faraBani = op.cheie === "asociati" ? ' data-cond2-camp="operatie" data-cond2-val="dividend|imprumut|restituire_dividend"' : "";   // regularizarea interimarelor e o compensare
@@ -995,7 +1001,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     // nota și conturile ei, iar butonul o deschide în Registrul jurnal, în luna ei, evidențiată (același drum ca legătura din notificări)
     const deschideNota = async (nid, data) => {
       const [an, luna] = String(data || "").split("-").map((x) => parseInt(x, 10));
-      const { ecranJurnal } = await import("./firme.js?v=10c68c390b");
+      const { ecranJurnal } = await import("./firme.js?v=eba8f4993d");
       nav.deschide("Registru jurnal", (c2) => ecranJurnal(c2, nav, t, Object.assign({ evidentiaza: nid },
         Number.isFinite(an) && Number.isFinite(luna) ? { an, luna } : {})), { lat: "tabel" });   // [394] Registrul jurnal se deschide lat
     };
@@ -1046,7 +1052,9 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
       for (let tura = 0; tura < 4; tura++) {
         deps.forEach((l) => {
           const d = l.dataset;
-          const vede = (!d.condCamp || indeplinita(d.condCamp, d.condVal)) && (!d.cond2Camp || indeplinita(d.cond2Camp, d.cond2Val))
+          const vede = !(opCurenta.cheie === "sgr" && l.querySelector("#op-cont-bancar")
+              && ((indeplinita("operatie","vanzare|restituire") && !indeplinita("sursa","banca")) || (indeplinita("operatie","virare") && !indeplinita("catre","plata"))))
+            && (!d.condCamp || indeplinita(d.condCamp, d.condVal)) && (!d.cond2Camp || indeplinita(d.cond2Camp, d.cond2Val))
             && !(d.condnuCamp && indeplinita(d.condnuCamp, d.condnuVal))
             && (!d.condprefCamp || d.condprefVal.split("|").includes(((corp.querySelector(`#op-${d.condprefCamp}`) || {}).value || "").trim().slice(0, 3)));
           l.style.display = vede ? "" : "none";
@@ -1068,7 +1076,7 @@ export async function ecranOperatiuni(corp, nav, t, opt = {}) {
     };
     const btnSpre = corp.querySelector("#op-spre-emitere-buton");
     if (btnSpre) btnSpre.addEventListener("click", async () => {   // [C84] peste formular: „←” readuce operațiunea
-      const { randeazaEmitere } = await import("./emitere_ecran.js?v=a7d743c898");
+      const { randeazaEmitere } = await import("./emitere_ecran.js?v=a27ad9e0e4");
       nav.deschide("Emite factură", (c2) => randeazaEmitere(c2, nav, t.id, { inapoi: () => nav.inapoi() }));
     });
     opCurenta.campuri.filter((c) => c.tip === "select").forEach((c) =>

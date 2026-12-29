@@ -33,6 +33,6 @@ Când un administrator cu contract de mandat e introdus în aplicație ca angaja
 
 ## Ce face iConta.eu
 
-Modulul „Contracte de muncă speciale” oferă calculul corect („calculul contractului de mandat (Salarii)”) și nota corectă (nota contabilă (mandat), prin contul 621) pentru administratorul de mandat. O limitare de reținut, verificată direct în cod: generarea D112 din aplicație citește exclusiv din tabela de salariați cu contract individual de muncă (`asigCI="1" asigSO="1"`, hardcodat) — nu are, la acest moment, un traseu care să ducă o notă de mandat spre categoria corectă de „tip asigurat" (6, pentru administratori) din D112. Dacă administratorul a fost deja declarat greșit ca salariat cu CIM, rectificarea declarației rămâne un pas manual, în afara acestui modul.
+Ecranul „Contracte speciale” din Operațiuni oferă calculul și nota (prin contul 621) pentru administratorul cu contract de mandat, iar D112 îl declară cu tipul de asigurat al contractului de mandat, separat de salariații cu contract individual de muncă. Dacă administratorul a fost deja declarat greșit ca salariat cu contract individual de muncă, corectează-i înregistrarea în aplicație și generează din nou D112 pe acea lună: dacă declarația inițială e înregistrată ca depusă, iese rectificativă, cu rubricile care se schimbă afișate pe ecran.
 
 [iConta.eu](/)

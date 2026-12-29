@@ -6,7 +6,7 @@
 
 ## Cum se pune la dispoziție
 
-Termenii și condițiile (pct. 8) spun că DPA-ul e „disponibil la cerere la contact@iconta.eu”. Mecanismul: (1) cabinetul cere DPA-ul la contact@iconta.eu sau la înregistrare; (2) primește acest model completat cu datele lui, în format PDF; (3) îl semnează (semnătură electronică sau olografă) și îl trimite înapoi; (4) exemplarul semnat se arhivează la operator, cu data. Până la semnare, prelucrarea se face pe baza Termenilor și condițiilor (pct. 8), care trimit la acest model.
+[17.5-Z28, decizia arhitectului E, 28.12.2026] Acordul se încheie în aplicație, înainte de lucrul cu datele firmelor (Termenii și condițiile, pct. 8): (1) șeful cabinetului primește, în fereastra «Acord de prelucrare a datelor», acest model completat cu datele cabinetului (denumirea, CUI-ul și sediul din datele de facturare, numele lui ca reprezentant); (2) declară că are dreptul să îl încheie în numele cabinetului și îl acceptă; (3) aplicația păstrează PDF-ul rezultat, cu versiunea, data și ora serverului, persoana, funcția ei și amprenta SHA-256 a textului acceptat; (4) exemplarul se descarcă oricând de cabinet (Setări cont › Abonament) și de administratorul platformei (fișa cabinetului). La un cabinet existent numai șeful e oprit până la acceptare (exportul, Termenii și suportul rămân accesibile); la un cabinet nou nimeni nu lucrează cu datele firmelor înainte de acceptare. La cerere, la contact@iconta.eu, exemplarul se poate semna și pe hârtie.
 
 ## 1. Părțile
 

@@ -31,6 +31,6 @@ Ce rezultă din text:
 
 ## Ce face iConta.eu
 
-iConta.eu are un conector propriu către SPV (Spațiul Privat Virtual ANAF), care preia automat facturile primite prin RO e-Factura, și un ecran de facturi cu filtrare pe an, lună și direcție (emisă/primită). La verificarea codului, funcția de listare a facturilor („lista facturilor (Facturi)”) nu are însă, la acest moment, un parametru dedicat de căutare explicită după numele sau CUI-ul furnizorului — datele de identificare ale terțului („numele terțului”, „CUI-ul terțului”) sunt afișate pentru fiecare factură, dar filtrarea unei liste lungi doar după furnizor rămâne, structural, o funcție de căutare pe care nu am găsit-o implementată separat în backend.
+iConta.eu are un conector propriu către SPV (Spațiul Privat Virtual ANAF), care preia automat facturile primite prin RO e-Factura, și un ecran de facturi cu filtrare pe an, lună și direcție (emisă/primită). Ecranul Facturi nu are însă, la acest moment, un filtru separat după numele sau CUI-ul furnizorului: numele și CUI-ul partenerului apar pe fiecare rând, iar o listă lungă o restrângi întâi pe an, lună și direcție, apoi cauți furnizorul în rânduri.
 
 [iConta.eu](/)

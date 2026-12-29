@@ -31,6 +31,6 @@ Răspunsul depinde de forma juridică a societății. La societățile pe acțiu
 
 ## Ce face iConta.eu
 
-La verificarea codului, iConta.eu **nu are o funcție dedicată gestionării mandatului administratorului** (durată, reînnoire, mențiuni la registrul comerțului) — aplicația este orientată spre contabilitate și raportare fiscală curentă, nu spre administrarea documentelor de guvernanță corporativă ale societății.
+iConta.eu **nu are un ecran dedicat gestionării mandatului administratorului** (durată, reînnoire, mențiuni la registrul comerțului) — aplicația este orientată spre contabilitate și raportare fiscală curentă, nu spre administrarea documentelor de guvernanță corporativă ale societății.
 
 [iConta.eu](/)

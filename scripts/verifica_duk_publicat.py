@@ -152,13 +152,16 @@ def zilnic(publicat=None, manifest=None, lib=None, cale=None, alerta=None, azi=N
     lib = lib or LIB
     cale = cale or cale_stare()
     man = json.load(io.open(manifest or MANIFEST, encoding="utf-8"))
+    lipsa = sorted(set(man["validatoare"]) - set(pv))
+    if lipsa:
+        raise RuntimeError("Publicație ANAF incompletă față de manifest: " + ", ".join(lipsa))
     pe_disc = set(instalate(lib))
     intrari = [{"tip": tip, "jar": man["validatoare"][tip]["jar"], "instalat": inst, "publicat": publ,
                 "url": pv.get(tip, (None, None, None))[2]}
                for tip, inst, publ in in_urma(man, pv)]
     # un jar înlocuit fără `--scrie`: versiunea din manifest nu mai e dovedită pentru el
     schimbate = sorted(tip for tip, v in man["validatoare"].items()
-                       if v["jar"] in pe_disc and sha(os.path.join(lib, v["jar"])) != v["sha256"])
+                       if v["jar"] not in pe_disc or sha(os.path.join(lib, v["jar"])) != v["sha256"])
     stare = {"verificat_la": (azi or datetime.date.today()).isoformat(), "sursa": URL_VERSIUNI,
              "manifest_verificat_la": man["verificat_la"],
              "publicate": {tip: t[0] for tip, t in sorted(pv.items())},
@@ -166,6 +169,8 @@ def zilnic(publicat=None, manifest=None, lib=None, cale=None, alerta=None, azi=N
     _scrie_atomic(cale, stare)
     print("comparate %d · în urmă %d · jaruri schimbate fără --scrie %d · stare: %s"
           % (len(man["validatoare"]), len(intrari), len(schimbate), cale), flush=True)
+    for e in intrari:
+        print("DUK %s instalat=%s publicat=%s" % (e["tip"], e["instalat"], e["publicat"]), flush=True)
     if intrari or schimbate:
         if alerta is None:
             sys.path.insert(0, RAD)
@@ -173,11 +178,13 @@ def zilnic(publicat=None, manifest=None, lib=None, cale=None, alerta=None, azi=N
             alerta = observare.alerteaza
         corp = mesaj_in_urma(intrari) if intrari else ""
         if schimbate:
-            corp += ("\n\nJaruri din %s diferite de manifest (instalate fără --scrie?): %s — versiunea lor nu e cunoscută."
+            corp += ("\n\nJaruri din %s lipsă sau diferite de manifest (instalate fără --scrie?): %s — versiunea lor nu e cunoscută."
                      % (lib, ", ".join(schimbate)))
         subiect = "Validatoare DUK în urmă față de ANAF: %s" % ", ".join([e["tip"] for e in intrari] + schimbate)
         if not alerta("duk_in_urma", subiect, corp.strip()):
             print("ALERTĂ NETRIMISĂ: %s" % subiect, flush=True)
+        else:
+            print("Alertă DUK acceptată de canal", flush=True)
     return stare
 
 

@@ -68,8 +68,8 @@
   },
   "D112": {
    "jar": "D112Validator.jar",
-   "sha256": "47f89d110d5a1c2d557fe73219c614541a18947329d09b9f65d5728e86a83759",
-   "versiuneJ": "J27.0.6"
+   "sha256": "45b10f4ddccdb9cf1f132e6367186190fa96da44706a041064111bc5ccc3c960",
+   "versiuneJ": "J27.0.8"
   },
   "D114": {
    "jar": "D114Validator.jar",
@@ -312,5 +312,5 @@
    "versiuneJ": "J14.0.3"
   }
  },
- "verificat_la": "2026-10-07"
+ "verificat_la": "2026-12-29"
 }

@@ -6,7 +6,7 @@
 // pana la 15.07.2026 spunea "declaratia pare in regula" fara sa fi validat nimic,
 // iar asistentul trimitea in coada un XML nevalidat. Trei stari: valid/erori/gri.
 
-import { listaCuCautare, cardRezumat, tabelDS, semnalHtml, legaSemnale } from "../ds_piese.js?v=4a0c9a5450";   // [15.1, 722] lista cu căutare
+import { listaCuCautare, cardRezumat, tabelDS, semnalHtml, legaSemnale } from "../ds_piese.js?v=81d876d05d";   // [15.1, 722] lista cu căutare
 import { api, ultimaCerere, esc, bani, arataMesaj, dataRo, eroareCamp, curataEroriCamp, semnAjutor, semnAjutorGrup, ALEGE, alegeDacaLipseste, cereAlegerile, selectDaNu, daNu, cate, focusFaraSalt, arataRefuzul, numarRo, inactiv, activ } from "../api.js?v=4380f82fc7";
 import { trimiteInCoada, casetaTrimisa, etichetaTrimitere, deschideInCoada, legaturiNote } from "./coada_trimite.js?v=e98a682cd6";
 import { butonSpreEcran } from "./ecran_destinatie.js?v=b3d45000bd";   // [lotul 10, 431] refuzul care trimite la ce lipsește
@@ -774,6 +774,7 @@ async function pas2(corp, nav) {
     const T = esc(S.tip.toUpperCase());
     corp.innerHTML = `
     <div class="rezumat-fix">${_titluPas2()}<p class="mig-intro">Pasul 2 din 3 — completează <b>${T}</b> · ${etPerioada()}</p></div>
+    ${["d392","d393"].includes(S.tip) && Number(S.an) === 2026 ? '<p class="mig-intro" role="note">Termen orientativ pentru 2026: 25.02.2027. Verifică dacă suspendarea a fost prelungită înainte de depunere.</p>' : ""}
     <div class="caseta-info" id="dec-completeaza" role="note"><div class="ci-mesaj">Completează formularul de mai jos, apoi apasă „Generează ${T}”: declarația se generează și se verifică cu validatorul ANAF abia atunci.</div></div>
     ${_zonaFormular()}`;
     _randeazaFormularul(corp, nav, true);

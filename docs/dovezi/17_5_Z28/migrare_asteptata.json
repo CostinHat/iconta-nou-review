@@ -1,0 +1,7 @@
+{
+ "lot": "17.5-Z28",
+ "fisier": "core/migrare_17_5_z28.py",
+ "tabel": "accounting_firms",
+ "coloana": "dpa_cerut",
+ "digest": "e35f29ddb6a6a03d20781cacd6900b175a8c6bd6785b6296fb84ed19035ca4d5"
+}

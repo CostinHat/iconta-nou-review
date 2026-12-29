@@ -32,7 +32,7 @@ Ce rezultă din trimiterea la titlul IV:
 
 ## Ce face iConta.eu
 
-Aplicația (funcția „calculul CASS (Declarații)”) calculează CASS liniar pe venitul net, cu baza minimă de 6 salarii minime brute (art. 174 alin. (6), cu excepțiile de la alin. (7)-(8)) și plafonul maxim de 72 de salarii minime brute pentru veniturile din 2026 (60 pentru 2025), citite din registrul de cote al aplicației, nu hardcodate. Funcția „fișa de calcul D212 (Declarații)” produce calculul complet — CASS, CAS și impozit — pornind de la operațiunile validate din Registrul-jurnal de încasări și plăți, pentru un PFA la sistem real, doar pentru anii 2025 și 2026.
+Aplicația (funcția „calculul CASS (Declarații)”) calculează CASS liniar pe venitul net, cu baza minimă de 6 salarii minime brute (art. 174 alin. (6), cu excepțiile de la alin. (7)-(8)) și plafonul maxim de 72 de salarii minime brute pentru veniturile din 2026 (60 pentru 2025), alese automat după anul venitului. Funcția „fișa de calcul D212 (Declarații)” produce calculul complet — CASS, CAS și impozit — pornind de la operațiunile validate din Registrul-jurnal de încasări și plăți, pentru un PFA la sistem real, doar pentru anii 2025 și 2026.
 
 Aplicația nu emite instrucțiuni de plată sau nu inițiază transferul sumei către bugetul de stat — calculul se oprește la fișa de calcul, iar plata efectivă se face separat, prin canalele obișnuite (ghiseul.ro, ordin de plată).
 

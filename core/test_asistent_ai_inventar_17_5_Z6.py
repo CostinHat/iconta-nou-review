@@ -28,6 +28,9 @@ INVENTAR = {
     "core/facturare_job.py": "rol", "core/firma_rezumat.py": "rol", "core/repo_notificari_livrare.py": "rol", "core/repo_sinteza_zilnica.py": "rol",
     "core/repo_cont_notificari.py": "rol", "core/repo_main.py": "rol", "core/uc_abonament.py": "rol", "core/uc_facturare_admin.py": "rol",
     "core/uc_comun.py": "rol",
+    # [17.5-T] actualizat la decizia arhitectului E din 28.12.2026 (comanda 17.5-Z28, P8, core/dpa.py): acordul de prelucrare citește contul propriu
+    # al sesiunii (șeful care acceptă), pe care contul AI nu-l are
+    "core/dpa.py": "rol",
     "core/gdpr_export.py": "date", "core/gdpr_sterge.py": "date", "core/p4_clasificare.py": "date", "core/migrari_registru.py": "date",
 }
 CLASE_CU_FILTRU = ("acces", "uman", "gestionare")

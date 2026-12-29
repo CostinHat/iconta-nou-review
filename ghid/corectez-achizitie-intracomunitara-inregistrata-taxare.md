@@ -38,6 +38,6 @@ Corecția, în linii mari:
 
 ## Ce face iConta.eu
 
-Motorul de taxare inversă internă din iConta.eu (categoriile de la art. 331) nu acoperă achizițiile intracomunitare de bunuri — pentru acestea, folosește ecranul dedicat operațiunilor intracomunitare, care alimentează rândurile specifice din D300, distincte de cele ale taxării inverse interne. Acest modul nu a fost verificat în detaliu, la nivel de cod, pentru acest ghid — dacă corecția implică o perioadă deja declarată, verifică direct în aplicație procedura de rectificare a decontului aferent acelei perioade.
+Motorul de taxare inversă internă din iConta.eu (categoriile de la art. 331) nu acoperă achizițiile intracomunitare de bunuri — pentru acestea, folosește ecranul dedicat operațiunilor intracomunitare, care alimentează rândurile specifice din D300, distincte de cele ale taxării inverse interne. Dacă corecția privește o perioadă deja declarată, generează din nou decontul acelei perioade în Declarații și verifică rândurile achiziției intracomunitare înainte de a-l depune.
 
 [iConta.eu](/)
