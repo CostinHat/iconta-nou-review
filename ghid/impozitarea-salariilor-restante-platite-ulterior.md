@@ -2,7 +2,7 @@
 title: Impozitarea salariilor restante plătite ulterior
 description: Pentru salariul unei luni plătit cu întârziere, impozitul și CAS au termenul de 25 al lunii următoare celei pentru care se datorează (Codul fiscal art. 80 și 146). Sumele stabilite prin lege sau prin hotărâre judecătorească pentru perioade anterioare se impozitează la data plății (art. 78 alin. (3)-(4)).
 published: 2026-09-25
-modified: 2026-09-25
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -50,7 +50,7 @@ Prin efectul legii, unui salariat i se cuvine o diferență de 2.000 lei brut pe
 | Impozit 10% | 130 |
 | Net | 1.170 |
 
-Toate sumele reținute se plătesc până pe 25 octombrie 2026. Pentru contribuții, suma se defalcă pe cele patru luni la care se referă.
+Toate sumele reținute se plătesc până pe 26 octombrie 2026. Pentru contribuții, suma se defalcă pe cele patru luni la care se referă.
 
 ### Pași practici pentru contabil
 

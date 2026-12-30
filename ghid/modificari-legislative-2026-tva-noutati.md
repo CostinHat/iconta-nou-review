@@ -2,7 +2,7 @@
 title: Modificări legislative 2026 la TVA — noutăți
 description: 2026 e primul an calendaristic complet cu cota standard de TVA de 21% și cota redusă unică de 11%, introduse de Legea 141/2025 de la 1 august 2025 — ce înseamnă practic pentru firme.
 published: 2026-09-23
-modified: 2026-09-23
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -34,9 +34,9 @@ aceeași lege (pct. 43).
 
 Pentru 2026 nu s-a confirmat, în sursele verificate, nicio modificare suplimentară a cotelor de
 TVA. Ce rămâne de urmărit e tratamentul tranzitoriu pentru câteva excepții temporare deja
-înscrise în lege: cota redusă de 9% pentru anumite achiziții de locuințe rămâne aplicabilă până
-la 1 august 2026 (art. III din Legea 141/2025, condiționat de acte juridice încheiate până la 1
-august 2025), iar categoriile de la art. 291 alin. (2) lit. f) (îngrășăminte/pesticide chimice)
+înscrise în lege: cota redusă de 9% pentru anumite achiziții de locuințe s-a aplicat până la 31 iulie
+2026 și apoi între 7 august și 30 septembrie 2026 (Legea 161/2026), pentru acte cu avans încheiate până
+la 1 august 2025, cu restituire posibilă pentru 1-6 august; iar categoriile de la art. 291 alin. (2) lit. f) (îngrășăminte/pesticide chimice)
 și lit. i)-j) (lemn de foc) au termene de aplicare până la 31 decembrie 2031, respectiv 2029.
 
 ## Ce se greșește în practică
@@ -45,8 +45,8 @@ august 2025), iar categoriile de la art. 291 alin. (2) lit. f) (îngrășăminte
   actuale (21%/11%) sunt în vigoare din 1 august 2025; 2026 e doar primul an întreg cu ele.
 - Se aplică din inerție vechile cote de 5% sau 9% pentru operațiuni cu fapt generator în 2026 —
   ambele au fost unificate în cota de 11% de la 1 august 2025.
-- Se ignoră excepțiile tranzitorii (locuințe cu cotă redusă 9% până la 1 august 2026) și se
-  presupune greșit că totul a trecut deja la cota standard.
+- Se ignoră excepțiile tranzitorii (locuințe cu cotă redusă de 9% până la 30 septembrie 2026) și se
+  presupune greșit că toate livrările de după iulie 2026 au fost la cota standard.
 
 ## Ce face iConta.eu
 

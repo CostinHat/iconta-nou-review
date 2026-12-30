@@ -2,7 +2,7 @@
 title: "Firmă UE cu cod de TVA românesc care primește codul EX: ce se întâmplă cu înregistrarea"
 description: "ANAF îi anulează înregistrarea în scopuri de TVA din România la data la care codul EX devine valid în România. Firma depune ultimul decont până pe 25 a lunii următoare comunicării deciziei."
 published: 2026-10-02
-modified: 2026-10-02
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -41,7 +41,7 @@ Exemplu s.r.o., din Cehia, are cod de TVA românesc din 2024 pentru prestările 
 - Până la 8 iunie 2026 inclusiv, facturile pentru România se emit cu TVA, ca persoană înregistrată.
 - Din 9 iunie 2026, documentele se emit fără TVA.
 - Decizia de anulare a înregistrării românești îi este comunicată pe 22 iunie 2026.
-- Ultimul decont se depune până pe 25 iulie 2026, chiar dacă firma avea perioadă fiscală trimestrială.
+- Ultimul decont se depune până pe 27 iulie 2026, chiar dacă firma avea perioadă fiscală trimestrială.
 :::
 
 ## Ce se greșește în practică

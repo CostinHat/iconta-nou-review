@@ -2,7 +2,7 @@
 title: Cum se depune declarația 100 pentru impozitul pe profit trimestrial?
 description: D100 pentru impozitul pe profit se depune trimestrial (trimestrele I-III), până pe 25 ale lunii următoare; iConta.eu o cere firmelor pe regim de profit în calendar, pe semafor și la restanțe.
 published: 2026-09-22
-modified: 2026-10-18
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -43,13 +43,13 @@ Pentru trimestrele I-III, termenul legal e ferm: 25 a lunii următoare încheier
 
 Pentru firmele pe regim „profit”, aplicația adaugă D100 la lista de urmărit pe fiecare din trimestrele I–III: apare în calendarul de termene, pe semafor și, dacă termenul a trecut fără depunere, la restanțe — și pe un trimestru cu pierdere, când se declară 0. Dacă regimul fiscal al firmei nu e completat în vectorul fiscal, nici D100, nici D101 nu pot fi determinate corect — completați regimul fiscal înainte de a genera declarații.
 
-Pentru trimestrul IV, situația e mai puțin clară: legea (art. 41 alin. 1) și normele ANAF rezervă în mod explicit D100 trimestrial doar trimestrelor I-III, urmând ca definitivarea anuală să se facă prin D101. Structura tehnică D100 permite totuși generarea unei obligații cod 103 și pentru luna 12 (cu scadență 25 decembrie), dar acest caz aparține de regulă regimului opțional cu plăți anticipate (o formulă de calcul diferită de cea standard). iConta.eu nu generează D100 pe impozitul pe profit pentru trimestrul IV: refuză generarea și arată că trimestrul IV se definitivează în D101. Dacă firma dvs. a optat pentru regimul cu plăți anticipate trimestriale, plata pentru trimestrul IV se stabilește separat, în afara aplicației.
+Trimestrul IV se tratează după regim. În regimul obișnuit, D100 se depune pentru trimestrele I–III, iar trimestrul IV se definitivează prin declarația anuală D101 (art. 41 alin. (1)). În regimul opțional cu plăți anticipate, avansul pentru trimestrul IV are termenul nominal 25 decembrie și termenul efectiv 21 decembrie, iar dacă 21 decembrie e zi nelucrătoare, ultima zi lucrătoare dinaintea ei (art. 155 alin. (2) din Codul de procedură fiscală). Faptul că structura tehnică D100 acceptă o obligație cod 103 pentru luna 12 nu stabilește, singur, obligația legală. În fluxul obișnuit de calcul trimestrial al profitului, iConta.eu refuză generarea pentru trimestrul IV și indică definitivarea prin D101. Motorul XML poate construi separat o obligație 103 pentru luna 12. O dată acceptată de validator nu amână scadența fiscală. Avansul din regimul opțional se stabilește separat, în afara aplicației.
 
 ## Ce se greșește în practică
 
 - Se calculează suma pe profitul contabil, fără ajustările fiscale ale perioadei și fără pierderea fiscală de recuperat din anii anteriori.
 - Se ignoră termenul, ceea ce duce direct la penalități de întârziere.
-- Se calculează scadența trimestrului IV după regula generică „25 a lunii următoare" (adică 25 ianuarie anul următor) — regula corectă de scadență pentru micro trim. IV e 25 iunie anul următor, iar pentru profit cod 103 la luna 12 e 25 decembrie anul curent; niciuna din ele nu e 25 ianuarie.
+- Se calculează scadența trimestrului IV după regula generică „25 a lunii următoare” fără să se țină cont de regimul firmei. Pentru micro, trimestrul IV 2026 are termen 25 ianuarie 2027 (excepția de 25 iunie s-a aplicat până la anul 2025 inclusiv). Pentru impozitul pe profit cu plăți anticipate și an calendaristic, termenul efectiv pentru trimestrul IV 2026 este 21 decembrie 2026.
 - Nu se depune D100 pe pierdere cumulată, pe motiv că nu e nimic de plată — declarația se depune și atunci, cu 0 la impozitul pe profit (OPANAF 587/2016, anexa 4, pct. 3.1.2).
 
 ## Ce face iConta.eu

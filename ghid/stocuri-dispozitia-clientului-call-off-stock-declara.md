@@ -2,7 +2,7 @@
 title: "Stocuri la dispoziția clientului (call-off stock): cine declară transportul în RO e-Transport?"
 description: "Depinde de sens: dacă bunurile vin în România, declară clientul din România; dacă pleacă din România, declară furnizorul din România, inclusiv pentru retururile stocului."
 published: 2026-09-29
-modified: 2026-09-29
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -55,6 +55,6 @@ Un furnizor din Germania ține la SC Exemplu SRL din Sibiu un stoc de rulmenți 
 
 ## Ce face iConta.eu
 
-Pe cardul e-Transport, iConta.eu generează XML-ul notificării, cu tipul de operațiune și scopul aleși de contabil, cu bunurile, partenerul extern, vehiculul și traseul. Aplicația calculează valabilitatea de 15 zile doar pentru operațiunile marcate ca achiziție intracomunitară. Pentru celelalte tipuri calculează prudent 5 zile. Încadrarea în regimul de call-off stock și alegerea tipului de operațiune rămân decizia contabilului.
+Pe cardul e-Transport, iConta.eu generează XML-ul notificării, cu tipul de operațiune și scopul aleși de contabil, cu bunurile, partenerul extern, vehiculul și traseul. Verifică încadrarea operațiunii înainte de a folosi termenul afișat. Pentru achizițiile intracomunitare și operațiunile de la art. 2 pct. 9 lit. g) și j) din OUG 41/2022, codul UIT este valabil 15 zile calendaristice, inclusiv ziua declarată de început. Pentru celelalte operațiuni monitorizate se aplică 5 zile. Dacă aplicația indică alt termen, verifică tipul ales și sesizează suportul. Valabilitatea codului nu prelungește termenul de declarare de la art. 11 alin. (1). Încadrarea în regimul de call-off stock și alegerea tipului de operațiune rămân decizia contabilului.
 
 [iConta.eu](/)

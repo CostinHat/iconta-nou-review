@@ -2,7 +2,7 @@
 title: Când se plătește impozitul pe venitul din chirii în 2026
 description: Depinde de cine plătește chiria. Când chiriașul este o firmă sau altă entitate cu contabilitate, impozitul de 10% se reține la fiecare plată și se virează până pe 25 a lunii următoare (Codul fiscal art. 84^1). În celelalte cazuri, proprietarul plătește impozitul anual prin D212, până la 25 mai a anului următor (art. 122 și 123).
 published: 2026-09-25
-modified: 2026-09-25
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -19,7 +19,7 @@ Codul fiscal art. 84^1 se aplică veniturilor din cedarea folosinței bunurilor 
 
 Obligația de calcul, reținere, declarare și plată aparține firmei chiriașe (alin. (4)). Firma depune și declarația informativă anuală pe fiecare beneficiar, până în ultima zi a lunii februarie (art. 132 alin. (2)).
 
-**Exemplu**: chiria lunară este de 5.000 lei. Venitul net este 5.000 − 20% = 4.000 lei, iar impozitul este 400 lei. Pentru chiria plătită în martie 2026, firma virează 400 lei până la 25 aprilie 2026. Proprietarul primește 4.600 lei.
+**Exemplu**: chiria lunară este de 5.000 lei. Venitul net este 5.000 − 20% = 4.000 lei, iar impozitul este 400 lei. Pentru chiria plătită în martie 2026, firma virează 400 lei până la 27 aprilie 2026. Proprietarul primește 4.600 lei.
 
 **Excepție**: dacă chiria se plătește exclusiv în natură sau se reține din garanție, proprietarul își calculează singur impozitul și îl declară prin D212 (art. 84^1 alin. (8)).
 

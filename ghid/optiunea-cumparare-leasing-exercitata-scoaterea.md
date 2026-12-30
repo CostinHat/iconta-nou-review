@@ -2,7 +2,7 @@
 title: Opțiunea de cumpărare din leasing, exercitată după scoaterea din evidența TVA: trebuie depusă D307?
 description: Dacă locatarul a ieșit din evidența TVA pentru a aplica regimul special de scutire pentru întreprinderile mici și dreptul de proprietate asupra bunului din leasing trece la el după această dată, ajustează TVA și depune D307 cu codul „L” până la 25 a lunii următoare transferului (HG 1/2016 pct. 83 alin. (9); OPANAF 793/2016).
 published: 2026-09-25
-modified: 2026-09-25
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -25,7 +25,7 @@ Cât timp bunul este în leasing, Codul fiscal art. 305 alin. (1) lit. b) îl co
 
 ### Exemplu
 
-Ai ieșit din evidența TVA în februarie 2026, pentru regimul de scutire. În iunie 2026 plătești valoarea reziduală și devii proprietarul utilajului luat în leasing. Pe durata contractului ai dedus TVA pentru utilaj. Calculezi ajustarea după regulile de la art. 305 și pct. 79, pe perioada de ajustare rămasă. Să presupunem că rezultă 7.200 lei. Suma se declară în D307 pentru iunie 2026 și se plătește până la 25 iulie 2026.
+Ai ieșit din evidența TVA în februarie 2026, pentru regimul de scutire. În iunie 2026 plătești valoarea reziduală și devii proprietarul utilajului luat în leasing. Pe durata contractului ai dedus TVA pentru utilaj. Calculezi ajustarea după regulile de la art. 305 și pct. 79, pe perioada de ajustare rămasă. Să presupunem că rezultă 7.200 lei. Suma se declară în D307 pentru iunie 2026 și se plătește până la 27 iulie 2026.
 
 ### Cum completezi D307
 

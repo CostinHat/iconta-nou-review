@@ -2,7 +2,7 @@
 title: Cum se evaluează dividendele în natură pentru impozit
 description: Dividendul poate fi distribuit și în natură (Codul fiscal art. 7 pct. 11). Valoarea lui se stabilește pe baza cantității și a prețului de piață al bunurilor (art. 10 alin. (2)), iar impozitul de 16% se aplică acestei valori (art. 97 alin. (7)).
 published: 2026-09-25
-modified: 2026-09-25
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -34,7 +34,7 @@ AGA aprobă în iunie 2026 un dividend de 50.000 lei către asociatul unic, pers
 
 - Dividend brut, evaluat la prețul de piață: 50.000 lei.
 - Impozit de 16%: 8.000 lei.
-- Termenul de virare: 25 iulie 2026, dacă transferul se face în iunie.
+- Termenul de virare: 27 iulie 2026, dacă transferul se face în iunie.
 
 Problema practică: dividendul în natură nu conține numerar din care să reții impozitul. Sunt trei soluții:
 

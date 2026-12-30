@@ -2,7 +2,7 @@
 title: Când este scadentă plata impozitului pe profit în 2026
 description: Declarația anuală D101 se depune până la 25 iunie a anului următor (art. 42 alin. (1) Cod fiscal). În sistemul trimestrial, impozitul pe trimestrele I–III se declară și se plătește până la 25 a primei luni după trimestru, iar definitivarea pe an se face până la termenul D101 (art. 41 alin. (1)).
 published: 2026-09-25
-modified: 2026-10-13
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -26,7 +26,7 @@ D101, care regularizează impozitul pe profit pentru un an fiscal, e scadentă p
 
 ## Plățile trimestriale (sistemul trimestrial)
 
-Pentru firmele care declară și plătesc impozitul pe profit trimestrial, termenul este 25 a primei luni după trimestru numai pentru trimestrele I–III: 25 aprilie, 25 iulie și 25 octombrie (art. 41 alin. (1)). Pentru trimestrul IV nu există un termen separat: impozitul pe întregul an se definitivează și se plătește până la termenul declarației anuale D101 (25 iunie a anului următor). Firmele care aplică sistemul anual cu plăți anticipate au alte reguli, inclusiv termenul de 25 decembrie pentru trimestrul IV — vezi [ghidul despre scadența D100 pentru plățile anticipate](/ghid/scadenta-d100-platile-anticipate).
+Pentru firmele care declară și plătesc impozitul pe profit trimestrial, termenul este 25 a primei luni după trimestru numai pentru trimestrele I–III: 25 aprilie, 25 iulie și 25 octombrie (art. 41 alin. (1)). Pentru trimestrul IV nu există un termen separat: impozitul pe întregul an se definitivează și se plătește până la termenul declarației anuale D101 (25 iunie a anului următor). Firmele care aplică sistemul anual cu plăți anticipate au alte reguli, inclusiv termenul efectiv de 21 decembrie pentru trimestrul IV (dacă 21 decembrie e zi nelucrătoare, ultima zi lucrătoare dinaintea ei) — vezi [ghidul despre scadența D100 pentru plățile anticipate](/ghid/scadenta-d100-platile-anticipate).
 
 ## Ce se greșește în practică
 

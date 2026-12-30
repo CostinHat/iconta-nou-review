@@ -2,7 +2,7 @@
 title: "Cum se declară și se plătește impozitul pe profit în primul an fiscal modificat?"
 description: "Primul an fiscal modificat înglobează și lunile de la 1 ianuarie până la începutul lui, are un trimestru scurt de declarat separat, iar D101 se depune până pe 25 a lunii a șasea de la închidere."
 published: 2026-09-29
-modified: 2026-09-29
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -33,7 +33,7 @@ Pe scurt, regulile pentru primul an fiscal modificat sunt:
 - **Opțiunea se comunică** organului fiscal în 15 zile de la începutul anului fiscal modificat (art. 16 alin. (5)).
 - **Trimestrul scurt.** Dacă anul modificat începe în luna a doua a trimestrului calendaristic, prima lună a acelui trimestru e un trimestru de sine stătător. Dacă începe în luna a treia, primele două luni formează trimestrul. Termenul este 25 a lunii de după încheierea trimestrului calendaristic.
 - **Sistemul anual cu plăți anticipate.** Plățile anticipate continuă la nivelul stabilit înainte de modificare. Pentru trimestrul scurt se plătește câte 1/12 din impozitul anului precedent pentru fiecare lună (art. 41 alin. (15) lit. b), partea a doua).
-- **D101** acoperă tot primul an fiscal modificat, adică și lunile de dinainte din anul calendaristic. Se depune și se plătește până pe 25 a lunii a șasea de la închidere. Acest termen vine din forma dată art. 42 alin. (2) de OUG 8/2026, care se aplică de la anul fiscal modificat care începe în 2026.
+- **D101** acoperă tot primul an fiscal modificat, adică și lunile de dinainte din anul calendaristic. În cazul obișnuit, declarația se depune și impozitul se plătește până pe 25 a lunii a șasea de la închidere. Pentru dizolvare cu sau fără lichidare verifică termenele speciale de la art. 41 alin. (16) și (17). Acest termen vine din forma dată art. 42 alin. (2) de OUG 8/2026, care se aplică de la anul fiscal modificat care începe în 2026.
 
 Exemplul din norme (HG 1/2016, pct. 41 alin. (6)) păstrează regula trimestrului scurt. Termenul D101 de acolo, de trei luni de la închidere, nu mai corespunde Codului fiscal în vigoare.
 
@@ -41,8 +41,8 @@ Exemplul din norme (HG 1/2016, pct. 41 alin. (6)) păstrează regula trimestrulu
 SC Exemplu SRL, plătitoare trimestrială de impozit pe profit, alege un exercițiu financiar 1 august 2026 – 31 iulie 2027.
 
 - Primul an fiscal modificat: 1 ianuarie 2026 – 31 iulie 2027 (19 luni, un singur an fiscal).
-- Trimestrele I și II 2026 se declară și se plătesc normal, până pe 25 aprilie și 25 iulie 2026.
-- August este a doua lună a trimestrului calendaristic iulie–septembrie, deci iulie 2026 singur formează un trimestru. Termenul lui este 25 octombrie 2026.
+- Trimestrele I și II 2026 se declară și se plătesc normal, până pe 27 aprilie și 27 iulie 2026.
+- August este a doua lună a trimestrului calendaristic iulie–septembrie, deci iulie 2026 singur formează un trimestru. Termenul lui este 26 octombrie 2026.
 - Urmează trimestrele anului modificat (august–octombrie, noiembrie–ianuarie, februarie–aprilie). Ultimul trimestru, mai–iulie 2027, se regularizează prin declarația anuală.
 - D101 pentru 1 ianuarie 2026 – 31 iulie 2027 se depune și impozitul se plătește până la 25 ianuarie 2028 (a șasea lună de la 31 iulie 2027).
 :::
@@ -56,6 +56,6 @@ SC Exemplu SRL, plătitoare trimestrială de impozit pe profit, alege un exerci�
 
 ## Ce face iConta.eu
 
-iConta.eu generează D101 validat pe validatorul oficial ANAF, cu calculul pornind de la balanță. Declarația se construiește însă pe anul calendaristic, iar anul fiscal modificat nu e tratat distinct. Perioada extinsă, trimestrul scurt și termenul le stabilește contabilul.
+iConta.eu generează D101 validat pe validatorul oficial ANAF, cu calculul pornind de la balanță. Declarația se construiește însă pe anul calendaristic, iar anul fiscal modificat nu e tratat distinct. Verifică perioada din XML înainte de depunere. Un XML cu 1 ianuarie și 31 decembrie ca limite nu acoperă exemplul de 19 luni. Folosește o soluție care permite perioada fiscală reală.
 
 [iConta.eu](/)

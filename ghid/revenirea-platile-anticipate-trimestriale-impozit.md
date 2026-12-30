@@ -2,7 +2,7 @@
 title: Revenirea la plățile anticipate trimestriale de impozit pe profit
 description: O firmă care a ieșit temporar din sistemul anual cu plăți anticipate (din cauza unei pierderi fiscale sau a unui an de micro) revine la plățile anticipate doar la început de an fiscal, cu comunicare la ANAF până la 31 ianuarie, potrivit Codului fiscal art. 41 alin. (2), (3) și (6).
 published: 2026-09-25
-modified: 2026-09-25
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -13,7 +13,7 @@ Plățile anticipate trimestriale (o pătrime din impozitul anului precedent) nu
 ### Cele două sisteme, pe scurt
 
 - **Sistemul trimestrial** – Codul fiscal art. 41 alin. (1): impozitul se calculează, se declară și se plătește trimestrial, pe profitul efectiv, până la 25 a primei luni după trimestrele I–III, iar definitivarea se face la termenul declarației anuale.
-- **Sistemul anual cu plăți anticipate** – art. 41 alin. (2): este o opțiune. Potrivit art. 41 alin. (8), plățile anticipate sunt „o pătrime din impozitul pe profit datorat pentru anul precedent", actualizată cu indicele prețurilor de consum, iar plata pentru trimestrul IV se face până la 25 decembrie.
+- **Sistemul anual cu plăți anticipate** – art. 41 alin. (2): este o opțiune. Potrivit art. 41 alin. (8), plățile anticipate sunt „o pătrime din impozitul pe profit datorat pentru anul precedent", actualizată cu indicele prețurilor de consum, iar plata pentru trimestrul IV are în Codul fiscal termenul de 25 decembrie, iar efectiv se face până la 21 decembrie (art. 155 alin. (2) din Codul de procedură fiscală).
 
 ### Când pierzi plățile anticipate
 
@@ -37,7 +37,7 @@ Excepție: dacă pierderea apare în primul an al perioadei obligatorii de doi a
 Un SRL a fost micro în 2024 și a trecut la impozit pe profit în 2025, deci pentru 2025 a aplicat sistemul trimestrial (alin. (6) lit. d). Pentru 2025 datorează un impozit anual de 48.000 lei, conform D101. Dacă optează pentru sistemul anual și comunică opțiunea până la 31 ianuarie 2026:
 - trimestrul I 2026: 16% × profitul contabil al trimestrului (alin. (10^1));
 - trimestrele II și III: 48.000 / 4 = 12.000 lei, actualizat cu indicele prețurilor de consum, până la 25 a lunii următoare trimestrului;
-- trimestrul IV: aceeași sumă, până la 25 decembrie 2026;
+- trimestrul IV: aceeași sumă, până la 21 decembrie 2026 (dacă 21 decembrie e zi nelucrătoare, ultima zi lucrătoare dinaintea ei);
 - definitivarea se face prin D101, până la 25 iunie 2027 (art. 42 alin. (1)).
 
 Plata pentru trimestrul I se face până la 25 aprilie, deci de obicei înainte ca D101 pentru 2025 să fie depusă. Tocmai de aceea trimestrul I se calculează pe profitul efectiv.

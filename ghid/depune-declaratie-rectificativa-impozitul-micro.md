@@ -2,7 +2,7 @@
 title: "Cum se depune o declarație rectificativă pentru impozitul micro?"
 description: "Fluxul legal și practic pentru corectarea unei declarații D100 pe impozitul pe veniturile microîntreprinderilor (cod 121), prin declarația 710."
 published: 2026-09-26
-modified: 2026-10-13
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -26,11 +26,11 @@ Dacă ai declarat greșit impozitul pe veniturile microîntreprinderilor prin fo
 - Se încearcă redepunerea unui D100 „corect" pentru aceeași perioadă, în loc de o declarație 710 — D100 nu are un mecanism intern de rectificare, corecția lui trece prin 710.
 - Se completează doar suma corectă, fără suma inițială declarată greșit — formularul cere ambele coloane, pentru ca ANAF să poată calcula diferența.
 - Se uită cota de impozitare la corecțiile pe impozit micro (cod 121) — la acest cod cota e obligatorie pe rectificativă, spre deosebire de impozitul pe profit (cod 103), unde nu se completează.
-- Se calculează scadența rectificativei ca și cum ar fi identică tot anul — pentru trimestrul IV la impozitul micro, termenul e special (vezi mai jos).
+- Se consideră că scadența inițială urmează aceeași regulă în toți anii. La impozitul micro, trimestrul IV diferă după anul raportat: 25 iunie 2026 pentru trimestrul IV 2025 și 25 ianuarie 2027 pentru trimestrul IV 2026.
 
 ## Ce face iConta.eu
 
-iConta.eu generează efectiv formularul 710 pentru cod de obligație 121 (impozit micro), din ecranul **Declarații** → tip D710 → perioadă (trimestru) → panoul „Obligații corectate": se alege codul 121, se completează suma declarată inițial, suma corectă și cota de impozitare (câmpul de cotă apare automat doar la acest cod). Declarația e trecută prin validatorul oficial ANAF (DUK) înainte de a fi considerată validă, iar aplicația blochează explicit cazurile clar greșite — cotă lipsă la cod 121, CUI invalid, sume negative sau declarație goală — cu mesaj de eroare, nu cu o excepție tehnică. Pentru trimestrul IV, aplicația calculează automat scadența specială (25 iunie anul următor, în loc de 25 ianuarie).
+iConta.eu generează efectiv formularul 710 pentru cod de obligație 121 (impozit micro), din ecranul **Declarații** → tip D710 → perioadă (trimestru) → panoul „Obligații corectate": se alege codul 121, se completează suma declarată inițial, suma corectă și cota de impozitare (câmpul de cotă apare automat doar la acest cod). Declarația e trecută prin validatorul oficial ANAF (DUK) înainte de a fi considerată validă, iar aplicația blochează explicit cazurile clar greșite — cotă lipsă la cod 121, CUI invalid, sume negative sau declarație goală — cu mesaj de eroare, nu cu o excepție tehnică. Pentru trimestrul IV 2025, scadența inițială a fost 25 iunie 2026. Pentru trimestrul IV 2026, termenul legal este 25 ianuarie 2027; declarația poartă 25 iunie 2027, data cerută de validatorul ANAF, iar aplicația arată pe ecran termenul legal.
 
 O limitare reală, verificată în cod: motorul suportă și o **deducere** („deducerea”) la corecțiile pe cod 121, dar formularul din ecranul Declarații **nu are încă un câmp pentru ea** — doar cod, sumă inițială, sumă corectă și cotă. Dacă rectificativa ta implică o deducere, ea nu poate fi introdusă azi direct din formularul vizibil.
 

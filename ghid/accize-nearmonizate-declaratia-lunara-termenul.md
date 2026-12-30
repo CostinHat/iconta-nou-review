@@ -2,7 +2,7 @@
 title: Accize nearmonizate: declarația lunară și termenul de plată
 description: Plătitorii de accize nearmonizate, cu excepția importatorilor, depun o declarație de accize pentru fiecare lună, chiar dacă nu datorează acciză, până pe 25 a lunii următoare. Plata se face tot până pe 25, iar la import acciza se plătește la data exigibilității (Codul fiscal art. 446-447).
 published: 2026-09-25
-modified: 2026-09-25
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -37,7 +37,7 @@ Pentru importatori, acciza se plătește odată cu formalitățile de import. De
 O firmă achiziționează din UE lichide pentru țigări electronice.
 - **Iulie 2026:** recepționează marfă pe 8 iulie. Declarația și plata pentru iulie se fac până pe 25 august 2026.
 - **August 2026:** nu are nicio recepție. Depune totuși declarația pentru august, fără sume, până pe 25 septembrie 2026.
-- **Septembrie 2026:** recepționează pe 29 septembrie. Termenul este 25 octombrie 2026. Data facturii nu contează; contează data recepției.
+- **Septembrie 2026:** recepționează pe 29 septembrie. Termenul este 26 octombrie 2026. Data facturii nu contează; contează data recepției.
 
 ### Timbrele se scad din acciză
 

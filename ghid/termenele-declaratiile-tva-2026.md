@@ -2,7 +2,7 @@
 title: "Termenele pentru declarațiile de TVA în 2026"
 description: Termenul general pentru D300 e 25 a lunii următoare încheierii perioadei fiscale (lunar sau trimestrial), mutat în prima zi lucrătoare dacă pică într-o zi nelucrătoare. Excepție: decontul cu termen la 25 decembrie (luna noiembrie) se depune până la 21 decembrie.
 published: 2026-09-25
-modified: 2026-10-03
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -23,8 +23,8 @@ Termenul de depunere a D300 depinde de perioada fiscală aleasă (lunară sau tr
 
 ## Termenele concrete
 
-- **Perioadă fiscală lunară** — D300 se depune până la data de 25 a lunii următoare. Exemplu: pentru luna martie 2026, termenul e 25 aprilie 2026.
-- **Perioadă fiscală trimestrială** — D300 se depune până la data de 25 a primei luni din trimestrul următor. Exemplu: pentru trimestrul I 2026, termenul e 25 aprilie 2026.
+- **Perioadă fiscală lunară** — D300 se depune până la data de 25 a lunii următoare. Exemplu: pentru luna martie 2026, termenul e 27 aprilie 2026.
+- **Perioadă fiscală trimestrială** — D300 se depune până la data de 25 a primei luni din trimestrul următor. Exemplu: pentru trimestrul I 2026, termenul e 27 aprilie 2026.
 - **21 decembrie**: Excepția privește termenul care s-ar împlini la 25 decembrie: decontul lunii noiembrie (perioadă lunară) se depune până la 21 decembrie, iar dacă 21 decembrie e zi nelucrătoare, până în ultima zi lucrătoare dinaintea ei (Codul de procedură fiscală art. 155 alin. (2), reluat în instrucțiunile OPANAF 174/2026). Decontul lunii decembrie urmează regula generală: 25 ianuarie.
 - Instrucțiunile OPANAF 174/2026 mai prevăd și cazuri de excepție (semestrial/anual, aprobate individual de organul fiscal) și o regulă specială pentru achizițiile intracomunitare care schimbă exigibilitatea în cazul plătitorilor trimestriali.
 

@@ -2,7 +2,7 @@
 title: "Acord cu angajatul: poate salariatul să declare și să plătească singur contribuțiile datorate în România?"
 description: Da, dar numai pentru angajatorii care nu au sediu, sediu permanent sau reprezentanță în România și datorează contribuții în România potrivit regulilor europene sau bilaterale, și numai pe baza unui acord cu angajatorul. Salariatul calculează, reține, plătește și declară atât contribuțiile proprii, cât și pe cele ale angajatorului, lunar, până pe 25 (Codul fiscal art. 219 alin. (2)–(3), art. 220 alin. (2)–(3), art. 146 alin. (4), art. 147 alin. (13)).
 published: 2026-09-25
-modified: 2026-09-25
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -46,7 +46,7 @@ Pentru salariul din martie 2026, plătit în aprilie, Radu:
 
 - calculează CAS de 25%, adică 3.000 lei, și CASS de 10%, adică 1.200 lei;
 - calculează contribuția asiguratorie pentru muncă datorată pentru angajator;
-- plătește toate sumele și depune declarația lunară până la 25 aprilie 2026.
+- plătește toate sumele și depune declarația lunară până la 27 aprilie 2026.
 
 Fără acord, aceleași obligații ar reveni firmei austriece.
 

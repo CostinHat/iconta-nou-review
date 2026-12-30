@@ -2,7 +2,7 @@
 title: "Cum estimez impozitul pe profit la bugetul anual"
 description: "Regula legală prin care firmele plătitoare de impozit pe profit determină plățile anticipate trimestriale, ca bază pentru un buget anual realist."
 published: 2026-09-24
-modified: 2026-10-13
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -27,7 +27,7 @@ Pentru bugetul anual, formula de estimare e, deci:
 
 - **Plata anticipată trimestrială = 1/4 din impozitul pe profit anual al anului precedent**, actualizată cu indicele prețurilor de consum folosit la elaborarea bugetului inițial al anului curent.
 - **Excepție, începând cu anul fiscal 2026: trimestrul I.** Plata anticipată pentru trimestrul I nu mai e 1/4 din impozitul anului precedent, ci se calculează aplicând cota de impozit asupra profitului contabil al trimestrului I (art. 41 alin. (10^1), introdus prin OUG 8/2026). Regula 1/4 rămâne pentru trimestrele II-IV. Pentru buget, plata din trimestrul I se estimează deci din profitul contabil estimat pentru primul trimestru.
-- Termenul de plată pentru trimestrele I-III este **25 a lunii următoare trimestrului**; pentru trimestrul IV, termenul este **25 decembrie**, nu 25 ianuarie anul următor.
+- Termenul de plată pentru trimestrele I-III este **25 a lunii următoare trimestrului**; pentru trimestrul IV, termenul efectiv este **21 decembrie** (Codul fiscal scrie 25 decembrie, dar se aplică art. 155 alin. (2) din Codul de procedură fiscală; dacă 21 decembrie e zi nelucrătoare, ultima zi lucrătoare dinaintea ei), nu 25 ianuarie anul următor.
 - Firmele care aplică IFRS calculează plățile anticipate la fel, dar **fără influența** din regularizările specifice art. 21 (alin. (9)).
 - Contribuabilii **nou-înființați**, cei cu **pierdere fiscală** în anul precedent, cei ieșiți din **inactivitate temporară** sau cei care în anul precedent au fost **plătitori de impozit micro** nu folosesc formula 1/4 — ei aplică sistemul trimestrial pe profitul contabil efectiv al perioadei (alin. (6)-(7)).
 
@@ -35,7 +35,7 @@ Pentru bugetul anual, formula de estimare e, deci:
 
 - Se estimează bugetul anual pornind de la profitul contabil **curent**, nu de la impozitul pe profit **anual al anului precedent** — formula legală de la alin. (8) e explicit legată de anul precedent, actualizat cu inflația, nu de o proiecție a anului curent.
 - Se bugetează și trimestrul I la 1/4 din impozitul anului precedent, deși din anul fiscal 2026 plata pentru trimestrul I se calculează pe profitul contabil al trimestrului (alin. (10^1)).
-- Se ignoră excepția trimestrului IV (termen 25 decembrie) și se bugetează plata cu o lună întârziere, ca și cum ar urma regula generală de 25 a lunii următoare.
+- Se ignoră excepția trimestrului IV (termen efectiv 21 decembrie) și se bugetează plata cu o lună întârziere, ca și cum ar urma regula generală de 25 a lunii următoare.
 - Se aplică formula standard (1/4 din anul precedent) și la firme nou-înființate sau ieșite din inactivitate temporară, deși acestea intră sub regimul de plată pe profitul trimestrial efectiv, nu pe baza anului anterior.
 
 ## Ce face iConta.eu

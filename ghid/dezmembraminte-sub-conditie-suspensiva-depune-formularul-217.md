@@ -2,7 +2,7 @@
 title: "Dezmembrăminte sub condiție suspensivă: când se depune formularul 217?"
 description: "Formularul 217 se depune până pe 25 a lunii următoare trimestrului în care s-a încasat venitul, de persoana fizică ce încasează de la plătitori fără obligația de a ține contabilitate."
 published: 2026-10-02
-modified: 2026-10-02
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -50,8 +50,8 @@ Unde și cum se depune:
 ::: ghid-exemplu
 În 2021, Ion Popescu a transferat prin act notarial, sub condiție suspensivă, dezmembrăminte ale dreptului de proprietate asupra unui teren. Cumpărătorul, o persoană fizică, plătește prețul eșalonat.
 
-- 10 februarie 2026: încasează 20.000 lei. E trimestrul I, deci formularul 217 se depune și impozitul se plătește până la 25 aprilie 2026.
-- 15 mai și 20 iunie 2026: încasează câte 10.000 lei. E trimestrul II, deci depune un singur formular, cu baza de 20.000 lei, până la 25 iulie 2026.
+- 10 februarie 2026: încasează 20.000 lei. E trimestrul I, deci formularul 217 se depune și impozitul se plătește până la 27 aprilie 2026.
+- 15 mai și 20 iunie 2026: încasează câte 10.000 lei. E trimestrul II, deci depune un singur formular, cu baza de 20.000 lei, până la 27 iulie 2026.
 - În trimestrul III nu încasează nimic, deci nu depune.
 
 Cota se stabilește separat, după regula din pct. 12 al instrucțiunilor.

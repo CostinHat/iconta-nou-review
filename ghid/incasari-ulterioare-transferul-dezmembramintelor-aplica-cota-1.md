@@ -2,7 +2,7 @@
 title: "Încasări ulterioare din transferul dezmembrămintelor: se aplică cota de 1% sau de 3%?"
 description: "Pentru sumele încasate după actul notarial se aplică cota folosită la data autentificării, 1% sau 3%. După hotărâre judecătorească sau dobândirea ulterioară a proprietății, cota e de 3%."
 published: 2026-10-02
-modified: 2026-10-02
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -45,7 +45,7 @@ Ion Popescu a cumpărat un teren în 2015. În 2022 a transferat, prin act notar
 În martie 2026, Ion încasează de la cumpărător, persoană fizică, o sumă de 50.000 lei determinată ulterior.
 
 - Cota: 1%, cea de la autentificarea din 2022.
-- Impozit: 50.000 × 1% = 500 lei, declarat prin formularul 217 și plătit până la 25 aprilie 2026.
+- Impozit: 50.000 × 1% = 500 lei, declarat prin formularul 217 și plătit până la 27 aprilie 2026 (25 aprilie este sâmbătă).
 
 Dacă transferul s-ar fi făcut prin hotărâre judecătorească, aceeași încasare ar fi fost impozitată cu 3%: 50.000 × 3% = 1.500 lei.
 :::

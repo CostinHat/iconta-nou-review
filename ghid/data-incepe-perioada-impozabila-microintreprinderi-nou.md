@@ -2,7 +2,7 @@
 title: "De la ce dată începe perioada impozabilă a unei microîntreprinderi nou-înființate?"
 description: "De la data înregistrării în registrul comerțului (sau în registrul autorității competente). Anul fiscal al primului an e doar perioada în care firma a existat."
 published: 2026-09-29
-modified: 2026-09-29
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -38,7 +38,7 @@ Ce înseamnă concret:
 ::: ghid-exemplu
 SC Exemplu SRL se înregistrează la registrul comerțului pe 18 mai 2026 și optează pentru regimul micro.
 
-- Perioada impozabilă începe pe 18 mai 2026. Primul trimestru declarat este trimestrul II, pentru intervalul 18 mai - 30 iunie 2026, cu D100 și plata până pe 25 iulie 2026.
+- Perioada impozabilă începe pe 18 mai 2026. Primul trimestru declarat este trimestrul II, pentru intervalul 18 mai - 30 iunie 2026, cu D100 și plata până pe 27 iulie 2026.
 - Termenul de 90 de zile pentru angajarea unui salariat se împlinește pe 16 august 2026, inclusiv. Dacă până atunci nu există salariat, termenul expiră în trimestrul III. Firma datorează atunci impozit pe profit din trimestrul IV 2026, începând cu 1 octombrie.
 :::
 

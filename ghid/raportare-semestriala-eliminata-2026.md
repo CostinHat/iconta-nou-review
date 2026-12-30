@@ -2,7 +2,7 @@
 title: Bilanțul semestrial la 30 iunie 2026: nu se mai depune
 description: Pentru 2026, obligația de raportare contabilă semestrială la 30 iunie a fost eliminată pentru operatorii economici cu cifră de afaceri peste 1.000.000 de euro; raportarea anuală rămâne neschimbată, iar măsura e suspendare pentru un an, nu abrogare (Legea contabilității nr. 82/1991).
 published: 2026-08-19
-modified: 2026-08-19
+modified: 2026-12-30
 ---
 
 # Bilanțul semestrial la 30 iunie 2026: nu se mai depune
@@ -46,7 +46,7 @@ Instituțiile financiare, societățile de asigurare și entitățile din piața
 
 **Situațiile financiare anuale** rămân obligatorii, cu aceleași termene și reguli.
 
-Rămân și consecințele care le însoțesc: regulile privind activul net, obligația de semnătură a unei persoane autorizate, amenzile pentru nedepunere, și termenul de 150 de zile de la închiderea exercițiului.
+Rămân și consecințele care le însoțesc: regulile privind activul net, obligația de semnătură a unei persoane autorizate, amenzile pentru nedepunere, și termenele de depunere. Pentru o societate reglementată de Legea nr. 31/1990 cu exercițiu calendaristic, termenul este 31 mai inclusiv din anul următor (dacă e zi nelucrătoare, prima zi lucrătoare următoare; pentru exercițiul 2025 a fost 2 iunie 2026). Termenul de 150 de zile privește societățile din această categorie care au optat pentru un exercițiu diferit de anul calendaristic. Pentru celelalte categorii vezi art. 36 din Legea contabilității.
 
 Rămâne și criteriul nou de inactivitate fiscală introdus prin Legea nr. 239/2025: nedepunerea situațiilor financiare anuale în termen de 5 luni de la expirarea termenului legal poate declanșa procedura de declarare în inactivitate.
 

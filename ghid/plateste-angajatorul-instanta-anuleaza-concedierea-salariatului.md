@@ -2,7 +2,7 @@
 title: "Ce plătește angajatorul când instanța anulează concedierea salariatului?"
 description: "Angajatorul plătește o despăgubire egală cu salariile indexate, majorate și reactualizate, plus celelalte drepturi pe care salariatul le-ar fi avut. La cererea salariatului, acesta este și reintegrat."
 published: 2026-10-02
-modified: 2026-10-02
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -43,7 +43,7 @@ Ce intră în plată și cum se tratează:
 SC Exemplu SRL concediază un salariat cu salariul de bază de 6.000 lei la 31 ianuarie 2026. Instanța anulează concedierea, iar salariatul cere reintegrarea. Este reintegrat la 1 septembrie 2026, iar despăgubirea se plătește în septembrie 2026.
 - Perioada acoperită: februarie–august 2026, adică 7 luni.
 - Despăgubirea de bază: 7 × 6.000 = 42.000 lei, la care se adaugă indexarea, majorarea și reactualizarea stabilite prin hotărâre.
-- CAS și CASS: suma se repartizează pe cele 7 luni (6.000 lei pe lună), cu cotele în vigoare în fiecare lună. Contribuțiile se rețin la plata din septembrie și se plătesc până la 25 octombrie 2026.
+- CAS și CASS: suma se repartizează pe cele 7 luni (6.000 lei pe lună), cu cotele în vigoare în fiecare lună. Contribuțiile se rețin la plata din septembrie și se plătesc până la 26 octombrie 2026.
 - Impozitul se calculează la plata din septembrie, după regulile în vigoare atunci pentru veniturile din afara funcției de bază.
 :::
 

@@ -1,14 +1,14 @@
 ---
 title: Cum calculezi diferențele de impozit dacă ai aplicat greșit regimul micro?
-description: Pentru trimestrele în care firma trebuia să plătească impozit pe profit, calculezi impozitul de 16% pe veniturile și cheltuielile de la trimestrul de trecere (Codul fiscal art. 52 alin. (6)) și scazi impozitul micro declarat. Pe diferență se adaugă dobânzi de 0,02% și penalități de 0,01% pe zi (Codul de procedură fiscală art. 174 și 176).
+description: Recalculezi impozitul pe profit și rectifici separat impozitul micro. Soldul și accesoriile depind de sumele efectiv stinse și de data stingerii.
 published: 2026-09-25
-modified: 2026-09-25
+modified: 2026-12-30
 poarta: v1
 ---
 
 # Cum calculezi diferențele de impozit dacă ai aplicat greșit regimul micro?
 
-Diferența de plată este impozitul pe profit datorat pentru trimestrele afectate, din care scazi impozitul micro declarat pentru aceleași trimestre. La această sumă se adaugă accesoriile, calculate de la scadența inițială. Primul lucru de stabilit este trimestrul de la care firma datorează impozit pe profit. Codul fiscal art. 52 îl fixează în funcție de motiv:
+Recalculezi impozitul pe profit și rectifici separat impozitul micro declarat eronat. Din suma datorată scazi numai sumele care au stins efectiv obligația de impozit pe profit. Pentru compensare verifici condițiile și data prevăzute de art. 167 și 178 din Codul de procedură fiscală. Primul lucru de stabilit este trimestrul de la care firma datorează impozit pe profit. Codul fiscal art. 52 îl fixează în funcție de motiv:
 - trimestrul în care veniturile au depășit 100.000 euro (alin. (1));
 - trimestrul următor încetării contractului singurului salariat, dacă nu a fost angajat altcineva în 30 de zile (alin. (3)).
 
@@ -24,6 +24,8 @@ Pentru aceleași trimestre, impozitul micro declarat nu mai este datorat. Impozi
 
 O firmă depășește plafonul în august 2026, deci datorează impozit pe profit din trimestrul III. Pentru trimestrul III a declarat și a plătit impozit micro. Contabilul observă eroarea în noiembrie și plătește diferența pe 24 noiembrie 2026.
 
+Tabelul arată diferența netă. Ea este baza accesoriilor numai dacă cei 1.800 lei plătiți ca impozit micro au stins partea lor din obligația de 8.000 lei până la scadență.
+
 | Element | Suma |
 |---|---|
 | Venituri trimestrul III | 180.000 lei |
@@ -32,11 +34,11 @@ O firmă depășește plafonul în august 2026, deci datorează impozit pe profi
 | Impozit micro declarat: 1% × 180.000 | 1.800 lei |
 | **Diferență netă** | **6.200 lei** |
 
-Scadența inițială a fost 25 octombrie 2026, deci sunt 30 de zile de întârziere (26 octombrie – 24 noiembrie). Codul de procedură fiscală art. 174 alin. (2) spune că, pentru diferențele rezultate din corectarea declarațiilor, dobânzile curg de la scadența creanței inițiale.
-- Dobânzi, la 0,02% pe zi (art. 174 alin. (5)): 6.200 × 0,02% × 30 = **37,20 lei**
-- Penalități de întârziere, la 0,01% pe zi (art. 176 alin. (2)): 6.200 × 0,01% × 30 = **18,60 lei**
+25 octombrie 2026 cade duminică, deci scadența inițială a fost luni, 26 octombrie. Până pe 24 noiembrie inclusiv sunt 29 de zile de întârziere (27 octombrie – 24 noiembrie). Pentru diferența suplimentară rezultată din corectarea declarației, dobânda curge din ziua imediat următoare scadenței inițiale până la data stingerii inclusiv (art. 174 alin. (2) din Codul de procedură fiscală).
+- Dobânzi, la 0,02% pe zi (art. 174 alin. (5)): 6.200 × 0,02% × 29 = **35,96 lei**
+- Penalități de întârziere, la 0,01% pe zi (art. 176 alin. (2)): 6.200 × 0,01% × 29 = **17,98 lei**
 
-Cei 1.800 lei plătiți ca impozit micro rămân fără obligație după rectificare și se sting prin compensare (Codul de procedură fiscală art. 167). În cazul compensării, accesoriile se calculează până la data la care operează compensarea (art. 178). Dacă aceasta intervine abia la data rectificativei, accesoriile se calculează pe toți cei 8.000 lei: 48 + 24 = 72 lei. Suma finală o stabilește ANAF prin decizie (art. 173 alin. (5)).
+Calculul de mai sus (53,94 lei, înainte de rotunjiri) presupune că cei 1.800 lei plătiți ca impozit micro sting partea lor din obligație de la scadență. Depunerea rectificativei nu dovedește singură acest lucru. În cazul compensării (Codul de procedură fiscală art. 167), accesoriile se calculează până la data la care compensarea operează potrivit art. 167 alin. (4) (art. 178). Dacă toți cei 8.000 lei ar rămâne nestinși până pe 24 noiembrie inclusiv, accesoriile ar fi 46,40 + 23,20 = 69,60 lei. Dacă stingerea celor 1.800 lei intervine între cele două date, calculează separat pe intervale. De exemplu, dacă cei 1.800 lei sting obligația pe 10 noiembrie inclusiv, accesoriile sunt (8.000 × 15 zile + 6.200 × 14 zile) × 0,03% = 62,04 lei, înainte de rotunjiri. Data la care operează compensarea se stabilește din fișa fiscală (exigibilitatea ambelor creanțe și alocarea plăților), nu se presupune că este data plății inițiale. Dacă pe 24 noiembrie plătești numai 6.200 lei și restul nu e stins, calculul continuă pentru sold. Suma finală o stabilește ANAF prin decizie (art. 173 alin. (5)).
 
 ### De ce contează să corectezi înainte de control
 
@@ -44,6 +46,6 @@ Dacă diferența este stabilită de ANAF prin decizie de impunere, se aplică pe
 
 ### De reținut
 - Impozitul pe profit se calculează doar pe veniturile și cheltuielile de la trimestrul de trecere (Codul fiscal art. 52 alin. (6)).
-- Diferența = 16% din profitul acelor trimestre minus impozitul micro declarat pentru ele.
+- Simpla declarare a impozitului micro nu reduce soldul impozitului pe profit. Verifică separat plata și eventuala compensare.
 - Impozitul micro se corectează cu formularul 710, iar impozitul pe profit trimestrial se declară cu formularul 100.
-- Dobânzile (0,02%/zi) și penalitățile (0,01%/zi) curg de la scadența inițială. Corectarea înainte de control evită penalitatea de nedeclarare.
+- În exemplu, dobânzile (0,02% pe zi) și penalitățile de întârziere (0,01% pe zi) se calculează începând cu ziua următoare scadenței, pe soldul nestins din fiecare interval, până în ziua stingerii inclusiv.

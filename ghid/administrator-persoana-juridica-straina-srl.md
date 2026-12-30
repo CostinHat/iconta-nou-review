@@ -2,7 +2,7 @@
 title: "Administrator persoană juridică străină al unui SRL: se reține impozit la sursă pe remunerație?"
 description: Da. Remunerația primită de o persoană juridică străină care are calitatea de administrator al unui rezident este venit impozabil din România. SRL-ul reține 16% la plată sau cota mai favorabilă din convenție, dacă există certificat de rezidență fiscală, și declară până pe 25 ale lunii următoare (Codul fiscal art. 223 alin. (1) lit. j), art. 224 alin. (4) lit. d) și alin. (5)).
 published: 2026-09-25
-modified: 2026-09-25
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -35,7 +35,7 @@ Regimul e diferit dacă administratorul este **persoană fizică** nerezidentă.
 Un SRL are ca administrator o societate din Olanda, desemnată prin actul constitutiv, cu o remunerație lunară de 2.000 euro. Pe 10 martie 2026 plătește remunerația pentru februarie, iar cursul BNR din acea zi este presupus la 5 lei/euro.
 
 - Venit brut: 10.000 lei.
-- Fără certificat de rezidență: impozit 16%, adică **1.600 lei**. Se virează 8.400 lei, iar impozitul se declară și se plătește până la 25 aprilie 2026.
+- Fără certificat de rezidență: impozit 16%, adică **1.600 lei**. Se virează 8.400 lei, iar impozitul se declară și se plătește până la 27 aprilie 2026.
 - Cu certificat de rezidență valabil la 10 martie: se aplică cota mai favorabilă, dacă convenția prevede una.
 
 Dacă SRL-ul suportă impozitul în locul administratorului, obligația de declarare rămâne (art. 231 alin. (1^1)). Normele precizează că, în acest caz, se aplică Titlul VI (HG 1/2016, Titlul VI, pct. 18 alin. (5)).

@@ -2,7 +2,7 @@
 title: "TVA 5% pentru construcția de locuințe: plafon"
 description: "De ce cota de TVA 5% pentru locuințe nu mai există din august 2025 și ce regim se aplică în prezent, cu ce plafoane, conform Codului fiscal."
 published: 2026-09-26
-modified: 2026-10-13
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -24,14 +24,14 @@ Vechile alineate (3) și următoarele ale art. 291 — cele care stabileau cota 
 — Legea nr. 141/2025, Articolul III alin. (1) (sursă: [Legea nr. 227/2015 privind Codul fiscal](https://legislatie.just.ro/Public/DetaliiDocument/171282))
 :::
 
-Regimul tranzitoriu de 9% nu era disponibil pentru orice cumpărător nou din acea perioadă, ci doar pentru cei care „a[u] încheiat până la data de 1 august 2025 un act juridic între vii care are ca obiect plata în avans pentru achiziționarea unei astfel de locuințe" (Articolul III alin. 1 lit. d) — practic, doar pentru tranzacțiile deja angajate printr-un avans înainte de intrarea în vigoare a legii. Fereastra s-a închis complet la **31 iulie 2026** — deci, la data acestui ghid, regimul tranzitoriu de 9% s-a încheiat deja. Din 1 august 2026, pentru achizițiile de locuințe de către persoane fizice nu mai există nicio cotă redusă generală bazată pe plafonul de 600.000 lei; se aplică fie cota standard de 21%, fie, dacă locuința se încadrează strict în categoria „locuință ca parte a politicii sociale" (definită restrictiv de lege — cămine de bătrâni, case de copii, centre de recuperare pentru minori cu handicap ș.a.), cota redusă de 11%.
+Regimul tranzitoriu de 9% nu era disponibil pentru orice cumpărător nou din acea perioadă, ci doar pentru cei care „a[u] încheiat până la data de 1 august 2025 un act juridic între vii care are ca obiect plata în avans pentru achiziționarea unei astfel de locuințe" (Articolul III alin. 1 lit. d) — practic, doar pentru tranzacțiile deja angajate printr-un avans înainte de intrarea în vigoare a legii. Cronologia pentru 2026: până la 31 iulie, 9% în condițiile art. III din Legea nr. 141/2025; între 1 și 6 august, 21%, cu drept de restituire a diferenței pentru cine îndeplinește condițiile; de la 7 august până la 30 septembrie inclusiv, din nou 9%, în condițiile art. I din Legea nr. 161/2026; după 30 septembrie, facilitatea nu se mai aplică unei livrări noi. Din 1 octombrie 2026, o locuință se livrează cu 21% sau, dacă se încadrează strict în categoria „locuință ca parte a politicii sociale” (cămine de bătrâni, case de copii, centre pentru minori cu handicap), cu 11%. Vezi [ghidul despre prelungirea până la 30 septembrie 2026](/ghid/tva-9-la-suta-locuinte-prelungire-2026).
 
 Pentru firmele care construiesc și vând locuințe, concluzia practică e simplă: **cota de 5% nu se mai aplică sub nicio formă**, iar cota tranzitorie de 9% a expirat; regimul curent e 21% standard sau 11% pentru locuințele care se încadrează expres la definiția politicii sociale de la art. 291 alin. (2) lit. l).
 
 ## Ce se greșește în practică
 
 - Se aplică din obișnuință cota de 5% la vânzarea unei locuințe noi, deși aceasta a fost abrogată încă din august 2025.
-- Se confundă regimul tranzitoriu de 9% (valabil doar 1 august 2025 – 31 iulie 2026, cu plafon de 600.000 lei și 120 mp) cu regula permanentă de 11% pentru „locuințe ca parte a politicii sociale" — cele două categorii au condiții complet diferite.
+- Se confundă regimul tranzitoriu de 9% (valabil 1 august 2025 – 31 iulie 2026 și 7 august – 30 septembrie 2026, cu plafon de 600.000 lei și 120 mp) cu regula permanentă de 11% pentru „locuințe ca parte a politicii sociale" — cele două categorii au condiții complet diferite.
 - Se presupune greșit că orice locuință sub 600.000 lei beneficiază de cotă redusă — plafonul valoric era specific regimului tranzitoriu, deja expirat, nu unei reguli permanente.
 - Nu se verifică dacă locuința se încadrează strict în definiția restrictivă de la art. 291 alin. (2) lit. l) (cămine de bătrâni, centre pentru minori cu handicap etc.) înainte de a aplica cota de 11% unei locuințe obișnuite.
 

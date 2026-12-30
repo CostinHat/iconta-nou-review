@@ -2,7 +2,7 @@
 title: "Ce se întâmplă dacă transportul se face după expirarea valabilității codului UIT?"
 description: "Folosirea codului UIT expirat e interzisă; fapta e contravenție sancționată cu amendă de până la 100.000 lei pentru persoane juridice și confiscarea contravalorii bunurilor nedeclarate."
 published: 2026-09-29
-modified: 2026-09-29
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -45,6 +45,6 @@ SC Exemplu SRL declară pe 3 martie un transport național de bunuri cu risc fis
 
 ## Ce face iConta.eu
 
-Cardul e-Transport din iConta.eu generează XML-ul notificării în structura oficială v2 și are o verificare de fereastră de timp pentru codul UIT: semnalează declararea prea devreme (mai mult de 3 zile înainte de data transportului) și codul expirat, pe termenul de 5 zile pentru transporturi naționale și de 15 zile pentru achiziții intracomunitare. Pentru celelalte cazuri de 15 zile (tranzit, nontransfer, stocuri la dispoziția clientului) și pentru ziua exactă de expirare, termenul se verifică de contabil pe textul art. 11 alin. (2).
+Cardul e-Transport din iConta.eu generează XML-ul notificării în structura oficială v2 și are o verificare de fereastră de timp pentru codul UIT: semnalează declararea prea devreme (mai mult de 3 zile înainte de data transportului) și codul expirat, cu termenul aferent tipului de operațiune. Verifică încadrarea operațiunii înainte de a folosi termenul afișat. Pentru achizițiile intracomunitare și operațiunile de la art. 2 pct. 9 lit. g) și j) din OUG 41/2022, codul UIT este valabil 15 zile calendaristice, inclusiv ziua declarată de început. Pentru celelalte operațiuni monitorizate se aplică 5 zile. Dacă aplicația indică alt termen, verifică tipul ales și sesizează suportul. Valabilitatea codului nu prelungește termenul de declarare de la art. 11 alin. (1). Ziua exactă de expirare o verifică tot contabilul pe textul art. 11 alin. (2).
 
 [iConta.eu](/)

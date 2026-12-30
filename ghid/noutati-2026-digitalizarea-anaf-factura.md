@@ -2,13 +2,13 @@
 title: "Noutăți 2026 la digitalizarea ANAF: e-Factura, e-TVA, e-Transport"
 description: "Termenul de transmitere pentru RO e-Factura, calendarul suspendării RO e-TVA și mecanismul codului UIT la RO e-Transport, valabile în 2026."
 published: 2026-09-24
-modified: 2026-10-13
+modified: 2026-12-30
 poarta: v1
 ---
 
 # Noutăți 2026 la digitalizarea ANAF: e-Factura, e-TVA, e-Transport
 
-Trei dintre sistemele digitale ale ANAF au reguli care s-au schimbat sau au ajuns la un moment de tranziție în 2026: termenul de transmitere pentru RO e-Factura a rămas la 5 zile lucrătoare, dar cu un calcul precizat legal; suspendarea unor obligații RO e-TVA a încetat pentru majoritatea contribuabililor la 1 ianuarie 2026, dar a fost prelungită separat pentru plătitorii de TVA la încasare; iar RO e-Transport continuă să funcționeze pe codul UIT, valabil 5 zile calendaristice de la generare.
+Trei dintre sistemele digitale ale ANAF au reguli care s-au schimbat sau au ajuns la un moment de tranziție în 2026: termenul de transmitere pentru RO e-Factura a devenit de 5 zile lucrătoare, dar cu un calcul precizat legal; suspendarea unor obligații RO e-TVA a încetat pentru majoritatea contribuabililor la 1 ianuarie 2026, dar a fost prelungită separat pentru plătitorii de TVA la încasare; iar RO e-Transport continuă să funcționeze pe codul UIT, valabil 5 zile calendaristice de la data declarată pentru începerea transportului (15 zile în unele cazuri).
 
 ## Temeiul legal
 
@@ -26,7 +26,7 @@ Pentru RO e-Transport, mecanismul de bază (necontestat, în vigoare) e codul UI
 
 ::: ghid-temei
 „11. cod UIT - codul unic generat de Sistemul RO e-Transport prin intermediul căruia se identifică bunurile aferente fiecărei relații comerciale care face obiectul transportului de bunuri cu risc fiscal ridicat; [...]
-(2) Termenul de valabilitate a codului UIT este de 5 zile calendaristice, începând cu data declarată pentru începerea transportului [...]"
+(2) Termenul de valabilitate a codului UIT este de 5 zile calendaristice, respectiv de 15 zile calendaristice în cazul achizițiilor intracomunitare de bunuri, precum și în cazul operațiunilor comerciale prevăzute la art. 2 pct. 9 lit. g) și j) [...] începând cu data declarată pentru începerea transportului."
 — OUG 41/2022, art. 2 pct. 11 și art. 11 alin. (2) (sursă: [OUG nr. 41/2022 pentru instituirea Sistemului național RO e-Transport](https://legislatie.just.ro/Public/DetaliiDocument/253801))
 :::
 
@@ -34,13 +34,13 @@ Pentru RO e-Transport, mecanismul de bază (necontestat, în vigoare) e codul UI
 
 - Se calculează termenul de 5 zile lucrătoare de la data emiterii facturii fără să se verifice și limita a doua din text — „nu mai târziu de 5 zile lucrătoare de la data-limită pentru emiterea facturii" — care poate scurta termenul efectiv dacă factura a fost emisă cu întârziere față de operațiune.
 - Se presupune că, de la 1 ianuarie 2026, toți contribuabilii răspund la notificările de conformare RO e-TVA — pentru plătitorii de TVA la încasare, obligația respectivă rămâne suspendată până la 30 septembrie 2026.
-- Se lasă un cod UIT „deschis" mai mult de 5 zile calendaristice, presupunând că rămâne valabil pe toată durata efectivă a transportului — valabilitatea legală expiră strict la 5 zile de la data declarată de start.
+- Se folosește un cod UIT după expirare. Valabilitatea este de 5 zile calendaristice de la data declarată de începere, respectiv 15 zile la achizițiile intracomunitare și la operațiunile de la art. 2 pct. 9 lit. g) și j).
 
 ## Ce face iConta.eu
 
 **e-Factura SPV complet („e-Factura SPV complet”)**: aplicația trimite automat facturile emise în SPV, cu reîncercare la indisponibilitate ANAF, și urmărește starea trimiterii (recipisă/erori); primește și facturile de la furnizori din SPV, transformându-le automat în ciornă de NIR/cheltuială, validată însă de om (mecanism „four-eyes": mașina propune, contabilul confirmă contul și validează).
 
-**e-Transport („Trimitere e-Transport direct în SPV”)**: iConta.eu generează și trimite codul UIT direct în SPV, cu o „gardă de timp" proprie — cererea e blocată în afara ferestrei legale (UIT declarat cu maximum 3 zile înainte, valabil 5 zile pentru transport național / 15 zile pentru cel intracomunitar), iar după expirare declanșarea trimiterii e blocată explicit, cu motivul afișat.
+**e-Transport („Trimitere e-Transport direct în SPV”)**: iConta.eu trimite datele notificării în SPV, iar codul UIT este generat de sistemul ANAF. Aplicația are o „gardă de timp”: trimiterea e blocată dacă declararea e cu mai mult de 3 zile înainte sau după expirare, cu motivul afișat. Verifică încadrarea operațiunii înainte de a folosi termenul afișat. Pentru achizițiile intracomunitare și operațiunile de la art. 2 pct. 9 lit. g) și j) din OUG 41/2022, codul UIT este valabil 15 zile calendaristice, inclusiv ziua declarată de început. Pentru celelalte operațiuni monitorizate se aplică 5 zile. Dacă aplicația indică alt termen, verifică tipul ales și sesizează suportul. Valabilitatea codului nu prelungește termenul de declarare de la art. 11 alin. (1).
 
 **e-TVA**: iConta.eu nu are un modul dedicat de generare sau răspuns automat la notificarea de conformare RO e-TVA — regulile de mai sus rămân, pentru moment, informație de conformitate pe care contabilul o gestionează prin canalele oficiale ANAF.
 

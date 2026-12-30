@@ -2,7 +2,7 @@
 title: "Firmă străină care vinde sau închiriază un imobil din România: cum declară și plătește impozitul pe profit"
 description: O persoană juridică străină datorează impozit pe profit de 16% pe rezultatul fiscal din vânzarea sau închirierea unui imobil din România și îl declară și plătește ea însăși, după regulile art. 41 și 42, nu prin reținere la sursă (Codul fiscal art. 38 alin. (1) lit. a) și alin. (2); HG 1/2016, pct. 38).
 published: 2026-09-25
-modified: 2026-09-25
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -38,7 +38,7 @@ Firma străină urmează aceleași reguli ca un contribuabil român:
 - ca regulă, calculează, declară și plătește impozitul trimestrial, până pe 25 a primei luni după trimestrele I-III, prin D100 (art. 41 alin. (1)). Instrucțiunile formularului 100 includ expres impozitul pe profit datorat de persoanele juridice străine (OPANAF 587/2016, anexa 4, cap. I pct. 1.2 lit. c));
 - depune declarația anuală de impozit pe profit (D101) și definitivează impozitul până pe 25 iunie a anului următor, pentru anul fiscal 2026 și următorii (art. 42 alin. (1), modificat prin OUG 8/2026).
 
-În exemplu, vânzarea este în trimestrul III. Impozitul se declară și se plătește până pe 25 octombrie 2026 și se definitivează prin D101 pentru 2026.
+În exemplu, vânzarea este în trimestrul III. Impozitul se declară și se plătește până pe 26 octombrie 2026 și se definitivează prin D101 pentru 2026.
 
 Pentru declarații, firma trebuie să fie înregistrată fiscal în România. O firmă fără domiciliu fiscal în România trebuie să își desemneze un împuternicit cu domiciliul fiscal în România (Codul de procedură fiscală art. 18 alin. (4)). Excepțiile sunt firmele rezidente în UE sau SEE, cele din state cu instrumente de cooperare fiscală cu România și cele care comunică electronic cu ANAF (art. 18 alin. (5)).
 

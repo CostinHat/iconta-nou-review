@@ -2,7 +2,7 @@
 title: Ce verifică ANAF la dividendele plătite asociaților?
 description: La control, ANAF verifică dacă dividendele au fost distribuite din profit real, dacă impozitul de 16% a fost reținut și virat la termen și dacă D205 corespunde plăților, plus noile interdicții privind dividendele interimare din Legea nr. 31/1990, art. 67.
 published: 2026-09-25
-modified: 2026-09-25
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -37,7 +37,7 @@ Plătitorul depune declarația informativă pe fiecare beneficiar până în ult
 
 ### Exemplu
 
-Un SRL aprobă în mai 2026 dividende de 80.000 lei din profitul anului 2025 și le plătește în iunie. Impozitul de 16% este de 12.800 lei, cu termen 25 iulie 2026. Dacă firma avea pierdere reportată neacoperită, inspectorul va contesta chiar distribuirea, nu doar calculul impozitului.
+Un SRL aprobă în mai 2026 dividende de 80.000 lei din profitul anului 2025 și le plătește în iunie. Impozitul de 16% este de 12.800 lei, cu termen 27 iulie 2026. Dacă firma avea pierdere reportată neacoperită, inspectorul va contesta chiar distribuirea, nu doar calculul impozitului.
 
 ### Pași înainte de control
 

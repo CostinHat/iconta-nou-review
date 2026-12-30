@@ -2,7 +2,7 @@
 title: "Bunuri primite din UE pentru prestarea unui serviciu în România: cine le declară în RO e-Transport?"
 description: "Prestatorul de servicii din România declară atât bunurile primite pentru prelucrare sau reparare, cât și bunurile rezultate trimise înapoi partenerului din alt stat membru."
 published: 2026-09-29
-modified: 2026-09-29
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -48,6 +48,6 @@ SC Exemplu SRL, fabrică de confecții din Bacău, lucrează în lohn pentru un 
 
 ## Ce face iConta.eu
 
-Pe cardul e-Transport, iConta.eu generează XML-ul notificării, cu tipul de operațiune și scopul aleși de contabil, cu bunurile (cod NC, cantitate, greutăți, valoare), partenerul, vehiculul și traseul. Aplicația calculează valabilitatea de 15 zile doar pentru achizițiile intracomunitare. Pentru nontransfer calculează prudent 5 zile, deși termenul legal e de 15 zile. Alegerea tipului de operațiune potrivit rămâne decizia contabilului.
+Pe cardul e-Transport, iConta.eu generează XML-ul notificării, cu tipul de operațiune și scopul aleși de contabil, cu bunurile (cod NC, cantitate, greutăți, valoare), partenerul, vehiculul și traseul. Verifică încadrarea operațiunii înainte de a folosi termenul afișat. Pentru achizițiile intracomunitare și operațiunile de la art. 2 pct. 9 lit. g) și j) din OUG 41/2022, codul UIT este valabil 15 zile calendaristice, inclusiv ziua declarată de început. Pentru celelalte operațiuni monitorizate se aplică 5 zile. Dacă aplicația indică alt termen, verifică tipul ales și sesizează suportul. Valabilitatea codului nu prelungește termenul de declarare de la art. 11 alin. (1). Alegerea tipului de operațiune potrivit rămâne decizia contabilului.
 
 [iConta.eu](/)

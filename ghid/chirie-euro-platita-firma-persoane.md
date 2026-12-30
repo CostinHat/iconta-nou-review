@@ -2,7 +2,7 @@
 title: "Chirie în euro plătită de firmă unei persoane fizice: ce curs folosești la calculul impozitului reținut"
 description: "Când chiria e stabilită în valută, venitul brut se determină la cursul BNR din ziua precedentă celei în care se face plata (Codul fiscal art. 84^1 alin. (2)); firma aplică apoi cota forfetară de 20% și reține impozit de 10% la fiecare plată."
 published: 2026-09-25
-modified: 2026-09-25
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -28,7 +28,7 @@ Contract: 1.000 euro pe lună. Firma plătește chiria pentru martie pe 5 martie
 - Cheltuieli forfetare 20%: 1.018 lei
 - Venit net: 4.072 lei
 - Impozit reținut 10%: 407 lei (rotunjirea urmează regulile generale aplicate de plătitor)
-- Plata impozitului la buget: până la 25 aprilie 2026
+- Plata impozitului la buget: până la 27 aprilie 2026
 
 Dacă firma ar fi plătit abia pe 20 martie, s-ar folosi cursul comunicat de BNR pe 19 martie, chiar dacă suma în euro e aceeași. Impozitul variază deci de la o plată la alta, în funcție de curs.
 

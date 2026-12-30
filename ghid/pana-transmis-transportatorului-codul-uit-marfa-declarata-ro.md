@@ -2,7 +2,7 @@
 title: "Până când trebuie transmis transportatorului codul UIT pentru marfa declarată în RO e-Transport?"
 description: "Cel târziu la punerea efectivă în mișcare a vehiculului sau, pentru marfa care intră în țară, la prezentarea în punctul de frontieră ori la locul de import."
 published: 2026-09-29
-modified: 2026-09-29
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -50,6 +50,6 @@ SC Exemplu SRL vinde în țară 5.000 kg de cartofi (NC 0701) cu 10.000 lei făr
 
 ## Ce face iConta.eu
 
-Pe cardul e-Transport, iConta.eu aplică fereastra de timp la notificare. Ea nu poate fi trimisă cu mai mult de 3 zile înainte de data transportului, iar lista codurilor UIT afișează valabilitatea fiecăruia cu semafor: 15 zile pentru achizițiile intracomunitare, 5 zile în rest. Pentru celelalte operațiuni cu termen legal de 15 zile (art. 2 pct. 9 lit. g) și j)), aplicația calculează prudent 5 zile. Transmiterea codului către transportator și șofer rămâne în sarcina firmei.
+Pe cardul e-Transport, iConta.eu aplică fereastra de timp la notificare. Ea nu poate fi trimisă cu mai mult de 3 zile înainte de data transportului, iar lista codurilor UIT afișează valabilitatea fiecăruia cu semafor. Verifică încadrarea operațiunii înainte de a folosi termenul afișat. Pentru achizițiile intracomunitare și operațiunile de la art. 2 pct. 9 lit. g) și j) din OUG 41/2022, codul UIT este valabil 15 zile calendaristice, inclusiv ziua declarată de început. Pentru celelalte operațiuni monitorizate se aplică 5 zile. Dacă aplicația indică alt termen, verifică tipul ales și sesizează suportul. Valabilitatea codului nu prelungește termenul de declarare de la art. 11 alin. (1). Transmiterea codului către transportator și șofer rămâne în sarcina firmei.
 
 [iConta.eu](/)

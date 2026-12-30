@@ -2,7 +2,7 @@
 title: Taxa logistică pentru coletele extracomunitare: cine o declară în D100, la ce poziție și cu ce termen?
 description: Taxa logistică de 25 lei pe colet extracomunitar sub 150 euro se declară lunar în D100, la poziția 113 din nomenclator, în tabelul pct. II, de furnizorii de servicii poștale care predau coletul, până pe 25 a lunii următoare (Legea 239/2025 art. XXII; OPANAF 57/2026).
 published: 2026-09-25
-modified: 2026-09-25
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -41,7 +41,7 @@ Un operator poștal predă în martie 2026 destinatarilor din România 4.000 de 
 
 - Taxa: 4.000 × 25 lei = 100.000 lei.
 - D100 pentru martie 2026, poziția 113, tabelul pct. II: rândul 1 = 100.000 lei; rândul 3 = 100.000 lei.
-- Termen de declarare și plată: 25 aprilie 2026.
+- Termen de declarare și plată: 27 aprilie 2026.
 
 Separat, operatorul raportează numărul de colete, pe categoriile de la alin. (9), tot până pe 25 a lunii următoare, după procedura stabilită prin ordin ANAF (alin. (15)).
 

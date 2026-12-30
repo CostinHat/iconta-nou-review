@@ -2,7 +2,7 @@
 title: Cum se declară veniturile asimilate dividendelor în 2026
 description: Câștigurile persoanelor fizice din titlurile de participare la organisme de plasament colectiv și veniturile distribuite de societățile agricole se impozitează ca dividendele. În 2026 impozitul este de 16%, reținut la sursă de plătitor și raportat de acesta (Codul fiscal art. 7 pct. 11 și art. 97 alin. (7)).
 published: 2026-09-25
-modified: 2026-09-25
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -34,7 +34,7 @@ Obligațiile plătitorului persoană juridică, potrivit aceluiași alineat:
 
 ### Exemple
 
-**Fond de investiții.** O persoană fizică încasează din deținerea unităților de fond un câștig de 10.000 lei în martie 2026. Plătitorul reține 10.000 × 16% = 1.600 lei, virează suma până la 25 aprilie 2026 și raportează beneficiarul în D205 pentru anul 2026.
+**Fond de investiții.** O persoană fizică încasează din deținerea unităților de fond un câștig de 10.000 lei în martie 2026. Plătitorul reține 10.000 × 16% = 1.600 lei, virează suma până la 27 aprilie 2026 și raportează beneficiarul în D205 pentru anul 2026.
 
 **Societate agricolă.** Adunarea asociaților aprobă în noiembrie 2026 o distribuire de 5.000 lei către un participant, dar plata se face abia în februarie 2027. Impozitul de 800 lei se plătește până la 25 ianuarie 2027, chiar dacă banii nu au ajuns încă la beneficiar.
 

@@ -2,7 +2,7 @@
 title: Cum se calculează plățile anticipate trimestriale de impozit pe profit?
 description: În regimul opțional de declarare anuală, plățile anticipate trimestriale de impozit pe profit se calculează ca 1/4 din impozitul datorat pentru anul precedent, actualizat cu indicele prețurilor de consum — cu excepția trimestrului I, care, începând cu anul fiscal 2026, se calculează pe profitul contabil al perioadei. O formulă diferită de cea a regimului standard. Se declară prin D100, cod 103.
 published: 2026-09-22
-modified: 2026-10-13
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -33,9 +33,9 @@ Regimul de declarare anuală, cu plăți anticipate trimestriale, e o opțiune s
 
 ## Formula regimului opțional, distinctă de cea standard
 
-Spre deosebire de regimul standard (unde baza e profitul efectiv cumulat de la 1 ianuarie, cu regularizare anuală prin D101), regimul opțional cu plăți anticipate calculează fiecare plată trimestrială ca **1/4 din impozitul pe profit datorat pentru anul precedent**, actualizat cu indicele prețurilor de consum — nu pe baza profitului efectiv realizat în trimestrul curent. Începând cu anul fiscal 2026, trimestrul I face excepție: alineatul (10^1) al art. 41, introdus de OUG 8/2026, cere ca plata anticipată pentru trimestrul I să se calculeze aplicând cota de impozit asupra profitului contabil al trimestrului I, nu ca 1/4 din impozitul anului precedent; formula de 1/4 rămâne pentru trimestrele II–IV. O altă excepție e trimestrul IV, care se declară și se plătește până la 25 decembrie (nu 25 a lunii următoare).
+Spre deosebire de regimul standard (unde baza e profitul efectiv cumulat de la 1 ianuarie, cu regularizare anuală prin D101), regimul opțional cu plăți anticipate calculează fiecare plată trimestrială ca **1/4 din impozitul pe profit datorat pentru anul precedent**, actualizat cu indicele prețurilor de consum — nu pe baza profitului efectiv realizat în trimestrul curent. Începând cu anul fiscal 2026, trimestrul I face excepție: alineatul (10^1) al art. 41, introdus de OUG 8/2026, cere ca plata anticipată pentru trimestrul I să se calculeze aplicând cota de impozit asupra profitului contabil al trimestrului I, nu ca 1/4 din impozitul anului precedent; formula de 1/4 rămâne pentru trimestrele II–IV. O altă excepție e trimestrul IV, pentru care Codul fiscal scrie 25 decembrie, iar termenul efectiv este 21 decembrie (art. 155 alin. (2) din Codul de procedură fiscală; dacă 21 decembrie e zi nelucrătoare, ultima zi lucrătoare dinaintea ei). Pentru 2026: luni, 21 decembrie.
 
-Aceste plăți anticipate (inclusiv cea de trimestrul IV, cu scadență 25 decembrie) se declară prin **D100, cod 103** — la fel ca obligațiile trimestriale ale regimului standard, dar calculate cu formula 1/4 descrisă mai sus. D101 rămâne declarația **anuală** de regularizare, depusă la finalul anului fiscal, nu formularul pentru raportarea acestor plăți anticipate trimestriale.
+Aceste plăți anticipate (inclusiv cea de trimestrul IV, cu termen efectiv 21 decembrie) se declară prin **D100, cod 103** — la fel ca obligațiile trimestriale ale regimului standard, dar calculate cu formula 1/4 descrisă mai sus. D101 rămâne declarația **anuală** de regularizare, depusă la finalul anului fiscal, nu formularul pentru raportarea acestor plăți anticipate trimestriale.
 
 Opțiunea pentru acest regim este obligatorie pentru minimum 2 ani fiscali consecutivi odată aleasă — nu poate fi schimbată de la un trimestru la altul după bunul plac.
 
@@ -45,7 +45,7 @@ Opțiunea pentru acest regim este obligatorie pentru minimum 2 ani fiscali conse
 - Se calculează și plata anticipată pentru trimestrul I ca 1/4 din impozitul anului precedent, deși începând cu anul fiscal 2026 ea se calculează aplicând cota de impozit asupra profitului contabil al trimestrului I (CF art. 41 alin. (10^1)).
 - Se presupune că aplicația calculează automat formula de 1/4 din impozitul anului precedent pentru firmele care au optat pentru acest regim — verificați manual, vezi mai jos.
 - Se schimbă regimul de la un trimestru la altul, deși opțiunea e obligatorie minimum 2 ani fiscali consecutivi.
-- Se aplică scadența 25 a lunii următoare și pentru trimestrul IV, deși în regimul opțional trimestrul IV are termen fix 25 decembrie.
+- Se aplică scadența 25 a lunii următoare și pentru trimestrul IV, deși în regimul opțional trimestrul IV are termen efectiv 21 decembrie (nominal 25 decembrie).
 - Se crede greșit că aceste plăți anticipate se declară prin D101, deși ele se declară prin D100, cod 103.
 
 ## Ce face iConta.eu

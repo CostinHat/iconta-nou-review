@@ -2,7 +2,7 @@
 title: "Micul producător independent de vin liniștit: când devine exigibilă acciza la vânzare?"
 description: "Din 15 decembrie 2025, la comercializarea vinului: atunci se consideră eliberare pentru consum. Excepție face vânzarea către antrepozite fiscale. Plătitor e chiar micul producător independent."
 published: 2026-10-02
-modified: 2026-10-02
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -38,7 +38,7 @@ Ce înseamnă concret:
 - **Excepția:** vânzarea către un antrepozit fiscal a vinului deplasat din spațiul propriu de producție nu e eliberare pentru consum (art. 342 alin. (21)). Acciza se va datora mai târziu, la ieșirea din antrepozit.
 - **Plata:** până pe 25 inclusiv a lunii următoare celei în care acciza a devenit exigibilă (art. 345 alin. (1)).
 - **Declarația lunară:** plătitorul de accize depune lunar declarația, chiar și în lunile fără vânzări (art. 346 alin. (1)-(2)).
-- **Tranziție:** pentru vinul liniștit vândut între 1 august și 15 decembrie 2025, altul decât cel vândut antrepozitelor fiscale, termenul de plată a accizelor a fost 25 ianuarie 2026 (OUG 68/2025, art. III alin. (2)).
+- **Tranziție:** pentru vinul liniștit vândut între 1 august și 15 decembrie 2025, altul decât cel vândut antrepozitelor fiscale, termenul de plată a accizelor a fost 26 ianuarie 2026 (OUG 68/2025, art. III alin. (2)).
 - **Cine e „mic producător independent”:** producătorul independent juridic și economic de orice alt producător, cu clădiri separate, care nu lucrează sub licență și a cărui producție pe ultimele 12 luni consecutive nu depășește plafoanele din art. 342 alin. (1^2) (art. 336 pct. 16^1). Micii producători de vinuri liniștite se înregistrează la autoritatea competentă (art. 362 alin. (3)). Producția sub 1.000 hl pe an fără această înregistrare se amendează cu 2.000–5.000 lei (art. 449 alin. (1) lit. a)).
 
 ::: ghid-exemplu

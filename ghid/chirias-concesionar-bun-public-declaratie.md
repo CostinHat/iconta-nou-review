@@ -2,7 +2,7 @@
 title: "Chiriaș sau concesionar al unui bun public: ce declarație depui la taxele locale și până la ce dată?"
 description: Pentru contractele de peste o lună, chiriașul sau concesionarul declară taxa pe clădiri sau pe teren până pe 25 a lunii următoare intrării în vigoare a contractului; pentru contractele de peste un an, în 30 de zile; pentru cele sub o lună declară entitatea publică (Codul fiscal art. 461 și art. 466).
 published: 2026-09-25
-modified: 2026-09-25
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -34,7 +34,7 @@ Obligația de declarare rămâne la chiriaș sau concesionar chiar dacă acesta 
 
 ### Exemple
 
-**Contract de 8 luni.** Firma închiriază de la primărie un spațiu, cu contract în vigoare din 10 martie 2026. Declarația se depune până la 25 aprilie 2026.
+**Contract de 8 luni.** Firma închiriază de la primărie un spațiu, cu contract în vigoare din 10 martie 2026. Declarația se depune până la 27 aprilie 2026.
 
 **Contract de 3 ani.** Firma concesionează un teren de la UAT, cu contract în vigoare din 15 mai 2026. Declarația se depune în 30 de zile, adică până la mijlocul lunii iunie 2026. Taxa pe teren se datorează de la 1 ianuarie 2027.
 

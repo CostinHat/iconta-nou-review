@@ -2,7 +2,7 @@
 title: "Când e scadentă plata impozitului pe dividende în 2026"
 description: "Termenul de plată a impozitului pe dividende în 2026, atât pentru dividendele plătite în cursul anului, cât și pentru cele distribuite dar neplătite până la 31 decembrie 2025."
 published: 2026-09-26
-modified: 2026-09-26
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -17,7 +17,7 @@ Termenul de plată a impozitului pe dividende depinde de momentul plății efect
 — Codul fiscal (Legea 227/2015), art. 97 alin. (7)
 :::
 
-Practic, pentru dividendele plătite efectiv în 2026, impozitul este scadent pe 25 a lunii următoare celei în care s-a făcut plata. Pentru dividendele aprobate (distribuite) în 2025, dar neplătite asociaților până la 31.12.2025, impozitul era scadent deja pe 25 ianuarie 2026.
+Practic, pentru dividendele plătite efectiv în 2026, impozitul este scadent pe 25 a lunii următoare celei în care s-a făcut plata. Pentru dividendele aprobate (distribuite) în 2025, dar neplătite asociaților până la 31.12.2025, impozitul era scadent deja pe 26 ianuarie 2026. Plata ulterioară a acelor dividende nu mai generează încă o dată același impozit.
 
 Cota aplicabilă unui dividend distribuit în 2026 este de 16% (Legea 141/2025, art. II pct. 5). Pentru dividendele distribuite pe baza situațiilor financiare interimare din 2025 dar plătite în 2026, rămâne aplicabilă cota de 10% valabilă la data distribuirii, fără recalculare.
 

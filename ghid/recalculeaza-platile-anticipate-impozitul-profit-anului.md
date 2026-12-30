@@ -2,7 +2,7 @@
 title: "Se recalculează plățile anticipate dacă impozitul pe profit al anului precedent se corectează?"
 description: "Da. Dacă impozitul pe profit al anului precedent se corectează, plățile anticipate din trimestrul corecției se calculează pe impozitul recalculat; trimestrele anterioare rămân la fel."
 published: 2026-09-29
-modified: 2026-10-18
+modified: 2026-12-30
 poarta: v1
 ---
 
@@ -42,7 +42,7 @@ SC Exemplu SRL aplică sistemul anual cu plăți anticipate. D101 pe 2025 arată
 
 - Trimestrul II: rămâne 10.000 lei, deja datorat.
 - Trimestrul III, în care s-a făcut modificarea: 60.000 / 4 = 15.000 lei.
-- Trimestrul IV: 15.000 lei, până la 25 decembrie 2026.
+- Trimestrul IV: 15.000 lei, până la 21 decembrie 2026 (art. 155 alin. (2) din Codul de procedură fiscală; într-un an în care 21 decembrie e zi nelucrătoare, termenul e ultima zi lucrătoare dinaintea ei).
 
 Plata pentru trimestrul I 2026 a fost calculată pe profitul contabil al trimestrului, deci corecția nu o afectează.
 :::
